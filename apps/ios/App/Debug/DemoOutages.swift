@@ -18,14 +18,14 @@ nonisolated final class DemoOutages: Sendable {
         /// Stats for a year after 2026 (the demo's year): 404, as the route
         /// answers a year still to come.
         case futureStats
-        /// The visitor overview's match: unread (null).
+        /// The visitor overview's match and year so far: unread (null).
         case visitorBlocks
         /// Every overview read: 503 (the profile's identity rides on it).
         case overview
         /// The App API's own null parts (`contract/app/profile-overview/`
         /// `visitor-follow-failed`, `visitor-counts-failed`, `owner-outage`):
-        /// the follow state unknown, the counts unread, every owner lane
-        /// unread.
+        /// the follow state unknown, the counts unread, every owner lane,
+        /// Favourites and Recently watched unread.
         case followUnknown
         case countsUnknown
         case ownerLanes
@@ -106,6 +106,7 @@ nonisolated final class DemoOutages: Sendable {
         case "overview" where !outages.isDisjoint(with: [.visitorBlocks, .followUnknown, .countsUnknown, .ownerLanes]):
             return Self.patched(body) { answer in
                 if outages.contains(.visitorBlocks) {
+                    answer["yearSoFar"] = NSNull()
                     if var visitor = answer["visitor"] as? [String: Any] {
                         visitor["match"] = NSNull()
                         answer["visitor"] = visitor
@@ -124,10 +125,12 @@ nonisolated final class DemoOutages: Sendable {
                     answer["identity"] = identity
                 }
                 if outages.contains(.ownerLanes), var owner = answer["owner"] as? [String: Any] {
-                    for lane in ["upNext", "almostDone", "outNow", "catchingUp", "paused", "seasonLedger", "circle"] {
+                    for lane in ["upNext", "almostDone", "outNow", "catchingUp", "comingUp", "paused", "seasonLedger", "circle"] {
                         owner[lane] = NSNull()
                     }
                     answer["owner"] = owner
+                    answer["favourites"] = NSNull()
+                    answer["recentlyWatched"] = NSNull()
                 }
             }
         case "history" where outages.contains(.nextPage):

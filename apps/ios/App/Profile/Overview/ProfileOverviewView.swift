@@ -1,19 +1,23 @@
 import Core
 import SwiftUI
 
-/// The landing's overview (`OwnerOverview.tsx` + `VisitorOverview.tsx`):
-/// one view tree across the poses. Only what no other page holds (owner,
-/// 11 Dec, ACTION-AUDIT rule 3): Up next and In progress are Home's, Coming
-/// up is This week's and the Calendar's, Favourites, Recently watched and
-/// the year their pages', Pick one Home's. `ProfileLanePair` splits the
-/// owner's lanes and a member's at the fold when the page has the whole
-/// window, and stacks them in a narrower column.
+/// The landing's overview (`OwnerOverview.tsx` + `VisitorOverview.tsx` +
+/// `@tail`): one view tree across the poses, the web's blocks in the web's
+/// order. Home holds some of the same series (Up next, Pick one); that's
+/// fine, the landing is the profile's own page (owner, 11 Dec). What must
+/// not happen is a block twice inside the Library: the menu has no
+/// Overview row (its identity opens this page), and the API keeps a series
+/// out of two decks (`overviewAnswer.ts`: borrowed picks stay out of Pick
+/// one and Seen any of these). `ProfileLanePair` splits the owner's lanes,
+/// a member's and `@tail` at the fold when the page has the whole window,
+/// and stacks them in a narrower column.
 struct ProfileOverviewView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter
     var onSelectSection: (LibraryDestination) -> Void = { _ in }
     var onOpenLibrary: (ProfileLibrary.Shelf, ProfileLibrary.WithFilter?) -> Void = { _, _ in }
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
+    var onOpenRemoteFromMenu: ((Int, String, String, String, String) -> Void)? = nil
     var onOpenHistory: (Int, String, String, String, String) -> Void = { _, _, _, _, _ in }
 
     @Environment(AppModel.self) private var model
@@ -45,6 +49,7 @@ struct ProfileOverviewView: View {
     }
 
     private func page(_ overview: ProfileOverview, loading: Bool, sectionGap: CGFloat) -> some View {
+        let isOwner = overview.identity.isOwner
         let isDayZero = overview.identity.isDayZero
 
         return LazyVStack(alignment: .leading, spacing: sectionGap) {
@@ -60,11 +65,45 @@ struct ProfileOverviewView: View {
             .ghostPulse(loading)
             .recordsSnapshotFrame("overview-main")
 
-            if let visitor = overview.visitor {
-                visitorTail(visitor)
-                    .ghostPulse(loading)
-                    .recordsSnapshotFrame("overview-tail")
+            Group {
+                if let favourites = overview.favourites {
+                    ProfileFavouritesSection(
+                        session: session,
+                        favourites: favourites,
+                        isOwner: isOwner,
+                        isDayZero: isDayZero,
+                        username: overview.identity.username,
+                        toast: toast,
+                        onOpenFavourites: {
+                            onOpenLibrary(.favourites, isOwner ? nil : .new)
+                        },
+                        onOpenRemote: onOpenRemote
+                    )
+                } else {
+                    failed("Favourites")
+                }
             }
+            .ghostPulse(loading)
+            .recordsSnapshotFrame("overview-favourites")
+
+            Group {
+                if let recentlyWatched = overview.recentlyWatched {
+                    ProfileRecentlyWatchedSection(
+                        stacks: recentlyWatched,
+                        isOwner: isOwner,
+                        username: overview.identity.username,
+                        onOpenHistory: { onSelectSection(.history) }
+                    )
+                } else {
+                    failed("Recently watched")
+                }
+            }
+            .ghostPulse(loading)
+            .recordsSnapshotFrame("overview-recent")
+
+            tailRow(overview: overview, isOwner: isOwner)
+                .ghostPulse(loading)
+                .recordsSnapshotFrame("overview-tail")
         }
         .padding(.horizontal, Spacing.page)
     }
@@ -88,10 +127,27 @@ struct ProfileOverviewView: View {
         isDayZero: Bool,
         sectionGap: CGFloat
     ) -> some View {
-        // Get started stays: Home's steps open it here (the services
-        // picker and Already seen live only in it).
-        if let getStarted = owner.getStarted {
-            ProfileGetStartedCard(session: session, getStarted: getStarted, toast: toast)
+        // One block, as the web's one hole: a new member's Get started
+        // arrives with Up next, so it never pushes the page down later.
+        VStack(alignment: .leading, spacing: Spacing.s48) {
+            if let getStarted = owner.getStarted {
+                ProfileGetStartedCard(session: session, getStarted: getStarted, toast: toast)
+            }
+
+            // The hero alone, as the web's `UpNext` (`LiveOwnerHero`): the
+            // rest in progress is the Watching shelf's, and Almost done,
+            // Catching up and Out now already list them here.
+            if let upNext = owner.upNext {
+                ProfileOwnerUpNextSection(
+                    upNext: upNext,
+                    onOpenRemote: onOpenRemote,
+                    onOpenRemoteFromMenu: onOpenRemoteFromMenu,
+                    onOpenHistory: onOpenHistory
+                )
+                .recordsSnapshotFrame("overview-up-next")
+            } else {
+                failed("Up next")
+            }
         }
 
         ProfileOwnerLanes(
@@ -101,6 +157,7 @@ struct ProfileOverviewView: View {
             toast: toast,
             sectionGap: sectionGap,
             onAllInProgress: { onOpenLibrary(.watching, nil) },
+            onOpenCalendar: { onSelectSection(.calendar) },
             onOpenRemote: onOpenRemote,
             onOpenHistory: onOpenHistory,
             onRetry: { await session.retry(.overview, model: model) }
@@ -166,17 +223,45 @@ struct ProfileOverviewView: View {
         }
     }
 
-    /// Their watchlist, the visitor overview's own (the owner's landing
-    /// has no tail: Pick one is Home's, the year Your year's).
+    /// The web's `@tail` (`SidebarTail`): Pick one for the owner, their
+    /// watchlist for a member, then the year so far.
     @ViewBuilder
-    private func visitorTail(_ visitor: ProfileOverview.Visitor) -> some View {
-        if let watchlist = visitor.watchlist {
-            ProfileVisitorWatchlistSection(
-                watchlist: watchlist,
-                onOpenWatchlist: { onOpenLibrary(.watchlist, nil) }
-            )
-        } else {
-            failed("Watchlist")
+    private func tailRow(overview: ProfileOverview, isOwner: Bool) -> some View {
+        ProfileLanePair(stackSpacing: Spacing.s32, name: "tail") {
+            if let owner = overview.owner {
+                if let pickOne = owner.pickOne {
+                    ProfilePickOneSection(
+                        pickOne: pickOne,
+                        region: session.region,
+                        toast: toast,
+                        onOpenWatchlist: { onOpenLibrary(.watchlist, nil) }
+                    )
+                } else {
+                    failed("Pick one")
+                }
+            } else if let visitor = overview.visitor {
+                if let watchlist = visitor.watchlist {
+                    ProfileVisitorWatchlistSection(
+                        watchlist: watchlist,
+                        onOpenWatchlist: { onOpenLibrary(.watchlist, nil) }
+                    )
+                } else {
+                    failed("Watchlist")
+                }
+            }
+        } trailing: {
+            if let yearSoFar = overview.yearSoFar {
+                ProfileYearSoFarSection(
+                    yearSoFar: yearSoFar,
+                    isOwner: isOwner,
+                    onOpenStats: { onSelectSection(.year) }
+                )
+            } else {
+                // An outage (the API's null): the numbers aren't there, which
+                // isn't a year with no episodes. The web's words and height.
+                failed(message: "\(String(session.currentYear)) so far isn’t available.", minHeight: 160)
+                    .recordsSnapshotFrame("overview-year-failed")
+            }
         }
     }
 }

@@ -13,6 +13,9 @@ struct WatchlistCapsule: View {
     /// White while off (the web's primary "+ Watchlist" in a landing's mark
     /// pair); outlined with its faint fill once on, like everywhere else.
     var solid = false
+    /// What the answer that drew it says (`onWatchlist`), until the library
+    /// is known: a landing's Pick one has it, so it never draws a ghost.
+    var fallback: Bool?
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
@@ -20,11 +23,11 @@ struct WatchlistCapsule: View {
     @State private var tapTick = 0
 
     var body: some View {
-        let state = model.listState(.watchlist, seriesID: seriesID)
+        let state = model.listState(.watchlist, seriesID: seriesID, fallback: fallback)
         let isOn = state.isOn ?? false
 
         let button = Button {
-            let outcome = model.press(.watchlist, seriesID: seriesID, toast: toast, signIn: webAuthenticationSession)
+            let outcome = model.press(.watchlist, seriesID: seriesID, fallback: fallback, toast: toast, signIn: webAuthenticationSession)
             if outcome == .started {
                 tapTick += 1
             }

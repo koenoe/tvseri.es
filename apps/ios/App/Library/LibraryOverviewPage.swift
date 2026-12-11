@@ -4,7 +4,7 @@ import SwiftUI
 /// The landing, the Library's first page and the profile's own (the web's
 /// `/u/{name}`, owner and member alike; no menu row, the menu's identity
 /// opens it): the full identity where the menu isn't beside the page, then
-/// what no other page holds (`ProfileOverviewView`).
+/// the web's overview blocks (`ProfileOverviewView`).
 struct LibraryOverviewPage: View {
     @Bindable var session: ProfileSession
     var onSelectSection: (LibraryDestination) -> Void = { _ in }
@@ -39,6 +39,9 @@ struct LibraryOverviewPage: View {
                     onOpenLibrary: onOpenLibrary,
                     onOpenRemote: { seriesID, title, poster, backdrop, color, frame in
                         presenter.openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, frame: frame, model: model)
+                    },
+                    onOpenRemoteFromMenu: { seriesID, title, poster, backdrop, color in
+                        presenter.openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, model: model)
                     },
                     onOpenHistory: { seriesID, title, poster, backdrop, color in
                         presenter.openHistory(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, model: model)

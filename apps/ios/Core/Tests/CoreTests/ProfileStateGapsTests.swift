@@ -412,9 +412,13 @@ struct ProfileStateGapsTests {
         #expect(owner.almostDone == nil)
         #expect(owner.outNow == nil)
         #expect(owner.catchingUp == nil)
+        #expect(owner.comingUp == nil)
         #expect(owner.paused == nil)
         #expect(owner.seasonLedger == nil)
         #expect(owner.circle == nil)
+        #expect(owner.pickOne != nil)
+        #expect(overview.favourites == nil)
+        #expect(overview.recentlyWatched == nil)
         #expect(overview.identity.username == "alex")
     }
 

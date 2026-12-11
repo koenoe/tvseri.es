@@ -115,7 +115,6 @@ private struct PushedPerson: View {
     var body: some View {
         NavigationStack(path: $path) {
             Color.black
-                .personNavigation()
                 .seriesNavigation()
         }
     }

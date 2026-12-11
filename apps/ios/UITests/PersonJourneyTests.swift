@@ -70,6 +70,70 @@ final class PersonJourneyTests: XCTestCase {
         XCTAssertTrue(name.waitForNonExistence(timeout: 5), "the edge swipe didn't leave the person page")
     }
 
+    /// A series in Known for is pushed over the person and stays (11 Dec, on
+    /// the Duo: the series appeared without the slide and the person slid
+    /// back over it). Back pops exactly one page: the person, then the
+    /// series the cast came from. Closed only: held tall needs the inner
+    /// display, which only the Device Hub turns on.
+    @MainActor
+    func testAKnownForSeriesStaysOpenAndBackReturnsToThePerson() {
+        let (app, name) = openPersonFromCast()
+        let poster = app.buttons["Breaking Bad"].firstMatch
+        XCTAssertTrue(poster.scrollOnScreen(in: app), "Known for's Breaking Bad never came into view: \(poster.placement(in: app))")
+        poster.tap()
+
+        // Demo answers every series but Tulsa King with The Bear's page.
+        let series = app.buttons["More actions for The Bear"]
+        XCTAssertTrue(series.waitForExistence(timeout: 5), "the Known for series didn't open")
+        stayed(series, over: name, "the series page didn't stay: the person came back over it")
+
+        back(app)
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "Back didn't return to the person")
+        XCTAssertTrue(series.waitForNonExistence(timeout: 5), "Back didn't leave the series")
+        back(app)
+        XCTAssertTrue(app.buttons["More actions for Tulsa King"].waitForExistence(timeout: 5), "the second Back didn't return to Tulsa King")
+    }
+
+    /// A collaborator is pushed over the person and stays. Every demo person
+    /// answers Bryan Cranston's page, so the pushed one is told apart by its
+    /// scroll: it opens at the top, where Frequent collaborators is out of
+    /// view, while the page it covers was scrolled down to them.
+    @MainActor
+    func testACollaboratorStaysOpenAndBackReturnsToThePerson() {
+        let (app, _) = openPersonFromCast()
+        let collaborator = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Aaron Paul'")).firstMatch
+        XCTAssertTrue(collaborator.scrollOnScreen(in: app), "Aaron Paul never came into view: \(collaborator.placement(in: app))")
+        collaborator.tap()
+
+        let top = app.staticTexts["Bryan Cranston"].firstMatch
+        XCTAssertTrue(top.waitForExistence(timeout: 5), "the collaborator's page didn't open")
+        sleep(2)
+        XCTAssertFalse(collaborator.isOnScreen(in: app), "the collaborator didn't stay: the scrolled-down person came back over it")
+        XCTAssertFalse(app.buttons["More actions for Tulsa King"].exists, "the stack fell back to the series")
+
+        back(app)
+        XCTAssertTrue(collaborator.waitForExistence(timeout: 5) && collaborator.isOnScreen(in: app), "Back didn't return to the person, as it was scrolled")
+        XCTAssertFalse(app.buttons["More actions for Tulsa King"].exists, "Back popped more than one page")
+        back(app)
+        XCTAssertTrue(app.buttons["More actions for Tulsa King"].waitForExistence(timeout: 5), "the second Back didn't return to Tulsa King")
+    }
+
+    /// Holds a moment past the push (the bounce came within 100 ms of it),
+    /// then checks the pushed page is still the one up.
+    @MainActor
+    private func stayed(_ shown: XCUIElement, over covered: XCUIElement, _ message: String) {
+        sleep(2)
+        XCTAssertTrue(shown.exists, message)
+        XCTAssertFalse(covered.exists, message)
+    }
+
+    @MainActor
+    private func back(_ app: XCUIApplication) {
+        let button = app.buttons["BackButton"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "no Back")
+        button.tap()
+    }
+
     /// Back as the edge swipe: the vertical bar's Back has no stable label.
     @MainActor
     private func swipeBack(_ app: XCUIApplication) {

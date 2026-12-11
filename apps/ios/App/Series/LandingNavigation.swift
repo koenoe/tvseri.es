@@ -20,7 +20,11 @@ private struct LandingNavigation: ViewModifier {
 
     init(path: Binding<NavigationPath>, onDiscover: Bool) {
         self.path = path
-        _navigator = State(initialValue: DiscoverNavigator(onDiscover: onDiscover))
+        // Attached from the start: a page's first task may push before the
+        // root's `onAppear` (Debug's start does).
+        let navigator = DiscoverNavigator(onDiscover: onDiscover)
+        navigator.attach(path)
+        _navigator = State(initialValue: navigator)
     }
 
     func body(content: Content) -> some View {

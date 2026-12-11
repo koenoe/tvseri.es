@@ -19,8 +19,8 @@ struct DiscoverRoot: View {
                 .navigationTitle(Text(.tabDiscover))
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
-                .landingNavigation(path: binding, onDiscover: true)
                 .seriesNavigation()
+                .landingNavigation(path: binding, onDiscover: true)
                 .memberNavigation()
         }
         .ignoresSafeArea(.keyboard)

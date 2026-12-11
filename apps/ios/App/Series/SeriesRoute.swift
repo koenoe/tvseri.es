@@ -52,7 +52,9 @@ extension EnvironmentValues {
 
 extension View {
     /// Makes a navigation stack push series pages, and person pages (each
-    /// opens the other): put it on the stack's root.
+    /// opens the other): put it on the stack's root, inside
+    /// `landingNavigation(path:)`, whose navigator it hands to every page it
+    /// pushes (their overlays push a person through it).
     func seriesNavigation() -> some View {
         modifier(SeriesNavigation())
     }
@@ -90,12 +92,17 @@ private struct WarmOnPress: ViewModifier {
 
 private struct SeriesNavigation: ViewModifier {
     @Namespace private var zoom
+    /// The stack's, from `landingNavigation(path:)` around this. A pushed
+    /// page gets the stack's environment, not its root's, so each
+    /// destination is handed it, as the series' `seriesZoom`.
+    @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?
 
     func body(content: Content) -> some View {
         content
             .environment(\.seriesZoom, zoom)
             .navigationDestination(for: SeriesRoute.self) { route in
                 let screen = SeriesScreen(id: route.id, initialSeason: route.season, initialEpisode: route.episode)
+                    .environment(navigator)
                     .environment(\.seriesZoom, zoom)
                     .environment(\.seriesGroundHint, route.color)
                     .environment(\.seriesBackdropHint, route.backdrop)
@@ -109,7 +116,10 @@ private struct SeriesNavigation: ViewModifier {
                     screen
                 }
             }
-            .personNavigation()
+            .navigationDestination(for: PersonRoute.self) { route in
+                PersonScreen(route: route)
+                    .environment(navigator)
+            }
     }
 }
 

@@ -1,8 +1,8 @@
 import Core
 import SwiftUI
 
-/// The web's Series (`ShowsList`): the count of the chosen filter, the
-/// filter pills (the app's one `PillRail`), six rows then "Show all 67
+/// The web's Series (`ShowsList`): the count of the chosen filter (picked
+/// in the page's Filter sheet, from the bar), six rows then "Show all 67
 /// series" unfolding in place, and "As himself" folded under its own
 /// toggle. Open wide the rows run in two columns, one per pane (the web's
 /// desktop form), the fold as the gutter.
@@ -10,7 +10,7 @@ struct PersonSeriesList: View {
     let personID: Int
     let list: PersonPage.SeriesList
     let me: PersonMe?
-    @Binding var filter: PersonPage.Filter.ID
+    let filter: PersonPage.Filter.ID
     @Binding var unfolded: Bool
     let retry: () async -> Void
 
@@ -26,15 +26,6 @@ struct PersonSeriesList: View {
             if list.state == .failed {
                 SectionFailedSlot(title: String(localized: .personSeries), height: 61 * 6, retry: retry)
             } else {
-                if list.filters.count > 1 {
-                    PillRail(
-                        pills: list.filters.map { PillRail<PersonPage.Filter.ID>.Pill(id: $0.id, label: $0.label) },
-                        selection: chosen?.id ?? .all,
-                        label: String(localized: .personSeriesFilters)
-                    ) { next in
-                        filter = next
-                    }
-                }
                 // What's still to come, above the list, open wide only (the
                 // web's desktop group; Career shows it on phones).
                 if pose == .wide, !list.upcoming.isEmpty {

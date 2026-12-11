@@ -259,7 +259,6 @@ From Guide · Components (each drawn at 100% from kit.css): the web's components
 
 | Component | Spec | Native API |
 | --- | --- | --- |
-| Pill rail | 32 tall pills (44 targets), `meta` 500, white/6, the chosen under one gliding white fill; scrolled to the chosen; edge to edge from the page margin; optional glyph and count. The Library's shelf chips | `PillRail`, `glidingPillFill` |
 | Landing switch | the web's `Segmented` (a landing's row switch, a language's script switch): one black/22 capsule track, 4 in; 30 tall items, 12 in, `bodySm` 500 white/60, the pressed one white under one gliding white/15 fill | `SegmentedSwitch` |
 | Hub tile | 12 round (14 open wide), 1 pt white/10 rim, #232a2b; backdrop (saturation 0.8, black/45, the page's ink at 90% fading out by 65% up, 60 open wide), deck (three posters fanned ±46%, ±9°, 86%; 64 × 96, 88 × 132 open wide, 72 × 108 on Network's tiles) or calm (white/4, the section's mark at 24 open wide only); name and line in the foot (12 in, 10 up; 16/20/32 open wide by size), the name big title2 → title1, small body → title2, compact body → title3, the line caption white/60 with its icon open wide only; a network's name is its wordmark in white. The web's `HubTile` | `HubTile` |
 | Numbered poster | the shared poster tile with its place as an outlined Inter 800 numeral behind its left edge | `RankedPoster` via `PosterRow.Item.rank` |

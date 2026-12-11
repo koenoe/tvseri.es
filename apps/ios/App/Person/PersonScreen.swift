@@ -14,6 +14,8 @@ struct PersonScreen: View {
     /// Why the page has nothing to draw; a 404 wins over a kept copy.
     @State private var failure: PageFailure?
     @State private var presentation = OverlayPresenter<PersonSheet>()
+    /// Which of their series the list shows: the page's Filter sheet sets it.
+    @State private var seriesFilter = PersonPage.Filter.ID.all
 
     var body: some View {
         let answer = page ?? model.cached(.person(route.id))
@@ -29,6 +31,7 @@ struct PersonScreen: View {
                     page: shown,
                     me: viewerPart,
                     loading: loading,
+                    filter: $seriesFilter,
                     open: { presentation.open($0) },
                     retry: { await load(fresh: true) }
                 )
@@ -41,7 +44,14 @@ struct PersonScreen: View {
         .toolbarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
         .toolbar {
-            // On the bar from the first frame, disabled until the page lands.
+            // Both on the bar from the first frame, disabled until the page
+            // lands; Filter hidden for a list with nothing to choose.
+            ToolbarItem(placement: .topBarTrailing) {
+                LibraryFilterButton { presentation.open(.seriesFilter) }
+                    .disabled(loading)
+            }
+            .visibilityPriority(.high)
+            .hidden(!loading && shown.series.filters.count < 2)
             ShareToolbarItem(url: shareURL(answer), subject: answer?.name ?? "")
         }
         // Scrolling inside an overlay never pops the page.
@@ -52,15 +62,15 @@ struct PersonScreen: View {
                 .accessibilityHidden(true)
         }
         .duoOverlays(presentation) { sheet in
-            PersonOverlays(page: shown, onClose: close).sheet(sheet)
+            PersonOverlays(page: shown, filter: $seriesFilter, onClose: close).sheet(sheet)
         } cardHeader: { sheet in
-            PersonOverlays(page: shown, onClose: close).cardHeader(sheet)
+            PersonOverlays(page: shown, filter: $seriesFilter, onClose: close).cardHeader(sheet)
         } cardBody: { sheet, maxContentHeight in
-            PersonOverlays(page: shown, onClose: close).cardBody(sheet, maxContentHeight: maxContentHeight)
+            PersonOverlays(page: shown, filter: $seriesFilter, onClose: close).cardBody(sheet, maxContentHeight: maxContentHeight)
         } cardFill: { _, _ in
             CardLiquidGlassFill()
         } panels: { panel in
-            PersonOverlays(page: shown, onClose: close).panels(panel)
+            PersonOverlays(page: shown, filter: $seriesFilter, onClose: close).panels(panel)
         }
         // A family name opens their page on this stack.
         .opensPeople(closed: presentation.activeTarget == nil, close: close)
@@ -103,19 +113,22 @@ struct PersonScreen: View {
 }
 
 /// The one overlay a person page shows at a time (HIG Sheets): the whole
-/// biography from Read more, and the awards from "All 12".
+/// biography from Read more, the awards from "All 12", and the series
+/// list's Filter from the bar.
 enum PersonSheet: Hashable, @MainActor DuoOverlay {
     case biography
     case awards
+    case seriesFilter
 
     var id: Self { self }
 
-    var wideForm: DuoWideForm { .inspector }
+    /// The Filter is a system sheet open wide, as every Filter sheet.
+    var wideForm: DuoWideForm { self == .seriesFilter ? .sheet : .inspector }
 
     var cardStyle: ClosedCardStyle {
         switch self {
         case .biography: ClosedCardStyle(sizing: .fit)
-        case .awards: ClosedCardStyle(sizing: .expandable)
+        case .awards, .seriesFilter: ClosedCardStyle(sizing: .expandable)
         }
     }
 }

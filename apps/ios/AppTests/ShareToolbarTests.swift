@@ -7,7 +7,8 @@ import UIKit
 extension WindowSuites {
     /// Series and Person place Share the same way (ACTION-AUDIT §0, SP2,
     /// PE2): one shared item, on the bar from the first frame, disabled
-    /// until the page knows its link. Series has its ⋯ after it.
+    /// until the page knows its link. Series has its ⋯ after it, Person
+    /// its Filter before it (PE3).
     @MainActor
     struct ShareToolbarTests {
         private static let cranston = 17_419
@@ -24,6 +25,20 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(Self.person(.signedOut), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Share", in: window) == true }, limit: 300), "loaded: \(ToolbarItems.describe(window))")
+        }
+
+        /// Person's credit filter is the bar's Filter (PE3), before Share,
+        /// never a pill rail in the page.
+        @Test func personsCreditFilterIsTheBarsFilter() async throws {
+            AccessibilityTree.enable()
+            let window = try SnapshotWindow.show(Self.person(.signedOut), in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Filter", in: window) == true }, limit: 300), "\(ToolbarItems.describe(window))")
+            let labels = ToolbarItems.shown(in: window).map(\.label)
+            let filter = try #require(labels.firstIndex(of: "Filter"))
+            let share = try #require(labels.firstIndex(of: "Share"))
+            #expect(filter < share, "\(labels)")
+            #expect(AccessibilityTree.element(labelled: "Filter series", in: window) == nil, "a filter rail in the page")
         }
 
         @Test func seriesHasShareThenMoreActionsFromTheFirstFrame() async throws {

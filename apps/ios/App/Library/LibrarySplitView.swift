@@ -152,6 +152,10 @@ struct LibrarySplitView: View {
             .background { LibrarySplitForm(layout: layout, state: visibility.wrappedValue) }
         }
         .navigationSplitViewStyle(.prominentDetail)
+        // The soft fade under the bar, as every other page's: a split view's
+        // columns take the hard edge, a dark band under the bar once a page
+        // scrolls (owner, 11 Dec).
+        .scrollEdgeEffectStyle(.soft, for: .top)
         // Regular in every pose, closed too: a compact split view collapses
         // to a stack of its own, and the switch rebuilt the pages.
         .environment(\.horizontalSizeClass, .regular)

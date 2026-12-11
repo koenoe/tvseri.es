@@ -35,8 +35,8 @@ struct LibraryIdentityPillLineTests {
 extension WindowSuites {
     /// The identity pill (owner, 11 Dec, after Slack's top bar): beside the
     /// menu button wherever the menu isn't on screen, on the landing and on
-    /// every page; a tap opens the menu, whose foot carries the identity's
-    /// details. The landing has no header of its own.
+    /// every page; a tap opens the landing. The menu's foot carries the
+    /// identity's details. The landing has no header of its own.
     @MainActor
     struct LibraryIdentityPillTests {
         private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]

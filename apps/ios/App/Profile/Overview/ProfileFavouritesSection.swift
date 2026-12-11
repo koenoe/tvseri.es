@@ -4,9 +4,12 @@ import Core
 import SwiftUI
 
 /// Web `Favourites` (`favourites/FavouriteSlice.tsx` + `EmptySlices.tsx` +
-/// `SliceAccordion.tsx`): vertical 5-item accordion (`300 pt` open / `56 pt`
-/// collapsed) with clipped backdrops, owner finished suggestions when empty, and
-/// visitor `RelationPill`.
+/// `SliceAccordion.tsx`): a 5-item accordion with clipped backdrops, owner
+/// finished suggestions when empty, and visitor `RelationPill`. Two forms of
+/// the one accordion (`FavouritesForm`): stacked strips (`300 pt` open /
+/// `56 pt` collapsed) in a narrow column, and the web's desktop row
+/// (`sliceLayout.ts` at `xl`: slices side by side, 340 high, the open one
+/// growing 7) where the accordion gets 768 pt or more.
 struct ProfileFavouritesSection: View {
     @Bindable var session: ProfileSession
     let favourites: ProfileOverview.Favourites
@@ -19,11 +22,32 @@ struct ProfileFavouritesSection: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.librarySidebarBeside) private var sidebarBeside
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
     @State private var openIndex = 0
+    /// The width the accordion gets (the page's column less its margins):
+    /// it picks the form, and the row's pictures are this wide. Changes only
+    /// with the pose or the sidebar, never per frame.
+    @State private var width: CGFloat?
+
+    /// The web's desktop row (`FavouritesForm`).
+    private var row: Bool {
+        FavouritesForm.isRow(width: width, windowWide: kitWide, sidebarBeside: sidebarBeside)
+    }
+
+    /// The slices' container: one tree in both forms, so a pose change or the
+    /// sidebar moves the same slices.
+    private var accordion: AnyLayout {
+        row ? AnyLayout(SliceRowLayout(open: openIndex)) : AnyLayout(VStackLayout(spacing: Spacing.s8))
+    }
+
+    private func sliceHeight(open: Bool, intro: Bool = false) -> CGFloat {
+        if row { return SliceRowLayout.height }
+        return open ? (intro ? 220 : 300) : 56
+    }
 
     var body: some View {
         let items = Array(favourites.items.prefix(5))
@@ -40,14 +64,14 @@ struct ProfileFavouritesSection: View {
             )
 
             if !items.isEmpty {
-                VStack(spacing: Spacing.s8) {
+                accordion {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, slice in
                         favouriteSlice(slice, index: index, isSuggestion: false)
                     }
                 }
                 .sensoryFeedback(.selection, trigger: openIndex)
             } else if isOwner {
-                VStack(spacing: Spacing.s8) {
+                accordion {
                     introSlice
                     ForEach(Array(suggestions.enumerated()), id: \.element.id) { offset, slice in
                         favouriteSlice(slice, index: offset + 1, isSuggestion: true)
@@ -62,6 +86,8 @@ struct ProfileFavouritesSection: View {
                 )
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded() } action: { width = $0 }
     }
 
     private var introSlice: some View {
@@ -80,7 +106,7 @@ struct ProfileFavouritesSection: View {
                 openIndex = 0
             }
         } label: {
-            ZStack(alignment: .bottomLeading) {
+            ZStack(alignment: row ? .leading : .bottomLeading) {
                 LinearGradient(
                     stops: [
                         .init(color: .white.opacity(0.07), location: 0),
@@ -109,6 +135,9 @@ struct ProfileFavouritesSection: View {
                             .kitFont(.bodySm)
                             .foregroundStyle(.white.opacity(0.6))
                     }
+                    // The row's open slice: the web's fixed 300 at 32 in,
+                    // centred, so the words never re-wrap as it opens.
+                    .frame(width: row ? 300 : nil, alignment: .leading)
                     .padding(.horizontal, Spacing.s32)
                     .padding(.vertical, Spacing.s24)
                 } else {
@@ -118,7 +147,7 @@ struct ProfileFavouritesSection: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: isOpen ? 220 : 56)
+            .frame(height: sliceHeight(open: isOpen, intro: true))
             .clipShape(shape)
             .contentShape(shape)
             .overlay { shape.strokeBorder(.white.opacity(0.1), lineWidth: 1).allowsHitTesting(false) }
@@ -211,9 +240,10 @@ struct ProfileFavouritesSection: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: isOpen ? 300 : 56)
+        .frame(height: sliceHeight(open: isOpen))
         .clipShape(shape)
         .contentShape(shape)
+        .recordsSnapshotFrame("favourites-slice-\(index)")
         .overlay {
             shape.strokeBorder(.white.opacity(isSuggestion ? 0.06 : 0.1), lineWidth: 1)
                 .allowsHitTesting(false)
@@ -231,6 +261,10 @@ struct ProfileFavouritesSection: View {
                         Color(ink: slice.backdropColor)
                     }
                 }
+                // The row's picture is the accordion's size whatever the
+                // slice's (the web's `SLICE_PICTURE`, `100cqw`): the slice
+                // only clips it, centred, so it never stretches as it opens.
+                .modifier(RowPicture(size: row ? width.map { CGSize(width: $0, height: SliceRowLayout.height) } : nil))
                 .modifier(SuggestionDesaturate(active: isSuggestion))
                 .overlay {
                     Color.black.opacity(isSuggestion ? (isOpen ? 0.28 : 0.68) : (isOpen ? 0.2 : 0.5))
@@ -239,7 +273,7 @@ struct ProfileFavouritesSection: View {
                 .allowsHitTesting(false)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: isOpen ? 300 : 56)
+            .frame(height: sliceHeight(open: isOpen))
             .clipped()
             .overlay(alignment: .bottomLeading) {
                 if isOpen {
@@ -261,8 +295,11 @@ struct ProfileFavouritesSection: View {
                             }
                         }
                     }
-                    .padding(.horizontal, Spacing.s16)
-                    .padding(.bottom, isSuggestion ? 64 : Spacing.s16)
+                    // The row's open slice: the web's fixed 440 at 24 in and
+                    // 26 up, so the facts never re-wrap as the slice opens.
+                    .frame(width: row ? 440 : nil, alignment: .leading)
+                    .padding(.horizontal, row ? Spacing.s24 : Spacing.s16)
+                    .padding(.bottom, isSuggestion ? 64 : (row ? 26 : Spacing.s16))
                 }
             }
     }
@@ -312,6 +349,67 @@ struct ProfileFavouritesSection: View {
         return .info14
     }
 
+}
+
+/// Which form the Favourites accordion takes. The web turns its stacked
+/// strips into the desktop row at `xl` (1280 px window); the Duo is never
+/// that wide, so the app takes the row at its one wide step, 768, measured
+/// on the width the accordion actually gets (owner, 11 Dec: open wide with
+/// the sidebar closed, "vertical like desktop web"). Beside the sidebar the
+/// column is about 390 and stays stacked.
+enum FavouritesForm {
+    static let rowWidth: CGFloat = 768
+
+    /// Before the width is measured, the environment's answer: the window is
+    /// wide and the page has all of it (no sidebar beside), so the first
+    /// frame is already in its form.
+    static func isRow(width: CGFloat?, windowWide: Bool, sidebarBeside: Bool) -> Bool {
+        if let width { return width >= rowWidth }
+        return windowWide && !sidebarBeside
+    }
+}
+
+/// The web's desktop accordion row (`sliceLayout.ts` at `xl`): slices side
+/// by side 8 apart, each `flex: 1 1 0` and the open one growing 7, all 340
+/// high. Changing `open` inside an animation moves only the slices' frames.
+struct SliceRowLayout: Layout {
+    var open: Int
+    var spacing: CGFloat = Spacing.s8
+
+    static let height: CGFloat = 340
+    static let grow: CGFloat = 7
+
+    static func widths(total: CGFloat, count: Int, open: Int, spacing: CGFloat = Spacing.s8) -> [CGFloat] {
+        guard count > 0 else { return [] }
+        let free = max(0, total - spacing * CGFloat(count - 1))
+        let unit = free / (CGFloat(count - 1) + grow)
+        return (0..<count).map { $0 == open ? unit * grow : unit }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: proposal.width ?? 0, height: Self.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let widths = Self.widths(total: bounds.width, count: subviews.count, open: open, spacing: spacing)
+        var x = bounds.minX
+        for (subview, width) in zip(subviews, widths) {
+            subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: Self.height))
+            x += width + spacing
+        }
+    }
+}
+
+private struct RowPicture: ViewModifier {
+    let size: CGSize?
+
+    func body(content: Content) -> some View {
+        if let size {
+            content.frame(width: size.width, height: size.height)
+        } else {
+            content
+        }
+    }
 }
 
 private struct SuggestionDesaturate: ViewModifier {

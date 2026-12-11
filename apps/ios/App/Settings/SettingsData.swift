@@ -17,6 +17,8 @@ final class SettingsData {
     /// The member (`/me`) didn't load and none is kept: the profile says so
     /// with Try again (the web's `ProfilePage`), not a ghost for good.
     private(set) var meFailed = false
+    /// Set by Settings as it opens: a read's logos come into memory first.
+    @ObservationIgnored var logos: ServiceLogoWarm?
 
     /// The answers kept in memory, for the first frame.
     func paint(_ model: AppModel) {
@@ -43,13 +45,21 @@ final class SettingsData {
     }
 
     func loadServices(_ model: AppModel) async {
-        if services == nil { services = await model.restore(.settingsServices()) }
+        if services == nil, let kept = await model.restore(.settingsServices()) {
+            await show(kept)
+        }
         do {
-            services = try await model.load(.settingsServices())
+            await show(try await model.load(.settingsServices()))
             servicesFailed = false
         } catch {
             servicesFailed = services == nil
         }
+    }
+
+    /// An answer, its logos warmed first (`ServiceLogoWarm`).
+    private func show(_ next: SettingsServices) async {
+        if next != services { await logos?(next) }
+        services = next
     }
 
     func loadCounts(_ model: AppModel) async {

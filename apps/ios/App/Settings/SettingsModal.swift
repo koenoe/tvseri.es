@@ -17,15 +17,13 @@ struct SettingsModal: View {
     @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.webAuthenticationSession) private var authSession
+    @Environment(\.displayScale) private var displayScale
     @State private var loadedIdentity: ProfileIdentity?
     @State private var identityFailed = false
     @State private var data = SettingsData()
     @State private var formActions = SettingsFormActions()
 
     var body: some View {
-        #if DEBUG
-        let _ = LayoutProbe.hit(.settingsBody)
-        #endif
         VStack(spacing: 0) {
             SettingsHeader(
                 title: title,
@@ -41,7 +39,10 @@ struct SettingsModal: View {
         }
         .environment(\.settingsFormActions, formActions)
         // Before the first frame, so the answers kept in memory paint at once.
-        .onAppear { data.paint(model) }
+        .onAppear {
+            data.logos = ServiceLogoWarm(pose: pose, displayScale: displayScale)
+            data.paint(model)
+        }
         .task(id: model.me?.username) { await loadIdentity() }
         .task(id: model.phase) { await data.load(model) }
     }

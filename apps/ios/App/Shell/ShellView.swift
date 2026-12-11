@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -12,7 +11,6 @@ struct ShellView: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var tab: AppTab
     @State private var library: LibraryNavigation
     @State private var signInSceneIndex = SignInSceneDeck.next(count: AppScenes.bundledFallback.signIn.scenes.count)
@@ -173,10 +171,8 @@ struct ShellView: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
+        .modifier(ShellSignInPrompt())
         .task {
-            // A write's toast on any screen signs in through the shell.
-            let session = webAuthenticationSession
-            SignInPrompt.run = { [model] in await model.signIn(with: session) }
             async let scenes: Void = model.refreshScenes()
             async let config: Void = model.refreshConfig()
             _ = await (scenes, config)

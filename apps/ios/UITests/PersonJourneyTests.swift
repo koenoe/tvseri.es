@@ -176,7 +176,11 @@ final class PersonJourneyTests: XCTestCase {
         XCTAssertNotNil(opened, "no series on Watching")
         // Demo answers every series but Tulsa King with The Bear's page.
         let page = opened == "Tulsa King" ? "Tulsa King" : "The Bear"
-        let series = app.buttons["More actions for \(page)"]
+        // Watching's tile carries the same "More actions for": the page
+        // under a push leaves the hierarchy, so its title going tells them apart.
+        let watching = app.staticTexts.matching(identifier: "library-page-title").matching(NSPredicate(format: "label == 'Watching'")).firstMatch
+        let series = app.buttons["More actions for \(page)"].firstMatch
+        XCTAssertTrue(watching.waitForNonExistence(timeout: 10), "the series didn't open from Watching")
         XCTAssertTrue(series.waitForExistence(timeout: 10), "the series didn't open from Watching")
 
         let cast = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'All cast and crew'")).firstMatch
@@ -201,8 +205,8 @@ final class PersonJourneyTests: XCTestCase {
         back(app)
         XCTAssertTrue(series.waitForExistence(timeout: 5), "the second Back didn't return to the series")
         XCTAssertFalse(name.exists, "the second Back didn't leave the person")
+        XCTAssertFalse(watching.exists, "the second Back went past the series")
         back(app)
-        let title = app.staticTexts.matching(identifier: "library-page-title").matching(NSPredicate(format: "label == 'Watching'")).firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 5), "the third Back didn't return to Watching")
+        XCTAssertTrue(watching.waitForExistence(timeout: 5), "the third Back didn't return to Watching")
     }
 }

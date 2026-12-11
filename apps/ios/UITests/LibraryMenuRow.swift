@@ -21,17 +21,19 @@ extension XCUIApplication {
         tapInLibraryMenu(buttons["library-settings"].firstMatch, named: "Settings")
     }
 
-    /// Opens the first series on a Library page from its tile, told apart
-    /// from the tile's own "More actions for …" button by that button's
-    /// title. Returns the title, or nil if the page shows no tile.
+    /// Opens the first series on a Library page from its poster: the tile's
+    /// link exposes no label of its own, so it's the unlabelled button its
+    /// "More actions for …" sits on. Returns the title, or nil if the page
+    /// shows no tile.
     @MainActor
     func openFirstLibraryTile() -> String? {
         let more = buttons.matching(NSPredicate(format: "label BEGINSWITH 'More actions for '")).firstMatch
         guard more.waitForExistence(timeout: 10) else { return nil }
         let title = String(more.label.dropFirst("More actions for ".count))
-        let tile = buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT (label BEGINSWITH 'More')", title)).firstMatch
-        guard tile.waitForExistence(timeout: 5) else { return nil }
-        tile.tap()
+        let corner = CGPoint(x: more.frame.midX, y: more.frame.midY)
+        let posters = buttons.matching(NSPredicate(format: "label == ''")).allElementsBoundByIndex
+        guard let poster = posters.first(where: { $0.frame.contains(corner) && $0.frame.width > 100 }) else { return nil }
+        poster.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)).tap()
         return title
     }
 

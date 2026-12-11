@@ -259,7 +259,7 @@ struct DecadeOverlayBody: View {
 
     private func open() {
         onClose()
-        navigator?.openSeries(SeriesRoute(id: item.id, source: "landing-landscape"))
+        navigator?.open(SeriesRoute(id: item.id, source: "landing-landscape"))
     }
 }
 

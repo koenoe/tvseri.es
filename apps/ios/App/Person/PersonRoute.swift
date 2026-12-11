@@ -24,17 +24,11 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Pushes person pages on this stack: every stack that pushes series
-    /// pages does (`seriesNavigation()`), as each page opens the other.
-    func personNavigation() -> some View {
-        navigationDestination(for: PersonRoute.self) { route in
-            PersonScreen(route: route)
-        }
-    }
-
     /// A page that can open a person from one of its overlays: the overlay
     /// closes (`close`), and once it's gone (`closed` turns true) the person
-    /// is pushed on the page's stack.
+    /// is pushed on the page's stack, on its path as every link's push
+    /// (`DiscoverNavigator.open`). Person pages are registered by
+    /// `seriesNavigation()`.
     func opensPeople(closed: Bool, close: @escaping () -> Void) -> some View {
         modifier(OpensPeople(closed: closed, close: close))
     }
@@ -44,14 +38,14 @@ private struct OpensPeople: ViewModifier {
     let closed: Bool
     let close: () -> Void
 
-    @State private var pushed: PersonRoute?
+    @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?
     @State private var waiting: PersonRoute?
 
     func body(content: Content) -> some View {
         content
             .environment(\.openPerson) { route in
                 if closed {
-                    pushed = route
+                    navigator?.open(route)
                 } else {
                     // The next screen comes once the overlay has gone, never
                     // after a fixed wait (DESIGN.md, Sheets).
@@ -62,10 +56,7 @@ private struct OpensPeople: ViewModifier {
             .onChange(of: closed) { _, isClosed in
                 guard isClosed, let route = waiting else { return }
                 waiting = nil
-                pushed = route
-            }
-            .navigationDestination(item: $pushed) { route in
-                PersonScreen(route: route)
+                navigator?.open(route)
             }
     }
 }

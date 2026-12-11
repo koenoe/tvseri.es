@@ -85,7 +85,7 @@ struct InProgressLane: View {
                     Picture(item.poster, .poster, radius: 6, title: item.title)
                         .frame(width: 48, height: 72)
                         // A ghost poster casts none, as the lanes' (`posterDropShadow`).
-                        .shadow(color: .black.opacity(redactionReasons.contains(.placeholder) ? 0 : 0.55), radius: 8, y: 6)
+                        .shadow(color: .black.opacity(redactionReasons.isGhost ? 0 : 0.55), radius: 8, y: 6)
 
                     VStack(alignment: .leading, spacing: 6) {
                         // Row 1: Title + "4 to go" right-aligned

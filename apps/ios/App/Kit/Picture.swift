@@ -100,7 +100,7 @@ struct Picture: View {
             layers.aspectRatio(2 / 3, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: radius))
                 // A ghost poster is the one ghost, rimless (the web's `Ghost`).
-                .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.white.opacity(isGhost ? 0 : 0.1), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.white.opacity(redactionReasons.isGhost ? 0 : 0.1), lineWidth: 1))
         case .tile, .still:
             layers.aspectRatio(16 / 9, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: 12))
@@ -135,10 +135,10 @@ struct Picture: View {
             } loading: {
                 if let resized {
                     RemoteImage(resized, slot: slot, contentMode: contentMode, alignment: alignment) {} loading: {
-                        loadingFrame
+                        loadingFrame.preference(key: PictureLoading.self, value: true)
                     }
                 } else {
-                    loadingFrame
+                    loadingFrame.preference(key: PictureLoading.self, value: true)
                 }
             }
             // A new address is a new image (Kingfisher keeps a view's first
@@ -150,9 +150,6 @@ struct Picture: View {
                 .accessibilityHidden(true)
         }
     }
-
-    /// Drawn in a placeholder answer's ghost.
-    private var isGhost: Bool { redactionReasons.contains(.placeholder) }
 
     private var contentMode: SwiftUI.ContentMode { kind == .logo ? .fit : .fill }
     private var alignment: Alignment { focus ?? (kind == .logo ? .bottomLeading : .center) }
@@ -170,7 +167,7 @@ struct Picture: View {
 
     /// What stands in for a missing or failed picture.
     @ViewBuilder private var fallback: some View {
-        if isGhost {
+        if redactionReasons.isGhost {
             switch kind {
             // The kind's frame clips it to the picture's shape.
             case .poster, .tile, .still: Ghost(shape: Rectangle())

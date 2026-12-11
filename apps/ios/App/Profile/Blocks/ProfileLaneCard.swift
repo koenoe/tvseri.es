@@ -93,7 +93,7 @@ struct ProfileLaneCard<HeaderTrailing: View, Content: View>: View {
     }
 
     private var isPlaceholder: Bool {
-        redactionReasons.contains(.placeholder)
+        redactionReasons.isGhost
     }
 
     /// While the lane is a ghost its surface is the standard one: the Out

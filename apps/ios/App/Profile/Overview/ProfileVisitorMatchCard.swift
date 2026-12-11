@@ -25,7 +25,7 @@ struct ProfileVisitorMatchCard: View {
         let activeLevel = match.notEnough ? nil : match.level
         let theme = TasteLevelTheme.resolve(activeLevel, redaction: redaction)
         let shape = RoundedRectangle(cornerRadius: 16)
-        let isSuper = !match.notEnough && match.level == .super && !redaction.contains(.placeholder)
+        let isSuper = !match.notEnough && match.level == .super && !redaction.isGhost
         let picks = Array(match.newToYou.prefix(3))
 
         VStack(alignment: .leading, spacing: Spacing.s20) {

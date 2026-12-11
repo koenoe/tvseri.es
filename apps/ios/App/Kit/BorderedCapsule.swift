@@ -37,7 +37,7 @@ struct BorderedCapsule: ButtonStyle {
         let reach = max(0, (44 - minHeight) / 2)
         // On a placeholder answer it's a flat ghost (the web's `FLAT`): the
         // label sizes the box unseen, on white/5 with no border.
-        let ghost = redaction.contains(.placeholder)
+        let ghost = redaction.isGhost
         let fillOpacity: Double = ghost ? 0.05 : configuration.isPressed ? 0.14 : (active ? 0.11 : 0.05)
         configuration.label
             .kitFont(label ?? size.font, weight: .medium)

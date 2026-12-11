@@ -27,36 +27,12 @@ struct PlaceholderPictureTests {
             .posterDropShadow(cornerRadius: 8, opacity: 0.65, radius: 10, y: 4)
         let ghost = Ghost(shape: RoundedRectangle(cornerRadius: 8))
             .frame(width: 72, height: 108)
-        let redacted = try Self.pixels(poster.redacted(reason: .placeholder))
-        let expected = try Self.pixels(ghost)
-        #expect(Self.largestDifference(redacted, expected) <= 3, "A skeleton poster isn't the ghost")
+        let redacted = try RenderedPixels.of(poster.redacted(reason: .placeholder))
+        let expected = try RenderedPixels.of(ghost)
+        #expect(RenderedPixels.largestDifference(redacted, expected) <= 3, "A skeleton poster isn't the ghost")
         // The check can fail: the real poster keeps its plate and shadow.
-        let real = try Self.pixels(poster)
-        #expect(Self.largestDifference(real, expected) > 40)
-    }
-
-    /// The view on a mid-grey ground with room for a shadow, as RGBA bytes.
-    private static func pixels(_ view: some View) throws -> [UInt8] {
-        let renderer = ImageRenderer(content: view.padding(40).background(Color(white: 0.3)))
-        renderer.scale = 1
-        let image = try #require(renderer.cgImage)
-        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
-        let context = try #require(CGContext(
-            data: &bytes,
-            width: image.width,
-            height: image.height,
-            bitsPerComponent: 8,
-            bytesPerRow: image.width * 4,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ))
-        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        return bytes
-    }
-
-    private static func largestDifference(_ a: [UInt8], _ b: [UInt8]) -> Int {
-        guard a.count == b.count else { return .max }
-        return zip(a, b).map { abs(Int($0) - Int($1)) }.max() ?? 0
+        let real = try RenderedPixels.of(poster)
+        #expect(RenderedPixels.largestDifference(real, expected) > 40)
     }
 
     /// The distinct colours inside the poster, 4 pt in from its 1 pt rim.

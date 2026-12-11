@@ -12,7 +12,7 @@ struct RegionCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.redactionReasons) private var redaction
 
-    private var ghost: Bool { redaction.contains(.placeholder) }
+    private var ghost: Bool { redaction.isGhost }
 
     private var lineText: some View {
         Text(page.region.line)

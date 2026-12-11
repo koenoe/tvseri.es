@@ -18,7 +18,7 @@ private struct PosterRim: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay {
             RoundedRectangle(cornerRadius: cornerRadius)
-                .strokeBorder(.white.opacity(redactionReasons.contains(.placeholder) ? 0 : opacity), lineWidth: 1)
+                .strokeBorder(.white.opacity(redactionReasons.isGhost ? 0 : opacity), lineWidth: 1)
         }
     }
 }

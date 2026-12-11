@@ -19,7 +19,7 @@ struct GlassCircle: ButtonStyle {
         let reach = max(0, (44 - diameter) / 2)
         // On a placeholder answer it's a flat ghost circle (the web's
         // `ghostCircle`): no glass, no glyph.
-        let ghost = redaction.contains(.placeholder)
+        let ghost = redaction.isGhost
         configuration.label
             .opacity(ghost ? 0 : isEnabled ? 1 : 0.32)
             .frame(width: diameter, height: diameter)

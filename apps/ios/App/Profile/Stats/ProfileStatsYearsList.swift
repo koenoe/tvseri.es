@@ -24,7 +24,7 @@ struct ProfileStatsYearsList: View {
         .glidingPillFill(
             selection: selectedYear,
             shape: RoundedRectangle(cornerRadius: 14),
-            fill: redaction.drawsStatsGhost ? StatsGhost.fill : .white.opacity(0.1),
+            fill: redaction.isGhost ? StatsGhost.fill : .white.opacity(0.1),
             animation: reduceMotion ? nil : .spring(duration: 0.28, bounce: 0)
         )
     }
@@ -81,7 +81,7 @@ struct StatsSparkline: View {
     var body: some View {
         let counts = Self.weeks(values)
         let peak = max(1, counts.max() ?? 1)
-        let ghost = redaction.drawsStatsGhost
+        let ghost = redaction.isGhost
         Canvas { context, size in
             if ghost {
                 context.fill(Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 2), with: .color(StatsGhost.fill))

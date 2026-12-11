@@ -50,7 +50,7 @@ struct ProfileStatsGlanceSection: View {
         let peak = max(1, counts.max() ?? 1)
         let chartHeight: CGFloat = kitWide ? 150 : 88
 
-        let ghost = redaction.drawsStatsGhost
+        let ghost = redaction.isGhost
 
         return VStack(alignment: .leading, spacing: Spacing.s6) {
             GeometryReader { proxy in
@@ -219,7 +219,7 @@ struct ProfileStatsGlanceSection: View {
                         .kitFont(.caption, weight: .medium)
                         .monospacedDigit()
                 }
-                .foregroundStyle(redaction.drawsStatsGhost ? .white.opacity(0.6) : deltaColor(tile.deltaTone))
+                .foregroundStyle(redaction.isGhost ? .white.opacity(0.6) : deltaColor(tile.deltaTone))
             } else if let sub = tile.subtext, !sub.isEmpty {
                 Text(sub)
                     .kitFont(.caption)

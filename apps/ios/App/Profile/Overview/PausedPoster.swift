@@ -15,7 +15,7 @@ struct PausedPoster: View {
             .saturation(0.4)
             .overlay {
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(.black.opacity(redactionReasons.contains(.placeholder) ? 0 : 0.08))
+                    .fill(.black.opacity(redactionReasons.isGhost ? 0 : 0.08))
                     .allowsHitTesting(false)
             }
             .posterDropShadow(cornerRadius: 6, opacity: 0.6, radius: 8, y: 4)

@@ -54,7 +54,7 @@ struct TasteLevelMeter: View {
         let theme = TasteLevelTheme.resolve(level)
         // On a placeholder answer the meter is a flat ghost: every bar
         // white/5, so no level shows before the answer (owner, 9 Dec).
-        let ghost = redaction.contains(.placeholder)
+        let ghost = redaction.isGhost
 
         HStack(alignment: .bottom, spacing: size.barGap) {
             ForEach(0..<6, id: \.self) { index in

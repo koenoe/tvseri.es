@@ -37,7 +37,7 @@ struct ProfileStatsNewOrBackSection: View {
                 }
 
                 // Loading: one ghost track, no split (the web's ghost bar).
-                if redaction.drawsStatsGhost {
+                if redaction.isGhost {
                     Capsule().fill(StatsGhost.fill).frame(height: 8)
                 } else {
                     GeometryReader { proxy in

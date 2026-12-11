@@ -37,7 +37,7 @@ struct TicketStub: View {
     }
 
     var body: some View {
-        let isPlaceholder = redactionReasons.contains(.placeholder)
+        let isPlaceholder = redactionReasons.isGhost
         let accent: Color = switch kind {
         case .premiere: .pinkLight
         case .finale: .cyan

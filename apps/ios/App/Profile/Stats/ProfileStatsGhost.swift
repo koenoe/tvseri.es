@@ -14,8 +14,3 @@ nonisolated enum StatsGhost {
     /// week ghosts (`h-1/3`).
     static let barShare: CGFloat = 1.0 / 3
 }
-
-nonisolated extension RedactionReasons {
-    /// The block draws a placeholder answer: shapes go flat ghost.
-    var drawsStatsGhost: Bool { contains(.placeholder) }
-}

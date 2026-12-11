@@ -12,6 +12,7 @@ struct ProfileCatchingUpLane: View {
     let toast: ToastCenter
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
 
+    @Environment(\.redactionReasons) private var redactionReasons
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
 
@@ -131,7 +132,9 @@ struct ProfileCatchingUpLane: View {
         return HStack(spacing: Spacing.s8) {
             HStack(spacing: Spacing.s6) {
                 ForEach(Array(chips.enumerated()), id: \.element.id) { index, chip in
-                    let active = model.seriesStore.isWatched(refs[index], of: item.seriesId) || (!anyMarked && index == 0)
+                    // A ghost's chips are all the ghost tone: the lit chip is a value.
+                    let active = !redactionReasons.isGhost
+                        && (model.seriesStore.isWatched(refs[index], of: item.seriesId) || (!anyMarked && index == 0))
                     Button {
                         markThroughChip(item, throughIndex: index)
                     } label: {

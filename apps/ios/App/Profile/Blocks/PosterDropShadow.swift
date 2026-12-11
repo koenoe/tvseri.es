@@ -23,9 +23,11 @@ extension View {
     }
 }
 
-/// The plate and its shadow behind a poster. A ghost poster (a placeholder
-/// answer) draws neither: its white/5 showed the black plate through, a
-/// black hole with a shadow among the ghost blocks (owner, 11 Dec).
+/// The plate and its shadow behind a poster, once the picture (or its
+/// fallback) is drawn: a loading frame's white/5 over the black plate was a
+/// black box with a shadow. The plate fades in with the picture, in its
+/// transaction (`PictureLoading`). A ghost poster (a placeholder answer)
+/// draws neither: a black hole among the ghost blocks (owner, 11 Dec).
 private struct PosterDropShadow: ViewModifier {
     let cornerRadius: CGFloat
     let opacity: Double
@@ -37,15 +39,19 @@ private struct PosterDropShadow: ViewModifier {
     @Environment(\.redactionReasons) private var redactionReasons
 
     func body(content: Content) -> some View {
-        content.background {
-            // Only the background comes and goes, once, when the answer
-            // lands; the poster keeps its identity.
-            if !redactionReasons.contains(.placeholder) {
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .fill(.black.opacity(backing))
-                    .shadow(color: .black.opacity(opacity), radius: radius, x: x, y: y)
-                    .allowsHitTesting(false)
+        content
+            .backgroundPreferenceValue(PictureLoading.self) { loading in
+                // Only the background comes and goes, once, when the answer
+                // lands; the poster keeps its identity.
+                if !redactionReasons.isGhost {
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .fill(.black.opacity(backing))
+                        .shadow(color: .black.opacity(opacity), radius: radius, x: x, y: y)
+                        .opacity(loading ? 0 : 1)
+                        .allowsHitTesting(false)
+                }
             }
-        }
+            // Answered here: nothing above waits on this picture.
+            .transformPreference(PictureLoading.self) { $0 = false }
     }
 }

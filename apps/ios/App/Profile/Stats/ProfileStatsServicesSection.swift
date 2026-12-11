@@ -46,8 +46,8 @@ struct ProfileStatsServicesSection: View {
                 GeometryReader { proxy in
                     // Loading: the track alone, no share.
                     ZStack(alignment: .leading) {
-                        Capsule().fill(redaction.drawsStatsGhost ? StatsGhost.fill : .white.opacity(0.06))
-                        if !redaction.drawsStatsGhost {
+                        Capsule().fill(redaction.isGhost ? StatsGhost.fill : .white.opacity(0.06))
+                        if !redaction.isGhost {
                             Capsule()
                                 .fill(.white.opacity(service.statusKind == .notListed ? 0.25 : 0.55))
                                 .frame(width: max(4, proxy.size.width * min(1, max(0, service.fraction))))

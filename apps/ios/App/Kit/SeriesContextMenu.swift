@@ -39,8 +39,9 @@ extension View {
     /// Role-based long press on a series tile (`long-press-and-season-plan.md`):
     /// lifts ONLY the real tile with `.contentShape(.contextMenuPreview, shape)`,
     /// shows context-appropriate signed-in actions (hiding unavailable ones),
-    /// and signed out offers only `Share series` + `Sign in to track` on
-    /// Discovery / Premiere tiles.
+    /// and signed out offers only `Sign in to track` on Discovery / Premiere
+    /// tiles. No Share: it's only on the Series, Person and Stats pages
+    /// (owner rule 10, ACTION-AUDIT KT1).
     func seriesContextMenu(
         for seriesID: Int? = nil,
         context: SeriesMenuContext = .discovery(),
@@ -101,9 +102,6 @@ struct SeriesMenuKeys: View {
     @ViewBuilder
     private var signedOutMenu: some View {
         if context.allowsSignedOut {
-            if let seriesID {
-                shareButton(seriesID: seriesID)
-            }
             Button {
                 Task { await model.signIn(with: webAuthenticationSession) }
             } label: {
@@ -245,10 +243,6 @@ struct SeriesMenuKeys: View {
                 }
             }
         }
-
-        Section {
-            shareButton(seriesID: seriesID)
-        }
     }
 
     @ViewBuilder
@@ -306,10 +300,6 @@ struct SeriesMenuKeys: View {
                 snoozeButton(seriesID: seriesID, snooze: snooze)
             }
         }
-
-        Section {
-            shareButton(seriesID: seriesID)
-        }
     }
 
     @ViewBuilder
@@ -364,10 +354,6 @@ struct SeriesMenuKeys: View {
                 }
             }
         }
-
-        Section {
-            shareButton(seriesID: seriesID)
-        }
     }
 
     @ViewBuilder
@@ -383,11 +369,7 @@ struct SeriesMenuKeys: View {
                 watchlistButton(seriesID: seriesID, watchlist: watchlist, started: started, allWatched: allWatched)
             }
             favouriteButton(seriesID: seriesID, fav: fav)
-        }
-        Section {
-            shareButton(seriesID: seriesID)
-        }
-    }
+        }    }
 
     private func favouriteButton(seriesID: Int, fav: Bool) -> some View {
         Button {
@@ -420,15 +402,6 @@ struct SeriesMenuKeys: View {
                 if !wait.meta.isEmpty { Text(wait.meta) }
             } icon: {
                 Glyph.binge13.systemImage(bold: legibility == .bold)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func shareButton(seriesID: Int) -> some View {
-        if let url = model.webURL("/\(seriesID)") {
-            ShareLink(item: url) {
-                Label("Share series", systemImage: "square.and.arrow.up")
             }
         }
     }

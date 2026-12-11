@@ -47,6 +47,36 @@ struct UprightIPhonePropertyTests {
         }
     }
 
+    /// The series hero's last block hangs 24 above a tab bar at the foot
+    /// and 32 above the screen's foot beside the Duo's bar (dfdc8e0af: on
+    /// an upright iPhone the hero hung from the screen's foot, under the
+    /// tab bar). For every upright iPhone and the Duo's three poses, over
+    /// any scroll container and bottom inset (the tab bar's room at the
+    /// foot, the home indicator's beside the bar), the rating row ends 24
+    /// above the inset's top edge at the foot, 32 above the window's foot
+    /// beside the bar.
+    @Test func theHeroHangs24AboveAFootBarAnd32AboveTheDuosScreenFoot() {
+        let duo: [(size: CGSize, safeTop: CGFloat)] = [
+            (SnapshotWindow.closed.size, 0), (SnapshotWindow.wide.size, 0), (SnapshotWindow.tall.size, 32),
+        ]
+        var random = SeededGenerator(seed: 0x4E80_F007)
+        for window in Self.uprightPhones + duo {
+            let atFoot = Pose(window.size).tabBarAtFoot(windowSafeTop: window.safeTop)
+            for _ in 0..<200 {
+                let container = window.size.height - CGFloat.random(in: 0...120, using: &random)
+                let inset = atFoot ? CGFloat.random(in: 49...120, using: &random) : random.pick([CGFloat(0), 20, 34])
+                let rowFoot = HeroFoot.firstScreen(container: container, bottomInset: inset, tabBarAtFoot: atFoot)
+                    - HeroFoot.gap(tabBarAtFoot: atFoot)
+                let label = "\(window.size) container \(container) inset \(inset)"
+                if atFoot {
+                    #expect(abs(rowFoot - (container - inset - 24)) < 0.01, "\(label): the row ends \(container - inset - rowFoot) above the bar")
+                } else {
+                    #expect(abs(rowFoot - (container + inset - 32)) < 0.01, "\(label): the row ends \(container + inset - rowFoot) above the screen's foot")
+                }
+            }
+        }
+    }
+
     /// Closed cards and Search run the full width where the tab bar floats
     /// at the foot, whatever side insets the tab reported before (an iPhone
     /// turned upright from landscape, a pose kept from the Duo): over any

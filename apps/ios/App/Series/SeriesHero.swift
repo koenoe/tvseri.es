@@ -64,7 +64,7 @@ struct SeriesHero: View {
             .placeholderState(loading)
         }
         .padding(.horizontal, Spacing.page)
-        .padding(.bottom, pose.tabBarAtFoot(windowSafeTop: windowSafeTop) ? Spacing.s24 : Spacing.s32)
+        .padding(.bottom, HeroFoot.gap(tabBarAtFoot: pose.tabBarAtFoot(windowSafeTop: windowSafeTop)))
         .frame(maxWidth: .infinity, minHeight: firstScreen, alignment: .bottomLeading)
         .background(alignment: .top) {
             HeroArt(backdrop: series.art.backdrop, color: series.art.backdropColor, height: artHeight)

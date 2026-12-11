@@ -136,14 +136,11 @@ struct SeriesBody: View {
         // The art runs to the top edge, under the status bar and Back.
         .ignoresSafeArea(.container, edges: .top)
         .ignoresSafeArea(.keyboard)
-        // The hero hangs from the screen's foot where the bar is at the side
-        // (the Duo closed and open wide; the home indicator's inset counts
-        // as screen), from the tab bar where it floats at the foot (held
-        // tall, and other iPhones upright).
+        // The hero hangs from the tab bar or the screen's foot (HeroFoot).
         .onScrollGeometryChange(for: CGFloat.self) { [tabBarAtFoot] geometry in
-            geometry.containerSize.height + (tabBarAtFoot ? -geometry.contentInsets.bottom : geometry.contentInsets.bottom)
+            HeroFoot.firstScreen(container: geometry.containerSize.height, bottomInset: geometry.contentInsets.bottom, tabBarAtFoot: tabBarAtFoot)
         } action: { _, height in
-            firstScreen = max(0, height)
+            firstScreen = height
         }
         .onScrollGeometryChange(for: ReadingPlace.Viewport.self) { geometry in
             ReadingPlace.Viewport(

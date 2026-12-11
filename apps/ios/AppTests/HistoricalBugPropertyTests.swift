@@ -689,7 +689,11 @@ extension WindowSuites {
                 SearchOverlay(
                     search: search,
                     trailingBarInset: trailingBarInset,
-                    topSafeInset: 50,
+                    // The Duo's closed and open-wide windows have no top
+                    // inset: the clock tops the vertical bar. A top inset
+                    // here would read as an upright iPhone, whose tab bar
+                    // is at the foot (Pose.tabBarAtFoot).
+                    topSafeInset: 0,
                     bottomSafeInset: 34,
                     onOpenSeries: { _, _, _, _, _ in }
                 )
@@ -703,7 +707,7 @@ extension WindowSuites {
             }
             let controller = UIHostingController(rootView: root)
             controller.safeAreaRegions = [.container, .keyboard]
-            controller.additionalSafeAreaInsets = UIEdgeInsets(top: 50, left: 0, bottom: 0, right: trailingBarInset)
+            controller.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: trailingBarInset)
             controller.view.backgroundColor = UIColor(named: "Ground")
 
             let window = UIWindow(windowScene: scene)

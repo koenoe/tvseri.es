@@ -19,8 +19,8 @@ struct LibraryIdentityPillLabel: View {
     /// The menu button's glass circle: the pill matches it, so showing or
     /// hiding it never changes the bar.
     static let height: CGFloat = 44
-    /// Slack's comfortable leading inset (about 16–18).
-    static let leadingPadding: CGFloat = 18
+    /// A roomy leading inset (owner, 11 Dec: more padding in the pill).
+    static let leadingPadding: CGFloat = 22
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -35,7 +35,7 @@ struct LibraryIdentityPillLabel: View {
         .frame(minWidth: minTextWidth, maxWidth: maxTextWidth, alignment: .leading)
         .fixedSize(horizontal: true, vertical: false)
         .padding(.leading, Self.leadingPadding)
-        .padding(.trailing, Spacing.s16)
+        .padding(.trailing, Spacing.s24)
         .frame(height: Self.height)
     }
 

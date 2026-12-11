@@ -42,6 +42,8 @@ extension WindowSuites {
 
             let onToday = LibraryCalendarToolbar(session: session, form: .compact)
             #expect(!onToday.today.isEnabled)
+            // Closed, Today also brings the day's list back, so it stays on.
+            #expect(LibraryCalendarToolbar(session: session, form: .compact, revealsDay: true).today.isEnabled)
             #expect(onToday.next.isEnabled == session.canStepCalendarMonth(by: 1))
             #expect(onToday.previous.isEnabled == session.canStepCalendarMonth(by: -1))
 

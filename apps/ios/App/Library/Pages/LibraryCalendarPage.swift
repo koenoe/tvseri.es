@@ -34,6 +34,7 @@ struct LibraryCalendarPage: View {
 
     @Environment(ProfilePresenter.self) private var presenter
     @Environment(\.legibilityWeight) private var legibility
+    @Environment(\.pose) private var pose
 
     var body: some View {
         // Measured where it's laid out, so the first frame has its form.
@@ -43,7 +44,7 @@ struct LibraryCalendarPage: View {
     }
 
     private func page(_ form: LibraryCalendarForm) -> some View {
-        let bar = LibraryCalendarToolbar(session: session, form: form)
+        let bar = LibraryCalendarToolbar(session: session, form: form, revealsDay: pose == .closed && form == .compact)
         return LibraryPageHost(session: session, section: .calendar) {
             LibraryCalendarBody(
                 session: session,

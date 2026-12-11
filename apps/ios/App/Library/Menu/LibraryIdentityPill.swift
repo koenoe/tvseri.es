@@ -20,6 +20,7 @@ struct LibraryIdentityPill: View {
     @Environment(LibraryNavigation.self) private var navigation
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pose) private var pose
 
     var body: some View {
         let subtitle = Self.subtitle(
@@ -32,7 +33,14 @@ struct LibraryIdentityPill: View {
         Button {
             navigation.select(.overview)
         } label: {
-            LibraryIdentityPillLabel(handle: handle, subtitle: subtitle, pulses: session.overviewError == nil)
+            LibraryIdentityPillLabel(
+                handle: handle,
+                subtitle: subtitle,
+                pulses: session.overviewError == nil,
+                // Held tall the page's actions share the horizontal bar
+                // (closed they go to the vertical one, open wide there's room).
+                handleOnly: pose == .tall && navigation.shown.crowdsTheBar
+            )
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)

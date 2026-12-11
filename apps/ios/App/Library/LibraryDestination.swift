@@ -22,6 +22,11 @@ enum LibraryDestination: Hashable {
     case circle
     case year
 
+    /// Whether the page's bar is full with its own actions (Calendar's
+    /// Today ‹ › and Filter): held tall the identity pill shows the handle
+    /// alone there, or the bar folds the actions into ⋯ (owner, 11 Dec).
+    var crowdsTheBar: Bool { self == .calendar }
+
     /// The menu's rows, in the web's tab order (`tabs.ts`: Calendar,
     /// Library, History, Circle, Stats), the shelves standing in for
     /// Library (LIBRARY-STRUCTURE-10DEC); the landing is the identity above.

@@ -8,12 +8,14 @@ import UIKit
 extension WindowSuites {
     /// The biography hugs its text (owner, 11 Dec, Justin Hartley on the
     /// Duo: a blank line inside the clamp, Read more on a row of its own and
-    /// a void before Known for). Per pose, on Cranston's answer reshaped as
-    /// that page (a short first paragraph, a blank line, long ones after it,
-    /// cut even open wide; no family), signed out, signed in with nothing watched, and with a bio
-    /// that fits: the bio's box ends on its last line, the next block in its
-    /// pane (or the head's foot) is at most 40 under it, Known for sits one
-    /// section gap under the head, and "… more" ends the last line when cut.
+    /// a void before Known for), and open wide the head is the web's one
+    /// column at that width (owner, 11 Dec). Per pose, on Cranston's answer
+    /// reshaped as that page (named Sydney Sweeney; a short first paragraph,
+    /// a blank line, long ones after it; no family), signed out, signed in
+    /// with nothing watched, and with a bio that fits: the name is one line
+    /// open wide, the bio's box ends on its last line, three lines when cut,
+    /// the next block (or the head's foot) is at most 40 under it, Known for
+    /// sits one section gap under the head, and "… more" ends the last line.
     @MainActor
     @Suite struct PersonBioLayoutTests {
         private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
@@ -36,6 +38,8 @@ extension WindowSuites {
             var page = try JSONDecoder().decode(PersonPage.self, from: Data(DemoPersonData.cranston.utf8))
             page.biography = variant == "short" ? Self.short : Self.paragraphs
             page.family = PersonPage.Family(awards: nil, children: nil, spouse: nil)
+            page.name = "Sydney Sweeney"
+            page.nameFit = PersonPage.nameFit(for: page.name)
             let me: PersonMe? = signedIn ? PersonMe(credits: [], watched: nil) : nil
             SnapshotFrames.frames = [:]
             let host = Host(page: page, me: me).environment(model)
@@ -54,24 +58,31 @@ extension WindowSuites {
             let head = try #require(frames["person-header"])
             let knownFor = try #require(frames["person-known-for"])
             #expect(abs(bio.maxY - text.maxY) <= Self.tolerance, "\(label): room under the text \(bio.maxY - text.maxY)")
-            // The next block in the bio's pane, else the head's foot. Open
-            // wide a bio that fits ends where its words do, beside a taller
-            // left page: nothing is held there to measure.
-            let next = ["person-watched", "person-family"].compactMap { frames[$0] }
-                .filter { $0.minY >= bio.maxY - Self.tolerance && $0.maxX > bio.minX && $0.minX < bio.maxX }
-                .map(\.minY).min()
-            if let below = next ?? (variant == "short" && poseName == "wide" ? nil : head.maxY) {
-                #expect(below - text.maxY <= 40, "\(label): \(below - text.maxY) under the bio")
+            // The next block under the bio, else the head's foot.
+            let below = ["person-watched", "person-family"].compactMap { frames[$0] }
+                .filter { $0.minY >= bio.maxY - Self.tolerance }
+                .map(\.minY).min() ?? head.maxY
+            #expect(below - text.maxY <= 40, "\(label): \(below - text.maxY) under the bio")
+            // Open wide the bio runs the column's width, under the portrait's
+            // edge, the name keeps to one line and the portrait sits beside both.
+            if poseName == "wide" {
+                let portrait = try #require(frames["person-portrait"])
+                let name = try #require(frames["person-name"])
+                #expect(abs(bio.minX - portrait.minX) <= Self.tolerance, "\(label): bio starts at \(bio.minX), portrait at \(portrait.minX)")
+                #expect(bio.width > pose.size.width / 2, "\(label): bio is \(bio.width) wide")
+                let line = KitFont.display.spec(wide: true).lineHeight
+                #expect(name.height < line * 1.5, "\(label): the name is \(name.height) tall, a line is \(line)")
+                // The portrait runs down to the last fact line: one block.
+                let facts = try #require(frames["person-facts"])
+                #expect(abs(portrait.maxY - facts.maxY) <= 1, "\(label): portrait ends at \(portrait.maxY), facts at \(facts.maxY); it would be \((facts.maxY - portrait.minY) / 150) × 150")
             }
             let gap = pose.name == "wide" ? Spacing.s64 : Spacing.s48
             #expect(abs(knownFor.minY - head.maxY - gap) <= Self.tolerance, "\(label): head → Known for \(knownFor.minY - head.maxY)")
             if variant == "short" {
                 #expect(frames["person-bio-more"] == nil, "\(label): a bio that fits shows more")
             } else {
-                if poseName != "wide" {
-                    let lines = text.height / KitFont.body.spec(wide: false).lineHeight
-                    #expect((2.5...3.5).contains(lines), "\(label): \(lines) lines stacked")
-                }
+                let lines = text.height / KitFont.body.spec(wide: false).lineHeight
+                #expect((2.5...3.5).contains(lines), "\(label): \(lines) lines")
                 let more = try #require(frames["person-bio-more"], "\(label): no more")
                 #expect(abs(more.maxY - text.maxY) <= Self.tolerance, "\(label): more's foot \(more.maxY) vs the text's \(text.maxY)")
                 #expect(abs(more.maxX - bio.maxX) <= Self.tolerance, "\(label): more's end \(more.maxX) vs the column's \(bio.maxX)")

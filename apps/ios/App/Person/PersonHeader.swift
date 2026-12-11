@@ -2,13 +2,12 @@ import Artwork
 import Core
 import SwiftUI
 
-/// The page's head, the web's sidebar (`Sidebar.tsx`): closed and held
-/// tall one column (portrait beside the name and facts, the links, the
-/// biography, family and awards, the watched line); open wide a book across
-/// the fold: who they are left of it, what to read right of it, the
-/// biography running as many lines as the left page is tall (owner, 11 Dec:
-/// a three-line bio left the right page mostly empty). A part with nothing
-/// to say is left out (Degus: the name, a fact and IMDb).
+/// The page's head, the web's sidebar at a phone's and the Duo's widths
+/// (`Sidebar.tsx` below lg): one column in every pose, the portrait beside
+/// the name and facts, the links, the biography across the column, family
+/// and awards, the watched line (owner, 11 Dec: open wide as the web at the
+/// same width, not two panes at the fold; text may cross the seam). A part
+/// with nothing to say is left out (Degus: the name, a fact and IMDb).
 struct PersonHeader: View {
     let page: PersonPage
     let me: PersonMe?
@@ -16,20 +15,15 @@ struct PersonHeader: View {
     let onAwards: () -> Void
 
     var body: some View {
-        // Stacked where the page is narrower than the window (the Library's
-        // detail column): the reading pane would be ~100 wide.
-        FoldPanes(stackSpacing: Spacing.s16, minimumPaneWidth: ProfileLane.minimumWidth, trailingMatchesLeading: true) {
-            VStack(alignment: .leading, spacing: Spacing.s16) {
-                PersonIdentity(page: page)
-                if !page.links.isEmpty {
-                    // The column's width, measured like the ghost's: the row
-                    // hugs however many circles the answer has.
-                    PersonLinksRow(links: page.links)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .recordsSnapshotFrame("person-links")
-                }
+        VStack(alignment: .leading, spacing: Spacing.s16) {
+            PersonIdentity(page: page)
+            if !page.links.isEmpty {
+                // The column's width, measured like the ghost's: the row
+                // hugs however many circles the answer has.
+                PersonLinksRow(links: page.links)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .recordsSnapshotFrame("person-links")
             }
-        } trailing: {
             PersonReading(page: page, me: me, onReadMore: onReadMore, onAwards: onAwards)
         }
     }
@@ -39,9 +33,17 @@ struct PersonHeader: View {
 private struct PersonIdentity: View {
     let page: PersonPage
 
+    @Environment(\.pose) private var pose
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.legibilityWeight) private var legibility
+
     var body: some View {
+        let scale = pose.personPortraitScale
+        // Open wide the portrait's top meets the name's cap height, not
+        // its line box (the display face's ascent above the caps).
+        let capHeight = pose == .wide ? Self.displayCapHeight(typeSize: typeSize, legibility: legibility) : nil
         HStack(alignment: .top, spacing: Spacing.s16) {
-            PersonPortrait(image: page.image)
+            PersonPortrait(image: page.image, size: CGSize(width: 112 * scale, height: 150 * scale), radius: 12 * scale)
                 .recordsSnapshotFrame("person-portrait")
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -67,11 +69,27 @@ private struct PersonIdentity: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .alignmentGuide(.top) { dimensions in
+                capHeight.map { dimensions[.firstTextBaseline] - $0 } ?? dimensions[.top]
+            }
         }
+    }
+
+    /// The open-wide name's cap height at the reader's text size.
+    private static func displayCapHeight(typeSize: DynamicTypeSize, legibility: LegibilityWeight?) -> CGFloat {
+        let display = KitFont.display.spec(wide: true)
+        return KitFont.uiFont(
+            face: display.face,
+            size: display.size,
+            weight: display.weight,
+            textStyle: display.textStyle,
+            typeSize: typeSize,
+            legibility: legibility
+        ).capHeight
     }
 }
 
-/// 112 × 150, 12 round, the face kept in frame; without a photo the
+/// 112 × 150, 12 round (open wide `Pose.personPortraitScale` times), the face kept in frame; without a photo the
 /// person glyph on white/7 (Degus).
 struct PersonPortrait: View {
     let image: String
@@ -201,8 +219,8 @@ extension PersonPage.Social.Kind {
     }
 }
 
-/// What to read, right of the fold open wide: the biography, family and
-/// awards, and the viewer's watched line.
+/// What to read under the links: the biography, family and awards, and
+/// the viewer's watched line.
 private struct PersonReading: View {
     let page: PersonPage
     let me: PersonMe?
@@ -211,9 +229,6 @@ private struct PersonReading: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// `body`'s line at the reader's text size, scaled as `kitFont` scales
-    /// it (the token's text style, `.callout`).
-    @ScaledMetric(relativeTo: .callout) private var bodyLine: CGFloat = KitFont.body.spec(wide: false).lineHeight
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
@@ -242,51 +257,18 @@ private struct PersonReading: View {
     }
 
     /// Three lines (five at the accessibility sizes) that hug their text,
-    /// the paragraphs run on. The clamp's lines come from the height it's
-    /// offered: stacked nothing is offered and it keeps its three; open wide
-    /// the pane is offered the left page's height (`trailingMatchesLeading`)
-    /// and the clamp runs on to fill it, up to ten lines, never under three.
+    /// the paragraphs run on, "… more" on the last line when cut.
     private var biography: some View {
-        let lines = typeSize.isAccessibilitySize ? 5 : 3
-        return ClampedText(
+        ClampedText(
             text: page.biography,
             font: .body,
             opacity: 0.8,
-            lines: max(lines, 10),
+            lines: typeSize.isAccessibilitySize ? 5 : 3,
             textFrame: "person-bio-text",
             moreFrame: "person-bio-more",
             onReadMore: onReadMore
         )
-        // Half a line over the clamp's lines: room for them, not for one more.
-        .modifier(LineRoom(height: (CGFloat(lines) + 0.5) * bodyLine))
         .recordsSnapshotFrame("person-biography")
-    }
-}
-
-/// Offers its content at least `height`, and that when nothing is offered,
-/// so a clamp that gives way to its height keeps its lines; the content's
-/// own size is the answer, so a short text still hugs its words.
-private struct LineRoom: ViewModifier {
-    let height: CGFloat
-
-    func body(content: Content) -> some View {
-        LineRoomLayout(height: height) { content }
-    }
-}
-
-private struct LineRoomLayout: Layout {
-    let height: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        subviews.first?.sizeThatFits(floored(proposal)) ?? .zero
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: floored(proposal))
-    }
-
-    private func floored(_ proposal: ProposedViewSize) -> ProposedViewSize {
-        ProposedViewSize(width: proposal.width, height: max(proposal.height ?? 0, height))
     }
 }
 

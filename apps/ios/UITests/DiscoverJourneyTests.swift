@@ -44,7 +44,6 @@ final class DiscoverJourneyTests: XCTestCase {
         tile.tap()
 
         // HBO's landing: a poster in its first row opens the series.
-        let end = app.buttons["back-to-discover"]
         XCTAssertTrue(app.staticTexts["The best of HBO"].waitForExistence(timeout: 20), "\(pose): HBO's landing didn't open")
         shoot("discover-journey-\(pose)-2-landing", app)
         let poster = app.buttons["The Sopranos"].firstMatch
@@ -54,15 +53,17 @@ final class DiscoverJourneyTests: XCTestCase {
         XCTAssertTrue(series.waitForExistence(timeout: 20), "\(pose): the series page didn't open")
         shoot("discover-journey-\(pose)-3-series", app)
 
-        // Back to the landing, down to its end, and back to Discover.
-        // Back as the edge swipe: the vertical bar's Back has no stable label.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+        // Back to the landing, then back to Discover: Back is the bar's
+        // only (the end card has none, audit LA6). Back as the edge swipe:
+        // the vertical bar's Back has no stable label.
+        let back = {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+        }
+        back()
         XCTAssertTrue(app.staticTexts["The best of HBO"].waitForExistence(timeout: 10))
-        for _ in 0..<8 where !end.isHittable { app.swipeUp() }
-        XCTAssertTrue(end.isHittable, "\(pose): no Back to Discover at the landing's end")
-        end.tap()
-        XCTAssertTrue(tile.waitForExistence(timeout: 10), "\(pose): Back to Discover didn't return to Discover")
+        back()
+        XCTAssertTrue(tile.waitForExistence(timeout: 10), "\(pose): Back didn't return to Discover")
     }
 
     private func shoot(_ name: String, _ app: XCUIApplication) {

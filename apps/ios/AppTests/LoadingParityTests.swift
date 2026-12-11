@@ -236,7 +236,7 @@ extension WindowSuites {
             twoLines.nameFit = nil
             let loaded = try await FrameParity.frames(
                 of: NavigationStack {
-                    PersonPageView(page: twoLines, me: nil, loading: false, open: { _ in }, retry: {})
+                    PersonPageView(page: twoLines, me: nil, loading: false, filter: .constant(.all), open: { _ in }, retry: {})
                         .toolbarVisibility(.hidden, for: .navigationBar)
                 }
                 .environment(DemoServices.model(.signedOut)),

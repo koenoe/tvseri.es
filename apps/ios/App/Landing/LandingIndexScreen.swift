@@ -26,8 +26,7 @@ struct LandingIndexScreen: View {
                         .kitFont(.title1)
                         .foregroundStyle(.white)
                 } action: {
-                    Button { Task { await load() } } label: { Text(.tryAgain) }
-                        .buttonStyle(.primaryCapsule)
+                    TryAgainButton(.capsule(.md)) { await load() }
                 }
             } else {
                 page(answer ?? .placeholder(kind), loading: loading)

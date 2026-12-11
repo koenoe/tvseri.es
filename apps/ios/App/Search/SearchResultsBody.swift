@@ -202,6 +202,8 @@ struct SearchResultsBody: View {
         .padding(.vertical, Spacing.s6)
         .frame(minHeight: 48)
         .background(.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+        // The whole 48 pt chip takes the touch, not only its drawn parts (SE4).
+        .contentShape(.rect(cornerRadius: 12))
     }
 
     private func seriesSection(_ items: [SearchResults.SeriesResult]) -> some View {
@@ -392,14 +394,11 @@ struct SearchResultsBody: View {
                     .foregroundStyle(Color.rkW64)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(action: onRetry) {
-                    Text(.tryAgain)
-                        .kitFont(.bodySm, weight: .medium)
-                        .foregroundStyle(Color.rkText)
-                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
+                // The one Try again, as a word on the white surface.
+                TryAgainButton(.word, retry: onRetry)
+                    .kitFont(.bodySm, weight: .medium)
+                    .foregroundStyle(Color.rkText)
+                    .frame(minWidth: 44, alignment: .leading)
             }
         }
     }

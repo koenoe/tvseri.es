@@ -185,7 +185,7 @@ New icons come from the app's own glyph set (`Assets.xcassets/Glyphs`, the web's
 | user | `person` | A role |
 | eye · heart · bookmark | `eye` · `heart` · `bookmark` (`.fill` when on) | Hero circles, EyePill, the Remote's keys |
 | history | `clock.arrow.circlepath` | Edit watch history |
-| plus | `plus` | Watchlist |
+| plus | `bookmark` (`.fill` when on) | Watchlist, everywhere: the hero, the Remote, menus, `WatchlistCapsule` and the + circles (one glyph for one action, ACTION-AUDIT KT8) |
 | more | `ellipsis` | ⋯, the Remote |
 | share | `square.and.arrow.up` | Share |
 | home · layout-grid · library | the web's line glyphs (`Glyph`, 22 pt, template) | Tabs: the boards' own icons, the one exception to SF Symbols (owner, 6 Dec); outline in both states, the system's white-on-lighter pill marks the selected tab; icons only in the side bar, icon + label in the floating bar held tall |
@@ -259,7 +259,6 @@ From Guide · Components (each drawn at 100% from kit.css): the web's components
 
 | Component | Spec | Native API |
 | --- | --- | --- |
-| Pill rail | 32 tall pills (44 targets), `meta` 500, white/6, the chosen under one gliding white fill; scrolled to the chosen; edge to edge from the page margin; optional glyph and count. The Library's shelf chips | `PillRail`, `glidingPillFill` |
 | Landing switch | the web's `Segmented` (a landing's row switch, a language's script switch): one black/22 capsule track, 4 in; 30 tall items, 12 in, `bodySm` 500 white/60, the pressed one white under one gliding white/15 fill | `SegmentedSwitch` |
 | Hub tile | 12 round (14 open wide), 1 pt white/10 rim, #232a2b; backdrop (saturation 0.8, black/45, the page's ink at 90% fading out by 65% up, 60 open wide), deck (three posters fanned ±46%, ±9°, 86%; 64 × 96, 88 × 132 open wide, 72 × 108 on Network's tiles) or calm (white/4, the section's mark at 24 open wide only); name and line in the foot (12 in, 10 up; 16/20/32 open wide by size), the name big title2 → title1, small body → title2, compact body → title3, the line caption white/60 with its icon open wide only; a network's name is its wordmark in white. The web's `HubTile` | `HubTile` |
 | Numbered poster | the shared poster tile with its place as an outlined Inter 800 numeral behind its left edge | `RankedPoster` via `PosterRow.Item.rank` |
@@ -355,7 +354,7 @@ From Guide · Chrome.
 
 - Every sheet (Settings excepted: one header of its own across its three forms, as its card draws): a `NavigationStack` inside, `.navigationTitle` inline and centred, `.presentationDetents` + `.presentationDragIndicator(.visible)`, swipe down dismisses (confirm unsaved changes with a `confirmationDialog`). Liquid Glass is the system background at partial detents; at `.large` it turns opaque. Never a hand-drawn header.
 - Close is the system's `.cancellationAction`, which puts it in the leading top corner (owner, 7 Dec; HIG Sheets: a single-view sheet's dismiss belongs on the leading edge of the top toolbar): a 44 pt glass circle (matching the system Back circle) with a 16 pt semibold xmark (`SheetClose`). Other toolbar actions go trailing. Every sheet and cover with a Close: Cast, Synopsis, I'm up to…, Episode, the history editor, Settings, the Remote sheet; the Remote popover has none. Cancel and Done only where something is saved.
-- Sheet toolbar buttons: each its own 44 pt glass circle, 8 pt apart, a separate `ToolbarItem` with `.sharedBackgroundVisibility(.hidden)`; never one shared capsule (not ⋯ with ×, not ‹ with ›).
+- Sheet toolbar buttons: each its own 44 pt glass circle, 8 pt apart, a separate `ToolbarItem` with `.sharedBackgroundVisibility(.hidden)`; never one shared capsule with Close (not ⋯ with ×). Paging ‹ › is the one exception: a system `ToolbarItemGroup`, as the Library Calendar's, so one paging control looks the same everywhere (ACTION-AUDIT OV6, 11 Dec).
 - Toolbar items use semantic placements (`.cancellationAction`, `.confirmationAction`, `.primaryAction`), each a `Label` with title and icon so the Duo's vertical bar and overflow menu can use either; priorities with `visibilityPriority`.
 - Sheet content: `List` / `Form` `.insetGrouped`, native rows, headers, footers and swipe actions; the Remote is the one exception.
 - Inspector: open wide, series panels that stay open while the page works (Cast, Synopsis): full height to the display edge, starting right of the fold, the side bar floating over its trailing strip, the `panel` surface; closed: bottom cards; held tall: sheets.

@@ -9,12 +9,13 @@ struct PersonScreen: View {
     let route: PersonRoute
 
     @Environment(AppModel.self) private var model
-    @Environment(\.legibilityWeight) private var legibility
     @State private var page: PersonPage?
     @State private var me: PersonMe?
     /// Why the page has nothing to draw; a 404 wins over a kept copy.
     @State private var failure: PageFailure?
     @State private var presentation = OverlayPresenter<PersonSheet>()
+    /// Which of their series the list shows: the page's Filter sheet sets it.
+    @State private var seriesFilter = PersonPage.Filter.ID.all
 
     var body: some View {
         let answer = page ?? model.cached(.person(route.id))
@@ -30,6 +31,7 @@ struct PersonScreen: View {
                     page: shown,
                     me: viewerPart,
                     loading: loading,
+                    filter: $seriesFilter,
                     open: { presentation.open($0) },
                     retry: { await load(fresh: true) }
                 )
@@ -42,13 +44,17 @@ struct PersonScreen: View {
         .toolbarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
         .toolbar {
-            if let answer, !answer.path.isEmpty, let url = model.webURL(answer.path) {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ShareLink(item: url, subject: Text(verbatim: answer.name)) {
-                        Label(.share, glyph: .share22, bold: legibility == .bold)
-                    }
-                }
+            // Both on the bar from the first frame, disabled until the page
+            // lands; Filter hidden for a list with nothing to choose, both
+            // hidden over the failure page (nothing to filter or share).
+            let failed = failure != nil && (failure == .notFound || loading)
+            ToolbarItem(placement: .topBarTrailing) {
+                LibraryFilterButton { presentation.open(.seriesFilter) }
+                    .disabled(loading)
             }
+            .visibilityPriority(.high)
+            .hidden(failed || (!loading && shown.series.filters.count < 2))
+            ShareToolbarItem(url: shareURL(answer), subject: answer?.name ?? "", isHidden: failed)
         }
         // Scrolling inside an overlay never pops the page.
         .background {
@@ -58,15 +64,15 @@ struct PersonScreen: View {
                 .accessibilityHidden(true)
         }
         .duoOverlays(presentation) { sheet in
-            PersonOverlays(page: shown, onClose: close).sheet(sheet)
+            PersonOverlays(page: shown, filter: $seriesFilter, onClose: close).sheet(sheet)
         } cardHeader: { sheet in
-            PersonOverlays(page: shown, onClose: close).cardHeader(sheet)
+            PersonOverlays(page: shown, filter: $seriesFilter, onClose: close).cardHeader(sheet)
         } cardBody: { sheet, maxContentHeight in
-            PersonOverlays(page: shown, onClose: close).cardBody(sheet, maxContentHeight: maxContentHeight)
+            PersonOverlays(page: shown, filter: $seriesFilter, onClose: close).cardBody(sheet, maxContentHeight: maxContentHeight)
         } cardFill: { _, _ in
             CardLiquidGlassFill()
         } panels: { panel in
-            PersonOverlays(page: shown, onClose: close).panels(panel)
+            PersonOverlays(page: shown, filter: $seriesFilter, onClose: close).panels(panel)
         }
         // A family name opens their page on this stack.
         .opensPeople(closed: presentation.activeTarget == nil, close: close)
@@ -82,6 +88,11 @@ struct PersonScreen: View {
     private var viewerPart: PersonMe? {
         guard model.phase == .signedIn else { return nil }
         return me ?? model.cached(.personMe(route.id))
+    }
+
+    private func shareURL(_ answer: PersonPage?) -> URL? {
+        guard let answer, !answer.path.isEmpty else { return nil }
+        return model.webURL(answer.path)
     }
 
     private func close() {
@@ -104,19 +115,22 @@ struct PersonScreen: View {
 }
 
 /// The one overlay a person page shows at a time (HIG Sheets): the whole
-/// biography from Read more, and the awards from "All 12".
+/// biography from Read more, the awards from "All 12", and the series
+/// list's Filter from the bar.
 enum PersonSheet: Hashable, @MainActor DuoOverlay {
     case biography
     case awards
+    case seriesFilter
 
     var id: Self { self }
 
-    var wideForm: DuoWideForm { .inspector }
+    /// The Filter is a system sheet open wide, as every Filter sheet.
+    var wideForm: DuoWideForm { self == .seriesFilter ? .sheet : .inspector }
 
     var cardStyle: ClosedCardStyle {
         switch self {
         case .biography: ClosedCardStyle(sizing: .fit)
-        case .awards: ClosedCardStyle(sizing: .expandable)
+        case .awards, .seriesFilter: ClosedCardStyle(sizing: .expandable)
         }
     }
 }

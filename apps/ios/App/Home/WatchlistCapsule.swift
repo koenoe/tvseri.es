@@ -58,7 +58,7 @@ struct WatchlistCapsule: View {
     static let smMinWidth: CGFloat = 138
 
     fileprivate static var face: some View {
-        CapsuleLabel(title: .watchlist, glyph: .plus16)
+        CapsuleLabel(title: .watchlist, glyph: .bookmark20)
     }
 
     private static var onFace: some View {
@@ -66,7 +66,7 @@ struct WatchlistCapsule: View {
     }
 
     private static var sizerFace: some View {
-        CapsuleLabel(title: LocalizedStringResource(stringLiteral: "On watchlist"), glyph: .plus16)
+        CapsuleLabel(title: LocalizedStringResource(stringLiteral: "On watchlist"), glyph: .bookmark20)
     }
 
     /// The capsule's place inside a tile: its exact size, invisible.

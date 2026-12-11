@@ -9,12 +9,13 @@ struct PersonPageView: View {
     let page: PersonPage
     let me: PersonMe?
     let loading: Bool
+    /// Which of their series the list shows (the bar's Filter sets it).
+    @Binding var filter: PersonPage.Filter.ID
     let open: (PersonSheet) -> Void
     let retry: () async -> Void
 
     @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var filter = PersonPage.Filter.ID.all
     @State private var unfolded = false
 
     var body: some View {
@@ -47,7 +48,7 @@ struct PersonPageView: View {
                             personID: page.id,
                             list: page.series,
                             me: me,
-                            filter: $filter,
+                            filter: filter,
                             unfolded: $unfolded,
                             retry: retry
                         )

@@ -16,7 +16,7 @@ struct PersonAwardsSection: View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
             if let more = awards.more {
                 SectionHeader(verbatim: String(localized: .personAwards), style: .section) {
-                    SectionLink(text: more, action: onAll)
+                    ProfileHeadLink(title: more, action: onAll)
                 }
             } else {
                 SectionHeader(title: .personAwards)

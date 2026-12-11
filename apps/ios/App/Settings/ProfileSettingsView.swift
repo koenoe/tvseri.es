@@ -13,6 +13,7 @@ struct ProfileSettingsView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
+    @Environment(\.settingsFormActions) private var formActions
     @State private var draft: ProfileDraft?
     @State private var check: (draft: String, hint: UsernameCheck)?
     @State private var saving = false
@@ -38,6 +39,36 @@ struct ProfileSettingsView: View {
         }
         .onChange(of: model.me, initial: true) { _, me in adopt(me) }
         .task(id: draft?.username) { await checkDraft() }
+        // Save and Cancel are the header's (ST4).
+        .onChange(of: headerState, initial: true) { _, state in publish(state) }
+        .onDisappear { formActions?.clear() }
+    }
+
+    /// What the header's Save and Cancel show.
+    private struct HeaderState: Equatable {
+        let hasForm: Bool
+        let canSave: Bool
+        let dirty: Bool
+    }
+
+    private var headerState: HeaderState {
+        HeaderState(
+            hasForm: !(draft == nil && data.meFailed),
+            canSave: canSave,
+            dirty: draft?.isDirty == true
+        )
+    }
+
+    private func publish(_ state: HeaderState) {
+        let confirm: SettingsFormActions.Save? = state.hasForm
+            ? SettingsFormActions.Save(enabled: state.canSave, action: self.save)
+            : nil
+        let cancel: (@MainActor () -> Void)? = state.dirty ? revert : nil
+        formActions?.show(save: confirm, cancel: cancel)
+    }
+
+    private func revert() {
+        draft?.revert()
     }
 
     // MARK: Form
@@ -47,9 +78,7 @@ struct ProfileSettingsView: View {
             draft: formDraft,
             email: model.me?.email,
             hint: hint,
-            canSave: canSave,
-            onSave: save,
-            onCancel: { draft?.revert() }
+            onSave: save
         )
         .placeholderState(draft == nil)
     }

@@ -1,8 +1,8 @@
 import Core
 import SwiftUI
 
-/// The web's Series (`ShowsList`): the count of the chosen filter, the
-/// filter pills (the app's one `PillRail`), six rows then "Show all 67
+/// The web's Series (`ShowsList`): the count of the chosen filter (picked
+/// in the page's Filter sheet, from the bar), six rows then "Show all 67
 /// series" unfolding in place, and "As himself" folded under its own
 /// toggle. Open wide the rows run in two columns, one per pane (the web's
 /// desktop form), the fold as the gutter.
@@ -10,12 +10,11 @@ struct PersonSeriesList: View {
     let personID: Int
     let list: PersonPage.SeriesList
     let me: PersonMe?
-    @Binding var filter: PersonPage.Filter.ID
+    let filter: PersonPage.Filter.ID
     @Binding var unfolded: Bool
     let retry: () async -> Void
 
     @Environment(\.pose) private var pose
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let chosen = list.filters.first { $0.id == filter } ?? list.filters.first
@@ -27,15 +26,6 @@ struct PersonSeriesList: View {
             if list.state == .failed {
                 SectionFailedSlot(title: String(localized: .personSeries), height: 61 * 6, retry: retry)
             } else {
-                if list.filters.count > 1 {
-                    PillRail(
-                        pills: list.filters.map { PillRail<PersonPage.Filter.ID>.Pill(id: $0.id, label: $0.label) },
-                        selection: chosen?.id ?? .all,
-                        label: String(localized: .personSeriesFilters)
-                    ) { next in
-                        filter = next
-                    }
-                }
                 // What's still to come, above the list, open wide only (the
                 // web's desktop group; Career shows it on phones).
                 if pose == .wide, !list.upcoming.isEmpty {
@@ -50,9 +40,7 @@ struct PersonSeriesList: View {
                 }
                 PersonShowRows(rows: shown, me: me, source: "person-series")
                 if folds, let chosen {
-                    ShowAllButton(title: chosen.showAll) {
-                        withAnimation(reduceMotion ? nil : .snappy) { unfolded = true }
-                    }
+                    FoldPill(label: chosen.showAll, expanded: $unfolded)
                 }
                 if let selfLine = list.selfLine {
                     SelfCreditsFold(personID: personID, line: selfLine, me: me)
@@ -185,28 +173,6 @@ private struct PersonShowRow: View {
             }
         }
         .lineLimit(1)
-    }
-}
-
-/// "Show all 67 series": 48 tall, 12 round, white/5 (the web's `allbar`).
-private struct ShowAllButton: View {
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: Spacing.s8) {
-                Text(verbatim: title)
-                    .kitFont(.bodySm, weight: .medium)
-                GlyphIcon(glyph: .chevronDown15, size: 15, textStyle: .subheadline)
-                    .accessibilityHidden(true)
-            }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(.white.opacity(0.05), in: .rect(cornerRadius: 12))
-            .contentShape(.rect)
-        }
-        .buttonStyle(TileButton())
     }
 }
 

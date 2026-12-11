@@ -72,11 +72,9 @@ struct PopularServicesSection: View {
         case .none:
             EmptyView()
         case let .showAll(count):
-            Button { showAll = true } label: { Text(.showAllCount(count)) }
-                .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
+            FoldPill(label: String(localized: .showAllCount(count)), expanded: $showAll)
         case .showFewer:
-            Button { showAll = false } label: { Text(.showFewer) }
-                .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
+            FoldPill(label: "", expanded: $showAll)
         }
     }
 }

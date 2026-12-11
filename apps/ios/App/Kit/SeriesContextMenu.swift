@@ -15,6 +15,12 @@ enum SeriesMenuContext {
     case discovery(onOpenHistory: (@MainActor () -> Void)? = nil)
     case premiere
 
+    /// Whether the menu has Stop watching (and so its confirmation).
+    var offersStop: Bool {
+        if case .continueWatching = self { return true }
+        return false
+    }
+
     var allowsSignedOut: Bool {
         switch self {
         case .continueWatching, .thisWeek: false
@@ -39,8 +45,9 @@ extension View {
     /// Role-based long press on a series tile (`long-press-and-season-plan.md`):
     /// lifts ONLY the real tile with `.contentShape(.contextMenuPreview, shape)`,
     /// shows context-appropriate signed-in actions (hiding unavailable ones),
-    /// and signed out offers only `Share series` + `Sign in to track` on
-    /// Discovery / Premiere tiles.
+    /// and signed out offers only `Sign in to track` on Discovery / Premiere
+    /// tiles. No Share: it's only on the Series, Person and Stats pages
+    /// (owner rule 10, ACTION-AUDIT KT1).
     func seriesContextMenu(
         for seriesID: Int? = nil,
         context: SeriesMenuContext = .discovery(),
@@ -56,21 +63,37 @@ private struct SeriesContextMenuModifier: ViewModifier {
     let shape: AnyShape
 
     @Environment(AppModel.self) private var model
+    @Environment(\.toastCenter) private var toast
+    /// Stop watching asked from the menu: the dialog hangs on the tile, as
+    /// one declared inside the menu never presents (KT2).
+    @State private var pendingStop: StopWatchingRequest?
 
     func body(content: Content) -> some View {
         if model.phase != .signedIn && !context.allowsSignedOut {
             content
         } else {
-            content
+            let menu = content
                 .contentShape(.contextMenuPreview, shape)
                 .contextMenu {
-                    SeriesMenuKeys(seriesID: seriesID, context: context)
+                    SeriesMenuKeys(seriesID: seriesID, context: context) { pendingStop = $0 }
                 }
                 // The menu's facts and Edit watch history's series, kept on
                 // the device, read in on the press (a tile without its own
                 // zoom source's warm: Search's).
                 .warmsOnPress(warm)
+            // Only a menu with Stop watching carries its dialog (a tile's
+            // context never changes, so this never flips).
+            if context.offersStop {
+                menu.stopWatchingConfirmation($pendingStop, perform: stop)
+            } else {
+                menu
+            }
         }
+    }
+
+    private func stop(_ request: StopWatchingRequest) {
+        guard let id = request.seriesIDs.first else { return }
+        SeriesMenuKeys.run(.toggleStop(latched: false), seriesID: id, model: model, toast: toast)
     }
 
     private func warm() {
@@ -83,6 +106,8 @@ private struct SeriesContextMenuModifier: ViewModifier {
 struct SeriesMenuKeys: View {
     let seriesID: Int?
     var context: SeriesMenuContext = .discovery()
+    /// Asks before Stop watching (the menu's host shows the dialog).
+    var askStop: (StopWatchingRequest) -> Void = { _ in }
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
@@ -101,9 +126,6 @@ struct SeriesMenuKeys: View {
     @ViewBuilder
     private var signedOutMenu: some View {
         if context.allowsSignedOut {
-            if let seriesID {
-                shareButton(seriesID: seriesID)
-            }
             Button {
                 Task { await model.signIn(with: webAuthenticationSession) }
             } label: {
@@ -233,10 +255,11 @@ struct SeriesMenuKeys: View {
             if cached?.remote.stop.disabled != true {
                 let stopLatched = cached?.remote.stop.latched == true
                 Button(role: stopLatched ? nil : .destructive) {
-                    runAction(
-                        seriesID: seriesID,
-                        .toggleStop(latched: stopLatched)
-                    )
+                    if stopLatched {
+                        runAction(seriesID: seriesID, .toggleStop(latched: true))
+                    } else {
+                        askStop(.series(seriesID, title: seriesTitle))
+                    }
                 } label: {
                     Label(
                         stopLatched ? "Watching again" : "Stop watching",
@@ -244,10 +267,6 @@ struct SeriesMenuKeys: View {
                     )
                 }
             }
-        }
-
-        Section {
-            shareButton(seriesID: seriesID)
         }
     }
 
@@ -306,10 +325,6 @@ struct SeriesMenuKeys: View {
                 snoozeButton(seriesID: seriesID, snooze: snooze)
             }
         }
-
-        Section {
-            shareButton(seriesID: seriesID)
-        }
     }
 
     @ViewBuilder
@@ -364,10 +379,6 @@ struct SeriesMenuKeys: View {
                 }
             }
         }
-
-        Section {
-            shareButton(seriesID: seriesID)
-        }
     }
 
     @ViewBuilder
@@ -383,11 +394,7 @@ struct SeriesMenuKeys: View {
                 watchlistButton(seriesID: seriesID, watchlist: watchlist, started: started, allWatched: allWatched)
             }
             favouriteButton(seriesID: seriesID, fav: fav)
-        }
-        Section {
-            shareButton(seriesID: seriesID)
-        }
-    }
+        }    }
 
     private func favouriteButton(seriesID: Int, fav: Bool) -> some View {
         Button {
@@ -424,15 +431,6 @@ struct SeriesMenuKeys: View {
         }
     }
 
-    @ViewBuilder
-    private func shareButton(seriesID: Int) -> some View {
-        if let url = model.webURL("/\(seriesID)") {
-            ShareLink(item: url) {
-                Label("Share series", systemImage: "square.and.arrow.up")
-            }
-        }
-    }
-
     private func snoozeButton(seriesID: Int, snooze: SeriesMe.Remote.SnoozeKey) -> some View {
         Button {
             runAction(
@@ -448,6 +446,10 @@ struct SeriesMenuKeys: View {
     }
 
     private func runAction(seriesID: Int, _ action: SeriesAction) {
+        Self.run(action, seriesID: seriesID, model: model, toast: toast)
+    }
+
+    static func run(_ action: SeriesAction, seriesID: Int, model: AppModel, toast: ToastCenter?) {
         switch action.plan() {
         case let .blocked(message):
             toast?.show(message)

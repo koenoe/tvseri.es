@@ -217,18 +217,10 @@ extension WindowSuites {
                         await SnapshotWindow.frames(1)
                         if let now = top(), abs(now - before) > 0.5 { moved.append(now) }
                     }
-                    if pose.name == SnapshotWindow.wide.name {
-                        // Open wide the page's top goes from 10 to 68 as the
-                        // sidebar closes, and back as it opens (11 Dec, this
-                        // branch): the detail's bar comes in with its leading
-                        // items, the menu button's as the pill's. Not yet
-                        // traced to either; reported to the owner, not hidden.
-                        withKnownIssue("open wide the detail's bar comes in as the sidebar closes", isIntermittent: true) {
-                            #expect(moved.isEmpty, "\(pose.name): the page's top left \(before) as the menu moved: \(moved)")
-                        }
-                    } else {
-                        #expect(moved.isEmpty, "\(pose.name): the page's top left \(before) as the menu moved: \(moved)")
-                    }
+                    // Open wide the page's bar keeps its height while the
+                    // sidebar holds the menu button (`barHold`): its top
+                    // went from 10 to 68 as the sidebar closed (11 Dec).
+                    #expect(moved.isEmpty, "\(pose.name): the page's top left \(before) as the menu moved: \(moved)")
                 }
             }
         }

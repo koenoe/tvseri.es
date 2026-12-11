@@ -176,7 +176,9 @@ struct LibraryNavigationTests {
         let navigation = LibraryNavigation()
         #expect(navigation.visibility(in: .slideOver) == .detailOnly)
         #expect(navigation.visibility(in: .sideBySide) == .all)
-        #expect(navigation.visibility(in: .collapsed) == .all)
+        // Closed the split view shows the page alone: the menu is the
+        // shell's card over it, never the column.
+        #expect(navigation.visibility(in: .collapsed) == .detailOnly)
     }
 
     /// Open wide and closed the visibility is fixed: the split view's own
@@ -190,7 +192,8 @@ struct LibraryNavigationTests {
         navigation.adopt(.collapsed)
         navigation.setVisibility(.automatic, in: .collapsed)
         navigation.setVisibility(.all, in: .collapsed)
-        #expect(navigation.columnVisibility == .all)
+        #expect(navigation.columnVisibility == .detailOnly)
+        #expect(!navigation.isClosedMenuOpen)
         navigation.adopt(.slideOver)
         #expect(navigation.columnVisibility == .detailOnly)
         // Held tall, the style's own default is the page, never the menu.

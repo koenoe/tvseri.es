@@ -75,10 +75,11 @@ final class LibraryNavigation {
     /// a function of the pose and the viewer's choice, so the first frame
     /// is right before any `adopt`. Held tall the page shows with the menu
     /// put away until the viewer opens it; open wide beside the page until
-    /// the viewer closes it; collapsed, both columns.
+    /// the viewer closes it; closed, the page alone (the menu is the
+    /// shell's card over it, never the split view's column).
     func visibility(in layout: Layout) -> NavigationSplitViewVisibility {
         switch layout {
-        case .collapsed: .all
+        case .collapsed: .detailOnly
         case .slideOver: menuOverPage ? .all : .detailOnly
         case .sideBySide: panelHiddenWide ? .detailOnly : .all
         }

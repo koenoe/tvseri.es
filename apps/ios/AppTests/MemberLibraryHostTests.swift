@@ -91,7 +91,9 @@ extension WindowSuites {
                 }
 
                 path.wrappedValue.removeLast()
-                let visibility: NavigationSplitViewVisibility = pose.name == "tall" ? .detailOnly : .all
+                // Open wide your sidebar is back beside the page; held tall and
+                // closed the page shows alone.
+                let visibility: NavigationSplitViewVisibility = pose.name == SnapshotWindow.wide.name ? .all : .detailOnly
                 #expect(await SnapshotWindow.frames(until: {
                     members.isEmpty && yours.visibility(in: LibrarySplitView.layout(for: pose.duoPose)) == visibility
                 }, limit: 600), "\(pose.name): Back never left mara")

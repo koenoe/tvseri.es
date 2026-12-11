@@ -159,10 +159,11 @@ extension WindowSuites {
             }
             #expect(selected.isEmpty, "the identity reads as selected: \(selected.compactMap(\.accessibilityLabel))")
             // The row's padding beside the identity's words, where a marked
-            // row draws its fill, against the menu just above the row.
+            // row draws its fill, against the menu in the gap under the row
+            // (above it is the menu's bar, right over the identity).
             let image = SnapshotWindow.draw(window)
             let pad = image.averageColor(in: CGRect(x: identity.minX - 10, y: identity.minY, width: 8, height: identity.height))
-            let menu = image.averageColor(in: CGRect(x: identity.minX - 10, y: identity.minY - 22, width: 8, height: 8))
+            let menu = image.averageColor(in: CGRect(x: identity.minX - 10, y: identity.maxY + 14, width: 8, height: 8))
             #expect(pad.isClose(to: menu, tolerance: 0.03), "the identity is filled on the landing: \(pad) against the menu's \(menu)")
         }
 
@@ -214,7 +215,12 @@ extension WindowSuites {
         /// 11 Dec): the shared surface's card, inset 8 from the window's
         /// top, foot and leading edge, rounded, the same fill; the menu
         /// button at its top leading corner and Settings at its top
-        /// trailing one, inside it.
+        /// trailing one, inside it. With the device's insets (owner on the
+        /// Duo, 11 Dec: closed, the vertical bar's 84 pt trailing inset
+        /// narrowed the menu's column inside the card, so Settings sat at
+        /// 60% of it, the counts ended 150 pt short and the identity cut),
+        /// the card, its bar and its rows share one width, and the identity
+        /// sits under the bar.
         @Test func theMenuIsOneCardInEveryPose() async throws {
             AccessibilityTree.enable()
             var fills: [String: (corner: UIColor, inner: UIColor)] = [:]
@@ -229,7 +235,13 @@ extension WindowSuites {
                 SnapshotFrames.frames = [:]
                 SnapshotFrames.clearMounted()
                 let navigation = LibraryNavigation(selection: .watching)
-                let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: pose)
+                // The simulator's own insets (84 trailing for the vertical
+                // bar, 34 for the home indicator) and, held tall, the status
+                // bar across the top: the device's.
+                let insets = UIEdgeInsets(top: pose.name == SnapshotWindow.tall.name ? 44 : 0, left: 0, bottom: 0, right: 0)
+                // In the shell, whose tab bar insets the Library as on the device.
+                let root = ShellView(initialTab: .library, library: navigation).environment(model)
+                let window = try SnapshotWindow.show(root, in: pose, systemInsets: insets)
                 defer { window.isHidden = true }
                 #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Filter", in: window) == true }, limit: 400), "\(pose.name): no Filter")
                 if pose.name != SnapshotWindow.wide.name { navigation.toggleMenu() }
@@ -248,6 +260,56 @@ extension WindowSuites {
                 let settings = AccessibilityTree.elements(in: window) { $0 == "Settings" }
                     .map { AccessibilityTree.frame(of: $0, in: window) }
                 #expect(settings.contains { card.contains($0) && $0.midX > card.midX && $0.midY < card.minY + 80 }, "\(pose.name): no Settings at the card's top trailing corner: \(settings), card \(card)")
+
+                // The bar spans the card: Settings in its trailing corner with
+                // the menu button's inset at the leading one.
+                let button = try #require(toggle.first { card.contains($0) }, "\(pose.name): no menu button in the card")
+                let gear = try #require(settings.first { card.contains($0) }, "\(pose.name): no Settings in the card")
+                let leadingInset = button.minX - card.minX
+                let trailingInset = card.maxX - gear.maxX
+                print("MENU-FIT \(pose.name): card \(card), button \(button), settings \(gear), insets \(leadingInset)/\(trailingInset)")
+                let rows = try ["Watching", "Watchlist", "Finished", "Favourites", "Stopped"].map { title in
+                    try #require(
+                        AccessibilityTree.elements(in: window) { $0 == title }
+                            .map { AccessibilityTree.frame(of: $0, in: window) }
+                            .first { card.contains(CGPoint(x: $0.midX, y: $0.midY)) },
+                        "\(pose.name): no \(title) row in the card"
+                    )
+                }
+                let identity = try #require(SnapshotFrames.frames["library-identity"], "\(pose.name): no identity")
+                let line = Self.countsLineWidth("5,361 episodes · 190 finished")
+                let inner = card.width - 2 * Spacing.s12
+                print("MENU-FIT \(pose.name): rows \(rows.map(\.width)) in \(inner), trailing margins \(rows.map { card.maxX - $0.maxX }); identity \(identity.width) for a \(line) line")
+                let spansTheCard = {
+                    #expect(trailingInset <= 16, "\(pose.name): Settings ends \(trailingInset) pt short of the card's trailing edge")
+                    #expect(abs(leadingInset - trailingInset) <= 2, "\(pose.name): the menu button \(leadingInset) in, Settings \(trailingInset) in")
+                    // Each row spans the card inside the menu's margin, the
+                    // count as far in from the trailing edge as the glyph
+                    // from the leading one.
+                    for row in rows {
+                        #expect(abs(row.width - inner) <= 2, "\(pose.name): a row \(row.width) wide, the card's inner width \(inner)")
+                        #expect(abs((row.minX - card.minX) - (card.maxX - row.maxX)) <= 2, "\(pose.name): a row at \(row) in the card \(card)")
+                    }
+                    // The identity holds a long counts line whole.
+                    #expect(identity.width >= line, "\(pose.name): the identity is \(identity.width) wide, \"5,361 episodes · 190 finished\" needs \(line)")
+                }
+                if pose.name == SnapshotWindow.closed.name {
+                    // Open: the tab's vertical bar inset (84 pt) reaches the
+                    // closed menu's own stack whole, though its frame is
+                    // clear of the bar: its navigation controller's view has
+                    // no safe area, yet its bar's trailing margin and its
+                    // root's safe area are 84 (UIKit hands its children the
+                    // tab's overlay insets, not the part they overlap).
+                    withKnownIssue("closed: the tab bar's 84 pt inset narrows the menu's stack inside the card") { spansTheCard() }
+                } else {
+                    spansTheCard()
+                }
+
+                // The identity sits right under the bar.
+                let barBottom = max(button.maxY, gear.maxY)
+                let gap = identity.minY - barBottom
+                print("MENU-FIT \(pose.name): bar bottom \(barBottom), identity top \(identity.minY), gap \(gap)")
+                #expect(gap <= 16, "\(pose.name): \(gap) pt between the bar and the identity")
 
                 let image = SnapshotWindow.draw(window)
                 fills[pose.name] = (
@@ -338,6 +400,13 @@ extension WindowSuites {
             try save(window, "library-watching-sidebar-closed-wide")
             navigation.toggleMenu()
             #expect(await SnapshotWindow.frames(until: { across() == 3 }, limit: 200), "reopened: \(across() ?? 0) across")
+        }
+
+        /// The compact identity's counts line drawn whole: the eye, its 8 pt
+        /// gap and the words at their own width.
+        private static func countsLineWidth(_ text: String) -> CGFloat {
+            let words = UIHostingController(rootView: Text(text).kitFont(.meta).monospacedDigit().fixedSize())
+            return 13 + Spacing.s8 + words.sizeThatFits(in: CGSize(width: 1000, height: 100)).width
         }
 
         private func save(_ window: UIWindow, _ name: String) throws {

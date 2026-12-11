@@ -35,11 +35,12 @@ struct ShellView: View {
     init(
         initialTab: AppTab = .home,
         initialLibrary: LibraryDestination? = nil,
+        library: LibraryNavigation? = nil,
         search: SearchState? = nil,
         overlays: OverlayPresenter<ShellSheet>? = nil
     ) {
         _tab = State(initialValue: initialTab)
-        _library = State(initialValue: LibraryNavigation(selection: initialLibrary))
+        _library = State(initialValue: library ?? LibraryNavigation(selection: initialLibrary))
         _search = State(initialValue: search ?? SearchState())
         _overlays = State(initialValue: overlays ?? OverlayPresenter())
     }

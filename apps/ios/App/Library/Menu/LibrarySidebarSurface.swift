@@ -13,7 +13,10 @@ struct LibrarySidebarSurface: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         content
-            .padding(Spacing.s8)
+            // Inside the card at its sides and foot; at its top the menu's
+            // bar already clears it, so the identity sits right under the
+            // bar (owner, 11 Dec).
+            .padding([.horizontal, .bottom], Spacing.s8)
             .frame(maxHeight: .infinity, alignment: .top)
             .background {
                 shape

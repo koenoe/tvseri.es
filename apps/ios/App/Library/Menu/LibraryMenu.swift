@@ -54,7 +54,9 @@ struct LibraryMenu: View {
                 }
             }
         }
-        .padding(EdgeInsets(top: Spacing.s24, leading: Spacing.s12, bottom: Spacing.s12, trailing: Spacing.s12))
+        // Right under the menu's bar (owner, 11 Dec: a 90 pt band sat
+        // between the bar and the identity).
+        .padding([.horizontal, .bottom], Spacing.s12)
     }
 
     /// Signed out a member's profile is their year alone (the web serves
@@ -65,8 +67,11 @@ struct LibraryMenu: View {
             Button {
                 navigation.select(.overview)
             } label: {
+                // A row's box without its top: never marked, so nothing
+                // shows it, and the bar is right above.
                 LibraryIdentity(session: session)
-                    .menuRowFrame(selected: false)
+                    .padding([.horizontal, .bottom], Spacing.s12)
+                    .contentShape(.rect(cornerRadius: 14))
             }
             .buttonStyle(.plain)
             .accessibilityHint("Opens the profile")

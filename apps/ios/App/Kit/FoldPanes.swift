@@ -13,13 +13,22 @@ struct FoldPanes<Leading: View, Trailing: View>: View {
     /// Stack where the width given can't hold both panes this wide (a page
     /// in the Library's detail column, narrower than the window).
     var minimumPaneWidth: CGFloat?
+    /// Side by side, the trailing pane is offered the leading pane's height,
+    /// so text in it that can give way (a clamp of a few lines) fills the
+    /// leading pane's height instead of leaving a void beside it.
+    var trailingMatchesLeading = false
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
 
     @Environment(\.leadingPane) private var leadingPane
 
     var body: some View {
-        FoldPanesLayout(split: leadingPane, stackSpacing: stackSpacing, minimumPaneWidth: minimumPaneWidth) {
+        FoldPanesLayout(
+            split: leadingPane,
+            stackSpacing: stackSpacing,
+            minimumPaneWidth: minimumPaneWidth,
+            trailingMatchesLeading: trailingMatchesLeading
+        ) {
             VStack(alignment: .leading, spacing: 0) { leading }
             VStack(alignment: .leading, spacing: 0) { trailing }
         }
@@ -37,6 +46,8 @@ struct FoldPanesLayout: Layout {
     /// narrower than the window (the Library's detail beside its panel)
     /// would squeeze the trailing pane to nothing.
     var minimumPaneWidth: CGFloat?
+    /// Side by side, the trailing pane is proposed the leading pane's height.
+    var trailingMatchesLeading = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let leading = subviews.first else { return .zero }
@@ -47,7 +58,7 @@ struct FoldPanesLayout: Layout {
         if let split = resolvedSplit(in: proposed) {
             let width = proposed ?? split + Spacing.foldGap + (trailing?.sizeThatFits(.unspecified).width ?? 0)
             let leadingSize = leading.sizeThatFits(ProposedViewSize(width: split, height: proposal.height))
-            let trailingSize = trailing?.sizeThatFits(ProposedViewSize(width: trailingWidth(in: width, split: split), height: proposal.height)) ?? .zero
+            let trailingSize = trailing?.sizeThatFits(trailingProposal(width: trailingWidth(in: width, split: split), leading: leadingSize, proposal: proposal)) ?? .zero
             return CGSize(width: width, height: max(leadingSize.height, trailingSize.height))
         }
         let leadingSize = leading.sizeThatFits(ProposedViewSize(width: proposed, height: nil))
@@ -60,11 +71,16 @@ struct FoldPanesLayout: Layout {
         guard let leading = subviews.first else { return }
         let trailing = subviews.dropFirst().first
         if let split = resolvedSplit(in: bounds.width) {
-            leading.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: split, height: proposal.height))
+            let leadingProposal = ProposedViewSize(width: split, height: proposal.height)
+            leading.place(at: bounds.origin, anchor: .topLeading, proposal: leadingProposal)
             trailing?.place(
                 at: CGPoint(x: bounds.minX + split + Spacing.foldGap, y: bounds.minY),
                 anchor: .topLeading,
-                proposal: ProposedViewSize(width: trailingWidth(in: bounds.width, split: split), height: proposal.height)
+                proposal: trailingProposal(
+                    width: trailingWidth(in: bounds.width, split: split),
+                    leading: trailingMatchesLeading ? leading.sizeThatFits(leadingProposal) : .zero,
+                    proposal: proposal
+                )
             )
             return
         }
@@ -83,6 +99,10 @@ struct FoldPanesLayout: Layout {
         guard let minimumPaneWidth, let width else { return split }
         let fits = split >= minimumPaneWidth && trailingWidth(in: width, split: split) >= minimumPaneWidth
         return fits ? split : nil
+    }
+
+    private func trailingProposal(width: CGFloat, leading: CGSize, proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: width, height: trailingMatchesLeading ? leading.height : proposal.height)
     }
 
     private func trailingWidth(in width: CGFloat, split: CGFloat) -> CGFloat {

@@ -5,8 +5,10 @@ import SwiftUI
 /// The page's head, the web's sidebar (`Sidebar.tsx`): closed and held
 /// tall one column (portrait beside the name and facts, the links, the
 /// biography, family and awards, the watched line); open wide a book across
-/// the fold: who they are left of it, what to read right of it. A part with
-/// nothing to say is left out (Degus: the name, a fact and IMDb).
+/// the fold: who they are left of it, what to read right of it, the
+/// biography running as many lines as the left page is tall (owner, 11 Dec:
+/// a three-line bio left the right page mostly empty). A part with nothing
+/// to say is left out (Degus: the name, a fact and IMDb).
 struct PersonHeader: View {
     let page: PersonPage
     let me: PersonMe?
@@ -16,7 +18,7 @@ struct PersonHeader: View {
     var body: some View {
         // Stacked where the page is narrower than the window (the Library's
         // detail column): the reading pane would be ~100 wide.
-        FoldPanes(stackSpacing: Spacing.s16, minimumPaneWidth: ProfileLane.minimumWidth) {
+        FoldPanes(stackSpacing: Spacing.s16, minimumPaneWidth: ProfileLane.minimumWidth, trailingMatchesLeading: true) {
             VStack(alignment: .leading, spacing: Spacing.s16) {
                 PersonIdentity(page: page)
                 if !page.links.isEmpty {
@@ -199,8 +201,8 @@ extension PersonPage.Social.Kind {
     }
 }
 
-/// What to read, right of the fold open wide: the biography (three lines,
-/// then Read more), family and awards, and the viewer's watched line.
+/// What to read, right of the fold open wide: the biography, family and
+/// awards, and the viewer's watched line.
 private struct PersonReading: View {
     let page: PersonPage
     let me: PersonMe?
@@ -208,12 +210,15 @@ private struct PersonReading: View {
     let onAwards: () -> Void
 
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// `body`'s line at the reader's text size, scaled as `kitFont` scales
+    /// it (the token's text style, `.callout`).
+    @ScaledMetric(relativeTo: .callout) private var bodyLine: CGFloat = KitFont.body.spec(wide: false).lineHeight
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
             if !page.biography.isEmpty {
-                PersonBiography(text: page.biography, onReadMore: onReadMore)
-                    .recordsSnapshotFrame("person-biography")
+                biography
             }
             if !page.family.isEmpty {
                 PersonFamily(family: page.family, onAwards: onAwards)
@@ -222,54 +227,66 @@ private struct PersonReading: View {
             }
             if let watched = me?.watched {
                 PersonWatchedLine(watched: watched)
-            } else if model.phase == .signedIn {
-                // The web's `WatchedHole`: signed in, the line's space is
-                // kept while it loads and when nothing is watched, so the
-                // page never moves when it lands.
+                    .recordsSnapshotFrame("person-watched")
+            } else if me == nil, model.phase == .signedIn {
+                // The web's `WatchedHole` while `/me` is on its way, so the
+                // page doesn't move when the line lands. Once it says
+                // nothing was watched the room goes: Known for keeps one
+                // section gap under the head (owner, 11 Dec).
                 PersonWatchedLine(watched: .placeholder)
                     .hidden()
                     .accessibilityHidden(true)
+                    .recordsSnapshotFrame("person-watched")
             }
         }
     }
+
+    /// Three lines (five at the accessibility sizes) that hug their text,
+    /// the paragraphs run on. The clamp's lines come from the height it's
+    /// offered: stacked nothing is offered and it keeps its three; open wide
+    /// the pane is offered the left page's height (`trailingMatchesLeading`)
+    /// and the clamp runs on to fill it, up to ten lines, never under three.
+    private var biography: some View {
+        let lines = typeSize.isAccessibilitySize ? 5 : 3
+        return ClampedText(
+            text: page.biography,
+            font: .body,
+            opacity: 0.8,
+            lines: max(lines, 10),
+            textFrame: "person-bio-text",
+            moreFrame: "person-bio-more",
+            onReadMore: onReadMore
+        )
+        // Half a line over the clamp's lines: room for them, not for one more.
+        .modifier(LineRoom(height: (CGFloat(lines) + 0.5) * bodyLine))
+        .recordsSnapshotFrame("person-biography")
+    }
 }
 
-/// The biography in `body` white/80, three lines; Read more when there's more.
-private struct PersonBiography: View {
-    let text: String
-    let onReadMore: () -> Void
+/// Offers its content at least `height`, and that when nothing is offered,
+/// so a clamp that gives way to its height keeps its lines; the content's
+/// own size is the answer, so a short text still hugs its words.
+private struct LineRoom: ViewModifier {
+    let height: CGFloat
 
-    @State private var clamped: CGFloat = 0
-    @State private var full: CGFloat = 0
+    func body(content: Content) -> some View {
+        LineRoomLayout(height: height) { content }
+    }
+}
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s4) {
-            Text(verbatim: text)
-                .kitFont(.body)
-                .foregroundStyle(.white.opacity(0.8))
-                .lineLimit(3)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { clamped = $0 }
-                .background(alignment: .topLeading) {
-                    Text(verbatim: text)
-                        .kitFont(.body)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .hidden()
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { full = $0 }
-                        .accessibilityHidden(true)
-                }
-            if full > clamped + 1 {
-                Button(action: onReadMore) {
-                    Text(.readMore)
-                        .kitFont(.bodySm, weight: .medium)
-                        .foregroundStyle(.white.opacity(0.8))
-                        .frame(minHeight: 44)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .padding(.vertical, -Spacing.s6)
-            }
-        }
+private struct LineRoomLayout: Layout {
+    let height: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(floored(proposal)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: floored(proposal))
+    }
+
+    private func floored(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: proposal.width, height: max(proposal.height ?? 0, height))
     }
 }
 

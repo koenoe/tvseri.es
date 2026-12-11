@@ -3,8 +3,8 @@
 /// is a failure, never "watched nothing".
 public struct PersonMe: Decodable, Sendable, Equatable {
     public var credits: [Credit]
-    /// nil when the viewer watched none of it: no line (the page keeps its
-    /// space, as the web's `WatchedHole`, so nothing moves when it lands).
+    /// nil when the viewer watched none of it: no line, and no room for one
+    /// (the page holds the line's room only while `/me` is on its way).
     public var watched: Watched?
 
     private enum CodingKeys: String, CodingKey { case credits, watched }

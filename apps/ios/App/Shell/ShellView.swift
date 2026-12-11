@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -12,13 +11,12 @@ struct ShellView: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var tab: AppTab
     @State private var library: LibraryNavigation
     @State private var signInSceneIndex = SignInSceneDeck.next(count: AppScenes.bundledFallback.signIn.scenes.count)
     @State private var shellToast = ToastCenter()
     /// Settings, and a series' watch history asked for from Search.
-    @State private var overlays = OverlayPresenter<ShellSheet>()
+    @State private var overlays: OverlayPresenter<ShellSheet>
     /// Where the viewer is in Settings, shared by its three forms so a fold
     /// keeps it; each opening starts at the list.
     @State private var settingsNavigation = SettingsNavigation()
@@ -37,14 +35,19 @@ struct ShellView: View {
     init(
         initialTab: AppTab = .home,
         initialLibrary: LibraryDestination? = nil,
-        search: SearchState? = nil
+        search: SearchState? = nil,
+        overlays: OverlayPresenter<ShellSheet>? = nil
     ) {
         _tab = State(initialValue: initialTab)
         _library = State(initialValue: LibraryNavigation(selection: initialLibrary))
         _search = State(initialValue: search ?? SearchState())
+        _overlays = State(initialValue: overlays ?? OverlayPresenter())
     }
 
     var body: some View {
+        #if DEBUG
+        let _ = LayoutProbe.hit(.shellBody)
+        #endif
         ZStack {
             TabView(selection: tabSelection) {
                 Tab(value: AppTab.home) {
@@ -115,7 +118,7 @@ struct ShellView: View {
             }
             .tabBarMinimizeBehavior(.onScrollDown)
             .ignoresSafeArea(.keyboard, edges: .bottom)
-            .scrollDisabled(search.isOpen || overlays.inPageTarget != nil)
+            .modifier(ShellScrollLock(overlays: overlays, searchOpen: search.isOpen))
             .environment(\.searchOverlayOpen, search.isOpen)
             .environment(\.openSearchWithQuery, { query in
                 openSearch(with: query)
@@ -170,10 +173,8 @@ struct ShellView: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
+        .modifier(ShellSignInPrompt())
         .task {
-            // A write's toast on any screen signs in through the shell.
-            let session = webAuthenticationSession
-            SignInPrompt.run = { [model] in await model.signIn(with: session) }
             async let scenes: Void = model.refreshScenes()
             async let config: Void = model.refreshConfig()
             _ = await (scenes, config)

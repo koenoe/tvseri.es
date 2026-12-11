@@ -5,7 +5,7 @@ import SwiftUI
 /// every kind, drawn as the web's `LandingPage`: the landing's ground and
 /// what it draws on it (a genre's glow, a network's wash, a country's dot
 /// map), the hero, the server's sections by kind in its order, then the end
-/// card with Back to Discover. Closed and held tall the web's phone page,
+/// card. Closed and held tall the web's phone page,
 /// open wide its page from 768 (the Duo's 951 is below the web's lg).
 struct LandingScreen: View {
     let kind: LandingKind
@@ -18,6 +18,8 @@ struct LandingScreen: View {
     /// until read, or when the read failed: the marks draw what the device
     /// knows.
     @State private var states: SeriesStates?
+    /// A decade's card from its ranked list (LA7).
+    @State private var presentation = OverlayPresenter<LandingSheet>()
 
     var body: some View {
         let screen = Screen<Landing>.landing(kind, slug: slug)
@@ -42,13 +44,34 @@ struct LandingScreen: View {
                 .placeholderPage(loading)
                 .snapshotFramePrefix(loading ? "placeholder-" : "")
                 .environment(\.seriesStates, states)
+                .environment(presentation)
             }
         }
         .navigationTitle(Text(verbatim: answer?.hero.title ?? ""))
         .toolbarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
+        .duoOverlays(presentation) { sheet in
+            switch sheet {
+            case let .decade(item): DecadeSheet(item: item, onClose: close)
+            }
+        } cardHeader: { _ in
+            // The card's title is the series' own line in its body.
+            OverlayHeader(title: "", onClose: close)
+        } cardBody: { sheet, _ in
+            switch sheet {
+            case let .decade(item): DecadeOverlayBody(item: item, onClose: close)
+            }
+        } cardFill: { _, _ in
+            CardLiquidGlassFill()
+        } panels: { _ in
+            EmptyView()
+        }
         .task { await load() }
         .task(id: model.phase) { await loadStates() }
+    }
+
+    private func close() {
+        presentation.close()
     }
 
     private func load() async {

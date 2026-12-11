@@ -54,12 +54,14 @@ final class LibraryNavigation {
     /// reached from the identity at the menu's head) until the viewer picks.
     var shown: LibraryDestination { selection ?? .overview }
 
-    /// Whether the landing draws the full identity at its top: wherever the
-    /// menu, which carries the compact one, isn't beside it: closed and
-    /// held tall (the menu slides over it or is away), open wide with the
-    /// sidebar closed. So the identity shows once.
-    func overviewShowsIdentity(in layout: Layout) -> Bool {
-        layout != .sideBySide || panelHiddenWide
+    /// Whether the page's bar carries the identity pill
+    /// (`LibraryIdentityPill`): whenever the menu, which heads with the
+    /// identity, isn't on screen (owner, 11 Dec: the pill follows the
+    /// sidebar, not the pose). Closed and held tall while the menu is away,
+    /// open wide while the sidebar is closed. Keyed on `layout`, the pose the
+    /// body reads, so a fold never shows it with the menu.
+    func identityInBar(in layout: Layout) -> Bool {
+        layout == .sideBySide ? panelHiddenWide : !menuOverPage
     }
 
     /// Whether the menu slides over the page now (held tall, toggled open);

@@ -11,7 +11,7 @@ struct LibraryIdentity: View {
     @Bindable var session: ProfileSession
 
     var body: some View {
-        ProfileSessionHeader(session: session, compact: true, pageInset: false)
+        ProfileSessionHeader(session: session)
             .recordsSnapshotFrame("library-identity")
     }
 }

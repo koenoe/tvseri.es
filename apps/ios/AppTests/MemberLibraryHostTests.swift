@@ -69,7 +69,7 @@ extension WindowSuites {
                     if pose.name == SnapshotWindow.wide.name {
                         return SnapshotFrames.frames["library-sidebar"].map { $0.minX < 30 } == true
                     }
-                    return SnapshotFrames.frames["overview-identity"].map { $0.minX >= 0 && $0.maxX <= width } == true
+                    return SnapshotFrames.frames["library-page-top"].map { $0.minX >= 0 && $0.maxX <= width + 1 } == true
                 }, limit: 600), "\(pose.name): mara's Library never drew in place")
                 await Self.settle()
                 try save(window, name: "member-library-\(origin)-\(pose.name)")
@@ -78,11 +78,11 @@ extension WindowSuites {
                 switch pose.name {
                 case SnapshotWindow.closed.name:
                     // Their Overview, the page's whole width (no root list).
-                    let identity = try #require(SnapshotFrames.frames["overview-identity"], "closed: no Overview")
+                    let identity = try #require(SnapshotFrames.frames["library-page-top"], "closed: no Overview")
                     #expect(identity.minX >= 0 && identity.maxX <= width, "closed: Overview at \(identity)")
                 case SnapshotWindow.tall.name:
                     // The page, the menu away.
-                    let identity = try #require(SnapshotFrames.frames["overview-identity"], "tall: no Overview")
+                    let identity = try #require(SnapshotFrames.frames["library-page-top"], "tall: no Overview")
                     #expect(identity.minX >= 0 && identity.maxX <= width, "tall: Overview at \(identity)")
                 default:
                     // Their menu at the window's leading edge, not beside yours.
@@ -109,7 +109,7 @@ extension WindowSuites {
         /// from any stack.
         @Test(arguments: Origin.allCases)
         func theirLibraryLinesUpWithYours(_ origin: Origin) async throws {
-            let poses = [(SnapshotWindow.closed, "overview-identity"), (SnapshotWindow.tall, "overview-identity"), (SnapshotWindow.wide, "library-sidebar")]
+            let poses = [(SnapshotWindow.closed, "library-page-top"), (SnapshotWindow.tall, "library-page-top"), (SnapshotWindow.wide, "library-sidebar")]
             for (pose, key) in poses {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
@@ -316,7 +316,7 @@ extension WindowSuites {
             #expect(members.entries.last?.navigation.selection == .year)
             #expect(LibraryDestination.menu(signedIn: false) == [.year])
             #expect(SnapshotFrames.frames["stats-glance"] != nil, "no year drawn")
-            #expect(SnapshotFrames.frames["overview-identity"] == nil, "the Overview drawn signed out")
+            #expect(SnapshotFrames.frames["overview-main"] == nil, "the Overview drawn signed out")
         }
 
         /// A second of frames, whatever the display's rate: a page at rest

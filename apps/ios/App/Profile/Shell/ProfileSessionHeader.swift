@@ -1,22 +1,19 @@
 import Core
 import SwiftUI
 
-/// A profile page's header from its session: one tree, the real header on a
-/// placeholder identity until the profile answers (`ProfileHeaderPlaceholder`).
-/// A member's Follow is a toolbar item (`LibraryProfileActions`).
+/// The Library menu's head from its session: the compact identity, one tree,
+/// the real header on a placeholder identity until a shelf or the profile
+/// answers (`ProfileHeaderPlaceholder`). A member's Follow is a toolbar item
+/// (`LibraryProfileActions`).
 struct ProfileSessionHeader: View {
     @Bindable var session: ProfileSession
-    var compact = false
-    var onSelectCircle: () -> Void = {}
-    /// A page's header sits at the page margin; the Library's menu sets its own.
-    var pageInset = true
 
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let identity = session.identity
-        let failed = identity == nil && compactCounts == nil && session.overviewError != nil
-        header(identity)
+        let known = session.compactIdentity
+        let failed = known == nil && session.overviewError != nil
+        header(known)
             // Nothing says who they are: the web's failed card lies over the
             // identity's own placeholder (`IdentityError`), so the header
             // keeps its height when it fails and when Try again lands.
@@ -30,45 +27,38 @@ struct ProfileSessionHeader: View {
                             message: "Profile didn’t load.",
                             // The block's 16 padding each way inside the room.
                             minHeight: max(0, room.size.height - 2 * Spacing.s16),
-                            look: compact ? .line : .block
+                            look: .line
                         ) {
                             await session.retry(.overview, model: model)
                         }
                     }
                     .recordsSnapshotFrame("profile-header-failed")
-                    .padding(.horizontal, pageInset ? Spacing.page : 0)
-                    .padding(.top, pageInset ? Spacing.s16 : 0)
                 }
             }
     }
 
-    private func header(_ identity: ProfileIdentity?) -> some View {
-        let known = identity ?? compactCounts
+    private func header(_ known: ProfileIdentity?) -> some View {
         let shown = known ?? ProfileHeaderPlaceholder.identity(
             username: session.username,
             owner: session.isOwnProfile(model: model)
         )
-        return ProfileHeaderView(
-            identity: shown,
-            watchesOn: identity == nil ? shown.watchesOn : session.watchesOn,
-            watchesOnExtra: identity == nil ? shown.watchesOnExtra : session.watchesOnExtra,
-            compact: compact,
-            onSelectCircle: onSelectCircle
-        )
-        .placeholderState(known == nil)
-        .recordsSnapshotFrame("profile-header")
-        .snapshotFramePrefix(known == nil ? "placeholder-" : "")
-        .padding(.horizontal, pageInset ? Spacing.page : 0)
-        .padding(.top, pageInset ? Spacing.s16 : 0)
+        return ProfileHeaderView(identity: shown)
+            .placeholderState(known == nil)
+            .recordsSnapshotFrame("profile-header")
+            .snapshotFramePrefix(known == nil ? "placeholder-" : "")
     }
+}
 
-    /// The compact identity is the handle and the counts alone, which any
-    /// shelf's answer carries, so it shows them before the profile answers.
-    /// The full one waits for the profile: a shelf knows no followers,
-    /// Member since or services, and a line it can't fill stays a ghost
-    /// rather than showing "0 followers" (owner's Duo, 11 Dec).
-    private var compactCounts: ProfileIdentity? {
-        guard compact, let library = session.library else { return nil }
+extension ProfileSession {
+    /// The compact identity, the handle and the counts alone: any shelf's
+    /// answer carries them, so it shows them before the profile answers.
+    /// The rest of the identity waits for the profile (`identity`): a shelf
+    /// knows no followers, Member since or services, and a line it can't
+    /// fill stays a ghost rather than showing "0 followers" (owner's Duo,
+    /// 11 Dec).
+    var compactIdentity: ProfileIdentity? {
+        if let identity { return identity }
+        guard let library else { return nil }
         var counts = ProfileHeaderPlaceholder.identity(username: library.username, owner: library.isOwner)
         counts.episodesCount = library.episodesCount
         counts.finishedCount = library.finishedCount

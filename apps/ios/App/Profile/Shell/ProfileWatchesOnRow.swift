@@ -2,30 +2,26 @@ import Artwork
 import Core
 import SwiftUI
 
-/// Web `WatchesOn.tsx`: `Watches on` label on the left with up to 8 `22×22`
-/// provider marks + `+N` count pill, owner `"Not set"` + dashed `+` trigger,
-/// or visitor empty `22 pt` alignment spacer.
+/// Web `WatchesOn.tsx`: `Watches on` label with up to 6 `22×22` provider
+/// marks right after it + `+N` count pill, owner `"Not set"`, or visitor
+/// empty `22 pt` alignment spacer. A quiet line in the Library menu's
+/// details: no trigger (your services are Settings' Streaming services).
 struct ProfileWatchesOnRow: View {
     let isOwner: Bool
     let watchesOn: [ProfileProviderIcon]
     let watchesOnExtra: Int
-    /// The marks right after the label, not at the row's far end: open
-    /// wide, under the identity lines, where the far end is half a display
-    /// away (owner, 10 Dec: the label floated mid-page).
-    var packed = false
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         if !watchesOn.isEmpty {
-            let cap = watchesOnExtra > 0 ? 7 : 8
+            // Six marks fit the menu's narrowest card (the closed one) beside
+            // the label; more give way to "+N", as the web's eight do.
+            let cap = watchesOnExtra > 0 || watchesOn.count > 6 ? 5 : 6
             let extra = watchesOnExtra + max(0, watchesOn.count - cap)
             HStack(spacing: Spacing.s12) {
                 Text("Watches on")
                     .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
-
-                if !packed { Spacer(minLength: Spacing.s8) }
 
                 HStack(spacing: Spacing.s4) {
                     ForEach(watchesOn.prefix(cap), id: \.name) { provider in
@@ -53,29 +49,9 @@ struct ProfileWatchesOnRow: View {
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
 
-                if !packed { Spacer(minLength: Spacing.s8) }
-
-                HStack(spacing: Spacing.s8) {
-                    Text("Not set")
-                        .kitFont(.caption)
-                        .foregroundStyle(.white.opacity(0.6))
-
-                    Button { openSettings(.services) } label: {
-                        GlyphIcon(glyph: .plus12, size: 12, textStyle: .caption)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .frame(width: 22, height: 22)
-                            .background(Color(.ground), in: .rect(cornerRadius: 5))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 5)
-                                    .strokeBorder(.white.opacity(0.3), style: StrokeStyle(lineWidth: 1.5, dash: [3, 2.5]))
-                            }
-                    }
-                    .buttonStyle(.plain)
-                    .padding(11)
-                    .contentShape(.rect)
-                    .padding(-11)
-                    .accessibilityLabel("Add services")
-                }
+                Text("Not set")
+                    .kitFont(.caption)
+                    .foregroundStyle(.white.opacity(0.6))
             }
             .frame(minHeight: 22)
         } else {

@@ -111,6 +111,7 @@ struct LibrarySplitView: View {
                         // Open wide the sidebar's bar holds it while the
                         // sidebar shows.
                         LibraryPanelButton.item(isHidden: layout == .sideBySide && !navigation.panelHiddenWide)
+                        LibraryIdentityPill.item(session: session, isHidden: !navigation.identityInBar(in: layout))
                         profileActions
                     }
                     .seriesNavigation()
@@ -141,7 +142,12 @@ struct LibrarySplitView: View {
                 // height, and with every item away the bar collapsed and the
                 // page jumped up the moment the menu began to open. It stays
                 // under the scrim and the card's own button, out of reach.
-                .tabToolbar { LibraryPanelButton.item() }
+                .tabToolbar {
+                    LibraryPanelButton.item()
+                    // Leaves with the page's actions while the menu is open
+                    // (`identityInBar`), beside the button that stays.
+                    LibraryIdentityPill.item(session: session, isHidden: !navigation.identityInBar(in: .collapsed))
+                }
                 .seriesNavigation()
                 .memberNavigation()
                 .landingNavigation(path: $navigation.path)

@@ -1,21 +1,18 @@
 import SwiftUI
 
-/// Fitted Plus Jakarta Sans `@username` handle matching web `Handle.tsx` & `handleFit.ts`.
+/// Fitted Plus Jakarta Sans `@username` handle matching web `Handle.tsx` & `handleFit.ts`
+/// (its compact size: the full one left with the landing's header).
 struct ProfileHandleText: View {
-    enum Style { case full, compact }
-
     let username: String
-    let style: Style
 
     @State private var containerWidth: CGFloat = 336
 
     var body: some View {
-        let baseSize = Self.fittedFontSize(username: username, width: max(120, containerWidth), style: style)
-        let atScale: CGFloat = style == .full ? 0.6 : 0.75
+        let baseSize = Self.fittedFontSize(username: username, width: max(120, containerWidth))
+        let atScale: CGFloat = 0.75
         let atText = Text("@")
             .font(.custom(KitFont.Face.jakarta.name, size: baseSize * atScale))
             .foregroundStyle(.white.opacity(0.4))
-            .baselineOffset(style == .full ? baseSize * 0.128 : 0)
         let nameText = Text(username)
             .font(.custom(KitFont.Face.jakarta.name, size: baseSize))
             .foregroundStyle(.white)
@@ -27,7 +24,7 @@ struct ProfileHandleText: View {
         }
         .lineLimit(1)
         .truncationMode(.tail)
-        .frame(maxWidth: .infinity, minHeight: style == .compact ? 40 : nil, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
             if width > 0 && abs(containerWidth - width) > 0.5 { containerWidth = width }
         }
@@ -35,11 +32,8 @@ struct ProfileHandleText: View {
         .accessibilityLabel("@\(username)")
     }
 
-    nonisolated static func fittedFontSize(username: String, width: CGFloat, style: Style) -> CGFloat {
-        let (maxSize, minSize, atScale, atAdvance): (CGFloat, CGFloat, CGFloat, CGFloat) = switch style {
-        case .full: (48, 20, 0.6, 0.926)
-        case .compact: (32, 16, 0.75, 0.96)
-        }
+    nonisolated static func fittedFontSize(username: String, width: CGFloat) -> CGFloat {
+        let (maxSize, minSize, atScale, atAdvance): (CGFloat, CGFloat, CGFloat, CGFloat) = (32, 16, 0.75, 0.96)
         var em = atScale * atAdvance
         for ch in username {
             em += (advance[ch] ?? 0.929) - 0.03

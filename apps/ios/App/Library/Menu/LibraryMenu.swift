@@ -7,7 +7,8 @@ import SwiftUI
 /// heads it and is the way to the landing, the profile's own page (the
 /// web's `/u/{name}`), a plain link never marked (owner, 11 Dec); then the
 /// pages in the web's tab order, with glyphs and counts, the shown one
-/// marked and kept in view. Your Settings is the sidebar's own bar item
+/// marked and kept in view; then, after a rule, the identity's details
+/// (`LibraryIdentityDetails`). Your Settings is the sidebar's own bar item
 /// (`LibrarySettingsItem`), never in the menu or with a page's actions.
 struct LibraryMenu: View {
     @Bindable var session: ProfileSession
@@ -26,16 +27,8 @@ struct LibraryMenu: View {
 
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(spacing: MenuRow.spacing) {
-                        ForEach(LibraryDestination.menu(signedIn: signedIn, counts: facts.counts, shown: navigation.shown), id: \.self) { destination in
-                            LibraryMenuRow(
-                                destination: destination,
-                                selected: navigation.shown == destination,
-                                count: facts.counts[destination]
-                            ) {
-                                navigation.select(destination)
-                            }
-                        }
+                    LibraryMenuPages(session: session, facts: facts, signedIn: signedIn) {
+                        navigation.select($0)
                     }
                 }
                 .scrollIndicators(.hidden)

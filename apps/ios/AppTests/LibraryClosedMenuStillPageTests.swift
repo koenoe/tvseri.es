@@ -20,8 +20,10 @@ extension WindowSuites {
             let root = ShellView(initialTab: .library, library: navigation).environment(model)
             let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
-            let top = { SnapshotFrames.frames["overview-identity"]?.minY }
-            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("overview-identity", in: window.bounds) }, limit: 400), "no landing identity")
+            // The landing's top (it has no header since 11 Dec: the bar's
+            // identity pill says whose it is).
+            let top = { SnapshotFrames.frames["library-page-top"]?.minY }
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-top", in: window.bounds) && SnapshotFrames.frames["identity-pill"] != nil }, limit: 400), "no landing")
             await SnapshotWindow.frames(untilStill: top)
             let before = try #require(top())
 
@@ -33,11 +35,12 @@ extension WindowSuites {
                 tops.append(top() ?? .nan)
             }
             #expect(navigation.isClosedMenuOverPage, "the menu never opened")
-            #expect(SnapshotFrames.isShown("overview-identity", in: window.bounds), "the landing's identity left the page")
+            #expect(SnapshotFrames.isShown("library-page-top", in: window.bounds), "the landing left the page")
             let moved = tops.enumerated().filter { !(abs($0.element - before) <= 0.5) }
             #expect(moved.isEmpty, "the landing's top left \(before) while the menu opened: \(moved.map { "frame \($0.offset): \($0.element)" })")
 
-            // Still modal: none of the page's actions is in the bar under it.
+            // Still modal: none of the page's actions is in the bar under
+            // it, nor the identity pill (it leaves with them).
             let pageItems = ToolbarItems.shown(in: window).filter { !["Hide menu", "Settings"].contains($0.label) }
             #expect(pageItems.isEmpty, "the page's actions in the bar with the menu open: \(pageItems)")
 

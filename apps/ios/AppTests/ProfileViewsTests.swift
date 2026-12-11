@@ -324,12 +324,7 @@ struct CompactIdentityHeightTests {
     }
 
     private func height(_ identity: ProfileIdentity, ghost: Bool, width: CGFloat) -> CGFloat {
-        let header = ProfileHeaderView(
-            identity: identity,
-            watchesOn: identity.watchesOn,
-            watchesOnExtra: identity.watchesOnExtra,
-            compact: true
-        )
+        let header = ProfileHeaderView(identity: identity)
         .placeholderState(ghost)
         .frame(width: width)
         return UIHostingController(rootView: header).sizeThatFits(in: CGSize(width: width, height: .infinity)).height

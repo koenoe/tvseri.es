@@ -6,15 +6,18 @@ import Testing
 extension WindowSuites {
     /// A member's landing opened from your Circle (the owner's Duo, 11 Dec:
     /// @beth's page jumped three times as it loaded). Their shelf answers
-    /// first (the menu's counts), their profile later: the identity's lines
-    /// are ghosts from the first frame to the answer, in the boxes the
+    /// first (the menu's counts), their profile later: the identity's
+    /// details (the menu's rows open wide, the bar's pill closed and held
+    /// tall) are ghosts from the first frame to the answer, in the boxes the
     /// answer fills, and never a half-real identity with "0 followers".
     @MainActor
     @Suite struct MemberLandingLoadingTests {
         private static let overviewPath = "/api/app/u/mara/overview"
-        private static let lines = ["identity-since", "identity-counts", "identity-circle", "identity-watches-on"]
+        /// The menu's detail rows (`LibraryIdentityDetails`) and the pill.
+        private static let lines = ["identity-since", "identity-circle", "identity-watches-on", "identity-pill"]
 
         @Test func theIdentitysLinesHoldStillFromTheFirstFrameToTheAnswer() async throws {
+            AccessibilityTree.enable()
             var misses: [String] = []
             for pose in [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide] {
                 SnapshotFrames.clearMounted()
@@ -29,15 +32,19 @@ extension WindowSuites {
                 )
                 defer { window.isHidden = true }
 
-                // Open wide the member's menu is beside the page, so the
-                // landing has no full identity (the menu's compact one).
-                let drawsIdentity = pose.name != SnapshotWindow.wide.name
-                let ghostDrawn = { Self.lines.dropFirst().allSatisfy { Self.mounted("placeholder-\($0)") } }
-                if drawsIdentity {
-                    guard await SnapshotWindow.frames(until: ghostDrawn) else {
-                        misses.append("\(pose.name): the identity's ghost never drew (\(SnapshotFrames.mounted))")
-                        continue
-                    }
+                // Open wide the member's menu is beside the page with the
+                // details under its rows; closed and held tall it's away and
+                // the bar's pill says whose Library it is.
+                let wide = pose.name == SnapshotWindow.wide.name
+                let ghostDrawn = {
+                    wide
+                        ? ["identity-circle", "identity-watches-on"].allSatisfy { Self.mounted("placeholder-\($0)") }
+                        : Self.mounted("identity-pill-ghost") && Self.mounted("identity-pill")
+                }
+                guard await SnapshotWindow.frames(until: ghostDrawn) else {
+                    misses.append("\(pose.name): the identity's ghost never drew (\(SnapshotFrames.mounted))")
+                    await gate.open()
+                    continue
                 }
                 let first = Self.frames(prefix: "placeholder-")
                 try Self.save(window, "after-\(pose.name)-1-first")
@@ -51,11 +58,18 @@ extension WindowSuites {
                     continue
                 }
                 await SnapshotWindow.frames(10)
-                if let real = Self.lines.first(where: { Self.mounted($0) }) {
+                if let real = Self.lines.dropLast().first(where: { Self.mounted($0) }) {
                     misses.append("\(pose.name): \(real) drew as real before the profile answered")
                 }
-                if drawsIdentity && !ghostDrawn() {
+                if !ghostDrawn() {
                     misses.append("\(pose.name): the identity's ghost left before the profile answered")
+                }
+                // The pill names them and says nothing more until the profile
+                // answers: no counts from the shelf, never "0 followers".
+                // (Open wide the pill is away; the menu's compact identity,
+                // which may take a shelf's counts, reads "@mara, …" too.)
+                if !wide, let pill = AccessibilityTree.first(in: window, where: { $0.hasPrefix("@mara,") })?.accessibilityLabel {
+                    misses.append("\(pose.name): the pill said \(pill) before the profile answered")
                 }
                 if let follow = BarItems.shown(in: window).first(where: { $0.label.contains("unavailable") }) {
                     misses.append("\(pose.name): \(follow.label) before the profile answered")
@@ -71,10 +85,12 @@ extension WindowSuites {
                 await SnapshotWindow.frames(untilStill: { Self.frames(prefix: "") })
                 let loaded = Self.frames(prefix: "")
                 try Self.save(window, "after-\(pose.name)-3-loaded")
-                if drawsIdentity {
-                    for key in Self.lines.dropFirst() where loaded[key] == nil {
-                        misses.append("\(pose.name): \(key) didn't draw once loaded")
-                    }
+                let expected = wide ? ["identity-circle", "identity-watches-on"] : ["identity-pill"]
+                for key in expected where loaded[key] == nil {
+                    misses.append("\(pose.name): \(key) didn't draw once loaded")
+                }
+                if !wide, AccessibilityTree.first(in: window, where: { $0.hasPrefix("@mara, Follows you") }) == nil {
+                    misses.append("\(pose.name): the pill's line didn't land: \(BarItems.shown(in: window).map(\.label))")
                 }
                 misses += Self.moved(from: first, to: loaded, at: "\(pose.name) loaded")
             }
@@ -96,8 +112,12 @@ extension WindowSuites {
         /// The identity's lines drawn now under `prefix`, by their names.
         private static func frames(prefix: String) -> [String: CGRect] {
             var frames: [String: CGRect] = [:]
-            for line in lines where mounted(prefix + line) {
-                frames[line] = SnapshotFrames.frames[prefix + line]
+            for line in lines {
+                // The pill is one view, its line inside it: no prefix.
+                let key = line == "identity-pill" ? line : prefix + line
+                // A hidden bar item (open wide, the pill) keeps a frame off
+                // the window's edge: not drawn.
+                if mounted(key), let rect = SnapshotFrames.frames[key], rect.minX >= 0 { frames[line] = rect }
             }
             return frames
         }

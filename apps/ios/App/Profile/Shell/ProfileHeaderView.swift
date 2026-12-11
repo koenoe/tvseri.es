@@ -1,94 +1,43 @@
 import Core
 import SwiftUI
 
-/// Pure typographic profile identity (`Identity.tsx` + `subpage.ts`),
-/// switching cleanly between full Overview identity (one column)
-/// and compact subpage identity (`Calendar`, `Library`, `History`, `Circle`).
+/// The compact identity (`Identity.tsx`'s `CompactIdentity`): the handle over
+/// one counts line, at the head of the Library's menu. The rest of the
+/// identity (Member since, followers, Watches on) is the menu's detail rows
+/// (`LibraryIdentityDetails`); a member's Follow is a toolbar item
+/// (`LibraryProfileActions`).
 struct ProfileHeaderView: View {
-    let identity: ProfileIdentity
-    let watchesOn: [ProfileProviderIcon]
-    let watchesOnExtra: Int
-    var compact = false
-    var onSelectCircle: () -> Void = {}
-
-    @Environment(\.pose) private var pose
-
-    var body: some View {
-        if compact {
-            CompactProfileHeader(identity: identity)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-            VStack(alignment: .leading, spacing: 22) {
-                ProfileHandleText(username: identity.username, style: .full)
-
-                ProfileIdentityMetaLines(identity: identity, onSelectCircle: onSelectCircle)
-                // Open wide the marks follow the label, not the far end half
-                // a display away (owner, 10 Dec: the label floated mid-page).
-                ProfileWatchesOnRow(
-                    isOwner: identity.isOwner,
-                    watchesOn: watchesOn,
-                    watchesOnExtra: watchesOnExtra,
-                    packed: pose == .wide
-                )
-                .recordsSnapshotFrame("identity-watches-on")
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-}
-
-/// Compact horizontal identity bar shown on profile subpages (`< lg`). A
-/// member's Follow is a toolbar item (`LibraryProfileActions`).
-private struct CompactProfileHeader: View {
     let identity: ProfileIdentity
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        compactIdentityColumn()
-            .padding(.top, Spacing.s8)
-    }
-
-    private func compactIdentityColumn() -> some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
-            ProfileHandleText(username: identity.username, style: .compact)
-            // One line, as the web's compact counts: Edit and Share left the
-            // identity for the toolbar (owner, 10 Dec), so the counts have
-            // the room. One line whatever the answer, so the ghost and the
-            // member's counts hold the same height.
-            compactCounts()
+            ProfileHandleText(username: identity.username)
+            // One line, as the web's compact counts, whatever the answer, so
+            // the ghost and the member's counts hold the same height.
+            counts
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .padding(.top, Spacing.s8)
     }
 
-    private func compactCounts() -> some View {
+    private var counts: some View {
         HStack(spacing: Spacing.s8) {
             GlyphIcon(glyph: .eye13, size: 13, textStyle: .footnote)
                 .foregroundStyle(.white.opacity(0.6))
-            if identity.countsFailed || identity.episodesCount == 0 {
-                Text(identity.countsFailed ? "Counts unavailable right now" : "No episodes yet")
-                    .recordsSnapshotFrame(identity.countsFailed ? "counts-unavailable-compact" : "")
-                    .kitFont(.meta)
-                    .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(1)
-            } else {
-                // Drawn whole, as the web's (`CompactIdentityMeta`): the line
-                // once its read is in, its ghost until then. Which parts show
-                // never follows the width, which a push's frames change (the
-                // owner's Duo, 10 Dec: "· 134 finished" popped in mid-push);
-                // only the largest type sizes leave the finished count out.
-                countsLine(identity.compactCounts(wholeLine: !dynamicTypeSize.isAccessibilitySize))
-                    .truncationMode(.tail)
-            }
+            // Drawn whole, as the web's (`CompactIdentityMeta`): which parts
+            // show never follows the width, which a push's frames change (the
+            // owner's Duo, 10 Dec: "· 134 finished" popped in mid-push); only
+            // the largest type sizes leave the finished count out.
+            Text(identity.compactLine(wholeLine: !dynamicTypeSize.isAccessibilitySize))
+                .recordsSnapshotFrame(identity.countsFailed ? "counts-unavailable-compact" : "")
+                .kitFont(.meta)
+                .monospacedDigit()
+                .foregroundStyle(.white.opacity(0.6))
+                .lineLimit(1)
+                .truncationMode(.tail)
         }
-    }
-
-    private func countsLine(_ text: String) -> some View {
-        Text(text)
-            .kitFont(.meta)
-            .monospacedDigit()
-            .foregroundStyle(.white.opacity(0.6))
-            .lineLimit(1)
     }
 }
 
@@ -100,4 +49,21 @@ extension ProfileIdentity {
         let episodes = "\(episodesCount.formatted()) \(word)"
         return wholeLine ? "\(episodes) · \(finishedCount.formatted()) finished" : episodes
     }
+
+    /// The compact identity's line: the counts, or why there are none.
+    func compactLine(wholeLine: Bool) -> String {
+        if countsFailed { return "Counts unavailable right now" }
+        if episodesCount == 0 { return "No episodes yet" }
+        return compactCounts(wholeLine: wholeLine)
+    }
+
+    /// The identity pill's line (`LibraryIdentityPill`): a member who follows
+    /// you says so first, with their followers, as Slack's subtitle names
+    /// the relation; else the compact line.
+    func pillLine(wholeLine: Bool) -> String {
+        guard !isOwner, followsYou, !countsFailed else { return compactLine(wholeLine: wholeLine) }
+        return "Follows you · \(followersCount.formatted()) \(followersWord)"
+    }
+
+    var followersWord: String { followersCount == 1 ? "follower" : "followers" }
 }

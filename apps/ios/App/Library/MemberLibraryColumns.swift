@@ -17,11 +17,17 @@ struct MemberLibraryColumns: View {
     let actions: LibraryProfileActions
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(AppModel.self) private var model
+
+    /// Signed out a member's Library is their year alone, with no identity
+    /// to show in the bar.
+    private var signedIn: Bool { model.phase == .signedIn }
 
     var body: some View {
         content
             .tabToolbar {
                 LibraryPanelButton.item()
+                LibraryIdentityPill.item(session: session, isHidden: !signedIn || !navigation.identityInBar(in: layout))
                 actions
             }
             // The menu button holds the page's horizontal bar, as on yours.

@@ -2,10 +2,8 @@ import Core
 import SwiftUI
 
 /// The Library's History: the diary newest first. Came from and Jump to
-/// live in one place at a time (the web's desktop sidebar or its phone
-/// sheet): in the sidebar's panel wherever the sidebar holds it
-/// (`librarySidebarHostsPanel`), otherwise in the one Filter sheet from the
-/// toolbar. The active filter under the title is a read-out only. A row's
+/// are the one Filter sheet from the toolbar, in every pose (owner, 10 Dec:
+/// the sidebar is the menu alone). The active filter under the title is a read-out only. A row's
 /// ⋯ opens the Remote; its long-press unmarks or moves it (yours; on a
 /// member's diary a row offers the viewer's own + instead).
 struct LibraryHistoryPage: View {
@@ -13,47 +11,52 @@ struct LibraryHistoryPage: View {
 
     @Environment(AppModel.self) private var model
     @Environment(ProfilePresenter.self) private var presenter
-    @Environment(\.librarySidebarHostsPanel) private var panelInSidebar
 
     var body: some View {
         LibraryPageHost(session: session, section: .history) {
-            VStack(alignment: .leading, spacing: Spacing.s24) {
-                LibraryPageTitle(title: "History", summary: session.history.map(Self.summary))
+            ScrollViewReader { proxy in
+                VStack(alignment: .leading, spacing: Spacing.s24) {
+                    LibraryPageTitle(title: "History", summary: session.history.map(Self.summary))
+                        .id(Self.top)
 
-                ProfileHistoryView(
-                    session: session,
-                    toast: presenter.toast,
-                    onOpenRemote: { row, frame in
-                        presenter.openRemote(
-                            seriesID: row.seriesId,
-                            title: row.title,
-                            poster: row.poster,
-                            color: row.backdropColor,
-                            frame: frame,
-                            model: model
-                        )
-                    },
-                    onOpenHistory: { row in
-                        presenter.openHistory(
-                            seriesID: row.seriesId,
-                            title: row.title,
-                            poster: row.poster,
-                            backdrop: "",
-                            color: row.backdropColor,
-                            model: model
-                        )
-                    }
-                )
+                    ProfileHistoryView(
+                        session: session,
+                        toast: presenter.toast,
+                        onOpenRemote: { row, frame in
+                            presenter.openRemote(
+                                seriesID: row.seriesId,
+                                title: row.title,
+                                poster: row.poster,
+                                color: row.backdropColor,
+                                frame: frame,
+                                model: model
+                            )
+                        },
+                        onOpenHistory: { row in
+                            presenter.openHistory(
+                                seriesID: row.seriesId,
+                                title: row.title,
+                                poster: row.poster,
+                                backdrop: "",
+                                color: row.backdropColor,
+                                model: model
+                            )
+                        }
+                    )
+                }
+                // A pick's diary opens at its top once it lands, as the
+                // web's jump scrolls to the diary's top.
+                .onChange(of: session.historyPickPending) { wasPending, pending in
+                    if wasPending && !pending { proxy.scrollTo(Self.top, anchor: .top) }
+                }
             }
         }
         .libraryNavigationTitle("History")
+        // The shelves' Filter slot, kind and priority (owner, 10 Dec: a
+        // page's options in the same place on every page).
         .toolbar {
-            // The panel holds both of the sheet's sections: no second way in.
-            if !panelInSidebar {
-                ToolbarItem(placement: .primaryAction) {
-                    LibraryFilterButton { presenter.open(.historyFilter) }
-                        .disabled(session.history == nil)
-                }
+            LibraryFilterToolbarItem(isEnabled: session.history != nil) {
+                presenter.open(.historyFilter)
             }
         }
         // The diary is the writes: one made here (a row's long-press, the
@@ -62,6 +65,8 @@ struct LibraryHistoryPage: View {
             Task { await session.load(.history, model: model, force: true) }
         }
     }
+
+    private static let top = "library-history-top"
 
     /// "Netflix sync · 39 episodes" while Came from filters, else the total.
     static func summary(_ history: ProfileHistory) -> String {

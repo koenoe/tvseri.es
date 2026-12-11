@@ -9,7 +9,12 @@ enum ProfileOverlay: @MainActor DuoOverlay {
     case libraryFilter
     /// History's Filter in the Library: Came from, Jump to and Reset.
     case historyFilter
+    /// Calendar's Filter: its months and No date yet.
+    case calendarMonths
+    /// Your year's Filter: the series' sort and the years.
     case statsYears
+    /// A member's Circle's Filter: Following or Followers.
+    case circleFilter
 
     var id: String {
         switch self {
@@ -17,7 +22,9 @@ enum ProfileOverlay: @MainActor DuoOverlay {
         case let .calendarDay(target): "calendar-\(target.date)"
         case .libraryFilter: "library-filter"
         case .historyFilter: "history-filter"
+        case .calendarMonths: "calendar-months"
         case .statsYears: "stats-years"
+        case .circleFilter: "circle-filter"
         }
     }
 
@@ -25,7 +32,7 @@ enum ProfileOverlay: @MainActor DuoOverlay {
         switch self {
         case let .series(overlay): overlay.wideForm
         case .calendarDay: .popover
-        case .libraryFilter, .historyFilter, .statsYears: .sheet
+        case .libraryFilter, .historyFilter, .calendarMonths, .statsYears, .circleFilter: .sheet
         }
     }
 
@@ -33,15 +40,14 @@ enum ProfileOverlay: @MainActor DuoOverlay {
         switch self {
         case let .series(overlay): overlay.cardStyle
         case .calendarDay: ClosedCardStyle(sizing: .fit)
-        case .libraryFilter, .historyFilter, .statsYears: ClosedCardStyle(sizing: .expandable)
+        case .libraryFilter, .historyFilter, .calendarMonths, .statsYears, .circleFilter: ClosedCardStyle(sizing: .expandable)
         }
     }
 
     /// A picker's card title.
     var pickerTitle: String {
         switch self {
-        case .libraryFilter, .historyFilter: "Filter"
-        case .statsYears: "Years"
+        case .libraryFilter, .historyFilter, .calendarMonths, .statsYears, .circleFilter: "Filter"
         case .series, .calendarDay: ""
         }
     }

@@ -1,8 +1,9 @@
 import Core
 import SwiftUI
 
-/// Web `YearInShows` (`shows/`): `ProfileSectionHead("The year in series")` +
-/// `SortSwitch` (`"In order watched"` / `"Most hours"`), `< md` top 53-week
+/// Web `YearInShows` (`shows/`): `ProfileSectionHead("The year in series")`,
+/// sorted as `sortMode` says (the web's `SortSwitch`, which here is Your
+/// year's Filter sheet: a page's choices sit in one place), `< md` top 53-week
 /// zoom & drag minimap + quarter switcher + 1272 pt horizontal scroller with
 /// pinned row headers & off-screen month pointers, and `>= md` 12-month Gantt.
 struct ProfileStatsShowsGanttSection: View {
@@ -12,6 +13,7 @@ struct ProfileStatsShowsGanttSection: View {
     }
 
     let shows: ProfileStats.Shows
+    var sortMode = SortMode.order
     let year: Int
     let isCurrentYear: Bool
     var currentWeekIndex: Int? = nil
@@ -26,7 +28,6 @@ struct ProfileStatsShowsGanttSection: View {
         let contentWidth: CGFloat
     }
 
-    @State private var sortMode = SortMode.order
     @State private var expandedAll = false
     @State private var selectedQuarter = 0
     @State private var viewportWidth: CGFloat = 0
@@ -56,20 +57,7 @@ struct ProfileStatsShowsGanttSection: View {
         let shape = RoundedRectangle(cornerRadius: 16)
 
         VStack(alignment: .leading, spacing: Spacing.s16) {
-            ProfileSectionHead(
-                title: "The year in series",
-                count: shows.totalCount,
-                trailing: {
-                    if kitWide {
-                        sortPicker
-                            .frame(width: 248)
-                    }
-                }
-            )
-
-            if !kitWide {
-                sortPicker
-            }
+            ProfileSectionHead(title: "The year in series", count: shows.totalCount)
 
             VStack(alignment: .leading, spacing: 0) {
                 if kitWide {
@@ -96,7 +84,7 @@ struct ProfileStatsShowsGanttSection: View {
             .background(.black.opacity(0.22), in: shape)
 
             if resolved.allSorted.count > initialCap {
-                DashedFoldPill(totalCount: resolved.allSorted.count, expanded: $expandedAll)
+                FoldPill(totalCount: resolved.allSorted.count, expanded: $expandedAll)
             }
         }
         .onAppear {
@@ -130,18 +118,6 @@ struct ProfileStatsShowsGanttSection: View {
         if prepared?.shows != shows || prepared?.year != year || prepared?.sortMode != sortMode {
             prepared = TimelinePreparedData(shows: shows, year: year, sortMode: sortMode)
         }
-    }
-
-    private var sortPicker: some View {
-        Picker("Sort", selection: $sortMode) {
-            ForEach(SortMode.allCases, id: \.self) { mode in
-                Text(mode.rawValue).tag(mode)
-            }
-        }
-        .pickerStyle(.segmented)
-        // A system control draws its own words through redaction: loading,
-        // it's a flat ghost in its own box (the web's switch ghost).
-        .ghostFace(Capsule(), active: redaction.drawsStatsGhost)
     }
 
     // MARK: - Small (`!kitWide`): Minimap Zoom & Drag + Quarter Picker + Horizontal Scroller

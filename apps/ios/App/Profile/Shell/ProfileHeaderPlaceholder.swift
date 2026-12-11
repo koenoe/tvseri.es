@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The profile header before its first answer (the web's
 /// `FullIdentitySkeleton` and `CompactIdentitySkeleton`): the real header
-/// on a placeholder identity, redacted with one pulse, its action a flat
-/// ghost, so the loaded header lands in the same boxes. The handle is sized
+/// on a placeholder identity, redacted with one pulse, so the loaded header
+/// lands in the same boxes. The handle is sized
 /// by the profile's own username.
 struct ProfileHeaderPlaceholder: View {
     let username: String
@@ -19,8 +19,7 @@ struct ProfileHeaderPlaceholder: View {
             identity: identity,
             watchesOn: identity.watchesOn,
             watchesOnExtra: identity.watchesOnExtra,
-            compact: compact,
-            isTogglingFollow: false
+            compact: compact
         )
         .placeholderState()
         .recordsSnapshotFrame("profile-header")

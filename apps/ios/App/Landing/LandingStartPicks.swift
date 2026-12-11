@@ -10,12 +10,15 @@ struct LandingStartPicks: View {
     let source: String
 
     @Environment(\.pose) private var pose
+    @Environment(AppModel.self) private var model: AppModel?
 
     var body: some View {
         let wide = pose == .wide
+        // Read once here, not per card (`PosterRow`).
+        let watched = model?.homeViewer.watchedIds ?? []
         VStack(spacing: wide ? Spacing.s24 : Spacing.s12) {
             ForEach(picks) { pick in
-                StartCard(pick: pick, source: source, wide: wide)
+                StartCard(pick: pick, source: source, wide: wide, watched: watched.contains(pick.show.id))
             }
         }
     }
@@ -25,13 +28,11 @@ private struct StartCard: View {
     let pick: Landing.StartPick
     let source: String
     let wide: Bool
-
-    @Environment(AppModel.self) private var model: AppModel?
+    let watched: Bool
 
     var body: some View {
         let route = SeriesRoute(id: pick.show.id, source: source)
         let meta = pick.meta.filter { !$0.text.text(wide: wide).isEmpty }
-        let watched = model?.homeViewer.watchedIds.contains(pick.show.id) ?? false
         NavigationLink(value: route) {
             HStack(alignment: .top, spacing: wide ? Spacing.s24 : Spacing.s16) {
                 Picture(pick.show.poster, .poster, radius: 8, title: pick.show.title)

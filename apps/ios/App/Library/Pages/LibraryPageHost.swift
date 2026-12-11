@@ -14,6 +14,8 @@ struct LibraryPageHost<Content: View>: View {
 
     @Environment(AppModel.self) private var model
     @Environment(ProfilePresenter.self) private var presenter
+    /// The app's UTC day (`DayClock`).
+    @Environment(\.today) private var today
 
     var body: some View {
         ScrollView {
@@ -36,6 +38,11 @@ struct LibraryPageHost<Content: View>: View {
         // places none, so the page reads again.
         .onChange(of: model.profileStore.bulkGeneration) { _, _ in
             Task { await load(force: true) }
+        }
+        // The UTC day turned with the page open: its answer is a day old
+        // (Calendar's Today, Overview's day words), so it reads again.
+        .onChange(of: today) { _, _ in
+            Task { await load(force: false) }
         }
     }
 

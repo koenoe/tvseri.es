@@ -329,9 +329,10 @@ struct HistoricalBugPropertyTests {
     }
 
     @Test func libraryGridUsesDuoColumnCounts() {
-        #expect(ProfileLibraryView.columnCount(for: .closed) == 3)
-        #expect(ProfileLibraryView.columnCount(for: .tall) == 4)
-        #expect(ProfileLibraryView.columnCount(for: .wide) == 4)
+        #expect(ProfileLibraryView.columnCount(for: .closed, sidebarBeside: false) == 2)
+        #expect(ProfileLibraryView.columnCount(for: .tall, sidebarBeside: false) == 3)
+        #expect(ProfileLibraryView.columnCount(for: .wide, sidebarBeside: true) == 3)
+        #expect(ProfileLibraryView.columnCount(for: .wide, sidebarBeside: false) == 4)
     }
 
     @Test func calendarClosedDotMarksDeduplicatePerShowAndRespectOrder() throws {

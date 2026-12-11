@@ -207,6 +207,8 @@ private struct PersonReading: View {
     let onReadMore: () -> Void
     let onAwards: () -> Void
 
+    @Environment(AppModel.self) private var model
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
             if !page.biography.isEmpty {
@@ -220,6 +222,13 @@ private struct PersonReading: View {
             }
             if let watched = me?.watched {
                 PersonWatchedLine(watched: watched)
+            } else if model.phase == .signedIn {
+                // The web's `WatchedHole`: signed in, the line's space is
+                // kept while it loads and when nothing is watched, so the
+                // page never moves when it lands.
+                PersonWatchedLine(watched: .placeholder)
+                    .hidden()
+                    .accessibilityHidden(true)
             }
         }
     }

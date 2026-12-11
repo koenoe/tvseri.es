@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -11,6 +12,7 @@ struct ShellView: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var tab: AppTab
     @State private var library: LibraryNavigation
     @State private var signInSceneIndex = SignInSceneDeck.next(count: AppScenes.bundledFallback.signIn.scenes.count)
@@ -48,7 +50,12 @@ struct ShellView: View {
                 Tab(value: AppTab.home) {
                     HomeRoot(
                         path: $homePath,
-                        onOpenLibrary: { openLibrary($0) }
+                        onOpenLibrary: { openLibrary($0) },
+                        onOpenHistory: { source in
+                            library.showHistory(from: source)
+                            search.close()
+                            tab = .library
+                        }
                     )
                     .memberLibraries(homeMembers, path: $homePath)
                     .ignoresSafeArea(.keyboard)
@@ -162,6 +169,9 @@ struct ShellView: View {
             .accessibilityHidden(true)
         }
         .task {
+            // A write's toast on any screen signs in through the shell.
+            let session = webAuthenticationSession
+            SignInPrompt.run = { [model] in await model.signIn(with: session) }
             async let scenes: Void = model.refreshScenes()
             async let config: Void = model.refreshConfig()
             _ = await (scenes, config)
@@ -176,6 +186,16 @@ struct ShellView: View {
                 signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
             }
         }
+        // The sign-in that made the account: the web's Welcome toast, once.
+        .onChange(of: model.welcomePending) { _, pending in
+            guard pending, model.takeWelcome() else { return }
+            shellToast.show(
+                "Welcome",
+                isError: false,
+                undoLabel: "Pick a username",
+                undo: { openSettings(at: .profile) }
+            )
+        }
         .onChange(of: homePath.count) { _, depth in
             search.handleStackChange(tab: .home, depth: depth, model: model)
         }
@@ -185,7 +205,11 @@ struct ShellView: View {
         .onChange(of: library.path.count) { _, depth in
             search.handleStackChange(tab: .library, depth: depth, model: model)
         }
-        .alert(Text(model.signInError?.message ?? .signInUnavailable), isPresented: showsSignInError) {}
+        // As the web's sign-in error page: Try again starts over.
+        .alert(Text(model.signInError?.message ?? .signInUnavailable), isPresented: showsSignInError) {
+            Button(role: .cancel) {} label: { Text(verbatim: "OK") }
+            Button { Task { await SignInPrompt.run?() } } label: { Text(.tryAgain) }
+        }
         .alert(Text(.accountDeletedTitle), isPresented: showsNotice) {} message: {
             Text(.accountDeletedBody)
         }
@@ -297,8 +321,6 @@ struct ShellView: View {
         let path = path(for: tab)
         search.leave(for: tab == .search ? .home : tab, priorDepth: path.wrappedValue.count)
         members(for: tab).open(username, signedIn: model.phase == .signedIn, on: path)
-        // Closed at your root list, the page column shows what's pushed.
-        if tab == .library { library.compactColumn = .detail }
     }
 
     private func openLibrary(_ destination: LibraryDestination) {

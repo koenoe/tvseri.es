@@ -7,17 +7,23 @@ import Foundation
 public enum FirstLaunch {
     static let key = "es.tvseri.installed"
 
-    /// Clears a stale pair on the first launch of an install. The marker is
-    /// written only after the Keychain answered: before the device's first
-    /// unlock both are unreadable, and that launch must neither wipe a live
-    /// session nor count as the first.
-    public static func clearStaleSession(tokens: any TokenStore, defaults: UserDefaults = .standard) {
+    /// Clears a stale pair on the first launch of an install, and the last
+    /// install's App Attest key id (its key doesn't survive a reinstall).
+    /// The marker is written only after the Keychain answered: before the
+    /// device's first unlock both are unreadable, and that launch must
+    /// neither wipe a live session nor count as the first.
+    public static func clearStaleSession(
+        tokens: any TokenStore,
+        integrityKeys: (any IntegrityKeyStore)? = nil,
+        defaults: UserDefaults = .standard
+    ) {
         guard !defaults.bool(forKey: key) else { return }
         do {
             try tokens.clear()
         } catch {
             return
         }
+        integrityKeys?.clear()
         defaults.set(true, forKey: key)
     }
 }

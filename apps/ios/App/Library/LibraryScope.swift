@@ -5,24 +5,21 @@ extension View {
     /// One Library's place, host and answers around its pages, yours (the
     /// split view) or a member's (`MemberLibraryScreen`): whose it is, where
     /// it is (`LibraryNavigation`, told the pose's `layout`), its presentation
-    /// host, and its reads. A member's Library closed is two levels of a
-    /// stack (their root list, the page over it): the list reads, and the
-    /// level in sight hosts the overlays (`hostsOverlays`), never both.
+    /// host, its reads, and the stack its overlays push a series on
+    /// (`openSeries`: yours, or the tab's a member's was pushed on).
     func libraryScope(
         navigation: LibraryNavigation,
         presenter: ProfilePresenter,
         isOwner: Bool,
         layout: LibraryNavigation.Layout,
-        loads: Bool = true,
-        hostsOverlays: Bool = true
+        openSeries: OpenSeriesRouteAction
     ) -> some View {
         modifier(LibraryScope(
             navigation: navigation,
             presenter: presenter,
             isOwner: isOwner,
             layout: layout,
-            loads: loads,
-            hostsOverlays: hostsOverlays
+            openSeries: openSeries
         ))
     }
 }
@@ -32,8 +29,7 @@ private struct LibraryScope: ViewModifier {
     let presenter: ProfilePresenter
     let isOwner: Bool
     let layout: LibraryNavigation.Layout
-    let loads: Bool
-    let hostsOverlays: Bool
+    let openSeries: OpenSeriesRouteAction
 
     @Environment(AppModel.self) private var model
 
@@ -44,11 +40,14 @@ private struct LibraryScope: ViewModifier {
             .environment(\.libraryIsOwner, isOwner)
             .onChange(of: layout, initial: true) { _, layout in navigation.adopt(layout) }
             .environment(navigation)
-            .profilePresenter(presenter, hostsOverlays: hostsOverlays)
-            .task(id: "\(session.username)/\(signedIn)/\(loads)") {
+            .profilePresenter(presenter)
+            // Outside the presenter, so its overlays (a calendar day's
+            // popover, card and sheet) push on the page's stack too.
+            .environment(\.openSeriesRoute, openSeries)
+            .task(id: "\(session.username)/\(signedIn)") {
                 // Signed out a member's Library is their year alone (the web
                 // serves only Stats signed out): nothing else is read.
-                guard loads, !session.username.isEmpty, signedIn else { return }
+                guard !session.username.isEmpty, signedIn else { return }
                 session.hydrateCached(model: model)
                 async let overview: Void = session.loadOverview(model: model)
                 // Every shelf's count rides on any shelf's answer: the menu's
@@ -61,8 +60,29 @@ private struct LibraryScope: ViewModifier {
             // A mark moves its series between lanes from the store; a bulk
             // write places none, so the hub reads again.
             .onChange(of: model.profileStore.bulkGeneration) { _, _ in
-                guard loads else { return }
                 Task { await session.loadOverview(model: model, force: true) }
             }
+    }
+}
+
+extension LibraryProfileActions {
+    /// The landing's actions for `presenter`'s Library: a member's Follow,
+    /// signed in (the profile header's until 10 Dec); none on yours.
+    @MainActor
+    init(presenter: ProfilePresenter, isOwner: Bool, model: AppModel, shown: LibraryDestination, bold: Bool) {
+        let session = presenter.session
+        var follow: Follow?
+        if !isOwner, model.phase == .signedIn, !session.username.isEmpty {
+            let state: Follow.State = if let identity = session.identity {
+                identity.following.map { .following($0) } ?? .unavailable
+            } else {
+                .loading
+            }
+            let toast = presenter.toast
+            follow = Follow(state: state, busy: session.isTogglingFollow) { [model] in
+                Task { await session.pressFollow(model: model, toast: toast) }
+            }
+        }
+        self.init(follow: follow, isShown: shown == .overview, bold: bold)
     }
 }

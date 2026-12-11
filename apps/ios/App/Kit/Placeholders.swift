@@ -75,6 +75,10 @@ extension HomeMe {
         if !hint.hasBecauseYouWatched { copy.becauseYouWatched = nil }
         if !hint.hasMoreGenre { copy.moreGenre = nil }
         if !hint.hasIfYouLiked { copy.ifYouLiked = nil }
+        // Only whether there is one: its ghost draws no words.
+        copy.syncNote = hint.hasSyncNote
+            ? HomeMe.SyncNote(tone: .calm, parts: [], destination: .history(from: nil))
+            : nil
         return copy
     }
 }

@@ -44,7 +44,7 @@ struct ProfileOutNowLane: View {
                             rowView(item)
                         }
                         if items.count > 2 {
-                            DashedFoldPill(totalCount: items.count, expanded: $expanded)
+                            FoldPill(totalCount: items.count, expanded: $expanded)
                         }
                     }
                     .padding(.horizontal, Spacing.s4)
@@ -148,7 +148,7 @@ struct ProfileOutNowLane: View {
                     toggleOutNowWatched(item, currentlyWatched: isWatched)
                 }
 
-                MoreCircleButton(diameter: 32, accessibilityLabel: "More actions for \(item.title)") { frame in
+                MoreCircleButton(accessibilityLabel: "More actions for \(item.title)") { frame in
                     onOpenRemote(item.seriesId, item.title, item.poster, "", item.backdropColor, frame)
                 }
             }
@@ -161,10 +161,19 @@ struct ProfileOutNowLane: View {
     /// never deletes or re-dates the rest of the season's history.
     private func toggleOutNowWatched(_ item: ProfileOverview.OutNowItem, currentlyWatched: Bool) {
         guard !busyKeys.contains(item.id) else { return }
-        busyKeys.insert(item.id)
-        let region = session.region
+        // The row moves on to its next episode in the same spot: one press,
+        // one write (the web's `ToggleEye`).
+        PressGate.shared.press(.next(series: item.seriesId), TouchSpot.info) {
+            busyKeys.insert(item.id)
+            return markOutNow(item, currentlyWatched: currentlyWatched)
+        }
+    }
 
-        Task {
+    /// Finds the row's episode and writes it; the gate holds the eye until
+    /// this ends.
+    private func markOutNow(_ item: ProfileOverview.OutNowItem, currentlyWatched: Bool) -> Task<Void, Never> {
+        let region = session.region
+        return Task {
             defer { busyKeys.remove(item.id) }
             let target: EyeTarget = if currentlyWatched {
                 markedRefs[item.id].map(EyeTarget.episode) ?? .unavailable

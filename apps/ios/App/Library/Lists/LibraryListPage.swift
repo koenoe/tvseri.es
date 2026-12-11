@@ -158,12 +158,9 @@ struct LibraryListPage: View {
         )
         let bold = legibility == .bold
 
-        ToolbarItem(placement: bar.filter.role.placement) {
-            LibraryFilterButton { presenter.open(.libraryFilter) }
-                .disabled(!bar.filter.isEnabled)
+        LibraryFilterToolbarItem(isEnabled: bar.filter.isEnabled, isHidden: bar.filter.isHidden) {
+            presenter.open(.libraryFilter)
         }
-        .visibilityPriority(bar.filter.priority)
-        .hidden(bar.filter.isHidden)
 
         ToolbarItem(placement: bar.select.role.placement) {
             Button { controls.isSelecting = true } label: {

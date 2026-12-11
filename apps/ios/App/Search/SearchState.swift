@@ -52,7 +52,7 @@ final class SearchState {
     var recent: [SearchRecentSeries] { session.recent }
     var effectiveQueryEmpty: Bool { session.effectiveQueryEmpty }
     var showsRecents: Bool { session.showsRecents }
-    var topSeriesResult: SearchResults.SeriesResult? { session.topSeriesResult }
+    var topResult: SearchSession.Top? { session.topResult }
 
     static func normalizedKey(_ raw: String) -> String {
         SearchSession.normalizedKey(raw)

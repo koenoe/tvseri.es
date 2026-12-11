@@ -1,3 +1,4 @@
+import Core
 import Observation
 import SwiftUI
 
@@ -70,6 +71,17 @@ final class ToastCenter {
         scheduleDismiss(for: item.id)
     }
 
+    /// A write met an ended session (the web's `promptSignIn`): the toast
+    /// asks to sign in, its action signing in (`SignInPrompt`).
+    func showSignIn() {
+        show(
+            MarkingCopy.signInMessage,
+            isError: true,
+            undoLabel: MarkingCopy.signInLabel,
+            undo: { await SignInPrompt.run?() }
+        )
+    }
+
     func pause() {
         dismissTask?.cancel()
         dismissTask = nil
@@ -101,6 +113,13 @@ final class ToastCenter {
 
 extension EnvironmentValues {
     @Entry var toastCenter: ToastCenter? = nil
+}
+
+/// How a toast signs in: the shell sets it (it holds the web
+/// authentication session), so a write's toast on any screen can ask.
+@MainActor
+enum SignInPrompt {
+    static var run: (@MainActor () async -> Void)?
 }
 
 /// Floating Liquid Glass toast capsule placed clear of the Duo's vertical bar,

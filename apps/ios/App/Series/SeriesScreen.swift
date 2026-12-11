@@ -216,7 +216,7 @@ private struct SeriesContent: View {
 
     @ViewBuilder private var content: some View {
         if let failure = page?.failure, page?.series == nil, cachedSeries == nil {
-            SeriesFailure(failure: failure) {
+            PageFailureView(failure: failure) {
                 if let page { Task { await page.load() } }
             }
         } else {
@@ -253,7 +253,7 @@ private struct SeriesContent: View {
                     if case .episode = sheet { episodeStartWithDate = false }
                     open(sheet)
                 },
-                onMarkEpisode: toggleEpisodeTile,
+                onMarkEpisode: toggleEpisodeTile(_:touch:),
                 onPaintSeasonRun: paintSeasonRun,
                 onPromptStarting: answerFirstTracking,
                 onPromptFinished: finishWholeSeriesUnknown,
@@ -311,25 +311,36 @@ private struct SeriesContent: View {
         Task { await page.press(plan, toast: toast) }
     }
 
-    private func toggleEpisodeTile(_ episode: EpisodeTile) {
+    /// A wall pill or a season line segment. The gate keeps one press to
+    /// one write: Next up's pill is keyed by Next up, not its episode, as
+    /// the episode after slides into its place the moment this one is marked.
+    private func toggleEpisodeTile(_ episode: EpisodeTile, touch: PressGate.Info?) {
         guard let page else { return }
-        let openBefore = page.seasons[episode.seasonNumber]?.openEpisodes(before: episode.episodeNumber) ?? []
-        let plan = MarkPlan.toggle(
-            episode.state(),
-            openBefore: openBefore,
-            neverAskBefore: page.me?.neverAskBefore == true
-        )
-        Task { await page.press(plan, toast: toast) }
+        let followsNext = page.seasons[episode.seasonNumber]?.focus?.episode.ref == episode.ref
+        let key: PressGate.Key = followsNext ? .next(series: id) : .episode(series: id, episode.ref)
+        PressGate.shared.press(key, touch) {
+            let openBefore = page.seasons[episode.seasonNumber]?.openEpisodes(before: episode.episodeNumber) ?? []
+            let plan = MarkPlan.toggle(
+                episode.state(),
+                openBefore: openBefore,
+                neverAskBefore: page.me?.neverAskBefore == true
+            )
+            return Task { _ = await page.press(plan, toast: toast) }
+        }
     }
 
     /// The hero's eye: marks everything open, or unmarks it all when done.
     private func toggleWholeSeries() {
-        pressWholeSeries(when: .now, intent: .toggle)
+        PressGate.shared.press(.scope(series: id, season: nil), TouchSpot.info) {
+            pressWholeSeries(when: .now, intent: .toggle)
+        }
     }
 
     /// The eye's long press, "I don't remember when": marks only.
     private func markWholeSeriesUndated() {
-        pressWholeSeries(when: .unknown, intent: .mark)
+        PressGate.shared.press(.scope(series: id, season: nil), nil) {
+            pressWholeSeries(when: .unknown, intent: .mark)
+        }
     }
 
     /// Matches web `answerFirstTracking(seriesId, 'finished')`: saves the answer
@@ -342,21 +353,22 @@ private struct SeriesContent: View {
     /// A whole-series press plans from the history the page holds (read with
     /// the page, kept by every write), so it moves at once. Without a
     /// history it reads one first; when that fails nothing is written (the
-    /// web's `refuseUnavailable`). One runs at a time (`busyScope`).
-    private func pressWholeSeries(when: ScopeMarkWhen, intent: ScopeIntent, answering: Bool = false) {
-        guard let page, !page.busyScope else { return }
+    /// web's `refuseUnavailable`). One runs at a time (`busyScope`). The
+    /// press's task, for the gate; nil when nothing was written.
+    @discardableResult
+    private func pressWholeSeries(when: ScopeMarkWhen, intent: ScopeIntent, answering: Bool = false) -> Task<Void, Never>? {
+        guard let page, !page.busyScope else { return nil }
         // Only a history the server answered on this visit: the device's
         // copy may predate marks made elsewhere.
         if page.historyIsFresh, let history = page.history {
-            pressWholeSeries(on: page, history: history, when: when, intent: intent, answering: answering)
-            return
+            return pressWholeSeries(on: page, history: history, when: when, intent: intent, answering: answering)
         }
-        Task {
+        return Task {
             guard page.canWrite, let history = try? await page.loadHistory(force: true) else {
                 toast.show(MarkingCopy.unavailableMessage, isError: true)
                 return
             }
-            pressWholeSeries(on: page, history: history, when: when, intent: intent, answering: answering)
+            await pressWholeSeries(on: page, history: history, when: when, intent: intent, answering: answering)?.value
         }
     }
 
@@ -366,7 +378,7 @@ private struct SeriesContent: View {
         when: ScopeMarkWhen,
         intent: ScopeIntent,
         answering: Bool
-    ) {
+    ) -> Task<Void, Never>? {
         let answer: [SeriesMarkCommand] = answering ? [.prefs(.init(firstTrackingAnswered: true))] : []
         switch history.scopePlan(season: nil, when: when, intent: intent) {
         case let .run(plan):
@@ -376,13 +388,14 @@ private struct SeriesContent: View {
                 followUp: plan.followUp
             )
             // Started at once: the press takes `busyScope` before another tap can plan.
-            Task.immediate { await page.press(press, toast: toast) }
+            return Task.immediate { _ = await page.press(press, toast: toast) }
         case let .blocked(message):
             if answering { answerFirstTracking() }
             toast.show(message)
         case .nothing:
             if answering { answerFirstTracking() }
         }
+        return nil
     }
 
     /// The first-tracking prompt's "Starting" and "Not now": saved quietly.

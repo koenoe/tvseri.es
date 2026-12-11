@@ -1,32 +1,18 @@
+import Core
 import SwiftUI
 import Testing
 @testable import tvseries
 
 /// The Library tab's place: select, push, Back and folding between the
-/// collapsed root list and the open-wide menu beside its page.
+/// closed page with its slide-in menu and the open-wide menu beside it.
 @MainActor
 struct LibraryNavigationTests {
-    /// Held tall, Calendar's month name slides its grid over the page, even
-    /// after "Library" put the menu in the sidebar (10 Dec: it did nothing).
-    @Test func heldTallCalendarsMonthNameSlidesTheGridOverThePage() {
-        let navigation = LibraryNavigation(selection: .calendar)
-        navigation.adopt(.slideOver)
-        navigation.showMenu()
-        #expect(!navigation.sidebarShowsPanel(in: .slideOver))
-
-        LibraryCalendarPage.showGridPanel(in: navigation)
-
-        #expect(navigation.isMenuOverPage)
-        #expect(navigation.sidebarShowsPanel(in: .slideOver))
-        #expect(navigation.shown == .calendar)
-    }
-
     @Test func openWideShowsOverviewUntilTheViewerPicks() {
         let navigation = LibraryNavigation()
         #expect(navigation.selection == nil)
         #expect(navigation.shown == .overview)
-        // Collapsed, nothing is chosen yet: the root list.
-        #expect(navigation.compactColumn == .sidebar)
+        // Closed too: Overview is the first page (no root list).
+        #expect(!navigation.isClosedMenuOpen)
     }
 
     @Test func selectingARowShowsItsPage() {
@@ -34,16 +20,39 @@ struct LibraryNavigationTests {
         navigation.select(.watchlist)
         #expect(navigation.selection == .watchlist)
         #expect(navigation.shown == .watchlist)
-        #expect(navigation.compactColumn == .detail)
     }
 
-    @Test func backKeepsTheSelectionForTheMenuBesideIt() {
+    /// Home's sync note: History from its one source (the web's
+    /// `?from=bbc-sync`), or all of it; asked again, it asks again.
+    @Test func historyFromASourceShowsHistoryAndAsksForThatSource() {
+        let navigation = LibraryNavigation(selection: .watchlist)
+        navigation.showHistory(from: .bbcSync)
+        let first = navigation.historyRequest
+        #expect(navigation.shown == .history)
+        #expect(first?.source == .bbcSync)
+
+        navigation.showHistory(from: .bbcSync)
+        #expect(navigation.historyRequest != first)
+        navigation.showHistory(from: nil)
+        #expect(navigation.historyRequest?.source == nil)
+    }
+
+    /// Closed, the Library button slides the menu over the page; a row
+    /// shows its page and puts the menu away. Only closed it opens.
+    @Test func closedTheMenuSlidesOverThePageAndAPickPutsItAway() {
         let navigation = LibraryNavigation()
+        navigation.setClosedMenu(true)
+        #expect(!navigation.isClosedMenuOpen)
+        navigation.adopt(.collapsed)
+        navigation.setClosedMenu(true)
+        #expect(navigation.isClosedMenuOpen)
         navigation.select(.finished)
-        // The system's Back sets the collapsed column back to the root list.
-        navigation.compactColumn = .sidebar
-        #expect(navigation.selection == .finished)
+        #expect(!navigation.isClosedMenuOpen)
         #expect(navigation.shown == .finished)
+        navigation.setClosedMenu(true)
+        navigation.adopt(.sideBySide)
+        #expect(!navigation.isClosedMenuOpen)
+        #expect(navigation.visibility(in: .sideBySide) == .all)
     }
 
     @Test func foldingKeepsTheSelectionAndThePushedRoutes() {
@@ -53,7 +62,6 @@ struct LibraryNavigationTests {
         // Folding swaps the split view's form; the model above it is untouched.
         #expect(navigation.selection == .favourites)
         #expect(navigation.path.count == 1)
-        #expect(navigation.compactColumn == .detail)
     }
 
     @Test func anotherRowStartsItsPageWithNothingPushed() {
@@ -63,13 +71,6 @@ struct LibraryNavigationTests {
         navigation.select(.stopped)
         #expect(navigation.path.isEmpty)
         #expect(navigation.shown == .stopped)
-    }
-
-    @Test func aPushFromTheRootListLandsOnAPage() {
-        let navigation = LibraryNavigation()
-        navigation.push(SeriesRoute(id: 1, source: "library"))
-        #expect(navigation.compactColumn == .detail)
-        #expect(navigation.path.count == 1)
     }
 
     /// A member's Library is pushed on your Library's page column (from
@@ -87,7 +88,7 @@ struct LibraryNavigationTests {
 
         theirs.adopt(.sideBySide)
         theirs.select(.history)
-        theirs.togglePanel()
+        theirs.push(SeriesRoute(id: 1, source: "library"))
         #expect(yours.selection == .circle)
         #expect(yours.visibility(in: .sideBySide) == .all)
 
@@ -121,47 +122,21 @@ struct LibraryNavigationTests {
         #expect(members.isEmpty)
     }
 
-    /// Closed, a member is a collapsed split view: their page pushed over
-    /// their root list. A fold folds it back into one level, at the same
-    /// page; closing again pushes it; Back from it is their root list.
-    @Test func aMembersPageFollowsThePoseAsACollapsedSplitView() throws {
-        var stack = NavigationPath()
-        let path = Binding { stack } set: { stack = $0 }
-        let members = MemberLibraries()
-        members.open("mara", signedIn: true, on: path)
-        let mara = try #require(members.entries.last)
-        mara.navigation.select(.history)
-        members.pushPage(of: mara, on: path)
-        members.pushPage(of: mara, on: path)
-        #expect(stack.count == 2)
+    @Test func popToRootClearsThePushesAndClosedReturnsToOverview() {
+        let wide = LibraryNavigation(selection: .calendar)
+        wide.push(SeriesRoute(id: 1, source: "library"))
+        wide.popToRoot()
+        #expect(wide.path.isEmpty)
+        #expect(wide.selection == .calendar)
 
-        members.adopt(.sideBySide, on: path)
-        #expect(stack.count == 1)
-        #expect(!mara.pageOnStack)
-        #expect(mara.navigation.shown == .history)
-
-        members.adopt(.collapsed, on: path)
-        #expect(stack.count == 2)
-        #expect(mara.pageOnStack)
-
-        stack.removeLast()
-        members.pathChanged(count: stack.count)
-        #expect(!mara.pageOnStack)
-        #expect(mara.navigation.compactColumn == .sidebar)
-        // At their root list, a fold keeps it there.
-        members.adopt(.sideBySide, on: path)
-        members.adopt(.collapsed, on: path)
-        #expect(stack.count == 1)
-    }
-
-    @Test func popToRootReturnsToTheRootList() {
-        let navigation = LibraryNavigation(selection: .calendar)
-        #expect(navigation.compactColumn == .detail)
-        navigation.push(SeriesRoute(id: 1, source: "library"))
-        navigation.popToRoot()
-        #expect(navigation.path.isEmpty)
-        #expect(navigation.compactColumn == .sidebar)
-        #expect(navigation.selection == .calendar)
+        let closed = LibraryNavigation(selection: .calendar)
+        closed.adopt(.collapsed)
+        closed.setClosedMenu(true)
+        closed.push(SeriesRoute(id: 1, source: "library"))
+        closed.popToRoot()
+        #expect(closed.path.isEmpty)
+        #expect(closed.shown == .overview)
+        #expect(!closed.isClosedMenuOpen)
     }
 
     @Test func heldTallStartsOnThePageWithTheMenuPutAway() {
@@ -243,9 +218,8 @@ struct LibraryNavigationTests {
         navigation.adopt(.slideOver)
         navigation.select(.calendar)
         navigation.adopt(.collapsed)
-        // Closed, the chosen page is the one pushed over the root list.
+        // Closed, the chosen page fills the screen.
         #expect(navigation.selection == .calendar)
-        #expect(navigation.compactColumn == .detail)
         navigation.adopt(.sideBySide)
         #expect(navigation.shown == .calendar)
         #expect(navigation.columnVisibility == .all)
@@ -254,136 +228,77 @@ struct LibraryNavigationTests {
         #expect(navigation.columnVisibility == .detailOnly)
     }
 
-    @Test func openWideAPageWithAPanelHoldsItInTheSidebar() {
-        let navigation = LibraryNavigation()
-        navigation.adopt(.sideBySide)
-        navigation.select(.calendar)
-        #expect(navigation.sidebarShowsPanel)
-        navigation.showMenu()
-        #expect(!navigation.sidebarShowsPanel)
-        #expect(navigation.shown == .calendar)
-        navigation.select(.history)
-        #expect(navigation.sidebarShowsPanel)
-        navigation.select(.watching)
-        #expect(!navigation.sidebarShowsPanel)
-        // Closed, the page keeps its own sliding panel.
-        navigation.select(.calendar)
-        navigation.adopt(.collapsed)
-        #expect(!navigation.sidebarShowsPanel)
-    }
-
-    /// Your year's years live in its panel wherever there is a sidebar:
-    /// beside the page open wide, sliding in held tall (owner, 10 Dec); after
-    /// "Library" and closed, the page draws its pills.
-    @Test func yourYearHoldsItsYearsInThePanelWhereverThereIsASidebar() {
-        let navigation = LibraryNavigation(selection: .year)
-        navigation.adopt(.sideBySide)
-        #expect(navigation.sidebarShowsPanel)
-        navigation.showMenu()
-        #expect(!navigation.sidebarShowsPanel, "back at the menu the page draws its pills")
-        let tall = LibraryNavigation(selection: .year)
+    /// Each pose's default (owner, 10 Dec): open wide the sidebar beside
+    /// the page, held tall and closed the menu hidden; the one menu button
+    /// toggles it in each.
+    @Test func theMenuButtonTogglesEachPosesDefault() {
+        for layout in [LibraryNavigation.Layout.collapsed, .slideOver, .sideBySide] {
+            let navigation = LibraryNavigation(selection: .history)
+            navigation.adopt(layout)
+            #expect(navigation.menuShown == (layout == .sideBySide), "\(layout) default")
+            navigation.toggleMenu()
+            #expect(navigation.menuShown != (layout == .sideBySide), "\(layout) toggled")
+            navigation.toggleMenu()
+            #expect(navigation.menuShown == (layout == .sideBySide), "\(layout) back")
+        }
+        let wide = LibraryNavigation()
+        wide.adopt(.sideBySide)
+        #expect(wide.columnVisibility == .all)
+        wide.toggleMenu()
+        #expect(wide.columnVisibility == .detailOnly)
+        let tall = LibraryNavigation()
         tall.adopt(.slideOver)
-        #expect(tall.sidebarShowsPanel)
-        tall.adopt(.collapsed)
-        #expect(!tall.sidebarShowsPanel)
+        #expect(tall.columnVisibility == .detailOnly)
+        tall.toggleMenu()
+        #expect(tall.columnVisibility == .all)
     }
 
-    /// Held tall, the one leading button slides in the same panel the
-    /// sidebar holds open wide; a pick in it slides it away (owner, 9 Dec).
-    @Test func heldTallTheSlideOverHoldsThePanelAndAPickClosesIt() {
+    /// A menu choice puts the slid-over menu away, held tall and closed.
+    @Test func aChoiceInTheSlidOverMenuPutsItAway() {
+        for layout in [LibraryNavigation.Layout.collapsed, .slideOver] {
+            let navigation = LibraryNavigation()
+            navigation.adopt(layout)
+            navigation.toggleMenu()
+            #expect(navigation.menuShown)
+            navigation.select(.calendar)
+            #expect(!navigation.menuShown)
+            #expect(navigation.shown == .calendar)
+        }
+    }
+
+    // MARK: The remembered choice (owner, 10 Dec)
+
+    /// Closing the sidebar open wide sticks across pages and folds for the
+    /// session until the button reopens it; held tall and closed the menu
+    /// starts hidden after every pose change.
+    @Test func openWidesChoiceSticksAndTheOverlayStartsHidden() {
         let navigation = LibraryNavigation()
+        navigation.adopt(.sideBySide)
+        navigation.toggleMenu()
+        navigation.select(.history)
+        #expect(navigation.columnVisibility == .detailOnly)
         navigation.adopt(.slideOver)
-        navigation.select(.history)
-        #expect(navigation.sidebarShowsPanel)
-        navigation.columnVisibility = .all
-        #expect(navigation.isMenuOverPage)
-        navigation.panelPicked()
-        #expect(navigation.columnVisibility == .detailOnly)
-        #expect(navigation.shown == .history)
-        // Open wide a pick leaves the panel beside the page.
-        navigation.adopt(.sideBySide)
-        navigation.panelPicked()
-        #expect(navigation.columnVisibility == .all)
-    }
-
-    // MARK: Open wide, the panel put away (owner, 10 Dec)
-
-    /// Open wide the Library's panel button puts the panel away for the
-    /// page's full width, and brings it back.
-    @Test func openWideThePanelButtonPutsThePanelAwayAndBack() {
-        let navigation = LibraryNavigation()
-        navigation.adopt(.sideBySide)
-        #expect(navigation.columnVisibility == .all)
-        navigation.togglePanel()
-        #expect(navigation.columnVisibility == .detailOnly)
-        #expect(navigation.visibility(in: .sideBySide) == .detailOnly)
-        navigation.togglePanel()
-        #expect(navigation.columnVisibility == .all)
-    }
-
-    /// The choice sticks: another page, a fold to closed or held tall and
-    /// back open wide keep the panel away until the button brings it back.
-    @Test func thePutAwayPanelSticksAcrossPagesAndFolds() {
-        let navigation = LibraryNavigation()
-        navigation.adopt(.sideBySide)
-        navigation.togglePanel()
-        navigation.select(.history)
-        #expect(navigation.columnVisibility == .detailOnly)
+        #expect(!navigation.menuShown, "held tall starts hidden")
+        navigation.toggleMenu()
+        #expect(navigation.menuShown)
         navigation.adopt(.collapsed)
-        #expect(navigation.columnVisibility == .all)
-        navigation.adopt(.slideOver)
-        #expect(navigation.columnVisibility == .detailOnly)
-        #expect(!navigation.isMenuOverPage)
+        #expect(!navigation.menuShown, "a fold puts the overlay away")
         navigation.adopt(.sideBySide)
-        #expect(navigation.columnVisibility == .detailOnly)
+        #expect(navigation.columnVisibility == .detailOnly, "open wide keeps the viewer's choice")
+        #expect(navigation.overviewShowsIdentity(in: .sideBySide))
+        navigation.toggleMenu()
+        #expect(navigation.columnVisibility == .all)
+        #expect(!navigation.overviewShowsIdentity(in: .sideBySide))
     }
 
-    /// Only the button moves it: the split view's own writes open wide (a
-    /// fold or a size-class change settling) still change nothing.
-    @Test func openWideTheSplitViewsWritesNeverMoveThePanel() {
+    /// Only the button moves it open wide: the split view's own writes (a
+    /// fold or a size-class change settling) change nothing.
+    @Test func openWideTheSplitViewsWritesNeverMoveTheSidebar() {
         let navigation = LibraryNavigation()
         navigation.adopt(.sideBySide)
-        navigation.togglePanel()
+        navigation.toggleMenu()
         navigation.setVisibility(.all, in: .sideBySide)
         navigation.setVisibility(.automatic, in: .sideBySide)
         #expect(navigation.columnVisibility == .detailOnly)
-        navigation.togglePanel()
-        navigation.setVisibility(.detailOnly, in: .sideBySide)
-        #expect(navigation.columnVisibility == .all)
-    }
-
-    /// With the panel away, a page with a panel (Calendar's month grid,
-    /// History's months) draws its own, as closed; with it beside the page,
-    /// the sidebar holds it.
-    @Test func withThePanelAwayPagesDrawTheirOwnPanel() {
-        let navigation = LibraryNavigation()
-        navigation.adopt(.sideBySide)
-        navigation.select(.calendar)
-        #expect(navigation.sidebarShowsPanel(in: .sideBySide))
-        navigation.togglePanel()
-        #expect(!navigation.sidebarShowsPanel(in: .sideBySide))
-        #expect(navigation.sidebarShowsPanel(in: .slideOver))
-        #expect(!navigation.sidebarShowsPanel(in: .collapsed))
-    }
-
-    /// One rule for where a page's controls go: the page draws its own
-    /// whenever the sidebar shows something else: the menu after "Library",
-    /// or a series pushed over the page (the sidebar then holds the menu,
-    /// not History's months beside a series).
-    @Test func thePageHoldsItsControlsWheneverTheSidebarShowsSomethingElse() {
-        let navigation = LibraryNavigation()
-        navigation.adopt(.sideBySide)
-        navigation.select(.history)
-        navigation.showMenu()
-        #expect(!navigation.sidebarShowsPanel)
-        navigation.select(.history)
-        #expect(navigation.sidebarShowsPanel)
-        navigation.push(SeriesRoute(id: 1, source: "library"))
-        #expect(!navigation.sidebarShowsPanel)
-        navigation.path = NavigationPath()
-        #expect(navigation.sidebarShowsPanel)
-        navigation.adopt(.slideOver)
-        navigation.push(SeriesRoute(id: 1, source: "library"))
-        #expect(!navigation.sidebarShowsPanel)
     }
 }

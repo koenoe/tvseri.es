@@ -11,7 +11,7 @@ enum MenuRow {
 
 /// A menu row (the boards' `.mrow`): a glyph in a soft square, a name, an
 /// optional line under it and whatever the row ends with. Settings (its list
-/// and sidebar) and the Library hub (its root list and sidebar) draw every
+/// and sidebar) and the Library's menu draw every
 /// row with it; the label goes inside a `Button` or a `Link`.
 struct MenuRowLabel<Trailing: View>: View {
     enum Tone {

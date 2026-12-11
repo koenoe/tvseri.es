@@ -7,7 +7,7 @@ import SwiftUI
 struct DiscoverPage: View {
     let discover: Discover
     let loading: Bool
-    let retry: () -> Void
+    let retry: () async -> Void
 
     @Environment(\.pose) private var pose
     @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?

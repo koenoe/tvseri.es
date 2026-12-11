@@ -19,7 +19,7 @@ struct NewThisWeekRow: View {
         let posters = lead == nil ? items : Array(items.dropFirst())
         EdgeRow {
             if let lead {
-                LeadTile(tile: lead, size: leadSize)
+                LeadTile(tile: lead, size: leadSize, isWatched: watched.contains(lead.id))
             }
             ForEach(posters) { tile in
                 PosterTile(id: tile.id, poster: tile.poster, title: tile.title, source: Self.source, color: tile.color, isWatched: watched.contains(tile.id))

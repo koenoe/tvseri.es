@@ -1,7 +1,8 @@
 import Foundation
 
-/// The app's one door: requests to `/api/app/*` with the build headers and
-/// the member's Bearer, retried once with a renewed token after a 401.
+/// The app's one door: requests to `/api/app/*` with the build headers, the
+/// app token App Attest earned (`x-app-token`) and the member's Bearer,
+/// retried once with a renewed token after a 401.
 public final class APIClient: Sendable {
     /// Who may read a route.
     public enum Access: Sendable {
@@ -16,13 +17,17 @@ public final class APIClient: Sendable {
     private let info: ClientInfo
     private let session: AuthSession
     private let transport: any HTTPTransport
+    private let integrity: (any AppTokenProviding)?
     private let now: @Sendable () -> Date
 
+    /// - Parameter integrity: App Attest's tokens; nil sends none (demo
+    ///   builds, tests).
     public init(
         host: String,
         info: ClientInfo,
         session: AuthSession,
         transport: any HTTPTransport,
+        integrity: (any AppTokenProviding)? = nil,
         now: @escaping @Sendable () -> Date = Date.init
     ) {
         guard let base = URL(string: "https://\(host)") else {
@@ -32,6 +37,7 @@ public final class APIClient: Sendable {
         self.info = info
         self.session = session
         self.transport = transport
+        self.integrity = integrity
         self.now = now
     }
 
@@ -103,7 +109,7 @@ public final class APIClient: Sendable {
         // A public answer is the same for everyone, and the CDN keeps only
         // answers to requests without a token: never send one.
         if request.access == .public {
-            return try answer(await send(request, token: nil))
+            return try answer(await sendAttested(request, token: nil))
         }
         let token: String
         do {
@@ -111,7 +117,7 @@ public final class APIClient: Sendable {
         } catch {
             throw APIError(error)
         }
-        let first = try await send(request, token: token)
+        let first = try await sendAttested(request, token: token)
         guard first.statusCode == 401 else {
             return try answer(first)
         }
@@ -123,12 +129,32 @@ public final class APIClient: Sendable {
         } catch {
             throw APIError(error)
         }
-        let second = try await send(request, token: renewed)
+        let second = try await sendAttested(request, token: renewed)
         guard second.statusCode == 401 else {
             return try answer(second)
         }
         try await endIfAccountGone(second)
         throw .unauthorized
+    }
+
+    /// One request with the app token held now. A 401 `IntegrityRequired`
+    /// (the server enforcing App Attest) gets a new app token and one more
+    /// try, before the Bearer is ever doubted: it is never the session's
+    /// fault, so it never spends a refresh.
+    private func sendAttested(_ request: APIRequest, token: String?) async throws(APIError) -> Raw {
+        let appToken = await integrity?.currentToken()
+        let first = try await send(request, token: token, appToken: appToken)
+        guard Self.isIntegrityRequired(first) else { return first }
+        guard let renewed = await integrity?.renew(rejected: appToken) else {
+            throw .integrityRequired
+        }
+        let second = try await send(request, token: token, appToken: renewed)
+        guard !Self.isIntegrityRequired(second) else { throw .integrityRequired }
+        return second
+    }
+
+    private static func isIntegrityRequired(_ raw: Raw) -> Bool {
+        raw.statusCode == 401 && (try? JSONDecoder().decode(AppErrorBody.self, from: raw.body))?.error == .integrityRequired
     }
 
     private struct APIRequest {
@@ -159,7 +185,7 @@ public final class APIClient: Sendable {
 
     private static let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
 
-    private func send(_ api: APIRequest, token: String?) async throws(APIError) -> Raw {
+    private func send(_ api: APIRequest, token: String?, appToken: String?) async throws(APIError) -> Raw {
         var request = URLRequest(url: url(api))
         request.httpMethod = api.method
         request.httpBody = api.body
@@ -168,6 +194,9 @@ public final class APIClient: Sendable {
         }
         if let token {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        if let appToken {
+            request.setValue(appToken, forHTTPHeaderField: "x-app-token")
         }
         request.setValue(info.platform, forHTTPHeaderField: "x-client-platform")
         request.setValue(info.version, forHTTPHeaderField: "x-client-version")

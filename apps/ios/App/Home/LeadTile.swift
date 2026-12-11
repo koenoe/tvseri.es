@@ -9,12 +9,14 @@ import SwiftUI
 struct LeadTile: View {
     let tile: Home.Tile
     let size: CGSize
+    /// Its row's answer: the row reads the watched set once (`PosterRow`).
+    let isWatched: Bool
 
     @Environment(AppModel.self) private var model: AppModel?
 
     var body: some View {
         let route = SeriesRoute(id: tile.id, source: NewThisWeekRow.source, color: tile.color, hasAired: tile.inferredHasAired())
-        let watched = model?.phase == .signedIn && (model?.homeViewer.watchedIds.contains(tile.id) == true)
+        let watched = model?.phase == .signedIn && isWatched
         // The web's caption stack gap (`gap-2.5`, 10, off the scale).
         VStack(alignment: .leading, spacing: 10) {
             NavigationLink(value: route) {

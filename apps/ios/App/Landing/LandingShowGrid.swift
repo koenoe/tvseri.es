@@ -27,10 +27,15 @@ struct LandingShowGrid: View {
             if let next {
                 Group {
                     if failed {
-                        Button { Task { await read(next) } } label: {
-                            CapsuleLabel(title: .tryAgain, glyph: .chevronDown16)
+                        // The web's `PaginationNotice`: what failed, then
+                        // the way out, announced as it appears.
+                        HStack(spacing: Spacing.s12) {
+                            Text(.loadMoreFailed)
+                                .kitFont(.bodySm)
+                                .foregroundStyle(.white.opacity(0.6))
+                            TryAgainButton(.capsule(.sm)) { await read(next) }
                         }
-                        .buttonStyle(.borderedCapsule())
+                        .accessibilityElement(children: .contain)
                     } else {
                         ProgressView()
                             .tint(.white.opacity(0.6))
@@ -56,7 +61,9 @@ struct LandingShowGrid: View {
             cursor = .some(page.nextCursor)
             failed = false
         } catch {
+            guard !error.isCancellation else { return }
             failed = true
+            AccessibilityNotification.Announcement(String(localized: .loadMoreFailed)).post()
         }
     }
 

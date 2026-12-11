@@ -20,6 +20,7 @@ struct SettingsModal: View {
     @State private var loadedIdentity: ProfileIdentity?
     @State private var identityFailed = false
     @State private var data = SettingsData()
+    @State private var formActions = SettingsFormActions()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -35,6 +36,7 @@ struct SettingsModal: View {
                 stackedBody
             }
         }
+        .environment(\.settingsFormActions, formActions)
         // Before the first frame, so the answers kept in memory paint at once.
         .onAppear { data.paint(model) }
         .task(id: model.me?.username) { await loadIdentity() }

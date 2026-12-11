@@ -10,9 +10,12 @@ struct TitleWall: View {
     let source: String
 
     @Environment(\.pose) private var pose
+    @Environment(AppModel.self) private var model: AppModel?
 
     var body: some View {
         let wide = pose == .wide
+        // Read once here, not per card (`PosterRow`).
+        let watched = model?.homeViewer.watchedIds ?? []
         let columns = wide ? 4 : 2
         let gap: CGFloat = wide ? 16 : 12
         // Equal columns, as the web's `grid-cols-2`/`grid-cols-4`, each row
@@ -23,7 +26,7 @@ struct TitleWall: View {
                 EqualColumns(spacing: gap) {
                     ForEach(start..<start + columns, id: \.self) { index in
                         if cards.indices.contains(index) {
-                            TitleCardView(card: cards[index], script: script, source: source)
+                            TitleCardView(card: cards[index], script: script, source: source, watched: watched.contains(cards[index].id))
                         } else {
                             Color.clear
                         }
@@ -42,15 +45,14 @@ private struct TitleCardView: View {
     let card: Landing.TitleCard
     let script: Landing.Scripts.Key?
     let source: String
+    let watched: Bool
 
     @Environment(\.pose) private var pose
-    @Environment(AppModel.self) private var model: AppModel?
 
     var body: some View {
         let wide = pose == .wide
         let lines = card.lines(script)
         let meta = card.meta.filter { !$0.text.text(wide: wide).isEmpty }
-        let watched = model?.homeViewer.watchedIds.contains(card.id) ?? false
         let route = SeriesRoute(id: card.id, source: source)
         NavigationLink(value: route) {
             VStack(alignment: .leading, spacing: 0) {

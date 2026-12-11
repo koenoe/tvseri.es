@@ -6,12 +6,10 @@ import SwiftUI
 struct ProfileStatsView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter
-    var onOpenYears: () -> Void = {}
-    /// The year pills; off where the Library's Years panel holds the years.
-    var showsYearPills = true
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.libraryIsOwner) private var isOwner
 
     /// The web's `md` (768 px window): the wide form only in a column that
     /// has its room. Beside the Library's sidebar open wide (about 480 pt)
@@ -26,9 +24,32 @@ struct ProfileStatsView: View {
     }
 
     var body: some View {
-        // The picker reads whichever year is loaded, so it stays while the
-        // picked year loads or fails; the numbers below are only ever the
-        // picked year's (`session.stats`). Until they land the same sections
+        page
+            // The year's Share is a toolbar action, beside Back (owner,
+            // 10 Dec: native toolbar buttons only, no inline copies).
+            .toolbar { yearShare }
+    }
+
+    /// Share for the picked year where it has its card (the web's
+    /// `hasShareCard`): the same link the year's card shares, through the
+    /// one `ShareToolbarItem` Series and Person use. Disabled until the
+    /// year lands and hidden for a year with no card, never created late.
+    private var yearShare: some ToolbarContent {
+        let shown = session.stats ?? Self.placeholder(year: session.selectedStatsYear, currentYear: session.currentYear)
+        let url = Self.shareURL(shown, model: model)
+        let year = String(shown.year)
+        return ShareToolbarItem(
+            url: session.stats == nil ? nil : url,
+            accessibilityLabel: isOwner ? "Share your \(year)" : "Share @\(session.username)’s \(year)",
+            isHidden: url == nil
+        )
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        // The numbers are only ever the picked year's (`session.stats`); the
+        // year is picked from the page's Filter sheet (owner, 10 Dec: no
+        // pills). Until they land the same sections
         // draw on a placeholder answer, in the same branch (one tree, so
         // nothing is rebuilt or moves when the answer lands), each block its
         // own pulse. A year switch shows the picked year's ghosts, as the
@@ -36,34 +57,18 @@ struct ProfileStatsView: View {
         let slot = Self.slot(
             hasYear: session.stats != nil,
             hasAnyYear: session.anyStats != nil,
-            failed: session.statsError != nil,
-            loading: session.loadingStats
+            failed: session.statsError != nil
         )
         if slot == .pageFailed {
             retry
                 .padding(.horizontal, Spacing.page)
         } else {
-            let pageLoading = session.anyStats == nil
-            let anyStats = session.anyStats ?? .placeholder
             let yearLoading = slot == .ghosts
             let yearFailed = slot == .yearFailed
             let shown = session.stats ?? Self.placeholder(year: session.selectedStatsYear, currentYear: session.currentYear)
             let sectionGap: CGFloat = kitWide ? 64 : Spacing.s48
 
             LazyVStack(alignment: .leading, spacing: sectionGap) {
-                if showsYearPills, !anyStats.years.isEmpty {
-                    ProfileStatsYearPicker(
-                        selectedYear: session.selectedStatsYear,
-                        currentYear: session.currentYear,
-                        years: anyStats.years,
-                        onSelectYear: { session.pickStatsYear($0, model: model) },
-                        onOpenMore: onOpenYears
-                    )
-                    .placeholderState(pageLoading)
-                    .recordsSnapshotFrame("stats-years")
-                    .padding(.bottom, -Spacing.s16)
-                }
-
                 if yearFailed {
                     retry
                 } else {
@@ -79,23 +84,24 @@ struct ProfileStatsView: View {
     enum Slot: Equatable {
         /// No year has an answer and the read failed: the page's Try again.
         case pageFailed
-        /// The year's answer is still to come: its ghosts (also while a
-        /// failed read is tried again).
+        /// The year's answer is still to come: its ghosts.
         case ghosts
-        /// Another year is drawn and this one failed: its Try again under the kept picker.
+        /// Another year is drawn and this one failed: its Try again.
         case yearFailed
         case loaded
     }
 
-    static func slot(hasYear: Bool, hasAnyYear: Bool, failed: Bool, loading: Bool) -> Slot {
+    /// A read clears the year's failure as it starts, save its Try again
+    /// (`ProfileSession.retry`): that failure stands, busy, until the answer.
+    static func slot(hasYear: Bool, hasAnyYear: Bool, failed: Bool) -> Slot {
         if hasYear { return .loaded }
-        guard failed, !loading else { return .ghosts }
+        guard failed else { return .ghosts }
         return hasAnyYear ? .yearFailed : .pageFailed
     }
 
     /// The placeholder answer as `year`'s, with Share where the year has its
     /// card (the web's `hasShareCard`: up to last year, and this year from
-    /// 1 December), so Share's ghost holds its place.
+    /// 1 December), so the toolbar's Share is there from the first frame.
     static func placeholder(year: Int, currentYear: Int, now: Date = .now) -> ProfileStats {
         var stats = ProfileStats.placeholder
         stats.year = year
@@ -109,9 +115,14 @@ struct ProfileStatsView: View {
         return stats
     }
 
+    /// The year's share card on the web, where the year has one.
+    static func shareURL(_ stats: ProfileStats, model: AppModel) -> URL? {
+        stats.hasShareCard ? stats.shareCardPath.flatMap { model.webURL($0) } : nil
+    }
+
     private var retry: some View {
         RetryLine(message: "Stats didn’t load.") {
-            Task { await session.loadStats(model: model, force: true) }
+            await session.retry(.stats, model: model)
         }
     }
 
@@ -119,22 +130,14 @@ struct ProfileStatsView: View {
     /// block in its place (`ProfileStats` decodes its sections one by one).
     private func failed(_ title: String) -> some View {
         RetryLine(message: "\(title) didn’t load.", minHeight: 160) {
-            Task { await session.loadStats(model: model, force: true) }
+            await session.retry(.stats, model: model)
         }
     }
 
     @ViewBuilder
     private func yearBody(_ stats: ProfileStats, loading: Bool) -> some View {
-        let shareURL = stats.hasShareCard
-            ? stats.shareCardPath.flatMap { model.webURL($0) }
-            : nil
-
         if let glance = stats.glance {
-            ProfileStatsGlanceSection(
-                year: stats.year,
-                glance: glance,
-                shareURL: shareURL
-            )
+            ProfileStatsGlanceSection(year: stats.year, glance: glance)
             .statsBlock("stats-glance", loading: loading)
         } else {
             failed("\(String(stats.year)) at a glance")
@@ -147,23 +150,29 @@ struct ProfileStatsView: View {
         }
     }
 
-    @ViewBuilder
+    /// The web's `EmptyYear`: the header and tiles stay, the blocks give
+    /// way to one quiet line and a link to the newest year with stats.
     private func emptyYearCard(_ stats: ProfileStats) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16)
-        VStack(alignment: .leading, spacing: Spacing.s12) {
-            Text("Nothing logged in \(String(stats.year))")
-                .kitFont(.title3)
-                .foregroundStyle(.white)
+        return VStack(alignment: .leading, spacing: Spacing.s12) {
+            Text(Self.emptyYearLine(username: session.username, year: stats.year))
+                .kitFont(.body)
+                .foregroundStyle(.white.opacity(0.8))
             if let latest = stats.latestNonEmptyYear {
-                Button("Jump to \(String(latest))") {
+                HeadLink(title: "See \(String(latest))") {
                     session.pickStatsYear(latest, model: model)
                 }
-                .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.s20)
+        .padding(18)
         .background(.black.opacity(0.22), in: shape)
+        .recordsSnapshotFrame("stats-empty-year")
+    }
+
+    /// "mara has nothing logged with a date in 2024." (`EmptyYear`).
+    static func emptyYearLine(username: String, year: Int) -> String {
+        "\(username) has nothing logged with a date in \(String(year))."
     }
 
     @ViewBuilder
@@ -172,6 +181,7 @@ struct ProfileStatsView: View {
             if !shows.items.isEmpty {
                 ProfileStatsShowsGanttSection(
                     shows: shows,
+                    sortMode: session.statsShowsByHours ? .hours : .order,
                     year: stats.year,
                     isCurrentYear: stats.isCurrentYear,
                     currentWeekIndex: stats.glance?.currentWeekIndex

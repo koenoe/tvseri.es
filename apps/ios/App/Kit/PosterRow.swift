@@ -115,7 +115,7 @@ struct PosterTile: View {
     private var art: some View {
         let tileWidth = width ?? pose.posterWidth
         let corner = radius ?? pose.posterRadius
-        let size = CGSize(width: tileWidth, height: tileWidth * 3 / 2)
+        let size = TileShadow.posterSize(width: tileWidth)
         // A missing poster draws its placeholder art at once, unless the
         // whole page is a redacted ghost.
         let showsShadow = artDrawn || (poster.isEmpty && !redactionReasons.contains(.placeholder))

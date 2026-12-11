@@ -10,8 +10,7 @@ extension WindowSuites {
     /// your Library's page column), as every other page: the system's
     /// push and pop, and the stack keeps where you were. A split view can't
     /// be pushed (`UISplitViewController`'s docs; 10 Dec it drew blank
-    /// closed), so closed it is their root list with the page pushed over
-    /// it, and held tall and open wide one page with their menu.
+    /// closed), so it is one page in every pose, laid out as yours.
     @MainActor
     struct MemberLibraryHostTests {
         enum Origin: String, CaseIterable, CustomTestStringConvertible {
@@ -71,9 +70,9 @@ extension WindowSuites {
                 let width = pose.size.width - pose.bar
                 switch pose.name {
                 case SnapshotWindow.closed.name:
-                    // The root list, the page's whole width.
-                    let list = try #require(SnapshotFrames.frames["library-sidebar"], "closed: no root list")
-                    #expect(abs(list.minX) < 1 && list.width > width - 40, "closed: root list at \(list)")
+                    // Their Overview, the page's whole width (no root list).
+                    let identity = try #require(SnapshotFrames.frames["overview-identity"], "closed: no Overview")
+                    #expect(identity.minX >= 0 && identity.maxX <= width, "closed: Overview at \(identity)")
                 case SnapshotWindow.tall.name:
                     // The page, the menu away.
                     let identity = try #require(SnapshotFrames.frames["overview-identity"], "tall: no Overview")
@@ -168,13 +167,12 @@ extension WindowSuites {
             }
         }
 
-        /// Closed, a row of their root list pushes their page; a fold with it
-        /// up puts it back into their Library beside their menu (one level),
-        /// and closing again brings it over the root list, Back to the list.
-        /// From your Library the split view collapses and expands around
-        /// their levels as the fold rewrites them; your place stays.
+        /// A fold mid-member keeps their page and their one level: their
+        /// Library takes the pose's form in place, as yours does, from Home
+        /// or from your Library (whose split view the fold rebuilds around
+        /// the stack); your place stays, and Back leaves them.
         @Test(arguments: Origin.allCases)
-        func aFoldMidMemberKeepsTheirPageAndTheStacksLevels(_ origin: Origin) async throws {
+        func aFoldMidMemberKeepsTheirPageAndTheirLevel(_ origin: Origin) async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let yours = LibraryNavigation(selection: .circle)
@@ -194,30 +192,22 @@ extension WindowSuites {
             let mara = try #require(members.entries.last)
             mara.navigation.select(.history)
             try await Task.sleep(for: .milliseconds(1200))
-            #expect(path.wrappedValue.count == 2, "closed: History isn't pushed over the root list")
 
-            let folds: [(SnapshotWindow.Pose, Int)] = [(SnapshotWindow.wide, 1), (SnapshotWindow.tall, 1), (SnapshotWindow.closed, 2), (SnapshotWindow.wide, 1)]
-            for (pose, levels) in folds {
-                SnapshotFrames.frames = [:]
+            for pose in [SnapshotWindow.wide, SnapshotWindow.tall, SnapshotWindow.closed, SnapshotWindow.wide] {
                 window.frame = CGRect(origin: .zero, size: pose.size)
                 window.layoutIfNeeded()
                 try await Task.sleep(for: .milliseconds(1200))
                 try save(window, name: "member-fold-\(origin)-\(pose.name)")
-                #expect(path.wrappedValue.count == levels, "\(pose.name): \(path.wrappedValue.count) levels")
+                #expect(path.wrappedValue.count == 1, "\(pose.name): \(path.wrappedValue.count) levels")
                 #expect(mara.navigation.shown == .history, "\(pose.name): their page went")
                 #expect(members.entries.count == 1)
                 #expect(yours.selection == .circle, "\(pose.name): your place moved")
             }
 
-            // Closed, Back from their page is their root list.
-            window.frame = CGRect(origin: .zero, size: SnapshotWindow.closed.size)
-            window.layoutIfNeeded()
-            try await Task.sleep(for: .milliseconds(1200))
             path.wrappedValue.removeLast()
             try await Task.sleep(for: .milliseconds(800))
-            #expect(path.wrappedValue.count == 1)
-            #expect(mara.navigation.compactColumn == .sidebar)
-            #expect(SnapshotFrames.isShown("library-sidebar", in: window.bounds), "Back didn't show their root list")
+            #expect(members.isEmpty)
+            #expect(yours.selection == .circle)
         }
 
         /// Open wide over your Library, your menu goes while theirs is there

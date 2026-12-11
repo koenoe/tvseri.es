@@ -25,6 +25,40 @@ struct SeriesPageTests {
         }
     }
 
+    /// An outage's degraded answer (`series/sections-outage`) never replaces
+    /// the good copy kept on the device: the page keeps the kept cast, the
+    /// next visit paints it again, and Try again asks the server anew.
+    @Test func aDegradedAnswerNeverReplacesTheKeptCopy() async throws {
+        let h = Harness()
+        try await answerContract(h)
+        let good = SeriesPage(id: 136315, region: "GB", model: h.model())
+        await good.load()
+        let keptCast = try #require(good.series?.cast)
+
+        var outage = try JSONSerialization.jsonObject(with: Contract.data("app/series/sections-outage.json")) as! [String: Any]
+        outage["id"] = 136315
+        let degraded = try JSONSerialization.data(withJSONObject: outage)
+        await h.server.answerAPI { request in
+            request.url?.path() == "/api/app/series/136315" ? (200, [:], degraded) : (404, [:], Data(#"{"error":"NotFound"}"#.utf8))
+        }
+        h.clock.advance(by: ScreenLoader.publicFreshness + 1)
+        let model = h.model()
+        let page = SeriesPage(id: 136315, region: "GB", model: model)
+        await page.load()
+        #expect(page.series?.title == "Partial Outage")
+        #expect(page.series?.cast == keptCast && page.series?.castFailed == false)
+
+        let next = SeriesPage(id: 136315, region: "GB", model: h.model())
+        await next.load()
+        #expect(next.series?.cast == keptCast)
+
+        // Within the freshness window a degraded answer isn't reused: Try
+        // again reaches the server.
+        let before = await h.server.apiCalls.count
+        await page.load()
+        #expect(await h.server.apiCalls.count > before)
+    }
+
     @Test func signedOutItLoadsTheSeriesThenItsFirstSeason() async throws {
         let h = Harness()
         try await answerContract(h)
@@ -130,6 +164,24 @@ struct SeriesPageTests {
         #expect(result.outcome == .failed(savedSome: false))
         #expect(result.failureMessage == MarkingCopy.errorMessage)
         #expect(page.me?.watchedCount == 21)
+    }
+
+    /// The web's `promptSignIn` (`commands/core.ts`): a write that meets an
+    /// ended session asks to sign in, never "Couldn't save".
+    @Test func aWriteThatMeetsAnEndedSessionAsksToSignIn() async throws {
+        let h = Harness()
+        try await h.signIn()
+        try await answerContract(h)
+        let model = h.model()
+        let page = SeriesPage(id: 136315, region: "GB", model: model)
+        await page.load()
+        await h.server.answerAPI { _ in (401, [:], Data(#"{"error":"AccountGone"}"#.utf8)) }
+
+        let result = await page.press(.toggle(.open(Episode.Ref(seasonNumber: 3, episodeNumber: 5))))
+
+        #expect(result.outcome == .signedOut)
+        #expect(result.failureMessage == nil)
+        #expect(model.phase == .signedOut)
     }
 
     @Test func choosingASeasonLoadsItOnce() async throws {

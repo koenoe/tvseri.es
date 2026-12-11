@@ -17,10 +17,10 @@ extension WindowSuites {
     struct StatsLoadingTests {
         enum Host: String, CaseIterable, Sendable {
             /// Your Library's Your year: the years in the sidebar's panel open
-            /// wide and held tall (slid in), the pills closed.
+            /// wide and held tall (slid in), the toolbar's Years closed.
             case library
             /// A member's Library's Stats, the same split view pushed over a
-            /// stack: the same panel and pills.
+            /// stack: the same panel and Years.
             case member
 
             /// The block above the year's column, which never loads with it.
@@ -182,20 +182,16 @@ extension WindowSuites {
         // MARK: - The header holds still
 
         /// In one window: the page's head (the page's top or the profile
-        /// header), the year pills or the Years panel and the year's glance
-        /// stay where they are, within 1 pt, as the answer lands, as another
-        /// year is picked (its ghosts under the kept head) and as that year
-        /// lands. The panel's ghost rows are the web's three, so its height
-        /// comes with the answer; across the switch it holds still whole.
+        /// header) and the year's glance stay where they are, within 1 pt, as
+        /// the answer lands, as another year is picked (its ghosts under the
+        /// kept head) and as that year lands.
         @Test(arguments: Host.allCases)
         func theHeaderNeverMoves(_ host: Host) async throws {
             var misses: [String] = []
             for pose in Self.poses {
-                // The Library's years are in the sidebar wherever there is one:
-                // beside the page open wide, slid away held tall (no pills).
-                let panel = pose.name == SnapshotWindow.wide.name
-                let pills = pose.name == SnapshotWindow.closed.name
-                let head = [host.anchor, "stats-glance"] + (panel ? ["years-panel"] : []) + (pills ? ["stats-years"] : [])
+                // The years are the toolbar's Years sheet in every pose (no
+                // pills, no sidebar panel; owner, 10 Dec).
+                let head = [host.anchor, "stats-glance"]
                 let gate26 = DemoGate([host.path(2026)])
                 let gate25 = DemoGate([host.path(2025)])
                 let model = DemoServices.model(.signedIn, gates: [gate26, gate25])
@@ -219,15 +215,8 @@ extension WindowSuites {
                         loaded: frames,
                         keys: head,
                         y: Set(head),
-                        unsizedHeight: ["years-panel"],
                         tolerance: 1
                     ).map { "\(pose.name) \(name) \($0)" }
-                }
-                if panel {
-                    for (name, frames) in [("switching", switching), ("switched", switched)] {
-                        misses += FrameParity.misses(loading: landed, loaded: frames, keys: ["years-panel"], y: ["years-panel"], tolerance: 1)
-                            .map { "\(pose.name) panel \(name) \($0)" }
-                    }
                 }
             }
             #expect(misses.isEmpty, "\(host): \(misses.joined(separator: "; "))")
@@ -235,16 +224,13 @@ extension WindowSuites {
 
         // MARK: - Where the years are
 
-        /// Your year reads only `librarySidebarHostsPanel`: with the panel
-        /// beside it, no pills; without, the pills (and More).
-        @Test(arguments: [false, true])
-        func thePillsShowUnlessTheSidebarHoldsTheYears(_ sidebarHolds: Bool) async throws {
+        /// No year pills in the page (owner, 10 Dec): the toolbar's Years.
+        @Test func thePageHasNoYearPills() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let session = ProfileSession(username: "alex", currentYear: Self.year)
             let page = NavigationStack {
                 LibraryYearPage(session: session)
-                    .environment(\.librarySidebarHostsPanel, sidebarHolds)
             }
             .profilePresenter(ProfilePresenter(session: session))
             .environment(model)
@@ -252,7 +238,62 @@ extension WindowSuites {
             let keys = SnapshotFrames.frames.keys
             #expect(keys.contains("stats-glance") || keys.contains("placeholder-stats-glance"))
             let pills = keys.contains("stats-years") || keys.contains("placeholder-stats-years")
-            #expect(pills == !sidebarHolds)
+            #expect(!pills)
+        }
+
+        // MARK: - A year with nothing in it
+
+        /// The web's `EmptyYear`: one quiet line naming the member, and
+        /// See {year} to the newest year with stats (STATE-GAPS row 40).
+        @Test func anEmptyYearSaysSoAndLinksTheLatestYear() async throws {
+            let url = URL(filePath: #filePath)
+                .deletingLastPathComponent().deletingLastPathComponent()
+                .deletingLastPathComponent().deletingLastPathComponent()
+                .appending(path: "contract/app/profile-stats/current.json")
+            var answer = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+            answer["empty"] = true
+            answer["latestNonEmptyYear"] = 2025
+            let body = String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self)
+            let model = DemoServices.model(.signedIn, answers: ["/api/app/u/mara/stats/2026": body])
+            await model.refresh()
+            let session = ProfileSession(username: "mara", currentYear: Self.year)
+            let page = NavigationStack { LibraryYearPage(session: session) }
+                .profilePresenter(ProfilePresenter(session: session))
+                .environment(model)
+            SnapshotFrames.frames = [:]
+            AccessibilityTree.enable()
+            let window = try SnapshotWindow.show(page, in: SnapshotWindow.tall)
+            defer { window.isHidden = true }
+
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["stats-empty-year"] != nil }, limit: 300))
+            #expect(AccessibilityTree.element(labelled: "mara has nothing logged with a date in 2026.", in: window) != nil)
+            #expect(AccessibilityTree.element(labelled: "See 2025", in: window) != nil)
+        }
+
+        // MARK: - Share
+
+        /// The year's Share is a toolbar action beside Back, as Library's
+        /// Share (owner, 10 Dec: native toolbar buttons only), never a
+        /// button inline by the year's numeral: closed and open wide.
+        @Test func theYearsShareIsOnTheToolbarOnly() async throws {
+            for pose in [SnapshotWindow.closed, SnapshotWindow.wide] {
+                let model = DemoServices.model(.signedIn)
+                await model.refresh()
+                let session = ProfileSession(username: "alex")
+                let page = LibrarySplitView(navigation: LibraryNavigation(selection: .year), presenter: ProfilePresenter(session: session))
+                    .environment(model)
+                SnapshotFrames.frames = [:]
+                AccessibilityTree.enable()
+                let window = try SnapshotWindow.show(page, in: pose)
+                defer { window.isHidden = true }
+
+                let share = { BarItems.shown(in: window).first { $0.label.hasPrefix("Share your 2") } }
+                // Share is on the bar from the first frame (disabled on the
+                // placeholder year), so wait for the year itself too.
+                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["stats-glance"] != nil }, limit: 300), "\(pose.name): the year never drew")
+                #expect(share() != nil, "\(pose.name): no Share on the toolbar: \(BarItems.shown(in: window).map(\.label))")
+                #expect(AccessibilityTree.element(labelled: "Share", in: window) == nil, "\(pose.name): a Share inline on the page")
+            }
         }
 
         // MARK: - Snapshots
@@ -311,7 +352,7 @@ extension WindowSuites {
             }
         }
 
-        /// What the pills, the sheet and the Years panel do.
+        /// What the Years sheet and the Years panel do.
         private static func switchYear(_ session: ProfileSession, to year: Int, model: AppModel) {
             session.pickStatsYear(year, model: model)
         }
@@ -358,17 +399,12 @@ extension WindowSuites {
             return frames
         }
 
-        /// The contract's answer for the current year, with Share as the
-        /// server gives it today (the placeholder's rule).
+        /// The contract's answer for the current year.
         private static func contractAnswer() throws -> String {
             let file = URL(filePath: #filePath)
                 .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
                 .appending(path: "contract/app/profile-stats/current.json")
-            var answer = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
-            let share = ProfileStatsView.placeholder(year: year, currentYear: year).hasShareCard
-            answer["hasShareCard"] = share
-            answer["shareCardPath"] = share ? "/u/alex/stats/\(year)" : NSNull()
-            return String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self)
+            return try String(contentsOf: file, encoding: .utf8)
         }
 
         /// `host`'s page hung from the window's top in a viewport taller than
@@ -432,60 +468,22 @@ extension WindowSuites {
     }
 }
 
-/// What the year's place draws, from the session's state, and the ghost
-/// answer's Share (the web's `hasShareCard`).
+/// What the year's place draws, from the session's state.
 @MainActor
 struct StatsYearSlotTests {
     @Test func aYearStillToComeIsItsGhostsNeverItsFailedState() {
-        // First read in flight, or retried after a failure: ghosts.
-        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: false, failed: false, loading: true) == .ghosts)
-        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: false, failed: false, loading: false) == .ghosts)
-        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: false, failed: true, loading: true) == .ghosts)
-        // A switch to a year still loading: its ghosts under the kept picker.
-        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: true, failed: false, loading: true) == .ghosts)
+        // A read in flight clears the failure as it starts: ghosts, and a
+        // switch to a year still loading has its ghosts under the kept picker.
+        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: false, failed: false) == .ghosts)
+        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: true, failed: false) == .ghosts)
     }
 
-    @Test func aFailureShowsOnlyOnceNothingIsLoading() {
-        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: false, failed: true, loading: false) == .pageFailed)
-        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: true, failed: true, loading: false) == .yearFailed)
+    @Test func aFailureShowsUntilAnAnswerReplacesIt() {
+        // Also while its Try again runs (`ProfileSession.retry`): busy.
+        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: false, failed: true) == .pageFailed)
+        #expect(ProfileStatsView.slot(hasYear: false, hasAnyYear: true, failed: true) == .yearFailed)
         // A drawn year stays drawn whatever its refresh does.
-        #expect(ProfileStatsView.slot(hasYear: true, hasAnyYear: true, failed: true, loading: false) == .loaded)
-    }
-
-    @Test func theGhostHasShareWhereTheYearHasItsCard() throws {
-        let utc = TimeZone.gmt
-        func day(_ year: Int, _ month: Int, _ dayOfMonth: Int) throws -> Date {
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = utc
-            return try #require(calendar.date(from: DateComponents(year: year, month: month, day: dayOfMonth)))
-        }
-        let november = try day(2026, 11, 30)
-        let december = try day(2026, 12, 1)
-        #expect(ProfileStatsView.placeholder(year: 2025, currentYear: 2026, now: november).hasShareCard)
-        #expect(!ProfileStatsView.placeholder(year: 2026, currentYear: 2026, now: november).hasShareCard)
-        #expect(ProfileStatsView.placeholder(year: 2026, currentYear: 2026, now: december).hasShareCard)
-        let ghost = ProfileStatsView.placeholder(year: 2025, currentYear: 2026, now: december)
-        #expect(ghost.year == 2025)
-        #expect(!ghost.isCurrentYear)
-        #expect(ghost.shareCardPath != nil)
-    }
-}
-
-/// The Years panel's fold, the web's `visibleYears` and `shouldFold`.
-struct StatsYearsFoldTests {
-    @Test func theNewestFiveAndThePickedYearFoldOnlyPastThree() {
-        let eight = Array((2019...2026).reversed())
-        let whole = ProfileStatsYearsList.folded(eight, selected: 2026)
-        #expect(!whole.hidden, "three left out never fold")
-        #expect(whole.years == eight)
-        let nine = Array((2018...2026).reversed())
-        let folded = ProfileStatsYearsList.folded(nine, selected: 2026)
-        #expect(folded.hidden)
-        #expect(folded.years == [2026, 2025, 2024, 2023, 2022])
-        let ten = Array((2017...2026).reversed())
-        let picked = ProfileStatsYearsList.folded(ten, selected: 2017)
-        #expect(picked.hidden)
-        #expect(picked.years == [2026, 2025, 2024, 2023, 2022, 2017], "the picked year stays in view")
+        #expect(ProfileStatsView.slot(hasYear: true, hasAnyYear: true, failed: true) == .loaded)
     }
 }
 

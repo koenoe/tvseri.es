@@ -1,63 +1,64 @@
 import Core
 import SwiftUI
 
-/// The profile's own actions as system toolbar items, each once (owner,
-/// 10 Dec: no doubled actions, the native toolbar only): yours Edit
-/// profile, Share and Settings; a member's Share alone (Settings is the
-/// viewer's, Edit yours). A member's Follow is the one action in the
-/// identity block, where it shows the viewer's state. They sit where
-/// Settings sat: open wide on the page's bar, otherwise on the menu's.
+/// The profile page's own action, on the landing's bar only (owner, 10 Dec:
+/// a page's bar holds only that page's actions): a member's Follow, a native
+/// toolbar item, never in their identity. Yours has none: Settings (with
+/// your profile in it) is the gear by the menu's identity. No profile is
+/// shared: only a year in Stats has Share. Mounted on every page from the
+/// first frame and switched with `.hidden()`, never created by an `if`
+/// (ACTION-AUDIT LB10), so a page switch rebuilds no platform item.
 struct LibraryProfileActions: ToolbarContent {
-    let isOwner: Bool
-    let shareURL: URL?
-    /// The member's handle, for Share's label; nil for yours.
-    let username: String?
+    /// A member's Follow, signed in; nil for yours or signed out.
+    var follow: Follow?
+    /// The landing is shown: the one page whose bar holds Follow.
+    let isShown: Bool
     let bold: Bool
-    let openSettings: OpenSettingsAction
+
+    /// Follow as the viewer stands with the member (the web's
+    /// `ProfileAction`): disabled while their profile loads, while a press
+    /// is out, and when the API couldn't say.
+    struct Follow {
+        enum State: Equatable {
+            case loading
+            /// The API couldn't say whether the viewer follows them.
+            case unavailable
+            case following(Bool)
+        }
+
+        let state: State
+        /// A follow write is out: one press, one write.
+        let busy: Bool
+        let press: () -> Void
+    }
 
     var body: some ToolbarContent {
-        if isOwner {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { openSettings(.profile) } label: {
-                    Label("Edit profile", glyph: .pencil15, bold: bold)
-                }
-            }
+        ToolbarItem(placement: .topBarTrailing) {
+            followButton(follow)
         }
-        if let shareURL {
-            ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: shareURL) {
-                    Label(.share, glyph: .share22, bold: bold)
-                }
-                .accessibilityLabel(username.map { "Share @\($0)’s profile" } ?? "Share your profile")
-            }
-        }
-        if isOwner {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { openSettings() } label: {
-                    Label(.settings, glyph: .settings22, bold: bold)
-                }
-            }
-        }
+        .visibilityPriority(.high)
+        .hidden(!isShown || follow == nil)
     }
-}
 
-extension LibraryProfileActions {
-    /// The actions for `username`'s Library, yours or a member's.
-    @MainActor
-    init(username: String, isOwner: Bool, model: AppModel, bold: Bool, openSettings: OpenSettingsAction) {
-        self.init(
-            isOwner: isOwner,
-            shareURL: username.isEmpty ? nil : model.profileURL(username: username),
-            username: isOwner ? nil : username,
-            bold: bold,
-            openSettings: openSettings
-        )
-    }
-}
-
-extension AppModel {
-    /// A profile's web link (`/u/{username}`): what every profile Share sends.
-    func profileURL(username: String) -> URL? {
-        webURL("/u/\(username)")
+    @ViewBuilder
+    private func followButton(_ follow: Follow?) -> some View {
+        switch follow?.state ?? .loading {
+        case let .following(following):
+            Button { follow?.press() } label: {
+                Label(following ? "Following" : "Follow", glyph: following ? .userCheck15 : .userPlus15, bold: bold)
+            }
+            .disabled(follow?.busy ?? true)
+        case .unavailable:
+            Button {} label: {
+                Label("Follow", glyph: .userPlus15, bold: bold)
+            }
+            .disabled(true)
+            .accessibilityLabel("Follow, unavailable right now")
+        case .loading:
+            Button {} label: {
+                Label("Follow", glyph: .userPlus15, bold: bold)
+            }
+            .disabled(true)
+        }
     }
 }

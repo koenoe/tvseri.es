@@ -16,6 +16,7 @@ struct EpisodeFacts: View {
     var startWithDatePicker = false
     @Binding var showingDatePanel: Bool
     var loadingExtras = false
+    var extrasFailed = false
     var busy = false
     var onToggleWatch: (() -> Void)? = nil
     var onSetDate: ((DatePick) -> Void)? = nil
@@ -65,8 +66,12 @@ struct EpisodeFacts: View {
                         .modifier(ConditionalPlaceholder(active: loadingExtras))
                 }
             }
-            EpisodeFaces(credits: loadingExtras ? Episode.placeholder.credits : episode.credits)
-                .modifier(ConditionalPlaceholder(active: loadingExtras))
+            if extrasFailed {
+                CreditsUnavailable()
+            } else {
+                EpisodeFaces(credits: loadingExtras ? Episode.placeholder.credits : episode.credits)
+                    .modifier(ConditionalPlaceholder(active: loadingExtras))
+            }
             if record {
                 EpisodeRecordRow(
                     episode: episode,

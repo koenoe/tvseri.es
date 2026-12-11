@@ -2,32 +2,36 @@ import XCTest
 
 /// The Calendar's month controls do what they show (owner on the Duo, 10 Dec:
 /// a ⌄ beside the month that did nothing, and month controls in three
-/// places open wide).
+/// places open wide). Since 11 Dec (ACTION-AUDIT LB36 and LB38) the bar holds
+/// them all: Today ‹ ›, then Filter, which opens the months.
 final class CalendarMonthControlTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
-    /// Closed, the week strip's month name is the grid's one trigger, and
-    /// Today ‹ › show once.
+    /// Closed, Filter is the months sheet's one trigger, and Today ‹ › show
+    /// once, in the bar; the month's name is a heading, not a button.
     @MainActor
-    func testClosedTheMonthNameOpensTheMonths() {
+    func testClosedFilterOpensTheMonths() {
         let app = openCalendar()
         let months = app.otherElements["calendar-months"]
         XCTAssertFalse(months.exists, "the months are out before anything opened them")
 
-        let name = app.buttons["December 2026"]
-        XCTAssertTrue(name.waitForExistence(timeout: 10), "the week strip has no month name to open the months")
-        // One trigger for the grid, and Today ‹ › once, in the month's header.
-        XCTAssertFalse(app.buttons["Months"].exists, "a second trigger for the grid in the bar")
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Previous month'")).count, 1)
-        name.tap()
+        let filter = app.buttons["Filter"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 10), "the Calendar has no Filter")
+        XCTAssertFalse(app.buttons["December 2026"].exists, "the month's name is still a trigger")
+        for control in ["Today", "Previous month", "Next month", "Filter"] {
+            // Once: the bar's (the Duo's bar isn't a navigation bar to XCUI;
+            // AppTests' LibraryCalendarToolbarTests checks the bar holds it).
+            XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", control)).count, 1, "\(control) isn't there once")
+        }
+        filter.tap()
 
-        XCTAssertTrue(months.waitForExistence(timeout: 3), "the month name's ⌄ opened nothing")
+        XCTAssertTrue(months.waitForExistence(timeout: 3), "Filter opened nothing")
     }
 
-    /// Open wide, the panel beside the page is the one place to change the
-    /// month, and its › does.
+    /// Open wide, the bar's ‹ › are the one place to step the month, and
+    /// its › does; Filter opens the same months sheet as closed.
     @MainActor
     func testOpenWideTheMonthChangesInOnePlace() throws {
         let app = XCUIApplication()
@@ -36,8 +40,8 @@ final class CalendarMonthControlTests: XCTestCase {
         try turnWide(app)
         openCalendar(in: app)
 
-        XCTAssertTrue(app.otherElements["calendar-months"].waitForExistence(timeout: 10), "open wide the sidebar has no month")
-        XCTAssertFalse(app.buttons["December 2026"].exists, "the page still draws a week strip beside the sidebar's month")
+        XCTAssertTrue(app.buttons["Filter"].waitForExistence(timeout: 10), "open wide the Calendar has no Filter")
+        XCTAssertFalse(app.otherElements["calendar-months"].exists, "the months are out before anything opened them")
         let previous = app.buttons.matching(NSPredicate(format: "label == 'Previous month'"))
         XCTAssertEqual(previous.count, 1, "the month changes in \(previous.count) places")
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Next month'")).count, 1)
@@ -47,15 +51,18 @@ final class CalendarMonthControlTests: XCTestCase {
         let january = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'January 2027'")).firstMatch
         XCTAssertTrue(january.waitForExistence(timeout: 3), "› didn't move the month on")
 
-        // The panel's months: a month with dates opens it in the page.
-        let december = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'December'")).firstMatch
-        XCTAssertTrue(december.waitForExistence(timeout: 3), "the panel lists no months with dates")
+        // The sheet's months: a month with dates opens it in the page.
+        app.buttons["Filter"].tap()
+        XCTAssertTrue(app.otherElements["calendar-months"].waitForExistence(timeout: 3), "Filter opened nothing")
+        let december = app.otherElements["calendar-months"].buttons.matching(NSPredicate(format: "label BEGINSWITH 'December'")).firstMatch
+        XCTAssertTrue(december.waitForExistence(timeout: 3), "the sheet lists no months with dates")
         december.tap()
         let decemberHeading = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'December 2026'")).firstMatch
-        XCTAssertTrue(decemberHeading.waitForExistence(timeout: 3), "picking December in the panel didn't show it")
+        XCTAssertTrue(decemberHeading.waitForExistence(timeout: 3), "picking December in the sheet didn't show it")
 
         // Its No date yet takes the page to that section.
-        let noDate = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'No date yet'")).firstMatch
+        app.buttons["Filter"].tap()
+        let noDate = app.otherElements["calendar-months"].buttons.matching(NSPredicate(format: "label BEGINSWITH 'No date yet'")).firstMatch
         XCTAssertTrue(noDate.waitForExistence(timeout: 3))
         noDate.tap()
         let section = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No date yet'")).firstMatch
@@ -77,9 +84,7 @@ final class CalendarMonthControlTests: XCTestCase {
         let library = app.buttons["Library"]
         XCTAssertTrue(library.waitForExistence(timeout: 10))
         library.tap()
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Calendar'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "the Library has no Calendar row")
-        row.tap()
+        app.openLibraryRow("Calendar")
         return app
     }
 }

@@ -2,15 +2,31 @@ import Core
 import SwiftUI
 
 /// Web `ActionBar` (`library/_components/ActionBar.tsx`): Liquid Glass floating pill
-/// with selected count and the primary white action capsule. No Cancel: the
-/// toolbar's Done leaves select mode (audit 10 Dec, item 5).
+/// with selected count and the action capsule: white primary for an add or a
+/// resume; bordered, destructive and confirmed first for a stop (Kit's one
+/// Stop watching confirm, KT2) or a removal. No Cancel: the toolbar's Done
+/// leaves select mode (audit 10 Dec, item 5).
 struct ProfileLibraryBulkBar: View {
-    let selectedCount: Int
+    let selectedIDs: [Int]
     let action: ProfileLibrary.BulkAction
     let isApplying: Bool
     var onApply: () -> Void
 
     @Environment(\.kitWide) private var kitWide
+    @State private var confirmingRemove = false
+    @State private var stopRequest: StopWatchingRequest?
+
+    private var selectedCount: Int { selectedIDs.count }
+
+    /// A removal's confirm; nil for a write that adds or brings back, and
+    /// for a stop, which asks through `stopWatchingConfirmation`.
+    static func removeConfirmTitle(_ kind: ProfileLibrary.BulkActionKind, count: Int) -> String? {
+        switch kind {
+        case .watchlistRemove: "Remove \(count) from your watchlist?"
+        case .favouritesRemove: "Remove \(count) from your favourites?"
+        case .stop, .favouritesAdd, .resume, .unstop, .watchlistAdd, .unknown: nil
+        }
+    }
 
     var body: some View {
         let countText = kitWide
@@ -36,23 +52,7 @@ struct ProfileLibraryBulkBar: View {
 
                 Spacer(minLength: 0)
 
-                Button(action: onApply) {
-                    HStack(spacing: Spacing.s8) {
-                        if isApplying {
-                            ProgressView()
-                                .tint(Color.ink)
-                                .scaleEffect(0.85)
-                        } else {
-                            GlyphIcon(glyph: actionGlyph, size: 16)
-                                .accessibilityHidden(true)
-                        }
-                        Text(kitWide ? action.label : action.shortLabel)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                }
-                .buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: false))
-                .disabled(isApplying)
+                applyButton
             }
         }
         .padding(.leading, Spacing.s20)
@@ -60,6 +60,51 @@ struct ProfileLibraryBulkBar: View {
         .frame(height: kitWide ? 56 : 60)
         .glassEffect(.regular, in: .capsule)
         .shadow(color: .black.opacity(0.45), radius: 20, y: 10)
+    }
+
+    @ViewBuilder
+    private var applyButton: some View {
+        if action.kind == .stop {
+            destructiveButton { stopRequest = .several(selectedIDs) }
+                .stopWatchingConfirmation($stopRequest) { _ in onApply() }
+        } else if let title = Self.removeConfirmTitle(action.kind, count: selectedCount) {
+            destructiveButton { confirmingRemove = true }
+                .confirmationDialog(title, isPresented: $confirmingRemove, titleVisibility: .visible) {
+                    Button(action.label, role: .destructive, action: onApply)
+                    Button("Cancel", role: .cancel) {}
+                }
+        } else {
+            Button(action: onApply) {
+                applyLabel(spinnerTint: Color.ink)
+            }
+            .buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: false))
+            .disabled(isApplying)
+        }
+    }
+
+    /// A stop or a removal: bordered, never the white primary.
+    private func destructiveButton(_ ask: @escaping () -> Void) -> some View {
+        Button(role: .destructive, action: ask) {
+            applyLabel(spinnerTint: .white)
+        }
+        .buttonStyle(.borderedCapsule(.sm, leadingIcon: true))
+        .disabled(isApplying)
+    }
+
+    private func applyLabel(spinnerTint: Color) -> some View {
+        HStack(spacing: Spacing.s8) {
+            if isApplying {
+                ProgressView()
+                    .tint(spinnerTint)
+                    .scaleEffect(0.85)
+            } else {
+                GlyphIcon(glyph: actionGlyph, size: 16)
+                    .accessibilityHidden(true)
+            }
+            Text(kitWide ? action.label : action.shortLabel)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+        }
     }
 
     private var actionGlyph: Glyph {
@@ -102,7 +147,7 @@ private struct LibraryBulkBarHost: ViewModifier {
             if controls.isSelecting, let library, let bulk = library.bulkAction,
                !controls.selection.isEmpty || kitWide {
                 ProfileLibraryBulkBar(
-                    selectedCount: controls.selection.count,
+                    selectedIDs: Array(controls.selection.ids),
                     action: bulk,
                     isApplying: session.isApplyingBulk
                 ) {

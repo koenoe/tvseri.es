@@ -9,6 +9,10 @@ struct ProfileWatchesOnRow: View {
     let isOwner: Bool
     let watchesOn: [ProfileProviderIcon]
     let watchesOnExtra: Int
+    /// The marks right after the label, not at the row's far end: open
+    /// wide, under the identity lines, where the far end is half a display
+    /// away (owner, 10 Dec: the label floated mid-page).
+    var packed = false
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -21,7 +25,7 @@ struct ProfileWatchesOnRow: View {
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
 
-                Spacer(minLength: Spacing.s8)
+                if !packed { Spacer(minLength: Spacing.s8) }
 
                 HStack(spacing: Spacing.s4) {
                     ForEach(watchesOn.prefix(cap), id: \.name) { provider in
@@ -49,7 +53,7 @@ struct ProfileWatchesOnRow: View {
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
 
-                Spacer(minLength: Spacing.s8)
+                if !packed { Spacer(minLength: Spacing.s8) }
 
                 HStack(spacing: Spacing.s8) {
                     Text("Not set")

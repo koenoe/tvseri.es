@@ -9,25 +9,27 @@ struct ProfileSettingsView: View {
     let identityFailed: Bool
     /// The member's services, for the card's logos; nil until known.
     let services: [StreamingService]?
+    let data: SettingsData
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
+    @Environment(\.settingsFormActions) private var formActions
     @State private var draft: ProfileDraft?
     @State private var check: (draft: String, hint: UsernameCheck)?
     @State private var saving = false
+    /// Usernames a save found taken (409): "taken" even when the recheck fails.
+    @State private var taken: Set<String> = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
             SettingsPageHeader(title: String(localized: .profile), lede: String(localized: .profileLede))
-            ProfileForm(
-                draft: formDraft,
-                email: model.me?.email,
-                hint: hint,
-                canSave: canSave,
-                onSave: save,
-                onCancel: { draft?.revert() }
-            )
-            .placeholderState(draft == nil)
+            if draft == nil && data.meFailed {
+                RetryLine(message: .profileUnavailable) {
+                    await data.loadMe(model)
+                }
+            } else {
+                form
+            }
             ProfilePreviewCard(
                 username: draft?.username ?? model.me?.username,
                 identity: identity,
@@ -37,9 +39,49 @@ struct ProfileSettingsView: View {
         }
         .onChange(of: model.me, initial: true) { _, me in adopt(me) }
         .task(id: draft?.username) { await checkDraft() }
+        // Save and Cancel are the header's (ST4).
+        .onChange(of: headerState, initial: true) { _, state in publish(state) }
+        .onDisappear { formActions?.clear() }
+    }
+
+    /// What the header's Save and Cancel show.
+    private struct HeaderState: Equatable {
+        let hasForm: Bool
+        let canSave: Bool
+        let dirty: Bool
+    }
+
+    private var headerState: HeaderState {
+        HeaderState(
+            hasForm: !(draft == nil && data.meFailed),
+            canSave: canSave,
+            dirty: draft?.isDirty == true
+        )
+    }
+
+    private func publish(_ state: HeaderState) {
+        let confirm: SettingsFormActions.Save? = state.hasForm
+            ? SettingsFormActions.Save(enabled: state.canSave, action: self.save)
+            : nil
+        let cancel: (@MainActor () -> Void)? = state.dirty ? revert : nil
+        formActions?.show(save: confirm, cancel: cancel)
+    }
+
+    private func revert() {
+        draft?.revert()
     }
 
     // MARK: Form
+
+    private var form: some View {
+        ProfileForm(
+            draft: formDraft,
+            email: model.me?.email,
+            hint: hint,
+            onSave: save
+        )
+        .placeholderState(draft == nil)
+    }
 
     /// The form's binding: a placeholder member until the real one lands.
     private var formDraft: Binding<ProfileDraft> {
@@ -53,14 +95,14 @@ struct ProfileSettingsView: View {
 
     private var hint: ProfileForm.Hint {
         guard let draft else { return .pending }
+        if let local = draft.localHint(taken: taken) { return .checked(local) }
         if let check, check.draft == draft.username { return .checked(check.hint) }
-        if draft.username == draft.savedUsername { return .pending }
         return .checking(draft.username)
     }
 
     private var canSave: Bool {
         guard let draft, !saving else { return false }
-        let current = check.flatMap { $0.draft == draft.username ? $0.hint : nil }
+        let current = draft.localHint(taken: taken) ?? check.flatMap { $0.draft == draft.username ? $0.hint : nil }
         return draft.canSave(hint: current)
     }
 
@@ -109,7 +151,11 @@ struct ProfileSettingsView: View {
             draft?.saved(name: me?.name ?? name, username: me?.username ?? username)
             return true
         case .taken:
+            taken.insert(username)
             await recheck(username)
+            return false
+        case .signedOut:
+            toast?.showSignIn()
             return false
         case .invalid, .failed:
             draft?.revert()

@@ -15,8 +15,14 @@ import SwiftUI
 ///   560 pt or more it lies in a line (the series mark, the text, Try again;
 ///   24 padding) and hugs it; narrower, it stacks across the room without
 ///   the mark. The place keeps the ghost under it and the room around it.
+/// - `.line` (a block of one or two lines: the menu's identity; the web's
+///   `FailedBlock` `line`): the warning, the title cut short, Try again as
+///   a word, on a 10-corner card that fills the placeholder it lies over.
+///
+/// Try again is the shared `TryAgainButton`: given an async retry it's busy
+/// while it runs, in every look.
 struct RetryLine: View {
-    enum Look { case block, row }
+    enum Look { case block, row, line }
 
     /// "{part} didn’t load." (`didNotLoad`).
     let message: LocalizedStringResource
@@ -24,13 +30,44 @@ struct RetryLine: View {
     var detail: LocalizedStringResource? = "The rest of the page is fine."
     var minHeight: CGFloat = 0
     var look: Look = .block
-    let retry: () -> Void
+    /// The card's Try again in a look (`TryAgainButton`, the one there is).
+    private let tryAgain: (TryAgainButton.Look) -> TryAgainButton
+
+    init(
+        message: LocalizedStringResource,
+        detail: LocalizedStringResource? = "The rest of the page is fine.",
+        minHeight: CGFloat = 0,
+        look: Look = .block,
+        retry: @escaping () -> Void
+    ) {
+        self.message = message
+        self.detail = detail
+        self.minHeight = minHeight
+        self.look = look
+        self.tryAgain = { TryAgainButton($0, retry: retry) }
+    }
+
+    /// Busy until `retry` returns.
+    init(
+        message: LocalizedStringResource,
+        detail: LocalizedStringResource? = "The rest of the page is fine.",
+        minHeight: CGFloat = 0,
+        look: Look = .block,
+        retry: @escaping () async -> Void
+    ) {
+        self.message = message
+        self.detail = detail
+        self.minHeight = minHeight
+        self.look = look
+        self.tryAgain = { TryAgainButton($0, retry: retry) }
+    }
 
     var body: some View {
         Group {
             switch look {
             case .block: block
             case .row: row
+            case .line: line
             }
         }
         .accessibilityElement(children: .contain)
@@ -49,7 +86,7 @@ struct RetryLine: View {
                     .kitFont(.caption)
                     .foregroundStyle(.white.opacity(0.6))
             }
-            tryAgain(.xs)
+            tryAgain(.capsule(.xs))
                 .padding(.top, Spacing.s4)
         }
         .multilineTextAlignment(.center)
@@ -78,7 +115,7 @@ struct RetryLine: View {
                 .accessibilityHidden(true)
             rowText
                 .fixedSize()
-            tryAgain(.compact)
+            tryAgain(.capsule(.compact))
         }
         .padding(Spacing.s24)
         .modifier(FailedCardSurface(raised: true))
@@ -87,7 +124,7 @@ struct RetryLine: View {
     private var rowStack: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
             rowText
-            tryAgain(.compact)
+            tryAgain(.capsule(.compact))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s16)
@@ -108,11 +145,23 @@ struct RetryLine: View {
         .multilineTextAlignment(.leading)
     }
 
-    private func tryAgain(_ size: CapsuleSize) -> some View {
-        Button(action: retry) {
-            CapsuleLabel(title: .tryAgain, glyph: .refresh18, size: size)
+    private var line: some View {
+        HStack(spacing: Spacing.s8) {
+            GlyphIcon(glyph: .warning20, size: 14)
+                .foregroundStyle(.white.opacity(0.6))
+                .accessibilityHidden(true)
+            Text(message)
+                .kitFont(.caption)
+                .foregroundStyle(.white.opacity(0.8))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            tryAgain(.wordFilling)
+                .kitFont(.caption, weight: .medium)
+                .foregroundStyle(.white)
         }
-        .buttonStyle(.borderedCapsule(size))
+        .padding(.horizontal, Spacing.s12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .modifier(FailedCardSurface(radius: 10))
     }
 
     /// The room from which a row's card lies in a line (`@min-[560px]`).
@@ -121,13 +170,14 @@ struct RetryLine: View {
     static let card = Color(red: 0x23 / 255, green: 0x2a / 255, blue: 0x2b / 255)
 }
 
-/// The card both looks draw on: #232a2b, 16 corners, the white/8 rim; a row's
+/// The card every look draws on: #232a2b, 16 corners (a line 10), the white/8 rim; a row's
 /// card lies over its ghost with the web's `0 16px 32px -12px` black/50 drop.
 private struct FailedCardSurface: ViewModifier {
     var raised = false
+    var radius: CGFloat = 16
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 16)
+        let shape = RoundedRectangle(cornerRadius: radius)
         content
             .background(RetryLine.card, in: shape)
             .overlay { shape.strokeBorder(.white.opacity(0.08), lineWidth: 1) }

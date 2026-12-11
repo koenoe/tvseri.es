@@ -31,13 +31,15 @@ extension WindowSuites {
         /// line, chips, facts: genre, network, theme, duration) its height
         /// is theirs, so only the hero's y is held there; the other heroes
         /// are a crumb, a name and one meta row, so every block's y is held.
-        /// A grid's height is its count's.
+        /// A grid's height is its count's. Laid out 2400 tall, so a grid's
+        /// every row is drawn: below the window a lazy grid's rows are its
+        /// estimate, not laid out (closed, the 2-across grid's last row).
         @Test(arguments: LandingKind.allCases.filter { $0 != .unknown })
         func everyLandingsBlocksLandWhereTheirGhostsWere(_ kind: LandingKind) async throws {
             let fixedHero = [LandingKind.country, .decade, .language].contains(kind)
             for pose in Self.poses {
-                let loaded = try await FrameParity.frames(of: Self.landing(kind, .signedOut), in: pose)
-                let loading = try await FrameParity.frames(of: Self.landing(kind, .loading), in: pose, prefix: "placeholder-")
+                let loaded = try await FrameParity.frames(of: Self.landing(kind, .signedOut), in: pose, height: 2400)
+                let loading = try await FrameParity.frames(of: Self.landing(kind, .loading), in: pose, height: 2400, prefix: "placeholder-")
                 let keys = loaded.keys.sorted()
                 let unsized = Set(keys.filter { (!fixedHero && ($0 == "landing-hero" || $0 == "lead-hero")) || $0.hasSuffix("-grid") })
                 let y: Set<String> = fixedHero ? Set(keys) : ["landing-hero"]

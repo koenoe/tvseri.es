@@ -2,26 +2,37 @@ import Core
 import SwiftUI
 
 /// The sheet's ‹ › (`StepButton.tsx`, moved from the web's record stub into
-/// the bar, trailing, as Close takes the leading corner): two 44 pt glass
-/// circles (matching `SheetClose` and the system Back button) 8 pt apart, never
-/// merged into one capsule. ← and → on a keyboard step too, as on the web.
+/// the bar, trailing, as Close takes the leading corner): one system group,
+/// as the Library Calendar's ‹ › (ACTION-AUDIT OV6: one paging control),
+/// high priority. ← and → on a keyboard step too, as on the web.
 struct EpisodeSteps: ToolbarContent {
     let previous: Episode.Ref?
     let next: Episode.Ref?
     let step: (Episode.Ref) -> Void
 
+    @Environment(\.legibilityWeight) private var legibility
+
     var body: some ToolbarContent {
-        // One item holding both circles: two items would sit at the bar's own
-        // spacing, not the board's 8 pt.
-        ToolbarItem(placement: .topBarTrailing) {
-            EpisodeStepCircles(previous: previous, next: next, step: step)
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            button(.previousEpisode, glyph: .chevronLeft16, to: previous, key: .leftArrow)
+            button(.nextEpisode, glyph: .chevronRight16, to: next, key: .rightArrow)
         }
-        .sharedBackgroundVisibility(.hidden)
+        .visibilityPriority(.high)
+    }
+
+    private func button(_ title: LocalizedStringResource, glyph: Glyph, to target: Episode.Ref?, key: KeyEquivalent) -> some View {
+        Button {
+            if let target { step(target) }
+        } label: {
+            Label(title, glyph: glyph, bold: legibility == .bold)
+        }
+        .disabled(target == nil)
+        .keyboardShortcut(key, modifiers: [])
     }
 }
 
-/// The two 44 pt glass step circles (`‹` `›`), shared by the native sheet
-/// toolbar (`EpisodeSteps`) and the Closed / Open Wide Episode modal bar.
+/// The two 44 pt glass step circles (`‹` `›`) of the closed and open-wide
+/// Episode card's own bar, where no system toolbar draws.
 struct EpisodeStepCircles: View {
     let previous: Episode.Ref?
     let next: Episode.Ref?

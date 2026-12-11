@@ -92,8 +92,8 @@ struct UpToPanelBody: View {
             if let activeHistory {
                 formBody(activeHistory, ground: ground)
             } else if failed {
-                RetryLine(message: .episodeUnavailable, look: .row) {
-                    Task { await loadHistory() }
+                RetryLine(message: .sectionUnavailable("Watch history"), look: .row) {
+                    await loadHistory()
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, Spacing.s48)
@@ -179,13 +179,7 @@ struct UpToPanelBody: View {
                 .opacity(0.75)
 
             HStack(spacing: Spacing.s12) {
-                Button("Cancel", action: onClose)
-                    .kitFont(.bodySm, weight: .semibold)
-                    .foregroundStyle(.white.opacity(0.75))
-                    .padding(.horizontal, Spacing.s16)
-                    .frame(height: 44)
-                    .buttonStyle(.plain)
-
+                // Close is the header's (or the sheet bar's): no Cancel here.
                 Spacer(minLength: 0)
 
                 Text("Pick an episode")
@@ -271,13 +265,7 @@ struct UpToPanelBody: View {
             whenCards(time: timeString)
 
             HStack(spacing: Spacing.s12) {
-                Button("Cancel", action: onClose)
-                    .kitFont(.bodySm, weight: .semibold)
-                    .foregroundStyle(.white.opacity(0.75))
-                    .padding(.horizontal, Spacing.s16)
-                    .frame(height: 44)
-                    .buttonStyle(.plain)
-
+                // Close is the header's (or the sheet bar's): no Cancel here.
                 Spacer(minLength: 0)
 
                 Button {

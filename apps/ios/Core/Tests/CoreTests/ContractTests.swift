@@ -32,7 +32,7 @@ struct ContractTests {
         let file = Contract.root.appending(path: "app/me/member.json")
         let me = try JSONDecoder().decode(Me.self, from: Data(contentsOf: file))
 
-        #expect(me == Me(id: "01STUBALEX0000000000000000", username: "alex", name: "Alex Example", email: "alex@example.com", region: "GB"))
+        #expect(me == Me(id: "01STUBALEX0000000000000000", username: "alex", name: "Alex Example", email: "alex@example.com", region: "GB", createdAt: "2024-11-03T10:00:00.000Z"))
     }
 
     @Test func aMemberWithoutANameOrEmailDecodes() throws {

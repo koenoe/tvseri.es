@@ -70,6 +70,41 @@ extension WindowSuites {
             }
         }
 
+        /// Try again given an async retry is busy while it runs, in every
+        /// look (the web's `TryAgain`): "Loading…" in its place, deaf to
+        /// another press, until the retry returns; then Try again again.
+        @Test func tryAgainSaysLoadingWhileItsRetryRuns() async throws {
+            for look in [RetryLine.Look.block, .row, .line] {
+                let hold = RetryHold()
+                let view = RetryLine(message: "Library didn’t load.", look: look) {
+                    await hold.run()
+                }
+                .frame(height: look == .line ? 44 : nil)
+                .padding(Spacing.page)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .background(Color(.ground))
+
+                AccessibilityTree.enable()
+                let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
+                defer { window.isHidden = true }
+                await SnapshotWindow.frames(10)
+                let tryAgain = try #require(AccessibilityTree.element(labelled: "Try again", in: window), "\(look): no Try again")
+                #expect(AccessibilityTree.element(labelled: "Loading…", in: window) == nil)
+
+                #expect(tryAgain.accessibilityActivate(), "\(look): Try again didn't press")
+                #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Loading…", in: window) != nil }, limit: 60), "\(look): never said Loading…: \(AccessibilityTree.first(in: window) { _ in true }?.accessibilityLabel ?? "nothing")")
+                #expect(AccessibilityTree.element(labelled: "Try again", in: window) == nil, "\(look): Try again still offered while busy")
+                // A second press while busy starts nothing.
+                AccessibilityTree.element(labelled: "Loading…", in: window)?.accessibilityActivate()
+                await SnapshotWindow.frames(5)
+                #expect(hold.runs == 1, "\(look): pressed twice while busy")
+
+                hold.finish()
+                #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Try again", in: window) != nil }, limit: 60), "\(look): never came back to Try again")
+                #expect(AccessibilityTree.element(labelled: "Loading…", in: window) == nil)
+            }
+        }
+
         /// The box (in points) holding every pixel that matches.
         private static func bounds(in image: UIImage, where match: (Int, Int, Int) -> Bool) throws -> CGRect? {
             let cg = try #require(image.cgImage)
@@ -108,5 +143,22 @@ extension WindowSuites {
             }
             return count
         }
+    }
+}
+
+/// A retry held open until the test lets it finish.
+@MainActor
+private final class RetryHold {
+    private(set) var runs = 0
+    private var waiting: CheckedContinuation<Void, Never>?
+
+    func run() async {
+        runs += 1
+        await withCheckedContinuation { waiting = $0 }
+    }
+
+    func finish() {
+        waiting?.resume()
+        waiting = nil
     }
 }

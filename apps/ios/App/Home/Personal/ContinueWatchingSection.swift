@@ -19,10 +19,14 @@ import SwiftUI
 struct ContinueWatchingSection: View {
     let getStarted: HomeMe.GetStarted?
     let continueWatching: HomeMe.ContinueWatching?
+    /// The title row's sync note: open wide only (the web's from `md`).
+    var syncNote: HomeMe.SyncNote? = nil
     var onOpenLibrary: (LibraryDestination) -> Void = { _ in }
+    var onOpenSyncNote: (HomeMe.SyncNote.Destination) -> Void = { _ in }
     var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
     var onOpenRemoteFromMenu: ((HomeMe.ContinueItem) -> Void)? = nil
     var onOpenHistory: (HomeMe.ContinueItem) -> Void = { _ in }
+    var onOpenConnectedApps: () -> Void = {}
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
@@ -32,6 +36,12 @@ struct ContinueWatchingSection: View {
             getStartedSection(getStarted)
         } else if let continueWatching, let head = continueWatching.items.first {
             continueSection(head: head, data: continueWatching)
+        } else if kitWide, let syncNote {
+            // Nothing in progress: the note alone in the slot, its glyph
+            // flush with the page's edge (`STANDALONE_SYNC_NOTE`: `-ml-3`).
+            ContinueSyncNoteSlot {
+                ContinueSyncNote(note: syncNote) { onOpenSyncNote(syncNote.destination) }
+            }
         }
     }
 
@@ -61,14 +71,14 @@ struct ContinueWatchingSection: View {
                 ForEach(data.steps) { step in
                     Button {
                         // The web's `GetStarted.tsx` routes: Services to the
-                        // streaming services settings and Seen to the Get
-                        // started card. The app has no streaming services or
-                        // connected apps settings, so Services opens that card
-                        // too (it holds the services picker; it leads the
-                        // Library's Overview), and History opens History.
+                        // streaming services settings, Seen to the Get started
+                        // card, History to Connected apps. Services opens that
+                        // card too (it holds the services picker; it leads the
+                        // Library's Overview); History opens the web's
+                        // Connected apps, as Settings' "On tvseri.es" link.
                         switch step.kind {
                         case .services, .alreadySeen, .unknown: onOpenLibrary(.overview)
-                        case .history: onOpenLibrary(.history)
+                        case .history: onOpenConnectedApps()
                         }
                     } label: {
                         VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -120,6 +130,12 @@ struct ContinueWatchingSection: View {
         let sideBySide = kitWide && !rest.isEmpty
         return VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
             ContinueWatchingHeader(showsLink: pose != .closed) {
+                if kitWide, let syncNote {
+                    ContinueSyncNote(note: syncNote) { onOpenSyncNote(syncNote.destination) }
+                        // The note's box ends 8 before the link (`-mr-1`).
+                        .padding(.trailing, Spacing.s8 - Spacing.s16)
+                }
+            } link: {
                 profileLink()
             }
 
@@ -139,7 +155,9 @@ struct ContinueWatchingSection: View {
                     rows: rest,
                     onOpenRemote: onOpenRemote,
                     onOpenRemoteFromMenu: onOpenRemoteFromMenu,
-                    onOpenHistory: onOpenHistory
+                    onOpenHistory: onOpenHistory,
+                    besideCard: sideBySide,
+                    showsRecentSync: true
                 ),
                 footer: {
                     if pose == .closed {
@@ -169,21 +187,31 @@ struct ContinueWatchingGhost: View {
     /// the saved hint's count: its lane rows are the ghost's, so the card
     /// and lane land where their ghosts were.
     let data: HomeMe.ContinueWatching
+    /// The last answer had a sync note (`HomeSlotHint.hasSyncNote`): its
+    /// ghost holds the title row's place open wide.
+    var syncNote = false
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
         let rows = data.laneRows(wide: kitWide).count
+        let sideBySide = kitWide && rows > 0
         VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
             ContinueWatchingHeader(showsLink: pose != .closed) {
+                if kitWide, syncNote {
+                    ContinueSyncNoteGhost()
+                        .ghostPulse()
+                        .padding(.trailing, Spacing.s8 - Spacing.s16)
+                }
+            } link: {
                 ContinueWatchingProfileGhost(showCount: false)
             }
 
             ContinueWatchingPanes(
-                sideBySide: kitWide && rows > 0,
-                card: { upNextCardGhost(stretchToRow: kitWide && rows > 0) },
-                lane: rows > 0 ? inProgressLaneGhost(rows: rows) : nil,
+                sideBySide: sideBySide,
+                card: { upNextCardGhost(stretchToRow: sideBySide) },
+                lane: rows > 0 ? inProgressLaneGhost(rows: rows, besideCard: sideBySide) : nil,
                 footer: {
                     if pose == .closed {
                         ContinueWatchingProfileGhost(showCount: rows > 0)
@@ -261,8 +289,11 @@ struct ContinueWatchingGhost: View {
         .background { Ghost(shape: barShape) }
     }
 
-    private func inProgressLaneGhost(rows: Int) -> some View {
+    /// As the lane (`InProgressLane.besideCard`): beside the card it takes
+    /// the row's height and its rows share it.
+    private func inProgressLaneGhost(rows: Int, besideCard: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12)
+        let fill: CGFloat? = besideCard ? .infinity : nil
         return VStack(alignment: .leading, spacing: Spacing.s8) {
             HStack(spacing: 10) {
                 Ghost(shape: Circle())
@@ -286,11 +317,13 @@ struct ContinueWatchingGhost: View {
                     }
                     inProgressRowGhost
                         .padding(.vertical, kitWide ? 14 : 12)
+                        .frame(maxHeight: fill)
                 }
             }
+            .frame(maxHeight: fill)
         }
         .padding(kitWide ? 18 : Spacing.s16)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: fill, alignment: .topLeading)
         // The lane's glass as a flat ghost (`FLAT`).
         .background { Ghost(shape: shape) }
     }

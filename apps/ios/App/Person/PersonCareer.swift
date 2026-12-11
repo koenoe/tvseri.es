@@ -12,7 +12,7 @@ import SwiftUI
 struct PersonCareer: View {
     let career: PersonPage.Career
     let me: PersonMe?
-    let retry: () -> Void
+    let retry: () async -> Void
     let onAll: () -> Void
     let onGuest: () -> Void
 
@@ -35,34 +35,11 @@ struct PersonCareer: View {
     @ViewBuilder private var header: some View {
         if let all = career.all {
             SectionHeader(verbatim: String(localized: .personCareer), style: .section) {
-                SectionLink(text: all, action: onAll)
+                HeadLink(title: all, action: onAll)
             }
         } else {
             SectionHeader(title: .personCareer)
         }
-    }
-}
-
-/// A section's link at the end of its rule ("All 26 ›"): `bodySm` 500
-/// white/60, a 44 pt target.
-struct SectionLink: View {
-    let text: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: Spacing.s4) {
-                Text(verbatim: text)
-                    .kitFont(.bodySm, weight: .medium)
-                    .monospacedDigit()
-                GlyphIcon(glyph: .chevronRight13, size: 13, textStyle: .footnote)
-                    .accessibilityHidden(true)
-            }
-            .foregroundStyle(.white.opacity(0.6))
-            .frame(minHeight: 44)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
     }
 }
 

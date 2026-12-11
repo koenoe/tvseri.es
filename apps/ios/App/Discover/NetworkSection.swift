@@ -8,7 +8,7 @@ import SwiftUI
 /// below it stay.
 struct NetworkSection: View {
     let network: Discover.Network
-    let retry: () -> Void
+    let retry: () async -> Void
 
     @Environment(\.pose) private var pose
 

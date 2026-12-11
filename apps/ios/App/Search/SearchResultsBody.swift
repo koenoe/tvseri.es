@@ -68,12 +68,14 @@ struct SearchResultsBody: View {
         SearchSession.isValidHandleQuery(SearchSession.normalizedKey(search.query))
     }
 
-    private func isSeriesWatched(_ id: Int) -> Bool {
+    /// `watched`: the viewer's watched set, read once per section, not
+    /// per tile (`PosterRow`).
+    private func isSeriesWatched(_ id: Int, in watched: Set<Int>) -> Bool {
         guard model.phase == .signedIn else { return false }
         if let live = model.seriesStore.entry(id).me {
             return live.allWatched
         }
-        return model.homeViewer.watchedIds.contains(id)
+        return watched.contains(id)
     }
 
     private var seriesColumns: Int {
@@ -200,12 +202,15 @@ struct SearchResultsBody: View {
         .padding(.vertical, Spacing.s6)
         .frame(minHeight: 48)
         .background(.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+        // The whole 48 pt chip takes the touch, not only its drawn parts (SE4).
+        .contentShape(.rect(cornerRadius: 12))
     }
 
     private func seriesSection(_ items: [SearchResults.SeriesResult]) -> some View {
         let shown = Array(items.prefix(seriesCap))
         let spacing = desktopLayout ? Spacing.s16 : Spacing.s12
         let columns = Array(repeating: GridItem(.flexible(), spacing: spacing, alignment: .top), count: seriesColumns)
+        let watched = model.phase == .signedIn ? model.homeViewer.watchedIds : []
         return VStack(alignment: .leading, spacing: Spacing.s12) {
             Text(.searchSeries)
                 .kitFont(.overline)
@@ -220,7 +225,7 @@ struct SearchResultsBody: View {
                     } label: {
                         SearchSeriesCell(
                             item: item,
-                            watched: isSeriesWatched(item.id),
+                            watched: isSeriesWatched(item.id, in: watched),
                             compactBadge: !desktopLayout
                         )
                     }
@@ -389,14 +394,11 @@ struct SearchResultsBody: View {
                     .foregroundStyle(Color.rkW64)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(action: onRetry) {
-                    Text(.tryAgain)
-                        .kitFont(.bodySm, weight: .medium)
-                        .foregroundStyle(Color.rkText)
-                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
+                // The one Try again, as a word on the white surface.
+                TryAgainButton(.word, retry: onRetry)
+                    .kitFont(.bodySm, weight: .medium)
+                    .foregroundStyle(Color.rkText)
+                    .frame(minWidth: 44, alignment: .leading)
             }
         }
     }

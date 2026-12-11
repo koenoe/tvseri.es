@@ -328,8 +328,7 @@ struct CompactIdentityHeightTests {
             identity: identity,
             watchesOn: identity.watchesOn,
             watchesOnExtra: identity.watchesOnExtra,
-            compact: true,
-            isTogglingFollow: false
+            compact: true
         )
         .placeholderState(ghost)
         .frame(width: width)

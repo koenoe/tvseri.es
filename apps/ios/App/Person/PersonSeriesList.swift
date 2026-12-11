@@ -1,8 +1,8 @@
 import Core
 import SwiftUI
 
-/// The web's Series (`ShowsList`): the count of the chosen filter, the
-/// filter pills (the app's one `PillRail`), six rows then "Show all 67
+/// The web's Series (`ShowsList`): the count of the chosen filter (picked
+/// in the page's Filter sheet, from the bar), six rows then "Show all 67
 /// series" unfolding in place, and "As himself" folded under its own
 /// toggle. Open wide the rows run in two columns, one per pane (the web's
 /// desktop form), the fold as the gutter.
@@ -10,12 +10,11 @@ struct PersonSeriesList: View {
     let personID: Int
     let list: PersonPage.SeriesList
     let me: PersonMe?
-    @Binding var filter: PersonPage.Filter.ID
+    let filter: PersonPage.Filter.ID
     @Binding var unfolded: Bool
-    let retry: () -> Void
+    let retry: () async -> Void
 
     @Environment(\.pose) private var pose
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let chosen = list.filters.first { $0.id == filter } ?? list.filters.first
@@ -27,15 +26,6 @@ struct PersonSeriesList: View {
             if list.state == .failed {
                 SectionFailedSlot(title: String(localized: .personSeries), height: 61 * 6, retry: retry)
             } else {
-                if list.filters.count > 1 {
-                    PillRail(
-                        pills: list.filters.map { PillRail<PersonPage.Filter.ID>.Pill(id: $0.id, label: $0.label) },
-                        selection: chosen?.id ?? .all,
-                        label: String(localized: .personSeriesFilters)
-                    ) { next in
-                        filter = next
-                    }
-                }
                 // What's still to come, above the list, open wide only (the
                 // web's desktop group; Career shows it on phones).
                 if pose == .wide, !list.upcoming.isEmpty {
@@ -50,9 +40,7 @@ struct PersonSeriesList: View {
                 }
                 PersonShowRows(rows: shown, me: me, source: "person-series")
                 if folds, let chosen {
-                    ShowAllButton(title: chosen.showAll) {
-                        withAnimation(reduceMotion ? nil : .snappy) { unfolded = true }
-                    }
+                    FoldPill(label: chosen.showAll, expanded: $unfolded)
                 }
                 if let selfLine = list.selfLine {
                     SelfCreditsFold(personID: personID, line: selfLine, me: me)
@@ -80,9 +68,11 @@ private struct PersonShowRows: View {
     let source: String
 
     @Environment(\.leadingPane) private var leadingPane
-    /// The list's own width: the split is the window's fold, but a page in
-    /// the Library's detail column is narrower than the window.
-    @State private var width: CGFloat?
+    /// Whether the list's own width leaves the second column a phone's
+    /// width: the split is the window's fold, but a page in the Library's
+    /// detail column is narrower than the window. Nil before the first
+    /// measure. Only the answer is kept: one body per flip, not per point.
+    @State private var fitsTwo: Bool?
 
     var body: some View {
         Group {
@@ -96,7 +86,10 @@ private struct PersonShowRows: View {
                 column(rows)
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: Bool.self) { [leadingPane, minimum = ProfileLane.minimumWidth] geometry in
+            guard let leadingPane else { return true }
+            return geometry.size.width - leadingPane - Spacing.foldGap >= minimum
+        } action: { fitsTwo = $0 }
     }
 
     /// The window's split where the second column keeps a phone's width
@@ -104,8 +97,7 @@ private struct PersonShowRows: View {
     /// (beside the Library's sidebar it would be ~180 wide).
     private var split: CGFloat? {
         guard let leadingPane else { return nil }
-        guard let width else { return leadingPane }
-        return width - leadingPane - Spacing.foldGap >= ProfileLane.minimumWidth ? leadingPane : nil
+        return fitsTwo == false ? nil : leadingPane
     }
 
     private func column(_ rows: [PersonPage.ShowRow]) -> some View {
@@ -184,28 +176,6 @@ private struct PersonShowRow: View {
     }
 }
 
-/// "Show all 67 series": 48 tall, 12 round, white/5 (the web's `allbar`).
-private struct ShowAllButton: View {
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: Spacing.s8) {
-                Text(verbatim: title)
-                    .kitFont(.bodySm, weight: .medium)
-                GlyphIcon(glyph: .chevronDown15, size: 15, textStyle: .subheadline)
-                    .accessibilityHidden(true)
-            }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(.white.opacity(0.05), in: .rect(cornerRadius: 12))
-            .contentShape(.rect)
-        }
-        .buttonStyle(TileButton())
-    }
-}
-
 /// "As himself": talk shows, award shows and documentaries, folded under
 /// their own toggle and read when opened.
 private struct SelfCreditsFold: View {
@@ -261,7 +231,7 @@ private struct SelfCreditsFold: View {
             PersonShowRows(rows: answer.rows, me: me, source: "person-self")
         } else if failed {
             RetryLine(message: .personSelfUnavailable, look: .row) {
-                Task { await load() }
+                await load()
             }
         } else {
             VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -275,6 +245,6 @@ private struct SelfCreditsFold: View {
 
     private func load() async {
         failed = false
-        failed = await model.loadPage(.personSelfCredits(personID), showing: answer) { answer = $0 }
+        failed = await model.loadPage(.personSelfCredits(personID), showing: answer) { answer = $0 } != nil
     }
 }

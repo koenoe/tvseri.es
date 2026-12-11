@@ -14,8 +14,7 @@ extension WindowSuites {
     /// (`library-page-top`). Excluded, with the reason:
     /// - `overview-main` height (and y below it): the lanes' rows and the
     ///   circle's picks are the member's series, as many as the answer has;
-    ///   `overview-favourites` and `overview-tail` heights: one tile per
-    ///   favourite, the year's sentence and the picks as long as they are.
+    ///   `overview-tail` height (a member's): their watchlist's tiles.
     /// - `library-tiles` height: one tile per series on the shelf.
     /// - `calendar-month` height: the placeholder draws today's month, the
     ///   demo answer a fixed month whose weeks can differ (a server answer
@@ -43,9 +42,9 @@ extension WindowSuites {
         private nonisolated static let tabs: [String: Tab] = [
             "overview": Tab(
                 destination: .overview,
-                keys: ["overview-identity", "overview-main", "overview-favourites", "overview-recent", "overview-tail"],
+                keys: ["overview-identity", "overview-main", "overview-tail"],
                 y: ["overview-identity", "overview-main"],
-                unsizedHeight: ["overview-main", "overview-favourites", "overview-tail"]
+                unsizedHeight: ["overview-main", "overview-tail"]
             ),
             "library": Tab(
                 destination: .favourites,
@@ -73,8 +72,8 @@ extension WindowSuites {
             ),
             "stats": Tab(
                 destination: .year,
-                keys: ["stats-years", "stats-glance"],
-                y: ["stats-years", "stats-glance"],
+                keys: ["stats-glance"],
+                y: ["stats-glance"],
                 unsizedHeight: [],
                 tallViewport: false
             ),

@@ -12,7 +12,7 @@ struct SeasonLine: View {
     let line: [Season.LineEpisode]
     var episodes: [EpisodeTile] = []
     var locked: Bool = false
-    var onToggle: ((EpisodeTile) -> Void)? = nil
+    var onToggle: MarkEpisode? = nil
     var onPaintRun: (([EpisodeTile], Bool) -> Void)? = nil
     var onOpen: ((Episode.Ref) -> Void)? = nil
 
@@ -68,7 +68,7 @@ struct SeasonLine: View {
                         guard let tile else { return }
                         if let onToggle {
                             toggleTick += 1
-                            onToggle(tile)
+                            onToggle(tile, nil)
                         } else {
                             onOpen?(tile.ref)
                         }
@@ -92,7 +92,7 @@ struct SeasonLine: View {
                         guard let tile else { return }
                         if let onToggle {
                             toggleTick += 1
-                            onToggle(tile)
+                            onToggle(tile, nil)
                         } else {
                             onOpen?(tile.ref)
                         }

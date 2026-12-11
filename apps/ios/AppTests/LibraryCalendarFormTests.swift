@@ -2,26 +2,20 @@ import SwiftUI
 import Testing
 @testable import tvseries
 
-/// The Calendar page's form follows the room it gets (owner and the panel
-/// audit, 10 Dec): the month grid is on screen once, in the page wherever
-/// it has room (open wide), otherwise in the slide-in panel.
+/// The Calendar page's form follows the room it gets (owner, 10 Dec): the
+/// whole month in the page in every pose, the web's desktop cells from its
+/// `md` (768), the closed display's below.
 struct LibraryCalendarFormTests {
     @Test func theWholeWindowOpenWideIsTheWebsDesktopMonth() {
         // 951 less the side bar: the sidebar put away.
-        #expect(LibraryCalendarForm.form(width: 885, pose: .wide) == .month)
-        #expect(LibraryCalendarForm.form(width: 768, pose: .wide) == .month)
+        #expect(LibraryCalendarForm.form(width: 885) == .month)
+        #expect(LibraryCalendarForm.form(width: 768) == .month)
     }
 
-    @Test func besideTheSidebarThePageKeepsACompactMonth() {
-        // The split view's detail beside the 431 pt sidebar, whatever it holds.
-        #expect(LibraryCalendarForm.form(width: 454, pose: .wide) == .compact)
-        #expect(LibraryCalendarForm.pageHasGrid(.wide))
-    }
-
-    @Test func closedAndHeldTallThePageHasTheStripAndThePanelTheGrid() {
-        #expect(LibraryCalendarForm.form(width: 669, pose: .tall) == .strip)
-        #expect(LibraryCalendarForm.form(width: 466, pose: .closed) == .strip)
-        #expect(!LibraryCalendarForm.pageHasGrid(.tall))
-        #expect(!LibraryCalendarForm.pageHasGrid(.closed))
+    @Test func belowTheWebsMdThePageHasTheCompactMonth() {
+        // Beside the sidebar open wide, held tall, closed.
+        for width: CGFloat in [454, 669, 466, 767] {
+            #expect(LibraryCalendarForm.form(width: width) == .compact, "\(width)")
+        }
     }
 }

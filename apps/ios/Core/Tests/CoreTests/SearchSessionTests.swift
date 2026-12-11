@@ -126,12 +126,14 @@ struct SearchSessionTests {
         #expect(freshSignedIn.recent.map(\.id) == [1])
     }
 
-    @Test func topSeriesResultIgnoresPeopleFirstResults() async throws {
+    /// The web's Enter (`session.ts`): the first cell as drawn opens, a
+    /// person when People come first.
+    @Test func returnOpensTheFirstResultAsDrawnPeopleFirstToo() async throws {
         let h = Harness()
         let peopleFirst = Data("""
         {
           "first": "people",
-          "people": [{ "id": 1, "image": "", "name": "Jeremy Allen White", "role": "" }],
+          "people": [{ "id": 1, "image": "", "knownFor": "The Bear", "name": "Jeremy Allen White", "role": "" }],
           "query": "jeremy",
           "series": [{ "id": 136315, "poster": "", "title": "The Bear", "year": "2022" }],
           "status": null
@@ -141,15 +143,36 @@ struct SearchSessionTests {
 
         let model = h.model()
         let session = makeSession(defaults: h.defaults)
-        var opened: [Int] = []
-        session.onEnterAheadMatch = { opened.append($0.id) }
+        var opened: [SearchSession.Top] = []
+        session.onEnterAheadMatch = { opened.append($0) }
         session.updateQuery("jeremy", model: model)
         await session.settle()
 
-        #expect(session.topSeriesResult == nil)
+        guard case let .person(person) = session.topResult else {
+            Issue.record("People first: the person is the top result")
+            return
+        }
+        #expect(person.id == 1)
         session.submitImmediately(model: model, openTopOnArrive: true)
         await session.settle()
-        #expect(opened.isEmpty)
+        #expect(opened.count == 1)
+    }
+
+    /// "Nothing for …" says what was typed, as typed (the web's `nothingFor`
+    /// on the shown query), never the server's lower-cased key.
+    @Test func nothingForSaysTheQueryAsTyped() async throws {
+        let h = Harness()
+        let nothing = Data("""
+        {"first":"series","people":[],"query":"zzz bear","series":[],"status":"Nothing for “zzz bear”"}
+        """.utf8)
+        await h.server.answerAPI { _ in (200, [:], nothing) }
+
+        let model = h.model()
+        let session = makeSession(defaults: h.defaults)
+        session.updateQuery("ZZZ  Bear", model: model)
+        await session.settle()
+
+        #expect(session.results?.status == "Nothing for “ZZZ  Bear”")
     }
 
     @Test func returningToLastSubmittedKeyCancelsPendingDebounceTask() async throws {

@@ -6,19 +6,20 @@ import UIKit
 @testable import tvseries
 
 /// The Library's structure (LIBRARY-STRUCTURE-10DEC): the rows in the web's
-/// tab order, and the rule for where your identity goes.
+/// tab order, the identity above them as the way to the landing (owner,
+/// 10 Dec: no Overview row), and the rule for where your identity goes.
 @MainActor
 struct LibraryStructureTests {
     @Test func theRowsFollowTheWebsTabs() {
         #expect(LibraryDestination.menu == [
-            .overview, .calendar, .watching, .watchlist, .finished, .favourites, .stopped,
+            .calendar, .watching, .watchlist, .finished, .favourites, .stopped,
             .history, .circle, .year,
         ])
         #expect(LibraryDestination.menu.map { $0.title(isOwner: true) } == [
-            "Overview", "Calendar", "Watching", "Watchlist", "Finished", "Favourites", "Stopped",
+            "Calendar", "Watching", "Watchlist", "Finished", "Favourites", "Stopped",
             "History", "Circle", "Your year",
         ])
-        #expect(LibraryDestination.overview.glyph == .overview18)
+        #expect(!LibraryDestination.menu.contains(.overview), "the identity is the way to the landing")
     }
 
     /// A member's Library has the same rows (the web hides no tab from a
@@ -27,7 +28,7 @@ struct LibraryStructureTests {
     @Test func aMembersRowsAreYoursWithTheirYearAsStats() {
         #expect(LibraryDestination.menu(signedIn: true) == LibraryDestination.menu)
         #expect(LibraryDestination.menu.map { $0.title(isOwner: false) } == [
-            "Overview", "Calendar", "Watching", "Watchlist", "Finished", "Favourites", "Stopped",
+            "Calendar", "Watching", "Watchlist", "Finished", "Favourites", "Stopped",
             "History", "Circle", "Stats",
         ])
         #expect(LibraryDestination.menu(signedIn: false) == [.year])
@@ -42,7 +43,7 @@ struct LibraryStructureTests {
         #expect(!navigation.overviewShowsIdentity(in: .sideBySide))
         #expect(navigation.overviewShowsIdentity(in: .slideOver))
         #expect(navigation.overviewShowsIdentity(in: .collapsed))
-        navigation.togglePanel()
+        navigation.toggleMenu()
         #expect(navigation.overviewShowsIdentity(in: .sideBySide))
     }
 }
@@ -53,33 +54,36 @@ extension WindowSuites {
     @MainActor
     struct LibraryOverviewTests {
         private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-        private static let lanes = ["almostDone", "seasonLedger", "paused", "outNow", "catchingUp", "comingUp", "circle"]
+        private static let lanes = ["almostDone", "seasonLedger", "paused", "outNow", "catchingUp", "circle"]
         /// Overview's blocks, top to bottom, in the web's order.
-        private static let blocks = ["overview-main", "overview-favourites", "overview-recent", "overview-tail"]
+        /// Your landing is one block: what no other page holds (owner, 11 Dec).
+        private static let blocks = ["overview-main"]
 
         /// The doc's table, each state with where the identity shows: the
-        /// compact one in the menu or root list, the full one on Overview.
+        /// compact one in the menu, the full one on Overview.
         enum State: String, CaseIterable {
-            case wideMenu, widePanelHidden, widePagePanel, wideMember, tallMenu, tallPagePanel, closedRoot, closedOverview
+            case wideMenu, widePanelHidden, wideOtherPage, wideMember, tallMenu, tallOtherPage, closedMenu, closedOverview
 
             @MainActor var pose: SnapshotWindow.Pose {
                 switch self {
-                case .wideMenu, .widePanelHidden, .widePagePanel, .wideMember: SnapshotWindow.wide
-                case .tallMenu, .tallPagePanel: SnapshotWindow.tall
-                case .closedRoot, .closedOverview: SnapshotWindow.closed
+                case .wideMenu, .widePanelHidden, .wideOtherPage, .wideMember: SnapshotWindow.wide
+                case .tallMenu, .tallOtherPage: SnapshotWindow.tall
+                case .closedMenu, .closedOverview: SnapshotWindow.closed
                 }
             }
 
             var selection: LibraryDestination? {
                 switch self {
-                case .widePagePanel, .tallPagePanel: .history
-                case .closedRoot: nil
+                case .wideOtherPage, .tallOtherPage: .history
                 default: .overview
                 }
             }
 
-            var menuIdentity: Bool { [.wideMenu, .wideMember, .tallMenu, .closedRoot].contains(self) }
-            var overviewIdentity: Bool { [.widePanelHidden, .tallMenu, .closedOverview].contains(self) }
+            // The sidebar is the same menu on every page (owner, 10 Dec).
+            var menuIdentity: Bool { [.wideMenu, .wideOtherPage, .wideMember, .tallMenu, .tallOtherPage, .closedMenu].contains(self) }
+            // The menu slides over the page held tall and closed: the page's
+            // identity stays under it.
+            var overviewIdentity: Bool { [.widePanelHidden, .tallMenu, .closedMenu, .closedOverview].contains(self) }
         }
 
         @Test(arguments: State.allCases)
@@ -87,7 +91,7 @@ extension WindowSuites {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let navigation = LibraryNavigation(selection: state.selection)
-            if state == .widePanelHidden { navigation.togglePanel() }
+            if state == .widePanelHidden { navigation.toggleMenu() }
             SnapshotFrames.frames = [:]
             SnapshotFrames.mounted = [:]
             let members = MemberLibraries()
@@ -102,8 +106,11 @@ extension WindowSuites {
                 // identity in their menu, none on their Overview.
                 members.open("mara", signedIn: true, on: path)
                 try await Task.sleep(for: .milliseconds(1500))
-            case .tallMenu, .tallPagePanel:
+            case .tallMenu, .tallOtherPage:
                 navigation.columnVisibility = .all
+                try await Task.sleep(for: .milliseconds(1000))
+            case .closedMenu:
+                navigation.setClosedMenu(true)
                 try await Task.sleep(for: .milliseconds(1000))
             default:
                 break
@@ -112,11 +119,7 @@ extension WindowSuites {
 
             let bounds = window.bounds
             #expect(SnapshotFrames.isShown("library-identity", in: bounds) == state.menuIdentity, "menu")
-            // Collapsed at the root list, the split view keeps the page
-            // mounted under it, out of sight: only the root list counts.
-            if state != .closedRoot {
-                #expect(SnapshotFrames.isShown("overview-identity", in: bounds) == state.overviewIdentity, "Overview")
-            }
+            #expect(SnapshotFrames.isShown("overview-identity", in: bounds) == state.overviewIdentity, "Overview")
         }
 
         /// Overview in every pose: every section in the web's order and every
@@ -184,13 +187,15 @@ extension WindowSuites {
             let order = Self.blocks.compactMap { tops[$0] }
             #expect(order.count == Self.blocks.count, "\(pose.name): drew \(tops.keys.sorted())")
             #expect(order == order.sorted(), "\(pose.name): blocks out of order")
-            // Up next's section, then the lanes, then From your circle.
+            // The lanes, then From your circle; no duplicates of other pages.
+            for gone in ["overview-favourites", "overview-recent", "overview-tail", "overview-in-progress", "owner-lane-comingUp"] {
+                #expect(tops[gone] == nil, "\(pose.name): \(gone) is drawn on the landing")
+            }
             if let main = tops["overview-main"], let almostDone = tops["owner-lane-almostDone"],
                let paused = tops["owner-lane-paused"], let outNow = tops["owner-lane-outNow"],
-               let circle = tops["owner-lane-circle"], let favourites = tops["overview-favourites"] {
-                #expect(main < almostDone)
+               let circle = tops["owner-lane-circle"] {
+                #expect(main <= almostDone)
                 #expect(almostDone < circle && outNow < circle)
-                #expect(circle < favourites)
                 // Stacked, the web's order: the left column, then the right.
                 if pose.name != "wide" { #expect(paused < outNow) }
             }

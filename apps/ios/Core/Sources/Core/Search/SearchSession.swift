@@ -45,7 +45,7 @@ public final class SearchSession {
     /// Optional UI hooks (e.g. VoiceOver announcements & Enter-ahead open in the App adapter).
     @ObservationIgnored public var onSearchResults: ((SearchResults) -> Void)?
     @ObservationIgnored public var onSearchFailed: ((String) -> Void)?
-    @ObservationIgnored public var onEnterAheadMatch: ((SearchResults.SeriesResult) -> Void)?
+    @ObservationIgnored public var onEnterAheadMatch: ((Top) -> Void)?
 
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var ghostTask: Task<Void, Never>?
@@ -139,15 +139,46 @@ public final class SearchSession {
         return handle.wholeMatch(of: /^[a-z0-9]+(-[a-z0-9]+)*$/) != nil
     }
 
-    /// First openable series result for Return-key submit — only when the current
-    /// `results` actually match the live query, series rank first, and no members matched.
-    public var topSeriesResult: SearchResults.SeriesResult? {
+    /// What Return opens: the first result as drawn (the web's Enter opens
+    /// the first cell), a member, a series or a person.
+    public enum Top: Sendable, Equatable {
+        case member(SearchMe.MemberResult)
+        case series(SearchResults.SeriesResult)
+        case person(SearchResults.PersonResult)
+    }
+
+    /// The first result as the overlay draws them (members, then the block
+    /// `first` names, then the other), only when the current `results`
+    /// match the live query.
+    public var topResult: Top? {
         let key = Self.normalizedKey(query)
-        guard !key.isEmpty,
-              results?.query == key,
-              results?.first == .series,
-              members.isEmpty else { return nil }
-        return results?.series.first
+        guard !key.isEmpty, let results, results.query == key else { return nil }
+        return Self.top(of: results, members: members)
+    }
+
+    private static func top(of results: SearchResults, members: [SearchMe.MemberResult]) -> Top? {
+        if let member = members.first { return .member(member) }
+        let series = results.series.first.map(Top.series)
+        let person = results.people.first.map(Top.person)
+        return results.first == .people ? person ?? series : series ?? person
+    }
+
+    /// A Return that came before its answer: the answer's top opens.
+    private func openAhead(_ key: String) {
+        guard enterAheadKey == key, let results else { return }
+        enterAheadKey = nil
+        if let top = Self.top(of: results, members: members) {
+            onEnterAheadMatch?(top)
+        }
+    }
+
+    /// The answer as shown: an empty one says "Nothing for …" with the
+    /// query as typed (the web's `nothingFor`), not the server's key.
+    private static func shown(_ answer: SearchResults, typed: String) -> SearchResults {
+        guard answer.series.isEmpty, answer.people.isEmpty, answer.status?.isEmpty == false else { return answer }
+        var shown = answer
+        shown.status = "Nothing for “\(typed)”"
+        return shown
     }
 
     public func syncAuthScope(signedIn: Bool) {
@@ -211,7 +242,7 @@ public final class SearchSession {
         let key = Self.normalizedKey(query)
         guard !key.isEmpty else { return }
         if openTopOnArrive {
-            if let ready = topSeriesResult {
+            if let ready = topResult {
                 onEnterAheadMatch?(ready)
                 return
             }
@@ -301,23 +332,19 @@ public final class SearchSession {
             isStale = false
             failedQuery = nil
             onSearchResults?(answer)
+            openAhead(key)
             return
         }
         if !isHandleQuery, let cached = cache.value(for: key) {
             cancelAllTasks()
             lastSubmittedKey = key
-            results = cached
+            results = Self.shown(cached, typed: displayQuery)
             members = []
             isShowingGhosts = false
             isStale = false
             failedQuery = nil
             onSearchResults?(cached)
-            if enterAheadKey == key {
-                enterAheadKey = nil
-                if cached.first == .series, let top = cached.series.first {
-                    onEnterAheadMatch?(top)
-                }
-            }
+            openAhead(key)
             return
         }
 
@@ -372,6 +399,7 @@ public final class SearchSession {
                     self.results = answer
                     self.failedQuery = nil
                     self.onSearchResults?(answer)
+                    self.openAhead(key)
                     return
                 }
 
@@ -383,16 +411,11 @@ public final class SearchSession {
                 self.inFlightKey = nil
                 self.finishRequestTimers()
                 self.cache.set(answer, for: key)
-                self.results = answer
+                self.results = Self.shown(answer, typed: displayQuery)
                 self.members = []
                 self.failedQuery = nil
                 self.onSearchResults?(answer)
-                if self.enterAheadKey == key {
-                    self.enterAheadKey = nil
-                    if answer.first == .series, let top = answer.series.first {
-                        self.onEnterAheadMatch?(top)
-                    }
-                }
+                self.openAhead(key)
             } catch {
                 guard !Task.isCancelled, self.scheduledKey == key else { return }
                 self.inFlightKey = nil

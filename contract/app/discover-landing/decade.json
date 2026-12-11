@@ -50,6 +50,7 @@
     "nativeName": null,
     "scripts": null,
     "spotlight": null,
+    "spotlightFailed": false,
     "titleLang": "",
     "title": "2010s"
   },

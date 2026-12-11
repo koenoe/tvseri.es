@@ -2,7 +2,7 @@ import XCTest
 
 /// A long press on a series tile opens its menu over the lifted tile
 /// (Overlays · Context menu board). Signed out a discovery tile offers only
-/// Share series and Sign in to track (`SeriesMenuKeys`, since 8 Dec). The
+/// Sign in to track, and no Share (`SeriesMenuKeys`; audit KT1, 11 Dec). The
 /// open menu is saved for the board pair: as an attachment, and as a PNG in
 /// `SNAPSHOT_DIR` (`TEST_RUNNER_SNAPSHOT_DIR`) when the runner sets it.
 final class ContextMenuTests: XCTestCase {
@@ -22,7 +22,7 @@ final class ContextMenuTests: XCTestCase {
 
         tile.press(forDuration: 1.2)
 
-        for key in ["Share series", "Sign in to track"] {
+        for key in ["Sign in to track"] {
             XCTAssertTrue(app.buttons[key].waitForExistence(timeout: 3), "the menu has no “\(key)”")
         }
         try save(XCUIScreen.main.screenshot(), as: "context-menu-closed-sim")
@@ -37,10 +37,8 @@ final class ContextMenuTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedIn"]
         app.launch()
-        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 10))
-        app.buttons["Library"].tap()
-        // The owner's Up next card; its ⋯ sits on the card's top edge, so a
-        // press below it lands on the card itself.
+        // Home's Up next card (the one place it lives since 11 Dec); its ⋯
+        // sits on the card's top edge, so a press below it lands on the card.
         let more = app.buttons["More actions for The Bear"]
         XCTAssertTrue(more.waitForExistence(timeout: 10), "the owner's Up next card never came")
         more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))

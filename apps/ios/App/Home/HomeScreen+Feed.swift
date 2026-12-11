@@ -13,7 +13,7 @@ extension HomeScreen {
         // and the feed below never shift when personal rows arrive.
         let personalLoading = signedIn && realMe == nil && !viewer.loadedOnce
         let me: HomeMe? = realMe ?? (personalLoading ? HomeMe.placeholder(for: viewer.slotHint) : nil)
-        let visibleSections = home.drawnSections(for: realMe)
+        let visibleSections = home.onDay(today).drawnSections(for: realMe, signedIn: signedIn)
         let spotlightSlides = visibleSections.first { $0.kind == .spotlight }?.items ?? []
         let topPersonalPresent = hasTopPersonal(signedIn: signedIn, me: me)
         let becauseAnchor = visibleSections.firstIndex { $0.kind == .pickOne }
@@ -82,7 +82,17 @@ extension HomeScreen {
 
     private func hasTopPersonal(signedIn: Bool, me: HomeMe?) -> Bool {
         guard signedIn else { return false }
-        return me?.getStarted != nil || me?.continueWatching != nil || !(me?.thisWeek.isEmpty ?? true)
+        return me?.getStarted != nil || me?.continueWatching != nil || standaloneSyncNote(me)
+            || !(me?.thisWeek.isEmpty ?? true)
+            || me?.continueWatchingFailed == true || me?.thisWeekFailed == true
+            // The whole read failed: its rows' failed cards (`page`).
+            || (me == nil && model.homeViewer.personalFailed)
+    }
+
+    /// Nothing in progress but a sync note: the note alone in the slot, open
+    /// wide only (the web's `STANDALONE_SYNC_FRAME`, from `md`).
+    private func standaloneSyncNote(_ me: HomeMe?) -> Bool {
+        kitWide && me?.getStarted == nil && me?.continueWatching == nil && me?.syncNote != nil
     }
 
     @ViewBuilder
@@ -112,7 +122,7 @@ extension HomeScreen {
                 .zIndex(1)
         } else {
             HomeSectionView(section: section) {
-                Task { await load() }
+                await load()
             }
             .recordsSnapshotFrame(section.kind.rawValue)
             .padding(.top, gap(before: index, in: sections, hasTopPersonal: topPersonalPresent))
@@ -138,12 +148,15 @@ extension HomeScreen {
         personalLoading: Bool,
         placeholder: Bool
     ) -> some View {
-        if section.failed || section.items.isEmpty {
+        // No slides (the web draws none): the member's rows start under
+        // the status bar where the Spotlight would have been.
+        let personalTop = section.items.isEmpty && !section.failed ? Self.pageTop : pose.spotlightToSection
+        if section.failed {
             SectionFailedSlot(title: section.title, height: pose == .closed ? 470 : 520) {
-                Task { await load() }
+                await load()
             }
-            .padding(.top, Spacing.s64 + Spacing.s24)
-        } else {
+            .padding(.top, Self.pageTop)
+        } else if !section.items.isEmpty {
             SpotlightCarousel(
                 items: section.items,
                 ground: spotlightGround,
@@ -155,42 +168,74 @@ extension HomeScreen {
         // Slot directly below Spotlight (signed in only; signed out starts
         // directly with Top picks, matching web `Personal.tsx`).
         if signedIn {
-            let hasTopHeroCard = me?.getStarted != nil || me?.continueWatching != nil
-            if model.homeViewer.personalFailed && me == nil && !personalLoading {
-                // 120 holds the slot; a stacked card (164 with its room) grows it.
-                SectionFailedSlot(title: "Personal rows", height: 120) {
-                    Task { await model.homeViewer.load(model: model) }
+            // The whole `/home/me` read failed: each of its rows fails in its
+            // own slot, as the web's do when the profile read fails (every
+            // personal row's read waits on it: "Continue watching didn’t load.").
+            let wholeFailed = model.homeViewer.personalFailed && me == nil && !personalLoading
+            let continueFailed = (me?.continueWatchingFailed == true && !personalLoading) || wholeFailed
+            let weekFailed = (me?.thisWeekFailed == true && !personalLoading) || wholeFailed
+            let hasTopHeroCard = me?.getStarted != nil || me?.continueWatching != nil || continueFailed
+                || standaloneSyncNote(me)
+            if continueFailed {
+                // The web's failed row in Continue watching's own space:
+                // the ghost of the rows the device last saw, the card over it.
+                failedRow(title: "Continue watching") {
+                    if let continueWatching = HomeMe.placeholder(for: model.homeViewer.slotHint).continueWatching {
+                        ContinueWatchingGhost(data: continueWatching)
+                    } else {
+                        Color.clear.frame(height: 164)
+                    }
                 }
-                .padding(.top, pose.spotlightToSection)
+                .padding(.top, personalTop)
                 .zIndex(1)
-            }
-            if let me, hasTopHeroCard {
+            } else if let me, hasTopHeroCard {
                 if personalLoading && !placeholder, let continueWatching = me.continueWatching {
-                    ContinueWatchingGhost(data: continueWatching)
-                        .padding(.top, pose.spotlightToSection)
+                    ContinueWatchingGhost(data: continueWatching, syncNote: me.syncNote != nil)
+                        .padding(.top, personalTop)
+                        .zIndex(1)
+                } else if personalLoading && !placeholder, me.getStarted == nil {
+                    // The note alone, still to come (`SyncNoteStandaloneGhost`).
+                    ContinueSyncNoteSlot { ContinueSyncNoteGhost() }
+                        .ghostPulse()
+                        .padding(.top, personalTop)
                         .zIndex(1)
                 } else {
                     ContinueWatchingSection(
                         getStarted: me.getStarted,
                         continueWatching: me.continueWatching,
+                        syncNote: me.syncNote,
                         onOpenLibrary: onOpenLibrary,
+                        onOpenSyncNote: { openSyncNote($0) },
                         onOpenRemote: { item, anchor in
                             openContinueRemote(item, anchor: anchor)
                         },
                         onOpenRemoteFromMenu: { item in
                             openContinueRemote(item, anchor: .zero)
                         },
-                        onOpenHistory: { openContinueHistory($0) }
+                        onOpenHistory: { openContinueHistory($0) },
+                        // Get started's "Your history" step: the web's
+                        // Connected apps, through Settings' own link.
+                        onOpenConnectedApps: {
+                            if let url = model.config.webLink(.connectedApps)?.url(host: model.callbackHost) {
+                                openURL(url)
+                            }
+                        }
                     )
                     .placeholderState(personalLoading && !placeholder)
-                    .padding(.top, pose.spotlightToSection)
+                    .padding(.top, personalTop)
                     .zIndex(1)
                 }
             }
-            if let me, !me.thisWeek.isEmpty {
+            if weekFailed {
+                failedRow(title: "This week for you") {
+                    ThisWeekGhost(count: max(model.homeViewer.slotHint.thisWeekCount, 1))
+                }
+                .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
+                .zIndex(1)
+            } else if let me, !me.thisWeek.isEmpty {
                 if personalLoading && !placeholder {
                     ThisWeekGhost(count: me.thisWeek.count)
-                        .padding(.top, hasTopHeroCard ? pose.sectionGap : pose.spotlightToSection)
+                        .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
                         .zIndex(1)
                 } else {
                     ThisWeekSection(
@@ -198,17 +243,36 @@ extension HomeScreen {
                         onOpenCalendar: { onOpenLibrary(.calendar) }
                     )
                     .placeholderState(personalLoading && !placeholder)
-                    .padding(.top, hasTopHeroCard ? pose.sectionGap : pose.spotlightToSection)
+                    .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
                     .zIndex(1)
                 }
             }
         }
     }
 
+    /// A personal row whose read failed: its ghost holds the space (hidden),
+    /// the failed card over it with Try again.
+    private func failedRow(title: String, @ViewBuilder ghost: () -> some View) -> some View {
+        ghost()
+            .hidden()
+            .overlay {
+                SectionFailedSlot(title: title, fills: true) {
+                    await model.homeViewer.load(model: model, force: true)
+                }
+            }
+            .accessibilityElement(children: .contain)
+    }
+
     /// Under the Spotlight the web's gap to the first header (28 on a
     /// phone, 40 open wide: `spotlightToSection`), the section gap otherwise.
     private func gap(before index: Int, in sections: [Home.Section], hasTopPersonal: Bool) -> CGFloat {
         let afterSpotlight = index > 0 && sections[index - 1].kind == .spotlight
-        return (afterSpotlight && !hasTopPersonal) ? pose.spotlightToSection : pose.sectionGap
+        guard afterSpotlight, !hasTopPersonal else { return pose.sectionGap }
+        let slides = !sections[index - 1].items.isEmpty || sections[index - 1].failed
+        return slides ? pose.spotlightToSection : Self.pageTop
     }
+
+    /// The page's top without the Spotlight: clear of the status bar (the
+    /// art runs under it).
+    static let pageTop = Spacing.s64 + Spacing.s24
 }

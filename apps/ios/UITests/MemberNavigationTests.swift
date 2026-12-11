@@ -88,7 +88,7 @@ final class MemberNavigationTests: XCTestCase {
             openFromSearch("@nina", in: app)
             app.buttons["Home"].firstMatch.tap()
             XCTAssertTrue(app.staticTexts["Continue watching"].waitForExistence(timeout: 5), "the reselected Home kept nina's Library (\(orientation.rawValue))")
-            XCTAssertFalse(app.buttons["Share @nina’s profile"].exists)
+            XCTAssertFalse(memberBack(in: app).exists, "nina's Library stayed")
             app.terminate()
         }
     }
@@ -154,16 +154,13 @@ final class MemberNavigationTests: XCTestCase {
             let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: library)
             _ = XCTWaiter.wait(for: [chosen], timeout: 3)
         }
-        let circle = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Circle'")).firstMatch
-        XCTAssertTrue(circle.waitForExistence(timeout: 10), "no Circle row")
-        circle.scrollOnScreen(in: app)
-        circle.tap()
+        app.openLibraryRow("Circle")
         XCTAssertTrue(app.buttons["Find people"].waitForExistence(timeout: 10), "your Circle didn't open")
         let mara = maraRow(in: app)
         XCTAssertTrue(mara.waitForExistence(timeout: 10))
         let row = mara.frame
         mara.tap()
-        XCTAssertTrue(app.buttons["Share @mara’s profile"].waitForExistence(timeout: 10), "mara's Library didn't open")
+        XCTAssertTrue(memberBack(in: app).waitForExistence(timeout: 10), "mara's Library didn't open")
         sleep(1)
         return (app, row)
     }
@@ -181,7 +178,7 @@ final class MemberNavigationTests: XCTestCase {
         XCTAssertTrue(member.waitForExistence(timeout: 10), "no member for \(handle)")
         member.tap()
         let name = handle.dropFirst()
-        XCTAssertTrue(app.buttons["Share @\(name)’s profile"].waitForExistence(timeout: 10), "\(handle)'s Library didn't open")
+        XCTAssertTrue(memberBack(in: app).waitForExistence(timeout: 10), "\(name)'s Library didn't open")
         sleep(1)
         return field
     }
@@ -199,7 +196,14 @@ final class MemberNavigationTests: XCTestCase {
 
     @MainActor
     private func maraShown(_ app: XCUIApplication) -> Bool {
-        app.buttons["Share @mara’s profile"].exists
+        memberBack(in: app).exists
+    }
+
+    /// The system's Back of a pushed page: here only a member's Library is
+    /// pushed, so it marks theirs in sight.
+    @MainActor
+    private func memberBack(in app: XCUIApplication) -> XCUIElement {
+        app.buttons["BackButton"].firstMatch
     }
 
     /// The system's Back swipe from the leading edge, finished.

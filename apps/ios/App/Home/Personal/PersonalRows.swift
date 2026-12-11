@@ -9,7 +9,6 @@ struct ThisWeekSection: View {
     var onOpenCalendar: () -> Void = {}
 
     @Environment(\.pose) private var pose
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phoneExpanded = false
 
     private static let phoneShown = 3
@@ -35,21 +34,7 @@ struct ThisWeekSection: View {
                             ScheduleTicketView(item: item)
                         }
                         if rest > 0 {
-                            Button {
-                                withAnimation(reduceMotion ? nil : .snappy) { phoneExpanded.toggle() }
-                            } label: {
-                                HStack(spacing: Spacing.s8) {
-                                    Text(phoneExpanded ? "Show fewer" : "\(rest) more this week")
-                                        .kitFont(.bodySm, weight: .medium)
-                                    GlyphIcon(glyph: .chevronDown15)
-                                        .rotationEffect(.degrees(phoneExpanded ? 180 : 0))
-                                        .accessibilityHidden(true)
-                                }
-                                .foregroundStyle(.white.opacity(0.8))
-                                .padding(.horizontal, Spacing.s16)
-                                .frame(height: CapsuleSize.sm.height)
-                            }
-                            .buttonStyle(DashedCapsuleStyle())
+                            FoldPill(label: "\(rest) more this week", expanded: $phoneExpanded)
                         }
                     }
                     .padding(.horizontal, Spacing.page)

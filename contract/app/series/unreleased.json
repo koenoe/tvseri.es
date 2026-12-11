@@ -41,6 +41,7 @@
     "label": "All cast and crew, 14 people",
     "more": "+9"
   },
+  "castFailed": false,
   "contentRating": {
     "label": "Rated TV-MA",
     "value": "TV-MA"
@@ -51,6 +52,7 @@
       "name": "Priya Natarajan"
     }
   ],
+  "degraded": false,
   "description": "A made-up drama about the families who run a ferry crossing and the café beside it. When the last boat of the season is cancelled, old secrets surface and a stranger arrives. As the winter storms close the harbour, the town has to decide who it trusts, and what it is willing to lose to keep the lights on.",
   "facts": [
     "2026",
@@ -287,6 +289,7 @@
       "title": "After Life"
     }
   ],
+  "recommendationsFailed": false,
   "seasons": [
     {
       "label": "Season 1, coming 2026",

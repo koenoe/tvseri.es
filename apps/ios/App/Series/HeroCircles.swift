@@ -54,7 +54,7 @@ struct HeroCircles: View {
             GlassEffectContainer(spacing: gap) {
                 HStack(spacing: gap) {
                     circle(
-                        allWatched ? "Unmark whole series" : String(localized: .markWholeSeries),
+                        eyeLabel(allWatched: allWatched),
                         systemName: allWatched ? "eye.fill" : "eye",
                         glyphSize: glyphSize,
                         pressed: allWatched,
@@ -75,7 +75,7 @@ struct HeroCircles: View {
                     ))
 
                     circle(
-                        String(localized: .favourite),
+                        listLabel(String(localized: .favourite)),
                         glyph: favourite ? .heartFilled24 : .heart24,
                         glyphSize: glyphSize,
                         pressed: favourite,
@@ -91,7 +91,7 @@ struct HeroCircles: View {
                     .sensoryFeedback(.selection, trigger: favTapTick)
 
                     circle(
-                        String(localized: .watchlist),
+                        listLabel(String(localized: .watchlist)),
                         glyph: watchlist ? .bookmarkFilled24 : .bookmark24,
                         glyphSize: glyphSize,
                         pressed: watchlist,
@@ -110,6 +110,22 @@ struct HeroCircles: View {
             .disabled(model.isSigningIn)
         }
     }
+
+    /// The web's `ActionButtons`: an eye that can't be pressed is named by
+    /// why (the progress didn't load, nothing aired yet).
+    private func eyeLabel(allWatched: Bool) -> String {
+        if locked { return Self.unavailableReason }
+        if !hasAired { return "Not aired yet" }
+        return allWatched ? "Unmark whole series" : String(localized: .markWholeSeries)
+    }
+
+    /// "Favourite: your progress didn’t load" while it can't be pressed.
+    private func listLabel(_ name: String) -> String {
+        locked ? "\(name): \(Self.unavailableReason.lowercased())" : name
+    }
+
+    /// The web's `UNAVAILABLE_REASON`.
+    private static let unavailableReason = "Your progress didn’t load"
 
     private func circle(
         _ title: String,

@@ -19,7 +19,7 @@ struct SeriesHero: View {
     var loading = false
     var promptHint: PromptHint = .show
     let onReadMore: () -> Void
-    var onRetryMe: (() -> Void)? = nil
+    var onRetryMe: (() async -> Void)? = nil
     var onOpenCircle: (() -> Void)? = nil
     var onOpenHistory: (() -> Void)? = nil
     var onOpenUpTo: (() -> Void)? = nil
@@ -117,7 +117,10 @@ private struct HeroBlock: View {
     let promptHint: PromptHint
     @Binding var synopsisColumn: SynopsisColumn?
     let onReadMore: () -> Void
-    let onRetryMe: (() -> Void)?
+    let onRetryMe: (() async -> Void)?
+    /// The progress read is being tried again; it has been, once.
+    @State private var meRetrying = false
+    @State private var meRetried = false
     let onOpenCircle: (() -> Void)?
     let onOpenHistory: (() -> Void)?
     let onOpenUpTo: (() -> Void)?
@@ -143,6 +146,14 @@ private struct HeroBlock: View {
     @State private var promptLeaving = false
     /// Its gap is shutting: the card no longer hosts the circle row.
     @State private var promptShutting = false
+
+    private func retryMe() async {
+        guard let onRetryMe, !meRetrying else { return }
+        meRetrying = true
+        await onRetryMe()
+        meRetrying = false
+        meRetried = true
+    }
 
     var body: some View {
         let signedIn = model.phase == .signedIn
@@ -174,21 +185,17 @@ private struct HeroBlock: View {
             }
             .frame(maxWidth: blockWidth, alignment: .leading)
 
-            if signedIn, meFailed, me == nil {
+            if signedIn, meFailed || meRetrying, me == nil {
                 // In the line's own box (its ghost's), so the hero above it
                 // never moves as the answer fails or the retry lands.
                 ProgressLineGhost()
                     .hidden()
                     .overlay(alignment: .leading) {
-                        HStack(spacing: Spacing.s12) {
-                            Text("Your progress didn’t load")
-                                .kitFont(.meta)
-                                .foregroundStyle(.white.opacity(0.6))
-                            if let onRetryMe {
-                                Button("Try again", action: onRetryMe)
-                                    .buttonStyle(BorderedCapsule(size: .sm))
-                            }
-                        }
+                        ProgressUnavailable(
+                            pending: meRetrying,
+                            tried: meRetried,
+                            retry: onRetryMe == nil ? nil : { Task { await retryMe() } }
+                        )
                     }
                     .recordsSnapshotFrame("hero-progress")
                 .padding(.top, progressTop)
@@ -350,5 +357,31 @@ private struct HeroBlock: View {
 
     private var descriptionWidth: CGFloat {
         pose == .wide && contentWidth > 0 ? min(973, contentWidth) : .infinity
+    }
+}
+
+/// The progress line when the member's progress didn't load (the web's
+/// `ProgressUnavailable`): it tries once by itself when it first appears
+/// (a slow first read usually answers the second time), then says it
+/// "still" didn't; Try again reads "Loading…" while it runs. The tries are
+/// the hero's, so the line coming back after one never tries again alone.
+private struct ProgressUnavailable: View {
+    let pending: Bool
+    let tried: Bool
+    let retry: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: Spacing.s12) {
+            Text(tried && !pending ? "Your progress still didn’t load" : "Your progress didn’t load")
+                .kitFont(.meta)
+                .foregroundStyle(.white.opacity(0.6))
+            if let retry {
+                TryAgainButton(.capsule(.sm), pending: pending, retry: retry)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .task {
+            if !tried { retry?() }
+        }
     }
 }

@@ -8,6 +8,9 @@ import SwiftUI
 /// with Top picks).
 struct HomeScreen: View {
     var onOpenLibrary: (LibraryDestination) -> Void = { _ in }
+    /// The Library's History from one source (nil: all), as the sync note's
+    /// link (the web's `/u/<you>/history?from=bbc-sync`).
+    var onOpenHistory: (ProfileWatchSource?) -> Void = { _ in }
 
     @Environment(AppModel.self) var model
     @State var home: Home?
@@ -27,7 +30,11 @@ struct HomeScreen: View {
     @Environment(\.spotlightScreenHeight) var hostScreenHeight
     @Environment(\.homeStackCovered) private var stackCovered
     @Environment(\.pose) var pose
+    /// The app's day: a premiere that aired since the answer leaves the page.
+    @Environment(\.today) var today
+    @Environment(\.openURL) var openURL
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.kitWide) var kitWide
 
     var body: some View {
         let forms = overlayForms
@@ -91,8 +98,7 @@ struct HomeScreen: View {
                     .kitFont(.title1)
                     .foregroundStyle(.white)
             } action: {
-                Button { Task { await load() } } label: { Text(.tryAgain) }
-                    .buttonStyle(.primaryCapsule)
+                TryAgainButton(.capsule(.md)) { await load() }
             }
         } else {
             // One tree: the real page on a placeholder answer until Home
@@ -114,6 +120,17 @@ struct HomeScreen: View {
 
     private func openHistory(page: SeriesPage, series: Series) {
         overlays.open(.history(SeriesOverlayTarget(page: page, fallbackSeries: series)))
+    }
+
+    /// The sync note's link: History in the Library, or the web's
+    /// Connected apps (the app leaves connections to the web).
+    func openSyncNote(_ destination: HomeMe.SyncNote.Destination) {
+        switch destination {
+        case let .history(source):
+            onOpenHistory(source)
+        case let .web(path):
+            if let url = model.webURL(path) { openURL(url) }
+        }
     }
 
     func openContinueHistory(_ item: HomeMe.ContinueItem) {
@@ -140,7 +157,7 @@ struct HomeScreen: View {
     func load() async {
         failed = false
         async let viewerTask: Void = model.homeViewer.load(model: model)
-        failed = await model.loadPage(.home, showing: home) { home = $0 }
+        failed = await model.loadPage(.home, showing: home) { home = $0 } != nil
         await viewerTask
     }
 }

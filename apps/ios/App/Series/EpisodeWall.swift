@@ -18,7 +18,7 @@ struct EpisodeWall: View {
     let episodes: Namespace.ID
     var locked: Bool = false
     let onEpisode: (Episode.Ref) -> Void
-    var onMarkEpisode: ((EpisodeTile) -> Void)? = nil
+    var onMarkEpisode: MarkEpisode? = nil
 
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
@@ -59,11 +59,11 @@ struct EpisodeWall: View {
                 }
             }
             if let fold = season.fold, visibleOpenCount(unfolded: false) < season.open.count {
-                FoldRow(label: fold.label, open: unfolded) {
-                    withAnimation(.snappy) { unfolded.toggle() }
-                }
-                .sensoryFeedback(.selection, trigger: unfolded)
-                .gridSpan(.row)
+                // Centred in a 56 pt row of the wall.
+                FoldPill(label: fold.label, expanded: $unfolded)
+                    .frame(minHeight: 56)
+                    .sensoryFeedback(.selection, trigger: unfolded)
+                    .gridSpan(.row)
             }
             if let watched = season.watched, !watched.items.isEmpty {
                 WatchedGroup(
@@ -101,7 +101,7 @@ private struct WallTile<Content: View>: View {
     let episodes: Namespace.ID
     var locked: Bool = false
     let onEpisode: (Episode.Ref) -> Void
-    var onMarkEpisode: ((EpisodeTile) -> Void)? = nil
+    var onMarkEpisode: MarkEpisode? = nil
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -141,11 +141,13 @@ struct EyePill: View {
     let variant: Variant
     let episode: EpisodeTile
     var locked: Bool = false
-    var onMark: ((EpisodeTile) -> Void)? = nil
+    var onMark: MarkEpisode? = nil
 
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.pose) private var pose
+    /// The app's day (`DayClock`), so the words move on at UTC midnight.
+    @Environment(\.today) private var today
     @State private var markedTick = 0
 
     var body: some View {
@@ -162,7 +164,7 @@ struct EyePill: View {
                 Button {
                     if signedIn {
                         markedTick += 1
-                        onMark?(episode)
+                        onMark?(episode, TouchSpot.info)
                     } else {
                         Task { await model.signIn(with: webAuthenticationSession) }
                     }
@@ -181,7 +183,7 @@ struct EyePill: View {
                 Button {
                     if signedIn {
                         markedTick += 1
-                        onMark?(episode)
+                        onMark?(episode, TouchSpot.info)
                     } else {
                         Task { await model.signIn(with: webAuthenticationSession) }
                     }
@@ -218,7 +220,7 @@ struct EyePill: View {
     private func label(isPrimary: Bool, isWatched: Bool, isSkipped: Bool) -> String {
         if isWatched {
             if let at = episode.record?.at {
-                return RelativeDate.when(Date(timeIntervalSince1970: at / 1000), now: .now, capital: true)
+                return RelativeDate.when(Date(timeIntervalSince1970: at / 1000), now: today, capital: true)
             }
             return "Watched"
         }
@@ -271,52 +273,6 @@ private struct PressScale: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
-    }
-}
-
-/// "Show all 10 episodes ⌄" (the web's `FoldToggle` with `FOLD_PILL`):
-/// centred in a 56 pt row, a 44 pt capsule with a 1 pt dashed white/22
-/// edge, its label in `bodySm` 500 white/80 and the 15 pt chevron 8 after
-/// it, turning once open ("Show fewer"); pressed it takes the web's hover
-/// fill (white/6) and the kit's 0.96.
-private struct FoldRow: View {
-    let label: String
-    let open: Bool
-    let action: () -> Void
-
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: Spacing.s8) {
-                Text(open ? String(localized: .showFewer) : label)
-                    .kitFont(.bodySm, weight: .medium)
-                GlyphIcon(glyph: .chevronDown15)
-                    .rotationEffect(.degrees(open ? 180 : 0))
-                    .accessibilityHidden(true)
-            }
-            .foregroundStyle(.white.opacity(0.8))
-            .padding(.horizontal, Spacing.s20)
-            .frame(height: 44)
-        }
-        .buttonStyle(DashedCapsuleStyle())
-        .frame(maxWidth: .infinity, minHeight: 56)
-    }
-}
-
-/// The fold pill's look: the dash drawn natively (`strokeBorder` with a
-/// dash pattern), the web's hover fill as the press state.
-struct DashedCapsuleStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background(.white.opacity(configuration.isPressed ? 0.06 : 0), in: .capsule)
-            .overlay {
-                Capsule().strokeBorder(.white.opacity(0.22), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-            }
-            .contentShape(.capsule)
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }

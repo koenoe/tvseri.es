@@ -1,10 +1,10 @@
 import Core
 import SwiftUI
 
-/// Overview, the Library's first page (the web's `/u/{you}`): your full
-/// identity where the menu isn't beside the page, Get started, Up next with
-/// In progress, the six lanes, From your circle, Favourites, Recently
-/// watched, then Pick one and the year so far (LIBRARY-STRUCTURE-10DEC).
+/// The landing, the Library's first page and the profile's own (the web's
+/// `/u/{name}`, owner and member alike; no menu row, the menu's identity
+/// opens it): the full identity where the menu isn't beside the page, then
+/// what no other page holds (`ProfileOverviewView`).
 struct LibraryOverviewPage: View {
     @Bindable var session: ProfileSession
     var onSelectSection: (LibraryDestination) -> Void = { _ in }
@@ -27,7 +27,6 @@ struct LibraryOverviewPage: View {
                 if showsIdentity {
                     ProfileSessionHeader(
                         session: session,
-                        toast: presenter.toast,
                         onSelectCircle: { onSelectSection(.circle) }
                     )
                     .recordsSnapshotFrame("overview-identity")
@@ -41,16 +40,14 @@ struct LibraryOverviewPage: View {
                     onOpenRemote: { seriesID, title, poster, backdrop, color, frame in
                         presenter.openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, frame: frame, model: model)
                     },
-                    onOpenRemoteFromMenu: { seriesID, title, poster, backdrop, color in
-                        presenter.openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, model: model)
-                    },
                     onOpenHistory: { seriesID, title, poster, backdrop, color in
                         presenter.openHistory(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, model: model)
                     }
                 )
             }
         }
-        .libraryNavigationTitle(LibraryDestination.overview.title(isOwner: true))
+        // Named by the handle, as the web's `/u/{name}` (VoiceOver, Back).
+        .libraryNavigationTitle("@\(session.username)")
         .refreshable { await session.loadOverview(model: model, force: true) }
     }
 }

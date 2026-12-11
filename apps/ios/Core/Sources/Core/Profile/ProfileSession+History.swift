@@ -11,7 +11,7 @@ extension ProfileSession {
         clearMonth: Bool = false,
         joining: Bool = true
     ) async {
-        guard !isUnnamed else { return }
+        guard !isUnnamed, !memberGone else { return }
         boundModel = model
         if clearSource {
             historyFrom = nil
@@ -24,32 +24,45 @@ extension ProfileSession {
             historyMonth = month
         }
 
+        let asked = HistoryQuery(from: historyFrom, month: historyMonth)
         let screen = Screen<ProfileHistory>.profileHistory(
             username: username,
-            from: historyFrom,
-            month: historyMonth
+            from: asked.from,
+            month: asked.month
         )
         if history == nil, let cached = model.stored(screen) {
             history = cached
+            historyShown = asked
         }
         historyRequestID += 1
         let requestID = historyRequestID
         let generation = model.profileStore.mutationGeneration
         loadingMoreHistory = false
+        historyMoreFailed = false
         loadingHistory = true
-        historyError = nil
+        clearFailure(.history) { historyError = nil }
+        historyPickPending = history != nil && historyShown != asked
         defer {
-            if requestID == historyRequestID { loadingHistory = false }
+            if requestID == historyRequestID {
+                loadingHistory = false
+                historyPickPending = false
+            }
         }
         do throws(LoadError) {
             let fresh = try await model.load(screen, joining: joining)
             guard requestID == historyRequestID else { return }
             history = fresh
-            seenGeneration[.history] = generation
+            historyShown = asked
+            historyError = nil
+            noteSeen(.history, generation: generation, model: model)
         } catch {
             if error.isCancellation { return }
             guard requestID == historyRequestID else { return }
-            if history == nil {
+            if noteGone(error) { return }
+            // Nothing shown, or a pick whose diary isn't the one shown: the
+            // page says it didn't load (the web's error boundary). A refresh
+            // of the diary shown keeps it.
+            if history == nil || historyShown != asked {
                 historyError = error
             }
         }
@@ -84,18 +97,22 @@ extension ProfileSession {
         await jumpHistory(to: key == history?.jump.newestMonth ? nil : key, model: model)
     }
 
+    /// Load older, and its Try again: the next page of the diary shown,
+    /// read with that diary's own query, never a pick still reading or one
+    /// that failed.
     public func loadMoreHistory(model: AppModel) async {
         boundModel = model
         guard let current = history, let nextCursor = current.nextCursor, !loadingMoreHistory else { return }
         let requestID = historyRequestID
+        let shown = historyShown ?? HistoryQuery(from: historyFrom, month: historyMonth)
         loadingMoreHistory = true
         defer {
             if requestID == historyRequestID { loadingMoreHistory = false }
         }
         let screen = Screen<ProfileHistory>.profileHistory(
             username: username,
-            from: historyFrom,
-            month: historyMonth,
+            from: shown.from,
+            month: shown.month,
             cursor: nextCursor
         )
         do throws(LoadError) {
@@ -103,8 +120,11 @@ extension ProfileSession {
             // A new source or month loaded meanwhile: this page is the old one's.
             guard requestID == historyRequestID, let current = history else { return }
             history = Self.mergeHistory(existing: current, nextPage: page)
+            historyMoreFailed = false
         } catch {
-            // Keep existing diary rows on transient failure.
+            // The rows stay; the page says the next one didn't load.
+            guard !error.isCancellation, requestID == historyRequestID else { return }
+            historyMoreFailed = true
         }
     }
 
@@ -136,4 +156,10 @@ extension ProfileSession {
         merged.nextCursor = nextPage.nextCursor
         return merged
     }
+}
+
+/// A diary's query: Came from and the month jumped to.
+struct HistoryQuery: Equatable {
+    let from: ProfileWatchSource?
+    let month: String?
 }

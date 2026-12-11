@@ -9,12 +9,13 @@ struct PersonPageView: View {
     let page: PersonPage
     let me: PersonMe?
     let loading: Bool
+    /// Which of their series the list shows (the bar's Filter sets it).
+    @Binding var filter: PersonPage.Filter.ID
     let open: (PersonSheet) -> Void
-    let retry: () -> Void
+    let retry: () async -> Void
 
     @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var filter = PersonPage.Filter.ID.all
     @State private var unfolded = false
 
     var body: some View {
@@ -47,7 +48,7 @@ struct PersonPageView: View {
                             personID: page.id,
                             list: page.series,
                             me: me,
-                            filter: $filter,
+                            filter: filter,
                             unfolded: $unfolded,
                             retry: retry
                         )
@@ -111,7 +112,7 @@ extension PersonPage.PartState {
 /// opens nothing (the app has no film pages).
 private struct PersonKnownFor: View {
     let part: PersonPage.KnownFor
-    let retry: () -> Void
+    let retry: () async -> Void
 
     var body: some View {
         // The web's Known for posters: 128 × 192 in every width.
@@ -162,7 +163,7 @@ private struct KnownForTile: View {
 /// Faces 96 × 120, the name and their role under each; a face opens their page.
 private struct PersonCollaborators: View {
     let part: PersonPage.Collaborators
-    let retry: () -> Void
+    let retry: () async -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {

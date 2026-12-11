@@ -10,14 +10,6 @@ import os
 @MainActor
 @Observable
 public final class SeriesPage {
-    /// Why the page has nothing to draw.
-    public enum Failure: Sendable, Equatable {
-        /// No such series (or an adult one).
-        case notFound
-        /// No answer now; Try again.
-        case unavailable
-    }
-
     public let id: Int
     /// The device's region, for the content rating and streaming service.
     public let region: String
@@ -27,7 +19,8 @@ public final class SeriesPage {
     /// True once the server answered `history` on this visit; false while
     /// it is the device's copy from before.
     public private(set) var historyIsFresh = false
-    public private(set) var failure: Failure?
+    /// Why the page has nothing to draw.
+    public private(set) var failure: PageFailure?
     /// The season the member picked from the menu; until then the wall
     /// follows Up next (`me.season`).
     private var pickedSeason: Int?
@@ -76,7 +69,7 @@ public final class SeriesPage {
 
     /// The device's copies of the series, the member's state and the season
     /// the wall opens on, read into memory off the main thread.
-    private static func restoreKept(_ id: Int, region: String, model: AppModel) async {
+    public static func restoreKept(_ id: Int, region: String, model: AppModel) async {
         let signedIn = model.phase == .signedIn
         async let series = model.restore(.series(id, region: region))
         async let me: SeriesMe? = signedIn ? model.restore(.seriesMe(id, region: region)) : nil
@@ -142,7 +135,7 @@ public final class SeriesPage {
 
         switch seriesResult {
         case let .success(loaded):
-            series = loaded
+            series = loaded.merging(kept: series)
             failure = nil
             noteShown()
         case let .failure(error):

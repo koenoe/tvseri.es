@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 /// The owner's lanes, in the web's order (`OwnerOverview.tsx`): Almost done,
-/// Season ledger and Paused beside Out now, Catching up and Coming up (one
+/// Season ledger and Paused beside Out now and Catching up (one
 /// `ProfileLanePair`: side by side where the page has the room, stacked
 /// otherwise), then From your circle. Each lane that didn't decode is its
 /// own failed block. Drawn by `ProfileOverviewView` for the owner: the
@@ -15,10 +15,9 @@ struct ProfileOwnerLanes: View {
     /// The block gap the page sets between From your circle and the lanes.
     let sectionGap: CGFloat
     var onAllInProgress: () -> Void = {}
-    var onOpenCalendar: () -> Void = {}
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
     var onOpenHistory: (Int, String, String, String, String) -> Void = { _, _, _, _, _ in }
-    var onRetry: () -> Void = {}
+    var onRetry: () async -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: sectionGap) {
@@ -101,13 +100,6 @@ struct ProfileOwnerLanes: View {
                 failed("Catching up")
             }
         }
-        lane("comingUp") {
-            if let comingUp = owner.comingUp {
-                ProfileComingUpLane(comingUp: comingUp, onOpenCalendar: onOpenCalendar)
-            } else {
-                failed("Coming up")
-            }
-        }
     }
 
     /// One lane, its frame named for the tests (`owner-lane-{name}`).
@@ -121,5 +113,6 @@ struct ProfileOwnerLanes: View {
     /// A lane this build couldn't read: the web's failed block in its place.
     private func failed(_ title: String) -> some View {
         RetryLine(message: "\(title) didn’t load.", minHeight: 120, retry: onRetry)
+            .recordsSnapshotFrame("failed-\(title)")
     }
 }

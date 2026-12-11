@@ -7,7 +7,7 @@ import SwiftUI
 /// as the web's `SectionError` over its placeholder.
 struct HubSectionView: View {
     let section: Discover.Section
-    let retry: () -> Void
+    let retry: () async -> Void
 
     @Environment(\.pose) private var pose
 
@@ -60,7 +60,7 @@ struct HubSectionView: View {
 struct HubSectionBody: View {
     let kind: Discover.Section.Kind
     let shape: Discover.Section.Body
-    let retry: () -> Void
+    let retry: () async -> Void
 
     var body: some View {
         if shape.isRow {

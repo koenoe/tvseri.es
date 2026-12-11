@@ -45,4 +45,16 @@ struct FirstLaunchTests {
         FirstLaunch.clearStaleSession(tokens: store, defaults: defaults)
         #expect(try store.read() == nil)
     }
+
+    @Test func theFirstLaunchForgetsTheLastInstallsAppAttestKeyLaterLaunchesKeepTheirOwn() throws {
+        let keys = InMemoryIntegrityKeyStore(IntegrityKey(keyId: "last-install", attested: true))
+        let defaults = defaults()
+
+        FirstLaunch.clearStaleSession(tokens: InMemoryTokenStore(), integrityKeys: keys, defaults: defaults)
+        #expect(keys.read() == nil)
+
+        keys.write(IntegrityKey(keyId: "this-install", attested: true))
+        FirstLaunch.clearStaleSession(tokens: InMemoryTokenStore(), integrityKeys: keys, defaults: defaults)
+        #expect(keys.read() == IntegrityKey(keyId: "this-install", attested: true))
+    }
 }

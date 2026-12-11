@@ -72,6 +72,30 @@ struct AppModelTests {
         #expect(h.background.events.first == "begin Finish signing in")
     }
 
+    /// The sign-in that made the account welcomes once (the web's Welcome
+    /// toast, "Pick a username"); a returning member's doesn't.
+    @Test func onlyTheSignInThatMadeTheAccountWelcomes() async throws {
+        let h = Harness()
+        var member = try JSONSerialization.jsonObject(with: Contract.data("app/me/member.json")) as! [String: Any]
+        member["createdAt"] = "2026-12-04T12:00:05.000Z" // 5 s after the test clock's now
+        let fresh = try JSONSerialization.data(withJSONObject: member)
+        await h.server.answerAPI { _ in (200, [:], fresh) }
+        let model = h.model()
+
+        await model.signIn(through: browser(h))
+
+        #expect(model.phase == .signedIn)
+        #expect(model.takeWelcome())
+        #expect(!model.takeWelcome())
+
+        let returning = Harness()
+        try await returning.answerMe()
+        let back = returning.model()
+        await back.signIn(through: browser(returning))
+        #expect(back.phase == .signedIn)
+        #expect(!back.takeWelcome())
+    }
+
     @Test func theSignInOpensTheAuthServerForTheAppsClientAndHttpsCallback() async throws {
         let h = Harness()
         let model = h.model()

@@ -4,9 +4,9 @@ extension ProfileSession {
     // MARK: - Calendar
 
     public func loadCalendar(model: AppModel, force: Bool = false, joining: Bool = true) async {
-        guard !isUnnamed else { return }
+        guard !isUnnamed, !memberGone else { return }
         boundModel = model
-        if calendar == nil, let cached = model.stored(.profileCalendar(username: username)) {
+        if calendar == nil, let cached = model.stored(.profileCalendar(username: username, region: region)) {
             applyCalendar(cached)
         }
         if !force, calendar != nil, !isStale(.calendar, model: model) {
@@ -14,14 +14,15 @@ extension ProfileSession {
         }
         let generation = model.profileStore.mutationGeneration
         loadingCalendar = true
-        calendarError = nil
+        clearFailure(.calendar) { calendarError = nil }
         defer { loadingCalendar = false }
         do throws(LoadError) {
-            let fresh = try await model.load(.profileCalendar(username: username), joining: joining)
+            let fresh = try await model.load(.profileCalendar(username: username, region: region), joining: joining)
             applyCalendar(fresh)
-            seenGeneration[.calendar] = generation
+            noteSeen(.calendar, generation: generation, model: model)
         } catch {
             if error.isCancellation { return }
+            if noteGone(error) { return }
             if calendar == nil {
                 calendarError = error
             }
@@ -30,6 +31,7 @@ extension ProfileSession {
 
     func applyCalendar(_ fresh: ProfileCalendar) {
         calendar = fresh
+        calendarError = nil
         calendarRevision &+= 1
         if selectedCalendarMonth == nil || !fresh.months.contains(where: { $0.key == selectedCalendarMonth }) {
             let todayMonth = String(fresh.today.prefix(7))
@@ -76,13 +78,23 @@ extension ProfileSession {
 
     /// Today, or the window's first month when today falls before it.
     public func showCalendarToday() {
-        guard let calendar else { return }
+        guard let calendar, let month = Self.todayMonth(in: calendar) else { return }
+        showCalendarMonth(month)
+    }
+
+    /// Whether the toolbar's Today would change what shows: off on today's
+    /// month, and, where a day shows under it (`pickedDayShows`: the week
+    /// strip, the compact month), with today's day picked. Off before an
+    /// answer.
+    public func canShowCalendarToday(pickedDayShows: Bool) -> Bool {
+        guard let calendar, let month = Self.todayMonth(in: calendar) else { return false }
+        guard selectedCalendarMonth == month else { return true }
+        return pickedDayShows && selectedCalendarDay != Self.openingDay(of: month, in: calendar)
+    }
+
+    private static func todayMonth(in calendar: ProfileCalendar) -> String? {
         let todayMonth = String(calendar.today.prefix(7))
-        if calendar.months.contains(where: { $0.key == todayMonth }) {
-            showCalendarMonth(todayMonth)
-        } else if let first = calendar.months.first?.key {
-            showCalendarMonth(first)
-        }
+        return calendar.months.contains(where: { $0.key == todayMonth }) ? todayMonth : calendar.months.first?.key
     }
 
     /// The Library's Calendar always shows a day under its grid: the month's

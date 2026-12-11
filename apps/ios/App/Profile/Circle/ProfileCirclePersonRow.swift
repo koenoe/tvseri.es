@@ -243,29 +243,20 @@ struct ProfileCirclePersonRow: View {
             .ghostFace(Capsule(), active: redaction.contains(.placeholder))
     }
 
-    @ViewBuilder
+    /// One bordered capsule for both states, Following lit: a list of people
+    /// is no place for a white primary on every row (LB49).
     private var followControl: some View {
         let label = isFollowing ? "Following" : (followsYou ? "Follow back" : "Follow")
-        let content = HStack(spacing: Spacing.s8) {
-            GlyphIcon(glyph: isFollowing ? .userCheck15 : .userPlus15, size: 16, textStyle: .subheadline)
-                .accessibilityHidden(true)
-            Text(label)
-                .fixedSize(horizontal: true, vertical: false)
-        }
-
-        if isFollowing {
-            Button(action: onToggleFollow) {
-                content
+        return Button(action: onToggleFollow) {
+            HStack(spacing: Spacing.s8) {
+                GlyphIcon(glyph: isFollowing ? .userCheck15 : .userPlus15, size: 16, textStyle: .subheadline)
+                    .accessibilityHidden(true)
+                Text(label)
+                    .fixedSize(horizontal: true, vertical: false)
             }
-            .buttonStyle(.borderedCapsule(.sm, leadingIcon: true, active: true))
-            .disabled(isBusy)
-        } else {
-            Button(action: onToggleFollow) {
-                content
-            }
-            .buttonStyle(.primaryCapsule(.sm, leadingIcon: true, fullWidth: false))
-            .disabled(isBusy)
         }
+        .buttonStyle(.borderedCapsule(.sm, leadingIcon: true, active: isFollowing))
+        .disabled(isBusy)
     }
 
     private var chevronCircle: some View {

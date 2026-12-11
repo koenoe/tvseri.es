@@ -99,6 +99,23 @@ struct SearchOverlay: View {
     @State private var dragOffset: CGFloat = 0
     @State private var fallbackWindowInsets: EdgeInsets = EdgeInsets()
 
+    /// Return opens the first result as drawn (the web's Enter).
+    private func open(_ top: SearchSession.Top) {
+        fieldFocused = false
+        switch top {
+        case let .series(first):
+            onOpenSeries(first.id, first.title, first.poster, first.year, first.inferredHasAired())
+        case let .person(person):
+            onOpenPerson(PersonRoute(id: person.id, name: person.name))
+        case let .member(member):
+            if model.me?.username.caseInsensitiveCompare(member.username) == .orderedSame {
+                onOpenYou()
+            } else {
+                onOpenMember(member.username)
+            }
+        }
+    }
+
     var body: some View {
         // The keyboard's is the only safe area this reader keeps, so SwiftUI
         // resizes it inside the keyboard's own animation, from the frame the
@@ -121,10 +138,7 @@ struct SearchOverlay: View {
                 )
             }
             search.syncAuthScope(signedIn: model.phase == .signedIn)
-            search.session.onEnterAheadMatch = { first in
-                fieldFocused = false
-                onOpenSeries(first.id, first.title, first.poster, first.year, first.inferredHasAired())
-            }
+            search.session.onEnterAheadMatch = { open($0) }
             if search.shouldFocusOnOpen {
                 fieldFocused = true
             }
@@ -283,9 +297,8 @@ struct SearchOverlay: View {
                 .submitLabel(.search)
                 .focused($fieldFocused)
                 .onSubmit {
-                    if let first = search.topSeriesResult {
-                        fieldFocused = false
-                        onOpenSeries(first.id, first.title, first.poster, first.year, first.inferredHasAired())
+                    if let first = search.topResult {
+                        open(first)
                     } else {
                         search.submitImmediately(model: model, openTopOnArrive: true)
                         fieldFocused = false

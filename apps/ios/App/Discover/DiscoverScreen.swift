@@ -38,14 +38,13 @@ struct DiscoverScreen: View {
                     .kitFont(.title1)
                     .foregroundStyle(.white)
             } action: {
-                Button { Task { await load() } } label: { Text(.tryAgain) }
-                    .buttonStyle(.primaryCapsule)
+                TryAgainButton(.capsule(.md)) { await load() }
             }
         } else {
             // One tree: the real page on a placeholder answer until the hub
             // lands, then the same views on the answer; each block pulses itself.
             DiscoverPage(discover: answer ?? .placeholder, loading: loading) {
-                Task { await load() }
+                await load()
             }
             .placeholderPage(loading)
             .snapshotFramePrefix(loading ? "placeholder-" : "")
@@ -54,6 +53,6 @@ struct DiscoverScreen: View {
 
     private func load() async {
         failed = false
-        failed = await model.loadPage(.discover(), showing: discover) { discover = $0 }
+        failed = await model.loadPage(.discover(), showing: discover) { discover = $0 } != nil
     }
 }

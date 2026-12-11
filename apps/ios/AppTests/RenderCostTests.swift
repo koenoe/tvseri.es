@@ -12,10 +12,10 @@ extension WindowSuites {
     /// its filters: a `.blur` or `.brightness` anywhere in the content shows
     /// up as one, whatever view or file it's written in. Liquid Glass's
     /// backdrop (the system's own, on floating chrome) isn't a content
-    /// filter and isn't counted, nor is the Library sidebar's bar open wide
-    /// (the split view's own column bar and its scroll edge, as on your
-    /// Library since the split view came; seen once the pages were tested
-    /// in it, 10 Dec).
+    /// filter and isn't counted, nor is the Library's top bar (the system's
+    /// own bar and its scroll edge: open wide the sidebar column's, and since
+    /// 11 Dec the page's in every pose, which the menu button keeps
+    /// horizontal, `LibraryPanelButton`; ACTION-AUDIT §2.6).
     @MainActor
     struct RenderCostTests {
         enum Page: String, CaseIterable, CustomTestStringConvertible {
@@ -31,7 +31,7 @@ extension WindowSuites {
                 defer { window.isHidden = true }
                 // The glass bakes off the main thread, then fades in.
                 try await Task.sleep(for: .milliseconds(1500))
-                let filters = Self.contentFilters(in: window.layer, window: window.layer, sidebarBar: Self.sidebarBar(in: pose))
+                let filters = Self.contentFilters(in: window.layer, window: window.layer, systemBar: Self.systemBar(page, in: pose))
                 #expect(filters.isEmpty, "\(page) \(pose.name): \(filters.joined(separator: ", "))")
             }
         }
@@ -45,7 +45,7 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             try await Task.sleep(for: .milliseconds(300))
-            let filters = Self.contentFilters(in: window.layer, window: window.layer, sidebarBar: nil)
+            let filters = Self.contentFilters(in: window.layer, window: window.layer, systemBar: nil)
             #expect(filters.contains { $0.localizedCaseInsensitiveContains("blur") }, "\(filters)")
             #expect(filters.count >= 2, "\(filters)")
         }
@@ -68,10 +68,13 @@ extension WindowSuites {
             MemberLibrary(session: ProfileSession(username: "alex", region: "GB"), navigation: LibraryNavigation(selection: destination))
         }
 
-        /// Open wide, the Library sidebar column's bar: the system's 320
-        /// column at the leading edge, its bar's height.
-        private static func sidebarBar(in pose: SnapshotWindow.Pose) -> CGRect? {
-            pose.name == SnapshotWindow.wide.name ? CGRect(x: 0, y: 0, width: 336, height: 80) : nil
+        /// A Library page's top bar, the window's width at the bar's height
+        /// (the sidebar column's included open wide); none elsewhere.
+        private static func systemBar(_ page: Page, in pose: SnapshotWindow.Pose) -> CGRect? {
+            switch page {
+            case .home, .series: nil
+            case .overview, .library, .calendar, .history, .stats, .circle: CGRect(x: 0, y: 0, width: pose.size.width, height: 80)
+            }
         }
 
         /// Core Image filters that run over a content layer's pixels on every
@@ -81,11 +84,14 @@ extension WindowSuites {
         /// The live filters on every layer under `layer` that draws content.
         /// The system's glass (its backdrop layers and their vibrancy) and an
         /// empty layer (a scroll edge effect at rest) don't count.
-        private static func contentFilters(in layer: CALayer, window: CALayer, sidebarBar: CGRect?) -> [String] {
+        private static func contentFilters(in layer: CALayer, window: CALayer, systemBar: CGRect?) -> [String] {
             var found: [String] = []
             let kind = String(describing: type(of: layer))
-            let inSidebarBar = sidebarBar.map { $0.contains(layer.convert(layer.bounds, to: window)) } ?? false
-            let system = inSidebarBar || ["Backdrop", "SDF", "MultiLayer"].contains { kind.contains($0) }
+            // In the bar's band: no taller than it and starting inside it
+            // (closed, the bar's layer sits under the status bar's inset).
+            let frame = layer.convert(layer.bounds, to: window)
+            let inSystemBar = systemBar.map { frame.height <= $0.height && frame.minY < $0.maxY && frame.maxX <= $0.maxX + 1 } ?? false
+            let system = inSystemBar || ["Backdrop", "SDF", "MultiLayer"].contains { kind.contains($0) }
             if !system, layer.bounds.width > 0, layer.bounds.height > 0 {
                 for filter in layer.filters ?? [] {
                     let name = (filter as AnyObject).value(forKey: "name") as? String ?? String(describing: filter)
@@ -95,7 +101,7 @@ extension WindowSuites {
                 }
             }
             for sublayer in layer.sublayers ?? [] {
-                found += contentFilters(in: sublayer, window: window, sidebarBar: sidebarBar)
+                found += contentFilters(in: sublayer, window: window, systemBar: systemBar)
             }
             return found
         }

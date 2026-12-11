@@ -7,6 +7,7 @@ import SwiftUI
 struct AppRoot: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.displayScale) private var displayScale
     @State private var showSplash = LaunchSplashOverlay.shouldShowOnLaunch
 
     var body: some View {
@@ -20,10 +21,19 @@ struct AppRoot: View {
             }
         }
         .windowLayout()
+        .modifier(DayClockTicker())
         .tint(.white)
+        // The press gate's touches (`TouchSpot`).
+        .background {
+            TouchSpotRecorder()
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .task(id: scenePhase) {
             if scenePhase == .active { await model.refresh() }
         }
+        .task { await TileShadow.prewarm(scale: displayScale) }
     }
 
     @ViewBuilder private var content: some View {

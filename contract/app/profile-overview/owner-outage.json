@@ -1,0 +1,330 @@
+{
+  "favourites": null,
+  "identity": {
+    "countsFailed": false,
+    "createdAt": "2024-11-03T10:00:00.000Z",
+    "episodesCount": 5341,
+    "finishedCount": 218,
+    "followersCount": 6,
+    "following": null,
+    "followingCount": 8,
+    "followsYou": false,
+    "id": "01STUBALEX0000000000000000",
+    "isDayZero": false,
+    "isOwner": true,
+    "username": "alex",
+    "watchesOn": [
+      {
+        "logo": "https://assets.test/img/pp_prov_netflix.png",
+        "name": "Netflix"
+      },
+      {
+        "logo": "https://assets.test/img/pp_prov_disney.png",
+        "name": "Disney Plus"
+      },
+      {
+        "logo": "https://assets.test/img/pp_prov_appletv.png",
+        "name": "Apple TV+"
+      },
+      {
+        "logo": "https://assets.test/img/pp_prov_paramount.png",
+        "name": "Paramount Plus"
+      }
+    ],
+    "watchesOnExtra": 0
+  },
+  "owner": {
+    "almostDone": null,
+    "catchingUp": null,
+    "circle": null,
+    "comingUp": null,
+    "getStarted": null,
+    "outNow": null,
+    "paused": null,
+    "pickOne": {
+      "badge": null,
+      "cards": [
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "1 season out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_peaky_p.jpg",
+          "seriesId": 990010,
+          "slug": "mobland",
+          "title": "MobLand"
+        },
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "1 season out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
+          "seriesId": 990004,
+          "slug": "frieren",
+          "title": "Frieren"
+        },
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "1 season out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_pluribus_p.jpg",
+          "seriesId": 990019,
+          "slug": "witch-hat-atelier",
+          "title": "Witch Hat Atelier"
+        },
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "2 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+          "seriesId": 990020,
+          "slug": "x-men-97",
+          "title": "X-Men '97"
+        },
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "4 seasons out · Ended",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_monster_p.jpg",
+          "seriesId": 990006,
+          "slug": "haikyu",
+          "title": "Haikyu!!"
+        },
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "2 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_loki_p.jpg",
+          "seriesId": 990012,
+          "slug": "the-rings-of-power",
+          "title": "The Rings of Power"
+        },
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "2 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+          "seriesId": 991006,
+          "slug": "rick-and-the-fourth-dimension",
+          "title": "Rick and the Fourth Dimension"
+        },
+        {
+          "backdropColor": "#1c2223",
+          "metaLine": "3 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+          "seriesId": 991007,
+          "slug": "quiet-on-the-set",
+          "title": "Quiet on the Set"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "4 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
+          "seriesId": 991008,
+          "slug": "letters-from-a-distant-harbour",
+          "title": "Letters From a Distant Harbour"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "1 season out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_dark_p.jpg",
+          "seriesId": 991009,
+          "slug": "bad-sisters-worse-brothers",
+          "title": "Bad Sisters, Worse Brothers"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "2 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+          "seriesId": 991010,
+          "slug": "the-fall-and-rise-of-reginald-perrin-jr",
+          "title": "The Fall and Rise of Reginald Perrin Jr."
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "3 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+          "seriesId": 991011,
+          "slug": "station-eleven-hundred",
+          "title": "Station Eleven Hundred"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "4 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
+          "seriesId": 991012,
+          "slug": "taskmaster-the-untitled-goose-special",
+          "title": "Taskmaster: The Untitled Goose Special"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "1 season out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_dark_p.jpg",
+          "seriesId": 991013,
+          "slug": "heartstopper-in-winter",
+          "title": "Heartstopper in Winter"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "2 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+          "seriesId": 991014,
+          "slug": "sort-of",
+          "title": "Sort Of"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "3 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+          "seriesId": 991015,
+          "slug": "mythic-quest-raven-s-banquet-and-other-misadventures",
+          "title": "Mythic Quest: Raven’s Banquet and Other Misadventures"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "4 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_edgerunners_p.jpg",
+          "seriesId": 991016,
+          "slug": "reservation-dogs-and-the-missing-bike",
+          "title": "Reservation Dogs and the Missing Bike"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "1 season out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_dark_p.jpg",
+          "seriesId": 991017,
+          "slug": "hacks",
+          "title": "Hacks"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "2 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_slowhorses_p.jpg",
+          "seriesId": 991018,
+          "slug": "the-curious-case-of-the-vanishing-night-bus-driver",
+          "title": "The Curious Case of the Vanishing Night Bus Driver"
+        },
+        {
+          "backdropColor": "",
+          "metaLine": "3 seasons out · Returning",
+          "networkLogo": null,
+          "networkName": null,
+          "onWatchlist": true,
+          "poster": "https://assets.test/img/ds_12monkeys_p.jpg",
+          "seriesId": 991019,
+          "slug": "ghosts-of-bellmore-manor",
+          "title": "Ghosts of Bellmore Manor"
+        }
+      ],
+      "source": "watchlist",
+      "watchlistCount": 20
+    },
+    "seasonLedger": null,
+    "upNext": null
+  },
+  "recentlyWatched": null,
+  "visitor": null,
+  "yearSoFar": {
+    "currentWeekIndex": 45,
+    "hasEpisodes": true,
+    "sentence": "137 episodes of 0 series so far, 5d 1h of TV. Mostly Crime and Drama, mostly on Netflix.",
+    "weeks": [
+      2,
+      4,
+      6,
+      3,
+      0,
+      5,
+      8,
+      2,
+      1,
+      3,
+      6,
+      9,
+      4,
+      2,
+      0,
+      1,
+      3,
+      5,
+      2,
+      4,
+      7,
+      3,
+      1,
+      0,
+      2,
+      3,
+      5,
+      6,
+      2,
+      1,
+      4,
+      3,
+      2,
+      6,
+      8,
+      3,
+      2,
+      1,
+      4,
+      2,
+      3,
+      5,
+      2,
+      4,
+      3,
+      6
+    ],
+    "year": 2026
+  }
+}

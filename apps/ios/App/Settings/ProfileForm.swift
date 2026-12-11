@@ -1,9 +1,10 @@
 import Core
 import SwiftUI
 
-/// Profile's fields and buttons (the board's `st-f` stack): Name, Username
-/// under its link and the server's hint, the email it signs in with, then
-/// Save changes, with Cancel while anything is changed.
+/// Profile's fields (the board's `st-f` stack): Name, Username under its
+/// link and the server's hint, and the email it signs in with. Save and
+/// Cancel are Settings' header's (ACTION-AUDIT ST4); the keyboard's Done on
+/// Username still saves.
 struct ProfileForm: View {
     enum Hint: Equatable {
         /// The saved username's hint is still to come.
@@ -16,9 +17,7 @@ struct ProfileForm: View {
     @Binding var draft: ProfileDraft
     let email: String?
     let hint: Hint
-    let canSave: Bool
     let onSave: () -> Void
-    let onCancel: () -> Void
 
     @FocusState private var focus: Field?
 
@@ -69,7 +68,6 @@ struct ProfileForm: View {
                 .accessibilityValue(Text(verbatim: email ?? ""))
                 SettingsFieldNote(text: String(localized: .fieldEmailNote))
             }
-            buttons
         }
         .onChange(of: draft.name) { _, name in clamp(\.name, name) }
         .onChange(of: draft.username) { _, username in clamp(\.username, username) }
@@ -84,22 +82,6 @@ struct ProfileForm: View {
         case .checking, .checked:
             SettingsFieldNote(text: hintText ?? "", tone: tone)
                 .accessibilityAddTraits(.updatesFrequently)
-        }
-    }
-
-    private var buttons: some View {
-        HStack(spacing: Spacing.s8) {
-            Button(action: onSave) {
-                Text(draft.isDirty ? .saveChanges : .savedForm)
-            }
-            .buttonStyle(.primaryCapsule(.md))
-            .disabled(!canSave)
-            if draft.isDirty {
-                Button(action: onCancel) {
-                    Text(.cancel)
-                }
-                .buttonStyle(.borderedCapsule(.md, leadingIcon: false))
-            }
         }
     }
 

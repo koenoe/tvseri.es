@@ -277,6 +277,18 @@
         }
       }
     },
+    "creditsUnavailable": {
+      "comment": "The episode sheet's faces when its read failed (the web's didNotLoad('The credits')).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The credits didn’t load."
+          }
+        }
+      }
+    },
     "deleteAccount": {
       "comment": "Your data: the section's title.",
       "extractionState": "manual",
@@ -585,6 +597,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ watched series"
+          }
+        }
+      }
+    },
+    "loading": {
+      "comment": "A Try again button while its retry runs (the web's TryAgain).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading…"
+          }
+        }
+      }
+    },
+    "loadMoreFailed": {
+      "comment": "A list's next page failed (the web's PaginationNotice), before Try again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t load more."
+          }
+        }
+      }
+    },
+    "profileUnavailable": {
+      "comment": "Settings' Profile when the member didn't load (the web's ProfilePage).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your profile didn’t load."
           }
         }
       }
@@ -1310,25 +1358,25 @@
       }
     },
     "libraryPanelHide": {
-      "comment": "Library open wide: the button that puts the side panel away, for the page's full width.",
+      "comment": "Library, every pose: the leading button that puts the menu away.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hide panel"
+            "value": "Hide menu"
           }
         }
       }
     },
     "libraryPanelShow": {
-      "comment": "Library open wide: the button that brings the side panel back beside the page.",
+      "comment": "Library, every pose: the leading button that shows the menu (beside the page open wide, over it held tall and closed).",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show panel"
+            "value": "Show menu"
           }
         }
       }
@@ -1749,6 +1797,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Type %@ to confirm"
+          }
+        }
+      }
+    },
+    "typeUsernameToConfirm": {
+      "comment": "The delete alert's field when the member's username isn't known.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type your username to confirm"
           }
         }
       }

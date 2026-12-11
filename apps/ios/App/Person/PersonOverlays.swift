@@ -8,12 +8,14 @@ import SwiftUI
 @MainActor
 struct PersonOverlays {
     let page: PersonPage
+    let filter: Binding<PersonPage.Filter.ID>
     let onClose: () -> Void
 
     private func title(_ sheet: PersonSheet) -> String {
         switch sheet {
         case .biography: String(localized: .personBiography)
         case .awards: String(localized: .personAwards)
+        case .seriesFilter: "Filter"
         }
     }
 
@@ -37,6 +39,8 @@ struct PersonOverlays {
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
             .duoSheetPlacement()
+        case .seriesFilter:
+            PersonSeriesFilterSheet(filters: page.series.filters, filter: filter, onClose: onClose)
         }
     }
 
@@ -64,6 +68,8 @@ struct PersonOverlays {
         case .awards:
             PersonAwardsBody(personID: page.id)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .seriesFilter:
+            PersonSeriesFilterSheet(filters: page.series.filters, filter: filter, asSheet: false, onClose: onClose)
         }
     }
 
@@ -76,6 +82,9 @@ struct PersonOverlays {
                 SynopsisPanelBody(text: page.biography)
             case .awards:
                 PersonAwardsBody(personID: page.id, inset: Spacing.s24 + Spacing.s4)
+            case .seriesFilter:
+                // A sheet open wide, never this pane.
+                EmptyView()
             }
         }
     }

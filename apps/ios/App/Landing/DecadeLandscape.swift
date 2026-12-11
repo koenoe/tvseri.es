@@ -6,13 +6,13 @@ import SwiftUI
 /// treemap 560 tall, each tile at the server's cell, 4 inside it, a tap
 /// selecting it (a white ring) and the card under the map showing it.
 /// Closed and held tall a ranked list with each one's vote bar; a tap
-/// opens its card in a sheet.
+/// opens its card through the landing's overlay host (`LandingSheet`).
 struct DecadeLandscape: View {
     let items: [Landing.LandscapeItem]
 
     @Environment(\.pose) private var pose
+    @Environment(OverlayPresenter<LandingSheet>.self) private var presenter: OverlayPresenter<LandingSheet>?
     @State private var selected = 0
-    @State private var sheet: Landing.LandscapeItem?
 
     var body: some View {
         let shown = items.indices.contains(selected) ? items[selected] : items.first
@@ -28,14 +28,11 @@ struct DecadeLandscape: View {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     DecadeListRow(rank: index + 1, item: item, selected: index == selected) {
                         selected = index
-                        sheet = item
+                        presenter?.open(.decade(item))
                     }
                 }
             }
             .padding(.horizontal, -Spacing.s8)
-            .sheet(item: $sheet) { item in
-                DecadeSheet(item: item)
-            }
         }
     }
 }
@@ -45,7 +42,11 @@ private struct Treemap: View {
     let items: [Landing.LandscapeItem]
     @Binding var selected: Int
 
+    @Environment(AppModel.self) private var model: AppModel?
+
     var body: some View {
+        // Read once here, not per tile (`PosterRow`).
+        let watched = model?.homeViewer.watchedIds ?? []
         GeometryReader { proxy in
             let size = proxy.size
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
@@ -56,7 +57,7 @@ private struct Treemap: View {
                     width: size.width * cell.width / 100,
                     height: size.height * cell.height / 100
                 )
-                TreemapTile(item: item, votesLine: item.cell.votesLine, selected: index == selected) {
+                TreemapTile(item: item, votesLine: item.cell.votesLine, selected: index == selected, watched: watched.contains(item.id)) {
                     selected = index
                 }
                 .padding(4)
@@ -75,12 +76,10 @@ private struct TreemapTile: View {
     let item: Landing.LandscapeItem
     let votesLine: Bool
     let selected: Bool
+    let watched: Bool
     let select: () -> Void
 
-    @Environment(AppModel.self) private var model: AppModel?
-
     var body: some View {
-        let watched = model?.homeViewer.watchedIds.contains(item.id) ?? false
         let scrim = Color(.sRGB, red: 10 / 255, green: 11 / 255, blue: 14 / 255)
         Button(action: select) {
             ZStack(alignment: .bottomLeading) {
@@ -239,31 +238,53 @@ private struct DecadeListRow: View {
     }
 }
 
-/// The phone's card in a sheet fitted to it: the words, then the mark pair
-/// 24 under them.
-private struct DecadeSheet: View {
+/// A decade's card in the landing's overlay: the words, then the mark pair
+/// 24 under them. Its title opens the series (closing the overlay first).
+struct DecadeOverlayBody: View {
     let item: Landing.LandscapeItem
+    let onClose: () -> Void
 
-    @Environment(\.dismiss) private var dismiss
     @Environment(DiscoverNavigator.self) private var navigator: DiscoverNavigator?
-    @State private var height: CGFloat = 320
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
-            DecadeCardText(item: item) {
-                dismiss()
-                navigator?.openSeries(SeriesRoute(id: item.id, source: "landing-landscape"))
-            }
+            DecadeCardText(item: item, open: open)
             LandingMarkPair(id: item.id, title: item.title, seasons: item.seasons, source: "landing-landscape")
         }
         .padding(.horizontal, Spacing.page)
-        .padding(.top, Spacing.s24)
+        .padding(.top, Spacing.s8)
         .padding(.bottom, Spacing.s40)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        .presentationDetents([.height(height)])
+    }
+
+    private func open() {
+        onClose()
+        navigator?.openSeries(SeriesRoute(id: item.id, source: "landing-landscape"))
+    }
+}
+
+/// Held tall: the card in a sheet fitted to it, Close in its bar (rule 5).
+struct DecadeSheet: View {
+    let item: Landing.LandscapeItem
+    let onClose: () -> Void
+
+    @State private var height: CGFloat = 320
+
+    var body: some View {
+        NavigationStack {
+            DecadeOverlayBody(item: item, onClose: onClose)
+                // Only a real change resizes the sheet (no sub-point churn).
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { next in
+                    if abs(next - height) >= 1 { height = next }
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
+                .sheetChrome()
+                .toolbar {
+                    SheetClose(action: onClose)
+                }
+        }
+        .presentationDetents([.height(height + SynopsisSheet.barHeight)])
         .presentationDragIndicator(.visible)
-        .presentationBackground(Color(.sRGB, red: 0x24 / 255, green: 0x26 / 255, blue: 0x2C / 255))
-        .presentationCornerRadius(24)
+        .duoSheetPlacement()
     }
 }

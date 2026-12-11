@@ -13,6 +13,9 @@ struct SettingsHero: View {
     var series: Int?
     /// Still asked for: the line waits.
     var seriesPending = false
+    /// The member didn't load: the handle's ghost holds still (the profile
+    /// page says so with Try again).
+    var handleFailed = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
@@ -26,8 +29,8 @@ struct SettingsHero: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
             } else {
-                GhostLine(.display, size: 40, lineHeight: 48, width: .points(200), bar: 28)
-                    .ghostPulse()
+                GhostLine(.display, size: 40, lineHeight: 48, width: .points(200), bar: 28, look: handleFailed ? .failed : .loading)
+                    .ghostPulse(!handleFailed)
             }
 
             if let identity, !seriesPending {
@@ -35,7 +38,7 @@ struct SettingsHero: View {
                     if let since = RelativeDate.memberSince(from: identity.createdAt, now: .now) {
                         MetaItem(text: "Member since \(since)", glyph: .calendar13)
                     }
-                    MetaItem(text: Self.episodes(identity.episodesCount), glyph: .eye13, color: .white)
+                    MetaItem(text: identity.episodesFact, glyph: .eye13, color: .white)
                     if let series {
                         MetaItem(text: String(localized: .heroWatchedSeries(series.formatted())), glyph: .tv13)
                     }
@@ -51,10 +54,5 @@ struct SettingsHero: View {
                 .ghostPulse(!identityFailed)
             }
         }
-    }
-
-    /// "4,812 episodes", as the web's settings hero counts them.
-    static func episodes(_ count: Int) -> String {
-        count == 0 ? "No episodes yet" : "\(count.formatted()) \(count == 1 ? "episode" : "episodes")"
     }
 }

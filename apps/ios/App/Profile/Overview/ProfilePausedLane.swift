@@ -12,12 +12,18 @@ struct ProfilePausedLane: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.today) private var today
 
     @State private var expanded = false
     /// A bulk Stop all in flight: its rows leave at once (the store takes
     /// the write once it saved).
     @State private var dismissedIDs: Set<Int> = []
     @State private var busyIDs: Set<Int> = []
+    /// Stopping is destructive, so it asks first through Kit's one Stop
+    /// watching confirm (KT2), from the control that asks: the lane's Stop
+    /// all, or a row's Stop watching.
+    @State private var stopAllRequest: StopWatchingRequest?
+    @State private var rowStopRequest: StopWatchingRequest?
 
     var body: some View {
         let visible = items.filter { !dismissedIDs.contains($0.seriesId) && !setAside($0.seriesId) }
@@ -35,8 +41,11 @@ struct ProfilePausedLane: View {
             count: visible.count,
             headerTrailing: {
                 if !visible.isEmpty {
-                    ProfileHeadLink(title: "Stop all") {
-                        stopAll(visible)
+                    HeadLink(title: "Stop all") {
+                        stopAllRequest = .several(stopTargets(visible).map(\.seriesId))
+                    }
+                    .stopWatchingConfirmation($stopAllRequest) { request in
+                        stopAll(request.seriesIDs)
                     }
                 }
             },
@@ -70,7 +79,7 @@ struct ProfilePausedLane: View {
                         }
 
                         if visible.count > 3 {
-                            DashedFoldPill(totalCount: visible.count, expanded: $expanded)
+                            FoldPill(totalCount: visible.count, expanded: $expanded)
                                 .padding(.top, 10)
                         }
                     }
@@ -99,7 +108,7 @@ struct ProfilePausedLane: View {
     private func pausedRow(_ item: ProfileOverview.PausedItem) -> some View {
         let route = SeriesRoute(id: item.seriesId, source: "profile-paused", color: item.backdropColor)
         let lastWhen = item.lastWatchedAt.map { ms in
-            RelativeDate.when(Date(timeIntervalSince1970: ms / 1000), now: .now, capital: false)
+            RelativeDate.when(Date(timeIntervalSince1970: ms / 1000), now: today, capital: false)
         }
         let metaLine = lastWhen.map { "Last watched \($0)" } ?? "Over 3 months ago"
         let wideRow = pose == .tall
@@ -211,21 +220,37 @@ struct ProfilePausedLane: View {
             .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, active: true, label: .bodySm))
             .disabled(disabled)
 
-            Button("Stop watching") {
-                applyPausedAction(item: item, stop: true)
+            Button("Stop watching", role: .destructive) {
+                rowStopRequest = .series(item.seriesId, title: item.title)
             }
             .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, label: .bodySm))
             .disabled(disabled)
+            .stopWatchingConfirmation(rowStopRequest(for: item.seriesId)) { _ in
+                applyPausedAction(item: item, stop: true)
+            }
         }
+    }
+
+    /// The row's own share of the one row request, so only the row that
+    /// asked presents its confirm.
+    private func rowStopRequest(for id: Int) -> Binding<StopWatchingRequest?> {
+        Binding(
+            get: { rowStopRequest?.seriesIDs == [id] ? rowStopRequest : nil },
+            set: { if $0 == nil, rowStopRequest?.seriesIDs == [id] { rowStopRequest = nil } else if let next = $0 { rowStopRequest = next } }
+        )
     }
 
     private func applyPausedAction(item: ProfileOverview.PausedItem, stop: Bool) {
         guard !busyIDs.contains(item.seriesId) else { return }
-        busyIDs.insert(item.seriesId)
         let plan = MarkPlan(commands: [.prefs(.init(paused: .some(stop ? "stop" : "snooze")))])
-        Task {
-            defer { busyIDs.remove(item.seriesId) }
-            await model.marks(item.seriesId).press(plan, toast: toast)
+        // The row folds out and the next one's buttons slide up under the
+        // finger: one press, one answer (the web's `PausedRow`).
+        PressGate.shared.press(.paused(series: item.seriesId), TouchSpot.info) {
+            busyIDs.insert(item.seriesId)
+            return Task {
+                defer { busyIDs.remove(item.seriesId) }
+                await model.marks(item.seriesId).press(plan, toast: toast)
+            }
         }
     }
 
@@ -241,10 +266,14 @@ struct ProfilePausedLane: View {
     /// series, its toast in the shared words (`ProfileSession.runBulk`,
     /// `ToastCenter.showBulk`), one Undo (a bulk unstop), and Try again for
     /// the rows a partial write brought back.
-    private func stopAll(_ visible: [ProfileOverview.PausedItem]) {
-        let targets = Array(visible.filter { !busyIDs.contains($0.seriesId) }.prefix(LibrarySelection.max))
-        guard !targets.isEmpty, !session.isApplyingBulk else { return }
-        Task { await stop(BulkWrite(action: .stop, seriesIds: targets.map(\.seriesId))) }
+    private func stopAll(_ ids: [Int]) {
+        guard !ids.isEmpty, !session.isApplyingBulk else { return }
+        Task { await stop(BulkWrite(action: .stop, seriesIds: ids)) }
+    }
+
+    /// The rows one Stop all writes, so its confirm names the same count.
+    private func stopTargets(_ visible: [ProfileOverview.PausedItem]) -> [ProfileOverview.PausedItem] {
+        Array(visible.filter { !busyIDs.contains($0.seriesId) }.prefix(LibrarySelection.max))
     }
 
     private func stop(_ write: BulkWrite) async {

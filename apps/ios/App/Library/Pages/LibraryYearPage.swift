@@ -3,13 +3,13 @@ import SwiftUI
 
 /// The Library's Your year: the whole year (the hub's glance opens it),
 /// headed by the year's own glance ("2026"), as the web names it once.
-/// Open wide the sidebar's Years panel picks the year; anywhere else the
-/// page's pills and More (the web's phone and tablet form).
+/// Its actions are toolbar items (owner, 10 Dec: no pills, no Share in the
+/// page): Filter (its sheet holds the years and the series' sort) in every
+/// pose, then Share where the year has its card.
 struct LibraryYearPage: View {
     let session: ProfileSession
 
     @Environment(ProfilePresenter.self) private var presenter
-    @Environment(\.librarySidebarHostsPanel) private var sidebarHostsPanel
     @Environment(\.kitWide) private var windowWide
     @Environment(\.libraryIsOwner) private var isOwner
     /// The detail column's width: narrow beside the sidebar open wide.
@@ -28,16 +28,15 @@ struct LibraryYearPage: View {
                         .frame(height: Spacing.s16)
                         .id(Self.top)
                         .recordsSnapshotFrame("library-year-top")
-                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { column = $0 }
+                        // Only its wide step is read: one body per flip, not per point.
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width >= ProfileStatsView.wideColumn ? ProfileStatsView.wideColumn : 0 } action: { column = $0 }
                     // Drawn once the column is known, so its first frame is
                     // already in its form (the window's wide form, then the
                     // phone's, jumped beside the sidebar).
                     if let column {
                         ProfileStatsView(
                             session: session,
-                            toast: presenter.toast,
-                            onOpenYears: { presenter.open(.statsYears) },
-                            showsYearPills: !sidebarHostsPanel
+                            toast: presenter.toast
                         )
                         .environment(\.kitWide, ProfileStatsView.wideForm(windowWide: windowWide, column: column))
                     }
@@ -50,5 +49,14 @@ struct LibraryYearPage: View {
             }
         }
         .libraryNavigationTitle(LibraryDestination.year.title(isOwner: isOwner))
+        .toolbar { actions }
+    }
+
+    /// Filter, mounted from the first frame and live once a year has landed;
+    /// the year's Share is `ProfileStatsView`'s, after it (§0's order).
+    @ToolbarContentBuilder private var actions: some ToolbarContent {
+        LibraryFilterToolbarItem(isEnabled: !(session.anyStats?.years.isEmpty ?? true)) {
+            presenter.open(.statsYears)
+        }
     }
 }

@@ -172,6 +172,11 @@ extension Screen where Value == Episode {
         Screen(key: "series-\(series)-s\(ref.seasonNumber)e\(ref.episodeNumber)-me", path: "\(path(ref, of: series))/me")
     }
 
+    /// The episode as the viewer reads it: with their record signed in.
+    public static func episode(_ ref: Episode.Ref, of series: Int, signedIn: Bool) -> Screen {
+        signedIn ? .memberEpisode(ref, of: series) : .episode(ref, of: series)
+    }
+
     private static func path(_ ref: Episode.Ref, of series: Int) -> String {
         "/api/app/series/\(series)/seasons/\(ref.seasonNumber)/episodes/\(ref.episodeNumber)"
     }

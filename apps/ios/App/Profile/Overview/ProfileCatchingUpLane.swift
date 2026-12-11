@@ -42,7 +42,7 @@ struct ProfileCatchingUpLane: View {
                             rowView(item)
                         }
                         if items.count > 1 {
-                            DashedFoldPill(totalCount: items.count, expanded: $expanded)
+                            FoldPill(totalCount: items.count, expanded: $expanded)
                         }
                     }
                 }
@@ -86,7 +86,7 @@ struct ProfileCatchingUpLane: View {
                     }
                     .buttonStyle(TileButton())
 
-                    MoreCircleButton(diameter: 32, accessibilityLabel: "More actions for \(item.title)") { frame in
+                    MoreCircleButton(accessibilityLabel: "More actions for \(item.title)") { frame in
                         onOpenRemote(item.seriesId, item.title, item.poster, "", item.backdropColor, frame)
                     }
                 }
@@ -244,7 +244,11 @@ struct ProfileCatchingUpLane: View {
         guard throughIndex < item.chips.count else { return }
         let refs = item.chips.prefix(throughIndex + 1).map { item.ref(of: $0) }
         let marks = model.marks(item.seriesId)
-        Task { await marks.press(MarkPlan(commands: [.markEpisodes(refs.map { .init(ref: $0, when: .now) })]), toast: toast) }
+        // The run redraws from the next episode under the finger: one
+        // press, one write (the web's `CatchUpRun`).
+        PressGate.shared.press(.next(series: item.seriesId), TouchSpot.info) {
+            Task { await marks.press(MarkPlan(commands: [.markEpisodes(refs.map { .init(ref: $0, when: .now) })]), toast: toast) }
+        }
     }
 }
 

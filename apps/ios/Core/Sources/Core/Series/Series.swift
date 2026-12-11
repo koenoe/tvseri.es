@@ -322,6 +322,14 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     /// nil when dated or absent from older answers.
     public var nextSeason: NextSeason?
     public var recommendations: [Recommendation]
+    /// The cast's read failed: "The cast didn't load." with Try again, not
+    /// a missing section. False in answers from before the field.
+    public var castFailed: Bool
+    /// The recommendations' read failed: their section says so.
+    public var recommendationsFailed: Bool
+    /// Part of the answer failed (an outage): it never replaces a good kept
+    /// copy's sections (`merging(kept:)`).
+    public var degraded: Bool
     /// Specials last.
     public var seasons: [SeasonOption]
     public var slug: String
@@ -356,9 +364,9 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
 
 extension Series {
     private enum CodingKeys: String, CodingKey {
-        case art, cast, contentRating, creators, description, facts, genres, id, imdb, information,
-             keywords, meta, network, nextSeason, progress, prompt, provider, recommendations, seasons,
-             slug, title, wait, website
+        case art, cast, castFailed, contentRating, creators, degraded, description, facts, genres, id, imdb,
+             information, keywords, meta, network, nextSeason, progress, prompt, provider, recommendations,
+             recommendationsFailed, seasons, slug, title, wait, website
     }
 
     /// The synthesized decoding, except the linked words: lossy, and empty
@@ -383,11 +391,35 @@ extension Series {
         prompt = try c.decodeIfPresent(Prompt.self, forKey: .prompt)
         provider = try c.decodeIfPresent(Provider.self, forKey: .provider)
         recommendations = try c.decode([Recommendation].self, forKey: .recommendations)
+        castFailed = try c.decodeIfPresent(Bool.self, forKey: .castFailed) ?? false
+        recommendationsFailed = try c.decodeIfPresent(Bool.self, forKey: .recommendationsFailed) ?? false
+        degraded = try c.decodeIfPresent(Bool.self, forKey: .degraded) ?? false
         seasons = try c.decode([SeasonOption].self, forKey: .seasons)
         slug = try c.decode(String.self, forKey: .slug)
         title = try c.decode(String.self, forKey: .title)
         wait = try c.decodeIfPresent(WaitOffer.self, forKey: .wait)
         website = try c.decodeIfPresent(String.self, forKey: .website)
+    }
+}
+
+extension Series: PartialAnswer {}
+
+extension Series {
+    /// This answer as the page shows it over `kept` (the copy drawn
+    /// before): a degraded answer's failed sections take the kept copy's,
+    /// when it has them.
+    public func merging(kept: Series?) -> Series {
+        guard degraded, let kept, kept.id == id else { return self }
+        var shown = self
+        if castFailed, !kept.castFailed, kept.cast != nil {
+            shown.cast = kept.cast
+            shown.castFailed = false
+        }
+        if recommendationsFailed, !kept.recommendationsFailed, !kept.recommendations.isEmpty {
+            shown.recommendations = kept.recommendations
+            shown.recommendationsFailed = false
+        }
+        return shown
     }
 }
 

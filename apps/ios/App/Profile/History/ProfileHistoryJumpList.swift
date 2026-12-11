@@ -3,66 +3,43 @@ import SwiftUI
 
 /// The web's `JumpList`: This week (the owner's, cyan), then the years as
 /// folds (chevron, year, count) with their months indented, the picked month
-/// white with ink. One list for the Jump to sheet and History's sidebar
-/// panel; the panel folds it to the newest years (`foldAfter`, the web's
-/// five) with Show all, the opening year always open.
+/// white with ink, in History's Filter sheet; the opening year starts open.
 struct ProfileHistoryJumpList: View {
     let jump: ProfileHistory.Jump
     let activeMonth: String?
     let isOwner: Bool
-    var foldAfter: Int?
     var onJumpLatest: () -> Void
     var onSelectMonth: (String) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var openYear: Int?
-    @State private var showAll = false
 
     init(
         jump: ProfileHistory.Jump,
         activeMonth: String?,
         isOwner: Bool,
-        foldAfter: Int? = nil,
         onJumpLatest: @escaping () -> Void,
         onSelectMonth: @escaping (String) -> Void
     ) {
         self.jump = jump
         self.activeMonth = activeMonth
         self.isOwner = isOwner
-        self.foldAfter = foldAfter
         self.onJumpLatest = onJumpLatest
         self.onSelectMonth = onSelectMonth
         self._openYear = State(initialValue: activeMonth.flatMap { Int($0.prefix(4)) } ?? jump.years.first?.year)
     }
 
     var body: some View {
-        let shown = shownYears
         VStack(alignment: .leading, spacing: Spacing.s4) {
             if isOwner, let thisWeek = jump.thisWeek, thisWeek.count > 0 {
                 thisWeekButton(thisWeek)
                     .padding(.bottom, Spacing.s12)
             }
 
-            ForEach(shown) { yearGroup in
+            ForEach(jump.years) { yearGroup in
                 yearSection(yearGroup)
             }
-
-            if shown.count < jump.years.count {
-                DashedFoldPill(title: "Show all \(jump.years.count) years", compact: true) {
-                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { showAll = true }
-                }
-                .padding(.top, Spacing.s8)
-            }
         }
-    }
-
-    /// The newest `foldAfter` years and the opening one, until Show all.
-    private var shownYears: [ProfileHistory.JumpYear] {
-        guard let foldAfter, !showAll, jump.years.count > foldAfter else { return jump.years }
-        let opening = activeMonth.flatMap { Int($0.prefix(4)) }
-        return jump.years.enumerated()
-            .filter { $0.offset < foldAfter || $0.element.year == opening }
-            .map(\.element)
     }
 
     private func thisWeekButton(_ thisWeek: ProfileHistory.ThisWeek) -> some View {

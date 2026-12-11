@@ -3,7 +3,7 @@ import SwiftUI
 /// The sidebar's look at the approved glass level (`L-hub-refined` v1,
 /// owner, 9 Dec): the column is the page's ground, never the system's grey
 /// glass (system glass stays on the tab bar and round buttons), and the menu
-/// or a page's panel sits on one dark frosted panel inset from it: rgba(30
+/// sits on one dark frosted panel inset from it: rgba(30
 /// 30 32 / 0.72), a white hairline and a top sheen, rounded 24. Rows on it
 /// stay flat (no glass rows).
 struct LibrarySidebarSurface: ViewModifier {
@@ -38,12 +38,6 @@ struct LibrarySidebarSurface: ViewModifier {
 
     /// Held tall, the menu sliding over the page: about 60% of it, as Mail's.
     static let slideOverColumn: CGFloat = 400
-    /// The navigation bar a split view's column keeps above its content held
-    /// tall and open wide on the Duo (iOS 27; measured 10 Dec): what a
-    /// member's Library, a pushed page without one, keeps clear to start
-    /// where yours does. `theirLibraryLinesUpWithYours` fails if the system's
-    /// bar changes.
-    static let columnBarHeight: CGFloat = 58
 
     static let panel = Color(.sRGB, red: 30 / 255, green: 30 / 255, blue: 32 / 255, opacity: 0.72)
 }

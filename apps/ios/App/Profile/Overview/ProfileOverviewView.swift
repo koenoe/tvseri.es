@@ -1,18 +1,19 @@
 import Core
 import SwiftUI
 
-/// Profile Overview coordinator (`OwnerOverview.tsx` + `VisitorOverview.tsx` +
-/// `@tail`): preserves a unified view tree across Closed, Held Tall, and Open
-/// Wide poses. `ProfileLanePair` splits the owner's 3/3 lanes, a member's
-/// lanes and `@tail` at the fold when the page has the whole window, and
-/// stacks them in a narrower column (the Library's detail beside its panel).
+/// The landing's overview (`OwnerOverview.tsx` + `VisitorOverview.tsx`):
+/// one view tree across the poses. Only what no other page holds (owner,
+/// 11 Dec, ACTION-AUDIT rule 3): Up next and In progress are Home's, Coming
+/// up is This week's and the Calendar's, Favourites, Recently watched and
+/// the year their pages', Pick one Home's. `ProfileLanePair` splits the
+/// owner's lanes and a member's at the fold when the page has the whole
+/// window, and stacks them in a narrower column.
 struct ProfileOverviewView: View {
     @Bindable var session: ProfileSession
     let toast: ToastCenter
     var onSelectSection: (LibraryDestination) -> Void = { _ in }
     var onOpenLibrary: (ProfileLibrary.Shelf, ProfileLibrary.WithFilter?) -> Void = { _, _ in }
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
-    var onOpenRemoteFromMenu: ((Int, String, String, String, String) -> Void)? = nil
     var onOpenHistory: (Int, String, String, String, String) -> Void = { _, _, _, _, _ in }
 
     @Environment(AppModel.self) private var model
@@ -23,9 +24,9 @@ struct ProfileOverviewView: View {
         let sectionGap: CGFloat = kitWide ? Spacing.s48 : Spacing.s32
 
         Group {
-            if session.overview == nil, session.overviewError != nil, !session.loadingOverview {
+            if session.overview == nil, session.overviewError != nil {
                 RetryLine(message: "Overview didn’t load.") {
-                    Task { await session.loadOverview(model: model, force: true) }
+                    await session.retry(.overview, model: model)
                 }
                 .padding(.horizontal, Spacing.page)
             } else {
@@ -44,7 +45,6 @@ struct ProfileOverviewView: View {
     }
 
     private func page(_ overview: ProfileOverview, loading: Bool, sectionGap: CGFloat) -> some View {
-        let isOwner = overview.identity.isOwner
         let isDayZero = overview.identity.isDayZero
 
         return LazyVStack(alignment: .leading, spacing: sectionGap) {
@@ -60,45 +60,11 @@ struct ProfileOverviewView: View {
             .ghostPulse(loading)
             .recordsSnapshotFrame("overview-main")
 
-            Group {
-                if let favourites = overview.favourites {
-                    ProfileFavouritesSection(
-                        session: session,
-                        favourites: favourites,
-                        isOwner: isOwner,
-                        isDayZero: isDayZero,
-                        username: overview.identity.username,
-                        toast: toast,
-                        onOpenFavourites: {
-                            onOpenLibrary(.favourites, isOwner ? nil : .new)
-                        },
-                        onOpenRemote: onOpenRemote
-                    )
-                } else {
-                    failed("Favourites")
-                }
+            if let visitor = overview.visitor {
+                visitorTail(visitor)
+                    .ghostPulse(loading)
+                    .recordsSnapshotFrame("overview-tail")
             }
-            .ghostPulse(loading)
-            .recordsSnapshotFrame("overview-favourites")
-
-            Group {
-                if let recentlyWatched = overview.recentlyWatched {
-                    ProfileRecentlyWatchedSection(
-                        stacks: recentlyWatched,
-                        isOwner: isOwner,
-                        username: overview.identity.username,
-                        onOpenHistory: { onSelectSection(.history) }
-                    )
-                } else {
-                    failed("Recently watched")
-                }
-            }
-            .ghostPulse(loading)
-            .recordsSnapshotFrame("overview-recent")
-
-            tailRow(overview: overview, isOwner: isOwner)
-                .ghostPulse(loading)
-                .recordsSnapshotFrame("overview-tail")
         }
         .padding(.horizontal, Spacing.page)
     }
@@ -106,8 +72,13 @@ struct ProfileOverviewView: View {
     /// A part of the answer this build couldn't read: the web's failed block
     /// in its place (`ProfileOverview`'s sections decode one by one).
     private func failed(_ title: String) -> some View {
-        RetryLine(message: "\(title) didn’t load.", minHeight: 120) {
-            Task { await session.loadOverview(model: model, force: true) }
+        failed(message: "\(title) didn’t load.", minHeight: 120)
+            .recordsSnapshotFrame("failed-\(title)")
+    }
+
+    private func failed(message: LocalizedStringResource, minHeight: CGFloat) -> some View {
+        RetryLine(message: message, minHeight: minHeight) {
+            await session.retry(.overview, model: model)
         }
     }
 
@@ -117,24 +88,10 @@ struct ProfileOverviewView: View {
         isDayZero: Bool,
         sectionGap: CGFloat
     ) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s48) {
-            if let getStarted = owner.getStarted {
-                ProfileGetStartedCard(session: session, getStarted: getStarted, toast: toast)
-            }
-
-            if let upNext = owner.upNext {
-                VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : Spacing.s20) {
-                    ProfileOwnerUpNextSection(
-                        upNext: upNext,
-                        onOpenRemote: onOpenRemote,
-                        onOpenRemoteFromMenu: onOpenRemoteFromMenu,
-                        onOpenHistory: onOpenHistory
-                    )
-                    inProgress(upNext.items)
-                }
-            } else {
-                failed("Up next")
-            }
+        // Get started stays: Home's steps open it here (the services
+        // picker and Already seen live only in it).
+        if let getStarted = owner.getStarted {
+            ProfileGetStartedCard(session: session, getStarted: getStarted, toast: toast)
         }
 
         ProfileOwnerLanes(
@@ -144,38 +101,10 @@ struct ProfileOverviewView: View {
             toast: toast,
             sectionGap: sectionGap,
             onAllInProgress: { onOpenLibrary(.watching, nil) },
-            onOpenCalendar: { onSelectSection(.calendar) },
             onOpenRemote: onOpenRemote,
             onOpenHistory: onOpenHistory,
-            onRetry: { Task { await session.loadOverview(model: model, force: true) } }
+            onRetry: { await session.retry(.overview, model: model) }
         )
-    }
-
-    /// The series in progress after the one Up next holds, as Home's
-    /// Continue watching lists them.
-    @ViewBuilder
-    private func inProgress(_ items: [HomeMe.ContinueItem]) -> some View {
-        if items.count > 1 {
-            InProgressLane(
-                count: items.count,
-                rows: Array(items.dropFirst()),
-                onOpenRemote: { item, frame in
-                    onOpenRemote(item.seriesId, item.title, item.poster, item.backdrop, item.backdropColor, frame)
-                },
-                onOpenRemoteFromMenu: { item in
-                    if let onOpenRemoteFromMenu {
-                        onOpenRemoteFromMenu(item.seriesId, item.title, item.poster, item.backdrop, item.backdropColor)
-                    } else {
-                        onOpenRemote(item.seriesId, item.title, item.poster, item.backdrop, item.backdropColor, .zero)
-                    }
-                },
-                onOpenHistory: { item in
-                    onOpenHistory(item.seriesId, item.title, item.poster, item.backdrop, item.backdropColor)
-                },
-                onAll: { onOpenLibrary(.watching, nil) }
-            )
-            .recordsSnapshotFrame("overview-in-progress")
-        }
     }
 
     @ViewBuilder
@@ -191,6 +120,10 @@ struct ProfileOverviewView: View {
                 toast: toast,
                 onOpenProofSeries: { proofRoute = $0 }
             )
+        } else {
+            // The match's read failed (the API sends null only then).
+            failed("Your match")
+                .recordsSnapshotFrame("overview-match-failed")
         }
 
         ProfileVisitorWatchingNowSection(
@@ -233,38 +166,17 @@ struct ProfileOverviewView: View {
         }
     }
 
+    /// Their watchlist, the visitor overview's own (the owner's landing
+    /// has no tail: Pick one is Home's, the year Your year's).
     @ViewBuilder
-    private func tailRow(overview: ProfileOverview, isOwner: Bool) -> some View {
-        ProfileLanePair(stackSpacing: Spacing.s32, name: "tail") {
-            if let owner = overview.owner {
-                if let pickOne = owner.pickOne {
-                    ProfilePickOneSection(
-                        pickOne: pickOne,
-                        region: session.region,
-                        toast: toast,
-                        onOpenWatchlist: { onOpenLibrary(.watchlist, nil) }
-                    )
-                } else {
-                    failed("Pick one")
-                }
-            } else if let visitor = overview.visitor {
-                if let watchlist = visitor.watchlist {
-                    ProfileVisitorWatchlistSection(
-                        watchlist: watchlist,
-                        onOpenWatchlist: { onOpenLibrary(.watchlist, nil) }
-                    )
-                } else {
-                    failed("Watchlist")
-                }
-            }
-        } trailing: {
-            if let yearSoFar = overview.yearSoFar {
-                ProfileYearSoFarSection(
-                    yearSoFar: yearSoFar,
-                    isOwner: isOwner,
-                    onOpenStats: { onSelectSection(.year) }
-                )
-            }
+    private func visitorTail(_ visitor: ProfileOverview.Visitor) -> some View {
+        if let watchlist = visitor.watchlist {
+            ProfileVisitorWatchlistSection(
+                watchlist: watchlist,
+                onOpenWatchlist: { onOpenLibrary(.watchlist, nil) }
+            )
+        } else {
+            failed("Watchlist")
         }
     }
 }

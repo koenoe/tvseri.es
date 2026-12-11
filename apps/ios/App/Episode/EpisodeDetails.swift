@@ -20,6 +20,8 @@ struct EpisodeDetails: View {
     /// True while showing known facts from the season cache before `/episodes/:ep`
     /// returns rating, guest faces, and credits roll.
     var loadingExtras = false
+    /// The episode's own read failed: its credits say so in their place.
+    var extrasFailed = false
     var busy = false
     var onToggleWatch: (() -> Void)? = nil
     var onSetDate: ((DatePick) -> Void)? = nil
@@ -112,6 +114,7 @@ struct EpisodeDetails: View {
             startWithDatePicker: startWithDatePicker,
             showingDatePanel: $showingDatePanel,
             loadingExtras: loadingExtras,
+            extrasFailed: extrasFailed,
             busy: busy,
             onToggleWatch: onToggleWatch,
             onSetDate: onSetDate,

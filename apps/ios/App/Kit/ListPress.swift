@@ -16,6 +16,8 @@ extension AppModel {
     ) -> ListPressOutcome {
         let outcome = pressList(list, seriesID: seriesID, fallback: fallback) {
             toast?.show(MarkingCopy.errorMessage, isError: true)
+        } onSignedOut: {
+            toast?.showSignIn()
         }
         switch outcome {
         case .signIn:

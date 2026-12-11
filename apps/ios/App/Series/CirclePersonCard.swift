@@ -85,7 +85,7 @@ struct CirclePersonCard: View {
         case .stopped: "stop.circle"
         case .watching: "circle.dotted.and.circle"
         case .upToDate, .finished: "checkmark"
-        case .wants: "plus"
+        case .wants: "bookmark"
         case .unknown: "circle"
         }
     }

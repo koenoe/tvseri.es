@@ -29,9 +29,19 @@ public final class AppModel {
 
     public private(set) var phase: Phase
     /// The signed-in member, painted from the last answer first.
-    public internal(set) var me: Me?
+    public internal(set) var me: Me? {
+        didSet { adoptOwnerProfile() }
+    }
+    /// The signed-in member's own Library, theirs alone: a new session for
+    /// every member, unnamed while signed out and until their `/me` lands,
+    /// so nothing a previous member loaded ever shows (sign-out, then
+    /// another account without a relaunch).
+    public private(set) var ownerProfile = ProfileSession(username: "")
     public private(set) var notice: Notice?
     public private(set) var isSigningIn = false
+    /// The sign-in that made the account hasn't been welcomed yet (the
+    /// web's Welcome toast); `takeWelcome()` reads it once.
+    public private(set) var welcomePending = false
     public private(set) var signInError: SignInError?
     /// The viewer's series: every screen draws them from here, and every
     /// mark goes through it (`SeriesStore.press`).
@@ -65,6 +75,7 @@ public final class AppModel {
         me = services.screens.stored(.me)
         scenes = services.screens.stored(.scenes) ?? .bundledFallback
         config = services.screens.stored(.config) ?? .bundled
+        adoptOwnerProfile()
         seriesStore.attach(self)
         seriesStore.onMe = { [weak self] id, me in
             guard let self, self.phase == .signedIn else { return }
@@ -95,6 +106,8 @@ public final class AppModel {
 
     /// Loads the member again (on launch and on returning to the app).
     public func refresh() async {
+        // Signed out too: public reads carry the app token as well.
+        services.prepareIntegrity()
         guard phase == .signedIn else { return }
         do {
             let fresh = try await services.screens.load(.me)
@@ -117,6 +130,7 @@ public final class AppModel {
         defer { isSigningIn = false }
 
         let request = SignInRequest(server: services.authServer, callbackHost: services.callbackHost)
+        let startedAt = services.now()
         let callback: URL?
         do {
             callback = try await open(request.url)
@@ -134,9 +148,16 @@ public final class AppModel {
             }
             phase = .signedIn
             await refresh()
+            welcomePending = Me.isFirstSignIn(createdAt: me?.createdAt, startedAt: startedAt)
         } catch {
             signInError = error
         }
+    }
+
+    /// True once after the sign-in that made the account.
+    public func takeWelcome() -> Bool {
+        defer { welcomePending = false }
+        return welcomePending
     }
 
     /// Signs out on this device at once, then revokes the refresh token on
@@ -230,5 +251,13 @@ public final class AppModel {
         if phase != .updateRequired {
             phase = .signedOut
         }
+    }
+
+    /// The owner's Library follows the member: the same session while they
+    /// stay, an unnamed one as their session ends, a new one for the next.
+    private func adoptOwnerProfile() {
+        let username = me?.username.trimmingCharacters(in: CharacterSet(charactersIn: "@ ")).lowercased() ?? ""
+        guard ownerProfile.username != username else { return }
+        ownerProfile = ProfileSession(username: username)
     }
 }

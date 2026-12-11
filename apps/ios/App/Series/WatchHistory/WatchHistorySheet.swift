@@ -203,13 +203,23 @@ struct WatchHistorySheet: View {
         .task { await loadHistory() }
     }
 
+    private var failedPart: String {
+        switch initialSeason {
+        case nil: "Watch history"
+        case 0: "Specials"
+        case let number?: "Season \(number)"
+        }
+    }
+
     @ViewBuilder
     private func sheetBody(ground: Color) -> some View {
         if let history {
             editorBody(history, ground: ground)
         } else if failed {
-            RetryLine(message: .episodeUnavailable, look: .row) {
-                Task { await loadHistory() }
+            // Named as the web names a season's failure ("Season 2 didn't
+            // load."), the whole history where no season was asked for.
+            RetryLine(message: .sectionUnavailable(failedPart), look: .row) {
+                await loadHistory()
             }
             .padding(.horizontal, Spacing.s20)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

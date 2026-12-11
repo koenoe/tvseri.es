@@ -33,16 +33,8 @@ final class SeriesLandingLinkTests: XCTestCase {
         XCTAssertTrue(line.waitForExistence(timeout: 20), "the genre's landing didn't open")
         shoot("series-landing-link-2-landing", app)
 
-        // Off Discover's stack the end card reads Back and returns to the series.
-        let end = app.buttons["back-to-discover"]
-        for _ in 0..<10 where !end.isHittable { app.swipeUp() }
-        XCTAssertEqual(end.label, "Back", "the end card should go back, not to Discover, off Discover's stack")
-        end.tap()
-        XCTAssertTrue(app.buttons["More actions for The Bear"].waitForExistence(timeout: 10), "the end card's Back didn't return to the series")
-
-        // Again, and Back as the edge swipe: the series page again.
-        genre.tap()
-        XCTAssertTrue(line.waitForExistence(timeout: 20), "the genre's landing didn't open again")
+        // Back as the edge swipe (the end card has no Back, audit LA6): the
+        // series page again.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
         XCTAssertTrue(app.buttons["More actions for The Bear"].waitForExistence(timeout: 10), "Back didn't return to the series")

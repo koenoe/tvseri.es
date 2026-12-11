@@ -12,7 +12,11 @@ struct ScheduleTicketView: View {
     let season: Int
     let episode: Int?
     let airDate: String
+    /// The answer's count (a calendar day's); nil with `countsFromToday`.
     let daysToGo: Int?
+    /// A This week ticket counts from the app's UTC day (`\.today`), so a
+    /// page left open past midnight moves on.
+    private var countsFromToday = false
     let code: String?
     let label: String
     let note: String?
@@ -34,7 +38,8 @@ struct ScheduleTicketView: View {
         self.season = item.season
         self.episode = nil
         self.airDate = item.airDate
-        self.daysToGo = RelativeDate.daysTo(airDate: item.airDate, now: .now)
+        self.daysToGo = nil
+        self.countsFromToday = true
         self.code = item.code
         self.label = item.label
         self.note = item.note
@@ -79,9 +84,12 @@ struct ScheduleTicketView: View {
     }
 
     @Environment(\.pose) private var pose
+    @Environment(\.openSeriesRoute) private var openSeriesRoute
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.today) private var today
 
     var body: some View {
+        let daysToGo = countsFromToday ? RelativeDate.daysTo(airDate: airDate, now: today) : daysToGo
         let isPast = (daysToGo ?? 0) < 0
         let countdown = daysToGo.flatMap { $0 >= 0 ? RelativeDate.countdownOf(daysToGo: $0) : nil }
         let stubKind: TicketStub.Kind = if isFinale {
@@ -109,76 +117,87 @@ struct ScheduleTicketView: View {
         let posterWidth: CGFloat = compactLayout ? 48 : 56
         let posterHeight: CGFloat = compactLayout ? 72 : 84
 
-        NavigationLink(value: route) {
-            ZStack(alignment: .topTrailing) {
-                HStack(spacing: 0) {
-                    TicketStub(countdown: countdown, kind: stubKind, isThisWeek: true, isPast: isPast)
-                        .frame(width: 78)
+        let ticket = ZStack(alignment: .topTrailing) {
+            HStack(spacing: 0) {
+                TicketStub(countdown: countdown, kind: stubKind, isThisWeek: true, isPast: isPast)
+                    .frame(width: 78)
 
-                    HStack(alignment: .top, spacing: compactLayout ? Spacing.s12 : 14) {
-                        Picture(poster, .poster, radius: 6, title: title)
-                            .frame(width: posterWidth, height: posterHeight)
+                HStack(alignment: .top, spacing: compactLayout ? Spacing.s12 : 14) {
+                    Picture(poster, .poster, radius: 6, title: title)
+                        .frame(width: posterWidth, height: posterHeight)
 
-                        VStack(alignment: .leading, spacing: compactLayout ? Spacing.s6 : Spacing.s8) {
-                            Text(title)
-                                .kitFont(.bodySm, weight: .semibold)
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                                .padding(.trailing, showProvider ? Spacing.s24 : 0)
+                    VStack(alignment: .leading, spacing: compactLayout ? Spacing.s6 : Spacing.s8) {
+                        Text(title)
+                            .kitFont(.bodySm, weight: .semibold)
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .padding(.trailing, showProvider ? Spacing.s24 : 0)
 
-                            if code != nil || !label.isEmpty || (note?.isEmpty == false) {
-                                if typeSize.isAccessibilitySize {
-                                    FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s4) {
-                                        middleRowContent(labelColor: labelColor, includeNote: true, singleLine: false)
-                                    }
-                                } else {
-                                    ViewThatFits(in: .horizontal) {
-                                        middleRow(labelColor: labelColor, includeNote: true)
-                                        middleRow(labelColor: labelColor, includeNote: false)
-                                        // A narrow lane (Coming up in the fold's 358 pane, closed):
-                                        // the code alone, or with no code the label, cut to the
-                                        // lane, so the ticket never runs past it.
-                                        middleRow(labelColor: labelColor, includeNote: false, includeLabel: code?.isEmpty ?? true, wholeLabel: false)
-                                    }
+                        if code != nil || !label.isEmpty || (note?.isEmpty == false) {
+                            if typeSize.isAccessibilitySize {
+                                FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s4) {
+                                    middleRowContent(labelColor: labelColor, includeNote: true, singleLine: false)
+                                }
+                            } else {
+                                ViewThatFits(in: .horizontal) {
+                                    middleRow(labelColor: labelColor, includeNote: true)
+                                    middleRow(labelColor: labelColor, includeNote: false)
+                                    // A narrow lane (Coming up in the fold's 358 pane, closed):
+                                    // the code alone, or with no code the label, cut to the
+                                    // lane, so the ticket never runs past it.
+                                    middleRow(labelColor: labelColor, includeNote: false, includeLabel: code?.isEmpty ?? true, wholeLabel: false)
                                 }
                             }
-
-                            // The date whole with its badge, then without the
-                            // badge; only a lane narrower still truncates it
-                            // (10 Dec: the closed display's 282 pt Coming up
-                            // card ran 10 pt over).
-                            ViewThatFits(in: .horizontal) {
-                                dateRow(dateText, wholeDate: true, badge: true)
-                                dateRow(dateText, wholeDate: true, badge: false)
-                                dateRow(dateText, wholeDate: false, badge: false)
-                            }
                         }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.leading, compactLayout ? 14 : Spacing.s16)
-                    .padding(.trailing, Spacing.s16)
-                    .padding(.vertical, compactLayout ? Spacing.s12 : 14)
-                }
 
-                if showProvider, let provider {
-                    LogoMark(url: provider.logo, slot: .icon) {
-                        Color.white.opacity(0.1)
+                        // The date whole with its badge, then without the
+                        // badge; only a lane narrower still truncates it
+                        // (10 Dec: the closed display's 282 pt Coming up
+                        // card ran 10 pt over).
+                        ViewThatFits(in: .horizontal) {
+                            dateRow(dateText, wholeDate: true, badge: true)
+                            dateRow(dateText, wholeDate: true, badge: false)
+                            dateRow(dateText, wholeDate: false, badge: false)
+                        }
                     }
-                    .frame(width: 20, height: 20)
-                    .clipShape(RoundedRectangle(cornerRadius: compactLayout ? 5 : 6))
-                    .padding(.top, Spacing.s12)
-                    .padding(.trailing, Spacing.s16)
-                    .accessibilityLabel(provider.name)
+                    Spacer(minLength: 0)
                 }
+                .padding(.leading, compactLayout ? 14 : Spacing.s16)
+                .padding(.trailing, Spacing.s16)
+                .padding(.vertical, compactLayout ? Spacing.s12 : 14)
             }
-            .frame(minHeight: compactLayout ? 84 : 88)
-            .background(.white.opacity(0.05))
-            .clipShape(TicketShape(stub: 78))
+
+            if showProvider, let provider {
+                LogoMark(url: provider.logo, slot: .icon) {
+                    Color.white.opacity(0.1)
+                }
+                .frame(width: 20, height: 20)
+                .clipShape(RoundedRectangle(cornerRadius: compactLayout ? 5 : 6))
+                .padding(.top, Spacing.s12)
+                .padding(.trailing, Spacing.s16)
+                .accessibilityLabel(provider.name)
+            }
+        }
+        .frame(minHeight: compactLayout ? 84 : 88)
+        .background(.white.opacity(0.05))
+        .clipShape(TicketShape(stub: 78))
+
+        Group {
+            if let openSeriesRoute {
+                Button {
+                    onBeforeNavigate?()
+                    openSeriesRoute(route)
+                } label: {
+                    ticket
+                }
+            } else {
+                NavigationLink(value: route) { ticket }
+                    .simultaneousGesture(TapGesture().onEnded {
+                        onBeforeNavigate?()
+                    })
+            }
         }
         .buttonStyle(TileButton())
-        .simultaneousGesture(TapGesture().onEnded {
-            onBeforeNavigate?()
-        })
         .seriesZoomSource(route)
         .accessibilityLabel(spokenLabel)
         .seriesContextMenu(

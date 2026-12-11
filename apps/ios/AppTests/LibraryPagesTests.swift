@@ -45,6 +45,32 @@ extension WindowSuites {
             #expect(model.profileStore.isFollowing("mara", fallback: false))
         }
 
+        /// A follow that didn't save says so in the web's words
+        /// (`FollowButton`), naming the member and the verb pressed, Undo's
+        /// too (its verb the opposite one).
+        @Test func aFollowThatFailsSaysWhichAndToTryAgain() async throws {
+            let model = DemoServices.model(.signedIn, failures: [
+                "POST /api/app/u/kai/follow": 503,
+                "DELETE /api/app/u/mara/follow": 503,
+                "DELETE /api/app/u/lena/follow": 503,
+            ])
+            let session = ProfileSession(username: "alex", region: "GB")
+            let toast = ToastCenter()
+
+            await session.pressFollow("kai", currentlyFollowing: false, model: model, toast: toast)
+            #expect(toast.current?.message == "Couldn’t follow kai. Try again.")
+            #expect(toast.current?.isError == true)
+            #expect(!model.profileStore.isFollowing("kai", fallback: false))
+
+            await session.pressFollow("@mara", currentlyFollowing: true, model: model, toast: toast)
+            #expect(toast.current?.message == "Couldn’t unfollow mara. Try again.")
+
+            await session.pressFollow("lena", currentlyFollowing: false, model: model, toast: toast)
+            let undo = try #require(toast.current?.undo)
+            await undo()
+            #expect(toast.current?.message == "Couldn’t unfollow lena. Try again.")
+        }
+
         // MARK: - Circle rows draw the server's words
 
         @Test func aCircleRowShowsTheAnswersTagsAndSharedLineAsTheyCome() throws {
@@ -69,14 +95,14 @@ extension WindowSuites {
         // MARK: - Snapshots
 
         private enum Page: String, CaseIterable {
-            case calendar, calendarPanel, history, circle, overview, year
+            /// `calendarMonths`: the Calendar with its months sheet open.
+            case calendar, calendarMonths, history, circle, overview, year
         }
 
         @ViewBuilder
         private func view(_ page: Page, session: ProfileSession) -> some View {
             switch page {
-            case .calendar: LibraryCalendarPage(session: session)
-            case .calendarPanel: LibraryCalendarPage(session: session, panelOpen: true)
+            case .calendar, .calendarMonths: LibraryCalendarPage(session: session)
             case .history: LibraryHistoryPage(session: session)
             case .circle: LibraryCirclePage(session: session)
             case .overview: LibraryOverviewPage(session: session)
@@ -121,13 +147,19 @@ extension WindowSuites {
                     let model = DemoServices.model(.signedIn)
                     let session = ProfileSession(username: "alex", region: "GB")
                     // The Library's one presenter sits above its split view.
+                    let presenter = ProfilePresenter(session: session)
                     let library = root(page, session: session, pose: pose)
-                        .profilePresenter(ProfilePresenter(session: session))
+                        .profilePresenter(presenter)
                         .environment(LibraryNavigation(selection: .overview))
                         .environment(model)
                     let window = try SnapshotWindow.show(library, in: pose)
                     defer { window.isHidden = true }
                     try await Task.sleep(for: .milliseconds(500))
+                    if page == .calendarMonths {
+                        #expect(await SnapshotWindow.frames(until: { session.calendar != nil }, limit: 300))
+                        presenter.open(.calendarMonths)
+                        try await Task.sleep(for: .milliseconds(800))
+                    }
 
                     let image = SnapshotWindow.draw(window)
                     let png = try #require(image.pngData())

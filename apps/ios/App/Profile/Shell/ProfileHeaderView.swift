@@ -2,94 +2,50 @@ import Core
 import SwiftUI
 
 /// Pure typographic profile identity (`Identity.tsx` + `subpage.ts`),
-/// switching cleanly between full Overview identity (1-col `< md`, 2-col wide)
+/// switching cleanly between full Overview identity (one column)
 /// and compact subpage identity (`Calendar`, `Library`, `History`, `Circle`).
 struct ProfileHeaderView: View {
     let identity: ProfileIdentity
     let watchesOn: [ProfileProviderIcon]
     let watchesOnExtra: Int
     var compact = false
-    let isTogglingFollow: Bool
-    var onToggleFollow: () -> Void = {}
     var onSelectCircle: () -> Void = {}
 
     @Environment(\.pose) private var pose
 
     var body: some View {
         if compact {
-            CompactProfileHeader(
-                identity: identity,
-                isTogglingFollow: isTogglingFollow,
-                onToggleFollow: onToggleFollow
-            )
+            CompactProfileHeader(identity: identity)
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             VStack(alignment: .leading, spacing: 22) {
                 ProfileHandleText(username: identity.username, style: .full)
 
-                if pose == .wide {
-                    HStack(alignment: .top, spacing: Spacing.s40) {
-                        ProfileIdentityMetaLines(identity: identity, onSelectCircle: onSelectCircle)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                        VStack(alignment: .leading, spacing: 22) {
-                            ProfileWatchesOnRow(
-                                isOwner: identity.isOwner,
-                                watchesOn: watchesOn,
-                                watchesOnExtra: watchesOnExtra
-                            )
-                            ProfileActionControl(
-                                identity: identity,
-                                compact: false,
-                                isTogglingFollow: isTogglingFollow,
-                                onToggleFollow: onToggleFollow
-                            )
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                } else {
-                    ProfileIdentityMetaLines(identity: identity, onSelectCircle: onSelectCircle)
-                    ProfileWatchesOnRow(
-                        isOwner: identity.isOwner,
-                        watchesOn: watchesOn,
-                        watchesOnExtra: watchesOnExtra
-                    )
-                    ProfileActionControl(
-                        identity: identity,
-                        compact: false,
-                        isTogglingFollow: isTogglingFollow,
-                        onToggleFollow: onToggleFollow
-                    )
-                }
+                ProfileIdentityMetaLines(identity: identity, onSelectCircle: onSelectCircle)
+                // Open wide the marks follow the label, not the far end half
+                // a display away (owner, 10 Dec: the label floated mid-page).
+                ProfileWatchesOnRow(
+                    isOwner: identity.isOwner,
+                    watchesOn: watchesOn,
+                    watchesOnExtra: watchesOnExtra,
+                    packed: pose == .wide
+                )
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
 
-/// Compact horizontal identity bar shown on profile subpages (`< lg`).
+/// Compact horizontal identity bar shown on profile subpages (`< lg`). A
+/// member's Follow is a toolbar item (`LibraryProfileActions`).
 private struct CompactProfileHeader: View {
     let identity: ProfileIdentity
-    let isTogglingFollow: Bool
-    let onToggleFollow: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(alignment: .center, spacing: Spacing.s12) {
-            compactIdentityColumn()
-
-            // A member's Follow never truncates (LIBRARY-STRUCTURE-10DEC);
-            // the identity column gives way instead.
-            ProfileActionControl(
-                identity: identity,
-                compact: true,
-                isTogglingFollow: isTogglingFollow,
-                onToggleFollow: onToggleFollow
-            )
-            .fixedSize()
-        }
-        .padding(.top, Spacing.s8)
+        compactIdentityColumn()
+            .padding(.top, Spacing.s8)
     }
 
     private func compactIdentityColumn() -> some View {
@@ -108,8 +64,9 @@ private struct CompactProfileHeader: View {
         HStack(spacing: Spacing.s8) {
             GlyphIcon(glyph: .eye13, size: 13, textStyle: .footnote)
                 .foregroundStyle(.white.opacity(0.6))
-            if identity.episodesCount == 0 {
-                Text("No episodes yet")
+            if identity.countsFailed || identity.episodesCount == 0 {
+                Text(identity.countsFailed ? "Counts unavailable right now" : "No episodes yet")
+                    .recordsSnapshotFrame(identity.countsFailed ? "counts-unavailable-compact" : "")
                     .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
@@ -131,62 +88,6 @@ private struct CompactProfileHeader: View {
             .monospacedDigit()
             .foregroundStyle(.white.opacity(0.6))
             .lineLimit(1)
-    }
-}
-
-/// A member's Follow / Following / Unavailable (`ProfileAction.tsx`) with
-/// the shared `BorderedCapsule` and `PrimaryCapsule` kit styles. Your own
-/// identity has none: Edit and Share are the Library's toolbar items
-/// (`LibraryProfileActions`), each action once (owner, 10 Dec). Follow stays
-/// here: the toolbar doesn't carry it, and it shows the viewer's state.
-private struct ProfileActionControl: View {
-    let identity: ProfileIdentity
-    let compact: Bool
-    let isTogglingFollow: Bool
-    let onToggleFollow: () -> Void
-
-    @Environment(\.redactionReasons) private var redaction
-
-    /// A flat ghost in its own box until the identity is known.
-    var body: some View {
-        if !identity.isOwner {
-            control
-                .ghostFace(Capsule(), active: redaction.contains(.placeholder))
-        }
-    }
-
-    @ViewBuilder
-    private var control: some View {
-        let capsuleSize: CapsuleSize = compact ? .sm : .md
-        if let following = identity.following {
-            if following {
-                Button(action: onToggleFollow) {
-                    followLabel(following: true)
-                }
-                .buttonStyle(.borderedCapsule(capsuleSize, leadingIcon: true, active: true, fullWidth: !compact))
-                .disabled(isTogglingFollow)
-            } else {
-                Button(action: onToggleFollow) {
-                    followLabel(following: false)
-                }
-                .buttonStyle(.primaryCapsule(capsuleSize, leadingIcon: true, fullWidth: !compact))
-                .disabled(isTogglingFollow)
-            }
-        } else {
-            Button {} label: {
-                followLabel(following: false)
-            }
-            .buttonStyle(.borderedCapsule(capsuleSize, leadingIcon: true, fullWidth: !compact))
-            .disabled(true)
-            .accessibilityLabel("Follow, unavailable right now")
-        }
-    }
-
-    private func followLabel(following: Bool) -> some View {
-        HStack(spacing: Spacing.s8) {
-            GlyphIcon(glyph: following ? .userCheck15 : .userPlus15, size: 16, textStyle: .subheadline)
-            Text(following ? "Following" : "Follow")
-        }
     }
 }
 

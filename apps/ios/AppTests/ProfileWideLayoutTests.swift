@@ -7,8 +7,7 @@ import UIKit
 
 extension WindowSuites {
     /// The profile open wide at the two widths a page gets: the Library's
-    /// detail column beside its panel, and the whole window (the panel hidden,
-    /// a member's page from Search). Each pair of lanes sits side by side only
+    /// detail column beside its menu, and the whole window. Each pair of lanes sits side by side only
     /// where both keep their minimum (10 Dec: in the detail column the year
     /// beside Pick one got about 40 pt and broke a word per line).
     @MainActor
@@ -22,14 +21,14 @@ extension WindowSuites {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let root = LibraryRoot(navigation: LibraryNavigation(selection: .overview)).environment(model)
-            let lanes = try await render(root, name: "profile-wide-library", expecting: ["tail-leading", "tail-trailing"])
+            let lanes = try await render(root, name: "profile-wide-library", expecting: ["lanes-leading", "lanes-trailing"])
 
             // The detail column is narrower than two lanes: everything stacks.
-            let pick = try #require(lanes["tail-leading"])
-            let year = try #require(lanes["tail-trailing"])
-            #expect(year.minY > pick.maxY)
-            #expect(abs(year.minX - pick.minX) < 1)
-            #expect(abs(year.width - pick.width) < 1)
+            let leading = try #require(lanes["lanes-leading"])
+            let trailing = try #require(lanes["lanes-trailing"])
+            #expect(trailing.minY > leading.maxY)
+            #expect(abs(trailing.minX - leading.minX) < 1)
+            #expect(abs(trailing.width - leading.width) < 1)
         }
 
         @Test func ownProfileAcrossTheWholeWindowSplitsAtTheFold() async throws {
@@ -40,12 +39,12 @@ extension WindowSuites {
                 .profilePresenter(presenter)
                 .environment(LibraryNavigation(selection: .overview))
                 .environment(model)
-            let lanes = try await render(root, name: "profile-wide-full", expecting: ["tail-leading", "tail-trailing"])
+            let lanes = try await render(root, name: "profile-wide-full", expecting: ["lanes-leading", "lanes-trailing"])
 
-            let pick = try #require(lanes["tail-leading"])
-            let year = try #require(lanes["tail-trailing"])
-            #expect(abs(year.minY - pick.minY) < 1)
-            #expect(year.minX > pick.maxX)
+            let leading = try #require(lanes["lanes-leading"])
+            let trailing = try #require(lanes["lanes-trailing"])
+            #expect(abs(trailing.minY - leading.minY) < 1)
+            #expect(trailing.minX > leading.maxX)
         }
 
         @Test func aMembersLibraryBesideItsMenuStacksItsLanes() async throws {
@@ -56,7 +55,7 @@ extension WindowSuites {
             let lanes = try await render(
                 root,
                 name: "member-wide-library",
-                expecting: ["lanes-leading", "lanes-trailing", "tail-leading", "tail-trailing"]
+                expecting: ["lanes-leading", "lanes-trailing"]
             )
 
             let both = try #require(lanes["lanes-leading"])
@@ -67,15 +66,17 @@ extension WindowSuites {
         @Test func memberProfileAcrossTheWholeWindowSplitsAtTheFold() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            // The panel put away: the page has the whole window.
-            let navigation = LibraryNavigation(selection: .overview)
-            navigation.togglePanel()
-            let root = MemberLibrary(session: ProfileSession(username: "mara"), navigation: navigation)
+            // The page with the whole window (the layout rule, wherever a
+            // page gets it).
+            let presenter = ProfilePresenter(session: ProfileSession(username: "mara"))
+            let root = NavigationStack { LibraryOverviewPage(session: presenter.session) }
+                .profilePresenter(presenter)
+                .environment(LibraryNavigation(selection: .overview))
                 .environment(model)
             let lanes = try await render(
                 root,
                 name: "member-wide-full",
-                expecting: ["lanes-leading", "lanes-trailing", "tail-leading", "tail-trailing"]
+                expecting: ["lanes-leading", "lanes-trailing"]
             )
 
             let both = try #require(lanes["lanes-leading"])
@@ -168,14 +169,14 @@ extension WindowSuites {
     @MainActor
     struct ProfileOwnerLanesTests {
         private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
-        private static let lanes = ["almostDone", "seasonLedger", "paused", "outNow", "catchingUp", "comingUp", "circle"]
+        private static let lanes = ["almostDone", "seasonLedger", "paused", "outNow", "catchingUp", "circle"]
         private static let leadingLanes: Set = ["almostDone", "seasonLedger", "paused"]
 
         @Test func everyLaneTheAnswerCarriesIsDrawn() async throws {
             let overview: ProfileOverview = ProfilePlaceholders.decode(DemoProfileData.overviewOwner)
             let owner = try #require(overview.owner)
             #expect(owner.almostDone != nil && owner.seasonLedger != nil && owner.paused != nil)
-            #expect(owner.outNow != nil && owner.catchingUp != nil && owner.comingUp != nil && owner.circle != nil)
+            #expect(owner.outNow != nil && owner.catchingUp != nil && owner.circle != nil)
             try await draw(owner, loading: false, name: "owner-lanes")
         }
 
@@ -184,8 +185,7 @@ extension WindowSuites {
             try await draw(owner, loading: true, name: "owner-lanes-ghost")
         }
 
-        /// Each right-hand lane alone at the closed column's 318 pt, and a
-        /// Coming up ticket at the card's 282 inside it: none may ask for
+        /// Each right-hand lane alone at the closed column's 318 pt: none may ask for
         /// more (10 Dec: the stack came out 10 pt wider, 24 as its ghost).
         @Test(arguments: [false, true])
         func eachTrailingLaneFitsTheClosedColumn(_ loading: Bool) async throws {
@@ -195,8 +195,6 @@ extension WindowSuites {
             let owner = try #require(answer.owner)
             let outNow = try #require(owner.outNow)
             let catchingUp = try #require(owner.catchingUp)
-            let comingUp = try #require(owner.comingUp)
-            let ticket = try #require(comingUp.tickets.first)
             let model = DemoServices.model(.signedIn)
             let session = ProfileSession(username: "alex")
             let column: CGFloat = 318
@@ -205,10 +203,6 @@ extension WindowSuites {
                     .recordsSnapshotFrame("probe-outNow").frame(width: column)
                 ProfileCatchingUpLane(session: session, catchingUp: catchingUp, isDayZero: false, toast: ToastCenter())
                     .recordsSnapshotFrame("probe-catchingUp").frame(width: column)
-                ProfileComingUpLane(comingUp: comingUp)
-                    .recordsSnapshotFrame("probe-comingUp").frame(width: column)
-                ScheduleTicketView(item: ticket, source: "probe")
-                    .recordsSnapshotFrame("probe-ticket").frame(width: column - 36)
             }
             .ghostPulse(loading)
             .placeholderPage(loading)
@@ -217,7 +211,7 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             await SnapshotWindow.frames(60)
-            for (name, width) in [("outNow", column), ("catchingUp", column), ("comingUp", column), ("ticket", column - 36)] {
+            for (name, width) in [("outNow", column), ("catchingUp", column)] {
                 let frame = try #require(SnapshotFrames.frames["probe-\(name)"])
                 #expect(frame.width <= width + 0.5, "\(loading ? "ghost " : "")\(name) asks \(frame.width) pt of \(width)")
             }

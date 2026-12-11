@@ -20,7 +20,7 @@ struct RemoteKeys: View {
     @Environment(\.seriesHasAiredHint) private var hasAiredHint
     @State private var pressed: RemoteKey?
     @State private var pendingAction: MemberAction?
-    @State private var confirmingStop = false
+    @State private var pendingStop: StopWatchingRequest?
     @State private var successTick = 0
     @State private var selectionTick = 0
 
@@ -152,7 +152,6 @@ struct RemoteKeys: View {
 
     private func memberKeys(page: SeriesPage, me: SeriesMe) -> some View {
         let remote = me.remote
-        let seriesTitle = page.series?.title ?? "this series"
         let nextState: RemoteKeyState = pendingAction == .next
             ? .pending
             : remote.next.disabled ? .off : .ready
@@ -305,23 +304,16 @@ struct RemoteKeys: View {
                             action: .toggleStop(latched: true)
                         )
                     } else {
-                        confirmingStop = true
+                        pendingStop = .series(page.id, title: page.series?.title ?? "")
                     }
                 }
                 .keyboardShortcut("q", modifiers: [])
-                .confirmationDialog(
-                    "Stop watching \(seriesTitle)?",
-                    isPresented: $confirmingStop,
-                    titleVisibility: .visible
-                ) {
-                    Button("Stop watching", role: .destructive) {
-                        run(
-                            .stop,
-                            page: page,
-                            action: .toggleStop(latched: false)
-                        )
-                    }
-                    Button("Cancel", role: .cancel) {}
+                .stopWatchingConfirmation($pendingStop) { _ in
+                    run(
+                        .stop,
+                        page: page,
+                        action: .toggleStop(latched: false)
+                    )
                 }
             }
         }

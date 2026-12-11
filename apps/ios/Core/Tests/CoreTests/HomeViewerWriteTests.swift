@@ -180,13 +180,43 @@ struct HomeViewerWriteTests {
         })
         _ = await add.value
         #expect(viewer.watchlistIds.contains(Self.series))
+        #expect(viewer.isOnWatchlist(Self.series))
 
         // An older answer (read before the write) never takes it back…
         viewer.apply(try decode(homeMe()), since: 0)
         #expect(viewer.watchlistIds.contains(Self.series))
+        #expect(viewer.isOnWatchlist(Self.series))
         // …a newer one is the truth.
         viewer.apply(try decode(homeMe()), since: store.now)
         #expect(!viewer.watchlistIds.contains(Self.series))
+        #expect(!viewer.isOnWatchlist(Self.series))
+    }
+
+    /// One control's question reads what the drawn set says, and redraws on
+    /// the store's placing as the set does.
+    @Test func oneSeriesWatchlistQuestionMatchesTheSetAndFollowsAPlacing() async throws {
+        let (viewer, store, backend) = viewer(try decode(homeMe()))
+        #expect(viewer.isOnWatchlist(Self.series) == viewer.watchlistIds.contains(Self.series))
+
+        let fired = Mutex(false)
+        withObservationTracking {
+            _ = viewer.isOnWatchlist(Self.series)
+        } onChange: {
+            fired.withLock { $0 = true }
+        }
+        let add = Task { await store.press(Self.series, MarkPlan(commands: [.setInList(list: .watchlist, value: true)])) }
+        await backend.answer(try Fixture.markResult("mark-episodes") { object in
+            var placement = object["placement"] as? [String: Any] ?? [:]
+            var series = placement["series"] as? [String: Any] ?? [:]
+            series["library"] = ["favourite": false, "finished": false, "stopped": false, "watching": false, "watchlist": true]
+            placement["series"] = series
+            object["placement"] = placement
+        })
+        _ = await add.value
+
+        #expect(fired.withLock { $0 })
+        #expect(viewer.isOnWatchlist(Self.series))
+        #expect(viewer.isOnWatchlist(Self.series) == viewer.watchlistIds.contains(Self.series))
     }
 
     @Test func aMarkThatMovesNoShelfNeverRerendersTheLanes() async throws {

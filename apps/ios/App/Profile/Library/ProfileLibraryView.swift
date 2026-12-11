@@ -19,6 +19,7 @@ struct ProfileLibraryView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.librarySidebarBeside) private var sidebarBeside
     @Environment(\.kitWide) private var kitWide
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
@@ -31,23 +32,27 @@ struct ProfileLibraryView: View {
         return .placeholder(owner: owner, shelf: shelf, lastKnownCount: session.library?.counts?.count(for: shelf))
     }
 
-    static func columnCount(for pose: Pose) -> Int {
+    /// Closed two across, held tall three, open wide three beside the
+    /// sidebar and four with it put away (owner, 10 Dec: four made the
+    /// titles and their lines too tight for the column).
+    static func columnCount(for pose: Pose, sidebarBeside: Bool) -> Int {
         switch pose {
-        case .closed: 3
-        case .tall: 4
-        case .wide: 4
+        case .closed: 2
+        case .tall: 3
+        case .wide: sidebarBeside ? 3 : 4
         }
     }
 
     var body: some View {
         let current = session.library.flatMap { shelf == nil || $0.shelf == shelf ? $0 : nil }
-        if current == nil, session.libraryError != nil, !session.loadingLibrary {
+        if current == nil, session.libraryError != nil {
             RetryLine(message: "Library didn’t load.") {
-                Task { await session.loadLibrary(model: model) }
+                await session.retry(.library, model: model)
             }
+            .recordsSnapshotFrame("library-failed")
             .padding(.horizontal, Spacing.page)
         } else {
-            // One tree: the real rail and tiles on a placeholder
+            // One tree: the real tiles on a placeholder
             // answer until the library lands. Each block pulses itself.
             let loading = current == nil
             let library = current ?? placeholder
@@ -59,12 +64,8 @@ struct ProfileLibraryView: View {
 
     private func content(_ library: ProfileLibrary, loading: Bool) -> some View {
         VStack(alignment: .leading, spacing: kitWide ? 28 : Spacing.s20) {
-            if library.sort == "az", !library.letters.isEmpty {
-                azRail(letters: library.letters, active: library.fromLetter)
-            }
-
             if library.before > 0, let earlier = library.earlierLabel {
-                DashedFoldPill(
+                FoldPill(
                     title: earlier,
                     isLoading: session.loadingMoreLibrary
                 ) {
@@ -76,7 +77,9 @@ struct ProfileLibraryView: View {
                 let hasFilter = !library.q.isEmpty || library.filter != nil || library.withFilter != nil || library.fromLetter != nil
                 ProfileLibraryEmptyView(
                     empty: library.empty,
-                    hasActiveFilter: hasFilter
+                    hasActiveFilter: hasFilter,
+                    upNext: session.overview?.owner?.upNext,
+                    toast: toast
                 ) {
                     session.libraryQuery = ""
                     session.libraryFilter = nil
@@ -97,7 +100,7 @@ struct ProfileLibraryView: View {
             }
 
             if library.nextCursor != nil {
-                DashedFoldPill(
+                FoldPill(
                     title: "Show more",
                     isLoading: session.loadingMoreLibrary
                 ) {
@@ -116,59 +119,8 @@ struct ProfileLibraryView: View {
         }
     }
 
-    private func azRail(letters: [String], active: String?) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Spacing.s6) {
-                if let active {
-                    Button {
-                        Task { await session.loadLibrary(model: model, clearLetter: true) }
-                    } label: {
-                        Text("All")
-                            .kitFont(.caption, weight: .semibold)
-                            .foregroundStyle(.white.opacity(0.8))
-                            .padding(.horizontal, Spacing.s8)
-                            .frame(minHeight: 28)
-                            .background(.white.opacity(0.08), in: .capsule)
-                            .frame(minHeight: 44)
-                            .contentShape(.rect)
-                            .padding(.vertical, -Spacing.s8)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHidden(active.isEmpty)
-                }
-
-                ForEach(letters, id: \.self) { letter in
-                    let isSelected = active?.lowercased() == letter.lowercased()
-                    Button {
-                        Task {
-                            await session.loadLibrary(
-                                model: model,
-                                fromLetter: isSelected ? nil : letter,
-                                clearLetter: isSelected
-                            )
-                        }
-                    } label: {
-                        Text(letter.uppercased())
-                            .kitFont(.caption, weight: .semibold)
-                            .foregroundStyle(isSelected ? Color.ink : .white.opacity(0.75))
-                            .frame(minWidth: 28, minHeight: 28)
-                            .background(isSelected ? Color.white : .white.opacity(0.06), in: .rect(cornerRadius: 6))
-                            .frame(minWidth: 32, minHeight: 44)
-                            .contentShape(.rect)
-                            .padding(.vertical, -Spacing.s8)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.vertical, Spacing.s8)
-            .padding(.horizontal, Spacing.page)
-        }
-        .scrollIndicators(.hidden)
-        .padding(.horizontal, -Spacing.page)
-    }
-
     private func tilesGrid(_ library: ProfileLibrary) -> some View {
-        let count = Self.columnCount(for: pose)
+        let count = Self.columnCount(for: pose, sidebarBeside: sidebarBeside)
         let columns = Array(
             repeating: GridItem(.flexible(), spacing: kitWide ? Spacing.s16 : Spacing.s12, alignment: .top),
             count: count
@@ -200,7 +152,8 @@ struct ProfileLibraryView: View {
                     },
                     onOpenRemote: { frame in
                         onOpenRemote(tile, frame)
-                    }
+                    },
+                    onWatchingShelf: library.shelf == .watching
                 )
                 .recordsSnapshotFrame(tile.id == library.items.first?.id ? "library-tile" : "")
             }

@@ -5,7 +5,7 @@ import SwiftUI
 /// every kind, drawn as the web's `LandingPage`: the landing's ground and
 /// what it draws on it (a genre's glow, a network's wash, a country's dot
 /// map), the hero, the server's sections by kind in its order, then the end
-/// card with Back to Discover. Closed and held tall the web's phone page,
+/// card. Closed and held tall the web's phone page,
 /// open wide its page from 768 (the Duo's 951 is below the web's lg).
 struct LandingScreen: View {
     let kind: LandingKind
@@ -13,39 +13,92 @@ struct LandingScreen: View {
 
     @Environment(AppModel.self) private var model
     @State private var landing: Landing?
-    @State private var failed = false
+    @State private var failure: PageFailure?
+    /// The viewer's states of the landing's marked series (signed in); nil
+    /// until read, or when the read failed: the marks draw what the device
+    /// knows.
+    @State private var states: SeriesStates?
+    /// A decade's card from its ranked list (LA7).
+    @State private var presentation = OverlayPresenter<LandingSheet>()
 
     var body: some View {
         let screen = Screen<Landing>.landing(kind, slug: slug)
         let answer = landing ?? model.cached(screen)
         let loading = answer == nil
         Group {
-            if loading && failed {
+            if failure == .notFound {
+                // The web's `notFound()` for an unknown slug or kind.
+                PageFailureView(failure: .notFound) {}
+            } else if loading && failure != nil {
                 FullScreenMessage {
                     Text(.landingUnavailable)
                         .kitFont(.title1)
                         .foregroundStyle(.white)
                 } action: {
-                    Button { Task { await load() } } label: { Text(.tryAgain) }
-                        .buttonStyle(.primaryCapsule)
+                    TryAgainButton(.capsule(.md)) { await load() }
                 }
             } else {
                 LandingPage(landing: answer ?? .placeholder(kind), loading: loading) {
-                    Task { await load() }
+                    await load()
                 }
                 .placeholderPage(loading)
                 .snapshotFramePrefix(loading ? "placeholder-" : "")
+                .environment(\.seriesStates, states)
+                .environment(presentation)
             }
         }
         .navigationTitle(Text(verbatim: answer?.hero.title ?? ""))
         .toolbarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
+        // Scrolling inside an overlay never pops the page.
+        .background {
+            NavigationPopLock(locked: presentation.inPageTarget != nil)
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .duoOverlays(presentation) { sheet in
+            switch sheet {
+            case let .decade(item): DecadeSheet(item: item, onClose: close)
+            }
+        } cardHeader: { _ in
+            // The card's title is the series' own line in its body.
+            OverlayHeader(title: "", onClose: close)
+        } cardBody: { sheet, _ in
+            switch sheet {
+            case let .decade(item): DecadeOverlayBody(item: item, onClose: close)
+            }
+        } cardFill: { _, _ in
+            CardLiquidGlassFill()
+        } panels: { _ in
+            EmptyView()
+        }
         .task { await load() }
+        .task(id: model.phase) { await loadStates() }
+    }
+
+    private func close() {
+        presentation.close()
     }
 
     private func load() async {
-        failed = false
-        failed = await model.loadPage(.landing(kind, slug: slug), showing: landing) { landing = $0 }
+        failure = nil
+        failure = await model.loadPage(.landing(kind, slug: slug), showing: landing) { landing = $0 }
+        if failure == .notFound { landing = nil }
+        await loadStates()
+    }
+
+    /// One read for the whole landing: its Spotlight and a decade's cards.
+    private func loadStates() async {
+        guard model.phase == .signedIn else {
+            states = nil
+            return
+        }
+        let screen = Screen<Landing>.landing(kind, slug: slug)
+        guard let ids = (landing ?? model.cached(screen))?.markedSeriesIds, !ids.isEmpty else { return }
+        if let read = try? await model.load(.seriesStates(ids)) {
+            states = read
+        }
     }
 }
 
@@ -54,7 +107,7 @@ struct LandingScreen: View {
 struct LandingPage: View {
     let landing: Landing
     let loading: Bool
-    let retry: () -> Void
+    let retry: () async -> Void
 
     @Environment(\.pose) private var pose
     @State private var pressed: [String: String] = [:]
@@ -66,7 +119,7 @@ struct LandingPage: View {
         let firstTabs = landing.firstTabs
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                LandingHeroView(landing: landing, script: $script)
+                LandingHeroView(landing: landing, script: $script, retry: retry)
                     .recordsSnapshotFrame("lead-hero")
                     .padding(.horizontal, Spacing.page)
                     .padding(.top, heroTop(wide: wide))
@@ -217,7 +270,17 @@ private struct DotMapLayer: View {
             .frame(maxWidth: .infinity, alignment: wide ? .top : .topLeading)
             .offset(y: wide ? 0 : -95)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .mask { Rectangle().padding(.vertical, -400) }
+            .clipShape(TallRect(overhang: 400))
             .allowsHitTesting(false)
+    }
+}
+
+/// Its frame's rectangle run `overhang` past its top and bottom: a clip at
+/// the sides only, with no offscreen mask pass.
+private nonisolated struct TallRect: Shape {
+    let overhang: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path(rect.insetBy(dx: 0, dy: -overhang))
     }
 }

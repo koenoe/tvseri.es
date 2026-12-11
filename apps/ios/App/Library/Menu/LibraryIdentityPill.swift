@@ -61,9 +61,12 @@ struct LibraryIdentityPill: View {
 
 /// Open wide, the pill's way in and out of the page's bar as the sidebar
 /// comes and goes (owner, 11 Dec: it popped in whole while the sidebar was
-/// still leaving, and vanished in one frame as it came). Out: as the sidebar
-/// starts in, the pill fades, shrinks to 0.96 and softens in 0.15 s, gone
-/// before the sidebar reaches its place, and only then leaves the bar. In:
+/// still leaving, and vanished in one frame as it came). Out: gone in the
+/// tap's own frame, and only after `leaveDuration` does its item leave the
+/// bar. A fade can't ride the sidebar here: the split view lays the page's
+/// bar out at its new place at once, so a fading pill jumped to mid-bar
+/// before it faded (owner's recording, 11 Dec); the sidebar's own handle
+/// takes over from it as it slides in. In:
 /// its item joins the bar with the column change, unseen, and once the
 /// sidebar has nearly cleared its place the pill fades up from 0.96 in
 /// 0.25 s, easing out. Reduce Motion: the fades alone. Held tall and closed
@@ -87,12 +90,8 @@ private struct LibraryPillStepEffect: ViewModifier {
             .opacity(shown ? 1 : 0)
             .scaleEffect(away ? 0.96 : 1)
             .blur(radius: away ? 2 : 0)
-            .animation(
-                shown
-                    ? .easeOut(duration: LibraryPillStep.arrivalDuration)
-                    : .easeIn(duration: LibraryPillStep.leaveDuration),
-                value: shown
-            )
+            // Only the way in animates; out is instant (see above).
+            .animation(shown ? .easeOut(duration: LibraryPillStep.arrivalDuration) : nil, value: shown)
     }
 }
 

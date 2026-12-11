@@ -92,6 +92,37 @@ extension WindowSuites {
             #expect(visitor.copy.title == "mara’s circle")
         }
 
+        /// A row's handle is never cut (owner, 11 Dec): in a column as
+        /// narrow as a page beside two sidebars, the shared count goes first,
+        /// and the handle is drawn at its whole width.
+        @Test(arguments: ["dmbhaggis", "edwardsmith"])
+        func aNarrowRowKeepsTheWholeHandleAndDropsTheSharedCount(_ username: String) async throws {
+            let circle = try JSONDecoder().decode(ProfileCircle.self, from: Data(DemoProfileData.circleOwner.utf8))
+            var row = try #require(circle.ownerFollowing.first { $0.username == "mara" })
+            row.username = username
+            row.sharedCount = 60
+            row.sharedLine = "60 shared series"
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let view = ProfileCirclePersonRow(ownerRow: row, isFollowing: true, isBusy: false) {}
+                .frame(width: 200)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(Color(.ground))
+                .environment(DemoServices.model(.signedIn))
+            let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("circle-row-handle", in: window.bounds) }, limit: 200), "no handle")
+            await SnapshotWindow.frames(10)
+            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
+                try SnapshotWindow.draw(window).pngData()?.write(to: URL(filePath: folder).appending(path: "circle-row-narrow-\(username).png"))
+            }
+            let drawn = try #require(SnapshotFrames.frames["circle-row-handle"])
+            let whole = UIHostingController(rootView: Text("@\(username)").kitFont(.title3, size: 16, lineHeight: 24).fixedSize())
+                .sizeThatFits(in: CGSize(width: 1000, height: 100)).width
+            #expect(drawn.width >= whole - 0.5, "@\(username) drawn \(drawn.width) wide, whole \(whole)")
+            #expect((SnapshotFrames.mounted["circle-row-shared"] ?? 0) == 0, "the shared count still shows beside @\(username)")
+        }
+
         // MARK: - Snapshots
 
         private enum Page: String, CaseIterable {

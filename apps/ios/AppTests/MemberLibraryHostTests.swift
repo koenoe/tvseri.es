@@ -331,6 +331,203 @@ extension WindowSuites {
         }
 
         /// Until the recorded frames stop moving (a show, push or fold done).
+        enum WideRoute: String, CaseIterable, CustomTestStringConvertible {
+            /// Open wide from the start, then the push.
+            case direct
+            /// The sidebar closed and opened again first.
+            case toggled
+            /// Pushed held tall, then opened wide over it.
+            case turned
+
+            var testDescription: String { rawValue }
+        }
+
+        /// Open wide, one Library sidebar on screen at a time (owner, 11 Dec:
+        /// a member opened from your Circle showed their sidebar beside
+        /// yours, the page a strip). Their sidebar takes yours's place, so
+        /// their page has the width yours has beside your sidebar, held
+        /// frame after frame; Back brings yours back exactly where it was.
+        @Test(arguments: WideRoute.allCases)
+        func openWideAMembersLibraryShowsOneSidebar(_ route: WideRoute) async throws {
+            AccessibilityTree.enable()
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+
+            // Your Watching beside your sidebar: the frame theirs must match.
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let mine = try SnapshotWindow.show(LibraryRoot(navigation: LibraryNavigation(selection: .watching)).environment(model), in: SnapshotWindow.wide)
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["library-tiles"] != nil }, limit: 600), "your grid never drew")
+            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-tiles"] })
+            let expected = try #require(SnapshotFrames.frames["library-tiles"])
+            mine.isHidden = true
+
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let yours = LibraryNavigation(selection: .circle)
+            let members = MemberLibraries()
+            let paths = Paths()
+            let homePath = Binding { paths.home } set: { paths.home = $0 }
+            let path = Binding { yours.path } set: { yours.path = $0 }
+            let window = try SnapshotWindow.show(
+                Host(origin: .library, members: members, yours: yours, homePath: homePath).environment(model),
+                in: route == .turned ? SnapshotWindow.tall : SnapshotWindow.wide
+            )
+            defer { window.isHidden = true }
+            await Self.settle()
+            if route == .turned {
+                members.open("mara", at: .watching, signedIn: true, on: path)
+                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["library-tiles"] != nil }, limit: 600), "turned: mara's grid never drew held tall")
+                await Self.settle()
+                window.frame = CGRect(origin: .zero, size: SnapshotWindow.wide.size)
+                await Self.settle()
+            }
+            if route == .toggled {
+                yours.toggleMenu()
+                await SnapshotWindow.frames(60)
+                yours.toggleMenu()
+                await SnapshotWindow.frames(60)
+            }
+            let before = Self.landingFrames(in: window)
+            if route != .turned {
+                #expect(Self.sidebars(in: window) == 1, "\(route): \(Self.sidebars(in: window)) sidebars before the push")
+                members.open("mara", at: .watching, signedIn: true, on: path)
+            }
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["library-tiles"] != nil }, limit: 600), "\(route): mara's grid never drew")
+            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-tiles"] })
+            await Self.settle()
+            try save(window, name: "one-sidebar-\(route)-pushed")
+            var misses: [String] = []
+            for frame in 0..<120 {
+                let count = Self.sidebars(in: window)
+                if count != 1 { misses.append("frame \(frame): \(count) sidebars \(Self.landingFrames(in: window))") }
+                // Turned, the window keeps the tall pose's bar room: the count only.
+                if route != .turned, let tiles = SnapshotFrames.frames["library-tiles"], abs(tiles.minX - expected.minX) > 1 || abs(tiles.width - expected.width) > 1 {
+                    misses.append("frame \(frame): their grid at \(tiles), yours beside your sidebar at \(expected)")
+                }
+                if misses.count > 3 { break }
+                await SnapshotWindow.frames(1)
+            }
+            #expect(misses.isEmpty, "\(route): \(misses.joined(separator: "; "))")
+
+            guard route != .turned else { return }
+            path.wrappedValue.removeLast()
+            #expect(await SnapshotWindow.frames(until: { members.isEmpty && Self.landingFrames(in: window) == before }, limit: 600), "\(route): Back left \(Self.landingFrames(in: window)), before the push \(before)")
+            await Self.settle()
+            #expect(yours.selection == .circle && yours.path.isEmpty && !yours.panelHiddenWide)
+            #expect(Self.landingFrames(in: window) == before, "\(route): your sidebar at \(Self.landingFrames(in: window)), before \(before)")
+        }
+
+        /// Open wide, whatever is pushed in the Library takes the full width
+        /// at any depth, and Back peels one level at a time (owner, 11 Dec: a
+        /// series opened from a member's Library sat beside your sidebar).
+        /// Your Circle in the app's shell, a member from its row, a series
+        /// from their Library, Back, Back: your sidebar only at the root,
+        /// theirs only on their Library, none on the series.
+        @Test func openWideTheStackPeelsOneLevelAtATime() async throws {
+            AccessibilityTree.enable()
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let route = SeriesRoute(id: 153312, source: "library", zoom: false)
+
+            // The series as Home's stack shows it open wide: the frame to match.
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let home = Paths()
+            let plain = try SnapshotWindow.show(
+                NavigationStack(path: Bindable(home).home) {
+                    Color.clear.seriesNavigation().landingNavigation(path: Bindable(home).home)
+                }
+                .environment(model),
+                in: SnapshotWindow.wide
+            )
+            home.home.append(route)
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["hero"] != nil }, limit: 400), "no series from a plain stack")
+            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["hero"] })
+            let hero = try #require(SnapshotFrames.frames["hero"])
+            plain.isHidden = true
+
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let navigation = LibraryNavigation(selection: .circle)
+            let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: SnapshotWindow.wide)
+            defer { window.isHidden = true }
+            #expect(await SnapshotWindow.frames(until: { AccessibilityTree.first(in: window) { $0.hasPrefix("@mara") } != nil }, limit: 600), "no mara row in your Circle")
+            await Self.settle()
+            let root = Self.landingFrames(in: window)
+            var misses: [String] = []
+            func check(_ step: String, yours: Bool, landings: Int) async {
+                await Self.settle()
+                for frame in 0..<60 {
+                    let shown = Self.yourSidebarShown(in: window)
+                    let count = Self.sidebars(in: window)
+                    if shown != yours || count != landings {
+                        misses.append("\(step), frame \(frame): your sidebar \(shown ? "shown" : "away"), \(count) menus \(Self.landingFrames(in: window))")
+                        return
+                    }
+                    await SnapshotWindow.frames(1)
+                }
+            }
+            await check("your Circle", yours: true, landings: 1)
+
+            let row = try #require(AccessibilityTree.first(in: window) { $0.hasPrefix("@mara") })
+            row.accessibilityActivate()
+            #expect(await SnapshotWindow.frames(until: { navigation.path.count == 1 }, limit: 300), "the row pushed nothing")
+            await check("mara's Library", yours: false, landings: 1)
+            try save(window, name: "walk-1-member")
+
+            SnapshotFrames.frames["hero"] = nil
+            navigation.path.append(route)
+            let full = { SnapshotFrames.frames["hero"].map { abs($0.minX - hero.minX) < 1 && abs($0.width - hero.width) < 1 } == true }
+            #expect(await SnapshotWindow.frames(until: full, limit: 400), "the series at \(String(describing: SnapshotFrames.frames["hero"])), from Home's stack at \(hero)")
+            await check("the series over mara's", yours: false, landings: 0)
+            try save(window, name: "walk-2-series")
+
+            navigation.path.removeLast()
+            await check("Back to mara's", yours: false, landings: 1)
+            try save(window, name: "walk-3-back-member")
+
+            navigation.path.removeLast()
+            await check("Back to yours", yours: true, landings: 1)
+            #expect(Self.landingFrames(in: window) == root, "your sidebar at \(Self.landingFrames(in: window)), before \(root)")
+            #expect(navigation.shown == .circle)
+            try save(window, name: "walk-4-back-yours")
+            #expect(misses.isEmpty, "\(misses.joined(separator: "; "))")
+        }
+
+        /// Your split view's sidebar column on screen.
+        private static func yourSidebarShown(in window: UIWindow) -> Bool {
+            var views: [UIView] = [window]
+            while let view = views.popLast() {
+                if let split = view.next as? UISplitViewController,
+                   let primary = split.viewController(for: .primary)?.view, primary.window != nil, !primary.isHidden {
+                    let frame = primary.convert(primary.bounds, to: window)
+                    return frame.width > 1 && frame.intersects(window.bounds.insetBy(dx: 1, dy: 1))
+                }
+                views.append(contentsOf: view.subviews)
+            }
+            return false
+        }
+
+        /// The menus' identities on screen: one per Library sidebar drawn.
+        private static func landingFrames(in window: UIWindow) -> [CGRect] {
+            AccessibilityTree.elements(in: window) { _ in true }
+                .filter { Self.identifier(of: $0) == "library-landing" }
+                .map { AccessibilityTree.frame(of: $0, in: window) }
+                .filter { $0.width > 1 && $0.intersects(window.bounds.insetBy(dx: 1, dy: 1)) }
+                // The walk meets an element through its view and its container.
+                .reduce(into: [CGRect]()) { found, frame in if !found.contains(frame) { found.append(frame) } }
+        }
+
+        private static func sidebars(in window: UIWindow) -> Int { landingFrames(in: window).count }
+
+        /// SwiftUI's elements answer the identifier without declaring the protocol.
+        private static func identifier(of element: NSObject) -> String? {
+            let getter = #selector(getter: UIAccessibilityIdentification.accessibilityIdentifier)
+            guard element.responds(to: getter) else { return nil }
+            return element.perform(getter)?.takeUnretainedValue() as? String
+        }
+
         private static func settle() async {
             await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames })
         }

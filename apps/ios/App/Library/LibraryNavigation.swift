@@ -45,6 +45,11 @@ final class LibraryNavigation {
     /// closed the menu is an overlay, so it starts hidden in every pose
     /// change and a pick puts it away (`menuOverPage`).
     private(set) var panelHiddenWide = false
+    /// Open wide, the identity pill's step in or out of the page's bar as
+    /// the sidebar goes or comes (`LibraryPillStep`), set with the toggle so
+    /// no frame shows the bar without it.
+    private(set) var pillStep = LibraryPillStep.still
+    @ObservationIgnored private var pillSettle: Task<Void, Never>?
 
     init(selection: LibraryDestination? = nil) {
         self.selection = selection
@@ -119,8 +124,34 @@ final class LibraryNavigation {
     func toggleMenu() {
         if layout == .sideBySide {
             panelHiddenWide.toggle()
+            stepPill(arriving: panelHiddenWide)
         } else {
             menuOverPage.toggle()
+        }
+    }
+
+    /// Whether the pill's bar item is away: out of the bar only once it has
+    /// faded (`LibraryPillStep.leaving`).
+    func pillItemHidden(in layout: Layout) -> Bool {
+        !identityInBar(in: layout) && pillStep != .leaving
+    }
+
+    /// Whether the pill shows in its item: not while it fades out, nor
+    /// while it waits for the sidebar to clear its place.
+    func pillShown(in layout: Layout) -> Bool {
+        identityInBar(in: layout) && pillStep == .still
+    }
+
+    private func stepPill(arriving: Bool) {
+        pillSettle?.cancel()
+        pillStep = arriving ? .arriving : .leaving
+        let wait = arriving ? LibraryPillStep.arrivalDelay : LibraryPillStep.leaveDuration
+        pillSettle = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(wait))
+            guard !Task.isCancelled, let self else { return }
+            // Faded, the item leaves the bar (held at its height, so nothing
+            // moves); arriving, the pill fades up (`LibraryPillStepEffect`).
+            self.pillStep = .still
         }
     }
 

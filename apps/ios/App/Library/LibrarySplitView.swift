@@ -109,6 +109,10 @@ struct LibrarySplitView: View {
                     // The detail column too: its own host, under the keyboard.
                     .ignoresSafeArea(.keyboard)
                     .environment(\.librarySidebarBeside, sidebarBeside)
+                    .environment(\.libraryPageLevelWithBar, sidebarBeside)
+                    // Beside the sidebar the page's bar is empty and the
+                    // first line sits in it: no fade there to dim it.
+                    .scrollEdgeEffectHidden(sidebarBeside, for: .top)
                     // A page's bar holds only the page's own actions: Settings
                     // tops the menu's own column, Follow is the landing's.
                     .tabToolbar { profileActions }
@@ -125,14 +129,16 @@ struct LibrarySplitView: View {
                     // button, out of reach.
                     .tabToolbar {
                         // Open wide the sidebar's bar holds it while the
-                        // sidebar shows.
+                        // sidebar shows...
                         LibraryPanelButton.item(isHidden: sidebarBeside)
-                        // ...and the bar keeps its height without it, so the
-                        // page holds still as the sidebar comes and goes.
+                        // ...and the page's empty bar keeps its height, so
+                        // the bar never snaps; the page reaches up to the
+                        // sidebar's bar by its own top room
+                        // (`libraryPageLevelWithBar`).
                         LibraryPanelButton.barHold(isHidden: !sidebarBeside)
                         // Leaves with the page's actions while the menu is
                         // open (`identityInBar`), beside the button that stays.
-                        LibraryIdentityPill.item(session: session, isHidden: !navigation.identityInBar(in: layout))
+                        LibraryIdentityPill.item(session: session, isHidden: navigation.pillItemHidden(in: layout), shown: navigation.pillShown(in: layout))
                     }
                     .seriesNavigation()
                     .memberNavigation()

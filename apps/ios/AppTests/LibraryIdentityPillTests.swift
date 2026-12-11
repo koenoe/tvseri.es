@@ -2,6 +2,7 @@ import Core
 import SwiftUI
 import Testing
 import UIKit
+import QuartzCore
 @testable import tvseries
 
 /// The pill's line: a member's only from their profile, yours from a shelf
@@ -171,11 +172,16 @@ extension WindowSuites {
             }
         }
 
-        /// Nothing in the page moves when the menu comes and goes: open wide
-        /// the sidebar closing and opening (the pill coming and going in the
-        /// bar), closed the menu sliding over it.
-        @Test func thePageHoldsStillAsThePillComesAndGoes() async throws {
+        /// The page's top as the menu comes and goes (owner, 11 Dec:
+        /// alignment wins over holding still). Open wide it follows the bar:
+        /// level with the sidebar's bar beside it, under the page's own bar
+        /// (the menu button, the pill) without it. It moves once, with the
+        /// column, never past either end, and is still once the column
+        /// settles. Closed the menu slides over the page and nothing in it
+        /// moves.
+        @Test func thePagesTopFollowsTheBarOpenWideAndHoldsStillClosed() async throws {
             for pose in [SnapshotWindow.wide, SnapshotWindow.closed] {
+                let wide = pose.name == SnapshotWindow.wide.name
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 SnapshotFrames.frames = [:]
@@ -183,23 +189,135 @@ extension WindowSuites {
                 let navigation = LibraryNavigation(selection: .watchlist)
                 let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: pose)
                 defer { window.isHidden = true }
-                let top = { SnapshotFrames.frames["library-page-top"]?.minY }
-                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-top", in: window.bounds) }, limit: 600), "\(pose.name): no page")
+                // The page's first line: its title.
+                let top = { SnapshotFrames.frames["library-page-title"]?.minY }
+                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-title", in: window.bounds) }, limit: 600), "\(pose.name): no page")
                 await SnapshotWindow.frames(untilStill: top)
-                let before = try #require(top())
+                var settled = [try #require(top())]
                 for _ in 0..<2 {
+                    let start = try #require(settled.last)
                     withAnimation(.default) { navigation.toggleMenu() }
-                    var moved: [CGFloat] = []
-                    for _ in 0..<60 {
+                    var path: [CGFloat] = []
+                    for _ in 0..<90 {
                         await SnapshotWindow.frames(1)
-                        if let now = top(), abs(now - before) > 0.5 { moved.append(now) }
+                        if let now = top() { path.append((now * 2).rounded() / 2) }
                     }
-                    // Open wide the page's bar keeps its height while the
-                    // sidebar holds the menu button (`barHold`): its top
-                    // went from 10 to 68 as the sidebar closed (11 Dec).
-                    #expect(moved.isEmpty, "\(pose.name): the page's top left \(before) as the menu moved: \(moved)")
+                    let end = try #require(path.last)
+                    if wide {
+                        #expect(abs(end - start) > 20, "wide: the page's top stayed at \(start) as the sidebar moved")
+                        let range = min(start, end) - 0.5...max(start, end) + 0.5
+                        let forward = zip(path, path.dropFirst()).allSatisfy { end > start ? $1 >= $0 - 0.5 : $1 <= $0 + 0.5 }
+                        #expect(path.allSatisfy(range.contains) && forward, "wide: the page's top from \(start) to \(end) went back or past: \(path)")
+                        #expect(path.suffix(30).allSatisfy { abs($0 - end) < 0.5 }, "wide: the page's top moved after the column settled: \(path)")
+                    } else {
+                        #expect(path.allSatisfy { abs($0 - start) < 0.5 }, "closed: the page's top left \(start) as the menu moved: \(path)")
+                    }
+                    settled.append(end)
+                }
+                #expect(abs(settled[2] - settled[0]) < 0.5, "\(pose.name): the page's top came back at \(settled[2]), not \(settled[0])")
+            }
+        }
+
+        /// Open wide the pill steps out and in with the sidebar
+        /// (`LibraryPillStep`, owner, 11 Dec): as the sidebar comes, the pill
+        /// fades at once but its item holds the bar until it's gone, then the
+        /// bar gives way; as the sidebar goes, the item joins the bar with the
+        /// column change and the pill shows only once the sidebar has nearly
+        /// cleared its place, never popping in whole as it starts.
+        @Test func openWideThePillStepsWithTheSidebar() async throws {
+            AccessibilityTree.enable()
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let navigation = LibraryNavigation(selection: .watchlist)
+            let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: SnapshotWindow.wide)
+            defer { window.isHidden = true }
+            let top = { SnapshotFrames.frames["library-page-title"]?.minY }
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-title", in: window.bounds) }, limit: 600))
+            await SnapshotWindow.frames(untilStill: top)
+            let beside = try #require(top())
+            await SnapshotWindow.frames(60)
+
+            /// Each frame's time since the toggle, the page's top, whether
+            /// the pill's item is in the bar and whether the pill shows.
+            typealias Sample = (t: Double, top: CGFloat, item: Bool, shown: Bool)
+            func follow() async -> [Sample] {
+                let start = CACurrentMediaTime()
+                var path: [Sample] = []
+                while CACurrentMediaTime() - start < 1.2 {
+                    await SnapshotWindow.frames(1)
+                    path.append((CACurrentMediaTime() - start, top() ?? .nan, !navigation.pillItemHidden(in: .sideBySide), navigation.pillShown(in: .sideBySide)))
+                }
+                return path
+            }
+            func describe(_ path: [Sample]) -> String {
+                path.map { String(format: "%.2f:%.0f%@%@", $0.t, $0.top, $0.item ? "i" : "", $0.shown ? "+" : "") }.joined(separator: " ")
+            }
+
+            // The sidebar goes: the pill's item joins the bar with the
+            // column; the pill waits for the sidebar to clear its place.
+            withAnimation(.default) { navigation.toggleMenu() }
+            let arriving = await follow()
+            let underBar = try #require(arriving.last?.top)
+            #expect(underBar > beside + 20, "the page never went under the bar: \(describe(arriving))")
+            #expect(arriving.allSatisfy { $0.item }, "the pill's item wasn't in the bar with the column: \(describe(arriving))")
+            #expect(arriving.filter { $0.t < LibraryPillStep.arrivalDelay - 0.03 }.allSatisfy { !$0.shown }, "the pill showed before the sidebar cleared: \(describe(arriving))")
+            #expect(arriving.last?.shown == true, "the pill never came: \(describe(arriving))")
+            await SnapshotWindow.frames(60)
+
+            // The sidebar comes: the pill fades at once, its item leaves the
+            // bar once it has gone, and the page reaches the sidebar's bar.
+            withAnimation(.default) { navigation.toggleMenu() }
+            let leaving = await follow()
+            #expect(leaving.allSatisfy { !$0.shown }, "the pill didn't start to fade with the sidebar: \(describe(leaving))")
+            #expect(leaving.filter { $0.t < LibraryPillStep.leaveDuration - 0.03 }.allSatisfy { $0.item }, "the pill's item left before it faded: \(describe(leaving))")
+            #expect(leaving.last?.item == false, "the pill's item never left the bar: \(describe(leaving))")
+            #expect(abs((leaving.last?.top ?? 0) - beside) < 0.5, "the page didn't return level with the sidebar's bar: \(describe(leaving))")
+            await SnapshotWindow.frames(60)
+        }
+
+        /// Open wide beside the sidebar, the page's first line is level with
+        /// the sidebar's bar (owner, 11 Dec): the landing's first head is
+        /// centred on the menu button's and Settings' circles, and a page's
+        /// title starts at the head's top. With a status bar's inset too, as
+        /// on the device.
+        @Test func openWideTheFirstLineIsLevelWithTheSidebarsBar() async throws {
+            AccessibilityTree.enable()
+            var misses: [String] = []
+            for insets in [UIEdgeInsets?.none, UIEdgeInsets(top: 32, left: 0, bottom: 0, right: 0)] {
+                var headTop: CGFloat?
+                for destination in [LibraryDestination.overview, .watchlist, .calendar] {
+                    let model = DemoServices.model(.signedIn)
+                    await model.refresh()
+                    SnapshotFrames.frames = [:]
+                    SnapshotFrames.clearMounted()
+                    let window = try SnapshotWindow.show(
+                        ShellView(initialTab: .library, library: LibraryNavigation(selection: destination)).environment(model),
+                        in: SnapshotWindow.wide,
+                        systemInsets: insets
+                    )
+                    defer { window.isHidden = true }
+                    let key = destination == .overview ? "overview-first-head" : "library-page-title"
+                    let name = "\(destination)\(insets == nil ? "" : " under a status bar")"
+                    guard await SnapshotWindow.frames(until: { SnapshotFrames.isShown(key, in: window.bounds) && AccessibilityTree.element(labelled: "Hide menu", in: window) != nil }, limit: 600) else {
+                        misses.append("\(name): no \(key) or menu button")
+                        continue
+                    }
+                    await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames[key] })
+                    let line = try #require(SnapshotFrames.frames[key])
+                    let button = try #require(AccessibilityTree.element(labelled: "Hide menu", in: window).map { AccessibilityTree.frame(of: $0, in: window) })
+                    let settings = try #require(AccessibilityTree.element(labelled: "Settings", in: window).map { AccessibilityTree.frame(of: $0, in: window) })
+                    if abs(button.midY - settings.midY) > 1 { misses.append("\(name): the menu button at \(button.midY), Settings at \(settings.midY)") }
+                    if destination == .overview {
+                        headTop = line.minY
+                        if abs(line.midY - button.midY) > 2 { misses.append("\(name): the head's centre at \(line.midY), the circles' at \(button.midY)") }
+                    } else if let headTop, abs(line.minY - headTop) > 1 {
+                        misses.append("\(name): the title starts at \(line.minY), the landing's head at \(headTop)")
+                    }
                 }
             }
+            #expect(misses.isEmpty, "\(misses.joined(separator: "; "))")
         }
 
         /// The owner's before-and-after pictures: a member's landing and
@@ -233,6 +351,65 @@ extension WindowSuites {
             _ = await SnapshotWindow.frames(until: { Self.pillLine("mara", in: window) != nil }, limit: 600)
             await SnapshotWindow.frames(60)
             try save(window, name: "closed-member-pushed")
+        }
+
+        /// The page's top, measured in each form (owner, 11 Dec: open wide
+        /// beside the sidebar the page's first line is level with the
+        /// sidebar's bar): the menu button's and Settings' circles, the
+        /// landing's first head, a page's title. Pictures to SNAPSHOT_DIR.
+        @Test func theTopsPictures() async throws {
+            AccessibilityTree.enable()
+            var lines: [String] = []
+            let cases: [(SnapshotWindow.Pose, LibraryDestination, Bool, String)] = [
+                (SnapshotWindow.wide, .overview, false, "wide-beside-landing"),
+                (SnapshotWindow.wide, .watchlist, false, "wide-beside-watchlist"),
+                (SnapshotWindow.wide, .calendar, false, "wide-beside-calendar"),
+                (SnapshotWindow.wide, .overview, true, "wide-hidden-landing"),
+                (SnapshotWindow.wide, .watchlist, true, "wide-hidden-watchlist"),
+                (SnapshotWindow.tall, .overview, false, "tall-landing"),
+                (SnapshotWindow.tall, .calendar, false, "tall-calendar"),
+                (SnapshotWindow.closed, .overview, false, "closed-landing"),
+                (SnapshotWindow.closed, .watchlist, false, "closed-watchlist"),
+            ]
+            for (pose, destination, hidden, name) in cases {
+                let model = DemoServices.model(.signedIn)
+                await model.refresh()
+                SnapshotFrames.frames = [:]
+                SnapshotFrames.clearMounted()
+                let navigation = LibraryNavigation(selection: destination)
+                if hidden { navigation.toggleMenu() }
+                let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: pose)
+                defer { window.isHidden = true }
+                _ = await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-top", in: window.bounds) }, limit: 600)
+                await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-page-top"] })
+                await SnapshotWindow.frames(60)
+                let tops = Self.tops(in: window, destination: destination)
+                lines.append("\(name): \(tops.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: " "))")
+                try save(window, name: "top-\(name)")
+            }
+            if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
+                try lines.joined(separator: "\n").write(to: folder.appending(path: "top-measurements.txt"), atomically: true, encoding: .utf8)
+            }
+            print("TOPMEASURE\n\(lines.joined(separator: "\n"))")
+        }
+
+        /// The tops in the window: the menu button's and Settings' circles
+        /// (centre and frame), the landing's first head, the page's title.
+        private static func tops(in window: UIWindow, destination: LibraryDestination) -> [String: String] {
+            func describe(_ rect: CGRect) -> String {
+                String(format: "y%.1f-%.1f(mid %.1f)x%.1f", rect.minY, rect.maxY, rect.midY, rect.minX)
+            }
+            var found: [String: String] = [:]
+            for label in ["Hide menu", "Show menu", "Settings"] {
+                if let element = AccessibilityTree.element(labelled: label, in: window) { found[label] = describe(AccessibilityTree.frame(of: element, in: window)) }
+            }
+            if let head = AccessibilityTree.first(in: window, where: { $0.hasPrefix("Up next") }) {
+                found["head"] = describe(AccessibilityTree.frame(of: head, in: window))
+            }
+            for key in ["library-page-top", "library-page-title", "overview-first-head", "overview-up-next"] {
+                if let frame = SnapshotFrames.frames[key] { found[key] = describe(frame) }
+            }
+            return found
         }
 
         /// The menu's own scroll: the one holding its details.

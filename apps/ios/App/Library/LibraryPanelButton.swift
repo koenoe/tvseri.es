@@ -47,10 +47,13 @@ extension LibraryPanelButton {
 }
 
 /// Open wide, the page's bar while the sidebar beside it holds the menu
-/// button: an empty horizontal bar collapsed, so the page sat 58 pt higher
-/// with the sidebar open and jumped as it closed and the button and the
-/// pill came in. This holds the bar's height with nothing drawn, out of
-/// reach and unread, so the page holds still as the sidebar comes and goes.
+/// button. An empty bar collapses, and UIKit moves the page by the bar's
+/// height in one frame, never with the column (11 Dec): this holds the
+/// bar's height with nothing drawn, out of reach and unread, and the page
+/// reaches up to the sidebar's bar by its own top room instead
+/// (`LibraryPageTop`), a SwiftUI layout change that rides the sidebar's
+/// animation. It also lets the identity pill fade before its item leaves
+/// (`LibraryPillStep`) without moving the page.
 private struct LibraryBarHold: View {
     var body: some View {
         Color.clear

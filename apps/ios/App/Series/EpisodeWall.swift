@@ -45,17 +45,20 @@ struct EpisodeWall: View {
                 }
                 .gridSpan(focusStandsTall ? .tall : .row)
                 .recordsSnapshotFrame("wall-focus")
+                .readingRow(focus.episode.ref)
             }
             ForEach(open) { episode in
                 if episode.mark == .unaired {
                     // Unaired tiles are non-interactive on web (`UpcomingTile`):
                     // no EpisodeSheet with markable controls.
                     EpisodeTileView(episode: episode, standIn: standIn)
+                        .readingRow(episode.ref)
                 } else {
                     WallTile(episode: episode, pill: .tile, episodes: episodes, locked: locked, onEpisode: onEpisode, onMarkEpisode: onMarkEpisode) {
                         EpisodeTileView(episode: episode, standIn: standIn)
                     }
                     .recordsSnapshotFrame(episode.id == open.first?.id ? "wall-tile" : "")
+                    .readingRow(episode.ref)
                 }
             }
             if let fold = season.fold, visibleOpenCount(unfolded: false) < season.open.count {

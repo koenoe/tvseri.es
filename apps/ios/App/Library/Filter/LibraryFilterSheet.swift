@@ -50,8 +50,15 @@ struct LibraryFilterSheet<Sections: View>: View {
             .presentationDragIndicator(.visible)
             .duoSheetPlacement()
         } else {
-            content
-                .padding(.bottom, Spacing.s12)
+            // The closed card gives a fixed height (medium, then full), so
+            // the body scrolls in it as the sheet's does.
+            ScrollView {
+                content
+                    .padding(.bottom, Spacing.s12)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
         }
     }
 

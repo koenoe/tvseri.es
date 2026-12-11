@@ -13,13 +13,9 @@ import SwiftUI
 /// Yours alone: a member's Library is pushed on the stack it was opened
 /// from, and a split view can't be pushed (`MemberLibraryScreen` lays the
 /// same menu and pages out by the same `LibraryNavigation` rules).
-/// `isOwner` takes out what is yours alone (the Settings gear) for tests
-/// that show a member's here; the pages read it as `libraryIsOwner`.
 struct LibrarySplitView: View {
     @Bindable var navigation: LibraryNavigation
     let presenter: ProfilePresenter
-    /// Yours, or a member's; known before any answer.
-    var isOwner = true
     /// A member's Library pushed on the detail column's stack.
     @Environment(\.memberLibraryCovers) private var memberCovers
 
@@ -56,7 +52,7 @@ struct LibrarySplitView: View {
         .libraryScope(
             navigation: navigation,
             presenter: presenter,
-            isOwner: isOwner,
+            isOwner: true,
             layout: layout,
             openSeries: OpenSeriesRouteAction { navigation.push($0) }
         )
@@ -80,8 +76,7 @@ struct LibrarySplitView: View {
             // sidebar, never into it (DESIGN.md; a row pinned at the menu's
             // foot rode it up 261 pt open wide).
             .ignoresSafeArea(.keyboard)
-            // A member's Library is named by their handle (VoiceOver, Back).
-            .navigationTitle(isOwner ? Text(.tabLibrary) : Text(verbatim: "@\(session.username)"))
+            .navigationTitle(Text(.tabLibrary))
             .toolbarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
             // The menu button is the app's own, on the page's bar.
@@ -144,7 +139,7 @@ struct LibrarySplitView: View {
     private var profileActions: LibraryProfileActions {
         LibraryProfileActions(
             presenter: presenter,
-            isOwner: isOwner,
+            isOwner: true,
             model: model,
             shown: navigation.shown,
             bold: legibility == .bold

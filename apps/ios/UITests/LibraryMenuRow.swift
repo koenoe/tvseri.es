@@ -15,10 +15,10 @@ extension XCUIApplication {
         tapInLibraryMenu(buttons["library-landing"].firstMatch, named: "landing")
     }
 
-    /// Your Settings: the gear beside your identity in the menu.
+    /// Your Settings: the menu's own bar item, there while the menu shows.
     @MainActor
     func openLibrarySettings() {
-        tapInLibraryMenu(buttons["library-settings"].firstMatch, named: "Settings gear")
+        tapInLibraryMenu(buttons["library-settings"].firstMatch, named: "Settings")
     }
 
     @MainActor

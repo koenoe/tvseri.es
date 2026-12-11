@@ -35,7 +35,7 @@ struct SeriesScreen: View {
         .navigationTitle(activeSeries?.title ?? "")
         .toolbarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
-        .toolbar {
+        .tabToolbar {
             SeriesToolbar(seriesID: id, series: activeSeries) {
                 remoteTrigger += 1
             }

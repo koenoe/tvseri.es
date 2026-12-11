@@ -4,7 +4,7 @@ import SwiftUI
 /// The profile page's own action, on the landing's bar only (owner, 10 Dec:
 /// a page's bar holds only that page's actions): a member's Follow, a native
 /// toolbar item, never in their identity. Yours has none: Settings (with
-/// your profile in it) is the gear by the menu's identity. No profile is
+/// your profile in it) is the menu's own bar item. No profile is
 /// shared: only a year in Stats has Share. Mounted on every page from the
 /// first frame and switched with `.hidden()`, never created by an `if`
 /// (ACTION-AUDIT LB10), so a page switch rebuilds no platform item.
@@ -37,7 +37,7 @@ struct LibraryProfileActions: ToolbarContent {
             followButton(follow)
         }
         .visibilityPriority(.high)
-        .hidden(!isShown || follow == nil)
+        .tabHidden(!isShown || follow == nil)
     }
 
     @ViewBuilder

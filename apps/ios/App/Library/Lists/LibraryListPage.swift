@@ -69,7 +69,7 @@ struct LibraryListPage: View {
         .navigationTitle(destination.title(isOwner: isOwner))
         .toolbarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
-        .toolbar { toolbar(current) }
+        .tabToolbar { toolbar(current) }
         .task(id: "\(session.username)/\(shelf)") {
             // Before the member is known the page draws its placeholders.
             guard !session.username.isEmpty else { return }
@@ -146,7 +146,7 @@ struct LibraryListPage: View {
     /// into its vertical bar by role (audit 10 Dec). All are there from the
     /// first frame: loading only disables them, and select mode swaps Select
     /// for Done with `.hidden()`, so nothing pops in when the shelf lands.
-    /// Settings stays the menu column's gear.
+    /// Settings stays the menu's own bar item.
     @ToolbarContentBuilder
     private func toolbar(_ library: ProfileLibrary?) -> some ToolbarContent {
         let bar = LibraryShelfToolbar(
@@ -169,7 +169,7 @@ struct LibraryListPage: View {
             .disabled(!bar.select.isEnabled)
         }
         .visibilityPriority(bar.select.priority)
-        .hidden(bar.select.isHidden)
+        .tabHidden(bar.select.isHidden)
 
         ToolbarItem(placement: bar.done.role.placement) {
             Button { controls.isSelecting = false } label: {
@@ -177,6 +177,6 @@ struct LibraryListPage: View {
             }
         }
         .visibilityPriority(bar.done.priority)
-        .hidden(bar.done.isHidden)
+        .tabHidden(bar.done.isHidden)
     }
 }

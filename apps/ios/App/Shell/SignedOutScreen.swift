@@ -55,7 +55,7 @@ struct SignedOutScreen: View {
         .ignoresSafeArea(.keyboard)
         // Signed out, Settings (Sign in, Privacy, Acknowledgements) is
         // reached from here: the one item on this screen's bar (audit SH7).
-        .toolbar {
+        .tabToolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { openSettings() } label: {
                     Label(.settings, glyph: .settings22, bold: legibility == .bold)

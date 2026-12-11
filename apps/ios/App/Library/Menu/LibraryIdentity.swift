@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The compact identity at the head of the Library's menu, in the place of
 /// the "Library" title: the handle and "N episodes · N finished". Your
-/// Settings is the gear beside it in the menu (Edit profile is a section of
+/// Settings is the menu's own bar item (Edit profile is a section of
 /// Settings); a member's Follow is their landing's toolbar item
 /// (`LibraryProfileActions`). The menu makes it the way to the landing; the
 /// title stays for VoiceOver on the column.

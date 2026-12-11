@@ -20,8 +20,8 @@ struct MemberLibraryColumns: View {
 
     var body: some View {
         content
-            .toolbar {
-                LibraryPanelButton.item
+            .tabToolbar {
+                LibraryPanelButton.item()
                 actions
             }
             // The menu button holds the page's horizontal bar, as on yours.
@@ -38,8 +38,7 @@ struct MemberLibraryColumns: View {
                 .environment(\.horizontalSizeClass, .compact)
                 .librarySidePanel(
                     isOpen: $navigation.isClosedMenuOpen,
-                    width: LibrarySidebarSurface.systemSidebarWidth,
-                    surface: .ground
+                    width: LibrarySidebarSurface.systemSidebarWidth
                 ) {
                     LibraryMenu(session: session, facts: facts)
                 }
@@ -84,8 +83,7 @@ struct MemberLibraryColumns: View {
             .accessibilityHidden(navigation.isMenuOverPage)
             .librarySidePanel(
                 isOpen: $navigation.isMenuOverPage,
-                width: LibrarySidebarSurface.slideOverColumn,
-                surface: .sidebar
+                width: LibrarySidebarSurface.slideOverColumn
             ) {
                 LibraryMenu(session: session, facts: facts)
             }

@@ -49,7 +49,7 @@ struct LibraryYearPage: View {
             }
         }
         .libraryNavigationTitle(LibraryDestination.year.title(isOwner: isOwner))
-        .toolbar { actions }
+        .tabToolbar { actions }
     }
 
     /// Filter, mounted from the first frame and live once a year has landed;

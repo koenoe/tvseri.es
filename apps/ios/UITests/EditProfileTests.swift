@@ -1,9 +1,8 @@
 import XCTest
 
 /// Your profile is edited in Settings (owner, 10 Dec: Edit profile folded
-/// into Settings, whose gear sits beside your identity in the Library's
-/// menu, never on a page's bar): the gear, then Profile, opens its fields,
-/// as the web's /settings/profile.
+/// into Settings, the Library menu's own bar item, never on a page's bar):
+/// Settings, then Profile, opens its fields, as the web's /settings/profile.
 final class EditProfileTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false

@@ -17,9 +17,6 @@ import SwiftUI
 struct LibrarySplitView: View {
     @Bindable var navigation: LibraryNavigation
     let presenter: ProfilePresenter
-    /// A member's Library pushed on the detail column's stack.
-    @Environment(\.memberLibraryCovers) private var memberCovers
-
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.legibilityWeight) private var legibility
@@ -32,7 +29,11 @@ struct LibrarySplitView: View {
         let layout = Self.layout(for: pose)
         let collapsed = layout == .collapsed
         let facts = LibraryMenuFacts(counts: session.library?.counts)
-        let visibility = $navigation[visibilityIn: layout, memberCovers: memberCovers]
+        // Open wide whatever is pushed (a series, a person, a landing, a
+        // member's Library) takes the full width, as from Home (owner,
+        // 11 Dec): the sidebar makes way while it's there and Back brings
+        // it back, the page under it as it was.
+        let visibility = $navigation[visibilityIn: layout, covered: !navigation.path.isEmpty]
 
         Group {
             if collapsed {
@@ -67,6 +68,12 @@ struct LibrarySplitView: View {
             .toolbar(removing: .title)
             // The menu button is the app's own, on the page's bar.
             .toolbar(removing: .sidebarToggle)
+            // The column's own bar: the menu button leading, Settings
+            // trailing (owner, 11 Dec).
+            .tabToolbar {
+                LibraryPanelButton.item()
+                LibrarySettingsItem()
+            }
             // Held tall, the menu covers about 60% of the page, as Mail's;
             // open wide it is the system's 320 beside the page
             // (`LibrarySidebarWidthTests`). A constant per pose, never a
@@ -82,10 +89,11 @@ struct LibrarySplitView: View {
                     .ignoresSafeArea(.keyboard)
                     .environment(\.librarySidebarBeside, layout == .sideBySide && !navigation.panelHiddenWide)
                     // A page's bar holds only the page's own actions: Settings
-                    // is the gear by the menu's identity, Follow the
-                    // landing's. The menu button leads.
-                    .toolbar {
-                        LibraryPanelButton.item
+                    // tops the menu's own column, Follow is the landing's.
+                    .tabToolbar {
+                        // Open wide the sidebar's bar holds it while the
+                        // sidebar shows.
+                        LibraryPanelButton.item(isHidden: layout == .sideBySide && !navigation.panelHiddenWide)
                         profileActions
                     }
                     .seriesNavigation()
@@ -98,26 +106,39 @@ struct LibrarySplitView: View {
     }
 
     /// Closed: the shown page (the landing first) in a stack, the menu sliding
-    /// in over it from the leading Library button, as held tall.
+    /// in over it from the leading Library button, as held tall: the same
+    /// card, over the page's bar, with a bar of its own holding the menu
+    /// button and Settings (owner, 11 Dec: one look in every pose). The
+    /// panel is the stack's overlay, not its page's, so its stack is beside
+    /// the page's, never inside it.
     private func closedStack(session: ProfileSession, facts: LibraryMenuFacts) -> some View {
         NavigationStack(path: $navigation.path) {
             LibraryDestinationView(destination: navigation.shown, session: session)
                 .id(navigation.shown)
                 .ignoresSafeArea(.keyboard)
-                .librarySidePanel(
-                    isOpen: $navigation.isClosedMenuOpen,
-                    width: LibrarySidebarSurface.systemSidebarWidth,
-                    surface: .ground
-                ) {
-                    LibraryMenu(session: session, facts: facts)
-                }
-                .toolbar {
-                    LibraryPanelButton.item
+                .tabToolbar {
+                    LibraryPanelButton.item()
                     profileActions
                 }
                 .seriesNavigation()
                 .landingNavigation(path: $navigation.path)
                 .memberNavigation()
+        }
+        .librarySidePanel(
+            isOpen: $navigation.isClosedMenuOverPage,
+            width: LibrarySidebarSurface.systemSidebarWidth
+        ) {
+            NavigationStack {
+                LibraryMenu(session: session, facts: facts)
+                    .navigationTitle(Text(.tabLibrary))
+                    .toolbarTitleDisplayMode(.inline)
+                    .toolbar(removing: .title)
+                    .tabToolbar {
+                        LibraryPanelButton.item()
+                        LibrarySettingsItem()
+                    }
+                    .containerBackground(.clear, for: .navigation)
+            }
         }
         .environment(\.horizontalSizeClass, .compact)
     }

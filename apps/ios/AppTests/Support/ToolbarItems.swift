@@ -17,7 +17,12 @@ enum ToolbarItems {
     }
 
     static func shown(in window: UIWindow) -> [(label: String, enabled: Bool)] {
-        var controllers: [UIViewController] = window.rootViewController.map { [$0] } ?? []
+        window.rootViewController.map { shown(under: $0) } ?? []
+    }
+
+    /// The shown items of `root` and every controller under it (one tab's).
+    static func shown(under root: UIViewController) -> [(label: String, enabled: Bool)] {
+        var controllers = [root]
         var found: [(label: String, enabled: Bool)] = []
         while let controller = controllers.popLast() {
             controllers.append(contentsOf: controller.children)
@@ -47,5 +52,30 @@ enum ToolbarItems {
             if let elements = next.accessibilityElements as? [NSObject] { stack.append(contentsOf: elements) }
         }
         return labels
+    }
+}
+
+extension ToolbarItems {
+    /// The Library's split view, where the window holds one.
+    static func split(in window: UIWindow) -> UISplitViewController? {
+        var controllers: [UIViewController] = window.rootViewController.map { [$0] } ?? []
+        while let controller = controllers.popLast() {
+            if let split = controller as? UISplitViewController { return split }
+            controllers.append(contentsOf: controller.children)
+        }
+        return nil
+    }
+
+    /// The page's bar: the split view's detail column, or the whole window
+    /// where there is no split view (closed).
+    static func pageBar(in window: UIWindow) -> [(label: String, enabled: Bool)] {
+        guard let detail = split(in: window)?.viewController(for: .secondary) else { return shown(in: window) }
+        return shown(under: detail)
+    }
+
+    /// The menu's own bar: the split view's sidebar column.
+    static func menuBar(in window: UIWindow) -> [(label: String, enabled: Bool)] {
+        guard let sidebar = split(in: window)?.viewController(for: .primary) else { return [] }
+        return shown(under: sidebar)
     }
 }

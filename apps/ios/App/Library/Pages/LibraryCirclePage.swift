@@ -24,7 +24,7 @@ struct LibraryCirclePage: View {
             }
         }
         .libraryNavigationTitle("Circle")
-        .toolbar {
+        .tabToolbar {
             // A member's two lists; yours are both on the page.
             LibraryFilterToolbarItem(isEnabled: session.circle?.copy.followers != nil, isHidden: isOwner) {
                 presenter.open(.circleFilter)
@@ -38,7 +38,7 @@ struct LibraryCirclePage: View {
                 }
             }
             .visibilityPriority(.high)
-            .hidden(!isOwner || openSearchWithQuery == nil)
+            .tabHidden(!isOwner || openSearchWithQuery == nil)
         }
     }
 }

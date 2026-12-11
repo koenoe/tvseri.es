@@ -43,7 +43,7 @@ struct PersonScreen: View {
         .navigationTitle(Text(verbatim: answer?.name ?? route.name))
         .toolbarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
-        .toolbar {
+        .tabToolbar {
             // Both on the bar from the first frame, disabled until the page
             // lands; Filter hidden for a list with nothing to choose, both
             // hidden over the failure page (nothing to filter or share).

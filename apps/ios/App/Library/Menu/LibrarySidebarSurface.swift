@@ -4,12 +4,17 @@ import SwiftUI
 /// column is the page's ground, never the system's grey glass (system glass
 /// stays on the tab bar and round buttons), and the menu sits on one dark
 /// frosted panel inset from it: rgba(30 30 32 / 0.72), a white hairline and
-/// a top sheen, rounded 24. Rows on it stay flat (no glass rows).
+/// a top sheen, rounded 24. The panel runs the window's height inside its
+/// margin (owner, 11 Dec: from the top, no space above it, to the foot, no
+/// row cut off), so the column's bar, with the menu button and Settings,
+/// sits in its top; the rows keep to the safe area and scroll inside it.
+/// Rows on it stay flat (no glass rows).
 struct LibrarySidebarSurface: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         content
             .padding(Spacing.s8)
+            .frame(maxHeight: .infinity, alignment: .top)
             .background {
                 shape
                     .fill(Self.panel)
@@ -24,7 +29,9 @@ struct LibrarySidebarSurface: ViewModifier {
                         )
                     }
                     .overlay { shape.strokeBorder(.white.opacity(0.08), lineWidth: 1) }
+                    .recordsSnapshotFrame("library-sidebar-panel")
                     .padding(Spacing.s8)
+                    .ignoresSafeArea(.container, edges: .vertical)
                     .accessibilityHidden(true)
             }
             .background(Color(.ground).ignoresSafeArea())

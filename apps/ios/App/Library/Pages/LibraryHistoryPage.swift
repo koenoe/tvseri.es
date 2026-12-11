@@ -54,7 +54,7 @@ struct LibraryHistoryPage: View {
         .libraryNavigationTitle("History")
         // The shelves' Filter slot, kind and priority (owner, 10 Dec: a
         // page's options in the same place on every page).
-        .toolbar {
+        .tabToolbar {
             LibraryFilterToolbarItem(isEnabled: session.history != nil) {
                 presenter.open(.historyFilter)
             }

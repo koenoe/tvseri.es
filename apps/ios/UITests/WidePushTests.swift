@@ -23,4 +23,34 @@ final class WidePushTests: XCTestCase {
 
         XCTAssertTrue(app.buttons["More actions for The Bear"].waitForExistence(timeout: 3), "the series page didn't appear: the push hangs")
     }
+
+    /// Open wide a series opened from your Library takes the full width, as
+    /// from Home (owner, 11 Dec), and Back brings the Library back with its
+    /// sidebar beside the same page.
+    @MainActor
+    func testASeriesFromTheLibraryOpensFullWidthAndBackRestoresIt() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-TVSDemo", "signedIn"]
+        app.launch()
+        try turnWide(app)
+        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 10))
+        app.buttons["Library"].tap()
+        app.openLibraryRow("Watching")
+        let identity = app.buttons["library-landing"].firstMatch
+        XCTAssertTrue(identity.waitForExistence(timeout: 10) && identity.isHittable, "no sidebar beside Watching")
+        let tile = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'The Bear' AND NOT (label BEGINSWITH 'More')")).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 10), "no The Bear on Watching")
+        tile.tap()
+
+        let more = app.buttons["More actions for The Bear"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "the series page didn't open")
+        XCTAssertFalse(identity.isHittable, "the sidebar stayed beside the series")
+        XCTAssertFalse(app.buttons["library-settings"].firstMatch.isHittable, "the Library's Settings on the series page")
+
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(identity.waitForExistence(timeout: 5), "Back didn't bring the sidebar back")
+        sleep(1)
+        XCTAssertTrue(identity.isHittable, "the sidebar didn't come back beside Watching")
+        XCTAssertTrue(app.staticTexts.matching(identifier: "library-page-title").matching(NSPredicate(format: "label == 'Watching'")).firstMatch.exists, "Back didn't return to Watching")
+    }
 }

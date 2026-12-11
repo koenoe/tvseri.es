@@ -53,7 +53,7 @@ struct LibraryCalendarPage: View {
         }
         // The bar's, in every form and pose (owner, 10 Dec: actions are
         // native toolbar buttons): the Duo takes them into its vertical bar.
-        .toolbar {
+        .tabToolbar {
             LibraryCalendarToolbarContent(bar: bar, session: session, bold: legibility == .bold) {
                 presenter.open(.calendarMonths)
             }

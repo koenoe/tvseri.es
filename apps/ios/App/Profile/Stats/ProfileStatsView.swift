@@ -27,7 +27,7 @@ struct ProfileStatsView: View {
         page
             // The year's Share is a toolbar action, beside Back (owner,
             // 10 Dec: native toolbar buttons only, no inline copies).
-            .toolbar { yearShare }
+            .tabToolbar { yearShare }
     }
 
     /// Share for the picked year where it has its card (the web's

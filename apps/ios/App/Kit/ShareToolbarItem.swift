@@ -28,7 +28,7 @@ struct ShareToolbarItem: ToolbarContent {
             .accessibilityLabel(accessibilityLabel.map { Text(verbatim: $0) } ?? Text(.share))
         }
         .visibilityPriority(.high)
-        .hidden(isHidden)
+        .tabHidden(isHidden)
     }
 
     /// Stands in, disabled, until the page's link is known.

@@ -80,7 +80,7 @@ final class LaunchTests: XCTestCase {
         let app = launch("signedIn")
 
         app.buttons["Library"].tap()
-        // Signed in, the gear sits beside your identity in the menu.
+        // Signed in, Settings is the menu's own bar item.
         shoot("library")
         app.openLibrarySettings()
         XCTAssertTrue(app.buttons["Your data"].waitForExistence(timeout: 5))

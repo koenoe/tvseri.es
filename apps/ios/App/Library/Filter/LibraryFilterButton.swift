@@ -33,6 +33,6 @@ struct LibraryFilterToolbarItem: ToolbarContent {
                 .disabled(!isEnabled)
         }
         .visibilityPriority(.high)
-        .hidden(isHidden)
+        .tabHidden(isHidden)
     }
 }

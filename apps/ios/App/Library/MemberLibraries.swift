@@ -86,8 +86,6 @@ extension EnvironmentValues {
     /// The stack's member opener (`memberLibraries(_:path:)`); nil where no
     /// stack hosts them.
     @Entry var memberNavigator: MemberNavigator?
-    /// True while a member's Library is on the tab's stack.
-    @Entry var memberLibraryCovers = false
 }
 
 extension View {
@@ -116,7 +114,6 @@ private struct MemberLibrariesHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.memberNavigator, MemberNavigator(members: members, path: path, signedIn: model.phase == .signedIn))
-            .environment(\.memberLibraryCovers, !members.isEmpty)
             .onChange(of: path.wrappedValue.count) { _, count in
                 members.pathChanged(count: count)
             }

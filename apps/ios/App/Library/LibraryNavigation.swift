@@ -118,14 +118,15 @@ final class LibraryNavigation {
         set { setVisibility(newValue, in: layout) }
     }
 
-    /// The split view's binding (`$navigation[visibilityIn:memberCovers:]`).
+    /// The split view's binding (`$navigation[visibilityIn:covered:]`).
     /// Keyed on the pose the body reads rather than `layout`, which `adopt`
     /// sets only after that body: the split view never sees a form from
-    /// before a turn. A member's Library pushed open wide has their own
-    /// menu, so yours goes while it's there (read, never written: your
-    /// place stays).
-    subscript(visibilityIn layout: Layout, memberCovers memberCovers: Bool) -> NavigationSplitViewVisibility {
-        get { memberCovers && layout == .sideBySide ? .detailOnly : visibility(in: layout) }
+    /// before a turn. Open wide a page pushed over yours (a series, a
+    /// person, a landing, a member's Library with their own menu) takes the
+    /// full width, so your menu goes while it's there (read, never
+    /// written: your place stays).
+    subscript(visibilityIn layout: Layout, covered covered: Bool) -> NavigationSplitViewVisibility {
+        get { covered && layout == .sideBySide ? .detailOnly : visibility(in: layout) }
         set { setVisibility(newValue, in: layout) }
     }
 
@@ -171,9 +172,11 @@ final class LibraryNavigation {
         historyRequest = HistoryRequest(source: source)
     }
 
-    /// A route pushed over the page (a series, a landing).
+    /// A route pushed over the page (a series, a landing), the menu put
+    /// away: closed it lies over the whole stack.
     func push(_ route: some Hashable) {
         path.append(route)
+        if menuOverPage { menuOverPage = false }
     }
 
     /// Signed out: nothing pushed; closed, back to the landing, the tab's
@@ -188,6 +191,14 @@ final class LibraryNavigation {
     /// Closed, whether the menu is slid in over the page.
     var isClosedMenuOpen: Bool {
         get { layout == .collapsed && menuOverPage }
+        set { setClosedMenu(newValue) }
+    }
+
+    /// Closed, the menu over the stack: only over your page, never over
+    /// what's pushed on it (a member's Library opened from a row writes the
+    /// path, not `push`).
+    var isClosedMenuOverPage: Bool {
+        get { isClosedMenuOpen && path.isEmpty }
         set { setClosedMenu(newValue) }
     }
 

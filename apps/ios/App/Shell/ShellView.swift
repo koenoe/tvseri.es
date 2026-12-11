@@ -58,6 +58,7 @@ struct ShellView: View {
                         }
                     )
                     .memberLibraries(homeMembers, path: $homePath)
+                    .environment(\.tabOnShow, tab == .home)
                     .ignoresSafeArea(.keyboard)
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                         guard tab == .home else { return }
@@ -69,6 +70,7 @@ struct ShellView: View {
                 Tab(value: AppTab.discover) {
                     DiscoverRoot(path: $discoverPath)
                         .memberLibraries(discoverMembers, path: $discoverPath)
+                        .environment(\.tabOnShow, tab == .discover)
                         .ignoresSafeArea(.keyboard)
                         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                             guard tab == .discover else { return }
@@ -86,6 +88,9 @@ struct ShellView: View {
                         }
                     )
                     .memberLibraries(libraryMembers, path: $library.path)
+                    // A tab's toolbar items exist only while it's on show
+                    // (`tabToolbar`): Search keeps the tab under it on show.
+                    .environment(\.tabOnShow, tab == .library)
                     .ignoresSafeArea(.keyboard)
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                         guard tab == .library else { return }

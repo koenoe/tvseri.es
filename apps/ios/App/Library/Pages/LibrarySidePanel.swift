@@ -5,30 +5,21 @@ extension View {
     /// Mail's sidebar does, from the menu button (`LibraryPanelButton`): a
     /// pick puts it away, and so does a tap outside it or escape. Closed for
     /// yours and a member's, and held tall for a member's (a split view
-    /// can't be pushed, so their Library draws its own overlay).
+    /// can't be pushed, so their Library draws its own overlay). The menu
+    /// is on the sidebar's card in every pose (owner, 11 Dec: one look,
+    /// only the width differs).
     func librarySidePanel<Panel: View>(
         isOpen: Binding<Bool>,
         width: CGFloat,
-        surface: LibrarySidePanelSurface,
         @ViewBuilder panel: () -> Panel
     ) -> some View {
-        modifier(LibrarySidePanel(isOpen: isOpen, width: width, surface: surface, panel: panel()))
+        modifier(LibrarySidePanel(isOpen: isOpen, width: width, panel: panel()))
     }
-}
-
-/// What the sliding menu sits on.
-enum LibrarySidePanelSurface {
-    /// The page's ground, the rows flat on it: the closed menu.
-    case ground
-    /// The sidebar's frosted panel (`LibrarySidebarSurface`), as the split
-    /// view's sidebar held tall.
-    case sidebar
 }
 
 private struct LibrarySidePanel<Panel: View>: ViewModifier {
     @Binding var isOpen: Bool
     let width: CGFloat
-    let surface: LibrarySidePanelSurface
     let panel: Panel
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -53,20 +44,11 @@ private struct LibrarySidePanel<Panel: View>: ViewModifier {
             .animation(reduceMotion ? .easeOut(duration: 0.2) : .snappy(duration: 0.28), value: isOpen)
     }
 
-    @ViewBuilder
     private var surfaced: some View {
-        switch surface {
-        case .ground:
-            panel
-                .frame(width: width)
-                .frame(maxHeight: .infinity)
-                .background(Color(.ground).ignoresSafeArea())
-        case .sidebar:
-            panel
-                .librarySidebar()
-                .frame(width: width)
-                .frame(maxHeight: .infinity)
-        }
+        panel
+            .librarySidebar()
+            .frame(width: width)
+            .frame(maxHeight: .infinity)
     }
 }
 

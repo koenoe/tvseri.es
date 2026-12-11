@@ -21,7 +21,7 @@ struct CapsuleSizeTests {
         )
         let bordered = UIHostingController(
             rootView: Button {} label: {
-                CapsuleLabel(title: .watchlist, glyph: .plus16, size: size)
+                CapsuleLabel(title: .watchlist, glyph: .bookmark20, size: size)
             }
             .buttonStyle(.borderedCapsule(size, leadingIcon: true))
         )

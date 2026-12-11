@@ -36,8 +36,15 @@ extension HomeMe {
                 guard let at else { return "" }
                 var calendar = Calendar(identifier: .gregorian)
                 calendar.timeZone = zone
-                let parts = calendar.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: at / 1000))
-                return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+                // Verbatim and POSIX: the web's fixed "05:12", never the
+                // locale's own clock (12-hour, other digits).
+                let clock = Date.VerbatimFormatStyle(
+                    format: "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
+                    locale: Locale(identifier: "en_US_POSIX"),
+                    timeZone: zone,
+                    calendar: calendar
+                )
+                return Date(timeIntervalSince1970: at / 1000).formatted(clock)
             }
         }
 

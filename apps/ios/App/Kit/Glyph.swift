@@ -76,8 +76,6 @@ enum Glyph: CaseIterable {
     case trending12
     /// `variant-burst.svg` at 13 pt
     case variantBurst13
-    /// `plus.svg` at 16 pt
-    case plus16
     /// `variant-dice.svg` at 16 pt
     case variantDice16
     /// `external.svg` at 13 pt
@@ -116,8 +114,6 @@ enum Glyph: CaseIterable {
     case show24
     /// `plus.svg` at 12 pt
     case plus12
-    /// `pencil.svg` at 15 pt
-    case pencil15
     /// `user-check.svg` at 15 pt
     case userCheck15
     /// `user-plus.svg` at 15 pt
@@ -134,18 +130,6 @@ enum Glyph: CaseIterable {
     case overview18
     /// `stats.svg` at 18 pt
     case stats18
-    /// `users.svg` at 18 pt
-    case users18
-    /// `calendar-days.svg` at 20 pt
-    case calendarDays20
-    /// `library.svg` at 20 pt
-    case library20
-    /// `overview.svg` at 20 pt
-    case overview20
-    /// `stats.svg` at 20 pt
-    case stats20
-    /// `users.svg` at 20 pt
-    case users20
     /// `bookmark.svg` at 13 pt
     case bookmark13
     /// `check.svg` at 13 pt
@@ -180,7 +164,7 @@ enum Glyph: CaseIterable {
     case inbox16
     /// `on-air.svg` at 13 pt
     case onAir13
-    /// `on-air.svg` at 16 pt: a landing's "Up to date" (the web's `MarkSingle`)
+    /// `on-air.svg` at 16 pt
     case onAir16
     /// `pause-circle.svg` at 16 pt
     case pauseCircle16
@@ -192,8 +176,6 @@ enum Glyph: CaseIterable {
     case ring13
     /// `show.svg` at 13 pt
     case show13
-    /// `sort.svg` at 16 pt
-    case sort16
     /// `sparkle.svg` at 10 pt
     case sparkle10
     /// `sparkle.svg` at 13 pt
@@ -202,8 +184,6 @@ enum Glyph: CaseIterable {
     case stop13
     /// `stop.svg` at 16 pt
     case stop16
-    /// `undo.svg` at 13 pt
-    case undo13
     /// `users.svg` at 13 pt
     case users13
     /// `users.svg` at 16 pt
@@ -276,8 +256,6 @@ enum Glyph: CaseIterable {
     case variantTv13
     /// `variant-t.svg` at 13 pt
     case variantT13
-    /// `arrow-left.svg` at 16 pt
-    case arrowLeft16
     /// `pin.svg` at 13 pt
     case pin13
     /// `briefcase.svg` at 13 pt
@@ -349,7 +327,6 @@ enum Glyph: CaseIterable {
         case .heartFilled24: "glyph.heart-filled.24"
         case .trending12: "glyph.trending.12"
         case .variantBurst13: "glyph.variant-burst.13"
-        case .plus16: "glyph.plus.16"
         case .variantDice16: "glyph.variant-dice.16"
         case .external13: "glyph.external.13"
         case .chevronDown15: "glyph.chevron-down.15"
@@ -369,7 +346,6 @@ enum Glyph: CaseIterable {
         case .warning20: "glyph.warning.20"
         case .show24: "glyph.show.24"
         case .plus12: "glyph.plus.12"
-        case .pencil15: "glyph.pencil.15"
         case .userCheck15: "glyph.user-check.15"
         case .userPlus15: "glyph.user-plus.15"
         case .users15: "glyph.users.15"
@@ -378,12 +354,6 @@ enum Glyph: CaseIterable {
         case .library18: "glyph.library.18"
         case .overview18: "glyph.overview.18"
         case .stats18: "glyph.stats.18"
-        case .users18: "glyph.users.18"
-        case .calendarDays20: "glyph.calendar-days.20"
-        case .library20: "glyph.library.20"
-        case .overview20: "glyph.overview.20"
-        case .stats20: "glyph.stats.20"
-        case .users20: "glyph.users.20"
         case .bookmark13: "glyph.bookmark.13"
         case .check13: "glyph.check.13"
         case .check16: "glyph.check.16"
@@ -407,12 +377,10 @@ enum Glyph: CaseIterable {
         case .progress13: "glyph.progress.13"
         case .ring13: "glyph.ring.13"
         case .show13: "glyph.show.13"
-        case .sort16: "glyph.sort.16"
         case .sparkle10: "glyph.sparkle.10"
         case .sparkle13: "glyph.sparkle.13"
         case .stop13: "glyph.stop.13"
         case .stop16: "glyph.stop.16"
-        case .undo13: "glyph.undo.13"
         case .users13: "glyph.users.13"
         case .users16: "glyph.users.16"
         case .database18: "glyph.database.18"
@@ -449,7 +417,6 @@ enum Glyph: CaseIterable {
         case .variantHourglass13: "glyph.variant-hourglass.13"
         case .variantTv13: "glyph.variant-tv.13"
         case .variantT13: "glyph.variant-t.13"
-        case .arrowLeft16: "glyph.arrow-left.16"
         case .pin13: "glyph.pin.13"
         case .briefcase13: "glyph.briefcase.13"
         case .award13: "glyph.award.13"

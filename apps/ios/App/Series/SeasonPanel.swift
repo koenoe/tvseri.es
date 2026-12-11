@@ -13,8 +13,6 @@ struct SeasonSheet: View {
 
     @State private var measuredHeight: CGFloat = 0
 
-    static let barHeight: CGFloat = 66
-
     var body: some View {
         NavigationStack {
             SeasonPanelBody(
@@ -22,7 +20,7 @@ struct SeasonSheet: View {
                 series: series,
                 selected: selected,
                 horizontalPadding: Spacing.s24,
-                onMeasureHeight: { measuredHeight = $0 },
+                measuredHeight: $measuredHeight,
                 onSelect: { number in
                     onSelect(number)
                     onClose()
@@ -42,7 +40,7 @@ struct SeasonSheet: View {
 
     private var detents: Set<PresentationDetent> {
         if measuredHeight > 0 {
-            return [.height(measuredHeight + Self.barHeight), .large]
+            return [FittedSheet.detent(content: measuredHeight), .large]
         }
         return [.medium, .large]
     }
@@ -59,7 +57,8 @@ struct SeasonPanelBody: View {
     let selected: Int
     var horizontalPadding: CGFloat = Spacing.s20
     var maxScrollHeight: CGFloat? = nil
-    var onMeasureHeight: ((CGFloat) -> Void)? = nil
+    /// The held-tall sheet's measure of the content (`SeasonSheet`).
+    var measuredHeight: Binding<CGFloat>? = nil
     let onSelect: (Int) -> Void
 
     @State private var query = ""
@@ -107,7 +106,7 @@ struct SeasonPanelBody: View {
         .padding(.horizontal, horizontalPadding)
         .padding(.top, Spacing.s12)
         .padding(.bottom, Spacing.s24)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onMeasureHeight?($0) }
+        .measuresSheetContent(measuredHeight)
 
         if let maxScrollHeight {
             CappedScroll(maxHeight: maxScrollHeight) {

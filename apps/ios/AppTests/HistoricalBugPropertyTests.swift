@@ -79,7 +79,7 @@ struct HistoricalBugPropertyTests {
                 )
                 let borderedHost = UIHostingController(
                     rootView: Button {} label: {
-                        CapsuleLabel(verbatim: "Watchlist", glyph: .plus16, size: size)
+                        CapsuleLabel(verbatim: "Watchlist", glyph: .bookmark20, size: size)
                     }
                     .buttonStyle(.borderedCapsule(size, leadingIcon: true))
                     .environment(\.dynamicTypeSize, typeSize)

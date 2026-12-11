@@ -234,10 +234,9 @@ const IOS_GLYPHS = [
   ['heart', 24],
   ['heart-filled', 24],
   // Home: the Spotlight's rank pill at 12; Hidden gems' subtitle at 13; the
-  // bordered capsules' Watchlist and Roll again at 16 (the web's Button).
+  // bordered capsules' Roll again at 16 (the web's Button).
   ['trending', 12],
   ['variant-burst', 13],
-  ['plus', 16],
   ['variant-dice', 16],
   // The series page: Information's outside links at 13 (the web's external
   // icon); the episode wall's "Show all" fold pill chevron at 15 (FOLD_PILL).
@@ -266,7 +265,6 @@ const IOS_GLYPHS = [
   ['show', 24],
   // Profile tabs & identity (the web's exact Lucide glyphs):
   ['plus', 12],
-  ['pencil', 15],
   ['user-check', 15],
   ['user-plus', 15],
   ['users', 15],
@@ -275,12 +273,6 @@ const IOS_GLYPHS = [
   ['library', 18],
   ['overview', 18],
   ['stats', 18],
-  ['users', 18],
-  ['calendar-days', 20],
-  ['library', 20],
-  ['overview', 20],
-  ['stats', 20],
-  ['users', 20],
   // Profile overview & subpage glyphs (web Lucide SVGs):
   ['bookmark', 13],
   ['check', 13],
@@ -299,17 +291,17 @@ const IOS_GLYPHS = [
   ['history', 13],
   ['inbox', 16],
   ['on-air', 13],
+  // A landing's "Up to date" (the web's MarkSingle).
+  ['on-air', 16],
   ['pause-circle', 16],
   ['play', 16],
   ['progress', 13],
   ['ring', 13],
   ['show', 13],
-  ['sort', 16],
   ['sparkle', 10],
   ['sparkle', 13],
   ['stop', 13],
   ['stop', 16],
-  ['undo', 13],
   ['users', 13],
   ['users', 16],
   // Settings' rows (the Library menu's row style): each row's mark at 18 in
@@ -357,7 +349,6 @@ const IOS_GLYPHS = [
   ['variant-tv', 13],
   // A language landing's meta from 768: titles as they were written
   ['variant-t', 13],
-  ['arrow-left', 16],
   // The person page: the header's facts and family lines at 13 (the web's
   // Fact), the Series rows' mic and crew film, Known for's film; the
   // no-photo portrait and face at 24 and 20; the social circles at 14.

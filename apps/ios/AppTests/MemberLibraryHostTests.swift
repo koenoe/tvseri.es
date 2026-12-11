@@ -58,16 +58,23 @@ extension WindowSuites {
                     in: pose
                 )
                 defer { window.isHidden = true }
-                try await Task.sleep(for: .milliseconds(1200))
+                await Self.settle()
 
                 SnapshotFrames.frames = [:]
                 members.open("mara", signedIn: true, on: path)
-                try await Task.sleep(for: .milliseconds(1800))
+                // The page's width: the Duo's bar takes the rest.
+                let width = pose.size.width - pose.bar
+                #expect(await SnapshotWindow.frames(until: {
+                    guard Self.overviewLoaded(members) else { return false }
+                    if pose.name == SnapshotWindow.wide.name {
+                        return SnapshotFrames.frames["library-sidebar"].map { $0.minX < 30 } == true
+                    }
+                    return SnapshotFrames.frames["overview-identity"].map { $0.minX >= 0 && $0.maxX <= width } == true
+                }, limit: 600), "\(pose.name): mara's Library never drew in place")
+                await Self.settle()
                 try save(window, name: "member-library-\(origin)-\(pose.name)")
                 #expect(path.wrappedValue.count == 1, "\(pose.name): mara isn't one level of the stack")
 
-                // The page's width: the Duo's bar takes the rest.
-                let width = pose.size.width - pose.bar
                 switch pose.name {
                 case SnapshotWindow.closed.name:
                     // Their Overview, the page's whole width (no root list).
@@ -84,11 +91,15 @@ extension WindowSuites {
                 }
 
                 path.wrappedValue.removeLast()
-                try await Task.sleep(for: .milliseconds(800))
+                let visibility: NavigationSplitViewVisibility = pose.name == "tall" ? .detailOnly : .all
+                #expect(await SnapshotWindow.frames(until: {
+                    members.isEmpty && yours.visibility(in: LibrarySplitView.layout(for: pose.duoPose)) == visibility
+                }, limit: 600), "\(pose.name): Back never left mara")
+                await Self.settle()
                 #expect(members.isEmpty)
                 #expect(yours.selection == .circle)
                 #expect(yours.path.isEmpty)
-                #expect(yours.visibility(in: LibrarySplitView.layout(for: pose.duoPose)) == (pose.name == "tall" ? .detailOnly : .all))
+                #expect(yours.visibility(in: LibrarySplitView.layout(for: pose.duoPose)) == visibility)
             }
         }
 
@@ -105,7 +116,8 @@ extension WindowSuites {
                 let own = LibraryNavigation(selection: .overview)
                 SnapshotFrames.frames = [:]
                 let mine = try SnapshotWindow.show(LibraryRoot(navigation: own).environment(model), in: pose)
-                try await Task.sleep(for: .milliseconds(1500))
+                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames[key] != nil }, limit: 600), "\(pose.name): your \(key) never drew")
+                await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames[key] })
                 let yours = try #require(SnapshotFrames.frames[key], "\(pose.name): no \(key) of yours")
                 mine.isHidden = true
 
@@ -119,10 +131,11 @@ extension WindowSuites {
                     in: pose
                 )
                 defer { window.isHidden = true }
-                try await Task.sleep(for: .milliseconds(1200))
+                await Self.settle()
                 SnapshotFrames.frames = [:]
                 members.open("mara", at: .overview, signedIn: true, on: path)
-                try await Task.sleep(for: .milliseconds(1800))
+                #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) && SnapshotFrames.frames[key] != nil }, limit: 600), "\(pose.name): mara's \(key) never drew")
+                await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames[key] })
                 let theirs = try #require(SnapshotFrames.frames[key], "\(pose.name): no \(key) of mara's")
                 #expect(abs(theirs.minY - yours.minY) < 1, "\(pose.name): mara's \(key) at \(theirs.minY), yours at \(yours.minY)")
                 #expect(abs(theirs.minX - yours.minX) < 1, "\(pose.name): mara's \(key) at x \(theirs.minX), yours at \(yours.minX)")
@@ -143,26 +156,28 @@ extension WindowSuites {
                 in: SnapshotWindow.tall
             )
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1200))
+            await Self.settle()
 
             LayoutProbe.counts = [:]
             members.open("mara", at: .overview, signedIn: true, on: path)
-            try await Task.sleep(for: .milliseconds(1800))
+            #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) && LayoutProbe.counts[.memberBody] != nil }, limit: 600), "their page never drew")
+            await SnapshotWindow.frames(untilStill: { LayoutProbe.counts[.memberBody] })
             let pushed = LayoutProbe.counts[.memberBody] ?? 0
             #expect(pushed <= 16, "the push ran their page's body \(pushed) times")
             LayoutProbe.counts = [:]
-            try await Task.sleep(for: .milliseconds(1000))
+            await Self.rest()
             #expect((LayoutProbe.counts[.memberBody] ?? 0) == 0, "their page kept laying out at rest")
 
             for pose in [SnapshotWindow.wide, SnapshotWindow.tall] {
                 LayoutProbe.counts = [:]
                 window.frame = CGRect(origin: .zero, size: pose.size)
                 window.layoutIfNeeded()
-                try await Task.sleep(for: .milliseconds(1200))
+                await SnapshotWindow.frames(until: { LayoutProbe.counts[.memberBody] != nil }, limit: 120)
+                await SnapshotWindow.frames(untilStill: { LayoutProbe.counts[.memberBody] })
                 let turned = LayoutProbe.counts[.memberBody] ?? 0
                 #expect(turned <= 16, "\(pose.name): the turn ran their page's body \(turned) times")
                 LayoutProbe.counts = [:]
-                try await Task.sleep(for: .milliseconds(1000))
+                await Self.rest()
                 #expect((LayoutProbe.counts[.memberBody] ?? 0) == 0, "\(pose.name): their page kept laying out at rest")
             }
         }
@@ -185,18 +200,23 @@ extension WindowSuites {
                 in: SnapshotWindow.closed
             )
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1200))
+            await Self.settle()
 
             members.open("mara", signedIn: true, on: path)
-            try await Task.sleep(for: .milliseconds(1200))
+            #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) }, limit: 600), "mara's Overview never landed")
+            await Self.settle()
             let mara = try #require(members.entries.last)
             mara.navigation.select(.history)
-            try await Task.sleep(for: .milliseconds(1200))
+            #expect(await SnapshotWindow.frames(until: { mara.navigation.shown == .history && mara.presenter.session.history != nil }, limit: 600), "mara's History never landed")
+            await Self.settle()
 
             for pose in [SnapshotWindow.wide, SnapshotWindow.tall, SnapshotWindow.closed, SnapshotWindow.wide] {
+                LayoutProbe.counts = [:]
                 window.frame = CGRect(origin: .zero, size: pose.size)
                 window.layoutIfNeeded()
-                try await Task.sleep(for: .milliseconds(1200))
+                // The fold re-forms their page: once it has, until its frames stop moving.
+                await SnapshotWindow.frames(until: { LayoutProbe.counts[.memberBody] != nil }, limit: 120)
+                await Self.settle()
                 try save(window, name: "member-fold-\(origin)-\(pose.name)")
                 #expect(path.wrappedValue.count == 1, "\(pose.name): \(path.wrappedValue.count) levels")
                 #expect(mara.navigation.shown == .history, "\(pose.name): their page went")
@@ -205,7 +225,8 @@ extension WindowSuites {
             }
 
             path.wrappedValue.removeLast()
-            try await Task.sleep(for: .milliseconds(800))
+            await SnapshotWindow.frames(until: { members.isEmpty }, limit: 600)
+            await Self.settle()
             #expect(members.isEmpty)
             #expect(yours.selection == .circle)
         }
@@ -225,16 +246,20 @@ extension WindowSuites {
                 in: SnapshotWindow.wide
             )
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1200))
+            await Self.settle()
 
             members.open("mara", signedIn: true, on: path)
-            try await Task.sleep(for: .milliseconds(1500))
+            #expect(await SnapshotWindow.frames(until: {
+                Self.overviewLoaded(members) && SnapshotFrames.frames["library-sidebar"].map { $0.minX < 30 } == true
+            }, limit: 600), "mara's menu never drew")
+            await Self.settle()
             let sidebars = SnapshotFrames.frames["library-sidebar"]
             #expect(sidebars.map { $0.minX < 30 } == true, "their menu at \(String(describing: sidebars))")
             #expect(yours.panelHiddenWide == false, "your panel's choice was written")
 
             path.wrappedValue.removeLast()
-            try await Task.sleep(for: .milliseconds(1000))
+            await SnapshotWindow.frames(until: { members.isEmpty && yours.visibility(in: .sideBySide) == .all }, limit: 600)
+            await Self.settle()
             #expect(yours.visibility(in: .sideBySide) == .all)
         }
 
@@ -252,15 +277,17 @@ extension WindowSuites {
                 in: SnapshotWindow.tall
             )
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1500))
+            await Self.settle()
 
             members.open("mara", signedIn: true, on: path)
-            try await Task.sleep(for: .milliseconds(1500))
+            #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) }, limit: 600), "mara's Overview never landed")
+            await Self.settle()
             #expect(path.wrappedValue.count == 2)
             #expect(members.entries.last?.depth == 1)
 
             path.wrappedValue.removeLast()
-            try await Task.sleep(for: .milliseconds(1000))
+            await SnapshotWindow.frames(until: { members.isEmpty }, limit: 600)
+            await Self.settle()
             #expect(path.wrappedValue.count == 1, "Back left the series page")
             #expect(members.isEmpty)
         }
@@ -278,17 +305,37 @@ extension WindowSuites {
                 in: SnapshotWindow.tall
             )
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1200))
+            await Self.settle()
 
             SnapshotFrames.frames = [:]
             members.open("mara", signedIn: false, on: path)
-            try await Task.sleep(for: .milliseconds(1800))
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["stats-glance"] != nil }, limit: 600), "no year drawn")
+            await Self.settle()
             try save(window, name: "member-library-signed-out-tall")
 
             #expect(members.entries.last?.navigation.selection == .year)
             #expect(LibraryDestination.menu(signedIn: false) == [.year])
             #expect(SnapshotFrames.frames["stats-glance"] != nil, "no year drawn")
             #expect(SnapshotFrames.frames["overview-identity"] == nil, "the Overview drawn signed out")
+        }
+
+        /// A second of frames, whatever the display's rate: a page at rest
+        /// lays out in none of them.
+        private static func rest() async {
+            let end = ContinuousClock.now + .seconds(1)
+            while ContinuousClock.now < end {
+                await SnapshotWindow.frames(1)
+            }
+        }
+
+        /// Until the recorded frames stop moving (a show, push or fold done).
+        private static func settle() async {
+            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames })
+        }
+
+        /// The top member's Overview answer has landed.
+        private static func overviewLoaded(_ members: MemberLibraries) -> Bool {
+            members.entries.last?.presenter.session.overview != nil
         }
 
         private func save(_ window: UIWindow, name: String) throws {

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A card's or inspector's header: its title centred (open wide the series
 /// under it), the leading 44 pt Close, and a hairline under it on glass.
-struct OverlayHeader: View {
+struct OverlayHeader<Trailing: View>: View {
     let title: String
     var subtitle: String?
     /// The Remote's white card: dark type, the light Close, no hairline.
@@ -12,9 +12,25 @@ struct OverlayHeader: View {
     var sideSheet = false
     /// The sheet's own action opposite Close (a Filter's Reset): the system
     /// sheet's trailing toolbar item, drawn here where the closed card has
-    /// no toolbar.
-    var trailing: LibraryFilterReset?
+    /// no toolbar, as a small bordered capsule with a 44 pt target.
+    let trailing: Trailing
     let onClose: () -> Void
+
+    init(
+        title: String,
+        subtitle: String? = nil,
+        lightSurface: Bool = false,
+        sideSheet: Bool = false,
+        onClose: @escaping () -> Void,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.lightSurface = lightSurface
+        self.sideSheet = sideSheet
+        self.onClose = onClose
+        self.trailing = trailing()
+    }
 
     @Environment(\.kitWide) private var kitWide
 
@@ -40,12 +56,10 @@ struct OverlayHeader: View {
                 HStack {
                     CloseCircleButton(surface: lightSurface ? .lightCard : .glass, action: onClose)
                     Spacer(minLength: 0)
-                    if let trailing {
-                        LibraryFilterResetButton(reset: trailing)
-                            .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
-                            .frame(minHeight: 44)
-                            .contentShape(.rect)
-                    }
+                    trailing
+                        .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
                 }
                 .padding(.horizontal, Spacing.s16)
             }
@@ -56,6 +70,21 @@ struct OverlayHeader: View {
                     .fill(.white.opacity(0.08))
                     .frame(height: 0.5)
             }
+        }
+    }
+}
+
+extension OverlayHeader where Trailing == EmptyView {
+    /// A header with Close alone.
+    init(
+        title: String,
+        subtitle: String? = nil,
+        lightSurface: Bool = false,
+        sideSheet: Bool = false,
+        onClose: @escaping () -> Void
+    ) {
+        self.init(title: title, subtitle: subtitle, lightSurface: lightSurface, sideSheet: sideSheet, onClose: onClose) {
+            EmptyView()
         }
     }
 }

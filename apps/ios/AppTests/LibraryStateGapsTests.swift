@@ -43,10 +43,6 @@ extension WindowSuites {
             return try String(contentsOf: url, encoding: .utf8)
         }
 
-        private static func settle(until done: () -> Bool) async -> Bool {
-            await SnapshotWindow.frames(until: done, limit: 300)
-        }
-
         @Observable
         final class Stack {
             var path = NavigationPath()
@@ -93,7 +89,7 @@ extension WindowSuites {
                 let window = try SnapshotWindow.show(view, in: pose)
                 defer { window.isHidden = true }
 
-                #expect(await Self.settle { Self.drawn("member-library-not-found") }, "\(pose.name): no not-found page")
+                #expect(await SnapshotWindow.frames(until: { Self.drawn("member-library-not-found") }, limit: 300), "\(pose.name): no not-found page")
                 try Self.save(window, "not-found-\(pose.name)")
                 #expect(session.memberGone)
                 #expect(session.overviewError == nil)
@@ -117,10 +113,10 @@ extension WindowSuites {
             await SnapshotWindow.frames(3)
             members.open(DemoOutages.ghost, signedIn: true, on: path)
 
-            #expect(await Self.settle { AccessibilityTree.element(labelled: "Go back", in: window) != nil })
+            #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Go back", in: window) != nil }, limit: 300))
             #expect(AccessibilityTree.element(labelled: "Try again", in: window) == nil, "a 404 offers no Try again")
             AccessibilityTree.element(labelled: "Go back", in: window)?.accessibilityActivate()
-            #expect(await Self.settle { stack.path.isEmpty }, "Go back stayed on the not-found page")
+            #expect(await SnapshotWindow.frames(until: { stack.path.isEmpty }, limit: 300), "Go back stayed on the not-found page")
         }
 
         /// Signed out a member's Library is their year alone: its 404 is
@@ -190,7 +186,7 @@ extension WindowSuites {
             .task { await session.loadOverview(model: model) }
             let window = try SnapshotWindow.show(header, in: pose)
             defer { window.isHidden = true }
-            #expect(await Self.settle { done(session) }, "\(pose.name): never settled")
+            #expect(await SnapshotWindow.frames(until: { done(session) }, limit: 300), "\(pose.name): never settled")
             await SnapshotWindow.frames(3)
             try save(window, "header-\(pose.name)-\(compact ? "compact" : "full")-\(session.overviewError == nil ? "ghost" : "failed")")
             return SnapshotFrames.frames["test-header"]?.height ?? 0
@@ -209,7 +205,7 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.tall)
             defer { window.isHidden = true }
 
-            #expect(await Self.settle { session.overview != nil && Self.drawn("overview-match-failed") })
+            #expect(await SnapshotWindow.frames(until: { session.overview != nil && Self.drawn("overview-match-failed") }, limit: 300))
             #expect(!Self.drawn("overview-year-failed"))
         }
 
@@ -223,19 +219,19 @@ extension WindowSuites {
             let (session, view) = Self.library("alex", at: .history, model: model)
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
-            #expect(await Self.settle { session.history != nil && Self.drawn("history-month-0") })
+            #expect(await SnapshotWindow.frames(until: { session.history != nil && Self.drawn("history-month-0") }, limit: 300))
 
             await session.jumpHistory(to: "2026-10", model: model)
 
             #expect(session.historyMonth == "2026-10")
             #expect(session.historyError != nil)
-            #expect(await Self.settle { Self.drawn("history-failed") })
+            #expect(await SnapshotWindow.frames(until: { Self.drawn("history-failed") }, limit: 300))
             try Self.save(window, "history-pick-failed")
 
             SnapshotFrames.frames = [:]
             await session.loadHistory(model: model)
             #expect(session.historyError == nil)
-            #expect(await Self.settle { !Self.shown("history-failed") && Self.drawn("history-month-0") })
+            #expect(await SnapshotWindow.frames(until: { !Self.shown("history-failed") && Self.drawn("history-month-0") }, limit: 300))
         }
 
         // MARK: Row 29
@@ -281,27 +277,27 @@ extension WindowSuites {
             let (session, view) = Self.library("alex", at: .history, model: model)
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
-            #expect(await Self.settle { session.history != nil && Self.drawn("history-month-0") })
+            #expect(await SnapshotWindow.frames(until: { session.history != nil && Self.drawn("history-month-0") }, limit: 300))
             let scroll = try #require(SnapshotWindow.primaryScroll(in: window))
             let top = -scroll.adjustedContentInset.top
             // Down the diary, again each frame while its lazy rows still
             // grow the page, until it stays there.
-            let down = await Self.settle {
+            let down = await SnapshotWindow.frames(until: {
                 let bottom = scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom
                 scroll.setContentOffset(CGPoint(x: 0, y: bottom), animated: false)
                 return scroll.contentOffset.y > top + 600
-            }
+            }, limit: 300)
             try #require(down, "the diary doesn't scroll")
             await SnapshotWindow.frames(3)
             #expect(scroll.contentOffset.y > top + 200)
 
             let pick = Task { await session.showHistory(from: .netflixSync, model: model) }
-            #expect(await Self.settle { session.historyPickPending })
+            #expect(await SnapshotWindow.frames(until: { session.historyPickPending }, limit: 300))
             // Still reading: the page stays where it was.
             #expect(scroll.contentOffset.y > top + 200)
             await pick.value
 
-            #expect(await Self.settle { abs(scroll.contentOffset.y - top) < 1 }, "at \(scroll.contentOffset.y), top \(top)")
+            #expect(await SnapshotWindow.frames(until: { abs(scroll.contentOffset.y - top) < 1 }, limit: 300), "at \(scroll.contentOffset.y), top \(top)")
         }
 
         // MARK: Row 27
@@ -325,8 +321,8 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
 
-            #expect(await Self.settle { session.history != nil && Self.drawn("history-filter-zero") })
-            #expect(await Self.settle { Self.drawn("history-month-0") })
+            #expect(await SnapshotWindow.frames(until: { session.history != nil && Self.drawn("history-filter-zero") }, limit: 300))
+            #expect(await SnapshotWindow.frames(until: { Self.drawn("history-month-0") }, limit: 300))
         }
 
         // MARK: Row 28
@@ -343,7 +339,7 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(sheet, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
 
-            #expect(await Self.settle { Self.drawn("history-filter-jump") })
+            #expect(await SnapshotWindow.frames(until: { Self.drawn("history-filter-jump") }, limit: 300))
             try Self.save(window, "history-filter")
         }
 
@@ -358,7 +354,7 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
 
-            #expect(await Self.settle { Self.drawn("library-failed") }, "the Stopped grid never said it failed")
+            #expect(await SnapshotWindow.frames(until: { Self.drawn("library-failed") }, limit: 300), "the Stopped grid never said it failed")
             #expect(session.libraryShelf == .stopped)
             #expect(session.libraryError != nil)
         }
@@ -374,16 +370,16 @@ extension WindowSuites {
             let (session, view) = Self.library("alex", at: .history, model: model)
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
-            #expect(await Self.settle { session.history?.nextCursor != nil })
+            #expect(await SnapshotWindow.frames(until: { session.history?.nextCursor != nil }, limit: 300))
 
             await session.loadMoreHistory(model: model)
             #expect(session.historyMoreFailed)
-            #expect(await Self.settle { Self.drawn("page-failed") })
+            #expect(await SnapshotWindow.frames(until: { Self.drawn("page-failed") }, limit: 300))
 
             outages.heal()
             await session.loadMoreHistory(model: model)
             #expect(!session.historyMoreFailed)
-            #expect(await Self.settle { !Self.shown("page-failed") })
+            #expect(await SnapshotWindow.frames(until: { !Self.shown("page-failed") }, limit: 300))
         }
 
         @Test func aMembersCirclePageThatFailsSaysSo() async throws {
@@ -394,12 +390,12 @@ extension WindowSuites {
             let (session, view) = Self.library("mara", at: .circle, model: model)
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
-            #expect(await Self.settle { session.socialPages[.following]?.nextCursor != nil })
+            #expect(await SnapshotWindow.frames(until: { session.socialPages[.following]?.nextCursor != nil }, limit: 300))
 
             await session.loadMoreSocial(kind: .following, model: model)
 
             #expect(session.socialMoreFailed == .following)
-            #expect(await Self.settle { Self.drawn("page-failed") })
+            #expect(await SnapshotWindow.frames(until: { Self.drawn("page-failed") }, limit: 300))
         }
 
         // MARK: Row 36
@@ -452,7 +448,7 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
 
-            #expect(await Self.settle { Self.drawn(step.frame) }, "\(step.rawValue): no first step")
+            #expect(await SnapshotWindow.frames(until: { Self.drawn(step.frame) }, limit: 300), "\(step.rawValue): no first step")
             #expect(session.library?.empty?.suggestionsKind?.rawValue == step.rawValue)
             try await Task.sleep(for: .milliseconds(600))
             try Self.save(window, "empty-\(step.rawValue)")
@@ -486,7 +482,7 @@ extension WindowSuites {
 
             // The toolbar's Follow (`LibraryProfileActions`), disabled.
             let unavailable = { BarItems.shown(in: window).first { $0.label == "Follow, unavailable right now" } }
-            #expect(await Self.settle { session.identity != nil && unavailable() != nil }, "\(BarItems.shown(in: window).map(\.label))")
+            #expect(await SnapshotWindow.frames(until: { session.identity != nil && unavailable() != nil }, limit: 300), "\(BarItems.shown(in: window).map(\.label))")
             #expect(unavailable()?.enabled == false)
             #expect(session.identity?.following == nil)
         }
@@ -503,10 +499,10 @@ extension WindowSuites {
 
                 // The identity's line, or open wide the menu's compact one.
                 #expect(
-                    await Self.settle {
+                    await SnapshotWindow.frames(until: {
                         session.identity?.countsFailed == true
                             && (Self.drawn("counts-unavailable") || Self.drawn("counts-unavailable-compact"))
-                    },
+                    }, limit: 300),
                     "\(pose.name): counts not said unavailable"
                 )
             }
@@ -521,14 +517,13 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.tall)
             defer { window.isHidden = true }
 
-            #expect(await Self.settle { session.overview?.owner != nil && Self.drawn("owner-lane-almostDone") })
+            #expect(await SnapshotWindow.frames(until: { session.overview?.owner != nil && Self.drawn("owner-lane-almostDone") }, limit: 300))
             let owner = try #require(session.overview?.owner)
             #expect(owner.upNext == nil && owner.almostDone == nil && owner.circle == nil)
-            #expect(session.overview?.favourites == nil)
             #expect(session.overviewError == nil)
             // Each lane's own failed block, in the lane's place.
             for title in ["Almost done", "Season ledger", "Paused", "Out now", "Catching up"] {
-                #expect(await Self.settle { Self.drawn("failed-\(title)") }, "\(title): no failed block")
+                #expect(await SnapshotWindow.frames(until: { Self.drawn("failed-\(title)") }, limit: 300), "\(title): no failed block")
             }
         }
     }

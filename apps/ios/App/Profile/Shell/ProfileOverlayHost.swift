@@ -32,11 +32,11 @@ struct ProfileOverlayHost: ViewModifier {
                 case let .series(series): forms.cardHeader(series)
                 case let .calendarDay(target): calendarDayCardHeader(target)
                 case .libraryFilter, .historyFilter, .calendarMonths, .statsYears, .circleFilter:
-                    OverlayHeader(
-                        title: overlay.pickerTitle,
-                        trailing: session.filterReset(for: overlay, model: model),
-                        onClose: { presentation.close() }
-                    )
+                    OverlayHeader(title: overlay.pickerTitle, onClose: { presentation.close() }) {
+                        if let reset = session.filterReset(for: overlay, model: model) {
+                            LibraryFilterResetButton(reset: reset)
+                        }
+                    }
                 }
             } cardBody: { overlay, maxContentHeight in
                 switch overlay {

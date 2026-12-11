@@ -68,6 +68,9 @@ final class PersonJourneyTests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 10), "the person page didn't open")
         swipeBack(app)
         XCTAssertTrue(name.waitForNonExistence(timeout: 5), "the edge swipe didn't leave the person page")
+        // A push straight from the page, no overlay to wait for: one page,
+        // not the whole stack replaced.
+        XCTAssertTrue(app.buttons["More actions for Tulsa King"].waitForExistence(timeout: 5), "the edge swipe didn't return to the series")
     }
 
     /// A series in Known for is pushed over the person and stays (11 Dec, on
@@ -116,6 +119,94 @@ final class PersonJourneyTests: XCTestCase {
         XCTAssertFalse(app.buttons["More actions for Tulsa King"].exists, "Back popped more than one page")
         back(app)
         XCTAssertTrue(app.buttons["More actions for Tulsa King"].waitForExistence(timeout: 5), "the second Back didn't return to Tulsa King")
+    }
+
+    /// A family name on a person's page opens theirs on the same stack, and
+    /// Back returns one page, whichever tab's stack the person was pushed
+    /// on (11 Dec, on the Duo: the spouse's name did nothing). The demo
+    /// links Robin Dearden to James Degus's page.
+    @MainActor
+    func testAFamilyNameOpensTheirPageFromHome() {
+        let (app, name) = openPersonFromCast()
+        opensTheSpouse(app, over: name, "Home")
+        back(app)
+        XCTAssertTrue(app.buttons["More actions for Tulsa King"].waitForExistence(timeout: 5), "Home: the second Back didn't return to Tulsa King")
+    }
+
+    @MainActor
+    func testAFamilyNameOpensTheirPageFromDiscover() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-TVSDemo", "signedIn"]
+        app.launch()
+        let tab = app.buttons["Discover"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 30), "no Discover tab")
+        tab.tap()
+        XCTAssertTrue(app.staticTexts["Duration"].firstMatch.waitForExistence(timeout: 20), "Discover's first section never showed")
+        let hbo = app.buttons["HBO"].firstMatch
+        XCTAssertTrue(hbo.scrollOnScreen(in: app, steps: 14), "the Network section's HBO never showed: \(hbo.placement(in: app))")
+        hbo.tap()
+        let poster = app.buttons["The Sopranos"].firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 20), "HBO's landing has no The Sopranos")
+        poster.tap()
+        // Demo answers every series but Tulsa King with The Bear's page.
+        let series = app.buttons["More actions for The Bear"].firstMatch
+        XCTAssertTrue(series.waitForExistence(timeout: 20), "the series didn't open from Discover")
+        let name = openPersonFromSeriesCast(app)
+        opensTheSpouse(app, over: name, "Discover")
+        back(app)
+        XCTAssertTrue(series.waitForExistence(timeout: 5), "Discover: the second Back didn't return to the series")
+    }
+
+    @MainActor
+    func testAFamilyNameOpensTheirPageFromTheLibrary() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-TVSDemo", "signedIn"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 10))
+        app.buttons["Library"].tap()
+        app.openLibraryRow("Watching")
+        let opened = app.openFirstLibraryTile()
+        XCTAssertNotNil(opened, "no series on Watching")
+        let page = opened == "Tulsa King" ? "Tulsa King" : "The Bear"
+        let watching = app.staticTexts.matching(identifier: "library-page-title").matching(NSPredicate(format: "label == 'Watching'")).firstMatch
+        XCTAssertTrue(watching.waitForNonExistence(timeout: 10), "the series didn't open from Watching")
+        let series = app.buttons["More actions for \(page)"].firstMatch
+        XCTAssertTrue(series.waitForExistence(timeout: 10), "the series didn't open from Watching")
+        let name = openPersonFromSeriesCast(app)
+        opensTheSpouse(app, over: name, "Library")
+        back(app)
+        XCTAssertTrue(series.waitForExistence(timeout: 5), "Library: the second Back didn't return to the series")
+    }
+
+    /// The series page's Cast & crew card, its first person.
+    @MainActor
+    private func openPersonFromSeriesCast(_ app: XCUIApplication) -> XCUIElement {
+        let cast = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'All cast and crew'")).firstMatch
+        XCTAssertTrue(cast.scrollOnScreen(in: app), "no cast on the series: \(cast.placement(in: app))")
+        cast.tap()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'cast-person-'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the cast card showed no one")
+        row.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "the cast card stayed up over the person")
+        let name = app.staticTexts["Bryan Cranston"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 10), "the person page didn't open")
+        return name
+    }
+
+    /// Taps Robin Dearden: James Degus's page is pushed and stays, and Back
+    /// returns to the person it was opened from.
+    @MainActor
+    private func opensTheSpouse(_ app: XCUIApplication, over person: XCUIElement, _ place: String) {
+        let spouse = app.links["Robin Dearden"].firstMatch
+        XCTAssertTrue(spouse.waitForExistence(timeout: 10), "\(place): Robin Dearden isn't a link on the person page")
+        XCTAssertTrue(spouse.scrollOnScreen(in: app), "\(place): Robin Dearden never came into view: \(spouse.placement(in: app))")
+        spouse.tap()
+        let degus = app.staticTexts["James Degus"].firstMatch
+        XCTAssertTrue(degus.waitForExistence(timeout: 10), "\(place): tapping Robin Dearden opened nothing")
+        stayed(degus, over: person, "\(place): the spouse's page didn't stay: the person came back over it")
+        back(app)
+        XCTAssertTrue(person.waitForExistence(timeout: 5), "\(place): Back didn't return to the person")
+        XCTAssertTrue(degus.waitForNonExistence(timeout: 5), "\(place): Back didn't leave the spouse's page")
     }
 
     /// Holds a moment past the push (the bounce came within 100 ms of it),

@@ -63,6 +63,9 @@ struct LibrarySplitView: View {
             layout: layout,
             navigator: navigator
         )
+        // This render's path, as `landingNavigation` hands its own: one
+        // attached once read an old path and a push replaced the stack.
+        .onChange(of: navigation.path.count) { _, _ in navigator.attach($navigation.path) }
     }
 
     /// Held tall and open wide: the split view, the menu in the sidebar on

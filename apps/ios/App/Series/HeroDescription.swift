@@ -7,10 +7,11 @@ import SwiftUI
 /// don't fit. Truncation is measured synchronously inside `HeroDescriptionLayout`
 /// so "Read more" never pops in a frame late and shifts the hero.
 ///
-/// The block is always the clamp's lines and Read more's row tall: the
-/// loading hero can't know the synopsis's length, and the hero hangs from
-/// its foot, so a shorter block would drop everything above it as the
-/// series lands. A short synopsis leaves that room empty under it.
+/// The block is always the clamp's lines and Read more's row (28: the web's
+/// 8 pt gap and 20 pt line) tall: the loading hero can't know the synopsis's
+/// length, and the hero hangs from its foot, so a shorter block would drop
+/// everything above it as the series lands. A short synopsis leaves that
+/// room empty under it, then the hero's one step to the rating.
 struct HeroDescription: View {
     let text: String
     let onReadMore: () -> Void
@@ -31,6 +32,7 @@ struct HeroDescription: View {
                 .kitFont(.synopsis)
                 .foregroundStyle(.white.opacity(wide ? 0.8 : 0.85))
                 .lineLimit(lines)
+                .recordsSnapshotFrame("hero-synopsis")
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { clampedHeight = $0 }
 
             // Hidden full-height probe measured synchronously at the exact same width.
@@ -43,21 +45,25 @@ struct HeroDescription: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
 
 
+            // The web's row: an 8 pt gap and a 20 pt line (`heroDescriptionClass`);
+            // its target takes the gap above and reaches 8 into the step below.
             // Framed to accept a 0×0 proposal and `.clipped()` so when the text
             // isn't truncated, "Read more" draws zero pixels (never overlapping
             // the synopsis text) and takes zero hit area.
             Button(action: onReadMore) {
                 Text(.readMore)
-                    .kitFont(.bodySm, weight: .medium)
+                    .kitFont(.bodySm, weight: .medium, lineHeight: 20)
                     .foregroundStyle(.white.opacity(0.8))
-                    .frame(minHeight: 32)
-                    .padding(.vertical, 6)
+                    .frame(minHeight: 20)
+                    .padding(.top, Spacing.s8)
+                    .padding(.bottom, Spacing.s8)
                     .contentShape(.rect)
-                    .padding(.vertical, -6)
+                    .padding(.bottom, -Spacing.s8)
             }
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .clipped()
+            .allowsHitTesting(isTruncated)
             .accessibilityHidden(!isTruncated)
 
             // The clamp's room: as many lines as it keeps, whatever the text.

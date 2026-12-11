@@ -91,6 +91,69 @@ extension WindowSuites {
             }
         }
 
+        /// One step between the hero's blocks (owner, 11 Dec: the circle
+        /// row's margins and the band above the rating were too loose): the
+        /// circle row, the synopsis and the rating row sit 20 apart, box to
+        /// box, in every pose; the circle row's box is its text line (its
+        /// "+N" pill reaches into the gaps). The synopsis keeps Read more's
+        /// row (the stillness above), so when it fits the band under its
+        /// text is that row and the step, no more.
+        @Test(arguments: ["closed", "tall", "wide"], ["fits", "runs-over"])
+        func theHeroKeepsOneStep(_ poseName: String, _ synopsis: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            await SnapshotArtwork.tulsaKing()
+            let model = DemoServices.model(.signedIn)
+            var series = try Self.series()
+            if synopsis == "fits" {
+                series.description = try JSONDecoder().decode(Series.self, from: Data(DemoTulsaKingData.series.utf8)).description
+            }
+            // `partway` with its circle: the "+N in your circle" pill shows.
+            var me = try Self.me("partway")
+            me.circle = try Self.circle("partway")
+            let live = Live(Stage(name: "gaps", series: series, me: me, loading: false))
+            SnapshotFrames.frames = [:]
+            let host = Host(live: live, firstScreen: pose.size.height, onOpenCircle: {}).environment(model)
+            let window = try SnapshotWindow.show(host, in: pose)
+            defer { window.isHidden = true }
+            live.pass += 1
+            let frames = try await Self.settled(prefix: live.prefix)
+            if let folder = Self.folder {
+                let directory = URL(filePath: folder)
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                try #require(SnapshotWindow.draw(window).pngData())
+                    .write(to: directory.appending(path: "hero-gaps-\(pose.name)-\(synopsis).png"))
+            }
+            let meta = try #require(frames["hero-meta"])
+            let progress = try #require(frames["hero-progress"])
+            let circle = try #require(frames["hero-circle"], "\(poseName): no circle row")
+            let description = try #require(frames["hero-description"])
+            let text = try #require(frames["hero-synopsis"])
+            let actions = try #require(frames["hero-actions"])
+            // Held tall and open wide the meta line → progress line step;
+            // closed the web phone's 20 after the progress line (16 above it).
+            let step = Spacing.s20
+            if pose.name != "closed" {
+                #expect(abs(progress.minY - meta.maxY - step) <= Self.tolerance, "\(poseName): meta → progress \(progress.minY - meta.maxY)")
+            }
+            let gaps = [
+                ("progress → circle", circle.minY - progress.maxY),
+                ("circle → synopsis", description.minY - circle.maxY),
+                ("synopsis → rating", actions.minY - description.maxY),
+            ]
+            for (name, gap) in gaps {
+                #expect(abs(gap - step) <= Self.tolerance, "\(poseName) \(synopsis): \(name) \(gap) vs step \(step)")
+            }
+            // Read more's row under three clamped lines: all the band holds
+            // past the step, also when a synopsis that fits leaves it empty.
+            if synopsis == "runs-over" {
+                let row = description.maxY - text.maxY
+                #expect(abs(row - Self.readMoreRow) <= Self.tolerance, "\(poseName): Read more's row \(row)")
+            }
+        }
+
+        /// Read more's row under the clamp: the web's 8 pt gap and 20 pt line.
+        private static let readMoreRow: CGFloat = 28
+
         /// A member whose `/me` failed sees "Your progress didn’t load" in
         /// the progress line's own box, before and after the series lands,
         /// and the line takes it back when the retry answers.
@@ -236,6 +299,7 @@ extension WindowSuites {
         private struct Host: View {
             let live: Live
             let firstScreen: CGFloat
+            var onOpenCircle: (() -> Void)? = nil
             @State private var synopsis: SynopsisColumn?
 
             var body: some View {
@@ -249,7 +313,8 @@ extension WindowSuites {
                         synopsisColumn: $synopsis,
                         loading: stage.loading,
                         promptHint: .hide,
-                        onReadMore: {}
+                        onReadMore: {},
+                        onOpenCircle: onOpenCircle
                     )
                     .snapshotFramePrefix(live.prefix)
                 }
@@ -271,16 +336,25 @@ extension WindowSuites {
 
         /// A member's `/me` from the contract, with no circle and nothing asked.
         private static func me(_ fixture: String) throws -> SeriesMe {
+            var me = try contractMe(fixture)
+            me.circle = []
+            me.askFirstTracking = false
+            return me
+        }
+
+        /// The fixture's circle, kept.
+        private static func circle(_ fixture: String) throws -> [SeriesMe.CirclePerson] {
+            try contractMe(fixture).circle
+        }
+
+        private static func contractMe(_ fixture: String) throws -> SeriesMe {
             let url = URL(filePath: #filePath)
                 .deletingLastPathComponent() // AppTests
                 .deletingLastPathComponent() // ios
                 .deletingLastPathComponent() // apps
                 .deletingLastPathComponent() // repo root
                 .appending(path: "contract/app/series-me/\(fixture).json")
-            var me = try JSONDecoder().decode(SeriesMe.self, from: Data(contentsOf: url))
-            me.circle = []
-            me.askFirstTracking = false
-            return me
+            return try JSONDecoder().decode(SeriesMe.self, from: Data(contentsOf: url))
         }
     }
 }

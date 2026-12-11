@@ -27,7 +27,7 @@ struct CircleRow: View {
         if !people.isEmpty {
             let maxNamed = kitWide ? 2 : 1
             let naming = me.namedCircle(maxNamed: maxNamed)
-            let hitPad: CGFloat = variant == .line ? (naming.rest > 0 ? 7 : 12) : 6
+            let hitPad: CGFloat = variant == .line ? 12 : 6
             Button(action: onOpenCircle) {
                 if typeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: Spacing.s8) {
@@ -69,8 +69,11 @@ struct CircleRow: View {
                         if naming.rest > 0 {
                             if variant == .card {
                                 Spacer(minLength: Spacing.s8)
+                                restView(naming.rest)
+                            } else {
+                                restView(naming.rest)
+                                    .padding(.vertical, -CircleLinePill.overhang)
                             }
-                            restView(naming.rest)
                         }
                     }
                     .frame(maxWidth: .infinity, minHeight: variant == .card ? 24 : 20, alignment: .leading)
@@ -102,7 +105,7 @@ struct CircleRow: View {
                 .foregroundStyle(.white.opacity(0.8))
                 .padding(.horizontal, Spacing.s12)
                 .padding(.vertical, Spacing.s4)
-                .frame(minHeight: 30)
+                .frame(minHeight: CircleLinePill.height)
                 .overlay {
                     Capsule()
                         .strokeBorder(.white.opacity(0.16), lineWidth: 1)
@@ -184,6 +187,7 @@ struct CircleLineSlot: View {
                 CircleLineGhost(row: reservedRow, maxNamed: kitWide ? 2 : 1, showing: me == nil)
             }
         }
+        .recordsSnapshotFrame("hero-circle")
         .padding(.top, (row != nil && !inCard) || reservedRow != nil ? topPadding : 0)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.24), value: row != nil && !inCard)
         .onAppear {
@@ -199,9 +203,18 @@ struct CircleLineSlot: View {
     }
 }
 
+/// The line's "+N in your circle" pill: 30 tall on the row's 20 pt text
+/// line, reaching 5 into the hero's gaps above and below (the web's
+/// `-mt-[5px]` on its 30 px row), so the row's box is its text line's and
+/// the hero's step reads text to text with the pill or without it.
+nonisolated enum CircleLinePill {
+    static let height: CGFloat = 30
+    static let overhang: CGFloat = (height - 20) / 2
+}
+
 /// `CircleRow`'s `.line` box still to come: the icon, a name and its state
-/// per person it names, and the "+N in your circle" pill (30 tall) when it
-/// names fewer than it has.
+/// per person it names, and the "+N in your circle" pill (30 tall, reaching
+/// into the gaps as the row's) when it names fewer than it has.
 struct CircleLineGhost: View {
     let row: CircleRowHint.Row
     let maxNamed: Int
@@ -219,7 +232,8 @@ struct CircleLineGhost: View {
             }
             if naming.rest > 0 {
                 Ghost(shape: Capsule())
-                    .frame(width: 132, height: 30)
+                    .frame(width: 132, height: CircleLinePill.height)
+                    .padding(.vertical, -CircleLinePill.overhang)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)

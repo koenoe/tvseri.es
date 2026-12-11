@@ -31,6 +31,17 @@ struct LibraryCalendarDay: View {
         }
     }
 
+    /// What VoiceOver hears when the closed page brings the day into view:
+    /// its heading and summary, as the list shows them.
+    static func announcement(for selected: String, in calendar: ProfileCalendar) -> String {
+        let heading = ProfileCalendarDayContent.longHeading(selected)
+        if let day = calendar.days.first(where: { $0.date == selected }) {
+            return "\(heading), \(day.summary)"
+        }
+        let isToday = selected == calendar.today
+        return isToday ? "Today, \(heading), Nothing airs today" : "\(heading), Nothing airs this day"
+    }
+
     private func nothingAirs(_ selected: String) -> some View {
         let isToday = selected == calendar.today
         let heading = ProfileCalendarDayContent.longHeading(selected)
@@ -42,6 +53,7 @@ struct LibraryCalendarDay: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("calendar-day-heading")
                 Text(isToday ? "Nothing airs today" : "Nothing airs this day")
                     .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))

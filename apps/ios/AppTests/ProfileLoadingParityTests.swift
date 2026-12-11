@@ -110,6 +110,36 @@ extension WindowSuites {
             #expect(misses.isEmpty, "\(name), \(whose): \(misses.joined(separator: "; "))")
         }
 
+        /// Closed, the compact month draws no summary line under its name
+        /// (owner on the Duo, 11 Dec), and its ghost has none either; held
+        /// tall and open wide it stays, its ghost where it lands.
+        @Test func theClosedCalendarHasNoMonthSummaryLineNorItsGhost() async throws {
+            let key = "calendar-month-summary"
+            var misses: [String] = []
+            for pose in Self.poses {
+                let loadedModel = DemoServices.model(.signedIn)
+                await loadedModel.refresh()
+                let loadingModel = AppModel(services: Self.pendingServices())
+                await loadingModel.refresh()
+                let loaded = try await Self.frames(of: Self.library(.calendar, .yours, model: loadedModel), in: pose, height: Self.pageHeight, loading: false)
+                let loading = try await Self.frames(of: Self.library(.calendar, .yours, model: loadingModel), in: pose, height: Self.pageHeight, loading: true)
+                if pose.name == SnapshotWindow.closed.name {
+                    if loaded[key] != nil { misses.append("closed: the summary line is drawn") }
+                    if loading[key] != nil { misses.append("closed: the summary's ghost is drawn") }
+                } else if let ghost = loading[key], let real = loaded[key] {
+                    // Its width is its words', the ghost's longer than the
+                    // answer's: where it starts and the line it takes.
+                    for (edge, a, b) in [("x", ghost.minX, real.minX), ("y", ghost.minY, real.minY), ("height", ghost.height, real.height)]
+                    where abs(a - b) > FrameParity.tolerance {
+                        misses.append("\(pose.name) \(edge): loading \(a) vs loaded \(b)")
+                    }
+                } else {
+                    misses.append("\(pose.name): the summary line or its ghost is missing")
+                }
+            }
+            #expect(misses.isEmpty, "\(misses.joined(separator: "; "))")
+        }
+
         private static func dump(_ frames: [String: CGRect]) -> String {
             frames.sorted { $0.value.minY < $1.value.minY }
                 .map { "\($0.key)=\(Int($0.value.minY))+\(Int($0.value.height))" }

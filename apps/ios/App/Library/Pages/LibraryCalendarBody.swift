@@ -18,6 +18,9 @@ struct LibraryCalendarBody: View {
     /// Built once: its month is today's.
     private static let placeholder = ProfileCalendar.placeholder()
     private static let noDateID = "calendar-nodate"
+    private static let dayID = "calendar-day"
+
+    @State private var dayVisibility = DayVisibility()
 
     var body: some View {
         let calendar = session.calendar ?? Self.placeholder
@@ -46,9 +49,10 @@ struct LibraryCalendarBody: View {
             }
             // The months sheet's "No date yet".
             .onChange(of: session.calendarNoDateJumps) { _, _ in
-                withAnimation(reduceMotion ? nil : .snappy) {
-                    proxy.scrollTo(Self.noDateID, anchor: .top)
-                }
+                jump(to: Self.noDateID, proxy)
+            }
+            .onChange(of: session.calendarDayReveals) { _, _ in
+                revealDay(proxy, calendar: calendar)
             }
         }
         // The compact month always shows a day under it; the month form
@@ -73,6 +77,23 @@ struct LibraryCalendarBody: View {
         if form != .month { session.openCalendarDayIfNone() }
     }
 
+    private func jump(to id: String, _ proxy: ScrollViewProxy) {
+        withAnimation(reduceMotion ? nil : .snappy) {
+            proxy.scrollTo(id, anchor: .top)
+        }
+    }
+
+    /// Closed, the picked day's list sits under the month, below the screen,
+    /// so a day's tap or Today seemed to do nothing (owner on the Duo,
+    /// 11 Dec): the page brings the list up under the bar unless it already
+    /// shows whole, and VoiceOver hears the day. Held tall and open wide
+    /// keep the page where it is.
+    private func revealDay(_ proxy: ScrollViewProxy, calendar: ProfileCalendar) {
+        guard pose == .closed, form == .compact, let selected = session.selectedCalendarDay else { return }
+        if !dayVisibility.isWhole { jump(to: Self.dayID, proxy) }
+        AccessibilityNotification.Announcement(LibraryCalendarDay.announcement(for: selected, in: calendar)).post()
+    }
+
     @ViewBuilder
     private func content(_ calendar: ProfileCalendar, activeMonth: String) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
@@ -82,6 +103,9 @@ struct LibraryCalendarBody: View {
             case .compact:
                 compactMonth(calendar, activeMonth: activeMonth)
                 LibraryCalendarDay(session: session, calendar: calendar)
+                    .id(Self.dayID)
+                    // Read only when a reveal asks, so it never redraws the page.
+                    .onScrollVisibilityChange(threshold: 0.98) { dayVisibility.isWhole = $0 }
             }
 
             if calendar.noDateYet.total > 0 {
@@ -120,7 +144,9 @@ struct LibraryCalendarBody: View {
     }
 
     /// The month in the closed display's cells, as the web draws it at this
-    /// width, with the summary the header open wide always has.
+    /// width, with the summary the header open wide always has, except
+    /// closed, where it took a line the outer display can't spare (owner on
+    /// the Duo, 11 Dec); VoiceOver still hears it with the month's name.
     private func compactMonth(_ calendar: ProfileCalendar, activeMonth: String) -> some View {
         ProfileCalendarMonthCard(
             calendar: calendar,
@@ -128,14 +154,21 @@ struct LibraryCalendarBody: View {
             activeMonth: activeMonth,
             selectedDay: session.selectedCalendarDay,
             onSelectMonth: { session.showCalendarMonth($0) },
-            onSelectDay: { date, _ in session.selectCalendarDay(date) },
+            onSelectDay: { date, _ in session.revealCalendarDay(date) },
             onOpenNextMonth: { session.showCalendarMonth($0) },
             onOpenNoDateYet: { session.calendarNoDateJumps += 1 },
             monthStep: session.calendarMonthStep,
-            showsSummary: true
+            showsSummary: pose != .closed
         )
         .environment(\.pose, .closed)
         .environment(\.kitWide, false)
         .recordsSnapshotFrame("calendar-month")
     }
+}
+
+/// Whether the picked day's list shows whole: a reference the scroll writes
+/// and only a reveal reads, so a scroll never redraws the page.
+@MainActor
+private final class DayVisibility {
+    var isWhole = false
 }

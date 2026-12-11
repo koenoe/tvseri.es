@@ -76,10 +76,18 @@ extension ProfileSession {
         selectedCalendarDay = iso
     }
 
-    /// Today, or the window's first month when today falls before it.
+    /// A day tapped in the month: picked, and its list asked into view.
+    public func revealCalendarDay(_ iso: String) {
+        selectCalendarDay(iso)
+        calendarDayReveals &+= 1
+    }
+
+    /// Today, or the window's first month when today falls before it; its
+    /// day's list asked into view, as a tapped day's.
     public func showCalendarToday() {
         guard let calendar, let month = Self.todayMonth(in: calendar) else { return }
         showCalendarMonth(month)
+        calendarDayReveals &+= 1
     }
 
     /// Whether the toolbar's Today would change what shows: off on today's

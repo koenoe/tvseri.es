@@ -1,11 +1,11 @@
 import { cookieViewer } from '@/auth/viewerContext';
 import { resolveRegion } from '@/lib/geo';
+import { getHomeConnections } from '@/lib/home/homeConnections';
 import { planSyncNote } from '@/lib/home/syncNote';
 
 import {
   getContinueWatching,
   getGetStarted,
-  getHomeConnections,
   readThisWeek,
   viewerSession,
   withSummaries,

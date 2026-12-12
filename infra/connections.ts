@@ -15,6 +15,10 @@ export const connections = new sst.aws.Dynamo('Connections', {
     // The native apps' config record (one): CONFIG#app / CONFIG, with
     // value (AppConfigSchema), version and updatedAt (lib/db/appConfig.ts).
     // Live code pointer (one per user): USER#{userId} / LINKCODE.
+    // App Attest (lib/db/appAttest.ts): an iOS install's attested key,
+    // ATTEST#KEY#{keyId} / KEY, with publicKey, counter, env, receipt,
+    // createdAt and ttl (pushed on by each assertion); a spent challenge,
+    // ATTEST#CHALLENGE#{sha256} / USED, with ttl.
     pk: 'string',
     sk: 'string',
 
@@ -46,7 +50,8 @@ export const connections = new sst.aws.Dynamo('Connections', {
     hashKey: 'pk',
     rangeKey: 'sk',
   },
-  // Link codes, pointers and failed-attempt counters die by TTL; DynamoDB
+  // Link codes, pointers, failed-attempt counters, spent attest challenges
+  // and long-unused attest keys die by TTL; DynamoDB
   // sweeps them within 48h of expiry, so reads check expiresAt (or the
   // hour in the key) themselves
   ttl: 'ttl',

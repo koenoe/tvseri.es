@@ -19,6 +19,7 @@ import { bearerViewer, type ViewerContext } from '@/auth/viewerContext';
 import { type ApiCaller, asCaller } from '@/lib/api/caller';
 
 import { readAppConfig } from './appConfig';
+import { type AppTokenCheck, checkAppToken } from './integrity';
 
 /**
  * The one door of the native apps: every `/api/app/*` handler is wrapped in
@@ -27,17 +28,22 @@ import { readAppConfig } from './appConfig';
  * 1. answers 426 to a build under the config's minimum for its platform
  *    (`x-client-platform`, `x-client-version`), before anything else, so a
  *    build too old to sign in still learns to update;
- * 2. reads the viewer from the Bearer token, the app's (`aud` `ios`) only:
+ * 2. checks the app token App Attest earned (`x-app-token`, `integrity.ts`)
+ *    as the config's `integrity.mode` says: `off`, `report` (log, serve) or
+ *    `enforce` (401 `IntegrityRequired`, before anything reaches an
+ *    upstream); the attest routes and `/me` are exempt;
+ * 3. reads the viewer from the Bearer token, the app's (`aud` `ios`) only:
  *    401 without one (`appRoute`; `publicAppRoute` needs none and hands its
  *    handler no viewer) or for a bad one, 503 when the keys can't be
  *    reached;
- * 3. runs the handler on the shared core (`answerFor`: a failed read is
+ * 4. runs the handler on the shared core (`answerFor`: a failed read is
  *    `failed`'s answer, an `AccountGone` passing through as the sign-out;
  *    `AppNotFound` is a 404);
- * 4. answers its data `private, no-cache` with a weak ETag, and 304 without
+ * 5. answers its data `private, no-cache` with a weak ETag, and 304 without
  *    a body when the app already holds it; a public read, the same for
- *    everyone, is the CDN's for its life (`Vary` on the build);
- * 5. adds `x-app-upgrade: recommended` under the recommended build.
+ *    everyone, is the CDN's for its life (`Vary` on the build), for a build
+ *    the server knows (`storable`);
+ * 6. adds `x-app-upgrade: recommended` under the recommended build.
  *
  * The handler's API calls go out as the app, with its validated platform
  * and build (`asCaller`), so the API's metrics count app builds.
@@ -47,6 +53,14 @@ import { readAppConfig } from './appConfig';
  */
 
 type BuildPlace = 'unsupported' | 'outdated' | 'current';
+
+/** A build the app can run, and whether the config names it */
+type PlacedBuild = Readonly<{
+  caller: Extract<ApiCaller, { version: string }>;
+  /** Within the config's range (minimum to recommended) */
+  known: boolean;
+  place: Exclude<BuildPlace, 'unsupported'>;
+}>;
 
 /** A build number as the app sends it: digits, no leading zero */
 const BUILD = /^[1-9]\d{0,9}$/;
@@ -60,12 +74,7 @@ const BUILD = /^[1-9]\d{0,9}$/;
 function placeBuild(
   config: AppConfig,
   headers: Headers,
-):
-  | Readonly<{ place: 'unsupported' }>
-  | Readonly<{
-      caller: ApiCaller;
-      place: Exclude<BuildPlace, 'unsupported'>;
-    }> {
+): Readonly<{ place: 'unsupported' }> | PlacedBuild {
   const platform = v.safeParse(
     AppPlatformSchema,
     headers.get('x-client-platform'),
@@ -81,6 +90,7 @@ function placeBuild(
   }
   return {
     caller: { platform: platform.output, version },
+    known: build <= recommended,
     place: build < recommended ? 'outdated' : 'current',
   };
 }
@@ -196,7 +206,13 @@ type PublicLife<Data> =
  * the request headers `Vary` names to the cache key, custom ones included
  * (vercel.com/docs/caching/cdn-cache, "Vary"). No `Authorization`: the
  * answer doesn't depend on it, and Vercel never stores an answer to a
- * request that carries one.
+ * request that carries one. No `x-app-token` either: it decides whether a
+ * request is served, never what the answer is.
+ *
+ * The key is the raw header, so a script sending made-up builds would get a
+ * cache entry per build. Only a build the server knows gets the CDN's life
+ * (`storable`): one the config names, or one a genuine install sends (a
+ * good app token). Any other build is answered the same, kept by no one.
  */
 const PUBLIC_VARY = 'x-client-platform, x-client-version';
 
@@ -210,7 +226,7 @@ function finish(
   response: Response,
   build: BuildPlace,
   caching: Readonly<{ kind: 'private' | 'public' }>,
-  /** The CDN life the answer named, for a public read's answer */
+  /** The CDN life the answer named, for a public read the CDN may keep */
   life: string | null = null,
 ): Response {
   const revalidated =
@@ -238,9 +254,10 @@ function finish(
 
 /**
  * Public answers built while one of their reads failed (a section left
- * empty, art missing). The strict contract has no field for that, so the
- * handler marks the answer (`degradedIf`) and the door gives it the outage
- * life instead of its own: the CDN would otherwise keep the gap for a day.
+ * empty, art missing). The handler marks the answer (`degradedIf`) and the
+ * door gives it the outage life instead of its own: the CDN would otherwise
+ * keep the gap for a day. An answer whose contract has a field for it (the
+ * series' `degraded`) says so to the app as well.
  */
 const degradedAnswers = new WeakSet<object>();
 
@@ -287,14 +304,57 @@ type AppHandler<Viewer, Context, Data = unknown> = (
 
 type Door<Context> = (req: NextRequest, context: Context) => Promise<Response>;
 
-/** The door's one run: the build gate, the viewer, the handler, the headers */
+/** Whether a door checks the app token (`exempt`: `/me`, the attest routes) */
+type Integrity = 'gated' | 'exempt';
+
+/** RFC 9110: a 401 names its scheme; the app token's is its own */
+const APP_TOKEN_CHALLENGE = 'AppToken realm="tvseri.es"';
+
+/**
+ * The app token gate, as the config's mode says. A request without a good
+ * token is logged in `report` and `enforce` (one JSON line per request,
+ * countable in the logs), and refused in `enforce`, so the app gets a new
+ * token and asks again.
+ */
+function gate(
+  req: NextRequest,
+  mode: AppConfig['integrity']['mode'],
+  token: AppTokenCheck,
+  build: PlacedBuild,
+): Response | null {
+  if (mode === 'off' || token.kind === 'valid') {
+    return null;
+  }
+  console.warn(
+    JSON.stringify({
+      build: build.caller.version,
+      event: 'app-integrity',
+      level: 'warn',
+      mode,
+      outcome: token.kind,
+      path: req.nextUrl.pathname,
+    }),
+  );
+  return mode === 'enforce'
+    ? appError('IntegrityRequired', 401, {
+        'WWW-Authenticate': APP_TOKEN_CHALLENGE,
+      })
+    : null;
+}
+
+/**
+ * The door's one run: the build gate, the app token, the viewer, the
+ * handler, the headers
+ */
 function door<Viewer extends ViewerContext | null, Context, Data>(
   viewerOf: (req: NextRequest) => Promise<Viewer | Response>,
   handler: AppHandler<Viewer, Context, Data>,
   caching: Caching<Data>,
+  integrity: Integrity,
 ): Door<Context> {
   return async (req, context) => {
-    const build = placeBuild(await readAppConfig(), req.headers);
+    const config = await readAppConfig();
+    const build = placeBuild(config, req.headers);
     if (build.place === 'unsupported') {
       return finish(
         req,
@@ -303,6 +363,15 @@ function door<Viewer extends ViewerContext | null, Context, Data>(
         caching,
       );
     }
+    const token = await checkAppToken(req.headers);
+    const refusal =
+      integrity === 'gated'
+        ? gate(req, config.integrity.mode, token, build)
+        : null;
+    if (refusal) {
+      return finish(req, refusal, build.place, caching);
+    }
+    const storable = build.known || token.kind === 'valid';
     let life: string | null = null;
     // Every API call the handler makes goes out as this app and build
     const response = await asCaller(build.caller, async () =>
@@ -313,7 +382,7 @@ function door<Viewer extends ViewerContext | null, Context, Data>(
               return data;
             }
             life =
-              caching.kind !== 'public'
+              caching.kind !== 'public' || !storable
                 ? null
                 : isDegraded(data)
                   ? CACHE_HEADERS.unavailable
@@ -335,7 +404,8 @@ function door<Viewer extends ViewerContext | null, Context, Data>(
  */
 export const appRoute = <Context>(
   handler: AppHandler<ViewerContext, Context>,
-): Door<Context> => door(bearerSource, handler, { kind: 'private' });
+  { integrity = 'gated' }: Readonly<{ integrity?: Integrity }> = {},
+): Door<Context> => door(bearerSource, handler, { kind: 'private' }, integrity);
 
 /**
  * A public read takes no viewer, but a token that comes with it must
@@ -364,7 +434,27 @@ export const publicAppRoute = <Context, Data>(
   life: PublicLife<Data>,
   handler: (req: NextRequest, context: Context) => Promise<Data | Response>,
 ): Door<Context> =>
-  door(tokenIfAny, (_none, req, context) => handler(req, context), {
-    kind: 'public',
-    lifeOf: typeof life === 'function' ? life : () => CACHE_HEADERS[life],
-  });
+  door(
+    tokenIfAny,
+    (_none, req, context) => handler(req, context),
+    {
+      kind: 'public',
+      lifeOf: typeof life === 'function' ? life : () => CACHE_HEADERS[life],
+    },
+    'gated',
+  );
+
+/**
+ * A door for App Attest's own routes (`/api/app/attest/*`): no viewer, no
+ * app token (they are how an app gets one), nothing kept. The build gate
+ * still runs first.
+ */
+export const attestAppRoute = <Context, Data>(
+  handler: (req: NextRequest) => Promise<Data | Response>,
+): Door<Context> =>
+  door(
+    async () => null,
+    (_none, req) => handler(req),
+    { kind: 'private' },
+    'exempt',
+  );

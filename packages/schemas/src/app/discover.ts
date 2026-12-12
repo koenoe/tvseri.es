@@ -366,7 +366,10 @@ export const AppLandingHeroSchema = v.strictObject({
   ),
   /** A language's script switch; null for one written in Latin letters only */
   scripts: v.nullable(AppScriptSwitchSchema),
+  /** The hero's tile; null for none (a theme with no rated series), or when it didn't load */
   spotlight: v.nullable(AppLandingSpotlightSchema),
+  /** The tile didn't load: the web's failed card in its place (`ThemeHero`, `NetworkSpotlight`) */
+  spotlightFailed: v.boolean(),
   title: v.string(),
   /** The title's BCP 47 language where it isn't English (a language's own name: "ja"); '' else */
   titleLang: v.string(),

@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api/client';
 
@@ -10,10 +10,12 @@ vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
 
 const config = vi.hoisted(() => ({
   builds: { ios: { minimum: 40, recommended: 42 } },
+  integrity: { mode: 'off' as 'off' | 'report' | 'enforce' },
 }));
 vi.mock('./appConfig', () => ({ readAppConfig: async () => config }));
 
 const { AppNotFound, appRoute, publicAppRoute } = await import('./appRoute');
+const { mintAppToken } = await import('./integrity');
 
 const CONTEXT = { params: Promise.resolve({}) };
 
@@ -305,5 +307,219 @@ describe('publicAppRoute', () => {
     const res = await read(withoutAuthorization(), CONTEXT);
     expect(res.status).toBe(404);
     expect(res.headers.get('cache-control')).toBe('private, no-store');
+  });
+});
+
+describe('the app token gate (App Attest)', () => {
+  const SECRET = 'test-app-token-secret-of-enough-length-000000';
+  let warn: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    vi.stubEnv('APP_TOKEN_SECRET', SECRET);
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    config.integrity.mode = 'off';
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
+    warn.mockRestore();
+  });
+
+  const KEY_ID = `${'k'.repeat(43)}=`;
+  const tokenNow = async () => (await mintAppToken(KEY_ID, 'production')).token;
+
+  /** A token another server signed, with the same claims */
+  const forged = async () => {
+    vi.stubEnv(
+      'APP_TOKEN_SECRET',
+      'another-secret-entirely-of-enough-length-00',
+    );
+    const token = await tokenNow();
+    vi.stubEnv('APP_TOKEN_SECRET', SECRET);
+    return token;
+  };
+
+  const expired = async () => {
+    vi.useFakeTimers({ now: Date.now() - 2 * 60 * 60_000, toFake: ['Date'] });
+    const token = await tokenNow();
+    vi.useRealTimers();
+    return token;
+  };
+
+  const logged = () =>
+    warn.mock.calls.map(
+      ([line]: unknown[]) => JSON.parse(String(line)) as unknown,
+    );
+
+  describe('report', () => {
+    beforeEach(() => {
+      config.integrity.mode = 'report';
+    });
+
+    it('serves a request without a token and logs it, with the build and path, never a token', async () => {
+      const res = await route(request(), CONTEXT);
+      expect(res.status).toBe(200);
+      expect(logged()).toEqual([
+        {
+          build: '42',
+          event: 'app-integrity',
+          level: 'warn',
+          mode: 'report',
+          outcome: 'missing',
+          path: '/api/app/thing',
+        },
+      ]);
+    });
+
+    it.each([
+      ['expired', expired],
+      ['invalid', forged],
+    ])(
+      'serves a request with an %s token and logs that',
+      async (outcome, make) => {
+        const res = await route(
+          request({ 'x-app-token': await make() }),
+          CONTEXT,
+        );
+        expect(res.status).toBe(200);
+        expect(logged()).toMatchObject([{ outcome }]);
+      },
+    );
+
+    it('logs nothing for a good token', async () => {
+      const res = await route(
+        request({ 'x-app-token': await tokenNow() }),
+        CONTEXT,
+      );
+      expect(res.status).toBe(200);
+      expect(warn).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('enforce', () => {
+    beforeEach(() => {
+      config.integrity.mode = 'enforce';
+    });
+
+    it.each([
+      ['no token', async () => null],
+      ['an expired token', expired],
+      ['a token signed by another key', forged],
+      ['junk', async () => 'not.a.token'],
+    ])(
+      'is 401 IntegrityRequired for %s, before the Bearer or the handler',
+      async (_, make) => {
+        const token = await make();
+        const res = await route(
+          request(token ? { 'x-app-token': token } : {}),
+          CONTEXT,
+        );
+        expect(res.status).toBe(401);
+        expect(res.headers.get('www-authenticate')).toBe(
+          'AppToken realm="tvseri.es"',
+        );
+        expect(res.headers.get('cache-control')).toBe('private, no-store');
+        expect(authClient.verify).not.toHaveBeenCalled();
+        expect(handler).not.toHaveBeenCalled();
+        await expectContract('error', 'integrity-required', await res.json());
+      },
+    );
+
+    it('serves a good token', async () => {
+      const res = await route(
+        request({ 'x-app-token': await tokenNow() }),
+        CONTEXT,
+      );
+      expect(res.status).toBe(200);
+      expect(handler).toHaveBeenCalled();
+    });
+
+    it('still answers 426 first, so a build too old to attest learns to update', async () => {
+      const res = await route(request({ 'x-client-version': '39' }), CONTEXT);
+      expect(res.status).toBe(426);
+    });
+
+    it('never gates a route exempt from it (/me, the attest routes)', async () => {
+      const exempt = appRoute(handler, { integrity: 'exempt' });
+      const res = await exempt(request(), CONTEXT);
+      expect(res.status).toBe(200);
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('gates a public read too, and its refusal is never kept', async () => {
+      const read = publicAppRoute('short', (req, context) =>
+        handler(null, req, context),
+      );
+      const req = request();
+      req.headers.delete('authorization');
+      const res = await read(req, CONTEXT);
+      expect(res.status).toBe(401);
+      expect(res.headers.get('cache-control')).toBe('private, no-store');
+    });
+  });
+
+  it('off: neither checks nor logs', async () => {
+    const res = await route(request({ 'x-app-token': 'junk' }), CONTEXT);
+    expect(res.status).toBe(200);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  describe('the CDN key', () => {
+    const read = publicAppRoute('short', (req, context) =>
+      handler(null, req, context),
+    );
+    const signedOut = (headers: Record<string, string> = {}) => {
+      const req = request(headers);
+      req.headers.delete('authorization');
+      return req;
+    };
+    const PUBLIC_LIFE = /^public/;
+
+    it('never varies by the token: one cached answer serves with or without one', async () => {
+      const res = await read(
+        signedOut({ 'x-app-token': await tokenNow() }),
+        CONTEXT,
+      );
+      expect(res.headers.get('vary')).toBe(
+        'x-client-platform, x-client-version',
+      );
+      expect(res.headers.get('cache-control')).toMatch(PUBLIC_LIFE);
+    });
+
+    it.each(['40', '41', '42'])(
+      'keeps a public read for build %s, one the config names',
+      async (build) => {
+        const res = await read(
+          signedOut({ 'x-client-version': build }),
+          CONTEXT,
+        );
+        expect(res.headers.get('cache-control')).toMatch(PUBLIC_LIFE);
+      },
+    );
+
+    it.each(['43', '987654321'])(
+      'answers build %s, one the config doesn’t name, but never lets the CDN keep it: random builds can’t fill the cache',
+      async (build) => {
+        const res = await read(
+          signedOut({ 'x-client-version': build }),
+          CONTEXT,
+        );
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ hello: 'world' });
+        expect(res.headers.get('cache-control')).toBe('private, no-cache');
+      },
+    );
+
+    it('keeps a public read for a newer build a genuine install sends (a good token)', async () => {
+      const res = await read(
+        signedOut({
+          'x-app-token': await tokenNow(),
+          'x-client-version': '43',
+        }),
+        CONTEXT,
+      );
+      expect(res.headers.get('cache-control')).toMatch(PUBLIC_LIFE);
+    });
   });
 });

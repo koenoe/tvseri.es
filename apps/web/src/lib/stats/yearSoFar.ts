@@ -17,6 +17,8 @@ import {
 /** What the sidebar's "{year} so far" needs */
 export type YearSoFarStats = Readonly<{
   episodes: number;
+  /** Series with an episode watched in the year */
+  series: number;
   /** Minutes */
   runtime: number;
   /** Episodes per ISO week, week 1 first */
@@ -45,6 +47,7 @@ const toYearSoFar = (
     .map((item) => item.genre),
   provider: [...providers].sort(byCount)[0]?.name ?? null,
   runtime: summary.current.totalRuntime,
+  series: summary.current.seriesCount,
   weeks: [...weekly]
     .sort((a, b) => a.week - b.week)
     .map((item) => item.episodes),

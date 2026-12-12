@@ -1,4 +1,3 @@
-import { formatGrouped, plural } from '@tvseri.es/utils';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
@@ -8,7 +7,8 @@ import {
 } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
-import type { HomeSyncNote, SyncProblemKind } from '@/lib/home/syncNote';
+import type { HomeSyncNote } from '@/lib/home/syncNote';
+import { type SyncNotePart, syncNoteParts } from '@/lib/home/syncNoteWords';
 import { SYNC_NOTE_BOX, SYNC_NOTE_ICON } from './continueLayout';
 import SyncClock from './SyncClock';
 
@@ -23,84 +23,26 @@ const BASE = cn(
 const TONE_NEED = 'text-white hover:bg-white/6';
 const TONE_CALM = 'text-white/60 hover:bg-white/6 hover:text-white/90';
 
-const SEP = (
-  // contrast-exempt: decorative middle-dot separator (aria-hidden)
-  <span aria-hidden="true" className="text-white/40">
-    {' · '}
-  </span>
-);
-
-function Strong({ children }: Readonly<{ children: ReactNode }>) {
-  return <strong className="font-semibold text-white">{children}</strong>;
-}
-
-const PROBLEM_DESKTOP_TAIL: Readonly<Record<SyncProblemKind, string>> = {
-  'profile-changed': 'changed profile',
-  'signed-out': 'signed you out',
-  'sync-stopped': 'sync stopped',
-};
-
-const PROBLEM_DESKTOP_ACTION: Readonly<Record<SyncProblemKind, string>> = {
-  'profile-changed': 'switch back',
-  'signed-out': 'reconnect',
-  'sync-stopped': 'check',
-};
-
-function desktopLabel(note: HomeSyncNote): ReactNode {
-  switch (note.kind) {
-    case 'multiple-need-you':
+/** The shared words (`syncNoteParts`), in the link's type */
+function partOf(part: SyncNotePart, index: number): ReactNode {
+  switch (part.kind) {
+    case 'clock':
+      return <SyncClock at={part.at} key={index} />;
+    case 'sep':
       return (
-        <>
-          <Strong>{note.count} services need you</Strong>
-          {SEP}
-          {note.firstName} first
-        </>
+        // contrast-exempt: decorative middle-dot separator (aria-hidden)
+        <span aria-hidden="true" className="text-white/40" key={index}>
+          {part.text}
+        </span>
       );
-    case 'problem':
+    case 'strong':
       return (
-        <>
-          <Strong>
-            {note.serviceName} {PROBLEM_DESKTOP_TAIL[note.problem]}
-          </Strong>
-          {SEP}
-          {PROBLEM_DESKTOP_ACTION[note.problem]}
-        </>
+        <strong className="font-semibold text-white" key={index}>
+          {part.text}
+        </strong>
       );
-    case 'synced-and-review':
-      return (
-        <>
-          Last night
-          {SEP}
-          <Strong>{plural(note.writtenTotal, 'episode')}</Strong> from{' '}
-          {note.serviceNames}
-          {SEP}
-          <Strong>{formatGrouped(note.reviewTotal)} to review</Strong>
-        </>
-      );
-    case 'synced':
-      return (
-        <>
-          Last night
-          {SEP}
-          <Strong>{plural(note.writtenTotal, 'episode')}</Strong> from{' '}
-          {note.serviceNames}
-        </>
-      );
-    case 'review':
-      return (
-        <>
-          <Strong>{formatGrouped(note.reviewTotal)} to review</Strong> from{' '}
-          {note.serviceNames}
-        </>
-      );
-    case 'nothing-new':
-      return (
-        <>
-          Synced <SyncClock at={note.syncedAt} />
-          {SEP}
-          nothing new
-        </>
-      );
+    case 'text':
+      return part.text;
   }
 }
 
@@ -119,7 +61,7 @@ export default function SyncNoteLink({
   const isNeed = note.tone === 'need';
   const linkClass = cn(BASE, isNeed ? TONE_NEED : TONE_CALM, className);
   const leadingGlyph = isNeed ? warningGlyph : refreshGlyph;
-  const label = desktopLabel(note);
+  const label = syncNoteParts(note).map(partOf);
 
   return (
     <Link className={linkClass} data-slot="sync-note" href={note.href}>

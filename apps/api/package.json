@@ -15,7 +15,9 @@
     "@tvseri.es/import": "workspace:*",
     "@tvseri.es/schemas": "workspace:*",
     "@tvseri.es/utils": "workspace:*",
+    "cbor2": "2.4.2",
     "hono": "^4.13.23",
+    "node-app-attest": "2.2.0",
     "path-to-regexp": "^9.0.0",
     "sst": "catalog:",
     "valibot": "^1.5.0"

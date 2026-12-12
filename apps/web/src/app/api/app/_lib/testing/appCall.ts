@@ -74,3 +74,23 @@ export const appRequest = (
 export const paramsOf = <P extends Record<string, string>>(params: P) => ({
   params: Promise.resolve(params),
 });
+
+/**
+ * The API's reads at these paths answer 503 from now on in this test (an
+ * upstream outage); every other read is still the stub's. A string is the
+ * API's own path (`/me/overview`), a pattern matches the path.
+ */
+export function failApiReads(...paths: ReadonlyArray<string | RegExp>): void {
+  const stub = vi.mocked(fetch).getMockImplementation();
+  const fails = (pathname: string) =>
+    paths.some((path) =>
+      typeof path === 'string' ? pathname === path : path.test(pathname),
+    );
+  vi.mocked(fetch).mockImplementation((input, init) =>
+    fails(new URL(String(input)).pathname)
+      ? Promise.resolve(
+          Response.json({ message: 'Service Unavailable' }, { status: 503 }),
+        )
+      : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
+  );
+}

@@ -111,7 +111,7 @@ export const itemLabel = (item: UpNextItem) =>
     ? `${item.title}, ${item.code} ${item.episodeTitle}`
     : `${item.title}, ${item.code}`;
 
-export const RECENT_SYNC_TILE_MS = 7 * DAY_MS;
+const RECENT_SYNC_TILE_MS = 7 * DAY_MS;
 
 /**
  * Synced watches name their service ("S02E04 · Netflix, last night" /
@@ -138,6 +138,24 @@ export function lastWatchedSyncLabel(
   const when = formatWhen(item.lastWatchedAt, now, { capital: false });
   const syncedWhen = when === 'yesterday' ? 'last night' : when;
   return `${item.lastWatchedCode} · ${APP_NAMES[service]}, ${syncedWhen}`;
+}
+
+/**
+ * An In progress row's line: a synced watch of the last week, as the card's
+ * pill words it ("S02E06 · BBC iPlayer, Mon"); null for an older or
+ * unsynced one
+ */
+export function recentSyncLabel(
+  item: Pick<
+    UpNextItem,
+    'lastWatchedAt' | 'lastWatchedCode' | 'lastWatchedSource'
+  >,
+  now: number,
+): string | null {
+  return item.lastWatchedAt !== null &&
+    now - item.lastWatchedAt < RECENT_SYNC_TILE_MS
+    ? lastWatchedSyncLabel(item, now)
+    : null;
 }
 
 /** "Last watched S02E01 yesterday" / "… Oct 26"; synced watches lead with their service */

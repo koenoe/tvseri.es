@@ -220,8 +220,32 @@ describe('GET /api/app/series/:id', () => {
       expect(res.headers.get('cache-control')).toBe(
         'public, s-maxage=30, stale-while-revalidate=86400',
       );
+      // and says so, so the app keeps a whole copy it holds
+      expect((await res.json()).degraded).toBe(true);
     },
   );
+
+  it('answers a whole page as not degraded, its cast and recommendations as read', async () => {
+    const body = await (await inRegion('136315', 'GB')).json();
+    expect(body.degraded).toBe(false);
+    expect(body.castFailed).toBe(false);
+    expect(body.recommendationsFailed).toBe(false);
+  });
+
+  it('marks the cast and the recommendations failed when they can’t be read, never "none"', async () => {
+    const { OUTAGE_IDS } = await import(
+      '../../../../../../e2e/stub-api/fixtures/show-outage.ts'
+    );
+    const res = await inRegion(String(OUTAGE_IDS.sections), 'GB');
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.cast).toBeNull();
+    expect(body.castFailed).toBe(true);
+    expect(body.recommendations).toEqual([]);
+    expect(body.recommendationsFailed).toBe(true);
+    expect(body.degraded).toBe(true);
+    await expectContract('series', 'sections-outage', body);
+  });
 
   it('answers the series’ size in the progress line’s place with the empty bar, as the web draws it signed out', async () => {
     const body = await (await get('136315')).json();

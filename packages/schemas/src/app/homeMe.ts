@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-
+import { WatchSourceSchema } from '../watch-source';
 import {
   AppConnectedBySchema,
   AppHomeSectionSchema,
@@ -26,6 +26,37 @@ const AppIfYouLikedItemSchema = v.strictObject({
 });
 
 /**
+ * One piece of the sync note's line, as the web words it (`syncNoteParts`):
+ * plain words, the bold ones, the quiet " · " between them, or the time a
+ * quiet sync ran (`clock`: `at`, written on the reader's own clock)
+ */
+const AppSyncNotePartSchema = v.strictObject({
+  /** Epoch ms for `clock`; null otherwise */
+  at: v.nullable(v.number()),
+  kind: v.picklist(['clock', 'sep', 'strong', 'text']),
+  /** '' for `clock` */
+  text: v.string(),
+});
+
+/**
+ * Continue watching's line about the viewer's streaming syncs: last night's
+ * episodes, what is left to review, or a service that needs them
+ * (`planSyncNote`); in the title row, or alone with nothing in progress
+ */
+const AppSyncNoteSchema = v.strictObject({
+  /**
+   * Leads to the viewer's own History instead, filtered by `from` (null for
+   * everything); null when it leads to the web
+   */
+  history: v.nullable(v.strictObject({ from: v.nullable(WatchSourceSchema) })),
+  /** The web page it leads to ("/settings/connected-apps?app=bbc") */
+  href: v.string(),
+  parts: v.array(AppSyncNotePartSchema),
+  /** `need`: a service needs the viewer (white, a warning glyph) */
+  tone: v.picklist(['calm', 'need']),
+});
+
+/**
  * `GET /api/app/home/me`: the signed-in viewer's personal Home overlay:
  * Get started / Continue watching, This week for you, Because you watched,
  * More {genre}, If you liked X, personalised Spotlight lines, Home's sections
@@ -42,12 +73,19 @@ export const AppHomeMeSchema = v.strictObject({
     }),
   ),
   connectedBy: v.nullable(AppConnectedBySchema),
+  /** null: nothing to continue, or Get started has the slot */
   continueWatching: v.nullable(
     v.strictObject({
       count: v.number(),
       items: v.array(AppContinueItemSchema),
     }),
   ),
+  /**
+   * Continue watching's read failed: the web's failed row in its place
+   * (`Slots`), not an absent row. Never with Get started, which then has
+   * the slot
+   */
+  continueWatchingFailed: v.boolean(),
   day: v.string(),
   getStarted: v.nullable(
     v.strictObject({
@@ -100,8 +138,20 @@ export const AppHomeMeSchema = v.strictObject({
   spotlightLines: v.record(v.string(), v.string()),
   /** Series ids whose "Seen it before?" prompt is done (watched, in progress, stopped, skipped, or answered; excludes watchlist-only) */
   startedIds: v.array(v.number()),
+  /** Null under Get started, with nothing linked, or nothing to say */
+  syncNote: v.nullable(AppSyncNoteSchema),
+  /** [] when nothing airs this week */
   thisWeek: v.array(AppThisWeekItemSchema),
+  /** This week's read failed: its failed row, not an empty week */
+  thisWeekFailed: v.boolean(),
+  /**
+   * The part of `watchedIds` that is Up to date (caught up on a series
+   * still running); the rest of `watchedIds` is Finished. A control's own
+   * words come from `/me/series-states`
+   */
+  upToDateIds: v.array(v.number()),
   versusLine: v.nullable(v.string()),
+  /** Series ids caught up on: Finished and Up to date together (`upToDateIds` tells them apart) */
   watchedIds: v.array(v.number()),
   watchlistIds: v.array(v.number()),
 });

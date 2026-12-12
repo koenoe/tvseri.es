@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   appRequest,
+  failApiReads,
   useStubApi,
   verifyStubToken,
 } from '../../_lib/testing/appCall';
@@ -219,6 +220,86 @@ describe('GET /api/app/home/me', () => {
     ]);
   });
 
+  it('words the sync note and each card’s last watched line as the web’s Continue watching does', async () => {
+    const now = Date.now();
+    const dayAgo = now - 86_400_000;
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname === '/me/connections') {
+        // last night's BBC iPlayer sync brought one episode in
+        const at = now - 4 * 3_600_000;
+        return Response.json({
+          connections: [
+            {
+              lastSyncedAt: at,
+              profileName: null,
+              service: 'bbc',
+              status: 'ok',
+              sync: {
+                error: null,
+                films: 0,
+                finishedAt: at,
+                nightly: true,
+                notThisShow: 0,
+                requestedAt: at - 1000,
+                skipped: 0,
+                stalled: false,
+                state: 'ok',
+                unresolved: 0,
+                unresolvedOverflow: 0,
+                written: 1,
+              },
+              unresolvedCount: 0,
+            },
+          ],
+        });
+      }
+      const answer = await (stub?.(input, init) ??
+        Promise.reject(new Error('unexpected unmocked fetch')));
+      if (url.pathname !== '/me/overview') {
+        return answer;
+      }
+      // the card synced from BBC iPlayer last night, the first row from
+      // Netflix three days ago, the second marked here
+      const overview = await answer.json();
+      const sources = ['bbc-sync', 'netflix-sync', 'here'];
+      const ages = [dayAgo, now - 3 * 86_400_000, dayAgo];
+      overview.upNext = overview.upNext.map(
+        (item: Record<string, unknown>, index: number) =>
+          index < sources.length
+            ? {
+                ...item,
+                lastWatchedAt: ages[index],
+                lastWatchedCode: 'S01E01',
+                lastWatchedSource: sources[index],
+              }
+            : item,
+      );
+      return Response.json(overview);
+    });
+    const body = await (await GET(appRequest('/home/me'), undefined)).json();
+
+    expect(body.syncNote).toEqual({
+      history: { from: 'bbc-sync' },
+      href: '/u/alex/history?from=bbc-sync',
+      parts: [
+        { at: null, kind: 'text', text: 'Last night' },
+        { at: null, kind: 'sep', text: ' · ' },
+        { at: null, kind: 'strong', text: '1 episode' },
+        { at: null, kind: 'text', text: ' from BBC iPlayer' },
+      ],
+      tone: 'calm',
+    });
+    const [card, synced, marked] = body.continueWatching.items;
+    expect(card.lastWatchedLabel).toBe('S01E01 · BBC iPlayer, last night');
+    expect(synced.recentSyncLabel).toBe('S01E01 · Netflix, Sun');
+    // marked here: the pill says when, the row says nothing
+    expect(marked.lastWatchedLabel).toBe('Last watched S01E01 yesterday');
+    expect(marked.recentSyncLabel).toBeNull();
+    await expectContract('home-me', 'member-synced', body);
+  });
+
   it('includes library.started and excludes watchlist-only series from startedIds', async () => {
     const stub = vi.mocked(fetch).getMockImplementation();
     vi.mocked(fetch).mockImplementation(async (input, init) => {
@@ -243,6 +324,68 @@ describe('GET /api/app/home/me', () => {
     const body = await res.json();
     expect(body.startedIds).toEqual([34307, 136315, 900004]);
     expect(body.startedIds).not.toContain(76331);
+  });
+
+  it('draws Continue watching and This week as read, neither failed', async () => {
+    const body = await (await GET(appRequest('/home/me'), undefined)).json();
+    expect(body.continueWatching).not.toBeNull();
+    expect(body.continueWatchingFailed).toBe(false);
+    expect(body.thisWeekFailed).toBe(false);
+  });
+
+  it('fails Continue watching and This week in place when their read fails, never an empty row', async () => {
+    failApiReads('/me/overview');
+    const res = await GET(appRequest('/home/me'), undefined);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.continueWatching).toBeNull();
+    expect(body.continueWatchingFailed).toBe(true);
+    expect(body.thisWeek).toEqual([]);
+    expect(body.thisWeekFailed).toBe(true);
+    await expectContract('home-me', 'continue-failed', body);
+  });
+
+  it('leaves a Continue watching failure out while Get started has the slot', async () => {
+    const { PEOPLE } = await import(
+      '../../../../../../e2e/stub-api/fixtures/user-profile/people.ts'
+    );
+    const nina = PEOPLE.nina.user as { createdAt: string };
+    const createdAt = nina.createdAt;
+    nina.createdAt = '2026-11-12T11:00:00.000Z';
+    try {
+      failApiReads('/me/overview');
+      const body = await (
+        await GET(
+          appRequest('/home/me', { viewer: PEOPLE.nina.user.id }),
+          undefined,
+        )
+      ).json();
+      expect(body.getStarted).not.toBeNull();
+      expect(body.continueWatchingFailed).toBe(false);
+      expect(body.thisWeekFailed).toBe(true);
+    } finally {
+      nina.createdAt = createdAt;
+    }
+  });
+
+  it('tells Up to date apart from Finished among the caught-up series', async () => {
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (input, init) =>
+      new URL(String(input)).pathname === '/me/library-ids'
+        ? Response.json({
+            favorites: [],
+            inProgress: [],
+            started: [],
+            stopped: [],
+            upToDate: [250307],
+            watched: [95396, 250307],
+            watchlist: [],
+          })
+        : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
+    );
+    const body = await (await GET(appRequest('/home/me'), undefined)).json();
+    expect(body.watchedIds).toEqual([95396, 250307]);
+    expect(body.upToDateIds).toEqual([250307]);
   });
 
   it('requires a signed-in viewer', async () => {

@@ -8,10 +8,20 @@ export const AppProfileProviderIconSchema = v.strictObject({
 });
 
 export const AppProfileIdentitySchema = v.strictObject({
+  /**
+   * The four counts didn't load: they are 0, and the identity says "Counts
+   * unavailable right now" instead of "No episodes yet" (`IdentityMeta`)
+   */
+  countsFailed: v.boolean(),
   createdAt: v.string(),
   episodesCount: v.number(),
   finishedCount: v.number(),
   followersCount: v.number(),
+  /**
+   * Whether the viewer follows them. null on your own profile, and on
+   * someone else's when the follow state didn't load: Follow is then off,
+   * "Follow, unavailable right now" (`ProfileAction`), never a guess
+   */
   following: v.nullable(v.boolean()),
   followingCount: v.number(),
   followsYou: v.boolean(),
@@ -77,6 +87,12 @@ export const AppContinueItemSchema = v.strictObject({
   lastWatchedAt: v.nullable(v.number()),
   /** "S02E01" of the most recent watched episode; null if none */
   lastWatchedCode: v.nullable(v.string()),
+  /**
+   * The card's pill, worded by the web's `lastWatchedLabel`: "S02E03 · BBC
+   * iPlayer, last night" for a synced watch, "Last watched S02E03 yesterday"
+   * otherwise; null if none
+   */
+  lastWatchedLabel: v.nullable(v.string()),
   logo: v.string(),
   logoRatio: v.nullable(v.number()),
   /** `YYYY-MM-DD` of next airing episode if known, '' otherwise */
@@ -84,6 +100,11 @@ export const AppContinueItemSchema = v.strictObject({
   nextSeasonTba: v.boolean(),
   nextToAir: v.nullable(AppContinueNextToAirSchema),
   poster: v.string(),
+  /**
+   * An In progress row's line (`recentSyncLabel`): a synced watch of the
+   * last week, "S02E06 · BBC iPlayer, Mon"; null otherwise
+   */
+  recentSyncLabel: v.nullable(v.string()),
   runtime: v.number(),
   season: v.number(),
   /** Done in the season (watched or skipped) */

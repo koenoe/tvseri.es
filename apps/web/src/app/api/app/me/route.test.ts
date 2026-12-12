@@ -50,6 +50,8 @@ describe('GET /api/app/me', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body).toEqual({
+      // the app's welcome after the sign-in that made the account (`isFirstSignIn`)
+      createdAt: expect.any(String),
       email: 'alex@example.com',
       id: VIEWERS.alex.id,
       name: 'Alex Example',
@@ -226,6 +228,7 @@ describe('PUT /api/app/me', () => {
       expect(res.headers.get('cache-control')).toBe('private, no-store');
       const body = await res.json();
       expect(body).toEqual({
+        createdAt: before.createdAt,
         email: before.email ?? null,
         id: VIEWERS.rae.id,
         name: 'Rae Rivers',

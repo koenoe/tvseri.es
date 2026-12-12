@@ -9,6 +9,7 @@ import {
   lastWatchedSyncLabel,
   ownerFacts,
   progressLabel,
+  recentSyncLabel,
   watchedPercent,
 } from './upNextCopy';
 
@@ -314,6 +315,33 @@ describe('lastWatchedSyncLabel & lastWatchedLabel', () => {
       expect(lastWatchedLabel(candidate, NOW)).toBe(
         'Last watched S02E01 yesterday',
       );
+    }
+  });
+});
+
+describe('recentSyncLabel: an In progress row’s synced line', () => {
+  const synced = { ...base, lastWatchedSource: 'bbc-sync' } as const;
+
+  it('names the service and the day for a sync in the last week', () => {
+    expect(recentSyncLabel(synced, NOW)).toBe(
+      'S02E01 · BBC iPlayer, last night',
+    );
+    expect(
+      recentSyncLabel({ ...synced, lastWatchedAt: NOW - 3 * 86_400_000 }, NOW),
+    ).toBe('S02E01 · BBC iPlayer, Mon');
+  });
+
+  it('says nothing once the sync is a week old', () => {
+    expect(
+      recentSyncLabel({ ...synced, lastWatchedAt: NOW - 7 * 86_400_000 }, NOW),
+    ).toBeNull();
+  });
+
+  it('says nothing for manual, CSV, Plex or unsourced watches', () => {
+    for (const source of [undefined, 'here', 'csv', 'plex'] as const) {
+      expect(
+        recentSyncLabel({ ...base, lastWatchedSource: source }, NOW),
+      ).toBeNull();
     }
   });
 });

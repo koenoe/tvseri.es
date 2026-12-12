@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   appRequest,
+  failApiReads,
   paramsOf,
   useStubApi,
   verifyStubToken,
@@ -140,6 +141,19 @@ describe('GET /api/app/u/[username]/stats/[year]', () => {
     expect(body.years.map(({ year }: { year: number }) => year)).toEqual([
       2026, 2025, 2024,
     ]);
+  });
+
+  it('marks counts that did not load as failed, and no Day zero from them', async () => {
+    failApiReads(/^\/user\/[^/]+\/followers\/count$/);
+    const res = await GET(
+      appRequest('/u/lena/stats/2025', { viewer: null }),
+      paramsOf({ username: 'lena', year: '2025' }),
+    );
+    expect(res.status).toBe(200);
+    const { identity } = await res.json();
+    expect(identity.countsFailed).toBe(true);
+    expect(identity.episodesCount).toBe(0);
+    expect(identity.isDayZero).toBe(false);
   });
 
   it('404s unknown username or invalid year', async () => {

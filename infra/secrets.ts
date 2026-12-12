@@ -39,3 +39,18 @@ export const authEdgeKeyRandom = new random.RandomPassword(
 export const authEdgeKey = new sst.Linkable('AuthEdgeKey', {
   properties: { value: authEdgeKeyRandom.result },
 });
+
+// The web's alone: it signs App Attest challenges and the iOS app's app
+// tokens (apps/web/src/app/api/app/_lib/integrity.ts). A new value only
+// costs apps a refresh: a challenge lives 10 minutes, a token an hour.
+// Bump `version` to replace it.
+export const appTokenSecretRandom = new random.RandomPassword(
+  'AppTokenSecretRandom',
+  {
+    keepers: {
+      version: '1',
+    },
+    length: 48,
+    special: false,
+  },
+);

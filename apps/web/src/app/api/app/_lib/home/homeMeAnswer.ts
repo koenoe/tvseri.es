@@ -18,6 +18,7 @@ import { isUnavailable } from '@/lib/cache/unavailable';
 import { getOwnPaths } from '@/lib/home/connectedByData';
 import { apiDate } from '@/lib/home/day';
 import { STEP_ORDER, stepCopyFor } from '@/lib/home/getStartedCopy';
+import { getHomeConnections } from '@/lib/home/homeConnections';
 
 const IOS_STEP_COPY = stepCopyFor('ios');
 
@@ -41,6 +42,7 @@ import {
 import { planHome } from '@/lib/home/rows';
 import { showSeasons, showYears } from '@/lib/home/showFacts';
 import { spotlightLineText } from '@/lib/home/spotlightLineText';
+import { planSyncNote } from '@/lib/home/syncNote';
 import { thisWeekOf } from '@/lib/home/thisWeek';
 import { VERSUS_LINE } from '@/lib/home/versusCopy';
 import { startOf } from '@/lib/home/viewerPaths';
@@ -57,6 +59,7 @@ import {
 import { optionalProfileRead } from '../profile/profileUser';
 import { connectedByOf } from './homeMoments';
 import { appSections, pickTile } from './homeSections';
+import { appSyncNoteOf } from './homeSyncNote';
 import { factsOf, tile } from './homeTile';
 import { continueItemOf, thisWeekItemOf } from './itemMappers';
 
@@ -82,7 +85,8 @@ function getStartedOf(
 /**
  * Signed-in Home overlay (`GET /api/app/home/me`): runs the web's personal
  * Home reads in parallel and answers with words and IDs ready to weave into
- * the shared Home feed. Individual section failures degrade cleanly to null/[].
+ * the shared Home feed. Continue watching and This week say when their read
+ * failed; the other rows are left out.
  */
 export async function answerHomeMe(
   viewer: ViewerContext,
@@ -103,6 +107,7 @@ export async function answerHomeMe(
     ifYouLikedRaw,
     library,
     spotlightRaw,
+    connections,
   ] = await Promise.all([
     checkGetStarted
       ? optionalProfileRead(
@@ -143,6 +148,8 @@ export async function answerHomeMe(
         accessToken: viewer.accessToken,
       }),
     ),
+    // null on failure: the note is secondary, as on the web's Home
+    getHomeConnections(viewer.accessToken),
   ]);
 
   const getStarted = getStartedOf(getStartedRaw);
@@ -171,7 +178,22 @@ export async function answerHomeMe(
     continueWatching = { count: upNextAll.length, items };
   }
 
+  // as the web's Continue watching row: none under Get started
+  const syncNote =
+    !getStarted && connections && user
+      ? planSyncNote({
+          connections,
+          now,
+          providers: user.watchProviders,
+          username: user.username,
+        })
+      : null;
+
   const thisWeek = thisWeekOf(overviewRaw?.comingUp ?? []).map(thisWeekItemOf);
+  // a failed read fails its row in place, as the web's slots do; when Get
+  // started has the slot, a Continue watching failure is nobody's
+  const thisWeekFailed = overviewRaw === null;
+  const continueWatchingFailed = thisWeekFailed && getStarted === null;
 
   const shared = homeSources(day);
   const ownPaths = optionalProfileRead(
@@ -362,6 +384,7 @@ export async function answerHomeMe(
     becauseYouWatched,
     connectedBy,
     continueWatching,
+    continueWatchingFailed,
     day,
     getStarted,
     hiddenIds: [...hiddenSet],
@@ -372,7 +395,10 @@ export async function answerHomeMe(
     sections: [...appSections(planned, day, true)],
     spotlightLines,
     startedIds,
+    syncNote: syncNote ? appSyncNoteOf(syncNote) : null,
     thisWeek,
+    thisWeekFailed,
+    upToDateIds: [...(library?.upToDate ?? [])],
     versusLine: VERSUS_LINE.signedIn,
     watchedIds,
     watchlistIds,

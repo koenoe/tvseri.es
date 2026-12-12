@@ -2,8 +2,7 @@ import type { ButtonSize } from '@/components/ui/button/buttonStyles';
 import { ButtonFace } from '@/components/ui/ghost/ghosts';
 import { plusGlyph } from '@/components/ui/icon/glyphs';
 import cn from '@/lib/cn';
-
-export const ON_LABEL = 'On watchlist';
+import { ON_WATCHLIST } from '@/lib/marking/faceWords';
 
 /** 138 wide for the 36px toggle (the ticket's) */
 const MIN_WIDTH: Partial<Record<ButtonSize, string>> = {
@@ -26,7 +25,7 @@ export default function ToggleSizers({
         {label}
       </ButtonFace>
       <ButtonFace className={onFace} icon={plusGlyph} size={size}>
-        {ON_LABEL}
+        {ON_WATCHLIST}
       </ButtonFace>
     </>
   );

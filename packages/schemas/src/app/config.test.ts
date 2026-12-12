@@ -57,14 +57,16 @@ describe('AppConfigSchema', () => {
   it('keeps a builds-only record’s builds and gives it the default settings', () => {
     expect(v.parse(AppConfigSchema, { builds: BUILDS })).toEqual({
       builds: BUILDS,
+      integrity: { mode: 'report' },
       settings: APP_CONFIG_DEFAULTS.settings,
     });
   });
 
   it('accepts edited copy on a path of our own', () => {
-    expect(v.parse(AppConfigSchema, withLinkPath('/import'))).toEqual(
-      withLinkPath('/import'),
-    );
+    expect(v.parse(AppConfigSchema, withLinkPath('/import'))).toEqual({
+      ...withLinkPath('/import'),
+      integrity: { mode: 'report' },
+    });
   });
 
   it.each([
@@ -112,6 +114,42 @@ describe('AppConfigAnswerSchema', () => {
   it('never carries the build gate: that is the server’s own', () => {
     expect(
       v.safeParse(AppConfigAnswerSchema, APP_CONFIG_DEFAULTS).success,
+    ).toBe(false);
+  });
+});
+
+describe('AppConfigSchema integrity', () => {
+  it('reads a record saved before App Attest as report: logged, never refused', () => {
+    expect(v.parse(AppConfigSchema, { builds: BUILDS }).integrity).toEqual({
+      mode: 'report',
+    });
+  });
+
+  it.each(['off', 'report', 'enforce'] as const)(
+    'keeps a stored %s mode',
+    (mode) => {
+      expect(
+        v.parse(AppConfigSchema, { builds: BUILDS, integrity: { mode } })
+          .integrity.mode,
+      ).toBe(mode);
+    },
+  );
+
+  it('refuses a mode it doesn’t know, so an edit can’t save a typo', () => {
+    expect(
+      v.safeParse(AppConfigSchema, {
+        builds: BUILDS,
+        integrity: { mode: 'enforced' },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('never tells the app the mode: the answer’s strict schema has no field for it', () => {
+    expect(
+      v.safeParse(AppConfigAnswerSchema, {
+        integrity: { mode: 'report' },
+        settings: APP_CONFIG_DEFAULTS.settings,
+      }).success,
     ).toBe(false);
   });
 });

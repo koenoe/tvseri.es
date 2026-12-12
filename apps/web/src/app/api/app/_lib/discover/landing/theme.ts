@@ -119,6 +119,7 @@ export async function themeLanding(slug: string): Promise<LandingParts> {
         ['variantFilmStrip', wideOnly(known ? mostlyLine(known) : null)],
       ),
       spotlight: tile.spotlight,
+      spotlightFailed: tile.spotlightFailed,
       title: theme.name,
     }),
     sections: [start, best, next],

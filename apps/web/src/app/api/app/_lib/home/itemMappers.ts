@@ -7,7 +7,9 @@ import type { UpNextArt } from '@/components/up-next/UpNextItemCard';
 import {
   airedPercent,
   FACT_LOOK,
+  lastWatchedLabel,
   ownerFacts,
+  recentSyncLabel,
 } from '@/components/up-next/upNextCopy';
 import { ticketDate } from '@/lib/home/premiereFormat';
 import { bingeRowFact } from '@/lib/profile/upNextWait';
@@ -57,6 +59,7 @@ export function continueItemOf(
     isLatest: item.isLatest,
     lastWatchedAt: item.lastWatchedAt,
     lastWatchedCode: item.lastWatchedCode,
+    lastWatchedLabel: lastWatchedLabel(item, now),
     logo: art?.titleTreatmentImage ?? '',
     logoRatio: null,
     nextAirDate: item.nextToAir?.airDate ?? '',
@@ -69,6 +72,7 @@ export function continueItemOf(
         }
       : null,
     poster: item.posterImage,
+    recentSyncLabel: recentSyncLabel(item, now),
     runtime: item.runtime ?? 0,
     season: item.season,
     seasonDone: done,

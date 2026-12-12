@@ -7,6 +7,7 @@ import Valet
 /// a later widget is an entitlement change, not a data move.
 public final class ValetTokenStore: TokenStore {
     private static let key = "session"
+    private static let revocationsKey = "revocations"
 
     private let valet: Valet
 
@@ -48,6 +49,36 @@ public final class ValetTokenStore: TokenStore {
             try valet.removeObject(forKey: Self.key)
         } catch .itemNotFound {
             return
+        } catch {
+            throw .unavailable
+        }
+    }
+
+    public func revocations() throws(TokenStoreError) -> [String] {
+        let data: Data
+        do {
+            data = try valet.object(forKey: Self.revocationsKey)
+        } catch .itemNotFound {
+            return []
+        } catch {
+            throw .unavailable
+        }
+        return (try? JSONDecoder().decode([String].self, from: data)) ?? []
+    }
+
+    public func writeRevocations(_ tokens: [String]) throws(TokenStoreError) {
+        guard !tokens.isEmpty else {
+            do {
+                try valet.removeObject(forKey: Self.revocationsKey)
+            } catch .itemNotFound {
+                return
+            } catch {
+                throw .unavailable
+            }
+            return
+        }
+        do {
+            try valet.setObject(JSONEncoder().encode(tokens), forKey: Self.revocationsKey)
         } catch {
             throw .unavailable
         }

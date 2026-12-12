@@ -83,9 +83,9 @@ actor FakeServer: HTTPTransport {
         return answer
     }
 
-    /// `/revoke` answers 503 from now on.
-    func failRevoke() {
-        revokeFails = true
+    /// `/revoke` answers 503 from now on (or 200 again with `false`).
+    func failRevoke(_ fails: Bool = true) {
+        revokeFails = fails
     }
 
     func answerToken(with answer: TokenAnswer) {

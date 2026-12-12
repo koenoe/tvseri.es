@@ -233,6 +233,29 @@ struct AppModelTests {
         #expect(try h.store.read() == nil)
     }
 
+    /// Security review 10 Dec: a revoke that didn't land was never sent
+    /// again, so a sign-out offline left the refresh token live on the
+    /// server. It's kept and sent at each launch until the server takes it,
+    /// then never again; a later sign-in doesn't drop it.
+    @Test func aFailedRevokeIsSentAgainAtEachLaunchUntilItLands() async throws {
+        let h = Harness()
+        let first = try await h.signIn().refreshToken
+        await h.server.failRevoke()
+        await h.model().signOut()
+        #expect(await h.server.revoked == [first])
+
+        let next = try await h.signIn().refreshToken
+        await h.model().refresh()
+        #expect(await h.server.revoked == [first, first], "a launch still failing sends it again")
+
+        await h.server.failRevoke(false)
+        await h.model().signOut()
+        #expect(Set(await h.server.revoked.dropFirst(2)) == [first, next])
+        let landed = await h.server.revoked.count
+        await h.model().refresh()
+        #expect(await h.server.revoked.count == landed, "a landed revoke is never sent again")
+    }
+
     // MARK: Account deletion
 
     @Test func deletingTheAccountSendsTheUsernameThenEndsAndRevokesTheSession() async throws {

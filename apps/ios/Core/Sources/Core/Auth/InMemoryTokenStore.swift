@@ -5,6 +5,7 @@ import Synchronization
 public final class InMemoryTokenStore: TokenStore {
     private struct State {
         var tokens: Tokens?
+        var revocations: [String] = []
         var isLocked = false
     }
 
@@ -38,6 +39,20 @@ public final class InMemoryTokenStore: TokenStore {
         try state.withLock { state throws(TokenStoreError) in
             guard !state.isLocked else { throw .unavailable }
             state.tokens = nil
+        }
+    }
+
+    public func revocations() throws(TokenStoreError) -> [String] {
+        try state.withLock { state throws(TokenStoreError) in
+            guard !state.isLocked else { throw .unavailable }
+            return state.revocations
+        }
+    }
+
+    public func writeRevocations(_ tokens: [String]) throws(TokenStoreError) {
+        try state.withLock { state throws(TokenStoreError) in
+            guard !state.isLocked else { throw .unavailable }
+            state.revocations = tokens
         }
     }
 }

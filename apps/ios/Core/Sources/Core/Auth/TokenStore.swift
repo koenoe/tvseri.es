@@ -4,4 +4,7 @@ public protocol TokenStore: Sendable {
     func read() throws(TokenStoreError) -> Tokens?
     func write(_ tokens: Tokens) throws(TokenStoreError)
     func clear() throws(TokenStoreError)
+    /// Refresh tokens signed out of whose revoke hasn't landed yet.
+    func revocations() throws(TokenStoreError) -> [String]
+    func writeRevocations(_ tokens: [String]) throws(TokenStoreError)
 }

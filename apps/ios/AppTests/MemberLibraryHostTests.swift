@@ -646,7 +646,6 @@ extension WindowSuites {
 
             Self.popTop(in: window)
             #expect(await SnapshotWindow.frames(until: { paths.home.isEmpty && members.isEmpty }, limit: 300), "\(pose.name): a second Back didn't leave their Library")
-            await Self.finishTransitions(in: window)
         }
 
         /// Open wide with their sidebar beside the page, the sidebar is the
@@ -686,7 +685,6 @@ extension WindowSuites {
 
             Self.popTop(in: window)
             #expect(await SnapshotWindow.frames(until: { paths.home.isEmpty && members.isEmpty }, limit: 300), "Back didn't leave their Library")
-            await Self.finishTransitions(in: window)
         }
 
         /// A fold keeps the stack as it is: their page pushed closed, then
@@ -737,22 +735,11 @@ extension WindowSuites {
             topStack(in: window)?.viewControllers.count ?? 0
         }
 
-        /// The system's Back: the deepest navigation stack pops, animated.
-        /// The system's Back on the top stack. It returns as the pop starts,
-        /// so a frame-by-frame check sees the whole transition; a test that
-        /// ends there must `finishTransitions` before it hides the window.
+        /// The system's Back: the deepest navigation stack pops, animated. It
+        /// returns as the pop starts, so a frame-by-frame check sees the whole
+        /// transition.
         private static func popTop(in window: UIWindow) {
             topStack(in: window)?.popViewController(animated: true)
-        }
-
-        /// Waits for the window's navigation transitions to end. Hidden
-        /// mid-pop, a window left UIKit's keyboard handling waiting on a
-        /// transition that never finished: for the rest of the run SwiftUI's
-        /// keyboard safe area stayed empty and Search's card sat under the
-        /// keyboard (`SearchNoJumpTests`, after this suite only, 12 Dec).
-        private static func finishTransitions(in window: UIWindow) async {
-            await SnapshotWindow.frames(until: { topStack(in: window)?.transitionCoordinator == nil }, limit: 120)
-            await SnapshotWindow.frames(2)
         }
 
         private static func topStack(in window: UIWindow) -> UINavigationController? {

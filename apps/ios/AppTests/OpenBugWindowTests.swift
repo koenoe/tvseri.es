@@ -14,11 +14,15 @@ extension WindowSuites {
             for pose in SnapshotWindow.all {
                 for mode in [DemoServices.Mode.signedIn, .signedOut] {
                     SnapshotFrames.frames = [:]
+                    SnapshotFrames.clearMounted()
                     let model = DemoServices.model(mode)
                     await model.refresh()
                     let window = try SnapshotWindow.show(HomeRoot().environment(model), in: pose)
                     defer { window.isHidden = true }
-                    let drawn = await SnapshotWindow.frames(until: { SnapshotFrames.frames["continue-watching"] != nil }, limit: 120)
+                    // In this window's tree, not merely recorded: the last
+                    // mode's window, torn down as it's hidden, can record its
+                    // card late. (Open wide it sits below the window.)
+                    let drawn = await SnapshotWindow.frames(until: { (SnapshotFrames.mounted["continue-watching"] ?? 0) > 0 }, limit: 120)
                     #expect(drawn == (mode == .signedIn), "\(pose.name) \(mode): Continue watching drawn \(drawn)")
                 }
             }

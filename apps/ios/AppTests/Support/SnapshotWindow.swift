@@ -1,5 +1,4 @@
 import SwiftUI
-import Testing
 import UIKit
 @testable import tvseries
 
@@ -159,18 +158,31 @@ private final class OneFrame: NSObject {
 /// opening (`SearchNoJumpTests`, 12 Dec). Torn down as it's hidden, every
 /// suite starts in the scene the app has, whatever ran before.
 ///
-/// Hidden mid-transition (a pop still animating), a window left UIKit's
-/// keyboard handling waiting on a transition that never ended: for the rest
-/// of the run SwiftUI's keyboard safe area stayed empty (`SearchNoJumpTests`
-/// after `MemberLibraryHostTests`, 12 Dec). The test that does it fails
-/// here, where it happened.
+/// Hidden mid-transition (a push, a pop or a sheet still animating), a
+/// window left UIKit's keyboard handling waiting on a transition that never
+/// ended: for the rest of the run SwiftUI's keyboard safe area stayed empty
+/// and every Search keyboard suite after it failed (12 Dec; ten tests end
+/// that way). So the hide waits for the transition, out of sight and out of
+/// reach, whatever the test does.
 final class TestWindow: UIWindow {
     override var isHidden: Bool {
-        didSet {
-            guard isHidden, !oldValue else { return }
-            if let moving = Self.transitioning(from: rootViewController) {
-                Issue.record("hidden while \(type(of: moving)) was mid-transition: wait for it to end first")
+        get { super.isHidden }
+        set {
+            guard newValue, !super.isHidden else {
+                super.isHidden = newValue
+                return
             }
+            endEditing(true)
+            if let moving = Self.transitioning(from: rootViewController), let coordinator = moving.transitionCoordinator {
+                alpha = 0
+                isUserInteractionEnabled = false
+                // Holds the window until the transition ends, then hides it.
+                coordinator.animate(alongsideTransition: nil) { _ in
+                    DispatchQueue.main.async { self.isHidden = true }
+                }
+                return
+            }
+            super.isHidden = true
             rootViewController = nil
             windowScene = nil
         }

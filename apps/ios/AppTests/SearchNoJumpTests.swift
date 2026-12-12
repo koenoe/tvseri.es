@@ -92,9 +92,11 @@ extension WindowSuites {
 
             var opening = PageMotionProbe(page: page, window: window)
             var closer = CloseWatch(search)
+            var stall = Duration.zero
             for attempt in 1...3 {
                 opening = PageMotionProbe(page: page, window: window)
                 try SimulatorKeyboard.allowFullHeight()
+                let watch = MainThreadWatch(label)
                 opening.start()
                 withAnimation(.snappy(duration: 0.24)) {
                     search.open(focus: true)
@@ -103,11 +105,16 @@ extension WindowSuites {
                 closer.arm()
                 try await Task.sleep(for: .seconds(1.2))
                 opening.stop()
+                stall = watch.stop()
                 // A probe the machine starved of display frames saw too little
                 // of the keyboard's rise to judge, so the open is measured
                 // again: with other jobs on the Mac it got 28 of 72 frames
-                // while the app's own longest stall was 199 ms (12 Dec).
-                guard opening.frames.count < Self.enoughFrames, attempt < 3 else { break }
+                // while the app's own longest stall was 199 ms (12 Dec). Only
+                // when the app's stall explains under half the missing time:
+                // a stall of the app's own fails at once.
+                let missing = Duration.seconds(1.2) - .milliseconds(opening.frames.count * 1000 / 60)
+                let starved = opening.frames.count < Self.enoughFrames && stall * 2 < missing
+                guard starved, attempt < 3 else { break }
                 closer.stop()
                 search.close()
                 window.endEditing(true)
@@ -116,7 +123,7 @@ extension WindowSuites {
 
             let keyboard = try #require(opening.frames.last?.keyboard)
             #expect(keyboard > 120, "\(label): the keyboard never rose, so nothing was measured")
-            #expect(opening.frames.count >= Self.enoughFrames, "\(label): only \(opening.frames.count) frames probed while opening")
+            #expect(opening.frames.count >= Self.enoughFrames, "\(label): only \(opening.frames.count) frames probed while opening; the main thread's longest stall \(stall)")
             try await Task.sleep(for: .milliseconds(300))
             #expect(search.isOpen, "\(label): Search closed itself while open:\n\(closer.stacks.joined(separator: "\n--\n"))")
             closer.stop()

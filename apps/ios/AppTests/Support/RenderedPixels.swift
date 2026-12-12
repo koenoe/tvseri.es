@@ -31,8 +31,10 @@ enum RenderedPixels {
         return zip(a, b).map { abs(Int($0) - Int($1)) }.max() ?? 0
     }
 
-    /// Pixels carrying a hue (channels more than 24 levels apart), with the
-    /// box they span: a ghost has none (DESIGN.md, Loading).
+    /// Pixels carrying a hue (channels more than 16 levels apart), with the
+    /// box they span: a ghost has none (DESIGN.md, Loading). The ground
+    /// itself is 9 apart; a redacted IMDb star drew 20 to 25, which the
+    /// old 24 missed in two poses of three.
     static func hued(in image: UIImage) throws -> (count: Int, box: CGRect) {
         let cg = try #require(image.cgImage)
         let width = cg.width, height = cg.height
@@ -46,7 +48,7 @@ enum RenderedPixels {
         var minX = width, minY = height, maxX = -1, maxY = -1
         for index in stride(from: 0, to: bytes.count, by: 4) {
             let r = Int(bytes[index]), g = Int(bytes[index + 1]), b = Int(bytes[index + 2])
-            guard max(r, g, b) - min(r, g, b) > 24 else { continue }
+            guard max(r, g, b) - min(r, g, b) > 16 else { continue }
             count += 1
             let x = (index / 4) % width, y = (index / 4) / width
             minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)

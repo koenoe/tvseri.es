@@ -18,6 +18,7 @@ extension WindowSuites {
             ("library-overview", LibraryDestination?.some(.overview)),
             ("library-calendar", LibraryDestination?.some(.calendar)),
             ("library-watching", LibraryDestination?.some(.watching)),
+            ("library-up-to-date", LibraryDestination?.some(.upToDate)),
             ("library-watchlist", LibraryDestination?.some(.watchlist)),
             ("library-finished", LibraryDestination?.some(.finished)),
             ("library-favourites", LibraryDestination?.some(.favourites)),
@@ -234,6 +235,36 @@ extension WindowSuites {
             await SnapshotWindow.frames(60)
             #expect(!navigation.isMenuOverPage)
             #expect(!navigation.isMenuOverPage)
+        }
+
+        /// The menu with Up to date after Watching, once the shelves' answer
+        /// counts it: closed (the menu slid over the landing) and open wide
+        /// (the sidebar beside it). The landing, so the row isn't there only
+        /// because its page is shown.
+        @Test func theMenuHasUpToDateClosedAndOpenWide() async throws {
+            for pose in [SnapshotWindow.closed, SnapshotWindow.wide] {
+                let model = DemoServices.model(.signedIn)
+                await model.refresh()
+                SnapshotFrames.frames = [:]
+                SnapshotFrames.clearMounted()
+                let navigation = LibraryNavigation(selection: .overview)
+                let root = LibraryRoot(navigation: navigation).environment(model)
+                let window = try SnapshotWindow.show(root, in: pose)
+                defer { window.isHidden = true }
+                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-top", in: window.bounds) }, limit: 600))
+                if pose.name == "closed" { navigation.toggleMenu() }
+                let row = "library-menu-row-upToDate"
+                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown(row, in: window.bounds) }, limit: 600), "\(pose.name): no Up to date row")
+                if let upToDate = SnapshotFrames.frames[row], let watching = SnapshotFrames.frames["library-menu-row-watching"] {
+                    #expect(upToDate.minY > watching.minY, "\(pose.name): Up to date sits under Watching")
+                }
+                try await Task.sleep(for: .milliseconds(800))
+                let png = try #require(SnapshotWindow.draw(window).pngData())
+                if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    try png.write(to: folder.appending(path: "library-menu-up-to-date-\(pose.name).png"))
+                }
+            }
         }
 
         /// Held tall, the menu button slides the menu over the page.

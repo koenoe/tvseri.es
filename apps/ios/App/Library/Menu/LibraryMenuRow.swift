@@ -33,5 +33,6 @@ struct LibraryMenuRow: View {
         }
         // The hub's rows have no press fill, as signed off; Settings' do.
         .buttonStyle(.plain)
+        .recordsSnapshotFrame("library-menu-row-\(destination)")
     }
 }

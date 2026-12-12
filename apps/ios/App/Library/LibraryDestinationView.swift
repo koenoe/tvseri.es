@@ -35,7 +35,7 @@ struct LibraryDestinationView: View {
                     Self.openShelf(shelf, lens: lens, session: session, navigation: navigation)
                 }
             )
-        case .watching, .watchlist, .finished, .favourites, .stopped, .all:
+        case .watching, .upToDate, .watchlist, .finished, .favourites, .stopped, .all:
             LibraryListPage(destination: destination, session: session)
         case .calendar:
             // The empty Calendar's "Your library" / "@mara’s library": the
@@ -72,12 +72,13 @@ struct LibraryDestinationView: View {
 
     static func destination(for shelf: ProfileLibrary.Shelf) -> LibraryDestination {
         switch shelf {
+        case .upToDate: .upToDate
         case .watchlist: .watchlist
         case .finished: .finished
         case .favourites: .favourites
         case .stopped: .stopped
         case .all: .all
-        case .watching, .upToDate, .unknown: .watching
+        case .watching, .unknown: .watching
         }
     }
 }

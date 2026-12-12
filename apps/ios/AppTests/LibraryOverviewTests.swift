@@ -12,23 +12,44 @@ import UIKit
 struct LibraryStructureTests {
     @Test func theRowsFollowTheWebsTabs() {
         #expect(LibraryDestination.menu == [
-            .calendar, .watching, .watchlist, .finished, .favourites, .stopped,
+            .calendar, .watching, .upToDate, .watchlist, .stopped, .finished, .favourites,
             .history, .circle, .year,
         ])
         #expect(LibraryDestination.menu.map { $0.title(isOwner: true) } == [
-            "Calendar", "Watching", "Watchlist", "Finished", "Favourites", "Stopped",
+            "Calendar", "Watching", "Up to date", "Watchlist", "Stopped", "Finished", "Favourites",
             "History", "Circle", "Your year",
         ])
         #expect(!LibraryDestination.menu.contains(.overview), "the identity is the way to the landing")
+    }
+
+    /// The shelf rows keep the web's shelf order (`LIBRARY_SHELVES` in
+    /// `packages/schemas/src/library-page.ts`) for every shelf the menu has.
+    @Test func theShelfRowsKeepTheWebsShelfOrder() {
+        let web = ["watching", "up-to-date", "watchlist", "stopped", "finished", "favourites", "all"]
+        #expect(ProfileLibrary.Shelf.displayCases.map(\.rawValue) == web)
+        let rows = LibraryDestination.menu.compactMap(\.shelf)
+        #expect(rows == ProfileLibrary.Shelf.displayCases.filter(rows.contains))
+        #expect(LibraryDestination.menu.firstIndex(of: .upToDate) == LibraryDestination.menu.firstIndex(of: .watching).map { $0 + 1 })
+    }
+
+    /// Every shelf has its own page: a link to one lands there, and the
+    /// page reads that shelf.
+    @Test func everyShelfMapsToItsOwnPage() {
+        for shelf in ProfileLibrary.Shelf.displayCases {
+            #expect(LibraryDestinationView.destination(for: shelf).shelf == shelf, "\(shelf)")
+        }
+        #expect(LibraryDestinationView.destination(for: .upToDate) == .upToDate)
+        #expect(LibraryDestinationView.destination(for: .unknown) == .watching)
     }
 
     /// A member's Library has the same rows (the web hides no tab from a
     /// visitor); only the year takes the web's tab name. Signed out the web
     /// serves a profile's Stats alone, so that's the one row and the page.
     @Test func aMembersRowsAreYoursWithTheirYearAsStats() {
-        #expect(LibraryDestination.menu(signedIn: true) == LibraryDestination.menu)
+        // Up to date waits for an answer that counts it.
+        #expect(LibraryDestination.menu(signedIn: true) == LibraryDestination.menu.filter { $0 != .upToDate })
         #expect(LibraryDestination.menu.map { $0.title(isOwner: false) } == [
-            "Calendar", "Watching", "Watchlist", "Finished", "Favourites", "Stopped",
+            "Calendar", "Watching", "Up to date", "Watchlist", "Stopped", "Finished", "Favourites",
             "History", "Circle", "Stats",
         ])
         #expect(LibraryDestination.menu(signedIn: false) == [.year])

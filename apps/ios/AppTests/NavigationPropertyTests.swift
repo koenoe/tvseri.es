@@ -86,7 +86,12 @@ struct NavigationPropertyTests {
                     navigator.back()
                     navigator.stackChanged(to: pages.count)
                 }
-                #expect(path == Self.path(pages), "\(label): the stack is \(path.count) deep, \(pages.count) wanted")
+                // A run whose stack went astray stops: its next Back would
+                // pop a page the stack doesn't have.
+                guard path == Self.path(pages) else {
+                    Issue.record("\(label): the stack is \(path.count) deep, \(pages.count) wanted")
+                    break
+                }
             }
         }
     }

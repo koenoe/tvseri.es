@@ -28,6 +28,18 @@ extension WindowSuites {
                 case .watching: .watching
                 }
             }
+
+            /// The page's answer is in.
+            @MainActor
+            func landed(_ session: ProfileSession) -> Bool {
+                switch self {
+                case .overview: session.overview != nil
+                case .calendar: session.calendar != nil
+                case .history: session.history != nil
+                case .year: session.stats != nil
+                case .watching: session.library != nil
+                }
+            }
         }
 
         /// The device's two folds: from the outer display and back, and
@@ -51,7 +63,8 @@ extension WindowSuites {
                 let root = ShellView(initialTab: .library, initialLibrary: page.destination).environment(model)
                 let window = try SnapshotWindow.show(root, in: path[0])
                 defer { window.isHidden = true }
-                try await Task.sleep(for: .milliseconds(1500))
+                #expect(await SnapshotWindow.frames(until: { page.landed(model.ownerProfile) }, limit: 600), "\(page): its answer never landed")
+                await SnapshotWindow.settle()
 
                 for (from, to) in zip(path, path.dropFirst()) {
                     let label = "\(page) \(from.name)→\(to.name)"
@@ -89,14 +102,15 @@ extension WindowSuites {
                 let navigation = LibraryNavigation(selection: .overview)
                 let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: path[0])
                 defer { window.isHidden = true }
-                try await Task.sleep(for: .milliseconds(1200))
+                #expect(await SnapshotWindow.frames(until: { model.ownerProfile.overview != nil }, limit: 600), "Overview never landed")
+                await SnapshotWindow.settle()
                 switch state {
                 case .menu: break
                 case .panelHidden: navigation.toggleMenu()
                 case .menuOverPage: navigation.isMenuOverPage = true
                 case .seriesPushed: navigation.path.append(SeriesRoute(id: DemoRecordedSeries.stickID, source: "test", hasAired: true, zoom: false))
                 }
-                try await Task.sleep(for: .milliseconds(800))
+                await SnapshotWindow.settle()
 
                 for (from, to) in zip(path, path.dropFirst()) {
                     let label = "overview \(state) \(from.name)→\(to.name)"
@@ -130,7 +144,7 @@ extension WindowSuites {
                 let window = try SnapshotWindow.show(OwnerLibrary(navigation: navigation, presenter: presenter).environment(model), in: pose)
                 defer { window.isHidden = true }
                 #expect(await SnapshotWindow.frames(until: { model.ownerProfile.calendar != nil }, limit: 400))
-                try await Task.sleep(for: .milliseconds(600))
+                await SnapshotWindow.settle()
 
                 for step in ["months sheet", "sheet closed", "menu toggled", "menu toggled back", "series pushed", "landing"] {
                     let label = "\(pose.name) \(step)"
@@ -184,7 +198,8 @@ extension WindowSuites {
                 let window = try SnapshotWindow.show(root, in: path[0])
                 defer { window.isHidden = true }
                 window.rootViewController?.traitOverrides.horizontalSizeClass = Self.sizeClass(path[0])
-                try await Task.sleep(for: .milliseconds(1500))
+                #expect(await SnapshotWindow.frames(until: { page.landed(model.ownerProfile) }, limit: 600), "\(page): its answer never landed")
+                await SnapshotWindow.settle()
 
                 for (from, to) in zip(path, path.dropFirst()) {
                     let label = "\(page) animated \(from.name)→\(to.name)"
@@ -227,7 +242,7 @@ extension WindowSuites {
                 scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height
             }
             #expect(await SnapshotWindow.frames(until: { Self.pageScroll(in: window).map { room($0) > 150 } == true }, limit: 600), "History never grew past the window: \(String(describing: Self.pageScroll(in: window)?.contentSize))")
-            try await Task.sleep(for: .milliseconds(800))
+            await SnapshotWindow.settle()
             let scroll = try #require(Self.pageScroll(in: window))
             let offset = CGPoint(x: 0, y: min(scroll.contentOffset.y + 300, room(scroll) - 20))
             #expect(offset.y - scroll.contentOffset.y > 100, "History scrolls only \(room(scroll))")

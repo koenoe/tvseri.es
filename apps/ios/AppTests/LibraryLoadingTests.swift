@@ -36,12 +36,32 @@ extension WindowSuites {
                         failed.append(name)
                     }
                 }
-                // Through the slow answer and past it, frame by frame.
-                for _ in 0..<150 {
+                // Through the slow answer (700 ms) until it lands, and half
+                // a second past it, frame by frame.
+                var end = ContinuousClock.now + .seconds(3)
+                var landed = false
+                while ContinuousClock.now < end {
                     check()
+                    if !landed, Self.landed(destination, session) {
+                        landed = true
+                        end = ContinuousClock.now + .milliseconds(500)
+                    }
                     await SnapshotWindow.frames(1)
                 }
+                check()
                 #expect(failed.isEmpty, "\(pose.name) \(String(describing: destination)): \(failed) showed as failed while loading")
+            }
+        }
+
+        /// The destination's answer is in.
+        private static func landed(_ destination: LibraryDestination?, _ session: ProfileSession) -> Bool {
+            switch destination {
+            case .none, .overview: session.overview != nil
+            case .calendar: session.calendar != nil
+            case .history: session.history != nil
+            case .circle: session.circle != nil
+            case .year: session.stats != nil
+            default: session.library != nil
             }
         }
     }

@@ -122,6 +122,21 @@ enum SnapshotWindow {
         return false
     }
 
+    /// Waits until the page has settled: no recorded frame moves and no
+    /// probed body runs for `quiet` frames, at most `limit`. For the wait
+    /// before a measurement, once its answer has landed (wait on that
+    /// first), in place of a fixed sleep sized for a loaded machine (12 Dec:
+    /// the suite's time); never for the window a measurement watches.
+    @discardableResult
+    static func settle(quiet: Int = 20, limit: Int = 240) async -> Bool {
+        await frames(untilStill: { Landing(bodies: LayoutProbe.counts.values.reduce(0, +), frames: SnapshotFrames.frames) }, quiet: quiet, limit: limit)
+    }
+
+    private struct Landing: Equatable {
+        let bodies: Int
+        let frames: [String: CGRect]
+    }
+
     enum SnapshotError: Error {
         case noScene
     }

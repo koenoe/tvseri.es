@@ -76,7 +76,7 @@ struct TicketStub: View {
                     Text(verbatim: "\(countdown.count)")
                         .kitFont(isThisWeek ? .title3 : .title2)
                         .monospacedDigit()
-                        .foregroundStyle(accent)
+                        .foregroundStyle(.ghostless(accent))
                     Text(unit(countdown))
                         .kitFont(.overline)
                         .textCase(.uppercase)

@@ -86,7 +86,7 @@ struct ProfileOutNowLane: View {
                                 BadgePill(text: item.code, variant: .code(minWidth: 54, height: 22))
                                 Text(item.cancelled ? "\(item.subtitle) · cancelled" : item.subtitle)
                                     .kitFont(.caption, weight: .medium)
-                                    .foregroundStyle(Color.cyan)
+                                    .foregroundStyle(.ghostless(.cyan))
                                     .lineLimit(1)
                             }
 

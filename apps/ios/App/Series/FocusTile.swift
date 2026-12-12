@@ -51,7 +51,7 @@ struct FocusTile: View {
                 Text(verbatim: "Next up · \(focus.episode.code)")
                     .kitFont(.overline)
                     .textCase(.uppercase)
-                    .foregroundStyle(Color.cyan)
+                    .foregroundStyle(.ghostless(.cyan))
             }
             // `FocusTile`'s title: `text-title-2`.
             Text(focus.episode.title)

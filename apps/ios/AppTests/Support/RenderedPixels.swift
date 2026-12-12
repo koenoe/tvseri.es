@@ -30,4 +30,29 @@ enum RenderedPixels {
         guard a.count == b.count else { return .max }
         return zip(a, b).map { abs(Int($0) - Int($1)) }.max() ?? 0
     }
+
+    /// Pixels carrying a hue (channels more than 24 levels apart), with the
+    /// box they span: a ghost has none (DESIGN.md, Loading).
+    static func hued(in image: UIImage) throws -> (count: Int, box: CGRect) {
+        let cg = try #require(image.cgImage)
+        let width = cg.width, height = cg.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try #require(CGContext(
+            data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var count = 0
+        var minX = width, minY = height, maxX = -1, maxY = -1
+        for index in stride(from: 0, to: bytes.count, by: 4) {
+            let r = Int(bytes[index]), g = Int(bytes[index + 1]), b = Int(bytes[index + 2])
+            guard max(r, g, b) - min(r, g, b) > 24 else { continue }
+            count += 1
+            let x = (index / 4) % width, y = (index / 4) / width
+            minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+        }
+        let scale = image.scale
+        let box = count == 0 ? .zero : CGRect(x: CGFloat(minX) / scale, y: CGFloat(minY) / scale, width: CGFloat(maxX - minX + 1) / scale, height: CGFloat(maxY - minY + 1) / scale)
+        return (count, box)
+    }
 }

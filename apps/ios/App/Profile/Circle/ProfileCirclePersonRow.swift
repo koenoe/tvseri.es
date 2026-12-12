@@ -209,7 +209,7 @@ struct ProfileCirclePersonRow: View {
             HStack(spacing: Spacing.s6) {
                 if let watching {
                     GlyphIcon(glyph: .progress13, size: 13)
-                        .foregroundStyle(Color.cyan)
+                        .foregroundStyle(.ghostless(.cyan))
                         .accessibilityHidden(true)
                     Text("Watching")
                         .kitFont(.meta)

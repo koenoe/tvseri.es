@@ -153,7 +153,7 @@ struct SeasonPanelBody: View {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
                     Text(verbatim: overline)
                         .kitFont(.overline)
-                        .foregroundStyle(Color.cyan)
+                        .foregroundStyle(.ghostless(.cyan))
                     Text(verbatim: headline)
                         .kitFont(.bodySm, weight: .semibold)
                         .foregroundStyle(.white)
@@ -266,7 +266,7 @@ private struct SeasonOptionRow: View {
                             Text(displayState)
                                 .kitFont(.meta, weight: isPink ? .semibold : .medium)
                                 .monospacedDigit()
-                                .foregroundStyle(isPink ? Color.pinkLight : .white.opacity(0.75))
+                                .foregroundStyle(.ghostless(isPink ? Color.pinkLight : .white.opacity(0.75)))
                                 .lineLimit(1)
                         }
                     }

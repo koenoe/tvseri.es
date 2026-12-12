@@ -225,7 +225,7 @@ struct ProfileCatchingUpLane: View {
                     // `font-medium text-cyan` in the row's `MetaRow`: meta.
                     Text(runway.label)
                         .kitFont(.meta, weight: .medium)
-                        .foregroundStyle(Color.cyan)
+                        .foregroundStyle(.ghostless(.cyan))
                     if !runway.date.isEmpty {
                         MetaItem(text: "Premiered \(runway.date)", glyph: .calendar13)
                     }

@@ -23,7 +23,7 @@ struct EpisodeRating: View {
     @ViewBuilder private var star: some View {
         if rating.rated {
             GlyphIcon(glyph: .star13, textStyle: .footnote)
-                .foregroundStyle(Color.star)
+                .foregroundStyle(.ghostless(.star))
         } else {
             GlyphIcon(systemName: "star", size: 13, textStyle: .footnote)
                 .foregroundStyle(.white.opacity(0.4))

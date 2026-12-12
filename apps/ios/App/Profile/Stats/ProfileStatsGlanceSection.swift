@@ -219,7 +219,7 @@ struct ProfileStatsGlanceSection: View {
                         .kitFont(.caption, weight: .medium)
                         .monospacedDigit()
                 }
-                .foregroundStyle(redaction.isGhost ? .white.opacity(0.6) : deltaColor(tile.deltaTone))
+                .foregroundStyle(.ghostless(deltaColor(tile.deltaTone)))
             } else if let sub = tile.subtext, !sub.isEmpty {
                 Text(sub)
                     .kitFont(.caption)

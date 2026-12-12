@@ -69,7 +69,7 @@ struct PremiereTicket: View {
             if !tile.label.isEmpty {
                 Text(verbatim: tile.label)
                     .kitFont(.caption, weight: .medium)
-                    .foregroundStyle(Color.pinkLight)
+                    .foregroundStyle(.ghostless(.pinkLight))
                     .lineLimit(1)
             }
             MetaRow(items: facts)

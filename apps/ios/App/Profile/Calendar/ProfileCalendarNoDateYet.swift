@@ -150,10 +150,10 @@ struct ProfileCalendarNoDateYet: View {
                     HStack(spacing: Spacing.s6) {
                         Group {
                             if !item.estimateCode.isEmpty {
-                                Text("\(Text(item.estimateCode).foregroundStyle(Color.pinkLight)) · \(item.estimateWords)")
+                                Text("\(Text(item.estimateCode).foregroundStyle(.ghostless(.pinkLight))) · \(item.estimateWords)")
                             } else {
                                 Text(item.estimateWords)
-                                    .foregroundStyle(Color.pinkLight)
+                                    .foregroundStyle(.ghostless(.pinkLight))
                             }
                         }
                         .kitFont(.caption, weight: .medium, lineHeight: 18)
@@ -162,7 +162,7 @@ struct ProfileCalendarNoDateYet: View {
 
                         if let confidence = item.confidence, confidence != .unknown {
                             ConfidenceMeter(confidence: confidence)
-                                .foregroundStyle(Color.pinkLight)
+                                .foregroundStyle(.ghostless(.pinkLight))
                         }
                     }
 

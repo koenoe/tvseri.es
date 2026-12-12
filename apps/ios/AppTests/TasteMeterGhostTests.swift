@@ -38,9 +38,9 @@ extension WindowSuites {
                 await SnapshotWindow.frames(30)
                 let image = SnapshotWindow.draw(window)
                 if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                    try image.pngData()?.write(to: URL(filePath: folder).appending(path: "match-ghost-\(pose.name).png"))
+                    SnapshotPNG.write(image, to: URL(filePath: folder).appending(path: "match-ghost-\(pose.name).png"))
                 }
-                let hued = try Self.huedPixels(in: image)
+                let hued = try RenderedPixels.hued(in: image).count
                 #expect(hued == 0, "\(pose.name): \(hued) pixels carry a tier's colour while loading")
             }
         }
@@ -65,7 +65,7 @@ extension WindowSuites {
             defer { window.isHidden = true }
             await SnapshotWindow.frames(30)
             if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                try SnapshotWindow.draw(window).pngData()?.write(to: URL(filePath: folder).appending(path: "match-card-\(Int(width)).png"))
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "match-card-\(Int(width)).png"))
             }
             if (SnapshotFrames.mounted["match-shared"] ?? 0) > 0, let shared = SnapshotFrames.frames["match-shared"] {
                 #expect(shared.height < 24, "\(width): the count is \(shared.height) tall, wrapped")
@@ -75,27 +75,6 @@ extension WindowSuites {
             if let head = SnapshotFrames.frames["match-new-to-you-head"] {
                 #expect(head.maxX <= width + 0.5, "\(width): New to you's head runs to \(head.maxX)")
             }
-        }
-
-        /// Pixels whose channels differ by more than a neutral grey's: a
-        /// tier's colour, its glow or its bloom. The ground's own cast is
-        /// well under it.
-        private static func huedPixels(in image: UIImage) throws -> Int {
-            let cg = try #require(image.cgImage)
-            let width = cg.width, height = cg.height
-            var bytes = [UInt8](repeating: 0, count: width * height * 4)
-            let space = CGColorSpaceCreateDeviceRGB()
-            let context = try #require(CGContext(
-                data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ))
-            context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
-            var count = 0
-            for index in stride(from: 0, to: bytes.count, by: 4) {
-                let r = Int(bytes[index]), g = Int(bytes[index + 1]), b = Int(bytes[index + 2])
-                if max(r, g, b) - min(r, g, b) > 24 { count += 1 }
-            }
-            return count
         }
     }
 }

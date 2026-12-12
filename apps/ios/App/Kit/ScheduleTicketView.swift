@@ -266,7 +266,7 @@ struct ScheduleTicketView: View {
         if includeLabel, !label.isEmpty {
             Text(label)
                 .kitFont(.caption, weight: .medium)
-                .foregroundStyle(labelColor)
+                .foregroundStyle(.ghostless(labelColor))
                 .lineLimit(singleLine ? 1 : nil)
                 .fixedSize(horizontal: singleLine && wholeLabel, vertical: !singleLine)
         }

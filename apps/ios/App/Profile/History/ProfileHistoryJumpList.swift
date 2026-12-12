@@ -47,7 +47,7 @@ struct ProfileHistoryJumpList: View {
         return Button(action: onJumpLatest) {
             HStack(spacing: Spacing.s12) {
                 GlyphIcon(glyph: .calendar22, size: 16)
-                    .foregroundStyle(Color.cyan)
+                    .foregroundStyle(.ghostless(.cyan))
                     .accessibilityHidden(true)
 
                 Text("This week")

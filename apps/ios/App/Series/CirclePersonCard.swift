@@ -65,7 +65,7 @@ struct CirclePersonCard: View {
 
             HStack(spacing: Spacing.s6) {
                 GlyphIcon(systemName: stateIcon, size: 13, textStyle: .caption, weight: .medium)
-                    .foregroundStyle(stateTint)
+                    .foregroundStyle(.ghostless(stateTint))
                     .accessibilityHidden(true)
                 Text(person.sheetState)
                     .kitFont(.caption)

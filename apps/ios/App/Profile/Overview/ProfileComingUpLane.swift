@@ -117,11 +117,11 @@ struct ProfileComingUpLane: View {
                             HStack(spacing: Spacing.s4) {
                                 if item.kind == .binge {
                                     GlyphIcon(glyph: .binge13, size: 12)
-                                        .foregroundStyle(Color.cyan)
+                                        .foregroundStyle(.ghostless(.cyan))
                                 }
                                 Text(item.label)
                                     .kitFont(.caption, weight: .medium)
-                                    .foregroundStyle(accentColor)
+                                    .foregroundStyle(.ghostless(accentColor))
                                     .lineLimit(1)
                             }
                             if !kitWide {

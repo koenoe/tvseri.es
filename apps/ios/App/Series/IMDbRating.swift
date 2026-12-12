@@ -94,7 +94,7 @@ struct IMDbRating: View {
     @ViewBuilder private func starView(size: CGFloat, rated: Bool) -> some View {
         if rated {
             GlyphIcon(glyph: .star13, fitting: Glyph.star13.drawn(at: size))
-                .foregroundStyle(Color.star)
+                .foregroundStyle(.ghostless(.star))
         } else {
             GlyphIcon(systemName: "star", fitting: Glyph.star13.drawn(at: size))
                 .foregroundStyle(.white.opacity(0.4))

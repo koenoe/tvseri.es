@@ -123,10 +123,10 @@ struct UpNextCardView: View {
         if let allOut = item.allOutOn, RelativeDate.daysTo(airDate: allOut, now: today) == 0 {
             HStack(spacing: Spacing.s6) {
                 GlyphIcon(glyph: .binge13, size: 12)
-                    .foregroundStyle(Color.cyan)
+                    .foregroundStyle(.ghostless(.cyan))
                 Text("All \(item.totalCount) out today")
                     .kitFont(.caption, weight: .semibold)
-                    .foregroundStyle(Color.cyan)
+                    .foregroundStyle(.ghostless(.cyan))
                     .lineLimit(1)
             }
             .padding(.leading, 10)

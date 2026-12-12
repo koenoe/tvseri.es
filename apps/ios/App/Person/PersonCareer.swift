@@ -248,7 +248,7 @@ private struct CareerLabel: View {
             Text(verbatim: detail)
                 .kitFont(.caption)
                 .monospacedDigit()
-                .foregroundStyle(detailColor)
+                .foregroundStyle(.ghostless(detailColor))
                 .lineLimit(1)
                 .fixedSize()
         }

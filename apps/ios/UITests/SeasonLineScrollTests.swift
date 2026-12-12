@@ -68,15 +68,23 @@ final class SeasonLineScrollTests: XCTestCase {
             XCTFail("no open run of three on the line to paint")
         }
 
-        // A deliberate tap on a segment not yet watched marks it at once.
+        // Deliberate taps on two open segments in quick succession both
+        // mark at once: the first mark's redraw (and any scroll it restores)
+        // never eats the second.
         XCTAssertTrue(lineStart.scrollOnScreen(in: app), "the line never came back into view")
         lineStart.settle()
-        let open = segments(in: app).matching(NSPredicate(format: "label ENDSWITH %@", "Not watched")).firstMatch
-        XCTAssertTrue(open.exists, "no open episode on the line to tap")
-        let code = String(open.label.prefix { $0 != " " })
-        point(in: app, x: open.frame.midX, y: open.frame.midY).tap()
-        let marked = segments(in: app).matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", code, "Watched")).firstMatch
-        XCTAssertTrue(marked.waitForExistence(timeout: 2), "a deliberate tap on \(code) didn't mark it")
+        let open = segments(in: app).matching(NSPredicate(format: "label ENDSWITH %@", "Not watched")).allElementsBoundByIndex
+        XCTAssertTrue(open.count >= 2, "fewer than two open episodes on the line to tap")
+        guard open.count >= 2 else { return }
+        let picks = [open[0], open[open.count - 1]].map { (code: String($0.label.prefix { $0 != " " }), frame: $0.frame) }
+        for pick in picks {
+            point(in: app, x: pick.frame.midX, y: pick.frame.midY).tap()
+            usleep(400_000)
+        }
+        for pick in picks {
+            let marked = segments(in: app).matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", pick.code, "Watched")).firstMatch
+            XCTAssertTrue(marked.waitForExistence(timeout: 2), "a deliberate tap on \(pick.code) didn't mark it")
+        }
     }
 
     // MARK: - Helpers

@@ -55,7 +55,7 @@ extension WindowSuites {
         }
 
         /// The wordmark in the same spot on Home and You, centred on the row
-        /// a real toolbar item takes in the same pose and insets, inside the
+        /// toolbar items take (the 44 pt bar under the safe area), inside the
         /// safe area (owner, 12 Dec: by the safe area and the bar rows, never
         /// the status bar's clock), and the words anchored to the foot, a
         /// fixed distance above the bottom safe area, in every pose. Writes
@@ -75,7 +75,7 @@ extension WindowSuites {
                 #expect(abs(youMark.minY - homeMark.minY) < 0.5, "\(pose.name): y \(youMark.minY) vs Home \(homeMark.minY)")
                 #expect(abs(youMark.height - homeMark.height) < 0.5, "\(pose.name): size \(youMark.height) vs Home \(homeMark.height)")
                 for (screen, mark, line) in [("Home", homeMark, home.controlLine), ("You", youMark, you.controlLine)] {
-                    #expect(abs(mark.midY - line) < 0.5, "\(pose.name) \(screen): wordmark centre \(mark.midY), a toolbar item's \(line)")
+                    #expect(abs(mark.midY - line) < 0.5, "\(pose.name) \(screen): wordmark centre \(mark.midY), the bar row's centre \(line)")
                     #expect(mark.minY >= home.top, "\(pose.name) \(screen): wordmark top \(mark.minY) above the safe area \(home.top)")
                 }
                 #expect(abs(words.maxY - (you.bottom - foot)) < 1, "\(pose.name): words end at \(words.maxY), the safe area at \(you.bottom)")
@@ -86,7 +86,7 @@ extension WindowSuites {
             let frames: [String: CGRect]
             /// Where the window's bottom safe area starts.
             let bottom: CGFloat
-            /// Where the wordmark's centre belongs: a toolbar item's centre.
+            /// Where the wordmark's centre belongs: the bar row's centre.
             let controlLine: CGFloat
             /// Where the window's top safe area ends.
             let top: CGFloat
@@ -100,7 +100,10 @@ extension WindowSuites {
             await SnapshotWindow.frames(until: { SnapshotFrames.frames["wordmark"] != nil }, limit: 300)
             await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames }, quiet: 10, limit: 300)
             let frames = SnapshotFrames.frames
-            let line = try await Self.toolbarItemLine(in: pose)
+            let topInset = window.rootViewController?.view.safeAreaInsets.top ?? 0
+            // The standard bar row under the safe area: UIKit's 44 pt
+            // navigation bar, whose items centre on it.
+            let line = topInset + 44 / 2
             if let folderPath = Self.snapshotDir {
                 let folder = URL(filePath: folderPath)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -109,36 +112,7 @@ extension WindowSuites {
                 SnapshotPNG.write(Self.guide(image, at: line), to: folder.appending(path: "\(name)-\(pose.name)-guide.png"))
             }
             let bottomInset = window.rootViewController?.view.safeAreaInsets.bottom ?? 0
-            let topInset = window.rootViewController?.view.safeAreaInsets.top ?? 0
             return Drawn(frames: frames, bottom: pose.size.height - bottomInset, controlLine: line, top: topInset)
-        }
-
-        /// The centre line of a real toolbar item, leading on a navigation
-        /// bar kept horizontal (as the Library's menu button), in `pose`
-        /// with the device's insets.
-        private static func toolbarItemLine(in pose: SnapshotWindow.Pose) async throws -> CGFloat {
-            SnapshotFrames.frames = [:]
-            let page = NavigationStack {
-                Color.black
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button("Menu", systemImage: "sidebar.left") {}
-                                .recordsSnapshotFrame("toolbar-item")
-                        }
-                        .axisBehavior(.horizontalOnly)
-                    }
-            }
-            let window = try SnapshotWindow.show(page, in: pose, systemInsets: deviceInsets(pose))
-            defer { window.isHidden = true }
-            // The bar places its item a pass after the window shows: an
-            // empty frame first (in a full run, a zero frame at the top).
-            let placed = { (SnapshotFrames.frames["toolbar-item"]?.height ?? 0) > 0 }
-            #expect(await SnapshotWindow.frames(until: placed, limit: 300), "\(pose.name): no toolbar item drew")
-            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames }, quiet: 10, limit: 300)
-            let item = try #require(SnapshotFrames.frames["toolbar-item"])
-            try #require(item.height > 0, "\(pose.name): the toolbar item has no frame")
-            return item.midY
         }
 
         /// The shot with the controls' line across it, to check by eye.

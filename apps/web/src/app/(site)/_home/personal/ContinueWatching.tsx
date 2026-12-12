@@ -101,7 +101,7 @@ export default function ContinueWatching({
       : head.seriesId === serverItems[1]?.seriesId
         ? second
         : null;
-  const { count, hasLane } = liveContinue(
+  const { count, hasLane, laneCount, laneRows } = liveContinue(
     serverCount,
     serverItems.length,
     items.length,
@@ -118,7 +118,7 @@ export default function ContinueWatching({
       className={CONTINUE_SECTION}
       data-slot="continue"
     >
-      <HomeHint slot="continue" syncNote={hasSyncNote} />
+      <HomeHint laneRows={laneRows} slot="continue" syncNote={hasSyncNote} />
       <div className={CONTINUE_HEAD}>
         <h2 className={CONTINUE_TITLE} id="continue-watching-title">
           {HOME_TITLE['continue-watching']}
@@ -143,7 +143,7 @@ export default function ContinueWatching({
           <UpNextTile finishing={finishing} item={head} now={now} show={art} />
         </CrossFade>
         {hasLane ? (
-          <InProgressLane count={count} items={items} now={now} />
+          <InProgressLane count={laneCount} items={items} now={now} />
         ) : null}
         <ButtonLink
           className={PROFILE_BUTTON_PHONE}

@@ -151,7 +151,8 @@ struct ContinueWatchingSection: View {
                     )
                 },
                 lane: rest.isEmpty ? nil : InProgressLane(
-                    count: data.count,
+                    // the series besides the card's: the web's `liveContinue` `laneCount`
+                    count: max(0, data.count - 1),
                     rows: rest,
                     onOpenRemote: onOpenRemote,
                     onOpenRemoteFromMenu: onOpenRemoteFromMenu,

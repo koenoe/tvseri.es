@@ -24,6 +24,8 @@ import {
   IN_PROGRESS_ROW,
   IN_PROGRESS_ROW_GHOST,
   LANE_BODY,
+  LANE_GHOST_ROW_BY_HINT,
+  LANE_GHOST_SHORT,
   LANE_POSTER_EMPTY,
   LANE_REMOTE,
   LANE_ROW_PHONE_HIDDEN,
@@ -65,6 +67,7 @@ const ROW_REMOTE = <span className={ROW_REMOTE_CIRCLE} />;
 function LaneGhost() {
   return (
     <BaseLaneGhost
+      className={LANE_GHOST_SHORT}
       count={COUNT}
       dot={DOT}
       look={HOME_LANE}
@@ -73,10 +76,13 @@ function LaneGhost() {
     >
       <div className={LANE_BODY}>
         {LANE_GHOST_ROWS.map((n) => {
-          const phoneHidden = n > 0 ? LANE_ROW_PHONE_HIDDEN : undefined;
+          const hidden = cn(
+            n > 0 && LANE_ROW_PHONE_HIDDEN,
+            LANE_GHOST_ROW_BY_HINT[n],
+          );
           return (
             <LaneRowGhost
-              className={phoneHidden}
+              className={hidden}
               end={ROW_REMOTE}
               facts={ROW_FACTS}
               ghost={IN_PROGRESS_ROW_GHOST}

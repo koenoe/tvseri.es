@@ -8,7 +8,13 @@ import { HINT_KEYS } from '@/lib/viewer/htmlHints';
 export type HomeSlot = 'continue' | 'get-started' | 'none';
 
 export type HomeHintValue = Readonly<
-  { slot: HomeSlot; syncNote?: boolean } | { weekCount: number }
+  | {
+      slot: HomeSlot;
+      syncNote?: boolean;
+      /** the In progress rows the lane drew (`liveContinue`'s `laneRows`) */
+      laneRows?: number;
+    }
+  | { weekCount: number }
 >;
 
 /** Four tickets and more draw the same placeholder: three and the fold pill */
@@ -40,10 +46,12 @@ export function persistHomeHint(
             readHint(storage, HINT_KEYS.slot, SlotSyncSchema, username)?.y,
           )
         : hint.syncNote;
+    // three rows is what a placeholder draws without a hint: only fewer is kept
+    const l = hint.laneRows === 1 || hint.laneRows === 2 ? hint.laneRows : null;
     writeHint(
       storage,
       HINT_KEYS.slot,
-      keepSync ? { s: hint.slot, y: 1 } : { s: hint.slot },
+      { s: hint.slot, ...(keepSync && { y: 1 }), ...(l && { l }) },
       username,
     );
   } else {

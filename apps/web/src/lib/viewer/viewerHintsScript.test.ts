@@ -77,8 +77,9 @@ describe('the pre-paint script (inlined in every document)', () => {
     // stylesheet helpers, the header's handle and flat-glass flag) about 430,
     // Stats' Share placeholder 147 (`lastCardYear` embedded, its attribute
     // and its clearing: December's year in progress has its card),
-    // Home's sync-note flag (`data-home-sync`, piggybacked on `slot`) 58.
-    expect(code.length).toBeLessThanOrEqual(4075);
+    // Home's sync-note flag (`data-home-sync`, piggybacked on `slot`) 58, its In progress rows
+    // (`data-home-lane`, the same) 77.
+    expect(code.length).toBeLessThanOrEqual(4152);
     // self-contained: no import of a module the embedded source would need
     // (`!important` in its CSS is fine)
     expect(viewerHintsScript).not.toMatch(/\bimport\b|__vite_ssr_import/);

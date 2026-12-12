@@ -422,6 +422,20 @@ describe('Continue watching slot hint', () => {
     ).toBe('continue');
   });
 
+  it('sets data-home-lane to the In progress rows the slot drew, only when there were fewer than three', () => {
+    const lane = (l: unknown) =>
+      run('/', { slot: slot('continue', 'kit', { l }), stored: hint() })
+        .attributes['data-home-lane'];
+    expect(lane(1)).toBe('1');
+    expect(lane(2)).toBe('2');
+    expect(lane(3)).toBeUndefined();
+    expect(lane('2')).toBeUndefined();
+    expect(
+      run('/', { slot: slot('continue', 'rae', { l: 1 }), stored: hint() })
+        .attributes['data-home-lane'],
+    ).toBeUndefined();
+  });
+
   it('sets data-home-sync only when Home’s slot kept y: 1 for this viewer', () => {
     expect(
       run('/', { slot: slot('continue', 'kit', { y: 1 }), stored: hint() })

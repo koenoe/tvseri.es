@@ -31,6 +31,7 @@ const home = () => {
     year: 2026,
   });
   return {
+    lane: root.getAttribute('data-home-lane'),
     slot: root.getAttribute('data-home-slot'),
     sync: root.hasAttribute('data-home-sync'),
     week: root.getAttribute('data-home-week'),
@@ -69,17 +70,61 @@ describe('persistHomeHint: Continue watching’s slot', () => {
 
   it('tracks data-home-sync when syncNote is known and preserves it when omitted', () => {
     persistHomeHint('kit', { slot: 'continue', syncNote: true });
-    expect(home()).toEqual({ slot: 'continue', sync: true, week: null });
+    expect(home()).toEqual({
+      lane: null,
+      slot: 'continue',
+      sync: true,
+      week: null,
+    });
 
     persistHomeHint('kit', { slot: 'none' });
-    expect(home()).toEqual({ slot: 'none', sync: true, week: null });
+    expect(home()).toEqual({
+      lane: null,
+      slot: 'none',
+      sync: true,
+      week: null,
+    });
 
     persistHomeHint('kit', { slot: 'continue', syncNote: false });
-    expect(home()).toEqual({ slot: 'continue', sync: false, week: null });
+    expect(home()).toEqual({
+      lane: null,
+      slot: 'continue',
+      sync: false,
+      week: null,
+    });
 
     persistHomeHint('kit', { slot: 'continue', syncNote: true });
     persistHomeHint('kit', { slot: 'get-started', syncNote: false });
-    expect(home()).toEqual({ slot: 'get-started', sync: false, week: null });
+    expect(home()).toEqual({
+      lane: null,
+      slot: 'get-started',
+      sync: false,
+      week: null,
+    });
+  });
+});
+
+describe('persistHomeHint: the In progress lane’s rows', () => {
+  it.each([
+    [1, '1'],
+    [2, '2'],
+    [3, null],
+    [0, null],
+  ])('%i rows: the next first paint draws %s', (laneRows, value) => {
+    persistHomeHint('kit', { laneRows, slot: 'continue' });
+    expect(home().lane).toBe(value);
+  });
+
+  it('forgets the rows when the slot draws no lane', () => {
+    persistHomeHint('kit', { laneRows: 1, slot: 'continue' });
+    persistHomeHint('kit', { slot: 'none' });
+    expect(home().lane).toBeNull();
+  });
+
+  it('keeps the sync note while it writes the rows', () => {
+    persistHomeHint('kit', { slot: 'continue', syncNote: true });
+    persistHomeHint('kit', { laneRows: 2, slot: 'continue' });
+    expect(home()).toMatchObject({ lane: '2', sync: true });
   });
 });
 

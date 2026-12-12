@@ -8,6 +8,7 @@ import {
   LANE_BODY,
   LANE_ROW_PHONE_HIDDEN,
   LANE_ROWS,
+  LANE_SHORT,
   LANE_TITLE_TEXT,
 } from './continueLayout';
 import InProgressRow from './InProgressRow';
@@ -17,23 +18,26 @@ const DOT = <Dot tone="cyan" />;
 /**
  * The In progress lane beside the Up next tile: the shows after the first (none
  * when marks here left only the first drawn: the count still says how many
- * remain, and the next load draws them).
+ * remain, and the next load draws them). With fewer rows than fit it is only
+ * as tall as they are.
  */
 export default function InProgressLane({
   count,
   items,
   now,
 }: Readonly<{
-  /** every show in progress, the ones not drawn too */
+  /** the shows in progress besides the Up next one, the ones not drawn too */
   count: number;
   items: ReadonlyArray<UpNextItem>;
   now?: number;
 }>) {
   const rows = items.slice(1, 1 + LANE_ROWS);
+  const short = rows.length < LANE_ROWS ? LANE_SHORT : undefined;
   // it rolls as marks here move it, as the profile's counts do
   const pill = <RollingCount value={count} />;
   return (
     <Lane
+      className={short}
       count={pill}
       dot={DOT}
       id="in-progress-title"

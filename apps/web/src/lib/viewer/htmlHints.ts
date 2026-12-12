@@ -26,6 +26,11 @@ import type { HintKey } from './hintStorage';
  *   Continue watching's slot had a sync note on their last visit (`SLOT_HINT_KEY`
  *   carries `y: 1`), so its ghost reserves the note on desktop before the
  *   stream lands.
+ * - `data-home-lane="1|2"` on Home, for a signed-in viewer: how many In
+ *   progress rows Continue watching drew on their last visit here (`l` in
+ *   `SLOT_HINT_KEY`), only when fewer than three. Its placeholder draws
+ *   that many and is only as tall as them, as the lane is. Without it,
+ *   three.
  * - `data-show-prompt="no"` on a show route when this browser knows the
  *   first-tracking prompt ("Seen The Bear before?", part of the static shell
  *   for everyone) is not for this viewer: signed in, the show is in their
@@ -88,7 +93,7 @@ export const PLEX_HINT_VERSION = 1;
 export const WEEK_HINT_KEY = 'tvseries:week-hint';
 export const WEEK_HINT_VERSION = 2;
 
-/** What Home's Continue watching slot drew last, `{ v, u, s, y? }` (`persistHomeHint`), one entry per browser. */
+/** What Home's Continue watching slot drew last, `{ v, u, s, y?, l? }` (`persistHomeHint`), one entry per browser. */
 export const SLOT_HINT_KEY = 'tvseries:home-slot-hint';
 export const SLOT_HINT_VERSION = 1;
 
@@ -182,6 +187,7 @@ export function applyHtmlHints({
       'home',
       'home-slot',
       'home-sync',
+      'home-lane',
       'home-week',
       'show-prompt',
       'show-circle',
@@ -265,6 +271,10 @@ export function applyHtmlHints({
       );
       if (slotHint?.y) {
         root.setAttribute('data-home-sync', '');
+      }
+      // the In progress rows it drew, when fewer than three
+      if (slotHint?.l === 1 || slotHint?.l === 2) {
+        root.setAttribute('data-home-lane', String(slotHint.l));
       }
       // the tickets the week drew last here, 4 and more alike; else nothing
       const week = ['none', '1', '2', '3', '4+'][read(keys.week, user)?.n];

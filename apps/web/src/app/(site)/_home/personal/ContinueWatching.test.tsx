@@ -90,6 +90,8 @@ describe('Continue watching’s In progress lane', () => {
     expect(within(lane()).getByText('Dark')).toBeTruthy();
     expect(within(lane()).getByText('Silo')).toBeTruthy();
 
+    // the lane counts the rows it lists; the profile link keeps the total
+    expect(lane().querySelector('.sr-only')?.textContent).toBe('2');
     const profile = screen.getByRole('link', {
       name: 'Your profile · 3 in progress',
     });
@@ -113,6 +115,15 @@ describe('Continue watching’s In progress lane', () => {
     for (const link of links) {
       expect(remote.some((button) => link.contains(button))).toBe(false);
     }
+  });
+
+  it('is only as tall as its rows below three, and shares the tile’s height at three', () => {
+    live.mockImplementation((items) => items);
+    const { rerender } = render(row([bear, dark, silo]));
+    expect(lane().className).toContain('lg:self-start');
+
+    rerender(row([bear, dark, silo, show(4, 'Ozark'), show(5, 'Fargo')]));
+    expect(lane().className).not.toContain('lg:self-start');
   });
 
   it('draws no lane with one show: the phone’s profile link alone', () => {

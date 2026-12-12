@@ -73,6 +73,22 @@ export const LANE_ROWS = 3;
  */
 export const LANE_BODY = 'flex flex-1 flex-col';
 
+/**
+ * With fewer rows than fit beside the tile the lane ends after its last one,
+ * at the top of the row, instead of stretching to the tile's height
+ */
+export const LANE_SHORT = 'lg:self-start';
+
+/** The placeholder's lane: short by the `data-home-lane` hint (`htmlHints.ts`) */
+export const LANE_GHOST_SHORT = 'lg:[html[data-home-lane]_&]:self-start';
+
+/** The placeholder's rows past the hint's: the second goes for one, the third for one or two */
+export const LANE_GHOST_ROW_BY_HINT = [
+  undefined,
+  "[html[data-home-lane='1']_&]:hidden",
+  "[html[data-home-lane='1']_&]:hidden [html[data-home-lane='2']_&]:hidden",
+];
+
 export const LANE_TITLE_TEXT = 'In progress';
 
 export const LANE_ROW_PHONE_HIDDEN = 'max-md:hidden';

@@ -16,11 +16,6 @@ struct InProgressLane: View {
     /// shelf with the profile's own head link (`HeadLink`); Home's
     /// passes nil and draws as before.
     var onAll: (() -> Void)?
-    /// Beside the Up next card (Home open wide): the lane takes the row's
-    /// height, the card's or its own, whichever is taller, and its rows share
-    /// it, each centred in its part with the hairlines midway between them,
-    /// as the web's (`lg:items-stretch`, `LANE_BODY`, `LANE_ROW`: `flex-1`).
-    var besideCard = false
     /// Home's rows name a synced watch of the last week in place of their
     /// fact ("S02E06 · BBC iPlayer, Mon", the web's `InProgressRow`); the
     /// profile's lane rows don't.
@@ -59,21 +54,16 @@ struct InProgressLane: View {
                     }
                     inProgressRow(item)
                         .padding(.vertical, kitWide ? 14 : 12)
-                        .frame(maxHeight: fill)
                 }
             }
-            .frame(maxHeight: fill)
         }
         .padding(kitWide ? 18 : Spacing.s16)
-        .frame(maxWidth: .infinity, maxHeight: fill, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .background {
             // Web `HOME_LANE` (`BAR_GLASS` surface: `bg-white/[0.03]` + top sheen + top-lit specular hairline)
             WebGlassChrome(shape: shape, tintOpacity: WebGlass.barTintOpacity, includeDropShadow: true)
         }
     }
-
-    /// Stretches only beside the card; stacked, the lane is its rows' height.
-    private var fill: CGFloat? { besideCard ? .infinity : nil }
 
     private func inProgressRow(_ item: HomeMe.ContinueItem) -> some View {
         let route = SeriesRoute(id: item.seriesId, source: "in-progress", color: item.backdropColor, season: item.season)

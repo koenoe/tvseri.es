@@ -102,25 +102,15 @@ struct HistoricalBugPropertyTests {
         }
     }
 
-    // MARK: - 39dd314cd / beaa4a2d7: Continue watching profile pill ghost parity
+    // MARK: - 39dd314cd / beaa4a2d7: a header link's ghost is its box
 
-    @Test(arguments: [nil, 1, 12, 999])
-    func continueWatchingProfileGhostMatchesLoadedButtonAcrossCounts(count: Int?) {
+    @Test(arguments: ["Calendar", "Your profile"])
+    func aHeaderLinksGhostMatchesTheLoadedButton(title: String) {
         let bounds = CGSize(width: 400, height: 100)
-        let loaded = UIHostingController(
-            rootView: Button {} label: { ContinueWatchingProfileLabel(count: count) }
-                .buttonStyle(.borderedCapsule(.sm))
-        )
-        let ghost = UIHostingController(rootView: ContinueWatchingProfileGhost(showCount: count != nil))
-        let loadedSize = loaded.sizeThatFits(in: bounds)
-        let ghostSize = ghost.sizeThatFits(in: bounds)
-        #expect(abs(loadedSize.height - ghostSize.height) < 0.5)
-        if count == nil || count == 12 {
-            // The placeholder reserves two digits ("12") before /home/me lands.
-            #expect(abs(loadedSize.width - ghostSize.width) < 0.5)
-        } else {
-            #expect(abs(loadedSize.width - ghostSize.width) <= 12)
-        }
+        let loaded = UIHostingController(rootView: HeaderLinkButton(title: title) {}).sizeThatFits(in: bounds)
+        let ghost = UIHostingController(rootView: HeaderLinkGhost(title: title)).sizeThatFits(in: bounds)
+        #expect(abs(loaded.width - ghost.width) < 0.5, "\(title): width \(ghost.width) != \(loaded.width)")
+        #expect(abs(loaded.height - ghost.height) < 0.5, "\(title): height \(ghost.height) != \(loaded.height)")
     }
 
     // MARK: - d45aebaf4 / 359e3cccd: HeroShadeRecipe & FoldPanes invariants

@@ -10,44 +10,40 @@ import SwiftUI
 /// instead (`ContinueWatchingPanes`' footer), so the header is the words
 /// alone. One tree in every pose: only the note and the link come and go.
 struct ContinueWatchingHeader<Note: View, Link: View>: View {
-    let showsLink: Bool
     @ViewBuilder let note: Note
     @ViewBuilder let link: Link
 
     var body: some View {
+        // Your profile on the title's line or not at all, in every pose and
+        // at every text size: never on a row of its own, nor under the
+        // section (owner, 12 Dec).
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: Spacing.s16) {
-                title
-                    .fixedSize(horizontal: true, vertical: false)
-                // The flexible gap, the note at its end: it asks for no width
-                // of its own, so whether the line fits is the title's and the
-                // link's alone (`SectionHeader`'s 8 pt spacer without a
-                // note). A stack, as an empty note is no view to hold a frame.
-                HStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    note
-                }
-                .frame(minWidth: Spacing.s8, idealWidth: Spacing.s8, maxWidth: .infinity)
-                if showsLink {
-                    link
-                        .fixedSize(horizontal: true, vertical: false)
-                        .recordsSnapshotFrame("continue-profile")
-                }
-            }
-            VStack(alignment: .leading, spacing: Spacing.s8) {
-                title
-                if showsLink {
-                    HStack(spacing: Spacing.s8) {
-                        note
-                        link
-                            .fixedSize(horizontal: true, vertical: false)
-                            .recordsSnapshotFrame("continue-profile")
-                    }
-                }
-            }
+            line(withLink: true)
+            line(withLink: false)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .recordsSnapshotFrame("continue-head")
+    }
+
+    private func line(withLink: Bool) -> some View {
+        HStack(alignment: .center, spacing: Spacing.s16) {
+            title
+                .fixedSize(horizontal: true, vertical: false)
+            // The flexible gap, the note at its end: it asks for no width
+            // of its own, so whether the line fits is the title's and the
+            // link's alone (`SectionHeader`'s 8 pt spacer without a
+            // note). A stack, as an empty note is no view to hold a frame.
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                note
+            }
+            .frame(minWidth: Spacing.s8, idealWidth: Spacing.s8, maxWidth: .infinity)
+            if withLink {
+                link
+                    .fixedSize(horizontal: true, vertical: false)
+                    .recordsSnapshotFrame("continue-profile")
+            }
+        }
     }
 
     private var title: some View {
@@ -60,7 +56,7 @@ struct ContinueWatchingHeader<Note: View, Link: View>: View {
 }
 
 extension ContinueWatchingHeader where Note == EmptyView {
-    init(showsLink: Bool, @ViewBuilder link: () -> Link) {
-        self.init(showsLink: showsLink, note: { EmptyView() }, link: link)
+    init(@ViewBuilder link: () -> Link) {
+        self.init(note: { EmptyView() }, link: link)
     }
 }

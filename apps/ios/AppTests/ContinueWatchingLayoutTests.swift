@@ -5,30 +5,56 @@ import Testing
 @testable import tvseries
 
 extension WindowSuites {
-    /// Continue watching as the web lays it out (`continueLayout.ts`): beside
-    /// each other (open wide) the Up next card and the In progress lane are
-    /// one height, the taller of the two (`lg:items-stretch`), the lane's
-    /// rows sharing it (`LANE_BODY`, `LANE_ROW`: `flex-1`); and the title
+    /// Continue watching: beside each other (open wide) the Up next card and
+    /// the In progress lane start on one line, the lane only as tall as its
+    /// rows (owner, 12 Dec: never stretched to the card); its badge counts
+    /// the series after the Up next one, whatever rows the pose draws; and
+    /// the title
     /// row's sync note, from `md` only (`SYNC_NOTE_BOX`: `hidden md:…`), so
     /// open wide only, alone in the slot when nothing is in progress.
     @MainActor
     @Suite struct ContinueWatchingLayoutTests {
-        // MARK: - One height
+        // MARK: - The lane
 
         /// 1 row (two series), 2 rows, and 4 in progress (the lane's cap of
-        /// three rows), each with a long title too.
+        /// three rows), each with a long title too: the lane starts with the
+        /// card and is its rows' height, loaded and as a ghost.
         @Test(arguments: [2, 3, 5])
-        func theCardAndTheLaneAreOneHeightOpenWide(_ series: Int) async throws {
+        func theLaneBesideTheCardIsItsRowsHeight(_ series: Int) async throws {
             for (longTitle, synced) in [(false, false), (true, false), (false, true)] {
                 let plain = try Self.data(series: series, longTitle: longTitle)
                 let data = synced ? Self.synced(plain) : plain
-                let frames = try await FrameParity.frames(of: Self.section(data), in: SnapshotWindow.wide)
-                let card = try #require(frames["continue-card"], "\(series) series: no card")
-                let lane = try #require(frames["continue-lane"], "\(series) series: no lane")
+                for (kind, view) in [("loaded", AnyView(Self.section(data))), ("ghost", AnyView(Self.section(ContinueWatchingGhost(data: data))))] {
+                    let label = "\(series) series, long title \(longTitle), synced \(synced), \(kind)"
+                    let frames = try await FrameParity.frames(of: view, in: SnapshotWindow.wide)
+                    let card = try #require(frames["continue-card"], "\(label): no card")
+                    let lane = try #require(frames["continue-lane"], "\(label): no lane")
+                    let rows = data.laneRows(wide: true).count
+                    // A row is 101 tall open wide; the head and the padding under 100.
+                    #expect(lane.height <= CGFloat(rows) * 101 + 100, "\(label): the lane is \(lane.height) tall for \(rows) rows")
+                    #expect(abs(card.minY - lane.minY) <= 0.5, "\(label): the lane starts \(lane.minY - card.minY) below the card")
+                    if rows < 3 {
+                        #expect(lane.height < card.height - 40, "\(label): the lane \(lane.height) stretched to the card's \(card.height)")
+                    }
+                }
+            }
+        }
 
-                #expect(abs(card.height - lane.height) <= 0.5, "\(series) series, long title \(longTitle): card \(card.height) vs lane \(lane.height)")
-                #expect(abs(card.minY - lane.minY) <= 0.5, "\(series) series: the lane starts \(lane.minY - card.minY) below the card")
-                #expect(card.height >= 420 - 0.5, "the card's own 420 floor: \(card.height)")
+        /// The badge counts every series after the Up next one, the App
+        /// API's count less one, however few rows the pose has room for
+        /// (owner, 12 Dec: "In progress 3" over one row, three in progress).
+        @Test func theLanesBadgeCountsTheSeriesAfterUpNext() throws {
+            let full = try #require(HomeMe.placeholderFull.continueWatching)
+            for series in 1...full.items.count {
+                for total in [series, series + 4] {
+                    var data = full
+                    data.items = Array(full.items.prefix(series))
+                    data.count = total
+                    #expect(data.laneCount == total - 1, "\(total) in progress: badge \(data.laneCount)")
+                    #expect(data.laneRows(wide: false).count == min(series - 1, 1), "\(series) sent: \(data.laneRows(wide: false).count) rows held tall or closed")
+                    #expect(data.laneRows(wide: true).count == min(series - 1, 3), "\(series) sent: \(data.laneRows(wide: true).count) rows open wide")
+                    #expect(data.laneRows(wide: true).count <= data.laneCount)
+                }
             }
         }
 
@@ -43,15 +69,44 @@ extension WindowSuites {
             #expect(abs(a.height - b.height) <= 0.5, "lane \(a.height) without the line, \(b.height) with it")
         }
 
-        /// Its ghost too: the panel the loaded lane lands in is the card's
-        /// height, not its rows'.
-        @Test(arguments: [2, 5])
-        func theGhostsCardAndLaneAreOneHeightOpenWide(_ series: Int) async throws {
-            let data = try Self.data(series: series, longTitle: false)
-            let frames = try await FrameParity.frames(of: Self.section(ContinueWatchingGhost(data: data)), in: SnapshotWindow.wide)
-            let card = try #require(frames["continue-card"])
-            let lane = try #require(frames["continue-lane"])
-            #expect(abs(card.height - lane.height) <= 0.5, "\(series) series: card \(card.height) vs lane \(lane.height)")
+        // MARK: - Your profile
+
+        /// Your profile sits on the title's line or isn't drawn, in every
+        /// pose and text size, loaded and as a ghost: never on a row of its
+        /// own, never under the section (owner, 12 Dec: a pill at the foot,
+        /// held tall).
+        @Test(arguments: [DynamicTypeSize.medium, .xxLarge, .accessibility2, .accessibility5])
+        func yourProfileIsOnTheTitlesLineOrAbsent(_ typeSize: DynamicTypeSize) async throws {
+            let data = try Self.data(series: 3, longTitle: false)
+            for pose in SnapshotWindow.all {
+                for (kind, view) in [("loaded", AnyView(Self.section(data))), ("ghost", AnyView(Self.section(ContinueWatchingGhost(data: data))))] {
+                    let label = "\(pose.name) \(typeSize) \(kind)"
+                    let (frames, mounted) = try await Self.drawn(view.dynamicTypeSize(typeSize), in: pose)
+                    let head = try #require(frames["continue-head"], "\(label): no title row")
+                    let card = try #require(frames["continue-card"], "\(label): no card")
+                    // A frame outlives its view: the line `ViewThatFits`
+                    // dropped left one behind.
+                    guard (mounted["continue-profile"] ?? 0) > 0, let profile = frames["continue-profile"] else { continue }
+                    #expect(profile.minY >= head.minY - 0.5 && profile.maxY <= head.maxY + 0.5, "\(label): Your profile at \(profile), the title's row \(head)")
+                    #expect(profile.maxY <= card.minY, "\(label): Your profile below the card's top")
+                    #expect(profile.maxX <= head.maxX + 0.5, "\(label): Your profile runs past the row")
+                }
+            }
+            if typeSize == .medium {
+                let (frames, mounted) = try await Self.drawn(Self.section(data), in: SnapshotWindow.tall)
+                #expect(frames["continue-profile"] != nil && (mounted["continue-profile"] ?? 0) > 0, "held tall at the default size the line has room for Your profile")
+            }
+        }
+
+        /// The frames once still, and which recorders are on screen then.
+        private static func drawn(_ view: some View, in pose: SnapshotWindow.Pose) async throws -> ([String: CGRect], [String: Int]) {
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let window = try SnapshotWindow.show(view, in: pose)
+            defer { window.isHidden = true }
+            await SnapshotWindow.frames(until: { !SnapshotFrames.frames.isEmpty }, limit: 300)
+            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames }, quiet: 30, limit: 600)
+            return (SnapshotFrames.frames, SnapshotFrames.mounted)
         }
 
         // MARK: - The sync note

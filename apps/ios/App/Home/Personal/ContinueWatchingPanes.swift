@@ -1,30 +1,27 @@
 import SwiftUI
 
 /// Continue watching's Up next card and In progress lane: side by side open
-/// wide, the card in the leading pane and the row as tall as the taller of
-/// the two, both drawn that tall (the web's `lg:items-stretch`); stacked closed and held tall, with the footer under them. One
+/// wide, the card in the leading pane, the lane beside it its rows' height
+/// (owner, 12 Dec: never stretched); stacked closed and held tall. One
 /// `AnyLayout` whose children never change with the pose, so a fold re-lays
 /// out the same card: its state and its glass bake (`BakedGlassImage.last`)
 /// carry through, where an `if` would build a new card with bare glass
 /// (DESIGN.md, One view tree across poses).
-struct ContinueWatchingPanes<Card: View, Lane: View, Footer: View>: View {
+struct ContinueWatchingPanes<Card: View, Lane: View>: View {
     let sideBySide: Bool
     let card: Card
     let lane: Lane?
-    let footer: Footer
 
     @Environment(\.leadingPane) private var leadingPane
 
     init(
         sideBySide: Bool,
         @ViewBuilder card: () -> Card,
-        lane: Lane?,
-        @ViewBuilder footer: () -> Footer
+        lane: Lane?
     ) {
         self.sideBySide = sideBySide
         self.card = card()
         self.lane = lane
-        self.footer = footer()
     }
 
     var body: some View {
@@ -41,13 +38,11 @@ struct ContinueWatchingPanes<Card: View, Lane: View, Footer: View>: View {
                 .frame(maxHeight: fill, alignment: .top)
                 .recordsSnapshotFrame("continue-card")
             if let lane {
-                // The lane's own panel, measured before the frame that offers
-                // it the row's height: beside the card it takes that height
-                // itself (`InProgressLane.besideCard`).
+                // Its rows' height beside the card too, never stretched to
+                // the card's (owner, 12 Dec).
                 lane.recordsSnapshotFrame("continue-lane")
-                    .frame(maxWidth: fill, maxHeight: fill, alignment: .top)
+                    .frame(maxWidth: fill, alignment: .top)
             }
-            footer
         }
         .fixedSize(horizontal: false, vertical: sideBySide)
     }

@@ -15,7 +15,7 @@ import SwiftUI
 ///   - **In progress** lane (`white/5`, `r12`, `• In progress` + count badge): `48×72` poster,
 ///     title + `N to go` on row 1, 6 pt segment bar on row 2, `S02E02` code pill + time-to-finish
 ///     fact on row 3, trailing `⋯` menu circle
-///   - Bordered `Your profile · N in progress` capsule (header on tall/wide, under lane closed)
+///   - `→ Your profile` (`HeaderLinkButton`) at the title's end where the line has room, else none
 struct ContinueWatchingSection: View {
     let getStarted: HomeMe.GetStarted?
     let continueWatching: HomeMe.ContinueWatching?
@@ -28,7 +28,6 @@ struct ContinueWatchingSection: View {
     var onOpenHistory: (HomeMe.ContinueItem) -> Void = { _ in }
     var onOpenConnectedApps: () -> Void = {}
 
-    @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
@@ -129,14 +128,14 @@ struct ContinueWatchingSection: View {
         let rest = data.laneRows(wide: kitWide)
         let sideBySide = kitWide && !rest.isEmpty
         return VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
-            ContinueWatchingHeader(showsLink: pose != .closed) {
+            ContinueWatchingHeader {
                 if kitWide, let syncNote {
                     ContinueSyncNote(note: syncNote) { onOpenSyncNote(syncNote.destination) }
                         // The note's box ends 8 before the link (`-mr-1`).
                         .padding(.trailing, Spacing.s8 - Spacing.s16)
                 }
             } link: {
-                profileLink()
+                HeaderLinkButton(title: "Your profile") { onOpenLibrary(.overview) }
             }
 
             ContinueWatchingPanes(
@@ -151,32 +150,16 @@ struct ContinueWatchingSection: View {
                     )
                 },
                 lane: rest.isEmpty ? nil : InProgressLane(
-                    // the series besides the card's: the web's `liveContinue` `laneCount`
-                    count: max(0, data.count - 1),
+                    count: data.laneCount,
                     rows: rest,
                     onOpenRemote: onOpenRemote,
                     onOpenRemoteFromMenu: onOpenRemoteFromMenu,
                     onOpenHistory: onOpenHistory,
-                    besideCard: sideBySide,
                     showsRecentSync: true
-                ),
-                footer: {
-                    if pose == .closed {
-                        profileLink(count: rest.isEmpty ? nil : data.count)
-                    }
-                }
+                )
             )
         }
         .padding(.horizontal, Spacing.page)
-    }
-
-    private func profileLink(count: Int? = nil) -> some View {
-        Button {
-            onOpenLibrary(.overview)
-        } label: {
-            ContinueWatchingProfileLabel(count: count)
-        }
-        .buttonStyle(.borderedCapsule(.sm))
     }
 }
 
@@ -192,32 +175,26 @@ struct ContinueWatchingGhost: View {
     /// ghost holds the title row's place open wide.
     var syncNote = false
 
-    @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
         let rows = data.laneRows(wide: kitWide).count
         let sideBySide = kitWide && rows > 0
         VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
-            ContinueWatchingHeader(showsLink: pose != .closed) {
+            ContinueWatchingHeader {
                 if kitWide, syncNote {
                     ContinueSyncNoteGhost()
                         .ghostPulse()
                         .padding(.trailing, Spacing.s8 - Spacing.s16)
                 }
             } link: {
-                ContinueWatchingProfileGhost(showCount: false)
+                HeaderLinkGhost(title: "Your profile")
             }
 
             ContinueWatchingPanes(
                 sideBySide: sideBySide,
                 card: { upNextCardGhost(stretchToRow: sideBySide) },
-                lane: rows > 0 ? inProgressLaneGhost(rows: rows, besideCard: sideBySide) : nil,
-                footer: {
-                    if pose == .closed {
-                        ContinueWatchingProfileGhost(showCount: rows > 0)
-                    }
-                }
+                lane: rows > 0 ? inProgressLaneGhost(rows: rows) : nil
             )
             .ghostPulse()
             .accessibilityHidden(true)
@@ -290,11 +267,9 @@ struct ContinueWatchingGhost: View {
         .background { Ghost(shape: barShape) }
     }
 
-    /// As the lane (`InProgressLane.besideCard`): beside the card it takes
-    /// the row's height and its rows share it.
-    private func inProgressLaneGhost(rows: Int, besideCard: Bool) -> some View {
+    /// As the lane: its rows' height, beside the card or under it.
+    private func inProgressLaneGhost(rows: Int) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12)
-        let fill: CGFloat? = besideCard ? .infinity : nil
         return VStack(alignment: .leading, spacing: Spacing.s8) {
             HStack(spacing: 10) {
                 Ghost(shape: Circle())
@@ -318,13 +293,11 @@ struct ContinueWatchingGhost: View {
                     }
                     inProgressRowGhost
                         .padding(.vertical, kitWide ? 14 : 12)
-                        .frame(maxHeight: fill)
                 }
             }
-            .frame(maxHeight: fill)
         }
         .padding(kitWide ? 18 : Spacing.s16)
-        .frame(maxWidth: .infinity, maxHeight: fill, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         // The lane's glass as a flat ghost (`FLAT`).
         .background { Ghost(shape: shape) }
     }
@@ -366,42 +339,21 @@ struct ContinueWatchingGhost: View {
     }
 }
 
-/// Shared `"Your profile"` button label used by both `ContinueWatchingSection`
-/// and `ContinueWatchingProfileGhost` so loaded and skeleton capsules share
-/// exact width, height, padding, and border.
-struct ContinueWatchingProfileLabel: View {
-    var count: Int? = nil
-
-    var body: some View {
-        HStack(spacing: Spacing.s8) {
-            Image(systemName: "person")
-                .font(.system(size: 13, weight: .medium))
-            Text(count.map { "Your profile · \($0) in progress" } ?? "Your profile")
-                .monospacedDigit()
-        }
-    }
-}
-
-/// "Your profile" still to come: the real capsule, its label sizing the
-/// box unseen, drawn as a flat ghost (`ghostFace`).
-struct ContinueWatchingProfileGhost: View {
-    var showCount = false
-
-    var body: some View {
-        Button {} label: {
-            ContinueWatchingProfileLabel(count: showCount ? 12 : nil)
-        }
-        .buttonStyle(.borderedCapsule(.sm))
-        .ghostFace(Capsule())
-    }
-}
-
 extension HomeMe.ContinueWatching {
     /// The In progress lane under or beside the Up next card: the next three
     /// open wide, the next one otherwise, none for a single series. The
     /// section and its ghost both read it.
     func laneRows(wide: Bool) -> [HomeMe.ContinueItem] {
         Array(items.dropFirst().prefix(wide ? 3 : 1))
+    }
+
+    /// The lane's badge: the series it is about, every one in progress after
+    /// the Up next card's (`count`, the App API's total, less that one: the
+    /// web's `liveContinue` `laneCount`), however
+    /// few rows the pose draws (owner, 12 Dec: "In progress 3" over one row
+    /// held tall, with three in progress).
+    var laneCount: Int {
+        max(0, count - 1)
     }
 }
 

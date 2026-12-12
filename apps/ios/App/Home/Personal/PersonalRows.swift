@@ -51,10 +51,7 @@ struct ThisWeekSection: View {
     }
 
     private var calendarButton: some View {
-        Button(action: onOpenCalendar) {
-            CapsuleLabel(verbatim: "Calendar", glyph: .arrowRight16, size: .sm)
-        }
-        .buttonStyle(.borderedCapsule(.sm))
+        HeaderLinkButton(title: "Calendar", action: onOpenCalendar)
     }
 }
 
@@ -75,7 +72,7 @@ struct ThisWeekGhost: View {
                 subtitle: "From the series you follow",
                 subtitleGlyph: .calendar13
             ) {
-                ThisWeekCalendarGhost()
+                HeaderLinkGhost(title: "Calendar")
             }
             .padding(.horizontal, Spacing.page)
 
@@ -112,16 +109,6 @@ struct ThisWeekGhost: View {
     }
 }
 
-/// The header's Calendar capsule still to come, a flat ghost in its box.
-private struct ThisWeekCalendarGhost: View {
-    var body: some View {
-        Button {} label: {
-            CapsuleLabel(verbatim: "Calendar", glyph: .arrowRight16, size: .sm)
-        }
-        .buttonStyle(.borderedCapsule(.sm))
-        .ghostFace(Capsule())
-    }
-}
 
 /// `ScheduleTicketView`'s box still to come (the web's `TicketGhost`): the
 /// stub's count and unit, the poster, then the title, the code and label,

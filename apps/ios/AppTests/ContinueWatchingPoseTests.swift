@@ -146,8 +146,7 @@ private struct PanesHost<Card: View>: View {
             ContinueWatchingPanes(
                 sideBySide: kitWide,
                 card: { card },
-                lane: Color.blue.frame(height: 100),
-                footer: { Color.green.frame(height: 20) }
+                lane: Color.blue.frame(height: 100)
             )
         }
     }

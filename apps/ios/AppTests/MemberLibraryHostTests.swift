@@ -765,7 +765,7 @@ extension WindowSuites {
         }
 
         /// The labels of the menus' identities on screen.
-        private static func landingLabels(in window: UIWindow) -> [String] {
+        static func landingLabels(in window: UIWindow) -> [String] {
             AccessibilityTree.elements(in: window) { _ in true }
                 .filter { Self.identifier(of: $0) == "library-landing" }
                 .filter { element in
@@ -788,7 +788,7 @@ extension WindowSuites {
         private static func sidebars(in window: UIWindow) -> Int { landingFrames(in: window).count }
 
         /// SwiftUI's elements answer the identifier without declaring the protocol.
-        private static func identifier(of element: NSObject) -> String? {
+        static func identifier(of element: NSObject) -> String? {
             let getter = #selector(getter: UIAccessibilityIdentification.accessibilityIdentifier)
             guard element.responds(to: getter) else { return nil }
             return element.perform(getter)?.takeUnretainedValue() as? String

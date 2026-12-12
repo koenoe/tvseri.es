@@ -76,10 +76,10 @@ struct LibraryColumns: View {
             LibraryMenu(session: session, facts: facts)
         }
         .tabToolbar { actions }
-        // Closed, your menu over the page is modal (owner, 11 Dec): the
-        // page's actions leave the bar while it shows, as on a tab not on
-        // show, so the Duo's vertical bar offers nothing under it.
-        .environment(\.tabOnShow, tabOnShow && !(inTab && navigation.isClosedMenuOverPage))
+        // A menu over the page is modal (owner, 11 Dec): the page's actions
+        // leave the bar while it shows, as on a tab not on show, so the
+        // Duo's vertical bar offers nothing under it.
+        .environment(\.tabOnShow, tabOnShow && !navigation.menuCoversPage)
         // Outside that switch: the menu button alone holds the bar's height,
         // so the bar never collapses as the menu comes and goes.
         .tabToolbar {

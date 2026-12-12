@@ -294,11 +294,12 @@ extension WindowSuites {
                 // The identity holds a long counts line whole.
                 #expect(identity.width >= line, "\(pose.name): the identity is \(identity.width) wide, \"5,361 episodes · 190 finished\" needs \(line)")
 
-                // Closed, the menu over the page is modal: none of the page's
-                // actions is in the bar (the Duo's vertical bar) under it.
-                if pose.name == SnapshotWindow.closed.name {
+                // Held tall and closed, the menu over the page is modal: none
+                // of the page's actions is in the bar (the Duo's vertical bar)
+                // under it.
+                if pose.name != SnapshotWindow.wide.name {
                     let pageItems = ToolbarItems.shown(in: window).filter { !["Hide menu", "Settings"].contains($0.label) }
-                    #expect(pageItems.isEmpty, "closed: the page's actions in the bar with the menu open: \(pageItems)")
+                    #expect(pageItems.isEmpty, "\(pose.name): the page's actions in the bar with the menu open: \(pageItems)")
                 }
 
                 // The identity sits right under the bar.
@@ -497,8 +498,7 @@ extension WindowSuites {
             // through its content. The ground between them, beyond what it
             // is at rest, is the band.
             func band() -> CGFloat? {
-                guard let (edge, ink) = Self.firstInk(in: window) else { return nil }
-                return ink - edge
+                Self.firstInk(in: window).map { $0.ink - $0.edge }
             }
             await SnapshotWindow.frames(10)
             var rest = [try #require(band(), "no page drawn beside the sidebar")]
@@ -534,8 +534,10 @@ extension WindowSuites {
         /// The menu card's trailing edge (0 with none) and the first x after
         /// it where the window as drawn isn't the ground, on rows through the
         /// page's title (the least of them, so a gap between letters doesn't
-        /// count), both of one frame; nil if it's ground to the edge.
-        static func firstInk(in window: UIWindow) -> (edge: CGFloat, ink: CGFloat)? {
+        /// count), both of one frame; nil if it's ground to the edge. `top`
+        /// is the first row under the bar's items (60 pt) drawn in the 200 pt
+        /// from `ink`: where the page's title starts.
+        static func firstInk(in window: UIWindow) -> (edge: CGFloat, ink: CGFloat, top: CGFloat?)? {
             let format = UIGraphicsImageRendererFormat()
             format.scale = 1
             let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
@@ -568,7 +570,15 @@ extension WindowSuites {
                 }
                 if x < width { best = min(best ?? CGFloat(x), CGFloat(x)) }
             }
-            return best.map { (edge, $0) }
+            guard let ink = best else { return nil }
+            let columns = Int(ink)..<min(width, Int(ink) + 200)
+            let top = (60..<Int(CGFloat(height) * 0.25)).first { row in
+                columns.contains { x in
+                    let at = (row * width + x) * 4
+                    return (0..<3).contains { abs(Int(pixels[at + $0]) - ground[$0]) > 4 }
+                }
+            }
+            return (edge, ink, top.map { CGFloat($0) })
         }
 
         /// The trailing edge of the menu's card (its 304 pt panel) as drawn,

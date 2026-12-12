@@ -85,6 +85,11 @@ final class LibraryNavigation {
         }
     }
 
+    /// Whether a menu covers the page: held tall or closed, toggled open.
+    /// It's modal in every pose (owner, 11 Dec), so the page's bar actions
+    /// leave the bar while it shows and nothing under it is in reach.
+    var menuCoversPage: Bool { isMenuOverPage || isClosedMenuOverPage }
+
     /// Whether the menu shows: beside the page open wide, over it held
     /// tall and closed.
     var menuShown: Bool {

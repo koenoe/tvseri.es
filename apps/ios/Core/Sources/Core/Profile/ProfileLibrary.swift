@@ -13,8 +13,9 @@ public struct ProfileLibrary: Sendable, Equatable {
         case all
         case unknown
 
+        /// The web's shelf order (`LIBRARY_SHELVES`); the Library's menu follows it.
         public static var displayCases: [Shelf] {
-            [.watching, .upToDate, .watchlist, .finished, .stopped, .favourites, .all]
+            [.watching, .upToDate, .watchlist, .stopped, .finished, .favourites, .all]
         }
 
         public var label: String {

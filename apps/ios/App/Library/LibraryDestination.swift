@@ -10,6 +10,8 @@ enum LibraryDestination: Hashable {
     /// row; the identity at the menu's head opens it (owner, 10 Dec).
     case overview
     case watching
+    /// Caught up on a series still running (the web's `/library/up-to-date`).
+    case upToDate
     case watchlist
     case finished
     case favourites
@@ -24,9 +26,11 @@ enum LibraryDestination: Hashable {
 
     /// The menu's rows, in the web's tab order (`tabs.ts`: Calendar,
     /// Library, History, Circle, Stats), the shelves standing in for
-    /// Library (LIBRARY-STRUCTURE-10DEC); the landing is the identity above.
+    /// Library in the web's shelf order (`LIBRARY_SHELVES`,
+    /// `Shelf.displayCases`; LIBRARY-STRUCTURE-10DEC); the landing is the
+    /// identity above.
     static let menu: [LibraryDestination] = [
-        .calendar, .watching, .watchlist, .finished, .favourites, .stopped,
+        .calendar, .watching, .upToDate, .watchlist, .stopped, .finished, .favourites,
         .history, .circle, .year,
     ]
 
@@ -36,10 +40,17 @@ enum LibraryDestination: Hashable {
     /// Stopped is left out at 0 unless it's the page shown (the web's
     /// `shelvesFor`, `HIDDEN_AT_ZERO`: an empty one says nothing worth
     /// saying); before any shelf answer counts it, it stays within reach.
+    /// Up to date shows only once an answer counts it, at 0 too (`shelvesFor`:
+    /// an API from before it doesn't).
     static func menu(signedIn: Bool, counts: [LibraryDestination: Int] = [:], shown: LibraryDestination? = nil) -> [LibraryDestination] {
         guard signedIn else { return [.year] }
         return menu.filter { destination in
-            destination != .stopped || destination == shown || (counts[.stopped] ?? 1) > 0
+            if destination == shown { return true }
+            return switch destination {
+            case .stopped: (counts[.stopped] ?? 1) > 0
+            case .upToDate: counts[.upToDate] != nil
+            default: true
+            }
         }
     }
 
@@ -59,6 +70,7 @@ enum LibraryDestination: Hashable {
         switch self {
         case .overview: "Profile"
         case .watching: "Watching"
+        case .upToDate: "Up to date"
         case .watchlist: "Watchlist"
         case .finished: "Finished"
         case .favourites: "Favourites"
@@ -76,6 +88,9 @@ enum LibraryDestination: Hashable {
         switch self {
         case .overview: .overview18
         case .watching: .play16
+        // The landing's up-to-date mark (`LandingMarkPair`): the tiles' check
+        // would twin Finished's row.
+        case .upToDate: .onAir16
         case .watchlist: .bookmark13
         case .finished: .complete16
         case .favourites: .heart16
@@ -92,6 +107,7 @@ enum LibraryDestination: Hashable {
     var shelf: ProfileLibrary.Shelf? {
         switch self {
         case .watching: .watching
+        case .upToDate: .upToDate
         case .watchlist: .watchlist
         case .finished: .finished
         case .favourites: .favourites

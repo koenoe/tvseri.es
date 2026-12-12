@@ -13,6 +13,7 @@ struct LibraryMenuFactsTests {
         let counts = try #require(ProfileLibrary.placeholder(owner: true).counts)
         let facts = LibraryMenuFacts(counts: counts)
         #expect(facts.counts[.watching] == counts.watching)
+        #expect(facts.counts[.upToDate] == counts.upToDate)
         #expect(facts.counts[.watchlist] == counts.watchlist)
         #expect(facts.counts[.finished] == counts.finished)
         #expect(facts.counts[.favourites] == counts.favourites)
@@ -38,5 +39,22 @@ struct LibraryMenuFactsTests {
         #expect(LibraryDestination.menu(signedIn: true, counts: some.counts) == LibraryDestination.menu)
 
         #expect(LibraryDestination.menu(signedIn: false, counts: some.counts) == [.year])
+    }
+
+    /// Up to date shows once an answer counts it, at 0 too, and not before
+    /// (the web's `shelvesFor`); the page shown keeps its row.
+    @Test func upToDateShowsOnlyWhenCounted() throws {
+        var counts = try #require(ProfileLibrary.placeholder(owner: true).counts)
+        let unknown = LibraryMenuFacts(counts: nil)
+        #expect(!LibraryDestination.menu(signedIn: true, counts: unknown.counts).contains(.upToDate))
+        #expect(LibraryDestination.menu(signedIn: true, counts: unknown.counts, shown: .upToDate).contains(.upToDate))
+
+        counts.upToDate = 0
+        #expect(LibraryDestination.menu(signedIn: true, counts: LibraryMenuFacts(counts: counts).counts).contains(.upToDate))
+        counts.upToDate = 3
+        let some = LibraryMenuFacts(counts: counts).counts
+        #expect(some[.upToDate] == 3)
+        #expect(LibraryDestination.menu(signedIn: true, counts: some).contains(.upToDate))
+        #expect(!LibraryDestination.menu(signedIn: false, counts: some).contains(.upToDate))
     }
 }

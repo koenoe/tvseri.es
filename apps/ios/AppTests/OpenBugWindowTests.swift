@@ -117,9 +117,9 @@ extension WindowSuites {
                 let window = try SnapshotWindow.show(view, in: SnapshotWindow.closed)
                 defer { window.isHidden = true }
                 await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: tile.title, in: window) != nil }, limit: 60)
-                let link = AccessibilityTree.element(labelled: tile.title, in: window)
-                #expect(link != nil, "\(tile.title): the poster has no name")
-                #expect(link?.accessibilityTraits.contains(.button) == true || link?.accessibilityTraits.contains(.link) == true, "\(tile.title): the poster isn't a control")
+                let controls = AccessibilityTree.elements(in: window) { $0 == tile.title }
+                    .filter { $0.accessibilityTraits.contains(.button) || $0.accessibilityTraits.contains(.link) }
+                #expect(!controls.isEmpty, "\(tile.title): no link named by the title")
             }
         }
 

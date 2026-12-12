@@ -29,6 +29,14 @@ struct ShellView: View {
     @State private var discoverMembers = MemberLibraries()
     @State private var libraryMembers = MemberLibraries()
     @State private var tabInsets = ShellTabInsets()
+    /// Bumped after each tap on the Search circle. The tap moves the
+    /// system's tab controller onto Search's empty tab while `tab` stays
+    /// put, and only a `TabView` update after the tap has ended sends the
+    /// controller back: in the setter's own turn it was undone. Nothing else
+    /// in the body reads Search (`SearchOpenTests`), so since 2426ecec0 the
+    /// window was black under Search and after it closed (owner, 12 Dec, on
+    /// the Duo closed; `SearchCloseKeepsPageTests`).
+    @State private var searchTabTaps = 0
 
     init(
         initialTab: AppTab = .home,
@@ -47,6 +55,7 @@ struct ShellView: View {
         #if DEBUG
         let _ = LayoutProbe.hit(.shellBody)
         #endif
+        let _ = searchTabTaps
         ZStack {
             TabView(selection: tabSelection) {
                 Tab(value: AppTab.home) {
@@ -272,12 +281,14 @@ struct ShellView: View {
     }
 
     /// Selecting `.search` toggles the Search overlay while keeping the active
-    /// tab untouched; selecting any other tab drops Search.
+    /// tab untouched (`searchTabTaps` sends the tab controller back to it);
+    /// selecting any other tab drops Search.
     private var tabSelection: Binding<AppTab> {
         Binding {
             tab
         } set: { next in
             if next == .search {
+                Task { searchTabTaps &+= 1 }
                 toggleSearch()
             } else {
                 selectTab(next)

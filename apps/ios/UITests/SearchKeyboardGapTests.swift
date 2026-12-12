@@ -36,15 +36,4 @@ final class SearchKeyboardGapTests: XCTestCase {
         XCTAssertTrue(chip.waitForExistence(timeout: 5), "no Recent chip")
         try expectSearchCardGap(in: app, name: "search-recent-closed")
     }
-
-    @MainActor
-    private func openSearch(in app: XCUIApplication) -> XCUIElement {
-        // The tab bar's circle, not ShellView's invisible ⌘K / ⌘F buttons.
-        let circle = app.buttons.matching(identifier: "Search").allElementsBoundByIndex.first { $0.frame.height >= 40 }
-        XCTAssertNotNil(circle, "no Search circle in the tab bar")
-        circle?.tap()
-        let field = app.textFields["Search series and people"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "Search didn't open")
-        return field
-    }
 }

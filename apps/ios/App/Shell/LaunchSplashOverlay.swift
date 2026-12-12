@@ -28,10 +28,9 @@ struct LaunchSplashOverlay: View {
     @State private var isDismissing = false
 
     static var shouldShowOnLaunch: Bool {
-        let env = ProcessInfo.processInfo.environment
         let args = ProcessInfo.processInfo.arguments
         let automationFlags = ["-TVSDemo", "-TVSOpenSeries", "-TVSOpenSheet", "-TVSOpenEpisode"]
-        return env["XCTestConfigurationFilePath"] == nil && !automationFlags.contains { args.contains($0) }
+        return !AppHost.hostsUnitTests && !automationFlags.contains { args.contains($0) }
     }
 
     var body: some View {

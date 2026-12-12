@@ -4,10 +4,17 @@ import SwiftUI
 struct AppHost: View {
     nonisolated init() {}
 
+    /// The app hosts its own unit tests, which draw in windows of their own.
+    /// Its screens stay away meanwhile: under every test window they went
+    /// on loading, failing to reach the stub hosts and paging Home's
+    /// Spotlight every 8 s on the main thread a test was timing (12 Dec,
+    /// 300 ms in one Search open). UI tests launch the app as it ships.
+    static let hostsUnitTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+
     var body: some View {
         let launch = AppLaunch.shared
         Group {
-            if let model = launch.model {
+            if let model = launch.model, !Self.hostsUnitTests {
                 AppRoot()
                     .environment(model)
                     #if DEBUG

@@ -86,6 +86,7 @@ import {
   buildProfileIdentity,
   optionalProfileRead,
   readFollowValues,
+  readTopRatedOrNull,
   readTrendingOrNull,
   requireAppProfile,
 } from './profileUser';
@@ -375,6 +376,7 @@ async function buildOwnerOverview(
     watchlistRaw,
     ownerLibrary,
     trendingRaw,
+    topRatedRaw,
   ] = await Promise.all([
     checkGetStarted
       ? optionalProfileRead(
@@ -395,6 +397,7 @@ async function buildOwnerOverview(
     ),
     optionalProfileRead(fetchLibraryIds(token)),
     readTrendingOrNull(),
+    checkGetStarted ? readTopRatedOrNull() : Promise.resolve(null),
   ]);
 
   // Up next (or borrowed picks when empty); nothing when the overview failed
@@ -770,13 +773,13 @@ async function buildOwnerOverview(
   // Get started (new account < 30d & < 3 steps done)
   let getStarted: OwnerOverview['getStarted'] = null;
   if (getStartedRaw && !isGetStartedDone(getStartedRaw)) {
-    const meUser = await viewer.user();
+    const [meUser, regionProviders] = await Promise.all([
+      viewer.user(),
+      // The save's own list, so every service shown can be saved
+      optionalProfileRead(loadRegionProviders(region)),
+    ]);
     const myProviderIds = new Set(
       (meUser?.watchProviders ?? []).map((p) => p.id),
-    );
-    // The save's own list, so every service shown can be saved
-    const regionProviders = await optionalProfileRead(
-      loadRegionProviders(region),
     );
     const takenForSeen = new Set<number>([
       ...borrowedIds,
@@ -785,7 +788,7 @@ async function buildOwnerOverview(
         : pickOne.cards.map((c) => c.seriesId)),
     ]);
     const seenShows = unseenShows(
-      trendingRaw ?? [],
+      topRatedRaw ?? [],
       ownerLibrary,
       takenForSeen,
     );

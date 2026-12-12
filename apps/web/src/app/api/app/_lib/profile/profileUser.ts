@@ -13,6 +13,7 @@ import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { type ProfileCounts, readProfileCounts } from '@/lib/profile/counts';
 import { isDayZero } from '@/lib/profile/dayZero';
 import { type ProfileUser, resolveProfileUser } from '@/lib/profile/user';
+import { loadTopRatedShows } from '@/lib/series/topRated';
 import { loadTrendingShows } from '@/lib/series/trending';
 
 import { AppNotFound } from '../appRoute';
@@ -120,6 +121,15 @@ export async function readFollowValues(
 export async function readTrendingOrNull(): Promise<ReadonlyArray<TvSeries> | null> {
   try {
     const shows = await loadTrendingShows();
+    return isUnavailable(shows) ? null : shows;
+  } catch {
+    return null;
+  }
+}
+
+export async function readTopRatedOrNull(): Promise<ReadonlyArray<TvSeries> | null> {
+  try {
+    const shows = await loadTopRatedShows();
     return isUnavailable(shows) ? null : shows;
   } catch {
     return null;

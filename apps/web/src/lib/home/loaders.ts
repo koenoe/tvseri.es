@@ -30,6 +30,7 @@ import {
   type Unavailable,
 } from '@/lib/cache/unavailable';
 import { untilUtcMidnight } from '@/lib/cache/untilUtcMidnight';
+import { loadTopRatedShows } from '@/lib/series/topRated';
 import { loadTrendingShows } from '@/lib/series/trending';
 
 import { bingeChoices } from './bingeChoices';
@@ -121,9 +122,7 @@ async function topPicksPool(month: string): Promise<Shows | Unavailable> {
 async function pickPool(day: string): Promise<Shows | Unavailable> {
   'use cache';
   cacheTag(tags.home);
-  const pool = await tryApi(() =>
-    apiFetch<TvSeries[]>('/collection/top-rated'),
-  );
+  const pool = await loadTopRatedShows();
   cacheLifeFor('short', pool);
   if (isUnavailable(pool)) {
     return pool;

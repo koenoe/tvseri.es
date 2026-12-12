@@ -307,9 +307,9 @@ for (const viewport of SIZES) {
  * (each "didn't load" look fits its context), so a failure keeps the
  * block's size. nina is a new user; her watchlist read fails, which the
  * block reads for the shows Pick one borrowed, to make it throw
- * (a failed or broken Get started read only hides the block). The stub offers her no posters to mark as
- * seen, the ghost draws the common eight, so step 2 differs by exactly the
- * poster grid and everything else is exact. At 390 (69a75a3fc: on a phone
+ * (a failed or broken Get started read only hides the block). Both the live
+ * card and its ghost draw the eight "Already seen" posters, so every step
+ * and the block match. At 390 (69a75a3fc: on a phone
  * the ghost's service chips wrapped unlike the real ones and its head
  * overflowed the column).
  */
@@ -363,6 +363,7 @@ for (const viewport of ['phone'] as const) {
     const ghost = await measure('data-placeholder');
     const posters = ghost.grid?.height ?? 0;
     expect(posters).toBeGreaterThan(0);
+    expect(loaded.grid?.height ?? 0).toBeGreaterThan(0);
     expect(
       Math.abs((ghost.step1?.y ?? 0) - (loaded.step1?.y ?? 0)),
     ).toBeLessThanOrEqual(2);
@@ -370,18 +371,13 @@ for (const viewport of ['phone'] as const) {
       Math.abs((ghost.step1?.height ?? 0) - (loaded.step1?.height ?? 0)),
     ).toBeLessThanOrEqual(2);
     expect(
+      Math.abs((ghost.step2?.height ?? 0) - (loaded.step2?.height ?? 0)),
+    ).toBeLessThanOrEqual(2);
+    expect(
       Math.abs((ghost.step3?.height ?? 0) - (loaded.step3?.height ?? 0)),
     ).toBeLessThanOrEqual(2);
-    // step 2 and the block differ by the eight posters only
     expect(
-      Math.abs(
-        (ghost.step2?.height ?? 0) - (loaded.step2?.height ?? 0) - posters,
-      ),
-    ).toBeLessThanOrEqual(2);
-    expect(
-      Math.abs(
-        (ghost.section?.height ?? 0) - (loaded.section?.height ?? 0) - posters,
-      ),
+      Math.abs((ghost.section?.height ?? 0) - (loaded.section?.height ?? 0)),
     ).toBeLessThanOrEqual(2);
   });
 }

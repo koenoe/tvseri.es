@@ -8,7 +8,7 @@ import { streamingServices } from '@/lib/watchProviders/streamingServices';
 
 import { loadViewerLibrary } from '../../../_data/library';
 import { type Profile, withToken } from '../../../_data/profile';
-import { loadTrending } from '../../../_data/trending';
+import { loadTopRated } from '../../../_data/trending';
 import { orNull } from '../../../_lib/orNull';
 import { loadStartDeck } from '../../sidebar/start/loadStart';
 import { borrowedUpNextIds } from '../up-next/loadUpNext';
@@ -33,7 +33,7 @@ export const loadGetStartedStatus = (profile: Profile) =>
 
 /**
  * The services you can pick in your region, and the shows to mark as seen:
- * Popular this week, minus every show already in one of your lists (a show
+ * All-time favourites, minus every show already in one of your lists (a show
  * you have any history of is never offered, so "seen" can't touch it), and
  * minus the shows Up next and Pick one borrowed: a show appears
  * in one day-one block only, and this grid comes last.
@@ -56,7 +56,7 @@ export async function loadGetStartedChoices(
         query: { region },
       }),
     ),
-    loadTrending(),
+    loadTopRated(),
     loadViewerLibrary(profile),
     borrowedShowIds(profile),
   ]);

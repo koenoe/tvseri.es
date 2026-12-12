@@ -46,6 +46,13 @@ struct LibraryMenu: View {
                 .onChange(of: navigation.menuShown) { _, shown in
                     if shown { proxy.scrollTo(navigation.shown) }
                 }
+                // A row the answer adds above it (Up to date, once the
+                // answer counts it) pushes the shown row down after the
+                // opening scroll: Your year ended 54 pt under the card's
+                // foot open wide at the largest text size.
+                .onChange(of: LibraryDestination.menu(signedIn: signedIn, counts: facts.counts, shown: navigation.shown)) {
+                    proxy.scrollTo(navigation.shown)
+                }
             }
         }
         // Right under the menu's bar (owner, 11 Dec: a 90 pt band sat

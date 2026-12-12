@@ -106,10 +106,10 @@ struct LayoutRulePropertyTests {
         }
     }
 
-    /// QA 10 Dec asked whether Home's cards open wide should take the web's
-    /// widest layouts. DESIGN.md's rule: open wide is the web's desktop
-    /// (`kitWide`, the whole window at least 768), closed and held tall its
-    /// phone. Pinned for every window size.
+    /// DESIGN.md's rule: `kitWide` is the web's ≥ 768 (the whole window
+    /// at least 768 wide), whatever its height. Pinned for every window
+    /// size. (Home's cards that switch at the web's lg, 1024, are a separate
+    /// open question: QA 10 Dec.)
     @Test func openWideIsTheWebsDesktopAndNothingElseIs() {
         var random = SeededGenerator(seed: 0x0D35_C70B)
         for _ in 0..<1000 {

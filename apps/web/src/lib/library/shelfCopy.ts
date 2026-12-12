@@ -172,6 +172,23 @@ export const OWNER_EMPTY_COPY: Readonly<
   },
 };
 
+/**
+ * An empty Watchlist says "All clear" only for someone with series under way
+ * (Watching or Up to date): they can have started what they saved. Without
+ * any the list can't have been emptied by starting series, so the plain line
+ * fits. Day zero and a history that was only imported land there.
+ */
+export const hasSeriesUnderway = (
+  counts: Readonly<{ upToDate?: number; watching: number }>,
+): boolean => counts.watching + (counts.upToDate ?? 0) > 0;
+
+export const watchlistEmptyCopy = (
+  underway: boolean,
+): Readonly<{ sub?: string; title: string }> =>
+  underway
+    ? OWNER_EMPTY_COPY.watchlist
+    : { sub: 'Series you save land here.', title: 'Nothing saved yet' };
+
 export const visitorEmptyTitle = (shelf: LibraryShelf, username: string) =>
   shelf === 'stopped'
     ? `Nothing on ${username}’s Stopped shelf.`

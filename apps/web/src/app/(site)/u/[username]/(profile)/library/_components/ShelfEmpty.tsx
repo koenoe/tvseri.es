@@ -2,11 +2,14 @@ import type { LibraryShelf } from '@tvseri.es/schemas';
 import type { ReactNode } from 'react';
 
 import SectionHead from '@/components/ui/section/SectionHead';
+import { hasSeriesUnderway } from '@/lib/library/shelfCopy';
 import {
   OWNER_EMPTY as OWNER,
   visitorEmptyTitle,
+  watchlistEmpty,
 } from '@/lib/library/shelfEmpty';
 import { SHELVES } from '@/lib/library/shelves';
+import { readCount } from '@/lib/profile/counts';
 import { loadShelfPage } from '@/lib/profile/shelfPage';
 import EmptyState from '../../_components/blocks/EmptyState';
 import { loadPicks } from '../../_components/overview/up-next/loadUpNext';
@@ -32,6 +35,17 @@ function Suggestions({
   );
 }
 
+async function ownerEmpty(profile: Profile, shelf: LibraryShelf) {
+  if (shelf !== 'watchlist') {
+    return OWNER[shelf];
+  }
+  const [watching, upToDate] = await Promise.all([
+    readCount(profile.user.id, 'watching'),
+    readCount(profile.user.id, 'upToDate'),
+  ]);
+  return watchlistEmpty(hasSeriesUnderway({ upToDate, watching }));
+}
+
 /**
  * An empty shelf: one calm line, and its own first step where one fits. Someone
  * else's shelf only says it is empty: it's their page.
@@ -44,7 +58,7 @@ export default async function ShelfEmpty({
     const visitorTitle = visitorEmptyTitle(shelf, profile.user.username);
     return <EmptyState glyph={SHELVES[shelf].glyph} title={visitorTitle} />;
   }
-  const empty = OWNER[shelf];
+  const empty = await ownerEmpty(profile, shelf);
   const state = (
     <EmptyState glyph={empty.glyph} sub={empty.sub} title={empty.title} />
   );

@@ -7,11 +7,10 @@ import { bookmarkGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import SectionHead from '@/components/ui/section/SectionHead';
 import { apiFetch } from '@/lib/api/client';
+import { hasSeriesUnderway, watchlistEmptyCopy } from '@/lib/library/shelfCopy';
 import { readCount } from '@/lib/profile/counts';
 import { libraryPath } from '@/lib/routing/profilePath';
-import { loadOverview } from '../../_data/overview';
 import { type Profile, withToken } from '../../_data/profile';
-import { isDayZero } from '../../_lib/dayZero';
 import HeadLink from '../blocks/HeadLink';
 import { LinkGhost } from '../blocks/LaneGhost';
 
@@ -51,13 +50,12 @@ function Ghosts() {
   );
 }
 
-function emptyLine(isOwner: boolean, dayZero: boolean) {
+function emptyLine(isOwner: boolean, underway: boolean) {
   if (!isOwner) {
     return 'Nothing saved yet.';
   }
-  return dayZero
-    ? 'Series you save land here.'
-    : 'All clear. Everything you saved, you’ve started.';
+  const copy = watchlistEmptyCopy(underway);
+  return copy.sub ?? copy.title;
 }
 
 /** Public to signed-in viewers. */
@@ -76,7 +74,13 @@ export default async function WatchlistBlock({
   const isOwner = profile.viewer === 'owner';
   const shown = page.items.slice(0, SHOWN);
   if (total === 0 || shown.length === 0) {
-    const dayZero = isOwner && isDayZero(await loadOverview(profile));
+    const [watching, upToDate] = isOwner
+      ? await Promise.all([
+          readCount(profile.user.id, 'watching'),
+          readCount(profile.user.id, 'upToDate'),
+        ])
+      : [0, 0];
+    const underway = hasSeriesUnderway({ upToDate, watching });
     const zero = (
       <span className="text-body-sm font-medium text-white/60">0</span>
     );
@@ -86,7 +90,7 @@ export default async function WatchlistBlock({
         <Ghosts />
         <p className="m-0 flex items-start gap-2 text-body-sm text-white/60">
           <Icon className="mt-[5px] shrink-0" glyph={bookmarkGlyph} size={13} />
-          <span>{emptyLine(isOwner, dayZero)}</span>
+          <span>{emptyLine(isOwner, underway)}</span>
         </p>
       </section>
     );

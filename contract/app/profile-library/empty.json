@@ -14,7 +14,7 @@
   "description": "Saved and not started. A series leaves when you start it. Oldest first is the pruning view.",
   "earlierLabel": null,
   "empty": {
-    "body": "",
+    "body": "Series you save land here.",
     "suggestions": [
       {
         "backdropColor": "#212628",
@@ -108,7 +108,7 @@
       }
     ],
     "suggestionsKind": "popular",
-    "title": "All clear. Everything you saved, you’ve started."
+    "title": "Nothing saved yet"
   },
   "episodesCount": 0,
   "filter": null,

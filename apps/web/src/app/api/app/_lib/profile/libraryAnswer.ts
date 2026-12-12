@@ -21,6 +21,7 @@ import { isNoProfile } from '@/lib/actions/noProfile';
 import { ApiError, apiFetch } from '@/lib/api/client';
 import { earlierLabel } from '@/lib/library/earlierLabel';
 import {
+  hasSeriesUnderway,
   OWNER_EMPTY_COPY,
   SHELVES_COPY,
   seenOnlyLine,
@@ -28,6 +29,7 @@ import {
   sortsOf,
   visitorDescription,
   visitorEmptyTitle,
+  watchlistEmptyCopy,
 } from '@/lib/library/shelfCopy';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
 import { writeMarks } from '@/lib/marking/server/write';
@@ -208,7 +210,15 @@ export async function answerProfileLibrary(
         title: visitorEmptyTitle(shelf, user.username),
       };
     } else {
-      const ownerEmpty = OWNER_EMPTY_COPY[shelf];
+      const ownerEmpty =
+        shelf === 'watchlist'
+          ? watchlistEmptyCopy(
+              hasSeriesUnderway({
+                upToDate: rawCounts['up-to-date'],
+                watching: rawCounts.watching,
+              }),
+            )
+          : OWNER_EMPTY_COPY[shelf];
       let suggestionsKind: NonNullable<
         AppProfileLibrary['empty']
       >['suggestionsKind'] = null;

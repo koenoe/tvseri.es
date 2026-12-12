@@ -63,6 +63,46 @@ describe('GET /api/app/u/[username]/library', () => {
     await expectContract('profile-library', 'empty', body);
   });
 
+  describe('an empty watchlist', () => {
+    const emptyWatchlist = async (watching: number) => {
+      const { PEOPLE } = await import(
+        '../../../../../../../e2e/stub-api/fixtures/user-profile/people.ts'
+      );
+      const stub = vi.mocked(fetch).getMockImplementation();
+      // The stub's day-zero member, with this many series under way
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const res = await stub?.(input, init);
+        const url = new URL(input instanceof Request ? input.url : `${input}`);
+        if (!res || !url.pathname.endsWith('/library')) {
+          return res as Response;
+        }
+        const json = await res.json();
+        json.counts = { ...json.counts, watching };
+        return Response.json(json);
+      });
+      const res = await GET(
+        appRequest('/u/nina/library?shelf=watchlist', {
+          viewer: PEOPLE.nina.user.id,
+        }),
+        paramsOf({ username: 'nina' }),
+      );
+      return (await res.json()).empty;
+    };
+
+    it('is plain when nothing is under way: they never saved', async () => {
+      const empty = await emptyWatchlist(0);
+      expect(empty.title).toBe('Nothing saved yet');
+      expect(empty.body).toBe('Series you save land here.');
+    });
+
+    it('says all clear once series they saved are under way', async () => {
+      const empty = await emptyWatchlist(2);
+      expect(empty.title).toBe(
+        'All clear. Everything you saved, you’ve started.',
+      );
+    });
+  });
+
   it('returns 401 signed out and 404 on unknown shelf or user', async () => {
     expect(
       (

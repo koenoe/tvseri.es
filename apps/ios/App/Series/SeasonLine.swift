@@ -8,6 +8,7 @@ import SwiftUI
 /// next cyan/55, not aired a pink outline, the rest the track.
 /// Tap toggles an aired episode's watched state (when signed in); horizontal
 /// drag paints/unmarks a run; long press previews its code, title, and status.
+/// A touch that is part of a page scroll does neither (`SeasonLineGesture`).
 struct SeasonLine: View {
     let line: [Season.LineEpisode]
     var episodes: [EpisodeTile] = []
@@ -25,6 +26,10 @@ struct SeasonLine: View {
     @State private var dragStartIndex: Int?
     @State private var dragCurrentIndex: Int?
     @State private var dragUnmark = false
+    @State private var paintAxis = SeasonLineGesture.Axis.undecided
+    /// Where the drag deciding `paintAxis` began: a new one starts undecided,
+    /// even after a drag the system cancelled without an end.
+    @State private var paintStart: CGPoint?
 
     private var episodeByNumber: [Int: EpisodeTile] {
         Dictionary(uniqueKeysWithValues: episodes.map { ($0.episodeNumber, $0) })
@@ -60,6 +65,9 @@ struct SeasonLine: View {
                     .contentShape(.rect)
                     .padding(.vertical, -Spacing.s4)
                     .onTapGesture {
+                        // A tap that stopped a glide, or that the page moved
+                        // under, was the scroll's (owner, 12 Dec).
+                        guard SeasonLineGesture.tapMarks(TouchSpot.scroll) else { return }
                         guard !locked, entry.mark != .unaired else { return }
                         if !signedIn {
                             Task { await model.signIn(with: webAuthenticationSession) }
@@ -130,12 +138,19 @@ struct SeasonLine: View {
     }
 
     private func paintGesture(signedIn: Bool, lookup: [Int: EpisodeTile]) -> some Gesture {
-        DragGesture(minimumDistance: 14, coordinateSpace: .local)
+        DragGesture(minimumDistance: SeasonLineGesture.lockDistance, coordinateSpace: .local)
             .onChanged { value in
                 guard signedIn, !locked, onPaintRun != nil, rowWidth > 0 else { return }
+                // The axis is fixed on the first points: a drag steeper than
+                // a paint, or begun on a moving page, is the page's scroll
+                // for good, however it turns later (owner, 12 Dec).
+                if paintStart != value.startLocation {
+                    paintStart = value.startLocation
+                    paintAxis = .undecided
+                }
+                paintAxis = SeasonLineGesture.axis(paintAxis, dx: value.translation.width, dy: value.translation.height, touch: TouchSpot.scroll)
+                guard paintAxis == .paint else { return }
                 if dragStartIndex == nil {
-                    // Only capture clearly horizontal gestures so vertical page scrolling stays smooth.
-                    guard abs(value.translation.width) > abs(value.translation.height) * 1.4 else { return }
                     guard let startIdx = segmentIndex(at: value.startLocation.x),
                           line[startIdx].mark.isAired else { return }
                     dragStartIndex = startIdx
@@ -149,6 +164,8 @@ struct SeasonLine: View {
                 defer {
                     dragStartIndex = nil
                     dragCurrentIndex = nil
+                    paintAxis = .undecided
+                    paintStart = nil
                 }
                 guard let span = dragSpan, let onPaintRun else { return }
                 let targets = line.enumerated().compactMap { index, entry -> EpisodeTile? in

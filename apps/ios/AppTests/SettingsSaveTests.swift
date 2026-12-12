@@ -59,7 +59,9 @@ extension WindowSuites {
                 let frame = try #require(SnapshotFrames.frames["toast"])
                 let open = CGRect(x: 0, y: 0, width: window.bounds.width, height: window.bounds.height - keyboard.overlap(in: window))
                 #expect(open.contains(frame), "\(label): toast \(frame) outside the open area \(open)")
-                #expect(SnapshotFrames.mounted["toast"] == 1, "\(label): \(SnapshotFrames.mounted["toast"] ?? 0) toasts")
+                // One toast drawn, not one per overlay; a toast still
+                // leaving (its move-and-fade) counts until it has gone.
+                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.mounted["toast"] == 1 }, limit: 90), "\(label): \(SnapshotFrames.mounted["toast"] ?? 0) toasts")
                 let words = AccessibilityTree.element(labelled: String(localized: .profileSaved), in: window)
                 #expect(words != nil, "\(label): VoiceOver can't reach the toast: something covers it")
                 if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {

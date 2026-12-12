@@ -121,10 +121,13 @@ jobs:
         working-directory: apps/ios/Core
         run: swift test
 
-      - name: Build the app for the simulator
+      # build-for-testing: the app and every AppTests and UITests test
+      # compile on every PR and push to main; running them stays local
+      # (too slow for CI minutes)
+      - name: Build the app and its tests for the simulator
         working-directory: apps/ios
         run: |
-          xcodebuild build \
+          xcodebuild build-for-testing \
             -project tvseries.xcodeproj \
             -scheme tvseries \
             -destination 'generic/platform=iOS Simulator' \

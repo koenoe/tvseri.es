@@ -25,13 +25,12 @@ extension WindowSuites {
 
                     let image = SnapshotWindow.draw(window)
                     #expect(image.size == pose.size)
-                    let png = try #require(image.pngData())
-                    #expect(!png.isEmpty)
+                    #expect(image.cgImage != nil)
 
                     if let folderPath = Self.snapshotDir, scene.id == severanceScene.id {
                         let folder = URL(filePath: folderPath)
                         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                        try png.write(to: folder.appending(path: "signin-severance-\(pose.name).png"))
+                        SnapshotPNG.write(image, to: folder.appending(path: "signin-severance-\(pose.name).png"))
                     }
                 }
             }
@@ -55,15 +54,14 @@ extension WindowSuites {
             return UIEdgeInsets(top: top, left: 0, bottom: 0, right: 0)
         }
 
-        /// The wordmark in the same spot on Home and You, centred on the
-        /// line of the system's top-right controls (closed and open wide the
-        /// status pill's clock in the vertical bar; held tall the status
-        /// bar's row, the window's top inset; on another iPhone, whose clock
-        /// is top-left, 16 under the status bar), and the words
-        /// anchored to the foot, a fixed distance above the bottom safe area,
-        /// in every pose. Writes `you-<pose>.png` beside `home-<pose>.png` to
-        /// `SNAPSHOT_DIR`, and `*-guide.png` with the controls' line drawn.
-        @Test func wordmarkSitsOnTheControlsLineAndWordsAtTheFoot() async throws {
+        /// The wordmark in the same spot on Home and You, centred on the row
+        /// a real toolbar item takes in the same pose and insets, inside the
+        /// safe area (owner, 12 Dec: by the safe area and the bar rows, never
+        /// the status bar's clock), and the words anchored to the foot, a
+        /// fixed distance above the bottom safe area, in every pose. Writes
+        /// `you-<pose>.png` beside `home-<pose>.png` to `SNAPSHOT_DIR`, and
+        /// `*-guide.png` with the bar row's centre line drawn.
+        @Test func wordmarkSitsOnTheBarRowAndWordsAtTheFoot() async throws {
             let feet: [String: CGFloat] = ["closed": 30, "tall": 32, "wide": 42, "iphone": 30]
             for pose in SnapshotWindow.all + [Self.iPhone] {
                 let home = try await draw(HomeRoot(), in: pose, name: "home")
@@ -77,7 +75,8 @@ extension WindowSuites {
                 #expect(abs(youMark.minY - homeMark.minY) < 0.5, "\(pose.name): y \(youMark.minY) vs Home \(homeMark.minY)")
                 #expect(abs(youMark.height - homeMark.height) < 0.5, "\(pose.name): size \(youMark.height) vs Home \(homeMark.height)")
                 for (screen, mark, line) in [("Home", homeMark, home.controlLine), ("You", youMark, you.controlLine)] {
-                    #expect(abs(mark.midY - line) < 0.5, "\(pose.name) \(screen): wordmark centre \(mark.midY), controls' line \(line)")
+                    #expect(abs(mark.midY - line) < 0.5, "\(pose.name) \(screen): wordmark centre \(mark.midY), a toolbar item's \(line)")
+                    #expect(mark.minY >= home.top, "\(pose.name) \(screen): wordmark top \(mark.minY) above the safe area \(home.top)")
                 }
                 #expect(abs(words.maxY - (you.bottom - foot)) < 1, "\(pose.name): words end at \(words.maxY), the safe area at \(you.bottom)")
             }
@@ -87,9 +86,10 @@ extension WindowSuites {
             let frames: [String: CGRect]
             /// Where the window's bottom safe area starts.
             let bottom: CGFloat
-            /// Where the wordmark's centre belongs: the line of the system's
-            /// top-right controls.
+            /// Where the wordmark's centre belongs: a toolbar item's centre.
             let controlLine: CGFloat
+            /// Where the window's top safe area ends.
+            let top: CGFloat
         }
 
         private func draw(_ root: some View, in pose: SnapshotWindow.Pose, name: String) async throws -> Drawn {
@@ -97,28 +97,43 @@ extension WindowSuites {
             let hosted = root.environment(DemoServices.model(.signedOut))
             let window = try SnapshotWindow.show(hosted, in: pose, systemInsets: Self.deviceInsets(pose))
             defer { window.isHidden = true }
-            try await Task.sleep(for: .milliseconds(1200))
-            // From the window's own top inset (what the device gave it):
-            // the status bar's row held tall, the pill's clock in the
-            // vertical bar, or 16 under the status bar on another iPhone
-            // (the line through a 20 pt wordmark's centre).
-            let windowTop = window.rootViewController?.view.safeAreaInsets.top ?? 0
-            let line: CGFloat = if pose.name == "tall" {
-                windowTop / 2
-            } else if windowTop == 0 {
-                FloatingWordmark.verticalBarClockLine
-            } else {
-                windowTop + 16 + 10
-            }
+            await SnapshotWindow.frames(until: { SnapshotFrames.frames["wordmark"] != nil }, limit: 300)
+            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames }, quiet: 10, limit: 300)
+            let frames = SnapshotFrames.frames
+            let line = try await Self.toolbarItemLine(in: pose)
             if let folderPath = Self.snapshotDir {
                 let folder = URL(filePath: folderPath)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let image = SnapshotWindow.draw(window)
-                try #require(image.pngData()).write(to: folder.appending(path: "\(name)-\(pose.name).png"))
-                try #require(Self.guide(image, at: line).pngData()).write(to: folder.appending(path: "\(name)-\(pose.name)-guide.png"))
+                SnapshotPNG.write(image, to: folder.appending(path: "\(name)-\(pose.name).png"))
+                SnapshotPNG.write(Self.guide(image, at: line), to: folder.appending(path: "\(name)-\(pose.name)-guide.png"))
             }
             let bottomInset = window.rootViewController?.view.safeAreaInsets.bottom ?? 0
-            return Drawn(frames: SnapshotFrames.frames, bottom: pose.size.height - bottomInset, controlLine: line)
+            let topInset = window.rootViewController?.view.safeAreaInsets.top ?? 0
+            return Drawn(frames: frames, bottom: pose.size.height - bottomInset, controlLine: line, top: topInset)
+        }
+
+        /// The centre line of a real toolbar item, leading on a navigation
+        /// bar kept horizontal (as the Library's menu button), in `pose`
+        /// with the device's insets.
+        private static func toolbarItemLine(in pose: SnapshotWindow.Pose) async throws -> CGFloat {
+            SnapshotFrames.frames = [:]
+            let page = NavigationStack {
+                Color.black
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button("Menu", systemImage: "sidebar.left") {}
+                                .recordsSnapshotFrame("toolbar-item")
+                        }
+                        .axisBehavior(.horizontalOnly)
+                    }
+            }
+            let window = try SnapshotWindow.show(page, in: pose, systemInsets: deviceInsets(pose))
+            defer { window.isHidden = true }
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["toolbar-item"] != nil }, limit: 300), "\(pose.name): no toolbar item drew")
+            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames }, quiet: 10, limit: 300)
+            return try #require(SnapshotFrames.frames["toolbar-item"]).midY
         }
 
         /// The shot with the controls' line across it, to check by eye.
@@ -149,8 +164,7 @@ extension WindowSuites {
                 try await Task.sleep(for: .milliseconds(250))
             }
 
-            let image = SnapshotWindow.draw(window)
-            #expect(image.pngData()?.isEmpty == false)
+            #expect(SnapshotWindow.draw(window).cgImage != nil)
             #expect(log.all.count == initialCount, "folding LibraryRoot signed out issued unexpected requests: \(log.all.dropFirst(initialCount))")
         }
     }

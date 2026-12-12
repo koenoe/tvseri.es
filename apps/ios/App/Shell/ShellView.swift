@@ -117,7 +117,10 @@ struct ShellView: View {
             }
             .tabBarMinimizeBehavior(.onScrollDown)
             .ignoresSafeArea(.keyboard, edges: .bottom)
-            .modifier(ShellScrollLock(overlays: overlays, search: search))
+            .modifier(ShellScrollLock(overlays: overlays))
+            // The object, set once: what reads `isOpen` from it (the
+            // Spotlight's dots) runs again as Search opens, nothing else.
+            .environment(search)
             // Your Library's menu closed, over the tab view, so the Duo's
             // vertical bar inset stays out of its stack (`LibraryClosedMenu`).
             // Where the tab bar floats at the foot (an upright iPhone other

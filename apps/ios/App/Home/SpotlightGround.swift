@@ -85,7 +85,8 @@ struct SpotlightPageControl: View {
     let ground: SpotlightGround
     let autoAdvance: TimeInterval?
     let paused: Bool
-    @Environment(\.searchOverlayOpen) private var searchOpen
+    /// The shell's; none where Home is hosted alone.
+    @Environment(SearchState.self) private var search: SearchState?
     let run: Int
     let onSelect: (Int) -> Void
     let onAdvance: (Int) -> Void
@@ -100,7 +101,7 @@ struct SpotlightPageControl: View {
             count: count,
             page: binding,
             autoAdvance: autoAdvance,
-            paused: paused || searchOpen,
+            paused: paused || search?.isOpen == true,
             run: run,
             onAdvance: onAdvance
         )

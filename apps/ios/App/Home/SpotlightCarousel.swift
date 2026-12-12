@@ -8,7 +8,7 @@ import SwiftUI
 /// fractional scroll offset (`position`) continuously mixes one unified ground
 /// colour across both slides' fades and the entire Home page below. Holds
 /// immediately while touched, offscreen (< 50% visible), backgrounded, covered
-/// by Search (`searchOverlayOpen`, read by its dots alone), or covered by a pushed page
+/// by Search (`SearchState.isOpen`, read by its dots alone), or covered by a pushed page
 /// (`homeStackCovered`) so zoom-back lands seamlessly on the exact slide and
 /// colour it left.
 struct SpotlightCarousel: View {

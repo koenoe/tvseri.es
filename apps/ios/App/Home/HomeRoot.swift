@@ -42,6 +42,4 @@ struct HomeRoot: View {
 extension EnvironmentValues {
     /// True while a pushed destination (a series, a member's Library) covers Home.
     @Entry var homeStackCovered = false
-    /// True while the Search overlay covers the active tab.
-    @Entry var searchOverlayOpen = false
 }

@@ -88,7 +88,9 @@ enum LibraryDestination: Hashable {
         switch self {
         case .overview: .overview18
         case .watching: .play16
-        case .upToDate: .complete16
+        // The landing's up-to-date mark (`LandingMarkPair`): the tiles' check
+        // would twin Finished's row.
+        case .upToDate: .onAir16
         case .watchlist: .bookmark13
         case .finished: .complete16
         case .favourites: .heart16

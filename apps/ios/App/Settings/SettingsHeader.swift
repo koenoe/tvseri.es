@@ -14,6 +14,7 @@ struct SettingsHeader: View {
 
     @Environment(\.closedCardDrag) private var closedCardDrag
     @Environment(\.settingsFormActions) private var formActions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -43,16 +44,7 @@ struct SettingsHeader: View {
                         }
                     }
                     Spacer(minLength: 0)
-                    if let save = formActions?.save {
-                        Button(action: save.action) {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
-                                .foregroundStyle(.primary)
-                        }
-                        .buttonStyle(.glassCircle(SheetClose.diameter))
-                        .disabled(!save.enabled)
-                        .accessibilityLabel(Text(.saveChanges))
-                    }
+                    confirm
                 }
                 .padding(.horizontal, Spacing.s16)
             }
@@ -63,6 +55,43 @@ struct SettingsHeader: View {
             Rectangle()
                 .fill(.white.opacity(0.08))
                 .frame(height: 0.5)
+        }
+    }
+
+    /// Save while the form has changes; once a save lands, its label swaps
+    /// to "Saved" for a second, then it leaves (`SettingsFormActions`).
+    @ViewBuilder
+    private var confirm: some View {
+        switch formActions?.confirm {
+        case let .save(enabled):
+            Button {
+                formActions?.runSave(reduceMotion: reduceMotion)
+            } label: {
+                Image(systemName: "checkmark")
+                    .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
+                    .foregroundStyle(.primary)
+            }
+            .buttonStyle(.glassCircle(SheetClose.diameter))
+            .disabled(!enabled)
+            .accessibilityLabel(Text(.saveChanges))
+            .transition(Swap.transition(reduceMotion: reduceMotion))
+            .recordsSnapshotFrame("settings-save")
+        case .saved:
+            Label {
+                Text(.saved)
+            } icon: {
+                Image(systemName: "checkmark")
+            }
+            .kitFont(.bodySm, weight: .semibold)
+            .foregroundStyle(.white)
+            .padding(.horizontal, Spacing.s16)
+            .frame(height: SheetClose.diameter)
+            .glassEffect(.regular, in: .capsule)
+            .accessibilityElement(children: .combine)
+            .transition(Swap.transition(reduceMotion: reduceMotion))
+            .recordsSnapshotFrame("settings-saved")
+        case nil:
+            EmptyView()
         }
     }
 }

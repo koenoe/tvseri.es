@@ -14,6 +14,7 @@ struct ProfileSettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
     @Environment(\.settingsFormActions) private var formActions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var draft: ProfileDraft?
     @State private var check: (draft: String, hint: UsernameCheck)?
     @State private var saving = false
@@ -59,8 +60,10 @@ struct ProfileSettingsView: View {
         )
     }
 
+    /// Save only while the form has changes: after a save it has none, and
+    /// the button leaves (`SettingsFormActions.runSave`).
     private func publish(_ state: HeaderState) {
-        let confirm: SettingsFormActions.Save? = state.hasForm
+        let confirm: SettingsFormActions.Save? = state.hasForm && state.dirty
             ? SettingsFormActions.Save(enabled: state.canSave, action: self.save)
             : nil
         let cancel: (@MainActor () -> Void)? = state.dirty ? revert : nil
@@ -78,7 +81,7 @@ struct ProfileSettingsView: View {
             draft: formDraft,
             email: model.me?.email,
             hint: hint,
-            onSave: save
+            onSave: { formActions?.runSave(reduceMotion: reduceMotion) }
         )
         .placeholderState(draft == nil)
     }
@@ -129,15 +132,14 @@ struct ProfileSettingsView: View {
 
     // MARK: Writes
 
-    private func save() {
-        guard let draft, canSave else { return }
+    private func save() async -> Bool {
+        guard let draft, canSave else { return false }
         let before = (name: draft.savedName, username: draft.savedUsername)
-        Task {
-            guard await write(name: draft.name, username: draft.username) else { return }
-            toast?.show(String(localized: .profileSaved), undoLabel: String(localized: .undo), undo: {
-                _ = await write(name: before.name, username: before.username)
-            })
-        }
+        guard await write(name: draft.name, username: draft.username) else { return false }
+        toast?.show(String(localized: .profileSaved), undoLabel: String(localized: .undo), undo: {
+            _ = await write(name: before.name, username: before.username)
+        })
+        return true
     }
 
     /// Saves and settles the form on the server's answer: taken asks for the

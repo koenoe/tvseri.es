@@ -1165,6 +1165,18 @@
         }
       }
     },
+    "saved": {
+      "comment": "Settings: a form's Save button for a second after the save lands.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        }
+      }
+    },
     "saveFailed": {
       "comment": "Toast when a Settings write fails: the web's words.",
       "extractionState": "manual",

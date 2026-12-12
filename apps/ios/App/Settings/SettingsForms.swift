@@ -4,9 +4,11 @@ import SwiftUI
 /// Settings in each of the shell's overlay forms (`DuoOverlayHost`): held
 /// tall the sheet, closed the card's body on its glass, open wide the
 /// full-width card over the page. All three draw one `SettingsModal` on the
-/// same navigation state. Its toasts are the shell's: the card shows them
-/// under the shell's overlay, the sheet and the panel (which cover it)
-/// inside themselves.
+/// same navigation state. Its toasts are the shell's, shown inside each
+/// form, over it and where VoiceOver reaches them: the card, like the sheet
+/// and the panel, is modal, and the shell's host leaves a modal overlay's
+/// toast to the overlay (`DuoOverlayHost.coversToast`). Closed, the card
+/// drew none (owner, 12 Dec: a saved profile gave no sign at all).
 struct SettingsForms {
     let navigation: Binding<SettingsNavigation>
     var leadingBarInset: CGFloat = 0
@@ -25,6 +27,7 @@ struct SettingsForms {
     func cardBody() -> some View {
         SettingsModal(navigation: navigation, split: false, onClose: onClose)
             .environment(\.toastCenter, toast)
+            .overlay { ToastOverlay(center: toast) }
     }
 
     func cardFill() -> some View {

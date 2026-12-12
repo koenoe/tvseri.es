@@ -40,7 +40,7 @@ extension WindowSuites {
                     try await Task.sleep(for: .milliseconds(1500))
                     let image = SnapshotWindow.draw(window)
                     #expect(image.size == pose.size)
-                    try #require(image.pngData()).write(to: folder.appending(path: "settings-\(state.rawValue)-\(pose.name).png"))
+                    SnapshotPNG.write(image, to: folder.appending(path: "settings-\(state.rawValue)-\(pose.name).png"))
                 }
             }
         }
@@ -92,36 +92,7 @@ extension WindowSuites {
             }
             var navigation = SettingsNavigation()
             if let section = state.section { navigation.open(section) }
-            return Host(navigation: navigation, bar: pose.bar).environment(model)
-        }
-
-        private struct Host: View {
-            @SwiftUI.State var navigation: SettingsNavigation
-            let bar: CGFloat
-            @SwiftUI.State private var presenter = OverlayPresenter<ShellSheet>()
-            @SwiftUI.State private var toast = ToastCenter()
-
-            var body: some View {
-                let forms = SettingsForms(navigation: $navigation, trailingBarInset: bar, toast: toast, onClose: { presenter.close() })
-                Color(.ground)
-                    .ignoresSafeArea()
-                    .duoOverlays(presenter, trailingBarInset: bar) { _ in
-                        forms.sheet()
-                    } cardHeader: { _ in
-                        EmptyView()
-                    } cardBody: { _, _ in
-                        forms.cardBody()
-                    } cardFill: { _, _ in
-                        forms.cardFill()
-                    } panels: { target in
-                        forms.panel(isOpen: target == .settings)
-                    }
-                    .task {
-                        // After the host has read the window's pose.
-                        await Task.yield()
-                        presenter.open(.settings)
-                    }
-            }
+            return SettingsHost(navigation: navigation, bar: pose.bar).environment(model)
         }
     }
 }

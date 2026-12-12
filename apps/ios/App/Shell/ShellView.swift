@@ -282,11 +282,12 @@ struct ShellView: View {
         }
     }
 
-    /// Every tab selection closes Search and forgets its Back return,
+    /// Every tab selection closes Search and forgets its Back return, and
+    /// closes Settings or a series' history (`ShellOverlays.tabTapped`),
     /// reselecting the current tab too: the system pops that tab's stack to
     /// root, which would otherwise read as Back and bring Search back over it.
     private func selectTab(_ next: AppTab) {
-        search.close()
+        ShellOverlays.tabTapped(search: search, overlays: overlays)
         if next != tab && next == .library && model.phase != .signedIn {
             signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
         }
@@ -352,15 +353,7 @@ struct ShellView: View {
 
     /// Settings from its list, or at `section` (Edit profile's Profile).
     private func openSettings(at section: SettingsSection?) {
-        if search.isOpen {
-            withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-                search.close()
-            }
-        }
-        var navigation = SettingsNavigation()
-        if let section { navigation.open(section) }
-        settingsNavigation = navigation
-        overlays.open(.settings)
+        ShellOverlays.openSettings(at: section, navigation: &settingsNavigation, search: search, overlays: overlays, reduceMotion: reduceMotion)
     }
 
     private func toggleSearch() {

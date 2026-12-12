@@ -223,6 +223,7 @@ extension HomeScreen {
                         }
                     )
                     .placeholderState(personalLoading && !placeholder)
+                    .recordsSnapshotFrame("continue-watching")
                     .padding(.top, personalTop)
                     .zIndex(1)
                 }

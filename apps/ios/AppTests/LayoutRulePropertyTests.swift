@@ -1,6 +1,7 @@
 import Core
 import CoreGraphics
 import Foundation
+import SwiftUI
 import Testing
 @testable import tvseries
 
@@ -88,6 +89,20 @@ struct LayoutRulePropertyTests {
                 let picked = MapPins.nearest(to: pin.point, in: pins)
                 #expect(picked.map { distance(pins[$0].point, pin.point) } == 0, "run \(run): a touch on pin \(pin.index) picked \(String(describing: picked))")
             }
+        }
+    }
+
+    /// The Profile sections' rows took the Duo's vertical bar as a literal
+    /// 66 where the bar is at the side. They now read the window's width
+    /// inside its side safe areas: in every Duo pose, with the bar's
+    /// system inset (66 trailing closed and open wide, none held tall),
+    /// that is the width the literal gave, so the Duo draws the same.
+    @Test func theWindowsSafeWidthIsTheOldBarRuleOnTheDuo() {
+        for (size, trailing) in [(CGSize(width: 466, height: 678), CGFloat(66)), (CGSize(width: 951, height: 669), 66), (CGSize(width: 669, height: 951), 0)] {
+            let inner = CGSize(width: size.width - trailing, height: size.height)
+            let layout = WindowLayout(size: inner, insets: EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: trailing), foldBand: nil)
+            let legacy = layout.size.width - (layout.pose.tabBarAtFoot(windowSafeTop: 0) ? 0 : 66)
+            #expect(layout.safeWidth == legacy, "\(size): \(layout.safeWidth), the literal gave \(legacy)")
         }
     }
 }

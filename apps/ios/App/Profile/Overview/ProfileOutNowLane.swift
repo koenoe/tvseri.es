@@ -12,9 +12,8 @@ struct ProfileOutNowLane: View {
 
     @Environment(AppModel.self) private var model
     @State private var expanded = false
-    /// The episode each row's eye marked, so taking it back removes only
-    /// that; whether it is watched is the store's.
-    @State private var markedRefs: [String: Episode.Ref] = [:]
+    /// The episode each row's eye marked; whether it is watched is the store's.
+    @State private var marks = LaneMarks()
     /// Rows whose eye is finding its episode (a complete season's next).
     @State private var busyKeys: Set<String> = []
 
@@ -53,10 +52,8 @@ struct ProfileOutNowLane: View {
                 }
             }
         )
-        // A fresh answer is the truth: what this lane's presses kept since
-        // the last one would otherwise overrule it.
         .onChange(of: outNow) { _, _ in
-            markedRefs = [:]
+            marks.answerArrived()
         }
     }
 
@@ -173,7 +170,7 @@ struct ProfileOutNowLane: View {
         return Task {
             defer { busyKeys.remove(item.id) }
             let target: EyeTarget = if currentlyWatched {
-                markedRefs[item.id].map(EyeTarget.episode) ?? .unavailable
+                marks.takeBack(row: item.id).map(EyeTarget.episode) ?? .unavailable
             } else {
                 await episodeToMark(item, region: region)
             }
@@ -185,7 +182,7 @@ struct ProfileOutNowLane: View {
                 toast.show(MarkingCopy.unavailableMessage, isError: true)
                 return
             }
-            markedRefs[item.id] = ref
+            marks.marked(ref, row: item.id)
             let plan = MarkPlan.toggle(EpisodeState(ref: ref, mark: currentlyWatched ? .watched : .open))
             await model.marks(item.seriesId).press(plan, toast: toast)
         }
@@ -194,8 +191,7 @@ struct ProfileOutNowLane: View {
     /// The row's episode as the store draws it; a row whose eye is still
     /// finding its episode shows the press at once.
     private func isWatched(_ item: ProfileOverview.OutNowItem) -> Bool {
-        guard let ref = markedRefs[item.id] else { return busyKeys.contains(item.id) }
-        return model.seriesStore.isWatched(ref, of: item.seriesId)
+        marks.isWatched(row: item.id, busy: busyKeys.contains(item.id)) { model.seriesStore.isWatched($0, of: item.seriesId) }
     }
 
     private enum EyeTarget {

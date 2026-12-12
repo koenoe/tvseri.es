@@ -1,4 +1,5 @@
 import SwiftUI
+import Testing
 import UIKit
 @testable import tvseries
 
@@ -157,12 +158,31 @@ private final class OneFrame: NSObject {
 /// after a long run 10 of them took a third of the frames from Search
 /// opening (`SearchNoJumpTests`, 12 Dec). Torn down as it's hidden, every
 /// suite starts in the scene the app has, whatever ran before.
+///
+/// Hidden mid-transition (a pop still animating), a window left UIKit's
+/// keyboard handling waiting on a transition that never ended: for the rest
+/// of the run SwiftUI's keyboard safe area stayed empty (`SearchNoJumpTests`
+/// after `MemberLibraryHostTests`, 12 Dec). The test that does it fails
+/// here, where it happened.
 final class TestWindow: UIWindow {
     override var isHidden: Bool {
         didSet {
             guard isHidden, !oldValue else { return }
+            if let moving = Self.transitioning(from: rootViewController) {
+                Issue.record("hidden while \(type(of: moving)) was mid-transition: wait for it to end first")
+            }
             rootViewController = nil
             windowScene = nil
         }
+    }
+
+    private static func transitioning(from root: UIViewController?) -> UIViewController? {
+        var controllers = root.map { [$0] } ?? []
+        while let next = controllers.popLast() {
+            if next.transitionCoordinator != nil { return next }
+            controllers.append(contentsOf: next.children)
+            if let presented = next.presentedViewController { controllers.append(presented) }
+        }
+        return nil
     }
 }

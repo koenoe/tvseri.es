@@ -53,7 +53,7 @@ extension WindowSuites {
                 .windowLayout()
                 .tint(.white)
             let controller = UIHostingController(rootView: root)
-            let window = UIWindow(windowScene: scene)
+            let window = SnapshotWindow.window(in: scene)
             window.frame = CGRect(origin: .zero, size: pose.size)
             window.rootViewController = controller
             window.makeKeyAndVisible()

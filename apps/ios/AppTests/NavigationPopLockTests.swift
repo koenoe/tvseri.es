@@ -46,7 +46,7 @@ extension WindowSuites {
                 throw SnapshotWindow.SnapshotError.noScene
             }
             let nav = UINavigationController(rootViewController: UIViewController())
-            let window = UIWindow(windowScene: scene)
+            let window = SnapshotWindow.window(in: scene)
             window.frame = CGRect(x: 0, y: 0, width: 466, height: 678)
             window.rootViewController = nav
             window.makeKeyAndVisible()

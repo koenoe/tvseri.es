@@ -710,7 +710,7 @@ extension WindowSuites {
             controller.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: trailingBarInset)
             controller.view.backgroundColor = UIColor(named: "Ground")
 
-            let window = UIWindow(windowScene: scene)
+            let window = SnapshotWindow.window(in: scene)
             window.frame = CGRect(origin: .zero, size: pose.size)
             window.rootViewController = controller
             window.makeKeyAndVisible()

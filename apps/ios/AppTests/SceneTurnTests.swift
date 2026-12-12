@@ -41,7 +41,7 @@ extension WindowSuites {
 
         static func sceneWindow(_ root: some View, in scene: UIWindowScene) -> UIWindow {
             let controller = UIHostingController(rootView: root.windowLayout().tint(.white))
-            let window = UIWindow(windowScene: scene)
+            let window = SnapshotWindow.window(in: scene)
             window.frame = scene.effectiveGeometry.coordinateSpace.bounds
             window.rootViewController = controller
             window.makeKeyAndVisible()

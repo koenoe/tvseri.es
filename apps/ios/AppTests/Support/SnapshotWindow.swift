@@ -44,11 +44,17 @@ enum SnapshotWindow {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
             throw SnapshotError.noScene
         }
-        let window = UIWindow(windowScene: scene)
+        let window = Self.window(in: scene)
         window.frame = CGRect(origin: .zero, size: pose.size)
         window.rootViewController = controller
         window.makeKeyAndVisible()
         return window
+    }
+
+    /// A new window in `scene` for a test (`TestWindow`): hidden, it leaves
+    /// the scene.
+    static func window(in scene: UIWindowScene) -> UIWindow {
+        TestWindow(windowScene: scene)
     }
 
     /// The page's scroll view: the one with the most to scroll.
@@ -142,5 +148,21 @@ private final class OneFrame: NSObject {
         link = nil
         continuation?.resume()
         continuation = nil
+    }
+}
+
+/// A test's window, out of the scene once the test hides it. A hidden window
+/// something still holds stays in the scene with its whole SwiftUI tree,
+/// which goes on answering the keyboard, environment and layout passes:
+/// after a long run 10 of them took a third of the frames from Search
+/// opening (`SearchNoJumpTests`, 12 Dec). Torn down as it's hidden, every
+/// suite starts in the scene the app has, whatever ran before.
+final class TestWindow: UIWindow {
+    override var isHidden: Bool {
+        didSet {
+            guard isHidden, !oldValue else { return }
+            rootViewController = nil
+            windowScene = nil
+        }
     }
 }

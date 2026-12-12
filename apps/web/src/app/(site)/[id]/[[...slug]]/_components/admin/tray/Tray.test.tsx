@@ -76,6 +76,14 @@ const radio = (name: RegExp) => screen.getByRole('radio', { name });
 let report: ResizeObserverCallback = () => {};
 
 beforeEach(() => {
+  // jsdom's default viewport is 1024px wide; pin the suite to the phone sheet
+  // unless a test asks for a wide screen
+  vi.stubGlobal('matchMedia', (media: string) => ({
+    addEventListener: () => {},
+    matches: false,
+    media,
+    removeEventListener: () => {},
+  }));
   // jsdom has no layout: the strip keeps the picked option in view with it
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal(

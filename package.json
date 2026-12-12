@@ -3,12 +3,12 @@
     "sst": "catalog:"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "esbuild": "^0.28.2",
     "husky": "^9.1.7",
-    "knip": "^6.50.0",
-    "lint-staged": "^17.6.3",
-    "turbo": "^2.11.13",
+    "knip": "^6.55.0",
+    "lint-staged": "^17.7.0",
+    "turbo": "^2.11.14",
     "typescript": "catalog:"
   },
   "engines": {

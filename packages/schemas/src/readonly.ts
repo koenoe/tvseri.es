@@ -6,11 +6,21 @@ import * as v from 'valibot';
  */
 export const readonlyObject = <const TEntries extends v.ObjectEntries>(
   entries: TEntries,
-) => v.pipe(v.object(entries), v.readonly());
+): v.SchemaWithPipe<
+  readonly [
+    v.ObjectSchema<TEntries, undefined>,
+    v.ReadonlyAction<v.InferOutput<v.ObjectSchema<TEntries, undefined>>>,
+  ]
+> => v.pipe(v.object(entries), v.readonly());
 
 export const readonlyArray = <const TItem extends v.GenericSchema>(
   item: TItem,
-) => v.pipe(v.array(item), v.readonly());
+): v.SchemaWithPipe<
+  readonly [
+    v.ArraySchema<TItem, undefined>,
+    v.ReadonlyAction<v.InferOutput<v.ArraySchema<TItem, undefined>>>,
+  ]
+> => v.pipe(v.array(item), v.readonly());
 
 export const readonlyRecord = <
   const TKey extends v.GenericSchema<string, string | number | symbol>,
@@ -18,4 +28,9 @@ export const readonlyRecord = <
 >(
   key: TKey,
   value: TValue,
-) => v.pipe(v.record(key, value), v.readonly());
+): v.SchemaWithPipe<
+  readonly [
+    v.RecordSchema<TKey, TValue, undefined>,
+    v.ReadonlyAction<v.InferOutput<v.RecordSchema<TKey, TValue, undefined>>>,
+  ]
+> => v.pipe(v.record(key, value), v.readonly());

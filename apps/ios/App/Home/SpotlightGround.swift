@@ -77,12 +77,15 @@ struct SpotlightSlideHero: View {
 }
 
 /// Leaf page-control observer reading only `SpotlightGround.activeIndex`
-/// so page dots update on slide crossings instead of at 120 Hz.
+/// so page dots update on slide crossings instead of at 120 Hz. It reads
+/// Search's state itself: read by the deck, each Search open and close
+/// re-ran every slide under the keyboard's rise (12 Dec, `SearchOpenTests`).
 struct SpotlightPageControl: View {
     let count: Int
     let ground: SpotlightGround
     let autoAdvance: TimeInterval?
     let paused: Bool
+    @Environment(\.searchOverlayOpen) private var searchOpen
     let run: Int
     let onSelect: (Int) -> Void
     let onAdvance: (Int) -> Void
@@ -97,7 +100,7 @@ struct SpotlightPageControl: View {
             count: count,
             page: binding,
             autoAdvance: autoAdvance,
-            paused: paused,
+            paused: paused || searchOpen,
             run: run,
             onAdvance: onAdvance
         )

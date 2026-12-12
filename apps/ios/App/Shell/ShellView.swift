@@ -117,14 +117,13 @@ struct ShellView: View {
             }
             .tabBarMinimizeBehavior(.onScrollDown)
             .ignoresSafeArea(.keyboard, edges: .bottom)
-            .modifier(ShellScrollLock(overlays: overlays, searchOpen: search.isOpen))
+            .modifier(ShellScrollLock(overlays: overlays, search: search))
             // Your Library's menu closed, over the tab view, so the Duo's
             // vertical bar inset stays out of its stack (`LibraryClosedMenu`).
             // Where the tab bar floats at the foot (an upright iPhone other
             // than the Duo) the tab draws it, so it ends above the bar.
             .libraryClosedMenu(library, onShow: tab == .library && !tabBarAtFoot)
             .environment(\.libraryClosedMenuInShell, !tabBarAtFoot)
-            .environment(\.searchOverlayOpen, search.isOpen)
             .environment(\.openSearchWithQuery, { query in
                 openSearch(with: query)
             })
@@ -166,7 +165,6 @@ struct ShellView: View {
         // transition, which a removed parent would not run.
         .overlay { searchOverlay }
         .sensoryFeedback(.selection, trigger: tab)
-        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: search.isOpen) { _, isOpen in isOpen }
         // Hardware keyboard ⌘K / ⌘F toggles Search (`Search-redesign.dc.html`);
         // titled, so the ⌘ shortcuts overlay names them.
         .background {

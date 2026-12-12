@@ -6,8 +6,10 @@
 enum LayoutProbe {
     enum Event: Hashable {
         case libraryBody, overviewBody, menuBody, memberBody, adopt, adoptChange
-        /// The shell's body (`SettingsOpenTests`).
+        /// The shell's body (`SettingsOpenTests`, `SearchOpenTests`).
         case shellBody
+        /// Home's Spotlight deck (`SearchOpenTests`).
+        case spotlightBody
     }
 
     static var counts: [Event: Int] = [:]

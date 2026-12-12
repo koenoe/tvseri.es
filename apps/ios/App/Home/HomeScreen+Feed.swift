@@ -71,7 +71,13 @@ extension HomeScreen {
         .clipShape(TopEdgeClip(topInset: insets.top > 0 ? insets.top : 120))
         .scrollIndicators(.hidden)
         .scrollDisabled(overlays.inPageTarget != nil)
-        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: {
+        // The top and the sides only, all the page uses: the bottom moves
+        // with the keyboard, and kept here it re-ran the whole page, every
+        // Spotlight slide included, at each Search open and close (12 Dec,
+        // `SearchOpenTests`).
+        .onGeometryChange(for: EdgeInsets.self) {
+            EdgeInsets(top: $0.safeAreaInsets.top, leading: $0.safeAreaInsets.leading, bottom: 0, trailing: $0.safeAreaInsets.trailing)
+        } action: {
             insets = $0
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: {

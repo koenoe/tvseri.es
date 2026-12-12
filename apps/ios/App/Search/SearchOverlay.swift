@@ -134,6 +134,7 @@ struct SearchOverlay: View {
         .accessibilityHidden(!search.isOpen)
         .accessibilityAddTraits(search.isOpen ? .isModal : [])
         .accessibilityAction(.escape) { dismiss() }
+        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: search.isOpen) { _, isOpen in isOpen }
         .onChange(of: search.isOpen, initial: true) { _, open in
             if open {
                 didOpen()

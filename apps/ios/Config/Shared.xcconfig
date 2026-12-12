@@ -35,7 +35,7 @@ TVS_BUNDLE_ID = es.tvseri.app
 
 // Versions: MARKETING_VERSION is what the App Store shows; the build number
 // travels as `x-client-version` and is what the server's 426 gate compares.
-MARKETING_VERSION = 0.1.0
+MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1
 
 // The App Store record's Apple ID, for "Update tvseri.es". Empty until the

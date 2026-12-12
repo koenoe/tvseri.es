@@ -34,9 +34,11 @@ struct LibraryShownPage: View {
             .ignoresSafeArea(.keyboard)
             .environment(\.librarySidebarBeside, sidebarBeside)
             .environment(\.libraryPageLevelWithBar, sidebarBeside)
-            // Beside the sidebar the page's first line sits in the bar: no
-            // fade there to dim it.
-            .scrollEdgeEffectHidden(sidebarBeside, for: .top)
+            // The Library's top bar is always transparent in every pose, yours
+            // and a member's alike (owner, 12 Dec): no scroll-edge band or bar
+            // backdrop behind the menu button and identity pill.
+            .scrollEdgeEffectHidden(true, for: .top)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             // The bar's menu button and identity pill stay while the page
             // scrolls (owner, 11 Dec): a minimized bar took them away.
             .toolbarMinimizationBehavior(.never, for: .navigationBar)

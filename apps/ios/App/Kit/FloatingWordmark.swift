@@ -3,10 +3,9 @@ import SwiftUI
 extension View {
     /// Floats the `tvseri.es` wordmark top-left over full-bleed art, in one
     /// spot on every screen that shows it (Home's Spotlight, the signed-out
-    /// You screen): on the bar row's centre line (`FloatingWordmark.top`).
-    /// Measured from the screen's top by the window's safe area, never the
-    /// screen's: Home's and You's differ (and neither has a navigation bar
-    /// row: with no title or items it collapses).
+    /// You screen): aligned with the system clock/signal cluster in every Duo
+    /// pose (`FloatingWordmark.top`). Measured from the screen's top by the
+    /// window's safe area, never the screen's: Home's and You's differ.
     func floatingWordmark() -> some View {
         overlay(alignment: .topLeading) {
             FloatingWordmark()
@@ -16,29 +15,54 @@ extension View {
     }
 }
 
-/// 20 pt (24 open wide) at the page margin, centred on the row a
-/// navigation bar's items take: the safe area's top plus the standard bar
-/// row, the same rule in every pose (owner, 12 Dec, after the clock line
-/// missed open wide: place by the safe area and the bar rows, never by the
-/// status bar's contents, which no API reports and the location arrow can
-/// shift). Home and the signed-out You screen have no bar row of their own
-/// (with no title or items it collapses), and the wordmark scrolls up with
-/// the art, so no system anchor carries it: never a
-/// `ToolbarItem(.topBarLeading)`, which doesn't join the vertical bar
-/// (closed it keeps an opaque top bar) and wouldn't scroll away.
+/// 20 pt (24 open wide) at the page margin (`Spacing.page`, 32 pt), aligned
+/// with the native clock and signal cluster in every Duo pose (owner, 12 Dec):
+/// - Duo closed (`windowSafeTop == 0`): vertical bar status cluster puts the
+///   clock at 92.5 pt (without location arrow) to 104.2 pt (with location
+///   arrow); centred at `closedClockLine` (98 pt), splitting the two.
+/// - Duo open wide (`windowSafeTop == 0`): inner display's smaller corner
+///   radius puts the vertical bar clock at ~40 pt (without location arrow) to
+///   51.6 pt (with location arrow); centred at `wideClockLine` (46 pt).
+/// - Duo held tall (`pose == .tall`, `windowSafeTop` ≈ 84 pt): clock (47.8 pt)
+///   and signal ring (45.9 pt) sit inside the top safe area at
+///   `tallStatusFactor` (0.56 × `windowSafeTop`).
+/// - Upright iPhone other than the Duo (`pose == .closed`, `windowSafeTop > 0`):
+///   the clock sits top-left inside the safe area, so the wordmark sits
+///   `Spacing.s12` below `windowSafeTop`.
+///
+/// Home and the signed-out You screen have no bar row of their own (with no
+/// title or items it collapses), and the wordmark scrolls up with the art, so
+/// never a `ToolbarItem(.topBarLeading)`, which doesn't join the vertical bar
+/// and wouldn't scroll away.
 struct FloatingWordmark: View {
     @Environment(\.pose) private var pose
     @Environment(\.windowSafeTop) private var windowSafeTop
 
-    /// A navigation bar's row (UIKit's standard bar, 44 pt): its items are
-    /// centred in it. `SignedOutScreenTests` holds it against a real
-    /// toolbar item in every pose.
-    static let barRow: CGFloat = 44
+    /// Measured vertical-bar clock centre on Duo closed (midpoint of 92.5 pt
+    /// without location arrow and 104.2 pt with it).
+    static let closedClockLine: CGFloat = 98
+    /// Measured vertical-bar clock centre on Duo open wide (midpoint of ~40 pt
+    /// without location arrow and 51.6 pt with it).
+    static let wideClockLine: CGFloat = 46
+    /// Fraction of `windowSafeTop` where Duo held tall centres its top-right
+    /// clock (47.8 pt) and signal ring (45.9 pt) inside the ~84 pt safe area.
+    static let tallStatusFactor: CGFloat = 0.56
 
-    /// The wordmark's top, from the screen's top, for a wordmark `height`
-    /// tall: centred on the bar row under the window's top safe area.
-    static func top(windowSafeTop: CGFloat, height: CGFloat) -> CGFloat {
-        windowSafeTop + (barRow - height) / 2
+    /// The wordmark's top, from the screen's top, for a wordmark `height` tall.
+    static func top(pose: Pose, windowSafeTop: CGFloat, height: CGFloat) -> CGFloat {
+        switch pose {
+        case .wide:
+            wideClockLine - height / 2
+        case .tall:
+            max(0, windowSafeTop * tallStatusFactor - height / 2)
+        case .closed:
+            if windowSafeTop > 0 {
+                // Upright iPhone with a top-left clock / Dynamic Island.
+                windowSafeTop + Spacing.s12
+            } else {
+                closedClockLine - height / 2
+            }
+        }
     }
 
     var body: some View {
@@ -52,7 +76,7 @@ struct FloatingWordmark: View {
             .shadow(color: .black.opacity(0.35), radius: 8, y: 1)
             .recordsSnapshotFrame("wordmark")
             .padding(.leading, Spacing.page)
-            .padding(.top, Self.top(windowSafeTop: windowSafeTop, height: height))
+            .padding(.top, Self.top(pose: pose, windowSafeTop: windowSafeTop, height: height))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

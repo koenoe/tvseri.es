@@ -354,6 +354,41 @@ extension WindowSuites {
             #expect(misses.isEmpty, "\(misses.joined(separator: "; "))")
         }
 
+        /// The Library's top bar is always transparent in every pose (closed,
+        /// held tall, open wide with or without the sidebar), yours and a
+        /// member's alike: no scroll-edge blur/fade or opaque bar background
+        /// appears behind the menu button and identity pill when scrolling.
+        @Test func theTopBarStaysTransparentWhenScrolled() async throws {
+            let cases: [(SnapshotWindow.Pose, LibraryDestination, Bool, Bool, String)] = [
+                (SnapshotWindow.closed, .calendar, false, false, "closed"),
+                (SnapshotWindow.tall, .calendar, false, false, "tall"),
+                (SnapshotWindow.wide, .calendar, true, false, "wide-hidden"),
+                (SnapshotWindow.wide, .calendar, false, false, "wide-beside"),
+                (SnapshotWindow.closed, .watching, false, false, "closed-watching"),
+                (SnapshotWindow.closed, .calendar, false, true, "closed-member"),
+            ]
+            for (pose, destination, hideSidebar, member, name) in cases {
+                let model = DemoServices.model(.signedIn)
+                await model.refresh()
+                SnapshotFrames.frames = [:]
+                SnapshotFrames.clearMounted()
+                let navigation = LibraryNavigation(selection: destination)
+                if hideSidebar { navigation.toggleMenu() }
+                let root: AnyView = member
+                    ? AnyView(MemberLibrary(session: ProfileSession(username: "mara"), navigation: navigation).environment(model))
+                    : AnyView(ShellView(initialTab: .library, library: navigation).environment(model))
+                let window = try SnapshotWindow.show(root, in: pose)
+                defer { window.isHidden = true }
+                _ = await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-top", in: window.bounds) }, limit: 600)
+                await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-page-top"] })
+                let scroll = try #require(SnapshotWindow.primaryScroll(in: window), "\(name): no scroll view")
+                scroll.contentOffset.y = scroll.adjustedContentInset.top + 220
+                await SnapshotWindow.frames(30)
+                try save(window, name: "scrolled-\(name)")
+                #expect(scroll.topEdgeEffect.isHidden, "\(name): top scroll-edge effect is visible behind the top bar")
+            }
+        }
+
         /// The owner's before-and-after pictures: a member's landing and
         /// Watchlist, their Library pushed on yours closed (Back and the
         /// pill), and a long handle's truncation.

@@ -47,21 +47,22 @@ extension WindowSuites {
         /// stays 0; held tall, and on another iPhone, it runs across the top.
         private static func deviceInsets(_ pose: SnapshotWindow.Pose) -> UIEdgeInsets {
             let top: CGFloat = switch pose.name {
-            case "tall": 44
+            case "tall": 84
             case "iphone": 62
             default: 0
             }
             return UIEdgeInsets(top: top, left: 0, bottom: 0, right: 0)
         }
 
-        /// The wordmark in the same spot on Home and You, centred on the row
-        /// toolbar items take (the 44 pt bar under the safe area), inside the
-        /// safe area (owner, 12 Dec: by the safe area and the bar rows, never
-        /// the status bar's clock), and the words anchored to the foot, a
-        /// fixed distance above the bottom safe area, in every pose. Writes
-        /// `you-<pose>.png` beside `home-<pose>.png` to `SNAPSHOT_DIR`, and
-        /// `*-guide.png` with the bar row's centre line drawn.
-        @Test func wordmarkSitsOnTheBarRowAndWordsAtTheFoot() async throws {
+        /// The wordmark in the same spot on Home and You, aligned with the
+        /// native clock/signal cluster in every Duo pose (closed: 98 pt,
+        /// open wide: 46 pt, held tall: 0.56 × `windowSafeTop` ≈ 47 pt) and
+        /// `Spacing.s12` under the top safe area on an upright iPhone with a
+        /// Dynamic Island / top-left clock (owner, 12 Dec). The words stay
+        /// anchored to the foot, a fixed distance above the bottom safe area,
+        /// in every pose. Writes `you-<pose>.png` beside `home-<pose>.png` to
+        /// `SNAPSHOT_DIR`, and `*-guide.png` with the alignment line drawn.
+        @Test func wordmarkAlignsWithStatusClusterAndWordsAtTheFoot() async throws {
             let feet: [String: CGFloat] = ["closed": 30, "tall": 32, "wide": 42, "iphone": 30]
             for pose in SnapshotWindow.all + [Self.iPhone] {
                 let home = try await draw(HomeRoot(), in: pose, name: "home")
@@ -75,8 +76,11 @@ extension WindowSuites {
                 #expect(abs(youMark.minY - homeMark.minY) < 0.5, "\(pose.name): y \(youMark.minY) vs Home \(homeMark.minY)")
                 #expect(abs(youMark.height - homeMark.height) < 0.5, "\(pose.name): size \(youMark.height) vs Home \(homeMark.height)")
                 for (screen, mark, line) in [("Home", homeMark, home.controlLine), ("You", youMark, you.controlLine)] {
-                    #expect(abs(mark.midY - line) < 0.5, "\(pose.name) \(screen): wordmark centre \(mark.midY), the bar row's centre \(line)")
-                    #expect(mark.minY >= home.top, "\(pose.name) \(screen): wordmark top \(mark.minY) above the safe area \(home.top)")
+                    #expect(abs(mark.midY - line) < 0.5, "\(pose.name) \(screen): wordmark centre \(mark.midY), status line \(line)")
+                    #expect(abs(mark.minX - Spacing.page) < 0.5, "\(pose.name) \(screen): wordmark x \(mark.minX), expected \(Spacing.page)")
+                    if pose.name == "iphone" {
+                        #expect(mark.minY >= home.top, "\(pose.name) \(screen): wordmark top \(mark.minY) above the safe area \(home.top)")
+                    }
                 }
                 #expect(abs(words.maxY - (you.bottom - foot)) < 1, "\(pose.name): words end at \(words.maxY), the safe area at \(you.bottom)")
             }
@@ -86,7 +90,7 @@ extension WindowSuites {
             let frames: [String: CGRect]
             /// Where the window's bottom safe area starts.
             let bottom: CGFloat
-            /// Where the wordmark's centre belongs: the bar row's centre.
+            /// Where the wordmark's centre belongs: the clock/signal line.
             let controlLine: CGFloat
             /// Where the window's top safe area ends.
             let top: CGFloat
@@ -101,9 +105,12 @@ extension WindowSuites {
             await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames }, quiet: 10, limit: 300)
             let frames = SnapshotFrames.frames
             let topInset = window.rootViewController?.view.safeAreaInsets.top ?? 0
-            // The standard bar row under the safe area: UIKit's 44 pt
-            // navigation bar, whose items centre on it.
-            let line = topInset + 44 / 2
+            let line: CGFloat = switch pose.name {
+            case "closed": FloatingWordmark.closedClockLine
+            case "wide": FloatingWordmark.wideClockLine
+            case "tall": topInset * FloatingWordmark.tallStatusFactor
+            default: topInset + Spacing.s12 + 20 / 2
+            }
             if let folderPath = Self.snapshotDir {
                 let folder = URL(filePath: folderPath)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

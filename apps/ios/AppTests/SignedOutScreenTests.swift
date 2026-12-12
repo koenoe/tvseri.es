@@ -105,8 +105,12 @@ extension WindowSuites {
             await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames }, quiet: 10, limit: 300)
             let frames = SnapshotFrames.frames
             let topInset = window.rootViewController?.view.safeAreaInsets.top ?? 0
+            let cameraMidY = window.rootViewController?.view
+                .reservedRegions(kind: .occlusion)
+                .first { $0.isActive && $0.frame.height > 0 && $0.frame.midY < pose.size.height / 2 }
+                .map { $0.frame.midY + topInset }
             let line: CGFloat = switch pose.name {
-            case "closed": FloatingWordmark.closedClockLine
+            case "closed": cameraMidY ?? FloatingWordmark.closedCameraLine
             case "wide": FloatingWordmark.wideClockLine
             case "tall": topInset * FloatingWordmark.tallStatusFactor
             default: topInset + Spacing.s12 + 20 / 2

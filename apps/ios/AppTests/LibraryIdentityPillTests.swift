@@ -354,20 +354,20 @@ extension WindowSuites {
             #expect(misses.isEmpty, "\(misses.joined(separator: "; "))")
         }
 
-        /// The Library's top bar is always transparent in every pose (closed,
-        /// held tall, open wide with or without the sidebar), yours and a
-        /// member's alike: no scroll-edge blur/fade or opaque bar background
-        /// appears behind the menu button and identity pill when scrolling.
+        /// The Library's top bar has no opaque backdrop or hard cutoff in any
+        /// pose, yours and a member's alike: soft progressive blur behind the
+        /// identity pill whenever the pill is visible (!sidebarBeside), and
+        /// hidden beside the sidebar so the page's first line stays crisp.
         @Test func theTopBarStaysTransparentWhenScrolled() async throws {
-            let cases: [(SnapshotWindow.Pose, LibraryDestination, Bool, Bool, String)] = [
-                (SnapshotWindow.closed, .calendar, false, false, "closed"),
-                (SnapshotWindow.tall, .calendar, false, false, "tall"),
-                (SnapshotWindow.wide, .calendar, true, false, "wide-hidden"),
-                (SnapshotWindow.wide, .calendar, false, false, "wide-beside"),
-                (SnapshotWindow.closed, .watching, false, false, "closed-watching"),
-                (SnapshotWindow.closed, .calendar, false, true, "closed-member"),
+            let cases: [(SnapshotWindow.Pose, LibraryDestination, Bool, Bool, Bool, String)] = [
+                (SnapshotWindow.closed, .calendar, false, false, false, "closed"),
+                (SnapshotWindow.tall, .calendar, false, false, false, "tall"),
+                (SnapshotWindow.wide, .calendar, true, false, false, "wide-hidden"),
+                (SnapshotWindow.wide, .calendar, false, false, true, "wide-beside"),
+                (SnapshotWindow.closed, .watching, false, false, false, "closed-watching"),
+                (SnapshotWindow.closed, .calendar, false, true, false, "closed-member"),
             ]
-            for (pose, destination, hideSidebar, member, name) in cases {
+            for (pose, destination, hideSidebar, member, sidebarBeside, name) in cases {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 SnapshotFrames.frames = [:]
@@ -385,7 +385,12 @@ extension WindowSuites {
                 scroll.contentOffset.y = scroll.adjustedContentInset.top + 220
                 await SnapshotWindow.frames(30)
                 try save(window, name: "scrolled-\(name)")
-                #expect(scroll.topEdgeEffect.isHidden, "\(name): top scroll-edge effect is visible behind the top bar")
+                if sidebarBeside {
+                    #expect(scroll.topEdgeEffect.isHidden, "\(name): top scroll-edge effect should stay hidden beside the sidebar")
+                } else {
+                    #expect(!scroll.topEdgeEffect.isHidden, "\(name): soft top scroll-edge blur should be active behind the pill")
+                    #expect(scroll.topEdgeEffect.style == .soft, "\(name): expected soft scroll-edge style behind the pill, got \(scroll.topEdgeEffect.style)")
+                }
             }
         }
 

@@ -16,10 +16,11 @@ extension View {
 }
 
 /// 20 pt (24 open wide) at the page margin (`Spacing.page`, 32 pt), aligned
-/// with the native clock and signal cluster in every Duo pose (owner, 12 Dec):
-/// - Duo closed (`windowSafeTop == 0`): vertical bar status cluster puts the
-///   clock at 92.5 pt (without location arrow) to 104.2 pt (with location
-///   arrow); centred at `closedClockLine` (98 pt), splitting the two.
+/// with the top-right hardware/status anchor in every Duo pose (owner, 12 Dec):
+/// - Duo closed (`windowSafeTop == 0`): aligned with the outer camera at the
+///   top of the right-hand status pill (`windowCameraLine` from
+///   `reservedRegions(kind: .occlusion)`, falling back to `closedCameraLine`,
+///   48 pt — also matching the Library top bar's button/pill centre).
 /// - Duo open wide (`windowSafeTop == 0`): inner display's smaller corner
 ///   radius puts the vertical bar clock at ~40 pt (without location arrow) to
 ///   51.6 pt (with location arrow); centred at `wideClockLine` (46 pt).
@@ -37,10 +38,12 @@ extension View {
 struct FloatingWordmark: View {
     @Environment(\.pose) private var pose
     @Environment(\.windowSafeTop) private var windowSafeTop
+    @Environment(\.windowCameraLine) private var windowCameraLine
 
-    /// Measured vertical-bar clock centre on Duo closed (midpoint of 92.5 pt
-    /// without location arrow and 104.2 pt with it).
-    static let closedClockLine: CGFloat = 98
+    /// Measured outer-camera centre on Duo closed (top of the right-hand
+    /// status capsule and level with the Library top bar's controls). Used
+    /// when `reservedRegions(kind: .occlusion)` reports no active camera rect.
+    static let closedCameraLine: CGFloat = 48
     /// Measured vertical-bar clock centre on Duo open wide (midpoint of ~40 pt
     /// without location arrow and 51.6 pt with it).
     static let wideClockLine: CGFloat = 46
@@ -49,7 +52,7 @@ struct FloatingWordmark: View {
     static let tallStatusFactor: CGFloat = 0.56
 
     /// The wordmark's top, from the screen's top, for a wordmark `height` tall.
-    static func top(pose: Pose, windowSafeTop: CGFloat, height: CGFloat) -> CGFloat {
+    static func top(pose: Pose, windowSafeTop: CGFloat, height: CGFloat, cameraLine: CGFloat? = nil) -> CGFloat {
         switch pose {
         case .wide:
             wideClockLine - height / 2
@@ -60,7 +63,7 @@ struct FloatingWordmark: View {
                 // Upright iPhone with a top-left clock / Dynamic Island.
                 windowSafeTop + Spacing.s12
             } else {
-                closedClockLine - height / 2
+                (cameraLine ?? closedCameraLine) - height / 2
             }
         }
     }
@@ -76,7 +79,7 @@ struct FloatingWordmark: View {
             .shadow(color: .black.opacity(0.35), radius: 8, y: 1)
             .recordsSnapshotFrame("wordmark")
             .padding(.leading, Spacing.page)
-            .padding(.top, Self.top(pose: pose, windowSafeTop: windowSafeTop, height: height))
+            .padding(.top, Self.top(pose: pose, windowSafeTop: windowSafeTop, height: height, cameraLine: windowCameraLine))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

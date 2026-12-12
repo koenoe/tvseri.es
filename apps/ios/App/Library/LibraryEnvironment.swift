@@ -34,10 +34,12 @@ struct LibraryShownPage: View {
             .ignoresSafeArea(.keyboard)
             .environment(\.librarySidebarBeside, sidebarBeside)
             .environment(\.libraryPageLevelWithBar, sidebarBeside)
-            // The Library's top bar is always transparent in every pose, yours
-            // and a member's alike (owner, 12 Dec): no scroll-edge band or bar
-            // backdrop behind the menu button and identity pill.
-            .scrollEdgeEffectHidden(true, for: .top)
+            // Transparent top bar with Slack-style soft progressive blur while
+            // the identity pill is visible (!sidebarBeside): no hard cutoff or
+            // bar backdrop. Hidden beside the sidebar so the page's first line
+            // sitting level with the bar stays crisp (owner, 12 Dec).
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollEdgeEffectHidden(sidebarBeside, for: .top)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             // The bar's menu button and identity pill stay while the page
             // scrolls (owner, 11 Dec): a minimized bar took them away.

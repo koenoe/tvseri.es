@@ -24,6 +24,10 @@ nonisolated struct WindowLayout: Equatable {
     /// bar (≈ 66, system) left out closed and open wide, the whole width
     /// where the bar is at the foot.
     var safeWidth: CGFloat = 400
+    /// Duo closed: the vertical centre of the active outer-camera occlusion
+    /// region in window coordinates, when the device reports one
+    /// (`reservedRegions(kind: .occlusion)`), for aligning the floating wordmark.
+    var cameraLine: CGFloat?
 
     init() {}
 
@@ -33,13 +37,18 @@ nonisolated struct WindowLayout: Equatable {
     ///     sensor housing on its side, the keyboard).
     ///   - foldBand: the fold band's leading edge in the root's space, when
     ///     the device reports one (`reservedRegions(kind: .division)`).
-    init(size: CGSize, insets: EdgeInsets, foldBand: CGFloat?) {
+    ///   - cameraLine: the outer camera's vertical centre in window coordinates,
+    ///     when reported (`reservedRegions(kind: .occlusion)`).
+    init(size: CGSize, insets: EdgeInsets, foldBand: CGFloat?, cameraLine: CGFloat? = nil) {
         let window = CGSize(width: size.width + insets.leading + insets.trailing, height: size.height + insets.top + insets.bottom)
         self.size = window
         safeTop = insets.top
         safeWidth = size.width
         pose = Pose(window)
         wide = window.width >= 768
+        if pose == .closed, safeTop == 0 {
+            self.cameraLine = cameraLine
+        }
         if pose == .wide {
             // No band (a snapshot window, the closed display on its side):
             // the window's middle, as the hinge would be.
@@ -61,6 +70,8 @@ extension EnvironmentValues {
     @Entry var windowSafeTop: CGFloat = 0
     /// The window's width inside its side safe areas (`WindowLayout.safeWidth`).
     @Entry var windowSafeWidth: CGFloat = 400
+    /// Duo closed: the outer camera's vertical centre (`WindowLayout.cameraLine`).
+    @Entry var windowCameraLine: CGFloat?
 }
 
 extension View {
@@ -90,7 +101,10 @@ private struct WindowLayoutReader: ViewModifier {
                 let band = proxy.reservedRegions(kind: .division, options: .includeInactive)
                     .first { $0.frame.height > $0.frame.width && $0.frame.minX > 0 }
                     .map(\.frame.minX)
-                return WindowLayout(size: proxy.size, insets: proxy.safeAreaInsets, foldBand: band)
+                let camera = proxy.reservedRegions(kind: .occlusion)
+                    .first { $0.isActive && $0.frame.height > 0 && $0.frame.midY < proxy.size.height / 2 }
+                    .map { $0.frame.midY + proxy.safeAreaInsets.top }
+                return WindowLayout(size: proxy.size, insets: proxy.safeAreaInsets, foldBand: band, cameraLine: camera)
             } action: { layout = $0 }
             .overlay {
                 if let layout {
@@ -107,5 +121,6 @@ private struct WindowLayoutReader: ViewModifier {
             .environment(\.windowSize, layout.size)
             .environment(\.windowSafeTop, layout.safeTop)
             .environment(\.windowSafeWidth, layout.safeWidth)
+            .environment(\.windowCameraLine, layout.cameraLine)
     }
 }

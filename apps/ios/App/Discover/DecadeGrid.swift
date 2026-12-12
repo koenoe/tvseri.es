@@ -67,8 +67,7 @@ private struct DecadeAxis: View {
         DecadeColumns(spacing: Spacing.s16) {
             ForEach(labels, id: \.self) { label in
                 VStack(alignment: .leading, spacing: Spacing.s8) {
-                    HStack(spacing: Spacing.iconGap) {
-                        GlyphIcon(glyph: .calendar13, size: 13, textStyle: .footnote)
+                    IconLine(.calendar13) {
                         Text(verbatim: label)
                             .kitFont(.meta, weight: .medium)
                             .lineLimit(1)

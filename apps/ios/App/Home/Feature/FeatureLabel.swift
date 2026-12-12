@@ -11,12 +11,8 @@ struct FeatureLabel: View {
     var color: Color = .white.opacity(0.6)
 
     var body: some View {
-        HStack(spacing: Spacing.iconGap) {
-            if let glyph {
-                // The board's 14 pt label icon, scaling with the subheadline style.
-                GlyphIcon(glyph: glyph, textStyle: .subheadline)
-                    .accessibilityHidden(true)
-            }
+        // The board's label icon at its own size.
+        IconLine(glyph, size: glyph?.pointSize ?? 0, font: .overline) {
             Text(verbatim: title)
                 .kitFont(.overline)
                 .textCase(.uppercase)

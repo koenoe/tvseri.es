@@ -53,8 +53,8 @@ private struct PersonIdentity: View {
                 }
                 if !page.facts.isEmpty {
                     VStack(alignment: .leading, spacing: Spacing.s8) {
-                        ForEach(Array(page.facts.enumerated()), id: \.offset) { _, fact in
-                            PersonFactLine(glyph: fact.icon.glyph) {
+                        ForEach(Array(page.facts.enumerated()), id: \.offset) { index, fact in
+                            PersonFactLine(glyph: fact.icon.glyph, frame: "person-fact-\(index)") {
                                 Text(verbatim: fact.text)
                             }
                         }
@@ -121,19 +121,16 @@ private struct PersonName: View {
     }
 }
 
-/// A fact under the name or a family line: its 13 pt glyph on the text's
-/// first line, `bodySm` white/80 (the web's `Fact`).
+/// A fact under the name or a family line, the web's `Fact`: its 13 pt
+/// glyph white/60 centred on the first line (`IconLine`), `bodySm` white/80.
 struct PersonFactLine<Words: View>: View {
     let glyph: Glyph?
+    /// Debug builds record the icon and words under this name.
+    var frame = ""
     @ViewBuilder let words: Words
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
-            if let glyph {
-                GlyphIcon(glyph: glyph, size: 13, textStyle: .footnote)
-                    .foregroundStyle(.white.opacity(0.6))
-                    .accessibilityHidden(true)
-            }
+        IconLine(glyph, font: .bodySm, gap: Spacing.s8, iconStyle: AnyShapeStyle(.white.opacity(0.6)), frame: frame) {
             words
                 .kitFont(.bodySm)
                 .foregroundStyle(.white.opacity(0.8))
@@ -264,18 +261,18 @@ private struct PersonFamily: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
             if let spouse = family.spouse {
-                PersonFactLine(glyph: .heart13) {
+                PersonFactLine(glyph: .heart13, frame: "person-family-spouse") {
                     Text(spouseLine(spouse))
                 }
             }
             if let children = family.children {
-                PersonFactLine(glyph: .user13) {
+                PersonFactLine(glyph: .user13, frame: "person-family-children") {
                     Text(childrenLine(children))
                 }
             }
             if let awards = family.awards {
                 Button(action: onAwards) {
-                    PersonFactLine(glyph: .award13) {
+                    PersonFactLine(glyph: .award13, frame: "person-family-awards") {
                         Text(verbatim: awards)
                     }
                     .contentShape(.rect)
@@ -337,7 +334,7 @@ private struct PersonWatchedLine: View {
                 .frame(height: 2)
                 .clipShape(.rect(cornerRadius: 2))
                 .accessibilityHidden(true)
-            PersonFactLine(glyph: .eye13) {
+            PersonFactLine(glyph: .eye13, frame: "person-watched-line") {
                 Text(line)
             }
         }

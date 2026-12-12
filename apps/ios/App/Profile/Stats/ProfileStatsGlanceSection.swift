@@ -190,9 +190,7 @@ struct ProfileStatsGlanceSection: View {
         let isFirstColWide = index % 3 == 0
 
         return VStack(alignment: .leading, spacing: Spacing.s4) {
-            HStack(spacing: Spacing.s6) {
-                GlyphIcon(glyph: glyph(for: tile.id), size: 13)
-                    .accessibilityHidden(true)
+            IconLine(glyph(for: tile.id)) {
                 Text(tile.label)
                     .kitFont(.meta)
                     .lineLimit(1)

@@ -52,9 +52,7 @@ private struct WhereHead: View {
 
     var body: some View {
         HStack(spacing: Spacing.s12) {
-            HStack(spacing: Spacing.iconGap) {
-                GlyphIcon(glyph: half.glyph, size: wide ? 15 : 14, textStyle: .subheadline)
-                    .accessibilityHidden(true)
+            IconLine(half.glyph, size: wide ? 15 : 14, font: .body, lineHeight: wide ? 28 : 20) {
                 Text(verbatim: half.title)
                     .kitFont(.body, weight: .semibold, size: wide ? 16 : 15, lineHeight: wide ? 28 : 20)
                     .lineLimit(1)

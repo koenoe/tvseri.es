@@ -32,10 +32,7 @@ struct CirclePersonCard: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                 if person.sharedCount > 0 {
-                    HStack(spacing: Spacing.s4) {
-                        GlyphIcon(glyph: .tv16, size: 12)
-                            .foregroundStyle(.white.opacity(0.5))
-                            .accessibilityHidden(true)
+                    IconLine(.tv16, size: 12, font: .caption, gap: Spacing.s4, iconStyle: AnyShapeStyle(.white.opacity(0.5))) {
                         Text(person.sharedLine)
                             .kitFont(.caption)
                             .monospacedDigit()
@@ -63,10 +60,7 @@ struct CirclePersonCard: View {
                 }
             }
 
-            HStack(spacing: Spacing.s6) {
-                GlyphIcon(systemName: stateIcon, size: 13, textStyle: .caption, weight: .medium)
-                    .foregroundStyle(.ghostless(stateTint))
-                    .accessibilityHidden(true)
+            IconLine(systemName: stateIcon, font: .caption, iconWeight: .medium, iconStyle: AnyShapeStyle(.ghostless(stateTint))) {
                 Text(person.sheetState)
                     .kitFont(.caption)
                     .foregroundStyle(.white.opacity(0.6))

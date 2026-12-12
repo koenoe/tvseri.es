@@ -17,11 +17,7 @@ struct ProfileLibraryEmptyView: View {
         // alone keeps the page as it was.
         VStack(alignment: .leading, spacing: Spacing.s40) {
             VStack(alignment: .leading, spacing: Spacing.s8) {
-                HStack(spacing: 10) {
-                    GlyphIcon(glyph: .library18, size: 18)
-                        .foregroundStyle(.white.opacity(0.7))
-                        .accessibilityHidden(true)
-
+                IconLine(.library18, size: 18, font: .title3, gap: 10, iconStyle: AnyShapeStyle(.white.opacity(0.7))) {
                     Text(empty?.title ?? "Nothing on this shelf")
                         .kitFont(.title3)
                         .foregroundStyle(.white)

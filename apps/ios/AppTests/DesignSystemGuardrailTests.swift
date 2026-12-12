@@ -1,4 +1,5 @@
 import CoreFoundation
+import Foundation
 import Testing
 @testable import tvseries
 
@@ -23,4 +24,73 @@ struct DesignSystemGuardrailTests {
         // Poster tiles only; rows and cards take the default (LB17).
         #expect(MoreCircleButton.compactDiameter == 32)
     }
+
+    /// Every "icon + words" line goes through `IconLine` (owner, 12 Dec: the
+    /// rows were wonky). An `HStack` that opens with a `GlyphIcon` and then
+    /// `Text` is a hand-rolled one, except the places below: controls and
+    /// badges that hug their label, and marks that aren't a line's icon.
+    @Test func iconAndWordsLinesUseIconLine() throws {
+        let allowed: [String: Int] = [
+            // Buttons, links and fields that hug their label.
+            "Series/EpisodeWall.swift": 1,
+            "Series/SeasonPanel.swift": 1,
+            "Series/WatchHistory/WatchHistorySheet+SeasonCard.swift": 1,
+            "Series/WatchHistory/WatchHistorySheet+Top.swift": 1,
+            "Settings/RegionCard.swift": 1,
+            "Home/Personal/ContinueSyncNote.swift": 1,
+            "Discover/EssentialsCard.swift": 1,
+            "Discover/WherePair.swift": 1,
+            "Kit/CapsuleLabel.swift": 1,
+            "Kit/TryAgainButton.swift": 1,
+            "Search/SearchOverlay.swift": 1,
+            "Profile/Calendar/ProfileCalendarDayContent.swift": 1,
+            "Profile/History/ProfileHistoryJumpList.swift": 2,
+            "Profile/Circle/ProfileCirclePersonRow.swift": 1,
+            "Profile/Overview/ProfileFavouritesSection.swift": 1,
+            "Profile/Overview/ProfilePickOneSection.swift": 2,
+            // Pills, chips and badges.
+            "Home/RankPill.swift": 1,
+            "Home/Toy/PlaceDetail.swift": 1,
+            "Kit/UpNextCardView.swift": 2,
+            "Profile/Blocks/NewToYouTag.swift": 1,
+            "Profile/Blocks/RelationPill.swift": 1,
+            "Profile/History/ProfileHistoryRowCard.swift": 1,
+            "Profile/Overview/ProfileOwnerUpNextSection.swift": 1,
+            "Profile/Overview/ProfileRecentlyWatchedSection.swift": 1,
+            "Profile/Stats/ProfileStatsFirstAndLastSection.swift": 1,
+            // Not a line's icon: the circle's mark beside faces and its
+            // trailing chevron, the crumb's chevron, a face, the filter
+            // menu's own 20 pt slot, the Gantt's direction arrows.
+            "Series/CircleRow.swift": 2,
+            "Landing/LandingHeroView.swift": 1,
+            "Search/SearchResultsBody.swift": 1,
+            "Library/Filter/LibraryFilterRow.swift": 1,
+            "Profile/Stats/ProfileStatsShowsGanttSection.swift": 1,
+        ]
+        let app = URL(filePath: #filePath)
+            .deletingLastPathComponent() // AppTests
+            .deletingLastPathComponent() // ios
+            .appending(path: "App")
+        let files = try #require(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil))
+        var found: [String: Int] = [:]
+        for case let url as URL in files where url.pathExtension == "swift" {
+            let lines = try String(contentsOf: url, encoding: .utf8).components(separatedBy: "\n")
+            let name = url.path().replacingOccurrences(of: app.path(), with: "").trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            for (index, line) in lines.enumerated() where line.contains("HStack(") {
+                // A `GlyphIcon` in the stack's first lines, then words.
+                for at in (index + 1)..<min(lines.count, index + 5) {
+                    if lines[at].contains("HStack(") { break }
+                    guard lines[at].contains("GlyphIcon(") else { continue }
+                    if lines[(at + 1)..<min(lines.count, at + 9)].contains(where: { $0.contains("Text(") }) {
+                        found[name, default: 0] += 1
+                    }
+                    break
+                }
+            }
+        }
+        for (name, count) in found.sorted(by: { $0.key < $1.key }) {
+            #expect(count <= allowed[name] ?? 0, "\(name): \(count) icon + words rows outside IconLine")
+        }
+    }
 }
+

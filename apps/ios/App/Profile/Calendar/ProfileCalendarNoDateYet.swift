@@ -167,9 +167,7 @@ struct ProfileCalendarNoDateYet: View {
                     }
 
                     if let lastAired = item.lastAiredText, !lastAired.isEmpty {
-                        HStack(spacing: 5) {
-                            GlyphIcon(glyph: .clock13, size: 12)
-                                .accessibilityHidden(true)
+                        IconLine(.clock13, size: 12, font: .caption, lineHeight: 18, gap: 5) {
                             Text(lastAired)
                                 .kitFont(.caption, lineHeight: 18)
                                 .monospacedDigit()

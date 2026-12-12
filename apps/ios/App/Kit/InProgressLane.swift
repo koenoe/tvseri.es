@@ -110,9 +110,7 @@ struct InProgressLane: View {
                                     .foregroundStyle(.white.opacity(0.6))
                                     .lineLimit(1)
                             } else if let drip = item.dripFact, !drip.isEmpty {
-                                HStack(spacing: Spacing.s4) {
-                                    GlyphIcon(glyph: .binge13, size: 12)
-                                        .foregroundStyle(.white.opacity(0.6))
+                                IconLine(.binge13, size: 12, gap: Spacing.s4, iconStyle: AnyShapeStyle(.white.opacity(0.6))) {
                                     Text(drip)
                                         .kitFont(.meta)
                                         .monospacedDigit()
@@ -120,9 +118,7 @@ struct InProgressLane: View {
                                         .lineLimit(1)
                                 }
                             } else if let finishMinutes = item.timeLeftMinutes, finishMinutes > 0 {
-                                HStack(spacing: Spacing.s4) {
-                                    GlyphIcon(glyph: .clock13, size: 12)
-                                        .foregroundStyle(.white.opacity(0.6))
+                                IconLine(.clock13, size: 12, gap: Spacing.s4, iconStyle: AnyShapeStyle(.white.opacity(0.6))) {
                                     let suffix = kitWide ? " to finish the season" : " to finish"
                                     Text("\(DurationFormat.minutes(finishMinutes))\(suffix)")
                                         .kitFont(.meta)

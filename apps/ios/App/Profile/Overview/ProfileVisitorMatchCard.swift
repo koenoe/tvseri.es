@@ -88,8 +88,7 @@ struct ProfileVisitorMatchCard: View {
     }
 
     private var sharedCount: some View {
-        HStack(spacing: 5) {
-            GlyphIcon(glyph: .show13, size: 13)
+        IconLine(.show13, font: .caption, gap: 5) {
             Text("\(match.sharedCount) shared series")
                 .kitFont(.caption, weight: .medium, size: 12.5)
                 .monospacedDigit()

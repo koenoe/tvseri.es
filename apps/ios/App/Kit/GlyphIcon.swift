@@ -187,20 +187,23 @@ struct GlyphIcon: View {
         }
     }
 
-    private var scaledSize: CGFloat {
-        guard let textStyle else { return size }
+    /// `value` scaled with `textStyle` at this text size, as the icon
+    /// scales; `nil` keeps it fixed.
+    static func scaled(_ value: CGFloat, textStyle: Font.TextStyle?, typeSize: DynamicTypeSize) -> CGFloat {
+        guard let textStyle else { return value }
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-        return UIFontMetrics(forTextStyle: textStyle.uiKit).scaledValue(for: size, compatibleWith: traits)
+        return UIFontMetrics(forTextStyle: textStyle.uiKit).scaledValue(for: value, compatibleWith: traits)
+    }
+
+    private var scaledSize: CGFloat {
+        Self.scaled(size, textStyle: textStyle, typeSize: typeSize)
     }
 
     private var fittedBox: CGSize {
         let base = box ?? glyph?.drawn(at: size) ?? CGSize(width: size * 20 / 24, height: size * 20 / 24)
-        guard let textStyle else { return base }
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-        let metrics = UIFontMetrics(forTextStyle: textStyle.uiKit)
         return CGSize(
-            width: metrics.scaledValue(for: base.width, compatibleWith: traits),
-            height: metrics.scaledValue(for: base.height, compatibleWith: traits)
+            width: Self.scaled(base.width, textStyle: textStyle, typeSize: typeSize),
+            height: Self.scaled(base.height, textStyle: textStyle, typeSize: typeSize)
         )
     }
 }

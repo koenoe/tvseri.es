@@ -66,9 +66,7 @@ struct ProfileVisitorWatchlistSection: View {
                 }
             }
 
-            HStack(spacing: Spacing.s8) {
-                GlyphIcon(glyph: .bookmark13, size: 13)
-                    .foregroundStyle(.white.opacity(0.6))
+            IconLine(.bookmark13, font: .bodySm, gap: Spacing.s8, iconStyle: AnyShapeStyle(.white.opacity(0.6))) {
                 Text("Nothing saved yet.")
                     .kitFont(.bodySm)
                     .foregroundStyle(.white.opacity(0.6))

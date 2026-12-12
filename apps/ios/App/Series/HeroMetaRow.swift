@@ -87,8 +87,8 @@ struct HeroMetaRow: View {
         HStack(spacing: 0) {
             if !items.isEmpty {
                 HStack(spacing: gap) {
-                    ForEach(Array(items.enumerated()), id: \.offset) { _, fact in
-                        HeroFactItem(fact: fact)
+                    ForEach(Array(items.enumerated()), id: \.offset) { index, fact in
+                        HeroFactItem(fact: fact, frame: "hero-fact-\(index)")
                             .fixedSize()
                     }
                 }
@@ -188,19 +188,16 @@ struct HeroMetaRow: View {
 /// line's own target starts just under the row.
 private struct HeroFactItem: View {
     let fact: HeroFact
+    var frame = ""
 
     var body: some View {
         if fact.links.contains(where: { $0.target != nil }) {
-            HStack(spacing: Spacing.iconGap) {
-                if let glyph = fact.glyph {
-                    GlyphIcon(glyph: glyph, size: 13, textStyle: .footnote, weight: .regular)
-                        .accessibilityHidden(true)
-                }
+            IconLine(fact.glyph, frame: frame) {
                 LinkedWords(parts: fact.links, token: .meta, style: .inlineLink(top: 17, bottom: 7))
             }
             .foregroundStyle(.white.opacity(0.6))
         } else {
-            MetaItem(text: fact.text, glyph: fact.glyph)
+            MetaItem(text: fact.text, glyph: fact.glyph, frame: frame)
         }
     }
 }

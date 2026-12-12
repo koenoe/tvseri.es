@@ -20,21 +20,22 @@ struct ToyLabel: View {
     }
 
     var body: some View {
-        HStack(spacing: Spacing.iconGap) {
+        Group {
             if let systemName {
-                GlyphIcon(systemName: systemName, size: 16, textStyle: .subheadline)
-                    .accessibilityHidden(true)
-            } else if let icon {
-                GlyphIcon(glyph: icon, textStyle: .subheadline)
-                    .accessibilityHidden(true)
+                IconLine(systemName: systemName, size: 16, font: .overline) { words }
+            } else {
+                IconLine(icon, size: icon?.pointSize ?? 0, font: .overline) { words }
             }
-            Text(verbatim: title)
-                .kitFont(.overline)
-                .textCase(.uppercase)
-                .lineLimit(1)
         }
         .foregroundStyle(.white.opacity(0.6))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+
+    private var words: some View {
+        Text(verbatim: title)
+            .kitFont(.overline)
+            .textCase(.uppercase)
+            .lineLimit(1)
     }
 }

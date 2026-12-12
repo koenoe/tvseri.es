@@ -22,11 +22,7 @@ struct HubSectionHead<Action: View>: View {
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
                 if !line.isEmpty {
-                    HStack(alignment: wide ? .center : .firstTextBaseline, spacing: Spacing.iconGap) {
-                        if let glyph = section.descriptionIcon?.glyph {
-                            GlyphIcon(glyph: glyph, size: 13, textStyle: .footnote)
-                                .accessibilityHidden(true)
-                        }
+                    IconLine(section.descriptionIcon?.glyph, font: wide ? .meta : .caption) {
                         Text(verbatim: line)
                             .kitFont(wide ? .meta : .caption)
                             .fixedSize(horizontal: false, vertical: true)

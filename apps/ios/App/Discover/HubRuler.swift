@@ -24,10 +24,7 @@ struct HubRuler<End: View>: View {
                     .frame(width: 1, height: 9)
                     .offset(y: 1)
             }
-            HStack(spacing: Spacing.iconGap) {
-                if let leading {
-                    GlyphIcon(glyph: leading, size: 12, textStyle: .caption)
-                }
+            IconLine(leading, size: 12, font: .caption, lineHeight: 16) {
                 Text(verbatim: label)
                     .kitFont(.caption, weight: .medium, size: 12, lineHeight: 16)
                     .lineLimit(1)

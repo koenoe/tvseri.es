@@ -105,4 +105,18 @@ struct LayoutRulePropertyTests {
             #expect(layout.safeWidth == legacy, "\(size): \(layout.safeWidth), the literal gave \(legacy)")
         }
     }
+
+    /// DESIGN.md's rule: `kitWide` is the web's ≥ 768 (the whole window
+    /// at least 768 wide), whatever its height. Pinned for every window
+    /// size. (Home's cards that switch at the web's lg, 1024, are a separate
+    /// open question: QA 10 Dec.)
+    @Test func openWideIsTheWebsDesktopAndNothingElseIs() {
+        var random = SeededGenerator(seed: 0x0D35_C70B)
+        for _ in 0..<1000 {
+            let size = CGSize(width: CGFloat.random(in: 300...1400, using: &random), height: CGFloat.random(in: 300...1400, using: &random))
+            let layout = WindowLayout(size: size, insets: EdgeInsets(), foldBand: nil)
+            #expect(layout.wide == (size.width >= 768), "\(size): wide \(layout.wide)")
+        }
+        #expect(WindowLayout(size: CGSize(width: 885, height: 669), insets: EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 66), foldBand: nil).wide)
+    }
 }

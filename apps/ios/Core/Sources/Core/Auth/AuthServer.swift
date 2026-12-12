@@ -36,10 +36,13 @@ public struct AuthServer: TokenRefreshing {
     }
 
     /// Revokes a refresh token (the patched issuer's `/revoke`, RFC 7009
-    /// style), and with it the pairs it was rotated into. Best effort: a
-    /// sign-out never waits on it or fails because of it.
-    public func revoke(_ refreshToken: String) async {
-        _ = try? await post("revoke", ["token": refreshToken])
+    /// style), and with it the pairs it was rotated into. True once the
+    /// server has answered for it: a 4xx other than 429 means the token is
+    /// no longer one it takes, so there's nothing to send again.
+    public func revoke(_ refreshToken: String) async -> Bool {
+        guard let (_, response) = try? await post("revoke", ["token": refreshToken]) else { return false }
+        let status = response.statusCode
+        return (200..<300).contains(status) || ((400..<500).contains(status) && status != 429)
     }
 
     /// The URL that starts a sign-in in the browser (OpenAuth's `/authorize`).

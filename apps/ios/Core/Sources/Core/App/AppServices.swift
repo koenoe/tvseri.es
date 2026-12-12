@@ -113,6 +113,30 @@ public final class AppServices: Sendable {
 
     /// Runs `work` with background time, for what a member started and
     /// expects to finish (the sign-in's exchange, the sign-out's revoke).
+    /// Keeps a signed-out refresh token for `sendRevocations()`: in the
+    /// Keychain, so a revoke that can't land now (offline, the auth server
+    /// down) is sent again at the next launch.
+    func revokeLater(_ refreshToken: String) {
+        guard let kept = try? tokens.revocations(), !kept.contains(refreshToken) else { return }
+        try? tokens.writeRevocations(kept + [refreshToken])
+    }
+
+    /// Sends every kept revoke; a landed one is forgotten, the rest wait
+    /// for the next call. Never blocks or fails a sign-out.
+    func sendRevocations() async {
+        guard let kept = try? tokens.revocations(), !kept.isEmpty else { return }
+        let server = authServer
+        let landed: [String] = await withBackgroundTime("Sign out") {
+            var landed: [String] = []
+            for token in kept where await server.revoke(token) {
+                landed.append(token)
+            }
+            return landed
+        }
+        guard !landed.isEmpty, let now = try? tokens.revocations() else { return }
+        try? tokens.writeRevocations(now.filter { !landed.contains($0) })
+    }
+
     func withBackgroundTime<T: Sendable>(_ name: String, _ work: () async -> T) async -> T {
         await background.run(name, work)
     }

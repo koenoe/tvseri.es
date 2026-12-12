@@ -24,15 +24,49 @@ struct ArtPlaceholder: View {
                 .strokeBorder(.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                 .padding(Spacing.s8)
             if !title.isEmpty {
-                Text(title)
-                    .kitFont(.body, weight: .semibold)
-                    .foregroundStyle(.white)
-                    .lineLimit(3)
-                    .multilineTextAlignment(.leading)
-                    .padding(Spacing.s20)
+                // A word wider than the column runs on whole and is clipped,
+                // as the web's (no break-words), never broken mid-word.
+                WholeWords {
+                    Text(title)
+                        .lineLimit(3)
+                        .multilineTextAlignment(.leading)
+                    ForEach(Array(title.split(whereSeparator: \.isWhitespace).enumerated()), id: \.offset) { _, word in
+                        Text(word).lineLimit(1).fixedSize().hidden()
+                    }
+                }
+                .kitFont(.body, weight: .semibold)
+                .foregroundStyle(.white)
+                .padding(Spacing.s20)
             }
         }
         .accessibilityHidden(true)
+    }
+
+    /// Lays the text (first subview) out at least as wide as its widest
+    /// word (the hidden rest), at the column's width otherwise; reports the
+    /// column's width, so the overflow is the caller's to clip.
+    private struct WholeWords: Layout {
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            guard let text = subviews.first else { return .zero }
+            let width = textWidth(proposal, subviews)
+            let size = text.sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
+            return CGSize(width: proposal.width.map { min($0, size.width) } ?? size.width, height: size.height)
+        }
+
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            guard let text = subviews.first else { return }
+            let width = textWidth(ProposedViewSize(width: bounds.width, height: bounds.height), subviews)
+            text.place(at: bounds.origin, proposal: ProposedViewSize(width: width, height: bounds.height))
+            for word in subviews.dropFirst() {
+                word.place(at: bounds.origin, proposal: .unspecified)
+            }
+        }
+
+        private func textWidth(_ proposal: ProposedViewSize, _ subviews: Subviews) -> CGFloat? {
+            guard let column = proposal.width else { return nil }
+            let widest = subviews.dropFirst().map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+            return max(column, widest.rounded(.up))
+        }
     }
 
     /// The web's #2b3335 and #1a1f20.

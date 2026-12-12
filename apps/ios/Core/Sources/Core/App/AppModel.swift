@@ -104,10 +104,16 @@ public final class AppModel {
         }
     }
 
-    /// Loads the member again (on launch and on returning to the app).
+    /// Loads the member again (on launch and on returning to the app), then
+    /// sends any sign-out's revoke that hasn't landed yet.
     public func refresh() async {
         // Signed out too: public reads carry the app token as well.
         services.prepareIntegrity()
+        await loadMe()
+        await services.sendRevocations()
+    }
+
+    private func loadMe() async {
         guard phase == .signedIn else { return }
         do {
             let fresh = try await services.screens.load(.me)
@@ -161,7 +167,8 @@ public final class AppModel {
     }
 
     /// Signs out on this device at once, then revokes the refresh token on
-    /// the auth server (best effort, as the web's logout).
+    /// the auth server; one that doesn't land is sent again at the next
+    /// launch (`AppServices.sendRevocations()`).
     public func signOut() async {
         let refreshToken = await services.session.refreshToken()
         await endSession()
@@ -223,10 +230,8 @@ public final class AppModel {
 
     private func revoke(_ refreshToken: String?) async {
         guard let refreshToken else { return }
-        let server = services.authServer
-        await services.withBackgroundTime("Sign out") {
-            await server.revoke(refreshToken)
-        }
+        services.revokeLater(refreshToken)
+        await services.sendRevocations()
     }
 
     func handle(_ error: APIError) async {

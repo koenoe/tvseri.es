@@ -1,16 +1,29 @@
 /**
- * Generates src/components/ui/icon/glyphs.tsx from the SVGs in
- * apps/web/design/icons (one file per glyph, 24-unit viewBox), formatted with
- * Biome. glyphs.tsx is only ever this script's output: a change to a drawing,
- * a toggle's "on" drawing (FILLED), a skipped file (SKIP) or a doc comment
- * (COMMENTS) is made here or in the SVGs, then:
+ * The icon set's one generator, for both clients, from the SVGs in
+ * apps/web/design/icons (one file per glyph, 24-unit viewBox):
+ *
+ * - the web's src/components/ui/icon/glyphs.tsx, formatted with Biome;
+ * - the iOS app's template images (apps/ios/App/Resources/Assets.xcassets/
+ *   Glyphs) and their Swift names (apps/ios/App/Kit/Glyph.swift), for the
+ *   glyphs listed in IOS_GLYPHS.
+ *
+ * Those files are only ever this script's output: a change to a drawing, a
+ * toggle's "on" drawing (FILLED), a skipped file (SKIP), a doc comment
+ * (COMMENTS) or an iOS glyph is made here or in the SVGs, then:
  *
  *   node apps/web/scripts/generate-icons.mjs
  *
- * test/generate-icons.test.ts fails when the committed file differs from `render()`.
+ * test/generate-icons.test.ts fails when a committed file differs from
+ * `render()` or `renderIos()`.
  */
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -23,7 +36,18 @@ export const target = path.join(
 
 // Drawings in the design set that no screen uses yet: exporting them would
 // trip knip's unused-export check.
-const SKIP = new Set(['pause']);
+// compass and settings: the iOS app's Discover tab and You's gear (Lucide),
+// kept out of the web's set until the web uses them; filter: the iOS
+// Library's Filter item (three lines, shortening), likewise; panel-left: the
+// iOS Library's panel button open wide.
+const SKIP = new Set([
+  'compass',
+  'filter',
+  'layout-grid',
+  'panel-left',
+  'pause',
+  'settings',
+]);
 
 // The doc comment above a glyph, keyed by its file; a line break starts a
 // new line of a block comment.
@@ -75,7 +99,8 @@ const props = (attrs) =>
     .map(([, name, value]) => `${jsxAttr(name)}="${value}"`)
     .join(' ');
 
-function children(file) {
+/** A drawing's elements, inside its svg; throws on markup it doesn't know */
+function drawing(file) {
   const svg = readFileSync(path.join(source, `${file}.svg`), 'utf8').trim();
   const inner = svg
     .replace(/^<svg[^>]*>/, '')
@@ -86,6 +111,11 @@ function children(file) {
   if (rebuilt !== inner) {
     throw new Error(`${file}.svg has markup the generator doesn't handle`);
   }
+  return { elements, inner };
+}
+
+function children(file) {
+  const { elements } = drawing(file);
   const jsx = elements.map(([match, tag, attrs, groupAttrs]) => {
     if (match === '</g>') {
       return '</g>';
@@ -163,7 +193,293 @@ ${body}
   );
 }
 
+// The iOS app's glyphs: the drawing (its file here) at the point size the
+// Duo boards draw it. A glyph needed at a second size gets a second entry.
+const IOS_GLYPHS = [
+  // Meta lines: year, seasons, genres, a Spotlight rank, a person's role and
+  // known-for, a fact's network, as the web's MetaItem at 13 pt.
+  ['binge', 13],
+  ['calendar', 13],
+  ['clock', 13],
+  ['eye', 13],
+  ['network', 13],
+  ['season', 13],
+  ['skipped', 13],
+  ['star', 13],
+  ['tag', 13],
+  ['trending', 13],
+  ['user', 13],
+  // The Remote's keys (the web's BigKey eye and small keys at 20).
+  ['bookmark', 20],
+  ['eye', 20],
+  ['heart', 20],
+  ['history', 20],
+  // Tabs, the bar's Share, the Library's Filter, Select and Done.
+  ['calendar', 22],
+  ['check', 22],
+  ['complete', 22],
+  ['filter', 22],
+  ['home', 22],
+  ['layout-grid', 22],
+  ['library', 22],
+  ['panel-left', 22],
+  ['search', 22],
+  ['settings', 22],
+  ['share', 22],
+  ['user-round', 22],
+  // The series hero's glass circles: off outlined, on filled.
+  ['bookmark', 24],
+  ['bookmark-filled', 24],
+  ['eye', 24],
+  ['heart', 24],
+  ['heart-filled', 24],
+  // Home: the Spotlight's rank pill at 12; Hidden gems' subtitle at 13; the
+  // bordered capsules' Roll again at 16 (the web's Button).
+  ['trending', 12],
+  ['variant-burst', 13],
+  ['variant-dice', 16],
+  // The series page: Information's outside links at 13 (the web's external
+  // icon); the episode wall's "Show all" fold pill chevron at 15 (FOLD_PILL).
+  ['external', 13],
+  ['chevron-down', 15],
+  // Home's toys at the buttons' and the Remote's 16 (labels and chips size
+  // them by their text style): versus, shuffle, link, the chevrons and the
+  // arrow, a TV, a pin. The app draws their SF Symbols (Glyph.symbol).
+  ['swap', 16],
+  ['shuffle', 16],
+  ['link', 16],
+  ['chevron-right', 16],
+  ['chevron-left', 16],
+  ['chevron-down', 16],
+  ['arrow-right', 16],
+  ['tv', 16],
+  ['pin', 16],
+  // Home's feature labels at 14 (subheadline) and Binge's "Another series"
+  // circle at 18: Did you know, One season in stills, Binge calculator.
+  ['info', 14],
+  ['variant-film-strip', 14],
+  ['variant-hourglass', 14],
+  ['refresh', 18],
+  // The failed state's marks: a block's warning, a row's series disc.
+  ['warning', 20],
+  ['show', 24],
+  // Profile tabs & identity (the web's exact Lucide glyphs):
+  ['plus', 12],
+  ['user-check', 15],
+  ['user-plus', 15],
+  ['users', 15],
+  ['calendar-days', 18],
+  ['history', 18],
+  ['library', 18],
+  ['overview', 18],
+  ['stats', 18],
+  // Profile overview & subpage glyphs (web Lucide SVGs):
+  ['bookmark', 13],
+  ['check', 13],
+  ['check', 16],
+  ['chevron-right', 13],
+  ['close', 16],
+  ['complete', 13],
+  ['complete', 16],
+  ['eye', 16],
+  ['eye-filled', 16],
+  ['flag', 13],
+  ['flag', 16],
+  ['heart', 13],
+  ['heart', 16],
+  ['heart-filled', 16],
+  ['history', 13],
+  ['inbox', 16],
+  ['on-air', 13],
+  // A landing's "Up to date" (the web's MarkSingle).
+  ['on-air', 16],
+  ['pause-circle', 16],
+  ['play', 16],
+  ['progress', 13],
+  ['ring', 13],
+  ['show', 13],
+  ['sparkle', 10],
+  ['sparkle', 13],
+  ['stop', 13],
+  ['stop', 16],
+  ['users', 13],
+  ['users', 16],
+  // Settings' rows (the Library menu's row style): each row's mark at 18 in
+  // its soft square, Sign out's at 16, the On tvseri.es rows' trailing
+  // external mark at 16, and Delete account's capsule at 16.
+  ['database', 18],
+  ['download-line', 18],
+  ['info', 18],
+  ['plug', 18],
+  ['share', 18],
+  ['shield', 18],
+  ['user-round', 18],
+  ['log-out', 16],
+  ['external', 16],
+  ['trash', 16],
+  // Settings' Profile and Streaming services: the hero's watched series at
+  // 13 and its row at 18; the email's lock, a service's grip and its Move
+  // menu, and Change region's search, at the buttons' 16.
+  ['tv', 13],
+  ['tv', 18],
+  ['lock', 16],
+  ['grip', 16],
+  ['move-top', 16],
+  ['arrow-up', 16],
+  ['arrow-down', 16],
+  ['move-bottom', 16],
+  ['search', 16],
+  // Discover: each lens's mark (the web's SECTION_GLYPHS) at 18 in the
+  // open-wide panel's rows and at 13 in the pills; the landings' row
+  // subtitles and the index's count at 13; Back to Discover at 16.
+  ['calendar', 18],
+  ['globe', 18],
+  ['language', 18],
+  ['tag', 18],
+  ['variant-building', 18],
+  ['variant-hourglass', 18],
+  ['globe', 13],
+  ['language', 13],
+  ['rule', 13],
+  // Discover's Genre note from 768: the masonry's scale
+  ['ruler', 13],
+  ['variant-building', 13],
+  ['variant-film-strip', 13],
+  ['variant-hourglass', 13],
+  ['variant-tv', 13],
+  // A language landing's meta from 768: titles as they were written
+  ['variant-t', 13],
+  // The person page: the header's facts and family lines at 13 (the web's
+  // Fact), the Series rows' mic and crew film, Known for's film; the
+  // no-photo portrait and face at 24 and 20; the social circles at 14.
+  ['pin', 13],
+  ['briefcase', 13],
+  ['award', 13],
+  ['mic', 13],
+  ['film', 13],
+  ['variant-grid-film', 13],
+  ['user', 20],
+  ['user', 24],
+  ['instagram', 14],
+  ['tiktok', 14],
+  ['x', 14],
+  ['youtube', 14],
+];
+
+// Stroke per point size, in viewBox units: the boards' (Guide-Chrome: tabs,
+// Search and Account at 22 pt, 1.7; meta at 13, 1.7; the hero's circles at
+// 24, 1.8; the rank pill at 12, 1.7; buttons at 16, 2). Bold Text steps it up, as it steps SF Symbols up a weight.
+const IOS_STROKE = {
+  10: { bold: 2.2, regular: 1.7 },
+  12: { bold: 2.2, regular: 1.7 },
+  13: { bold: 2.2, regular: 1.7 },
+  14: { bold: 2.3, regular: 1.8 },
+  15: { bold: 2.4, regular: 1.9 },
+  16: { bold: 2.5, regular: 2 },
+  18: { bold: 2.3, regular: 1.8 },
+  20: { bold: 2.3, regular: 1.8 },
+  22: { bold: 2.2, regular: 1.7 },
+  24: { bold: 2.3, regular: 1.8 },
+};
+
+export const iosCatalog = path.join(
+  root,
+  'apps/ios/App/Resources/Assets.xcassets/Glyphs',
+);
+const iosSwift = path.join(root, 'apps/ios/App/Kit/Glyph.swift');
+
+const XCODE_INFO = { author: 'xcode', version: 1 };
+const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
+
+/** One template image: the drawing at its size, black (the tint replaces it) */
+function iosSvg(file, size, stroke) {
+  const { inner } = drawing(file);
+  const body = inner.replaceAll('currentColor', '#000');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>\n`;
+}
+
+const iosCase = (file, size) => `${camel(file)}${size}`;
+const iosAsset = (file, size, weight) =>
+  `glyph.${file}.${size}${weight === 'bold' ? '.bold' : ''}`;
+
+function iosEnum() {
+  const cases = IOS_GLYPHS.map(
+    ([file, size]) =>
+      `    /// \`${file}.svg\` at ${size} pt\n    case ${iosCase(file, size)}`,
+  ).join('\n');
+  const names = IOS_GLYPHS.map(
+    ([file, size]) =>
+      `        case .${iosCase(file, size)}: "${iosAsset(file, size)}"`,
+  ).join('\n');
+  return `// Generated by apps/web/scripts/generate-icons.mjs from
+// apps/web/design/icons. Don't edit by hand: change IOS_GLYPHS there and
+// re-run the script.
+
+import SwiftUI
+
+/// tvseri.es's own line icons, the web's set, as template images at the
+/// boards' sizes: the tint colours them. Each has a heavier stroke for Bold
+/// Text, as SF Symbols step up a weight.
+enum Glyph: CaseIterable {
+${cases}
+
+    /// The image for the reader's legibility weight.
+    func image(bold: Bool) -> ImageResource {
+        ImageResource(name: assetName(bold: bold), bundle: .main)
+    }
+
+    /// Its image's name in the asset catalog.
+    func assetName(bold: Bool) -> String {
+        bold ? "\\(name).bold" : name
+    }
+
+    private var name: String {
+        switch self {
+${names}
+        }
+    }
+}
+`;
+}
+
+/** Every iOS file, by its path from the repo root */
+export function renderIos() {
+  const files = new Map();
+  const catalog = path.relative(root, iosCatalog);
+  files.set(`${catalog}/Contents.json`, json({ info: XCODE_INFO }));
+  for (const [file, size] of IOS_GLYPHS) {
+    for (const weight of ['regular', 'bold']) {
+      const set = `${catalog}/${iosAsset(file, size, weight)}.imageset`;
+      files.set(
+        `${set}/Contents.json`,
+        json({
+          images: [{ filename: 'glyph.svg', idiom: 'universal' }],
+          info: XCODE_INFO,
+          properties: {
+            'preserves-vector-representation': true,
+            'template-rendering-intent': 'template',
+          },
+        }),
+      );
+      files.set(
+        `${set}/glyph.svg`,
+        iosSvg(file, size, IOS_STROKE[size][weight]),
+      );
+    }
+  }
+  files.set(path.relative(root, iosSwift), iosEnum());
+  return files;
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   writeFileSync(target, render());
   console.log(`glyphs written to ${path.relative(root, target)}`);
+  // The catalog folder holds only what this run writes: a glyph dropped from
+  // IOS_GLYPHS leaves no image behind.
+  rmSync(iosCatalog, { force: true, recursive: true });
+  for (const [file, content] of renderIos()) {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), content);
+  }
+  console.log(`iOS glyphs written to ${path.relative(root, iosCatalog)}`);
 }

@@ -1,0 +1,23 @@
+#include "Shared.xcconfig"
+
+// `//` starts a comment in an xcconfig, so URLs are written as a host here and
+// made https in code (no App Transport Security exceptions: HTTPS only).
+TVS_API_HOST = www.tvseri.es
+TVS_AUTH_HOST = auth.tvseri.es
+// App Attest's sandbox: keys a debug build attests are Apple's development
+// keys, which the server accepts but marks (`env`).
+TVS_APP_ATTEST_ENV = development
+
+// The internal console (Pulse) starts only in Debug. TestFlight and the App
+// Store share one Release binary, so Release never starts it.
+TVS_INTERNAL_CONSOLE = YES
+
+ONLY_ACTIVE_ARCH = YES
+DEBUG_INFORMATION_FORMAT = dwarf
+ENABLE_TESTABILITY = YES
+GCC_OPTIMIZATION_LEVEL = 0
+GCC_DYNAMIC_NO_PIC = NO
+GCC_PREPROCESSOR_DEFINITIONS = DEBUG=1 $(inherited)
+SWIFT_OPTIMIZATION_LEVEL = -Onone
+// DEMO: the offline demo stack (`-TVSDemo`), also in Profile; never Release.
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG DEMO $(inherited)

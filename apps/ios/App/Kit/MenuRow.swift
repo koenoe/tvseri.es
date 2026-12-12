@@ -1,0 +1,173 @@
+import SwiftUI
+
+/// The menu rows' shared measures.
+enum MenuRow {
+    /// The gap between rows, so their squares never touch (owner, 9 Dec:
+    /// airy rows). Every stack of menu rows uses it.
+    static let spacing: CGFloat = 6
+    /// A one-line row's height; 64 with a line under the name.
+    static let minHeight: CGFloat = 52
+}
+
+/// A menu row (the boards' `.mrow`): a glyph in a soft square, a name, an
+/// optional line under it and whatever the row ends with. Settings (its list
+/// and sidebar) and the Library's menu draw every
+/// row with it; the label goes inside a `Button` or a `Link`.
+struct MenuRowLabel<Trailing: View>: View {
+    enum Tone {
+        case normal
+        /// Sign out: no square, the glyph at white/60, the name at white/80.
+        case quiet
+    }
+
+    let glyph: Glyph
+    /// The hub's destination marks come at mixed sizes, so each is fitted to
+    /// one box; Settings' 18-point marks draw at their own size.
+    var glyphFit: CGSize?
+    let title: String
+    var subtitle: String?
+    /// A line still to come: a ghost in its place, so the row keeps its height.
+    var subtitlePending = false
+    /// The website rows' lines wrap; a data line stays on one.
+    var subtitleLineLimit: Int? = 1
+    var tone: Tone = .normal
+    var selected = false
+    /// What VoiceOver reads after the name; the line under it by default.
+    var accessibilityValue: String?
+    var accessibilityHint: Text?
+    @ViewBuilder let trailing: Trailing
+
+    var body: some View {
+        HStack(spacing: 14) {
+            icon
+                .foregroundStyle(tone == .quiet ? .white.opacity(0.6) : .white)
+                .frame(width: Self.iconBox, height: Self.iconBox)
+                .background(.white.opacity(tone == .quiet ? 0 : 0.08), in: .rect(cornerRadius: 9))
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .kitFont(.bodySm, weight: .medium)
+                    .foregroundStyle(.white.opacity(tone == .quiet ? 0.8 : 1))
+                    .lineLimit(1)
+                if subtitlePending {
+                    GhostLine(.meta, width: .points(140))
+                        .ghostPulse()
+                } else if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .kitFont(.meta)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .lineLimit(subtitleLineLimit)
+                        .fixedSize(horizontal: false, vertical: subtitleLineLimit == nil)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            trailing
+        }
+        .menuRowFrame(selected: selected, minHeight: hasLine ? 64 : MenuRow.minHeight)
+        // The name is the row's label, so "Sign out" finds it; its line
+        // follows as the value.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityValue(Text(verbatim: accessibilityValue ?? (subtitlePending ? "" : subtitle ?? "")))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(accessibilityHint ?? Text(verbatim: ""))
+    }
+
+    @ViewBuilder
+    private var icon: some View {
+        if let glyphFit {
+            GlyphIcon(glyph: glyph, fitting: glyphFit)
+        } else {
+            GlyphIcon(glyph: glyph)
+        }
+    }
+
+    private static var iconBox: CGFloat { 32 }
+
+    private var hasLine: Bool {
+        subtitlePending || !(subtitle ?? "").isEmpty
+    }
+}
+
+/// How a Settings row ends.
+enum MenuRowAccessory {
+    case none
+    /// Pushes a page.
+    case chevron
+    /// Opens a page on the website.
+    case external
+}
+
+extension MenuRowLabel where Trailing == MenuRowAccessoryMark {
+    /// A Settings row: the mark for what it does at its end.
+    init(
+        glyph: Glyph,
+        title: String,
+        subtitle: String? = nil,
+        subtitlePending: Bool = false,
+        subtitleLineLimit: Int? = 1,
+        accessory: MenuRowAccessory = .none,
+        tone: Tone = .normal,
+        selected: Bool = false
+    ) {
+        self.init(
+            glyph: glyph,
+            title: title,
+            subtitle: subtitle,
+            subtitlePending: subtitlePending,
+            subtitleLineLimit: subtitleLineLimit,
+            tone: tone,
+            selected: selected,
+            accessibilityHint: accessory == .external ? Text(.opensOnTheWebsite) : nil
+        ) {
+            MenuRowAccessoryMark(accessory: accessory)
+        }
+    }
+}
+
+struct MenuRowAccessoryMark: View {
+    let accessory: MenuRowAccessory
+
+    var body: some View {
+        switch accessory {
+        case .none:
+            EmptyView()
+        case .chevron:
+            GlyphIcon(glyph: .chevronRight13, size: 14)
+                .foregroundStyle(.white.opacity(0.4))
+                .accessibilityHidden(true)
+        case .external:
+            GlyphIcon(glyph: .external16)
+                .foregroundStyle(.white.opacity(0.4))
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+extension View {
+    /// A menu row's box: 12 in on every side, at least `minHeight` tall, the
+    /// shown row on a white/10 rounded-14 fill. The menus and every side
+    /// panel (History's months) draw their rows in it, so they read as one
+    /// list (owner, 9 Dec: airy rows, one style).
+    func menuRowFrame(selected: Bool, minHeight: CGFloat = MenuRow.minHeight) -> some View {
+        padding(Spacing.s12)
+            .frame(minHeight: minHeight)
+            .background(Color.white.opacity(selected ? 0.1 : 0), in: .rect(cornerRadius: 14))
+            .contentShape(.rect(cornerRadius: 14))
+    }
+}
+
+/// A menu row's press: the row's fill shows while held.
+struct MenuRowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(.white.opacity(configuration.isPressed ? 0.05 : 0), in: .rect(cornerRadius: 14))
+            .contentShape(.rect(cornerRadius: 14))
+    }
+}
+
+extension ButtonStyle where Self == MenuRowButtonStyle {
+    static var menuRow: MenuRowButtonStyle { MenuRowButtonStyle() }
+}

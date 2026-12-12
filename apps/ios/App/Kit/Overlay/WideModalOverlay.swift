@@ -1,0 +1,62 @@
+import SwiftUI
+
+/// Open wide, the bar-clearing full-width modal card over the page (an
+/// episode, watch history). Kept continuously mounted and
+/// driven by `item` so scrim and scale/opacity transitions animate in and out
+/// cleanly without UIKit `.sheet` width limits.
+struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View {
+    let item: Item?
+    var cornerRadius: CGFloat = 34
+    var leadingBarInset: CGFloat = 0
+    var trailingBarInset: CGFloat = 0
+    let onClose: () -> Void
+    @ViewBuilder let content: (Item) -> Content
+    @ViewBuilder let background: (Item) -> Background
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+
+        ZStack {
+            if item != nil {
+                DismissScrim(opacity: 0.36, onClose: onClose)
+                    .transition(.opacity)
+                    .zIndex(0)
+            }
+
+            // The card's room is laid out before the card comes: past the
+            // bars' safe area on an always-mounted layer, not on the card.
+            // On the card, inside its scale entrance, the safe area was
+            // ignored only after the card was first laid out, so Settings
+            // came in a bar's width narrow and then widened (owner, 11 Dec,
+            // open wide; `SettingsEntranceWidthTests`).
+            ZStack {
+                if let item {
+                    content(item)
+                        .background { background(item) }
+                        .overlay {
+                            shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5)
+                                .allowsHitTesting(false)
+                        }
+                        .clipShape(shape)
+                        .shadow(color: .black.opacity(0.42), radius: 28, y: 12)
+                        .padding(.vertical, Spacing.s8)
+                        .padding(.leading, max(Spacing.s8, leadingBarInset + Spacing.s8))
+                        .padding(.trailing, max(Spacing.s8, trailingBarInset + Spacing.s8))
+                        .accessibilityAddTraits(.isModal)
+                        .accessibilityAction(.escape) { onClose() }
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .scale(scale: 0.96).combined(with: .opacity)
+                        )
+                }
+            }
+            .modifier(HorizontalSafeAreaBypass(enabled: leadingBarInset > 0 || trailingBarInset > 0))
+            .zIndex(1)
+        }
+        .ignoresSafeArea(.container, edges: .bottom)
+        .allowsHitTesting(item != nil)
+    }
+}

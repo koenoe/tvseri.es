@@ -1,0 +1,101 @@
+import Core
+import SwiftUI
+
+/// A Library's two columns as one page, yours (the root of the Library tab's
+/// stack, `OwnerLibrary`) and a member's (pushed on the viewer's stack,
+/// `MemberLibraryScreen`), laid out by the same `LibraryNavigation` rules:
+/// open wide the menu beside the page until the menu button puts it away;
+/// held tall the menu slides over the page; closed the page with the menu
+/// sliding in. Pushes go over the whole page, so Back reveals both columns
+/// as they were, with nothing to hide or show (owner, 11 Dec). The menu
+/// button leads and the landing's Follow trails in every pose.
+///
+/// The page is one view in every pose: only the menu's presentation around
+/// it changes, so a fold keeps the page and its scroll.
+struct LibraryColumns: View {
+    @Bindable var navigation: LibraryNavigation
+    let session: ProfileSession
+    let facts: LibraryMenuFacts
+    let layout: LibraryNavigation.Layout
+    let actions: LibraryProfileActions
+    /// Your Library's tab: closed its menu is the shell's card over the tab
+    /// view (`LibraryClosedMenu`), not a panel of the page's own.
+    var inTab = false
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(AppModel.self) private var model
+    @Environment(\.tabOnShow) private var tabOnShow
+    @Environment(\.libraryIsOwner) private var isOwner
+
+    /// Signed out a member's Library is their year alone, with no identity
+    /// to show in the bar.
+    private var signedIn: Bool { model.phase == .signedIn }
+
+    /// The columns' own width, as laid out, and whether they're on screen.
+    /// Covered (a push over them, another tab) they keep their old size
+    /// until they show again: a fold to open wide there would put the
+    /// sidebar beside a page squeezed into the tall width, and History's
+    /// lazy rows, measured at that width, came back with Back at a wrong
+    /// height and lost the page's scroll. On screen the pose decides alone.
+    @State private var width: CGFloat?
+    @State private var onScreen = true
+
+    /// Room for the sidebar beside a page at least as wide as the menu
+    /// held tall: open wide's window has it, a held-tall size doesn't.
+    private static let besideMinimum = LibrarySidebarSurface.systemSidebarWidth + LibrarySidebarSurface.slideOverColumn
+
+    var body: some View {
+        let roomy = onScreen || width.map { $0 >= Self.besideMinimum } ?? true
+        let beside = layout == .sideBySide && !navigation.panelHiddenWide && roomy
+        let closedPanel = inTab ? .constant(false) : $navigation.isClosedMenuOpen
+        HStack(spacing: 0) {
+            if beside {
+                LibraryMenu(session: session, facts: facts)
+                    .librarySidebar()
+                    .frame(width: LibrarySidebarSurface.systemSidebarWidth)
+                    .transition(reduceMotion ? .opacity : .move(edge: .leading))
+            }
+            LibraryShownPage(destination: navigation.shown, session: session, sidebarBeside: beside)
+                .frame(maxWidth: .infinity)
+                .environment(\.horizontalSizeClass, layout == .collapsed ? .compact : .regular)
+                // The menu over the page is the one thing in reach.
+                .accessibilityHidden(navigation.isMenuOverPage)
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onAppear { onScreen = true }
+        .onDisappear { onScreen = false }
+        // Only the menu button's toggle animates the column; a fold swaps
+        // the form at once.
+        .animation(reduceMotion ? .easeOut(duration: 0.2) : .snappy(duration: 0.28), value: navigation.panelHiddenWide)
+        // Held tall: the menu over the page at about 60% of it, as Mail's.
+        .librarySidePanel(isOpen: $navigation.isMenuOverPage, width: LibrarySidebarSurface.slideOverColumn) {
+            LibraryMenu(session: session, facts: facts)
+        }
+        // Closed, a member's: their menu sliding in over the page.
+        .librarySidePanel(isOpen: closedPanel, width: LibrarySidebarSurface.systemSidebarWidth) {
+            LibraryMenu(session: session, facts: facts)
+        }
+        .tabToolbar { actions }
+        // A menu over the page is modal (owner, 11 Dec): the page's actions
+        // leave the bar while it shows, as on a tab not on show, so the
+        // Duo's vertical bar offers nothing under it.
+        .environment(\.tabOnShow, tabOnShow && !navigation.menuCoversPage)
+        // Outside that switch: the menu button alone holds the bar's height,
+        // so the bar never collapses as the menu comes and goes.
+        .tabToolbar {
+            LibraryPanelButton.item()
+            // Before the pill: its item stays a moment after the sidebar
+            // comes (`LibraryPillStep`), and after it Settings would start
+            // mid-bar.
+            LibrarySettingsCorner.items(
+                column: beside ? LibrarySidebarSurface.systemSidebarWidth : LibrarySidebarSurface.slideOverColumn,
+                isHidden: !(isOwner && signedIn && (beside || navigation.isMenuOverPage))
+            )
+            LibraryIdentityPill.item(
+                session: session,
+                isHidden: !signedIn || navigation.pillItemHidden(in: layout),
+                shown: navigation.pillShown(in: layout)
+            )
+        }
+    }
+}

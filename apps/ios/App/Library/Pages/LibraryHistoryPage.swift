@@ -1,0 +1,82 @@
+import Core
+import SwiftUI
+
+/// The Library's History: the diary newest first. Came from and Jump to
+/// are the one Filter sheet from the toolbar, in every pose (owner, 10 Dec:
+/// the sidebar is the menu alone). The active filter under the title is a read-out only. A row's
+/// ⋯ opens the Remote; its long-press unmarks or moves it (yours; on a
+/// member's diary a row offers the viewer's own + instead).
+struct LibraryHistoryPage: View {
+    let session: ProfileSession
+
+    @Environment(AppModel.self) private var model
+    @Environment(ProfilePresenter.self) private var presenter
+
+    var body: some View {
+        LibraryPageHost(session: session, section: .history) {
+            ScrollViewReader { proxy in
+                VStack(alignment: .leading, spacing: Spacing.s24) {
+                    LibraryPageTitle(title: "History", summary: session.history.map(Self.summary))
+                        .id(Self.top)
+
+                    ProfileHistoryView(
+                        session: session,
+                        toast: presenter.toast,
+                        onOpenRemote: { row, frame in
+                            presenter.openRemote(
+                                seriesID: row.seriesId,
+                                title: row.title,
+                                poster: row.poster,
+                                color: row.backdropColor,
+                                frame: frame,
+                                model: model
+                            )
+                        },
+                        onOpenHistory: { row in
+                            presenter.openHistory(
+                                seriesID: row.seriesId,
+                                title: row.title,
+                                poster: row.poster,
+                                backdrop: "",
+                                color: row.backdropColor,
+                                model: model
+                            )
+                        }
+                    )
+                }
+                // A pick's diary opens at its top once it lands, as the
+                // web's jump scrolls to the diary's top.
+                .onChange(of: session.historyPickPending) { wasPending, pending in
+                    if wasPending && !pending { proxy.scrollTo(Self.top, anchor: .top) }
+                }
+            }
+        }
+        .libraryNavigationTitle("History")
+        // The shelves' Filter slot, kind and priority (owner, 10 Dec: a
+        // page's options in the same place on every page).
+        .tabToolbar {
+            LibraryFilterToolbarItem(isEnabled: session.history != nil) {
+                presenter.open(.historyFilter)
+            }
+        }
+        // The diary is the writes: one made here (a row's long-press, the
+        // Remote) or anywhere else shows on its next read.
+        .onChange(of: model.profileStore.mutationGeneration) { _, _ in
+            Task { await session.load(.history, model: model, force: true) }
+        }
+    }
+
+    private static let top = "library-history-top"
+
+    /// "Netflix sync · 39 episodes" while Came from filters, else the total.
+    static func summary(_ history: ProfileHistory) -> String {
+        if let cameFrom = history.cameFrom, let active = cameFrom.choices.first(where: { $0.isActive && $0.source != nil }) {
+            return "\(active.label) · \(Self.episodes(cameFrom.activeCount ?? active.count))"
+        }
+        return history.episodesCount > 0 ? Self.episodes(history.episodesCount) : ""
+    }
+
+    private static func episodes(_ count: Int) -> String {
+        count == 1 ? "1 episode" : "\(count.formatted()) episodes"
+    }
+}

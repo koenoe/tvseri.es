@@ -1,0 +1,2202 @@
+{
+  "sourceLanguage": "en-GB",
+  "strings": {
+    "about": {
+      "comment": "Settings section.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About"
+          }
+        }
+      }
+    },
+    "accountDeletedBody": {
+      "comment": "Alert after deleting the account: the same words as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’re signed out. Your history, lists and profile are being removed and will be gone within about half an hour."
+          }
+        }
+      }
+    },
+    "accountDeletedTitle": {
+      "comment": "Alert after deleting the account.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account deleted"
+          }
+        }
+      }
+    },
+    "acknowledgements": {
+      "comment": "Settings row and page: the fonts' and packages' licences.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acknowledgements"
+          }
+        }
+      }
+    },
+    "addService": {
+      "comment": "VoiceOver: adds a service to the member's list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %@"
+          }
+        }
+      }
+    },
+    "addToFavourites": {
+      "comment": "A Remote key.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to favourites"
+          }
+        }
+      }
+    },
+    "addToWatchlist": {
+      "comment": "A Remote key.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to watchlist"
+          }
+        }
+      }
+    },
+    "allCastAndCrew": {
+      "comment": "The cast and crew panel’s title (Overlays · Panels).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All cast & crew"
+          }
+        }
+      }
+    },
+    "back": {
+      "comment": "Settings' header: back to the page under this one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "cancel": {
+      "comment": "Cancels an alert.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "castHeading": {
+      "comment": "The cast and crew sheet: the cast section.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cast"
+          }
+        }
+      }
+    },
+    "castUnavailable": {
+      "comment": "The cast and crew sheet when its read failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cast and crew didn’t load."
+          }
+        }
+      }
+    },
+    "checkingUsername": {
+      "comment": "Profile: while the server checks a new username, as the web's form.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking tvseri.es/u/%@…"
+          }
+        }
+      }
+    },
+    "close": {
+      "comment": "Closes a sheet (the × circle).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "countdownDay": {
+      "comment": "A premiere ticket's stub under 1.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day"
+          }
+        }
+      }
+    },
+    "countdownDayToGo": {
+      "comment": "Countdown feature hero unit after 1.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "day to go"
+          }
+        }
+      }
+    },
+    "countdownDays": {
+      "comment": "A premiere ticket's stub under a count of days.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days"
+          }
+        }
+      }
+    },
+    "countdownDaysToGo": {
+      "comment": "Countdown feature hero unit after N days.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "days to go"
+          }
+        }
+      }
+    },
+    "countdownMonths": {
+      "comment": "A premiere ticket's stub under a count of months.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Months"
+          }
+        }
+      }
+    },
+    "countdownTonight": {
+      "comment": "A premiere ticket's stub: it airs today.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tonight"
+          }
+        }
+      }
+    },
+    "countdownWeeks": {
+      "comment": "A premiere ticket's stub under a count of weeks.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weeks"
+          }
+        }
+      }
+    },
+    "creditsUnavailable": {
+      "comment": "The episode sheet's faces when its read failed (the web's didNotLoad('The credits')).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The credits didn’t load."
+          }
+        }
+      }
+    },
+    "deleteAccount": {
+      "comment": "Your data: the section's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete account"
+          }
+        }
+      }
+    },
+    "deleteAccountFooter": {
+      "comment": "Your data: under Delete everything. Names no service (App Review).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your profile, history, lists and any services you’ve linked on tvseri.es. This can’t be undone."
+          }
+        }
+      }
+    },
+    "deleteAccountMessage": {
+      "comment": "The alert's message, before the member's count has loaded.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your history, watchlist, favourites, profile and any services you’ve linked on tvseri.es are deleted for good. Export your history on tvseri.es first if you want a copy."
+          }
+        }
+      }
+    },
+    "deleteAccountMessageCounted": {
+      "comment": "The alert's message. %@ is the member's episodes, as “4,812 episodes”.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your history (%@), watchlist, favourites, profile and any services you’ve linked on tvseri.es are deleted for good. Export your history on tvseri.es first if you want a copy."
+          }
+        }
+      }
+    },
+    "deleteAccountTitle": {
+      "comment": "The alert's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete your account?"
+          }
+        }
+      }
+    },
+    "deleteEverything": {
+      "comment": "Your data: the delete card's row.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete everything"
+          }
+        }
+      }
+    },
+    "deleteFailed": {
+      "comment": "Your data: the refusal line when the deletion failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t delete your account. Try again."
+          }
+        }
+      }
+    },
+    "deleteMismatch": {
+      "comment": "Your data: the refusal line when the typed name is wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That isn’t your username."
+          }
+        }
+      }
+    },
+    "deleteMyAccount": {
+      "comment": "Your data: the row, and the alert's destructive button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete my account"
+          }
+        }
+      }
+    },
+    "deletingAccount": {
+      "comment": "VoiceOver: the deletion is under way.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting your account…"
+          }
+        }
+      }
+    },
+    "dragToReorder": {
+      "comment": "Streaming services: after the line about the order.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⋮⋮ Drag to reorder"
+          }
+        }
+      }
+    },
+    "editWatchHistory": {
+      "comment": "A Remote key.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit watch history"
+          }
+        }
+      }
+    },
+    "editWatchHistoryMenu": {
+      "comment": "The Remote's Edit watch history key as a context menu item: the ellipsis says it opens the editor (HIG Menus).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit watch history…"
+          }
+        }
+      }
+    },
+    "episodeAddDate": {
+      "comment": "The episode sheet's record row: opens the date panel (signed out: sign in).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a date"
+          }
+        }
+      }
+    },
+    "episodeMarkWatched": {
+      "comment": "Spoken label of the episode sheet's eye. %@ is the episode code (S04E01).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Mark watched (just now)"
+          }
+        }
+      }
+    },
+    "episodeNotWatchedYet": {
+      "comment": "The episode sheet's record line with no watch.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not watched yet"
+          }
+        }
+      }
+    },
+    "episodeSeeFullHistory": {
+      "comment": "The episode sheet's record row: opens Watch history (signed out: sign in).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See full history"
+          }
+        }
+      }
+    },
+    "episodeUnavailable": {
+      "comment": "The episode sheet when its read failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This episode didn’t load."
+          }
+        }
+      }
+    },
+    "favourite": {
+      "comment": "The hero's heart circle, for VoiceOver.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favourite"
+          }
+        }
+      }
+    },
+    "fieldEmail": {
+      "comment": "Profile: the email field's label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email"
+          }
+        }
+      }
+    },
+    "fieldEmailNote": {
+      "comment": "Profile: under the email field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You sign in with it, so it can’t be changed here."
+          }
+        }
+      }
+    },
+    "fieldName": {
+      "comment": "Profile: the name field's label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "fieldNameNote": {
+      "comment": "Profile: under the name field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private. Visitors only see your username."
+          }
+        }
+      }
+    },
+    "fieldUsername": {
+      "comment": "Profile: the username field's label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Username"
+          }
+        }
+      }
+    },
+    "filterServices": {
+      "comment": "Streaming services: the filter field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter services"
+          }
+        }
+      }
+    },
+    "heroWatchedSeries": {
+      "comment": "Settings hero: the member's watched series, counted.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ watched series"
+          }
+        }
+      }
+    },
+    "loading": {
+      "comment": "A Try again button while its retry runs (the web's TryAgain).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading…"
+          }
+        }
+      }
+    },
+    "loadMoreFailed": {
+      "comment": "A list's next page failed (the web's PaginationNotice), before Try again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t load more."
+          }
+        }
+      }
+    },
+    "profileUnavailable": {
+      "comment": "Settings' Profile when the member didn't load (the web's ProfilePage).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your profile didn’t load."
+          }
+        }
+      }
+    },
+    "sectionUnavailable": {
+      "comment": "A section whose read failed (Home, Discover, a landing). %@ is its title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ didn’t load."
+          }
+        }
+      }
+    },
+    "homeUnavailable": {
+      "comment": "Home with nothing to show.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home didn’t load."
+          }
+        }
+      }
+    },
+    "imdbNoRating": {
+      "comment": "Subline under – / 10 when a series has an IMDb page but no rating yet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No rating"
+          }
+        }
+      }
+    },
+    "imdbNoRatingLabel": {
+      "comment": "Spoken label for an unrated IMDb badge that opens the series on IMDb.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rating unavailable. Open on IMDb"
+          }
+        }
+      }
+    },
+    "imdbOutOfTen": {
+      "comment": "After the IMDb rating: 7.9 / 10.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ 10"
+          }
+        }
+      }
+    },
+    "imdbRatingLabel": {
+      "comment": "Spoken IMDb rating. %1$@ is the rating, %2$@ the vote count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IMDb rating %1$@ out of 10, %2$@ votes"
+          }
+        }
+      }
+    },
+    "imdbRatingNoVotesLabel": {
+      "comment": "Spoken IMDb rating without a vote count. %@ is the rating.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IMDb rating %@ out of 10"
+          }
+        }
+      }
+    },
+    "informationLinks": {
+      "comment": "Information: the outside links (IMDb, TMDB, Official site), as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links"
+          }
+        }
+      }
+    },
+    "informationOfficialSite": {
+      "comment": "Information Links row: link to the series' official website.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Official site"
+          }
+        }
+      }
+    },
+    "keywords": {
+      "comment": "The series page: the keyword chips beside Storyline, for VoiceOver (the web’s chip cloud label).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keywords"
+          }
+        }
+      }
+    },
+    "markWholeSeries": {
+      "comment": "The hero's eye circle, for VoiceOver: the web's label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark the whole series (just now)"
+          }
+        }
+      }
+    },
+    "matchingQuery": {
+      "comment": "Streaming services: while a filter is typed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matching “%@”"
+          }
+        }
+      }
+    },
+    "moreActions": {
+      "comment": "The series page's ⋯: opens the Remote. %@ is the series name. The web's ⋯ label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More actions for %@"
+          }
+        }
+      }
+    },
+    "moveDown": {
+      "comment": "A service's Move menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move down"
+          }
+        }
+      }
+    },
+    "moveService": {
+      "comment": "VoiceOver and the grip's menu: moves a service in the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move %@"
+          }
+        }
+      }
+    },
+    "moveToBottom": {
+      "comment": "A service's Move menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to bottom"
+          }
+        }
+      }
+    },
+    "moveToTop": {
+      "comment": "A service's Move menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to top"
+          }
+        }
+      }
+    },
+    "moveUp": {
+      "comment": "A service's Move menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move up"
+          }
+        }
+      }
+    },
+    "nextEpisode": {
+      "comment": "The episode sheet's › button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next episode"
+          }
+        }
+      }
+    },
+    "noServiceMatches": {
+      "comment": "Streaming services: the filter found nothing.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No service matches. Try fewer letters."
+          }
+        }
+      }
+    },
+    "onTvseries": {
+      "comment": "Settings: the group of rows that open a page on the website.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On tvseri.es"
+          }
+        }
+      }
+    },
+    "opensInBrowser": {
+      "comment": "Hint on Information’s outside links (the web’s “opens in a new tab”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens in the browser"
+          }
+        }
+      }
+    },
+    "opensOnTheWebsite": {
+      "comment": "VoiceOver hint on a row that opens a page on the website.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens on tvseri.es"
+          }
+        }
+      }
+    },
+    "popularIn": {
+      "comment": "Streaming services: the region's services. %@ is the region in a sentence.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Popular in %@"
+          }
+        }
+      }
+    },
+    "previewAccessibility": {
+      "comment": "VoiceOver: the profile preview card.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview of your profile"
+          }
+        }
+      }
+    },
+    "previewEpisodes": {
+      "comment": "Profile preview: episodes counted, then finished series.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ finished"
+          }
+        }
+      }
+    },
+    "previewLabel": {
+      "comment": "Profile: under the preview card.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview · how visitors see you"
+          }
+        }
+      }
+    },
+    "previewPeople": {
+      "comment": "Profile preview: followers counted, then following.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ following"
+          }
+        }
+      }
+    },
+    "previousEpisode": {
+      "comment": "The episode sheet's ‹ button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous episode"
+          }
+        }
+      }
+    },
+    "privacy": {
+      "comment": "Settings row: opens the privacy page on the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy"
+          }
+        }
+      }
+    },
+    "profile": {
+      "comment": "Settings section: the member's name and username.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile"
+          }
+        }
+      }
+    },
+    "profileLede": {
+      "comment": "Profile's line under its title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How you appear on tvseri.es."
+          }
+        }
+      }
+    },
+    "profileLine": {
+      "comment": "Settings' Profile row: the member's handle.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@%@"
+          }
+        }
+      }
+    },
+    "profileLineNamed": {
+      "comment": "Settings' Profile row: the handle, then the member's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "profileSaved": {
+      "comment": "Toast after saving the profile.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile saved"
+          }
+        }
+      }
+    },
+    "readMore": {
+      "comment": "Opens the whole description.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read more"
+          }
+        }
+      }
+    },
+    "readMoreInline": {
+      "comment": "Ends the hero synopsis's last line when it runs over; opens the whole description.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "more"
+          }
+        }
+      }
+    },
+    "regionChange": {
+      "comment": "Streaming services: opens the country list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change"
+          }
+        }
+      }
+    },
+    "regionChoose": {
+      "comment": "VoiceOver: the country list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose your country"
+          }
+        }
+      }
+    },
+    "regionChosen": {
+      "comment": "Toast after changing the region.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Region: %@"
+          }
+        }
+      }
+    },
+    "regionNoMatch": {
+      "comment": "Streaming services: the country search found nothing.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No country matches."
+          }
+        }
+      }
+    },
+    "regionSearch": {
+      "comment": "Streaming services: the country list's search field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search %lld countries"
+          }
+        }
+      }
+    },
+    "remoteTitle": {
+      "comment": "The Remote sheet, for VoiceOver. %@ is the series name. The web's menu label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions for %@"
+          }
+        }
+      }
+    },
+    "removeService": {
+      "comment": "VoiceOver: removes a service from the member's list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@"
+          }
+        }
+      }
+    },
+    "rollAgain": {
+      "comment": "Pick one for me: shows another series.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roll again"
+          }
+        }
+      }
+    },
+    "saveChanges": {
+      "comment": "Profile: saves a changed form.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save changes"
+          }
+        }
+      }
+    },
+    "saveFailed": {
+      "comment": "Toast when a Settings write fails: the web's words.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t save that. It’s back as it was."
+          }
+        }
+      }
+    },
+    "seasonUnavailable": {
+      "comment": "The episode wall when its season failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This season didn’t load."
+          }
+        }
+      }
+    },
+    "seriesCreatedBy": {
+      "comment": "Series hero: before the creators' names, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created by:"
+          }
+        }
+      }
+    },
+    "seriesInformation": {
+      "comment": "Series page section: facts about the series.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Information"
+          }
+        }
+      }
+    },
+    "seriesRecommendations": {
+      "comment": "Series page section.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommendations"
+          }
+        }
+      }
+    },
+    "seriesSeasonMenu": {
+      "comment": "The season menu's spoken name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Season"
+          }
+        }
+      }
+    },
+    "seriesStoryline": {
+      "comment": "Series page section: the whole description and its keywords.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storyline"
+          }
+        }
+      }
+    },
+    "serviceAdded": {
+      "comment": "Toast after adding a service.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %@"
+          }
+        }
+      }
+    },
+    "serviceRemoved": {
+      "comment": "Toast after removing a service.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed %@"
+          }
+        }
+      }
+    },
+    "settings": {
+      "comment": "You's gear and the settings sheet's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "libraryPanelHide": {
+      "comment": "Library, every pose: the leading button that puts the menu away.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide menu"
+          }
+        }
+      }
+    },
+    "libraryPanelShow": {
+      "comment": "Library, every pose: the leading button that shows the menu (beside the page open wide, over it held tall and closed).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show menu"
+          }
+        }
+      }
+    },
+    "share": {
+      "comment": "Series and person pages' top bar: shares the page's link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share"
+          }
+        }
+      }
+    },
+    "showAllCount": {
+      "comment": "A folded list's button: every item, counted (Cast & crew, Streaming services' Popular).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all %lld"
+          }
+        }
+      }
+    },
+    "showFewer": {
+      "comment": "A fold once open: the web’s “Show fewer”.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show fewer"
+          }
+        }
+      }
+    },
+    "signIn": {
+      "comment": "Sign in on the signed-out screen and its keys.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        }
+      }
+    },
+    "signInRefused": {
+      "comment": "Alert: the sign-in came back refused (an expired or used code).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That sign-in didn’t work. Try again."
+          }
+        }
+      }
+    },
+    "signInUnavailable": {
+      "comment": "Alert: the sign-in got no answer (offline, server down).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t reach tvseri.es. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "signOut": {
+      "comment": "Settings row.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out"
+          }
+        }
+      }
+    },
+    "signOutConfirm": {
+      "comment": "The confirmation before signing out.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out of tvseri.es?"
+          }
+        }
+      }
+    },
+    "stackShow": {
+      "comment": "A folded run of watched episodes: opens it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show"
+          }
+        }
+      }
+    },
+    "statEpisodes": {
+      "comment": "Your data: under the episodes count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "episodes"
+          }
+        }
+      }
+    },
+    "statFirstMark": {
+      "comment": "Your data: under the year of the first mark.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your first mark"
+          }
+        }
+      }
+    },
+    "statHours": {
+      "comment": "Your data: under the hours count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hours"
+          }
+        }
+      }
+    },
+    "statSeries": {
+      "comment": "Your data: under the watched series count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "watched series"
+          }
+        }
+      }
+    },
+    "streamingServices": {
+      "comment": "Settings section: the region and the services the member pays for.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streaming services"
+          }
+        }
+      }
+    },
+    "streamingServicesLede": {
+      "comment": "Streaming services' line under its title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where to watch lists these first on every series, and Discover can filter by them."
+          }
+        }
+      }
+    },
+    "synopsis": {
+      "comment": "Read more’s panel title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synopsis"
+          }
+        }
+      }
+    },
+    "tabDiscover": {
+      "comment": "Tab: Discover (placeholder for now).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discover"
+          }
+        }
+      }
+    },
+    "tabHome": {
+      "comment": "Tab.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        }
+      }
+    },
+    "tabSearch": {
+      "comment": "Detached Search circle in the tab bar.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        }
+      }
+    },
+    "searchClear": {
+      "comment": "Clears the search field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear search"
+          }
+        }
+      }
+    },
+    "searchClose": {
+      "comment": "Closes the Search overlay.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close search"
+          }
+        }
+      }
+    },
+    "searchFailed": {
+      "comment": "Search overlay error line. %@ is the query.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search didn’t load for “%@”."
+          }
+        }
+      }
+    },
+    "searchFieldLabel": {
+      "comment": "VoiceOver label for the search text field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search series and people"
+          }
+        }
+      }
+    },
+    "searchMembers": {
+      "comment": "Search results section overline for @handle members.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Members"
+          }
+        }
+      }
+    },
+    "searchPeople": {
+      "comment": "Search results section overline.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "People"
+          }
+        }
+      }
+    },
+    "searchPlaceholder": {
+      "comment": "Search field placeholder (the web's phone copy).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Series and people"
+          }
+        }
+      }
+    },
+    "searchRecent": {
+      "comment": "Recent search items section overline.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent"
+          }
+        }
+      }
+    },
+    "searchSelfBadge": {
+      "comment": "Badge marking the signed-in member's own row in search.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You"
+          }
+        }
+      }
+    },
+    "searchSeries": {
+      "comment": "Search results section overline.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Series"
+          }
+        }
+      }
+    },
+    "tabLibrary": {
+      "comment": "Tab: the member's own Library (Up next, their shelves, Calendar, History, Circle, Your year and profile), settings behind its gear.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library"
+          }
+        }
+      }
+    },
+    "tryAgain": {
+      "comment": "Retries a read that failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "typeToConfirm": {
+      "comment": "The alert's text field. %@ is the member's username.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type %@ to confirm"
+          }
+        }
+      }
+    },
+    "typeUsernameToConfirm": {
+      "comment": "The delete alert's field when the member's username isn't known.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type your username to confirm"
+          }
+        }
+      }
+    },
+    "undo": {
+      "comment": "A toast's button: takes the change back.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        }
+      }
+    },
+    "update": {
+      "comment": "Update screen: opens the store page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update"
+          }
+        }
+      }
+    },
+    "updateBody": {
+      "comment": "Update screen: why it shows.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of the app no longer works with tvseri.es. Update it to carry on."
+          }
+        }
+      }
+    },
+    "updateTitle": {
+      "comment": "Full screen when the server no longer accepts this build.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update tvseri.es"
+          }
+        }
+      }
+    },
+    "version": {
+      "comment": "Settings footer. %1$@ is the version, %2$@ the build number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "watchedNextEpisode": {
+      "comment": "The Remote's big key.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watched next episode"
+          }
+        }
+      }
+    },
+    "watchlist": {
+      "comment": "The hero's bookmark circle, for VoiceOver.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watchlist"
+          }
+        }
+      }
+    },
+    "yourData": {
+      "comment": "Settings row and page title, as the web's settings page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data"
+          }
+        }
+      }
+    },
+    "yourDataLede": {
+      "comment": "Your data: the line under its title, as the web's.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything you’ve marked, yours to take or delete."
+          }
+        }
+      }
+    },
+    "discoverUnavailable": {
+      "comment": "Discover with nothing to show.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discover didn’t load."
+          }
+        }
+      }
+    },
+    "landingUnavailable": {
+      "comment": "A Discover landing or a kind's index with nothing to show.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page didn’t load."
+          }
+        }
+      }
+    },
+    "landingRelated": {
+      "comment": "A Discover landing's or index's chips to other landings, for VoiceOver.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Related pages"
+          }
+        }
+      }
+    },
+    "backToDiscover": {
+      "comment": "A Discover landing's end card: back to Discover's first page (the web's button).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to Discover"
+          }
+        }
+      }
+    },
+    "landingShowMore": {
+      "comment": "A landing's numbered list: folds in the next five (the web's Show more). The first, last and total places.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show %1$lld to %2$lld of %3$lld"
+          }
+        }
+      }
+    },
+    "yourDataLine": {
+      "comment": "Settings' Your data row.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your numbers · delete account"
+          }
+        }
+      }
+    },
+    "yourServices": {
+      "comment": "Streaming services: the member's own list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your services"
+          }
+        }
+      }
+    },
+    "yourServicesMany": {
+      "comment": "Streaming services: several picked, in the member's order.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where to watch shows the highest one that streams a series."
+          }
+        }
+      }
+    },
+    "yourServicesNone": {
+      "comment": "Streaming services: no service picked. %@ is the region in a sentence (\"the United Kingdom\").",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None yet. Add the ones you pay for from **Popular in %@** below."
+          }
+        }
+      }
+    },
+    "yourServicesOne": {
+      "comment": "Streaming services: one service picked.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where to watch shows this one on every series it streams. Add another to set an order."
+          }
+        }
+      }
+    },
+    "personAnd": {
+      "comment": "Between the last two children’s names in a person’s family line.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " and "
+          }
+        }
+      }
+    },
+    "personAwards": {
+      "comment": "Person page section title and the awards sheet’s title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Awards"
+          }
+        }
+      }
+    },
+    "personAwardsNominated": {
+      "comment": "Awards sheet group title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nominated"
+          }
+        }
+      }
+    },
+    "personAwardsUnavailable": {
+      "comment": "The awards sheet when its read failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The awards didn’t load."
+          }
+        }
+      }
+    },
+    "personAwardsWon": {
+      "comment": "Awards sheet group title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Won"
+          }
+        }
+      }
+    },
+    "personBiography": {
+      "comment": "Read more’s panel title on a person page, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biography"
+          }
+        }
+      }
+    },
+    "personCareer": {
+      "comment": "Person page section title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Career"
+          }
+        }
+      }
+    },
+    "personCollaborators": {
+      "comment": "Person page section title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frequent collaborators"
+          }
+        }
+      }
+    },
+    "personCollapsed": {
+      "comment": "VoiceOver value of the “As himself” toggle when closed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
+          }
+        }
+      }
+    },
+    "personExpanded": {
+      "comment": "VoiceOver value of the “As himself” toggle when open.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        }
+      }
+    },
+    "personGuestRoles": {
+      "comment": "Career chart: the guest roles’ row, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest roles"
+          }
+        }
+      }
+    },
+    "personKeyNotWatched": {
+      "comment": "Career chart key: the outlined bar.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not watched"
+          }
+        }
+      }
+    },
+    "personKeyThicker": {
+      "comment": "Career chart key: bar thickness, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thicker = more episodes"
+          }
+        }
+      }
+    },
+    "personKeyWatched": {
+      "comment": "Career chart key: the filled bar.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watched"
+          }
+        }
+      }
+    },
+    "personKnownFor": {
+      "comment": "Person page section title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Known for"
+          }
+        }
+      }
+    },
+    "personMarriedTo": {
+      "comment": "A person’s family line, before the spouse’s name, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Married to"
+          }
+        }
+      }
+    },
+    "personOnImdb": {
+      "comment": "VoiceOver name of a person’s IMDb link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IMDb page"
+          }
+        }
+      }
+    },
+    "personOpen": {
+      "comment": "A cast face’s context menu: opens the person’s page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open person"
+          }
+        }
+      }
+    },
+    "personSelfUnavailable": {
+      "comment": "“As himself” when its read failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These series didn’t load."
+          }
+        }
+      }
+    },
+    "personSeries": {
+      "comment": "Person page section title, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Series"
+          }
+        }
+      }
+    },
+    "personWatched": {
+      "comment": "The viewer’s line on a person page, before “74 episodes, 3 of 67 series”.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watched"
+          }
+        }
+      }
+    },
+    "personUpcoming": {
+      "comment": "A person’s Series open wide: the group of series still to come, as the web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upcoming"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

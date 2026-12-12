@@ -1,0 +1,190 @@
+import AuthenticationServices
+import Core
+import SwiftUI
+
+/// Settings, a modal from the app-wide gear: closed the bar-clearing card,
+/// held tall the sheet, open wide the full-width card with the list as a
+/// sidebar and the picked section beside it. One navigation state for every
+/// form (`SettingsNavigation`, held by the shell), so a fold keeps the
+/// viewer's place; the leading × closes Settings back to where it opened.
+struct SettingsModal: View {
+    @Binding var navigation: SettingsNavigation
+    /// Open wide: the sidebar and the section side by side.
+    let split: Bool
+    let onClose: () -> Void
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.pose) private var pose
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.webAuthenticationSession) private var authSession
+    @Environment(\.displayScale) private var displayScale
+    @Environment(\.settingsWarmup) private var warmup
+    @State private var loadedIdentity: ProfileIdentity?
+    @State private var identityFailed = false
+    @State private var data = SettingsData()
+    @State private var formActions = SettingsFormActions()
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SettingsHeader(
+                title: title,
+                leading: navigation.leading(split: split),
+                onClose: onClose,
+                onBack: { move { navigation.back() } }
+            )
+            if split {
+                splitBody
+            } else {
+                stackedBody
+            }
+        }
+        .environment(\.settingsFormActions, formActions)
+        // Before the first frame, so the answers kept in memory paint at once.
+        .onAppear {
+            guard !warmup else { return }
+            data.logos = ServiceLogoWarm(pose: pose, displayScale: displayScale)
+            data.paint(model)
+        }
+        .task(id: model.me?.username) {
+            guard !warmup else { return }
+            await loadIdentity()
+        }
+        .task(id: model.phase) {
+            guard !warmup else { return }
+            await data.load(model)
+        }
+    }
+
+    // MARK: Forms
+
+    /// Closed and held tall: the list, or the pushed page over it.
+    private var stackedBody: some View {
+        ZStack(alignment: .top) {
+            if let page = navigation.page(split: false) {
+                scroll { pageView(page) }
+                    .transition(push(from: .trailing))
+                    .id(page)
+            } else {
+                scroll { list(shown: nil) }
+                    .transition(push(from: .leading))
+            }
+        }
+        .clipped()
+    }
+
+    /// Open wide: the sidebar and, beside it, the picked section.
+    private var splitBody: some View {
+        let shown = navigation.shown(in: rows.sections)
+        let page = navigation.page(split: true) ?? shown.map(SettingsNavigation.Page.section)
+        return HStack(alignment: .top, spacing: 0) {
+            ScrollView {
+                list(shown: shown)
+                    .padding(.horizontal, Spacing.s12)
+                    .padding(.top, Spacing.s8)
+                    .padding(.bottom, Spacing.s24)
+            }
+            .frame(width: Self.sidebarWidth)
+
+            ScrollView {
+                if let page {
+                    pageView(page)
+                        .frame(maxWidth: Self.paneWidth, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, Spacing.s24)
+                        .padding(.top, Spacing.s16)
+                        .padding(.bottom, 40)
+                        .id(page)
+                }
+            }
+            .overlay(alignment: .leading) {
+                Rectangle()
+                    .fill(.white.opacity(0.08))
+                    .frame(width: 0.5)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    // MARK: Parts
+
+    private func list(shown: SettingsSection?) -> some View {
+        SettingsList(
+            rows: rows,
+            split: split,
+            shown: shown,
+            data: data,
+            onOpen: { section in move { navigation.open(section) } },
+            onSignIn: { Task { await model.signIn(with: authSession) } }
+        )
+    }
+
+    private func pageView(_ page: SettingsNavigation.Page) -> some View {
+        SettingsPageView(
+            page: page,
+            identity: identity,
+            identityFailed: identityFailed,
+            data: data,
+            onOpenLicence: { item in move { navigation.openLicence(item.id) } }
+        )
+    }
+
+    /// The stacked forms' column: the board's 28 in the closed card, the
+    /// page margin held tall.
+    private func scroll(@ViewBuilder _ content: () -> some View) -> some View {
+        ScrollView {
+            content()
+                .padding(.horizontal, pose == .closed ? 28 : Spacing.page)
+                .padding(.top, Spacing.s16)
+                .padding(.bottom, Spacing.s32)
+        }
+    }
+
+    private var rows: SettingsRows {
+        SettingsRows(signedIn: model.phase == .signedIn, config: model.config)
+    }
+
+    private var title: String {
+        if case let .licence(id) = navigation.page(split: split),
+           let item = Acknowledgement.all.first(where: { $0.id == id }) {
+            return item.name
+        }
+        if !split, case let .section(section) = navigation.page(split: false) {
+            return section.title
+        }
+        return String(localized: .settings)
+    }
+
+    // MARK: Identity
+
+    /// The member's identity from their profile (member since, episodes):
+    /// the one You already holds, read again in the background.
+    private var identity: ProfileIdentity? {
+        loadedIdentity ?? model.me.flatMap { model.cached(.profileOverview(username: $0.username))?.identity }
+    }
+
+    private func loadIdentity() async {
+        guard model.phase == .signedIn, let username = model.me?.username else { return }
+        do {
+            loadedIdentity = try await model.load(.profileOverview(username: username)).identity
+            identityFailed = false
+        } catch {
+            identityFailed = identity == nil
+        }
+    }
+
+    // MARK: Motion
+
+    private func move(_ change: () -> Void) {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.24), change)
+    }
+
+    /// The page comes in from the trailing edge and the list steps aside
+    /// to the leading one; back reverses both.
+    private func push(from edge: Edge) -> AnyTransition {
+        reduceMotion ? .opacity : .move(edge: edge).combined(with: .opacity)
+    }
+
+    /// The board's sidebar, and the pane's measure beside it.
+    private static let sidebarWidth: CGFloat = 372
+    private static let paneWidth: CGFloat = 445
+}

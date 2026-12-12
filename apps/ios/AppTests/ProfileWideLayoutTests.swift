@@ -1,0 +1,312 @@
+import Core
+import Foundation
+import SwiftUI
+import Testing
+import UIKit
+@testable import tvseries
+
+extension WindowSuites {
+    /// The profile open wide at the two widths a page gets: the Library's
+    /// detail column beside its menu, and the whole window. Each pair of lanes sits side by side only
+    /// where both keep their minimum (10 Dec: in the detail column the year
+    /// beside Pick one got about 40 pt and broke a word per line).
+    @MainActor
+    struct ProfileWideLayoutTests {
+        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
+        private static let pose = SnapshotWindow.wide
+        /// The page's right edge: the vertical bar's room, then the margin.
+        private static let contentMaxX = pose.size.width - pose.bar - Spacing.page
+
+        @Test func ownProfileInTheLibraryDetailColumnStacksItsLanes() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let root = LibraryRoot(navigation: LibraryNavigation(selection: .overview)).environment(model)
+            let lanes = try await render(root, name: "profile-wide-library", expecting: ["lanes-leading", "lanes-trailing", "tail-leading", "tail-trailing"])
+
+            // The detail column is narrower than two lanes: everything stacks,
+            // Pick one above the year so far.
+            for pair in ["lanes", "tail"] {
+                let leading = try #require(lanes["\(pair)-leading"])
+                let trailing = try #require(lanes["\(pair)-trailing"])
+                #expect(trailing.minY > leading.maxY, "\(pair)")
+                #expect(abs(trailing.minX - leading.minX) < 1, "\(pair)")
+                #expect(abs(trailing.width - leading.width) < 1, "\(pair)")
+            }
+        }
+
+        @Test func ownProfileAcrossTheWholeWindowSplitsAtTheFold() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let presenter = ProfilePresenter(session: ProfileSession(username: "alex"))
+            let root = NavigationStack { LibraryOverviewPage(session: presenter.session) }
+                .profilePresenter(presenter)
+                .environment(LibraryNavigation(selection: .overview))
+                .environment(model)
+            let lanes = try await render(root, name: "profile-wide-full", expecting: ["lanes-leading", "lanes-trailing", "tail-leading", "tail-trailing"])
+
+            // The lanes, and Pick one beside the year so far.
+            for pair in ["lanes", "tail"] {
+                let leading = try #require(lanes["\(pair)-leading"])
+                let trailing = try #require(lanes["\(pair)-trailing"])
+                #expect(abs(trailing.minY - leading.minY) < 1, "\(pair)")
+                #expect(trailing.minX > leading.maxX, "\(pair)")
+            }
+        }
+
+        @Test func aMembersLibraryBesideItsMenuStacksItsLanes() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            // A member's Library over Home: its menu beside the page.
+            let root = MemberLibrary(session: ProfileSession(username: "mara")).environment(model)
+            let lanes = try await render(
+                root,
+                name: "member-wide-library",
+                expecting: ["lanes-leading", "lanes-trailing", "tail-leading", "tail-trailing"]
+            )
+
+            let both = try #require(lanes["lanes-leading"])
+            let also = try #require(lanes["lanes-trailing"])
+            #expect(also.minY > both.maxY)
+        }
+
+        @Test func memberProfileAcrossTheWholeWindowSplitsAtTheFold() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            // The page with the whole window (the layout rule, wherever a
+            // page gets it).
+            let presenter = ProfilePresenter(session: ProfileSession(username: "mara"))
+            let root = NavigationStack { LibraryOverviewPage(session: presenter.session) }
+                .profilePresenter(presenter)
+                .environment(LibraryNavigation(selection: .overview))
+                .environment(model)
+            let lanes = try await render(
+                root,
+                name: "member-wide-full",
+                expecting: ["lanes-leading", "lanes-trailing", "tail-leading", "tail-trailing"]
+            )
+
+            let both = try #require(lanes["lanes-leading"])
+            let also = try #require(lanes["lanes-trailing"])
+            #expect(abs(also.minY - both.minY) < 1)
+        }
+
+        /// Shows `root` open wide, scrolls through the page (saving a PNG per
+        /// screen), and checks every lane that drew: at least its minimum
+        /// wide and inside the page's right edge. Returns the lanes' frames.
+        private func render(_ root: some View, name: String, expecting names: [String]) async throws -> [String: CGRect] {
+            SnapshotFrames.frames = [:]
+            let window = try SnapshotWindow.show(root, in: Self.pose)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(1500))
+
+            var lanes: [String: CGRect] = [:]
+            var slice = 0
+            try save(window, name: "\(name)-s\(slice)")
+            if let scroll = SnapshotWindow.primaryScroll(in: window) {
+                let maxY = max(0, scroll.contentSize.height - scroll.bounds.height)
+                var y: CGFloat = 0
+                while y < maxY {
+                    y = min(maxY, y + Self.pose.size.height * 0.8)
+                    scroll.setContentOffset(CGPoint(x: 0, y: y), animated: false)
+                    await SnapshotWindow.frames(20)
+                    slice += 1
+                    try save(window, name: "\(name)-s\(slice)")
+                    for key in names {
+                        if let frame = SnapshotFrames.frames["overview-\(key)"] { lanes[key] = frame }
+                    }
+                }
+            }
+            for key in names {
+                if let frame = SnapshotFrames.frames["overview-\(key)"] { lanes[key] = frame }
+            }
+
+            for key in names {
+                let frame = try #require(lanes[key], "\(key) never drew")
+                #expect(frame.width >= ProfileLane.minimumWidth, "\(key) is \(frame.width) pt wide")
+                #expect(frame.maxX <= Self.contentMaxX + 1, "\(key) runs to \(frame.maxX)")
+            }
+            return lanes
+        }
+
+        private func save(_ window: UIWindow, name: String) throws {
+            guard let folder = Self.snapshotDir.map({ URL(filePath: $0) }) else { return }
+            let png = try #require(SnapshotWindow.draw(window).pngData())
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try png.write(to: folder.appending(path: "\(name).png"))
+        }
+    }
+}
+
+/// The fold split with a minimum pane width, as numbers: the whole window
+/// open wide (821 pt of page, the fold's 423 + 40 + 358) splits; the
+/// Library's detail column (390) stacks; without a minimum nothing changes.
+@MainActor
+struct FoldPanesMinimumTests {
+    private let profile = FoldPanesLayout(split: 423, stackSpacing: 0, minimumPaneWidth: ProfileLane.minimumWidth)
+
+    @Test func theWholeWindowSplitsAtTheFold() {
+        #expect(profile.resolvedSplit(in: 821) == 423)
+    }
+
+    @Test func theLibraryDetailColumnStacks() {
+        #expect(profile.resolvedSplit(in: 390) == nil)
+        // The trailing pane one point short of its minimum stacks too.
+        #expect(profile.resolvedSplit(in: 423 + Spacing.foldGap + ProfileLane.minimumWidth - 1) == nil)
+        #expect(profile.resolvedSplit(in: 423 + Spacing.foldGap + ProfileLane.minimumWidth) == 423)
+    }
+
+    @Test func noWidthToFillKeepsTheWindowsSplit() {
+        #expect(profile.resolvedSplit(in: nil) == 423)
+    }
+
+    @Test func withoutAMinimumTheSplitIsTheWindows() {
+        let plain = FoldPanesLayout(split: 423, stackSpacing: 0)
+        #expect(plain.resolvedSplit(in: 390) == 423)
+        #expect(FoldPanesLayout(split: nil, stackSpacing: 0, minimumPaneWidth: 336).resolvedSplit(in: 821) == nil)
+    }
+}
+
+extension WindowSuites {
+    /// The owner's lanes as one view (`ProfileOwnerLanes`), hosted on a page
+    /// in every pose: every lane the overview answer carries is drawn (10
+    /// Dec: Out now, Coming up, the season ledger and the rest were drawn
+    /// nowhere in the Library), none under its minimum width, and its ghost
+    /// on the placeholder answer has no Out now glow.
+    @MainActor
+    struct ProfileOwnerLanesTests {
+        private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
+        private static let lanes = ["almostDone", "seasonLedger", "paused", "outNow", "catchingUp", "comingUp", "circle"]
+        private static let leadingLanes: Set = ["almostDone", "seasonLedger", "paused"]
+
+        @Test func everyLaneTheAnswerCarriesIsDrawn() async throws {
+            let overview: ProfileOverview = ProfilePlaceholders.decode(DemoProfileData.overviewOwner)
+            let owner = try #require(overview.owner)
+            #expect(owner.almostDone != nil && owner.seasonLedger != nil && owner.paused != nil)
+            #expect(owner.outNow != nil && owner.catchingUp != nil && owner.comingUp != nil && owner.circle != nil)
+            try await draw(owner, loading: false, name: "owner-lanes")
+        }
+
+        @Test func theGhostDrawsEveryLane() async throws {
+            let owner = try #require(ProfileOverview.placeholder(owner: true).owner)
+            try await draw(owner, loading: true, name: "owner-lanes-ghost")
+        }
+
+        /// Each right-hand lane alone at the closed column's 318 pt, and a
+        /// Coming up ticket at the card's 282 inside it: none may ask for
+        /// more (10 Dec: the stack came out 10 pt wider, 24 as its ghost).
+        @Test(arguments: [false, true])
+        func eachTrailingLaneFitsTheClosedColumn(_ loading: Bool) async throws {
+            let answer: ProfileOverview = loading
+                ? ProfileOverview.placeholder(owner: true)
+                : ProfilePlaceholders.decode(DemoProfileData.overviewOwner)
+            let owner = try #require(answer.owner)
+            let outNow = try #require(owner.outNow)
+            let catchingUp = try #require(owner.catchingUp)
+            let comingUp = try #require(owner.comingUp)
+            let ticket = try #require(comingUp.tickets.first)
+            let model = DemoServices.model(.signedIn)
+            let session = ProfileSession(username: "alex")
+            let column: CGFloat = 318
+            let probes = VStack(alignment: .leading, spacing: Spacing.s20) {
+                ProfileOutNowLane(session: session, outNow: outNow, toast: ToastCenter())
+                    .recordsSnapshotFrame("probe-outNow").frame(width: column)
+                ProfileCatchingUpLane(session: session, catchingUp: catchingUp, isDayZero: false, toast: ToastCenter())
+                    .recordsSnapshotFrame("probe-catchingUp").frame(width: column)
+                ProfileComingUpLane(comingUp: comingUp)
+                    .recordsSnapshotFrame("probe-comingUp").frame(width: column)
+                ScheduleTicketView(item: ticket, source: "probe")
+                    .recordsSnapshotFrame("probe-ticket").frame(width: column - 36)
+            }
+            .ghostPulse(loading)
+            .placeholderPage(loading)
+            let root = NavigationStack { ScrollView { probes }.background(Color(.ground)) }.environment(model)
+            SnapshotFrames.frames = [:]
+            let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            await SnapshotWindow.frames(60)
+            for (name, width) in [("outNow", column), ("catchingUp", column), ("comingUp", column), ("ticket", column - 36)] {
+                let frame = try #require(SnapshotFrames.frames["probe-\(name)"])
+                #expect(frame.width <= width + 0.5, "\(loading ? "ghost " : "")\(name) asks \(frame.width) pt of \(width)")
+            }
+        }
+
+        private func draw(_ owner: ProfileOverview.Owner, loading: Bool, name: String) async throws {
+            for pose in SnapshotWindow.all {
+                let model = DemoServices.model(.signedIn)
+                let session = ProfileSession(username: "alex")
+                let page = ScrollView {
+                    ProfileOwnerLanes(
+                        session: session,
+                        owner: owner,
+                        isDayZero: false,
+                        toast: ToastCenter(),
+                        sectionGap: Spacing.s48
+                    )
+                    .ghostPulse(loading)
+                    .placeholderPage(loading)
+                    .padding(.horizontal, Spacing.page)
+                    .padding(.vertical, Spacing.s32)
+                }
+                let root = NavigationStack { page.background(Color(.ground)) }
+                    .environment(model)
+                SnapshotFrames.frames = [:]
+                let window = try SnapshotWindow.show(root, in: pose)
+                defer { window.isHidden = true }
+                await SnapshotWindow.frames(60)
+
+                var drawn: [String: CGRect] = [:]
+                func collect() {
+                    for lane in Self.lanes {
+                        if let frame = SnapshotFrames.frames["owner-lane-\(lane)"], frame.height > 0 { drawn[lane] = frame }
+                    }
+                }
+                collect()
+                try save(window, name: "\(name)-\(pose.name)-s0")
+                var edge = pose.size.width - pose.bar - Spacing.page
+                if let scroll = SnapshotWindow.primaryScroll(in: window) {
+                    edge = scroll.convert(scroll.bounds, to: window).maxX - Spacing.page
+                    let maxY = max(0, scroll.contentSize.height - scroll.bounds.height)
+                    var y: CGFloat = 0
+                    var slice = 0
+                    while y < maxY {
+                        y = min(maxY, y + pose.size.height * 0.8)
+                        scroll.setContentOffset(CGPoint(x: 0, y: y), animated: false)
+                        await SnapshotWindow.frames(20)
+                        slice += 1
+                        collect()
+                        try save(window, name: "\(name)-\(pose.name)-s\(slice)")
+                    }
+                }
+                // Paired, both panes keep the minimum; stacked, each lane
+                // fills the one column the page gives it.
+                let leading = try #require(SnapshotFrames.frames["overview-lanes-leading"])
+                let trailing = try #require(SnapshotFrames.frames["overview-lanes-trailing"])
+                let paired = trailing.minX > leading.maxX
+                if paired {
+                    #expect(leading.width >= ProfileLane.minimumWidth - 1, "\(pose.name): left lanes are \(leading.width) pt wide")
+                    #expect(trailing.width >= ProfileLane.minimumWidth - 1, "\(pose.name): right lanes are \(trailing.width) pt wide")
+                } else {
+                    let lanes = SnapshotFrames.frames.filter { $0.key.hasPrefix("owner-lane-") }
+                        .map { "\($0.key)=\($0.value.width)" }.sorted().joined(separator: " ")
+                    #expect(abs(leading.width - trailing.width) < 1, "\(pose.name): left \(leading.width), right \(trailing.width); \(lanes)")
+                }
+                for lane in Self.lanes {
+                    let frame = drawn[lane]
+                    #expect(frame != nil, "\(pose.name): \(lane) isn't drawn")
+                    if let frame, lane != "circle" {
+                        let pane = Self.leadingLanes.contains(lane) ? leading : trailing
+                        #expect(frame.width >= pane.width - 1, "\(pose.name): \(lane) is \(frame.width) pt in a \(pane.width) pt pane")
+                        #expect(frame.maxX <= edge + 1, "\(pose.name): \(lane) runs to \(frame.maxX)")
+                    }
+                }
+            }
+        }
+
+        private func save(_ window: UIWindow, name: String) throws {
+            guard let folder = Self.snapshotDir.map({ URL(filePath: $0) }) else { return }
+            let png = try #require(SnapshotWindow.draw(window).pngData())
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try png.write(to: folder.appending(path: "\(name).png"))
+        }
+    }
+}

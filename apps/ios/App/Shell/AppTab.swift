@@ -1,0 +1,16 @@
+/// The tab bar: Home · Discover · You, plus the detached Search circle (`role: .prominent`
+/// on iOS 27 / `.search` earlier) that toggles the Search overlay without leaving the
+/// current tab (`Search-redesign.dc.html`). Every tab icon comes from the 22 pt `Glyph` set
+/// so optical size and stroke weight match across the pill and detached Search circle.
+enum AppTab: CaseIterable, Hashable {
+    case home, discover, library, search
+
+    var glyph: Glyph {
+        switch self {
+        case .home: .home22
+        case .discover: .layoutGrid22
+        case .library: .library22
+        case .search: .search22
+        }
+    }
+}

@@ -1,0 +1,265 @@
+import Core
+import Observation
+import SwiftUI
+
+/// One floating toast message (`DESIGN.md`: Liquid Glass capsule, 6 s
+/// auto-dismiss, swipe away, optional Undo and secondary action like
+/// "Mark the N before too").
+struct ToastItem: Identifiable, Equatable {
+    let id = UUID()
+    let message: String
+    let isError: Bool
+    let undoLabel: String?
+    let undo: (@MainActor () async -> Void)?
+    let extraLabel: String?
+    let extra: (@MainActor () async -> Void)?
+
+    init(
+        message: String,
+        isError: Bool = false,
+        undoLabel: String? = nil,
+        undo: (@MainActor () async -> Void)? = nil,
+        extraLabel: String? = nil,
+        extra: (@MainActor () async -> Void)? = nil
+    ) {
+        self.message = message
+        self.isError = isError
+        self.undoLabel = undoLabel
+        self.undo = undo
+        self.extraLabel = extraLabel
+        self.extra = extra
+    }
+
+    static func == (lhs: ToastItem, rhs: ToastItem) -> Bool {
+        lhs.id == rhs.id
+    }
+}
+
+/// Holds the active floating toast on a screen (auto-clears after 6 s).
+@MainActor
+@Observable
+final class ToastCenter {
+    private(set) var current: ToastItem?
+    /// The top of a bar pinned at the page's foot (a shelf's bulk bar,
+    /// `libraryBulkBar`), in the window: the toast rises above it rather than
+    /// over it. nil when there's none.
+    var pinnedBarTop: CGFloat?
+    @ObservationIgnored private var dismissTask: Task<Void, Never>?
+
+    func show(
+        _ message: String,
+        isError: Bool? = nil,
+        undoLabel: String? = nil,
+        undo: (@MainActor () async -> Void)? = nil,
+        extraLabel: String? = nil,
+        extra: (@MainActor () async -> Void)? = nil
+    ) {
+        dismissTask?.cancel()
+        let resolvedError = isError ?? (message.hasPrefix("Couldn’t") || message.hasPrefix("Couldn't"))
+        let item = ToastItem(
+            message: message,
+            isError: resolvedError,
+            undoLabel: undoLabel,
+            undo: undo,
+            extraLabel: extraLabel,
+            extra: extra
+        )
+        withAnimation(.snappy(duration: 0.25)) {
+            current = item
+        }
+        AccessibilityNotification.Announcement(message).post()
+        scheduleDismiss(for: item.id)
+    }
+
+    /// A write met an ended session (the web's `promptSignIn`): the toast
+    /// asks to sign in, its action signing in (`SignInPrompt`).
+    func showSignIn() {
+        show(
+            MarkingCopy.signInMessage,
+            isError: true,
+            undoLabel: MarkingCopy.signInLabel,
+            undo: { await SignInPrompt.run?() }
+        )
+    }
+
+    func pause() {
+        dismissTask?.cancel()
+        dismissTask = nil
+    }
+
+    func resume(id: UUID) {
+        guard current?.id == id, dismissTask == nil else { return }
+        scheduleDismiss(for: id)
+    }
+
+    func dismiss(id: UUID? = nil) {
+        if let id, current?.id != id { return }
+        dismissTask?.cancel()
+        dismissTask = nil
+        withAnimation(.snappy(duration: 0.22)) {
+            current = nil
+        }
+    }
+
+    private func scheduleDismiss(for id: UUID) {
+        dismissTask?.cancel()
+        dismissTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            guard !Task.isCancelled else { return }
+            self?.dismiss(id: id)
+        }
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var toastCenter: ToastCenter? = nil
+}
+
+/// How a toast signs in: the shell sets it (it holds the web
+/// authentication session), so a write's toast on any screen can ask.
+@MainActor
+enum SignInPrompt {
+    static var run: (@MainActor () async -> Void)?
+}
+
+/// Floating Liquid Glass toast capsule placed clear of the Duo's vertical bar,
+/// fold, and Held Tall tab bar. Swiping down dismisses immediately.
+struct ToastOverlay: View {
+    let center: ToastCenter
+
+    @Environment(\.pose) private var pose
+    @Environment(\.windowSafeTop) private var windowSafeTop
+    @Environment(\.kitWide) private var kitWide
+    @Environment(\.leadingPane) private var leadingPane
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var dragY: CGFloat = 0
+    /// The foot of this overlay in the window, to clear a pinned bar from.
+    @State private var hostBottom: CGFloat = 0
+
+    /// How far a pinned bar reaches up from this overlay's foot.
+    private var barClearance: CGFloat {
+        guard let top = center.pinnedBarTop else { return 0 }
+        return max(0, hostBottom - top)
+    }
+
+    var body: some View {
+        VStack {
+            Spacer(minLength: 0)
+            if let item = center.current {
+                let hasMultipleLines = (item.undo != nil && item.extra != nil) || (typeSize.isAccessibilitySize && (item.undo != nil || item.extra != nil))
+                let shape = hasMultipleLines ? AnyShape(RoundedRectangle(cornerRadius: 20)) : AnyShape(Capsule())
+                toastSurface(toastBody(item, stackActions: hasMultipleLines)
+                    .padding(.horizontal, Spacing.s16)
+                    .padding(.vertical, Spacing.s12), shape: shape)
+                    .shadow(color: .black.opacity(0.32), radius: 16, y: 8)
+                    .recordsSnapshotFrame("toast")
+                    .offset(y: max(0, dragY))
+                    .gesture(
+                        DragGesture(minimumDistance: 8, coordinateSpace: .global)
+                            .onChanged { value in
+                                center.pause()
+                                if value.translation.height > 0 {
+                                    dragY = value.translation.height
+                                }
+                            }
+                            .onEnded { value in
+                                if value.translation.height > 32 {
+                                    dragY = 0
+                                    center.dismiss(id: item.id)
+                                } else {
+                                    withAnimation(reduceMotion ? .none : .snappy(duration: 0.2)) { dragY = 0 }
+                                    if !voiceOverEnabled {
+                                        center.resume(id: item.id)
+                                    }
+                                }
+                            }
+                    )
+                    .padding(.leading, kitWide ? (leadingPane ?? 0) + Spacing.foldGap : 0)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.horizontal, Spacing.page)
+                    .padding(.bottom, (pose.tabBarAtFoot(windowSafeTop: windowSafeTop) ? Spacing.s24 : Spacing.s16) + barClearance)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAction(named: Text("Dismiss")) {
+                        center.dismiss(id: item.id)
+                    }
+                    .onAppear {
+                        if voiceOverEnabled { center.pause() }
+                    }
+                    .onChange(of: item.id) { _, _ in
+                        if voiceOverEnabled { center.pause() }
+                    }
+                    .onChange(of: voiceOverEnabled) { _, enabled in
+                        if enabled {
+                            center.pause()
+                        } else {
+                            center.resume(id: item.id)
+                        }
+                    }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { hostBottom = $0 }
+        .allowsHitTesting(center.current != nil)
+        .sensoryFeedback(.error, trigger: center.current?.id) { _, _ in
+            center.current?.isError == true
+        }
+    }
+
+    @ViewBuilder
+    private func toastSurface(_ content: some View, shape: AnyShape) -> some View {
+        content
+            .glassEffect(.regular, in: shape)
+    }
+
+    @ViewBuilder
+    private func toastBody(_ item: ToastItem, stackActions: Bool) -> some View {
+        let lines: Int? = typeSize.isAccessibilitySize ? nil : 2
+        if stackActions {
+            VStack(alignment: .leading, spacing: Spacing.s6) {
+                Text(item.message)
+                    .kitFont(.bodySm, weight: .medium)
+                    .foregroundStyle(.white)
+                    .lineLimit(lines)
+                HStack(spacing: Spacing.s12) {
+                    if let extra = item.extra, let extraLabel = item.extraLabel {
+                        actionButton(extraLabel, itemID: item.id, action: extra)
+                    }
+                    if let undo = item.undo {
+                        actionButton(item.undoLabel ?? "Undo", itemID: item.id, action: undo)
+                    }
+                }
+            }
+        } else {
+            HStack(spacing: Spacing.s12) {
+                Text(item.message)
+                    .kitFont(.bodySm, weight: .medium)
+                    .foregroundStyle(.white)
+                    .lineLimit(lines)
+                if let extra = item.extra, let extraLabel = item.extraLabel {
+                    actionButton(extraLabel, itemID: item.id, action: extra)
+                }
+                if let undo = item.undo {
+                    actionButton(item.undoLabel ?? "Undo", itemID: item.id, action: undo)
+                }
+            }
+        }
+    }
+
+    private func actionButton(_ label: String, itemID: UUID, action: @escaping @MainActor () async -> Void) -> some View {
+        Button {
+            center.dismiss(id: itemID)
+            Task { await action() }
+        } label: {
+            Text(label)
+                .kitFont(.bodySm, weight: .semibold)
+                .foregroundStyle(.white)
+                .padding(.horizontal, Spacing.s8)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+}

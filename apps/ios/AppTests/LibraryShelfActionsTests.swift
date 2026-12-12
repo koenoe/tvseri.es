@@ -126,8 +126,7 @@ extension WindowSuites {
 
                 if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"].map({ URL(filePath: $0) }) {
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    try #require(SnapshotWindow.draw(window).pngData())
-                        .write(to: folder.appending(path: "library-watching-select-\(pose.name).png"))
+                    SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "library-watching-select-\(pose.name).png"))
                 }
             }
         }
@@ -237,7 +236,7 @@ extension WindowSuites {
         private static func keep(_ window: UIWindow, as name: String) throws {
             guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"].map({ URL(filePath: $0) }) else { return }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "\(name).png"))
+            SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "\(name).png"))
         }
     }
 }

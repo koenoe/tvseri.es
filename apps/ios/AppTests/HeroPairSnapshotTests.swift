@@ -30,7 +30,7 @@ extension WindowSuites {
                 for pose in SnapshotWindow.all {
                     try Data().write(to: folder.appending(path: "logs/started-hero-\(series.name)-\(pose.name)"))
                     let image = try await Self.render(series.id, in: pose, look: .automatic)
-                    try #require(image.pngData()).write(to: folder.appending(path: "hero-\(series.name)-\(pose.name).png"))
+                    SnapshotPNG.write(image, to: folder.appending(path: "hero-\(series.name)-\(pose.name).png"))
                 }
             }
         }
@@ -41,7 +41,7 @@ extension WindowSuites {
             for series in Self.series where series.name != "stick" {
                 await SnapshotArtwork.recorded(series.answer)
                 let image = try await Self.render(series.id, in: SnapshotWindow.tall, look: .solid)
-                try #require(image.pngData()).write(to: folder.appending(path: "prompt-solid-\(series.name).png"))
+                SnapshotPNG.write(image, to: folder.appending(path: "prompt-solid-\(series.name).png"))
             }
         }
 
@@ -76,7 +76,7 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             try await Task.sleep(for: .milliseconds(800))
-            try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "prompt-long-ax.png"))
+            SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "prompt-long-ax.png"))
         }
 
         /// The cast's "+N" on the frosted panel, the page scrolled to the
@@ -96,7 +96,7 @@ extension WindowSuites {
                 let scroll = try #require(Self.pageScroll(in: window))
                 scroll.setContentOffset(CGPoint(x: 0, y: pose.size.height * 0.6), animated: false)
                 try await Task.sleep(for: .milliseconds(1200))
-                try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "cast-more-\(pose.name).png"))
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "cast-more-\(pose.name).png"))
             }
         }
 

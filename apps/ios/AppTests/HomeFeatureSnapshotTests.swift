@@ -40,7 +40,7 @@ extension WindowSuites {
                     // The binge stacks taller on a phone; the screen is 951 tall.
                     let height: CGFloat = name == "binge" ? 950 : 700
                     let image = try await render(card, in: SnapshotWindow.Pose(name: pose.name, size: CGSize(width: pose.size.width, height: height), bar: pose.bar))
-                    try #require(image.pngData()).write(to: folder.appending(path: "feature-\(name)-\(pose.name)-sim.png"))
+                    SnapshotPNG.write(image, to: folder.appending(path: "feature-\(name)-\(pose.name)-sim.png"))
                 }
             }
         }

@@ -14,15 +14,14 @@ enum FrameParity {
     /// `height` tall for a page whose lazy blocks lay out only on screen.
     /// A plain stack lays out every block, below the first screen too, so
     /// its frames are the page's own coordinates either way. The frames
-    /// `recordsSnapshotFrame` saw after `settle`, with `prefix` taken off
-    /// the keys that carry it and the other keys dropped (`nil` keeps only
-    /// unprefixed keys).
+    /// `recordsSnapshotFrame` saw once they held still, with `prefix`
+    /// taken off the keys that carry it and the other keys dropped (`nil`
+    /// keeps only unprefixed keys).
     static func frames(
         of view: some View,
         in pose: SnapshotWindow.Pose,
         height: CGFloat? = nil,
-        prefix: String? = nil,
-        settle: Duration = .milliseconds(1500)
+        prefix: String? = nil
     ) async throws -> [String: CGRect] {
         SnapshotFrames.frames = [:]
         let window = if let height {
@@ -31,15 +30,12 @@ enum FrameParity {
             try SnapshotWindow.show(view, in: pose)
         }
         defer { window.isHidden = true }
-        try await Task.sleep(for: settle)
-        // Settled: the same frames twice, 300 ms apart (a first window in a
-        // fresh process can still be laying out its insets at `settle`).
-        var last = SnapshotFrames.frames
-        for _ in 0..<15 {
-            try await Task.sleep(for: .milliseconds(300))
-            if SnapshotFrames.frames == last { break }
-            last = SnapshotFrames.frames
-        }
+        // Settled: drawn, then the same frames for half a second of screen
+        // frames running (the demo answers land in a few frames; a first
+        // window in a fresh process can still be laying out its insets).
+        // A fixed 1.5 s and more before (12 Dec), per page.
+        await SnapshotWindow.frames(until: { !SnapshotFrames.frames.isEmpty }, limit: 300)
+        await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames }, quiet: 30, limit: 600)
         return Dictionary(uniqueKeysWithValues: SnapshotFrames.frames.compactMap { key, rect -> (String, CGRect)? in
             if let prefix {
                 guard key.hasPrefix(prefix) else { return nil }

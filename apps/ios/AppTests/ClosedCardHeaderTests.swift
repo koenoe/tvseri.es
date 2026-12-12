@@ -27,7 +27,7 @@ extension WindowSuites {
             )
             .recordsSnapshotFrame("card-space")
 
-            let frames = try await FrameParity.frames(of: root, in: pose, settle: .milliseconds(600))
+            let frames = try await FrameParity.frames(of: root, in: pose)
             let header = try #require(frames["card-header"])
             let space = try #require(frames["card-space"])
             let mediumHeight = max(280, space.height * 0.52)

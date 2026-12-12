@@ -34,7 +34,7 @@ extension WindowSuites {
                     SnapshotFrames.frames = [:]
                     let root = HomeRoot().environment(DemoServices.model(mode))
                     let (image, frames) = try await renderWholePage(root, in: pose, loading: mode == .loading)
-                    try #require(image.pngData()).write(to: folder.appending(path: "\(name)-sim.png"))
+                    SnapshotPNG.write(image, to: folder.appending(path: "\(name)-sim.png"))
                     let points = frames.mapValues { [$0.minX, $0.minY, $0.width, $0.height] }
                     try JSONEncoder().encode(points).write(to: folder.appending(path: "\(name)-frames.json"))
                 }
@@ -65,7 +65,7 @@ extension WindowSuites {
                     // A second slide, so the page control draws.
                     let deck = SpotlightDeck(items: [variant.tile, slides[1]])
                     let image = try await render(deck, in: window)
-                    try #require(image.pngData()).write(to: folder.appending(path: "\(name)-sim.png"))
+                    SnapshotPNG.write(image, to: folder.appending(path: "\(name)-sim.png"))
                 }
             }
         }

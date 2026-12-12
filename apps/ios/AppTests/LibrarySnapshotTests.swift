@@ -47,11 +47,10 @@ extension WindowSuites {
 
                 let image = SnapshotWindow.draw(window)
                 #expect(image.size == pose.size)
-                let png = try #require(image.pngData())
-                #expect(!png.isEmpty)
+                #expect(image.cgImage != nil)
                 if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    try png.write(to: folder.appending(path: "\(name)-\(pose.name).png"))
+                    SnapshotPNG.write(image, to: folder.appending(path: "\(name)-\(pose.name).png"))
                 }
             }
         }
@@ -74,10 +73,9 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(page, in: SnapshotWindow.wide)
             defer { window.isHidden = true }
             try await Task.sleep(for: .milliseconds(1500))
-            let png = try #require(SnapshotWindow.draw(window).pngData())
             if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                try png.write(to: folder.appending(path: "library-history-fullwidth-wide.png"))
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "library-history-fullwidth-wide.png"))
             }
         }
 
@@ -198,10 +196,9 @@ extension WindowSuites {
         }
 
         private func write(_ image: UIImage, as name: String) throws {
-            let png = try #require(image.pngData())
             if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                try png.write(to: folder.appending(path: "\(name).png"))
+                SnapshotPNG.write(image, to: folder.appending(path: "\(name).png"))
             }
         }
 
@@ -259,10 +256,9 @@ extension WindowSuites {
                     #expect(upToDate.minY > watching.minY, "\(pose.name): Up to date sits under Watching")
                 }
                 try await Task.sleep(for: .milliseconds(800))
-                let png = try #require(SnapshotWindow.draw(window).pngData())
                 if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    try png.write(to: folder.appending(path: "library-menu-up-to-date-\(pose.name).png"))
+                    SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "library-menu-up-to-date-\(pose.name).png"))
                 }
             }
         }
@@ -279,10 +275,9 @@ extension WindowSuites {
             navigation.toggleMenu()
             try await Task.sleep(for: .milliseconds(800))
             #expect(navigation.isMenuOverPage)
-            let png = try #require(SnapshotWindow.draw(window).pngData())
             if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                try png.write(to: folder.appending(path: "library-tall-menu-tall.png"))
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "library-tall-menu-tall.png"))
             }
             navigation.select(.finished)
             #expect(!navigation.isMenuOverPage)

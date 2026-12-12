@@ -53,14 +53,18 @@ extension WindowSuites {
                     Stage(name: "series", series: series, me: nil, loading: false),
                     Stage(name: "me", series: series, me: me, loading: false),
                 ]
-                try await Self.expectStill(seriesFirst, path: "\(path) \(fixture)", pose: pose, model: model)
+                // Filmed frame by frame for one fixture: the stages' first
+                // frames look alike for the others, and each film costs
+                // eight window draws (12 Dec, the suite's time).
+                let filmed = fixture == "partway"
+                try await Self.expectStill(seriesFirst, path: "\(path) \(fixture)", pose: pose, model: model, filmed: filmed)
                 // `/me` (or the device's copy) before the series.
                 let meFirst = [
                     start,
                     Stage(name: "me", series: placeholder, me: me, loading: true),
                     Stage(name: "series", series: series, me: me, loading: false),
                 ]
-                try await Self.expectStill(meFirst, path: "\(path) \(fixture) me-first", pose: pose, model: model)
+                try await Self.expectStill(meFirst, path: "\(path) \(fixture) me-first", pose: pose, model: model, filmed: filmed)
             }
         }
 
@@ -115,12 +119,11 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(host, in: pose)
             defer { window.isHidden = true }
             live.pass += 1
-            let frames = try await Self.settled(prefix: live.prefix)
+            let frames = await Self.settled(prefix: live.prefix)
             if let folder = Self.folder {
                 let directory = URL(filePath: folder)
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                try #require(SnapshotWindow.draw(window).pngData())
-                    .write(to: directory.appending(path: "hero-gaps-\(pose.name)-\(synopsis).png"))
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: directory.appending(path: "hero-gaps-\(pose.name)-\(synopsis).png"))
             }
             let meta = try #require(frames["hero-meta"])
             let progress = try #require(frames["hero-progress"])
@@ -226,7 +229,7 @@ extension WindowSuites {
         /// Every block of every stage where the first stage drew it, each
         /// stage drawn in place in the same host (recorded under its own
         /// prefix, so a block that didn't move records again).
-        private static func expectStill(_ stages: [Stage], path: String, pose: SnapshotWindow.Pose, model: AppModel) async throws {
+        private static func expectStill(_ stages: [Stage], path: String, pose: SnapshotWindow.Pose, model: AppModel, filmed: Bool = true) async throws {
             let live = Live(stages[0])
             SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(Host(live: live, firstScreen: pose.size.height).environment(model), in: pose)
@@ -241,20 +244,22 @@ extension WindowSuites {
                 live.stage = stage
                 // With a folder: the screen frame by frame as the stage lands
                 // (the first frames, where an implicit animation would show).
-                if let directory, index > 0 {
+                if let directory, filmed, index > 0 {
                     for frame in 1...4 {
                         await SnapshotWindow.frames(1)
                         let name = "\(shot)-\(index)-\(stage.name)-frame\(frame).png"
-                        try #require(SnapshotWindow.draw(window).pngData()).write(to: directory.appending(path: name))
+                        SnapshotPNG.write(SnapshotWindow.draw(window), to: directory.appending(path: name))
                     }
                 }
+                // A view the stage removed fades out for 300 ms and records
+                // until it's gone, so the stage's own frames start after it.
                 try await Task.sleep(for: .milliseconds(300))
                 live.pass += 1
-                let frames = try await settled(prefix: live.prefix)
+                let frames = await settled(prefix: live.prefix)
                 drawn.append((stage.name, frames))
                 if let directory {
                     let name = "\(shot)-\(index)-\(stage.name).png"
-                    try #require(SnapshotWindow.draw(window).pngData()).write(to: directory.appending(path: name))
+                    SnapshotPNG.write(SnapshotWindow.draw(window), to: directory.appending(path: name))
                 }
             }
             let (firstName, first) = drawn[0]
@@ -276,22 +281,17 @@ extension WindowSuites {
             }
         }
 
-        /// The frames recorded under `prefix`, once two reads 100 ms apart agree.
-        private static func settled(prefix: String) async throws -> [String: CGRect] {
+        /// The frames recorded under `prefix`, once they're drawn and hold
+        /// still for 6 screen frames.
+        private static func settled(prefix: String) async -> [String: CGRect] {
             func read() -> [String: CGRect] {
                 Dictionary(uniqueKeysWithValues: SnapshotFrames.frames.compactMap { key, rect in
                     key.hasPrefix(prefix) ? (String(key.dropFirst(prefix.count)), rect) : nil
                 })
             }
-            try await Task.sleep(for: .milliseconds(400))
-            var last = read()
-            for _ in 0..<15 {
-                try await Task.sleep(for: .milliseconds(100))
-                let now = read()
-                if now == last, !now.isEmpty { break }
-                last = now
-            }
-            return last
+            await SnapshotWindow.frames(until: { !read().isEmpty }, limit: 120)
+            await SnapshotWindow.frames(untilStill: read, quiet: 6, limit: 120)
+            return read()
         }
 
         private struct Host: View {

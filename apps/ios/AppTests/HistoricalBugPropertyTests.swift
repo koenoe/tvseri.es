@@ -757,10 +757,10 @@ extension WindowSuites {
                 #expect(keyboardTop < pose.size.height - 120, "\(snapshotName): the keyboard never rose")
             }
             let image = SnapshotWindow.draw(window)
-            if let snapDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"], let png = image.pngData() {
+            if let snapDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
                 let dirURL = URL(fileURLWithPath: snapDir, isDirectory: true)
                 try FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
-                try png.write(to: dirURL.appendingPathComponent(snapshotName))
+                SnapshotPNG.write(image, to: dirURL.appendingPathComponent(snapshotName))
             }
 
             let bounds = try #require(SnapshotWindow.whiteCardBounds(in: image))

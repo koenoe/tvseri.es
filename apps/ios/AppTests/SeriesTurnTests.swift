@@ -136,9 +136,8 @@ extension WindowSuites.SceneTurnTests {
 
     private func save(_ window: UIWindow, name: String) throws {
         guard let folder = Self.snapshotDir.map({ URL(filePath: $0) }) else { return }
-        let png = try #require(SnapshotWindow.draw(window).pngData())
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try png.write(to: folder.appending(path: "series-turn-\(name).png"))
+        SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "series-turn-\(name).png"))
     }
 
 

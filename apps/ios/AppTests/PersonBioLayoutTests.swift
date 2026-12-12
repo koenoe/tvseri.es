@@ -49,8 +49,7 @@ extension WindowSuites {
             if let folder = Self.folder {
                 let directory = URL(filePath: folder)
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                try #require(SnapshotWindow.draw(window).pngData())
-                    .write(to: directory.appending(path: "person-bio-\(variant)-\(poseName).png"))
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: directory.appending(path: "person-bio-\(variant)-\(poseName).png"))
             }
             let label = "\(poseName) \(variant)"
             let bio = try #require(frames["person-biography"], "\(label): no biography")

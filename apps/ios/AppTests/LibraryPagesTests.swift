@@ -114,7 +114,7 @@ extension WindowSuites {
             #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("circle-row-handle", in: window.bounds) }, limit: 200), "no handle")
             await SnapshotWindow.frames(10)
             if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                try SnapshotWindow.draw(window).pngData()?.write(to: URL(filePath: folder).appending(path: "circle-row-narrow-\(username).png"))
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "circle-row-narrow-\(username).png"))
             }
             let drawn = try #require(SnapshotFrames.frames["circle-row-handle"])
             let whole = UIHostingController(rootView: Text("@\(username)").kitFont(.title3, size: 16, lineHeight: 24).fixedSize())
@@ -193,10 +193,9 @@ extension WindowSuites {
                     }
 
                     let image = SnapshotWindow.draw(window)
-                    let png = try #require(image.pngData())
                     #expect(image.size == pose.size)
                     if let folder {
-                        try png.write(to: folder.appendingPathComponent("library-\(page.rawValue)-\(pose.name).png"))
+                        SnapshotPNG.write(image, to: folder.appendingPathComponent("library-\(page.rawValue)-\(pose.name).png"))
                     }
                 }
             }

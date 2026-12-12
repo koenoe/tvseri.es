@@ -74,7 +74,7 @@ extension WindowSuites {
                     let samples = try await Self.sample(window, for: .seconds(4))
                     let label = "\(name)-\(series.name)-\(pose.name)"
                     try JSONEncoder().encode(samples).write(to: folder.appending(path: "sheet-entrance-\(label).json"))
-                    try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "sheet-\(label).png"))
+                    SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "sheet-\(label).png"))
                     let heights = Set(samples.map { ($0.height * 2).rounded() / 2 })
                     #expect(!samples.isEmpty, "the \(label) sheet never presented")
                     #expect(heights.count == 1, "the \(label) sheet changed height while it rose: \(heights.sorted())")

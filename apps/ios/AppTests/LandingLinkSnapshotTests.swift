@@ -35,8 +35,7 @@ extension WindowSuites {
                 let window = try SnapshotWindow.show(root, in: pose)
                 defer { window.isHidden = true }
                 try await Task.sleep(for: .milliseconds(1200))
-                try #require(SnapshotWindow.draw(window).pngData())
-                    .write(to: folder.appending(path: "landing-links-lowerband-\(pose.name).png"))
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "landing-links-lowerband-\(pose.name).png"))
             }
         }
     }

@@ -102,7 +102,7 @@ extension WindowSuites {
             guard let dir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
             let folder = URL(filePath: dir)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "\(name).png"))
+            SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "\(name).png"))
         }
 
         private static func mounted(_ key: String) -> Bool {

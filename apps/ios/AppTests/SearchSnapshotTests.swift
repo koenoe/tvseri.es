@@ -40,8 +40,7 @@ extension WindowSuites {
                 defer { window.isHidden = true }
                 try await Task.sleep(for: .seconds(1))
                 let name = query == "recent" ? "recent" : query.hasPrefix("@") ? "member" : "results"
-                try #require(SnapshotWindow.draw(window).pngData())
-                    .write(to: folder.appending(path: "search-\(name)-\(pose.name).png"))
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "search-\(name)-\(pose.name).png"))
             }
         }
     }

@@ -51,7 +51,7 @@ extension WindowSuites {
                     let images = try await render(screen, pose: shot.pose, mode: shot.mode, screens: screens)
                     for (index, image) in images.enumerated() {
                         let suffix = index == 0 ? "" : "-scrolled-\(index)"
-                        try #require(image.pngData()).write(to: folder.appending(path: "\(screen)-\(shot.name)\(suffix)-sim.png"))
+                        SnapshotPNG.write(image, to: folder.appending(path: "\(screen)-\(shot.name)\(suffix)-sim.png"))
                     }
                 }
             }

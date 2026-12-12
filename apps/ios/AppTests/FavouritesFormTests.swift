@@ -114,9 +114,8 @@ extension WindowSuites {
 
         private func save(_ window: UIWindow, name: String) throws {
             guard let folder = Self.snapshotDir.map({ URL(filePath: $0) }) else { return }
-            let png = try #require(SnapshotWindow.draw(window).pngData())
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try png.write(to: folder.appending(path: "\(name).png"))
+            SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "\(name).png"))
         }
     }
 }
@@ -198,9 +197,8 @@ extension WindowSuites {
             defer { window.isHidden = true }
             await SnapshotWindow.frames(60)
             if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
-                let png = try #require(SnapshotWindow.draw(window).pngData())
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                try png.write(to: folder.appending(path: "\(name).png"))
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "\(name).png"))
             }
             return (0..<6).compactMap { SnapshotFrames.frames["finished-slice-\($0)"] }
         }

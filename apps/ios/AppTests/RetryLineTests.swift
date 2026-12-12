@@ -26,7 +26,7 @@ extension WindowSuites {
                 await SnapshotWindow.frames(20)
                 let image = SnapshotWindow.draw(window)
                 if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                    try image.pngData()?.write(to: URL(filePath: folder).appending(path: "failed-view-\(pose.name).png"))
+                    SnapshotPNG.write(image, to: URL(filePath: folder).appending(path: "failed-view-\(pose.name).png"))
                 }
                 // The card: #232a2b under both, two cards of the web's height.
                 let card = try Self.pixels(in: image) { abs($0 - 0x23) <= 2 && abs($1 - 0x2a) <= 2 && abs($2 - 0x2b) <= 2 }
@@ -50,7 +50,7 @@ extension WindowSuites {
                 await SnapshotWindow.frames(20)
                 let image = SnapshotWindow.draw(window)
                 if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                    try image.pngData()?.write(to: URL(filePath: folder).appending(path: "failed-row-\(pose.name).png"))
+                    SnapshotPNG.write(image, to: URL(filePath: folder).appending(path: "failed-row-\(pose.name).png"))
                 }
                 let card = try #require(try Self.bounds(in: image) { abs($0 - 0x23) <= 2 && abs($1 - 0x2a) <= 2 && abs($2 - 0x2b) <= 2 }, "\(pose.name): no failed card drawn")
                 let title = try #require(try Self.bounds(in: image) { $0 > 245 && $1 > 245 && $2 > 245 }, "\(pose.name): no title drawn")

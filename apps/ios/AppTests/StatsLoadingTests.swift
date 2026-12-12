@@ -317,7 +317,7 @@ extension WindowSuites {
                 let name = "stats-\(host.rawValue)-\(pose.name)"
                 let window = try SnapshotWindow.show(Self.page(host, session: session, model: model), in: pose)
                 defer { window.isHidden = true }
-                try await Task.sleep(for: .milliseconds(1500))
+                _ = try await Self.settled(prefix: "placeholder-")
                 try Self.save(SnapshotWindow.draw(window), "\(name)-1-loading")
 
                 await gate26.open()
@@ -327,15 +327,15 @@ extension WindowSuites {
                     strip.append(SnapshotWindow.draw(window))
                 }
                 try Self.save(Self.strip(strip), "\(name)-strip")
-                try await Task.sleep(for: .milliseconds(1500))
+                _ = try await Self.settled(prefix: nil, until: { session.stats != nil })
                 #expect(session.stats != nil)
                 try Self.save(SnapshotWindow.draw(window), "\(name)-2-loaded")
 
                 Self.switchYear(session, to: 2025, model: model)
-                try await Task.sleep(for: .milliseconds(800))
+                _ = try await Self.settled(prefix: "placeholder-")
                 try Self.save(SnapshotWindow.draw(window), "\(name)-3-switching")
                 await gate25.open()
-                try await Task.sleep(for: .milliseconds(1500))
+                _ = try await Self.settled(prefix: nil, until: { session.stats?.year == 2025 })
                 #expect(session.stats?.year == 2025)
                 try Self.save(SnapshotWindow.draw(window), "\(name)-4-switched")
             }
@@ -463,9 +463,9 @@ extension WindowSuites {
         }
 
         private static func save(_ image: UIImage, _ name: String) throws {
-            guard let folder = snapshotDir.map({ URL(filePath: $0) }), let png = image.pngData() else { return }
+            guard let folder = snapshotDir.map({ URL(filePath: $0) }) else { return }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try png.write(to: folder.appending(path: "\(name).png"))
+            SnapshotPNG.write(image, to: folder.appending(path: "\(name).png"))
         }
     }
 }

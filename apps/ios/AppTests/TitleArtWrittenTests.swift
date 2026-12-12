@@ -40,7 +40,7 @@ extension WindowSuites {
             try await Task.sleep(for: .milliseconds(800))
             if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "title-art-long-\(poseName).png"))
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "title-art-long-\(poseName).png"))
             }
         }
     }

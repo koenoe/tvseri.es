@@ -44,8 +44,7 @@ extension WindowSuites {
                 try await Task.sleep(for: .seconds(1.5))
                 let directory = URL(filePath: folder)
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                try #require(SnapshotWindow.draw(window).pngData())
-                    .write(to: directory.appending(path: "skipped-row-\(poseName)-\(Self.stage).png"))
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: directory.appending(path: "skipped-row-\(poseName)-\(Self.stage).png"))
             }
         }
     }

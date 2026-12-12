@@ -30,7 +30,7 @@ extension WindowSuites {
                     }
                     .environment(DemoServices.model(.signedOut))
                     let image = try await render(root, in: SnapshotWindow.Pose(name: pose.name, size: CGSize(width: pose.size.width, height: 700), bar: pose.bar))
-                    try #require(image.pngData()).write(to: folder.appending(path: "toy-\(kind.name)-\(pose.name)-sim.png"))
+                    SnapshotPNG.write(image, to: folder.appending(path: "toy-\(kind.name)-\(pose.name)-sim.png"))
                 }
             }
         }

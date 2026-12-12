@@ -58,17 +58,16 @@ extension WindowSuites {
             try await Task.sleep(for: .milliseconds(1500))
             let image = SnapshotWindow.draw(window)
             #expect(image.size == pose.size)
-            let png = try #require(image.pngData())
-            #expect(!png.isEmpty)
+            #expect(image.cgImage != nil)
             if let folder = Self.snapshotDir.map({ URL(filePath: $0) }) {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                try png.write(to: folder.appending(path: "\(name)-\(pose.name).png"))
+                SnapshotPNG.write(image, to: folder.appending(path: "\(name)-\(pose.name).png"))
                 guard slices > 0, let scroll = SnapshotWindow.primaryScroll(in: window) else { return }
                 let maxY = max(0, scroll.contentSize.height - scroll.bounds.height)
                 for slice in 1...slices where maxY > CGFloat(slice - 1) * pose.size.height * 0.85 {
                     scroll.setContentOffset(CGPoint(x: 0, y: min(maxY, CGFloat(slice) * pose.size.height * 0.85)), animated: false)
                     try await Task.sleep(for: .milliseconds(400))
-                    try SnapshotWindow.draw(window).pngData()?.write(to: folder.appending(path: "\(name)-\(pose.name)-s\(slice).png"))
+                    SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "\(name)-\(pose.name)-s\(slice).png"))
                 }
             }
         }

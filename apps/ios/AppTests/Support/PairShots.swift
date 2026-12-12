@@ -74,7 +74,7 @@ enum PairShots {
     static func write(_ image: CGImage, _ name: String) throws {
         guard let folder else { return }
         let url = URL(filePath: folder).appending(path: "\(name).png")
-        try UIImage(cgImage: image).pngData()?.write(to: url)
+        SnapshotPNG.write(UIImage(cgImage: image), to: url)
     }
 
     static func log(_ line: String, file: String) {

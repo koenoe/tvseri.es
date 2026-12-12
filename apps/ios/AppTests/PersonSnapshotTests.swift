@@ -30,8 +30,7 @@ extension WindowSuites {
                 defer { window.isHidden = true }
                 try await Task.sleep(for: .seconds(1.5))
                 let screens = try await PageScroll.screens(of: window)
-                try #require(PageScroll.stitch(screens, width: pose.size.width).pngData())
-                    .write(to: folder.appending(path: "person-\(name)-\(pose.name)-full.png"))
+                SnapshotPNG.write(PageScroll.stitch(screens, width: pose.size.width), to: folder.appending(path: "person-\(name)-\(pose.name)-full.png"))
             }
         }
 
@@ -51,8 +50,7 @@ extension WindowSuites {
             try await Task.sleep(for: .seconds(1.5))
             let scroll = try #require(SnapshotWindow.primaryScroll(in: window))
             let screens = try await PageScroll.screens(of: window, scrollView: scroll)
-            try #require(PageScroll.stitch(screens, width: pose.size.width).pngData())
-                .write(to: folder.appending(path: "person-library-column-wide-full.png"))
+            SnapshotPNG.write(PageScroll.stitch(screens, width: pose.size.width), to: folder.appending(path: "person-library-column-wide-full.png"))
         }
 
         @Test(.enabled(if: folder != nil))
@@ -62,7 +60,7 @@ extension WindowSuites {
                 let window = try SnapshotWindow.show(Self.page(Self.cranston, mode: .loading), in: pose)
                 defer { window.isHidden = true }
                 try await Task.sleep(for: .seconds(1))
-                try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "person-loading-\(pose.name).png"))
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "person-loading-\(pose.name).png"))
             }
         }
 

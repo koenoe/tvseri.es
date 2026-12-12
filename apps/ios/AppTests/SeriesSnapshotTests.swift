@@ -28,10 +28,9 @@ extension WindowSuites {
                 try await Task.sleep(for: .seconds(1.5))
                 let screens = try await PageScroll.screens(of: window)
                 for (index, screen) in screens.enumerated() {
-                    try #require(screen.image.pngData()).write(to: folder.appending(path: "series-\(pose.name)-screen-\(index + 1).png"))
+                    SnapshotPNG.write(screen.image, to: folder.appending(path: "series-\(pose.name)-screen-\(index + 1).png"))
                 }
-                try #require(PageScroll.stitch(screens, width: pose.size.width).pngData())
-                    .write(to: folder.appending(path: "series-\(pose.name)-full.png"))
+                SnapshotPNG.write(PageScroll.stitch(screens, width: pose.size.width), to: folder.appending(path: "series-\(pose.name)-full.png"))
             }
         }
 
@@ -42,7 +41,7 @@ extension WindowSuites {
                 let window = try SnapshotWindow.show(Self.page(sheet: nil, mode: .loading), in: pose)
                 defer { window.isHidden = true }
                 try await Task.sleep(for: .seconds(1))
-                try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "series-\(pose.name)-loading.png"))
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "series-\(pose.name)-loading.png"))
             }
         }
 
@@ -67,7 +66,7 @@ extension WindowSuites {
                     defer { window.isHidden = true }
                     // The page, then the sheet's presentation and its pictures.
                     try await Task.sleep(for: .seconds(2.5))
-                    try #require(SnapshotWindow.draw(window).pngData()).write(to: folder.appending(path: "sheet-\(sheet.name)-\(pose.name).png"))
+                    SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "sheet-\(sheet.name)-\(pose.name).png"))
                 }
             }
         }

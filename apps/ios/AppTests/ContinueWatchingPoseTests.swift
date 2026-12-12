@@ -102,7 +102,7 @@ extension WindowSuites {
                     try await Task.sleep(for: .milliseconds(1500))
                     let image = SnapshotWindow.draw(window)
                     window.isHidden = true
-                    try #require(image.pngData()).write(to: folder.appending(path: "\(name)-\(pose.name)-sim.png"))
+                    SnapshotPNG.write(image, to: folder.appending(path: "\(name)-\(pose.name)-sim.png"))
                 }
             }
         }

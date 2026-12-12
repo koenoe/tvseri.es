@@ -29,7 +29,7 @@ extension WindowSuites {
         private static func save(_ window: UIWindow, _ name: String) throws {
             guard let folder = snapshotDir.map({ URL(filePath: $0) }) else { return }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try SnapshotWindow.draw(window).pngData()?.write(to: folder.appending(path: "state-gaps-\(name).png"))
+            SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "state-gaps-\(name).png"))
         }
 
         /// The App API's answer from the contract (`contract/app/`).

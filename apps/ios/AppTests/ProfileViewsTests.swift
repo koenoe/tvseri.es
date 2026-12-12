@@ -54,7 +54,6 @@ extension WindowSuites {
 
                     let image = SnapshotWindow.draw(window)
                     #expect(image.size == pose.size)
-                    #expect(image.pngData()?.isEmpty == false)
                 }
             }
         }
@@ -92,11 +91,9 @@ extension WindowSuites {
                     try await Task.sleep(for: .milliseconds(350))
 
                     let image = SnapshotWindow.draw(window)
-                    let png = try #require(image.pngData())
                     #expect(image.size == pose.size)
-                    #expect(!png.isEmpty)
                     if let snapDir {
-                        try png.write(to: snapDir.appendingPathComponent("\(name)-\(pose.name).png"))
+                        SnapshotPNG.write(image, to: snapDir.appendingPathComponent("\(name)-\(pose.name).png"))
                     }
 
                     // Also export scrolled Overview, Calendar, History, and Stats slices.
@@ -112,10 +109,7 @@ extension WindowSuites {
                             let targetY = min(maxY, CGFloat(sliceIndex) * (pose.size.height * 0.85))
                             scroll.setContentOffset(CGPoint(x: 0, y: targetY), animated: false)
                             try await Task.sleep(for: .milliseconds(180))
-                            let scrolled = SnapshotWindow.draw(window)
-                            if let scrolledPng = scrolled.pngData() {
-                                try scrolledPng.write(to: snapDir.appendingPathComponent("\(name)-\(pose.name)-s\(sliceIndex).png"))
-                            }
+                            SnapshotPNG.write(SnapshotWindow.draw(window), to: snapDir.appendingPathComponent("\(name)-\(pose.name)-s\(sliceIndex).png"))
                         }
                     }
                 }
@@ -151,9 +145,7 @@ extension WindowSuites {
             let wideWindow = try SnapshotWindow.show(wideRoot, in: SnapshotWindow.wide)
             defer { wideWindow.isHidden = true }
             try await Task.sleep(for: .milliseconds(350))
-            if let png = SnapshotWindow.draw(wideWindow).pngData() {
-                try png.write(to: snapDir.appendingPathComponent("calendar-day-overlay-wide.png"))
-            }
+            SnapshotPNG.write(SnapshotWindow.draw(wideWindow), to: snapDir.appendingPathComponent("calendar-day-overlay-wide.png"))
 
             // Closed bottom card
             let closedRoot = NavigationStack {
@@ -196,9 +188,7 @@ extension WindowSuites {
             let closedWindow = try SnapshotWindow.show(closedRoot, in: SnapshotWindow.closed)
             defer { closedWindow.isHidden = true }
             try await Task.sleep(for: .milliseconds(300))
-            if let png = SnapshotWindow.draw(closedWindow).pngData() {
-                try png.write(to: snapDir.appendingPathComponent("calendar-day-overlay-closed.png"))
-            }
+            SnapshotPNG.write(SnapshotWindow.draw(closedWindow), to: snapDir.appendingPathComponent("calendar-day-overlay-closed.png"))
 
             // Held Tall sheet body preview
             let tallRoot = NavigationStack {
@@ -219,9 +209,7 @@ extension WindowSuites {
             let tallWindow = try SnapshotWindow.show(tallRoot, in: SnapshotWindow.tall)
             defer { tallWindow.isHidden = true }
             try await Task.sleep(for: .milliseconds(300))
-            if let png = SnapshotWindow.draw(tallWindow).pngData() {
-                try png.write(to: snapDir.appendingPathComponent("calendar-day-overlay-tall.png"))
-            }
+            SnapshotPNG.write(SnapshotWindow.draw(tallWindow), to: snapDir.appendingPathComponent("calendar-day-overlay-tall.png"))
         }
 
         @Test func dayZeroAndVisitorProfilesRenderAcrossPoses() async throws {
@@ -232,7 +220,7 @@ extension WindowSuites {
 
                 let dayZeroWindow = try SnapshotWindow.show(dayZeroRoot, in: pose)
                 try await Task.sleep(for: .milliseconds(350))
-                #expect(SnapshotWindow.draw(dayZeroWindow).pngData()?.isEmpty == false)
+                #expect(SnapshotWindow.draw(dayZeroWindow).size == pose.size)
                 dayZeroWindow.isHidden = true
 
                 let visitorModel = DemoServices.model(.signedIn)
@@ -241,7 +229,7 @@ extension WindowSuites {
 
                 let visitorWindow = try SnapshotWindow.show(visitorRoot, in: pose)
                 try await Task.sleep(for: .milliseconds(350))
-                #expect(SnapshotWindow.draw(visitorWindow).pngData()?.isEmpty == false)
+                #expect(SnapshotWindow.draw(visitorWindow).size == pose.size)
                 visitorWindow.isHidden = true
             }
         }

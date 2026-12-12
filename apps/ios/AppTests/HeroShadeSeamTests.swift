@@ -191,7 +191,7 @@ extension WindowSuites {
                 let image = SnapshotWindow.draw(window)
                 frames.append(image)
                 if let directory, frame < 20 || frame % 10 == 0 {
-                    try #require(image.pngData()).write(to: directory.appending(path: "\(shot)-frame\(String(format: "%02d", frame)).png"))
+                    SnapshotPNG.write(image, to: directory.appending(path: "\(shot)-frame\(String(format: "%02d", frame)).png"))
                 }
             }
             return frames

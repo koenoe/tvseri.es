@@ -131,9 +131,14 @@ extension WindowSuites {
             }
             let window = try SnapshotWindow.show(page, in: pose, systemInsets: deviceInsets(pose))
             defer { window.isHidden = true }
-            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["toolbar-item"] != nil }, limit: 300), "\(pose.name): no toolbar item drew")
+            // The bar places its item a pass after the window shows: an
+            // empty frame first (in a full run, a zero frame at the top).
+            let placed = { (SnapshotFrames.frames["toolbar-item"]?.height ?? 0) > 0 }
+            #expect(await SnapshotWindow.frames(until: placed, limit: 300), "\(pose.name): no toolbar item drew")
             await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames }, quiet: 10, limit: 300)
-            return try #require(SnapshotFrames.frames["toolbar-item"]).midY
+            let item = try #require(SnapshotFrames.frames["toolbar-item"])
+            try #require(item.height > 0, "\(pose.name): the toolbar item has no frame")
+            return item.midY
         }
 
         /// The shot with the controls' line across it, to check by eye.

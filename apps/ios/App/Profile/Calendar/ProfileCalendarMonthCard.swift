@@ -343,7 +343,7 @@ struct ProfileCalendarMonthCard: View {
         .padding(.horizontal, kitWide ? 10 : Spacing.s4)
     }
 
-    private struct DayGridCell {
+    struct DayGridCell {
         let iso: String
         let dayNumber: Int
         let inMonth: Bool
@@ -427,7 +427,7 @@ struct ProfileCalendarMonthCard: View {
     /// Always 6 weeks, as the web's grid: no month moves the legend below it.
     private static let gridCells = 42
 
-    private static func monthCells(monthKey: String) -> [DayGridCell] {
+    static func monthCells(monthKey: String) -> [DayGridCell] {
         let parts = monthKey.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 2 else { return [] }
         let cal = WatchDateCalendar.mondayCalendar()

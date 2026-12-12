@@ -128,6 +128,7 @@ struct ToastOverlay: View {
     let center: ToastCenter
 
     @Environment(\.pose) private var pose
+    @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.kitWide) private var kitWide
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -178,7 +179,7 @@ struct ToastOverlay: View {
                     .padding(.leading, kitWide ? (leadingPane ?? 0) + Spacing.foldGap : 0)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.horizontal, Spacing.page)
-                    .padding(.bottom, (pose == .tall ? Spacing.s24 : Spacing.s16) + barClearance)
+                    .padding(.bottom, (pose.tabBarAtFoot(windowSafeTop: windowSafeTop) ? Spacing.s24 : Spacing.s16) + barClearance)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                     .accessibilityElement(children: .contain)
                     .accessibilityAction(named: Text("Dismiss")) {

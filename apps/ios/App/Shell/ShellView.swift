@@ -8,6 +8,7 @@ import SwiftUI
 struct ShellView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.kitWide) private var kitWide
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -27,10 +28,7 @@ struct ShellView: View {
     @State private var homeMembers = MemberLibraries()
     @State private var discoverMembers = MemberLibraries()
     @State private var libraryMembers = MemberLibraries()
-    @State private var tabLeadingInset: CGFloat = 0
-    @State private var tabTrailingInset: CGFloat = 0
-    @State private var tabTopInset: CGFloat = 0
-    @State private var tabBottomInset: CGFloat = 0
+    @State private var tabInsets = ShellTabInsets()
 
     init(
         initialTab: AppTab = .home,
@@ -120,17 +118,19 @@ struct ShellView: View {
             .tabBarMinimizeBehavior(.onScrollDown)
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .modifier(ShellScrollLock(overlays: overlays, searchOpen: search.isOpen))
-            // Your Library's menu closed, over the tab view, so the tab
-            // bar's inset stays out of its stack (`LibraryClosedMenu`).
-            .libraryClosedMenu(library, onShow: tab == .library)
-            .environment(\.libraryClosedMenuInShell, true)
+            // Your Library's menu closed, over the tab view, so the Duo's
+            // vertical bar inset stays out of its stack (`LibraryClosedMenu`).
+            // Where the tab bar floats at the foot (an upright iPhone other
+            // than the Duo) the tab draws it, so it ends above the bar.
+            .libraryClosedMenu(library, onShow: tab == .library && !tabBarAtFoot)
+            .environment(\.libraryClosedMenuInShell, !tabBarAtFoot)
             .environment(\.searchOverlayOpen, search.isOpen)
             .environment(\.openSearchWithQuery, { query in
                 openSearch(with: query)
             })
             .environment(\.openSettings, OpenSettingsAction { openSettings(at: $0) })
         }
-        .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabTrailingInset) { overlay in
+        .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabInsets.trailing) { overlay in
             switch overlay {
             case .settings: settingsForms.sheet()
             case let .series(series): seriesForms.sheet(series)
@@ -152,7 +152,7 @@ struct ShellView: View {
         } panels: { overlay in
             let series: SeriesOverlay? = if case let .series(series) = overlay { series } else { nil }
             ZStack {
-                seriesForms.panels(series, leadingBarInset: tabLeadingInset, trailingBarInset: tabTrailingInset)
+                seriesForms.panels(series, leadingBarInset: tabInsets.leading, trailingBarInset: tabInsets.trailing)
                 settingsForms.panel(isOpen: overlay == .settings)
             }
         }
@@ -226,10 +226,10 @@ struct ShellView: View {
     private var searchOverlay: some View {
         SearchOverlay(
             search: search,
-            leadingBarInset: tabLeadingInset,
-            trailingBarInset: tabTrailingInset,
-            topSafeInset: tabTopInset,
-            bottomSafeInset: tabBottomInset,
+            leadingBarInset: tabInsets.leading,
+            trailingBarInset: tabInsets.trailing,
+            topSafeInset: tabInsets.top,
+            bottomSafeInset: tabInsets.bottom,
             onOpenYou: {
                 withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
                     openLibrary(.overview)
@@ -257,8 +257,8 @@ struct ShellView: View {
     private var settingsForms: SettingsForms {
         SettingsForms(
             navigation: $settingsNavigation,
-            leadingBarInset: tabLeadingInset,
-            trailingBarInset: tabTrailingInset,
+            leadingBarInset: tabInsets.leading,
+            trailingBarInset: tabInsets.trailing,
             toast: shellToast,
             onClose: { overlays.close() }
         )
@@ -381,21 +381,12 @@ struct ShellView: View {
         }
     }
 
+    private var tabBarAtFoot: Bool { pose.tabBarAtFoot(windowSafeTop: windowSafeTop) }
+
     private func updateTabInsets(_ insets: EdgeInsets) {
-        if (pose == .closed || pose == .wide) && insets.leading == 0 && insets.trailing == 0 && (tabLeadingInset > 0 || tabTrailingInset > 0) {
-            return
-        }
-        if tabLeadingInset != insets.leading {
-            tabLeadingInset = insets.leading
-        }
-        if tabTrailingInset != insets.trailing {
-            tabTrailingInset = insets.trailing
-        }
-        if insets.top > 0 && tabTopInset != insets.top {
-            tabTopInset = insets.top
-        }
-        if (tabBottomInset == 0 || insets.bottom < 120) && tabBottomInset != insets.bottom {
-            tabBottomInset = insets.bottom
+        let next = tabInsets.updated(with: insets, barAtFoot: tabBarAtFoot)
+        if next != tabInsets {
+            tabInsets = next
         }
     }
 

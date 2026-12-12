@@ -65,6 +65,8 @@ struct ProfileLibraryTile: View {
                         posterView
                     }
                     .buttonStyle(TileButton())
+                    // The poster draws no words of its own (QA 11 Dec).
+                    .accessibilityLabel(tile.title)
                     .seriesZoomSource(route)
                     .seriesContextMenu(
                         for: tile.id,

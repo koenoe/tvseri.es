@@ -22,14 +22,17 @@ nonisolated struct SearchOverlayLayout: Equatable {
         kitWide: Bool,
         leadingPane: CGFloat?,
         leadingBarInset: CGFloat,
-        trailingBarInset: CGFloat
+        trailingBarInset: CGFloat,
+        tabBarAtFoot: Bool = false
     ) -> SearchOverlayLayout {
         let keyboardVisible = keyboardOverlap > 120
         let top = max(safeArea.top, Spacing.s8)
 
         let bottom: CGFloat = if keyboardOverlap > 0 {
             keyboardOverlap + Spacing.s8
-        } else if pose == .tall {
+        } else if pose == .tall || tabBarAtFoot {
+            // Clear of the tab bar floating at the foot, so its Search
+            // circle can close the card.
             max(safeArea.bottom, Spacing.s8)
         } else {
             Spacing.s8
@@ -91,6 +94,7 @@ struct SearchOverlay: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.kitWide) private var kitWide
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.windowSize) private var windowSize
@@ -199,7 +203,8 @@ struct SearchOverlay: View {
             kitWide: kitWide,
             leadingPane: leadingPane,
             leadingBarInset: leadingBarInset,
-            trailingBarInset: trailingBarInset
+            trailingBarInset: trailingBarInset,
+            tabBarAtFoot: pose.tabBarAtFoot(windowSafeTop: windowSafeTop)
         )
 
         // Each layer is its own `if`, so each runs its own transition: the

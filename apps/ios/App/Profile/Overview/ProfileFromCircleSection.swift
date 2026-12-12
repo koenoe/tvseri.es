@@ -10,10 +10,9 @@ struct ProfileFromCircleSection: View {
     let isDayZero: Bool
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
 
-    @Environment(\.pose) private var pose
+    @Environment(\.windowSafeWidth) private var windowSafeWidth
     @Environment(\.redactionReasons) private var redaction
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.windowSize) private var windowSize
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.openSearchWithQuery) private var openSearchWithQuery
     @Environment(\.memberNavigator) private var members
@@ -73,8 +72,7 @@ struct ProfileFromCircleSection: View {
         if kitWide, let leadingPane {
             return max(260, leadingPane - 80)
         }
-        let barInset: CGFloat = pose == .tall ? 0 : 66
-        let contentWidth = max(280, windowSize.width - barInset - Spacing.page * 2)
+        let contentWidth = max(280, windowSafeWidth - Spacing.page * 2)
         return max(260, contentWidth - 8)
     }
 

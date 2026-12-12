@@ -36,6 +36,7 @@ struct SeriesBody: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.windowSize) private var windowSize
+    @Environment(\.windowSafeTop) private var windowSafeTop
     /// The first screen's height: the hero hangs from its foot.
     @State private var firstScreen: CGFloat = 0
     /// The page's offset, set only to keep the row read through a turn.
@@ -45,9 +46,10 @@ struct SeriesBody: View {
     var body: some View {
         let ink = Color(ink: series.art.backdropColor)
         let resolvedMe = page?.me ?? meOverride
+        let tabBarAtFoot = pose.tabBarAtFoot(windowSafeTop: windowSafeTop)
         let resolvedFirstScreen = firstScreen > 0
             ? firstScreen
-            : (pose == .tall ? max(0, windowSize.height - 84) : windowSize.height)
+            : (tabBarAtFoot ? max(0, windowSize.height - 84) : windowSize.height)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 SeriesHero(
@@ -134,13 +136,11 @@ struct SeriesBody: View {
         // The art runs to the top edge, under the status bar and Back.
         .ignoresSafeArea(.container, edges: .top)
         .ignoresSafeArea(.keyboard)
-        // The hero hangs from the screen's foot closed and open wide (the
-        // bar is at the side; the home indicator's inset counts as screen),
-        // from the tab bar held tall.
-        .onScrollGeometryChange(for: CGFloat.self) { [pose] geometry in
-            geometry.containerSize.height + (pose == .tall ? -geometry.contentInsets.bottom : geometry.contentInsets.bottom)
+        // The hero hangs from the tab bar or the screen's foot (HeroFoot).
+        .onScrollGeometryChange(for: CGFloat.self) { [tabBarAtFoot] geometry in
+            HeroFoot.firstScreen(container: geometry.containerSize.height, bottomInset: geometry.contentInsets.bottom, tabBarAtFoot: tabBarAtFoot)
         } action: { _, height in
-            firstScreen = max(0, height)
+            firstScreen = height
         }
         .onScrollGeometryChange(for: ReadingPlace.Viewport.self) { geometry in
             ReadingPlace.Viewport(

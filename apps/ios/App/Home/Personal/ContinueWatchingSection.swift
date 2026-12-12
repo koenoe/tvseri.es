@@ -76,9 +76,9 @@ struct ContinueWatchingSection: View {
                         // card too (it holds the services picker; it leads the
                         // Library's Overview); History opens the web's
                         // Connected apps, as Settings' "On tvseri.es" link.
-                        switch step.kind {
-                        case .services, .alreadySeen, .unknown: onOpenLibrary(.overview)
-                        case .history: onOpenConnectedApps()
+                        switch step.kind.destination {
+                        case .overview: onOpenLibrary(.overview)
+                        case .connectedApps: onOpenConnectedApps()
                         }
                     } label: {
                         VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -401,5 +401,24 @@ extension HomeMe.ContinueWatching {
     /// section and its ghost both read it.
     func laneRows(wide: Bool) -> [HomeMe.ContinueItem] {
         Array(items.dropFirst().prefix(wide ? 3 : 1))
+    }
+}
+
+extension HomeMe.GetStarted.Step.Kind {
+    /// Where a Get started step can be done (572f4709b: "Series you've
+    /// seen" opened the Library, which can't mark them).
+    enum Destination: Equatable {
+        /// The Library's Overview, whose Get started card holds the
+        /// services picker and the series to mark.
+        case overview
+        /// Connected apps on the web.
+        case connectedApps
+    }
+
+    var destination: Destination {
+        switch self {
+        case .services, .alreadySeen, .unknown: .overview
+        case .history: .connectedApps
+        }
     }
 }

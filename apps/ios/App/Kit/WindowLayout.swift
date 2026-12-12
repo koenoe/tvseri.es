@@ -20,6 +20,10 @@ nonisolated struct WindowLayout: Equatable {
     /// The window's top safe area: the status bar's height where it runs
     /// across the top (held tall), 0 where it sits in the vertical bar.
     var safeTop: CGFloat = 0
+    /// The window's width inside its side safe areas: the Duo's vertical
+    /// bar (≈ 66, system) left out closed and open wide, the whole width
+    /// where the bar is at the foot.
+    var safeWidth: CGFloat = 400
 
     init() {}
 
@@ -33,6 +37,7 @@ nonisolated struct WindowLayout: Equatable {
         let window = CGSize(width: size.width + insets.leading + insets.trailing, height: size.height + insets.top + insets.bottom)
         self.size = window
         safeTop = insets.top
+        safeWidth = size.width
         pose = Pose(window)
         wide = window.width >= 768
         if pose == .wide {
@@ -54,6 +59,8 @@ extension EnvironmentValues {
     /// The window's top safe area (`WindowLayout.safeTop`): where the
     /// navigation bar's row starts, for the floating wordmark.
     @Entry var windowSafeTop: CGFloat = 0
+    /// The window's width inside its side safe areas (`WindowLayout.safeWidth`).
+    @Entry var windowSafeWidth: CGFloat = 400
 }
 
 extension View {
@@ -99,5 +106,6 @@ private struct WindowLayoutReader: ViewModifier {
             .environment(\.leadingPane, layout.leadingPane)
             .environment(\.windowSize, layout.size)
             .environment(\.windowSafeTop, layout.safeTop)
+            .environment(\.windowSafeWidth, layout.safeWidth)
     }
 }

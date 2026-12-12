@@ -11,9 +11,8 @@ struct ProfileRecentlyWatchedSection: View {
     let username: String
     var onOpenHistory: () -> Void = {}
 
-    @Environment(\.pose) private var pose
+    @Environment(\.windowSafeWidth) private var windowSafeWidth
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.windowSize) private var windowSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var expandedStackIDs: Set<String> = []
@@ -53,8 +52,7 @@ struct ProfileRecentlyWatchedSection: View {
     }
 
     private var resolvedSlotWidth: CGFloat {
-        let barInset: CGFloat = pose == .tall ? 0 : 66
-        let contentWidth = max(280, windowSize.width - barInset - Spacing.page * 2)
+        let contentWidth = max(280, windowSafeWidth - Spacing.page * 2)
         if kitWide {
             return max(120, (contentWidth - Spacing.s64) / 5)
         }

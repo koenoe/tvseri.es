@@ -123,6 +123,54 @@ extension WindowSuites {
             }
         }
 
+        /// QA 10 Dec: a poster without art broke its title mid-word
+        /// ("Severan/ce"). As the web's `ArtPlaceholder` (no break-words), a
+        /// word wider than the column runs on whole and is clipped; the
+        /// placeholder stays the tile's width.
+        @Test func aPlaceholderTitleNeverBreaksAWord() async throws {
+            for title in ["Severance", "Extraordinary", "Succession", "Chernobyl"] {
+                for width in [CGFloat(96), 112, 140] {
+                    let root = ArtPlaceholder(title: title, radius: 10)
+                        .frame(width: width, height: width * 1.5)
+                        .clipped()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .background(Color.black)
+                    let window = try SnapshotWindow.show(root, in: SnapshotWindow.closed)
+                    defer { window.isHidden = true }
+                    await SnapshotWindow.frames(10)
+                    // One word, so one line of white ink; a word broken
+                    // mid-word draws two.
+                    let lines = try Self.inkLines(SnapshotWindow.draw(window), in: CGRect(x: 0, y: 0, width: width, height: width * 1.5))
+                    #expect(lines == 1, "\(title) at \(width): \(lines) lines")
+                }
+            }
+        }
+
+        /// Runs of rows holding bright (text) pixels inside `rect`.
+        private static func inkLines(_ image: UIImage, in rect: CGRect) throws -> Int {
+            let cg = try #require(image.cgImage)
+            let scale = image.scale
+            let width = cg.width, height = cg.height
+            var rgba = [UInt8](repeating: 0, count: width * height * 4)
+            let context = try #require(CGContext(
+                data: &rgba, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ))
+            context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+            var lines = 0
+            var inLine = false
+            for y in Int(rect.minY * scale)..<min(height, Int(rect.maxY * scale)) {
+                var ink = false
+                for x in Int(rect.minX * scale)..<min(width, Int(rect.maxX * scale)) {
+                    let i = (y * width + x) * 4
+                    if rgba[i] > 200, rgba[i + 1] > 200, rgba[i + 2] > 200 { ink = true; break }
+                }
+                if ink, !inLine { lines += 1 }
+                inLine = ink
+            }
+            return lines
+        }
+
         private static func scroll(in view: UIView) -> UIScrollView? {
             var stack = [view]
             while let next = stack.popLast() {

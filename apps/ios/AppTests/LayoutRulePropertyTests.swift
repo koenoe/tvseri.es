@@ -105,4 +105,18 @@ struct LayoutRulePropertyTests {
             #expect(layout.safeWidth == legacy, "\(size): \(layout.safeWidth), the literal gave \(legacy)")
         }
     }
+
+    /// QA 10 Dec asked whether Home's cards open wide should take the web's
+    /// widest layouts. DESIGN.md's rule: open wide is the web's desktop
+    /// (`kitWide`, the whole window at least 768), closed and held tall its
+    /// phone. Pinned for every window size.
+    @Test func openWideIsTheWebsDesktopAndNothingElseIs() {
+        var random = SeededGenerator(seed: 0x0D35_C70B)
+        for _ in 0..<1000 {
+            let size = CGSize(width: CGFloat.random(in: 300...1400, using: &random), height: CGFloat.random(in: 300...1400, using: &random))
+            let layout = WindowLayout(size: size, insets: EdgeInsets(), foldBand: nil)
+            #expect(layout.wide == (size.width >= 768), "\(size): wide \(layout.wide)")
+        }
+        #expect(WindowLayout(size: CGSize(width: 885, height: 669), insets: EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 66), foldBand: nil).wide)
+    }
 }

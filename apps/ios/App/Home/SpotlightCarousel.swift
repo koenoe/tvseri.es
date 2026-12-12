@@ -121,10 +121,10 @@ struct SpotlightCarousel: View {
                     paused: paused,
                     run: run,
                     onSelect: { index in
-                        withAnimation(reduceMotion ? nil : .smooth(duration: 0.45)) { page = index }
+                        withAnimation(Self.pageChange(0.45, reduceMotion: reduceMotion)) { page = index }
                     },
                     onAdvance: { index in
-                        withAnimation(reduceMotion ? nil : .smooth(duration: 0.6)) { page = index }
+                        withAnimation(Self.pageChange(0.6, reduceMotion: reduceMotion)) { page = index }
                     }
                 )
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { pagesSize = $0 }
@@ -184,6 +184,18 @@ struct SpotlightCarousel: View {
     }
 
     private var autoAdvances: Bool {
-        !reduceMotion && !voiceOver && items.count > 1
+        Self.autoAdvances(reduceMotion: reduceMotion, voiceOver: voiceOver, count: items.count)
+    }
+
+    /// A page change's motion: none with Reduce Motion, so a tap on the
+    /// dots jumps (a71b247ab).
+    static func pageChange(_ duration: Double, reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .smooth(duration: duration)
+    }
+
+    /// The deck moves on by itself only with more than one slide, and never
+    /// with Reduce Motion or VoiceOver on.
+    static func autoAdvances(reduceMotion: Bool, voiceOver: Bool, count: Int) -> Bool {
+        !reduceMotion && !voiceOver && count > 1
     }
 }

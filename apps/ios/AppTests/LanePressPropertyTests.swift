@@ -56,3 +56,25 @@ struct LanePressPropertyTests {
         }
     }
 }
+
+/// The Spotlight with Reduce Motion (a71b247ab: tapping its dots still
+/// slid the deck).
+struct SpotlightMotionPropertyTests {
+    /// With Reduce Motion nothing travels, whatever the page change: a tap
+    /// or the timer jumps, and the timer never runs. Without it a change
+    /// animates, and the timer runs only for a deck of more than one slide
+    /// without VoiceOver.
+    @Test func reduceMotionJumpsAndNeverAutoAdvances() {
+        for reduce in [false, true] {
+            for voiceOver in [false, true] {
+                for count in 0...6 {
+                    for duration in [0.45, 0.6] {
+                        #expect((SpotlightCarousel.pageChange(duration, reduceMotion: reduce) == nil) == reduce, "reduce \(reduce): \(duration)")
+                    }
+                    let advances = SpotlightCarousel.autoAdvances(reduceMotion: reduce, voiceOver: voiceOver, count: count)
+                    #expect(advances == (!reduce && !voiceOver && count > 1), "reduce \(reduce) voiceOver \(voiceOver) \(count) slides: \(advances)")
+                }
+            }
+        }
+    }
+}

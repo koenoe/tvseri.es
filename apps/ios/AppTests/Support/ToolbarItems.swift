@@ -56,26 +56,21 @@ enum ToolbarItems {
 }
 
 extension ToolbarItems {
-    /// The Library's split view, where the window holds one.
-    static func split(in window: UIWindow) -> UISplitViewController? {
-        var controllers: [UIViewController] = window.rootViewController.map { [$0] } ?? []
-        while let controller = controllers.popLast() {
-            if let split = controller as? UISplitViewController { return split }
-            controllers.append(contentsOf: controller.children)
-        }
-        return nil
-    }
-
-    /// The page's bar: the split view's detail column, or the whole window
-    /// where there is no split view (closed).
+    /// The bar on screen: one bar over the Library's columns, so the top
+    /// page of the window's deepest stack and what it holds. A page under a
+    /// push keeps its own navigation item, off screen, so the whole tree's
+    /// would list the root's items under a pushed series.
     static func pageBar(in window: UIWindow) -> [(label: String, enabled: Bool)] {
-        guard let detail = split(in: window)?.viewController(for: .secondary) else { return shown(in: window) }
-        return shown(under: detail)
-    }
-
-    /// The menu's own bar: the split view's sidebar column.
-    static func menuBar(in window: UIWindow) -> [(label: String, enabled: Bool)] {
-        guard let sidebar = split(in: window)?.viewController(for: .primary) else { return [] }
-        return shown(under: sidebar)
+        var best: UINavigationController?
+        var controllers = window.rootViewController.map { [$0] } ?? []
+        while let next = controllers.popLast() {
+            if let nav = next as? UINavigationController, nav.viewIfLoaded?.window != nil,
+               nav.viewControllers.count > (best?.viewControllers.count ?? 0) {
+                best = nav
+            }
+            controllers.append(contentsOf: next.children)
+        }
+        guard let top = best?.topViewController else { return shown(in: window) }
+        return shown(under: top)
     }
 }

@@ -8,7 +8,7 @@ import SwiftUI
 /// trailing inset (84 pt for the Duo's vertical bar) reached the stack
 /// whole, though the card is clear of the bar, and its bar and rows ended
 /// 84 pt short of the card (owner on the Duo, 11 Dec). The page's dim stays
-/// with the page (`LibrarySplitView`).
+/// with the page (`OwnerLibrary`).
 struct LibraryClosedMenu: View {
     let navigation: LibraryNavigation
 

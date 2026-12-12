@@ -3,7 +3,7 @@ import SwiftUI
 
 extension View {
     /// One Library's place, host and answers around its pages, yours (the
-    /// split view) or a member's (`MemberLibraryScreen`): whose it is, where
+    /// tab's, `OwnerLibrary`) or a member's (`MemberLibraryScreen`): whose it is, where
     /// it is (`LibraryNavigation`, told the pose's `layout`), its presentation
     /// host, its reads, and the stack its overlays push a series on
     /// (`navigator`: yours, or the tab's a member's was pushed on).

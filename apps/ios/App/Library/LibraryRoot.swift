@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The Library tab. Signed out it renders the Option A rotating
 /// `SignedOutScreen` (`S04E01 · SIGN IN NEEDED`); signed in, the owner's
-/// Library: the hub's split view over one `ProfileSession` and one
+/// Library (`OwnerLibrary`) over one `ProfileSession` and one
 /// presentation host, kept while the member stays the same.
 struct LibraryRoot: View {
     let navigation: LibraryNavigation
@@ -21,7 +21,7 @@ struct LibraryRoot: View {
         @Bindable var navigation = navigation
         Group {
             if model.phase == .signedIn {
-                LibrarySplitView(navigation: navigation, presenter: presenters.presenter(for: model.ownerProfile))
+                OwnerLibrary(navigation: navigation, presenter: presenters.presenter(for: model.ownerProfile))
             } else {
                 // The shell pushes Search's results onto `navigation.path`:
                 // without it and the destinations, a result closed Search and

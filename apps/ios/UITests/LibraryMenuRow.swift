@@ -15,7 +15,8 @@ extension XCUIApplication {
         tapInLibraryMenu(buttons["library-landing"].firstMatch, named: "landing")
     }
 
-    /// Your Settings: the menu's own bar item, there while the menu shows.
+    /// Your Settings: at the menu card's top trailing corner, level with the
+    /// menu button, there while the menu shows.
     @MainActor
     func openLibrarySettings() {
         tapInLibraryMenu(buttons["library-settings"].firstMatch, named: "Settings")

@@ -8,8 +8,9 @@ import SwiftUI
 /// web's `/u/{name}`), a plain link never marked (owner, 11 Dec); then the
 /// pages in the web's tab order, with glyphs and counts, the shown one
 /// marked and kept in view; then, after a rule, the identity's details
-/// (`LibraryIdentityDetails`). Your Settings is the sidebar's own bar item
-/// (`LibrarySettingsItem`), never in the menu or with a page's actions.
+/// (`LibraryIdentityDetails`). Your Settings tops the menu's card, level
+/// with the menu button (`LibrarySettingsButton`), never with a page's
+/// actions.
 struct LibraryMenu: View {
     @Bindable var session: ProfileSession
     let facts: LibraryMenuFacts
@@ -41,7 +42,7 @@ struct LibraryMenu: View {
                 .onChange(of: navigation.shown) { _, shown in
                     proxy.scrollTo(shown)
                 }
-                // Held tall the split view keeps its column between showings.
+                // Open wide the sidebar comes back with its rows' scroll.
                 .onChange(of: navigation.menuShown) { _, shown in
                     if shown { proxy.scrollTo(navigation.shown) }
                 }

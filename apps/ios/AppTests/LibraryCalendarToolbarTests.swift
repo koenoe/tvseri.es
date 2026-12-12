@@ -149,7 +149,7 @@ extension WindowSuites {
             switch whose {
             case .yours:
                 let session = ProfileSession(username: "alex", region: "GB")
-                let view = LibrarySplitView(
+                let view = OwnerLibrary(
                     navigation: LibraryNavigation(selection: .calendar),
                     presenter: ProfilePresenter(session: session)
                 )

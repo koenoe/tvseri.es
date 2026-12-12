@@ -55,10 +55,10 @@ extension WindowSuites {
 
         /// A page's bar holds only the page's own actions (owner, 10 Dec):
         /// no Settings, Edit profile, Share or Follow on History, yours or a
-        /// member's, in any pose; the menu button leads in every pose, on
-        /// your sidebar's own bar while it shows open wide.
+        /// member's, in any pose; the menu button leads the one bar in every
+        /// pose, open wide over the sidebar's top leading corner.
         @Test func aPagesBarHoldsOnlyItsOwnActions() async throws {
-            let profileActions = ["Settings", "Edit profile", "Follow", "Following"]
+            let profileActions = ["Edit profile", "Follow", "Following"]
             for pose in SnapshotWindow.all {
                 for member in [false, true] {
                     let model = DemoServices.model(.signedIn)
@@ -73,25 +73,23 @@ extension WindowSuites {
                     #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Filter", in: window) == true }, limit: 400), "\(name): no Filter")
                     let labels = ToolbarItems.pageBar(in: window).map(\.label)
                     #expect(!labels.contains { label in profileActions.contains(label) || label.hasPrefix("Share") }, "\(name): a profile action on History's bar: \(labels)")
+                    // Settings is the menu's, on the bar only where the menu
+                    // shares it: yours open wide, the sidebar showing.
+                    let settings = !member && pose.name == SnapshotWindow.wide.name
+                    #expect(labels.contains("Settings") == settings, "\(name): Settings \(settings ? "missing from" : "on") the bar: \(labels)")
                     let menuButton = pose.name == SnapshotWindow.wide.name ? "Hide menu" : "Show menu"
-                    // Your sidebar open wide holds its own button (owner,
-                    // 11 Dec): none floats over the page beside it.
-                    let inSidebar = !member && pose.name == SnapshotWindow.wide.name
-                    let holder = inSidebar ? ToolbarItems.menuBar(in: window).map(\.label) : labels
-                    #expect(holder.contains(menuButton), "\(name): no \(menuButton): \(holder)")
-                    if inSidebar {
-                        #expect(!labels.contains(menuButton), "\(name): a menu button on the page's bar beside the sidebar: \(labels)")
-                    }
+                    #expect(labels.contains(menuButton), "\(name): no \(menuButton): \(labels)")
                 }
             }
         }
 
-        /// Your Settings is the menu's own bar item, top right of the menu
-        /// on the menu button's row (owner, 11 Dec): open wide and held tall
-        /// on the sidebar column's bar, never the page's; closed on the
-        /// horizontal bar while the menu is open, gone with it. The menu
-        /// draws no gear of its own, and a member's menu has no Settings.
-        @Test func settingsIsTheMenusOwnBarItemInEveryPose() async throws {
+        /// Your Settings tops the menu's card at its trailing corner, level
+        /// with the menu button at the leading one (owner, 11 Dec), a real
+        /// bar item in every pose: closed on the sliding menu's own bar; open
+        /// wide and held tall on the page's one bar after a clear gap. A tap
+        /// at its centre opens Settings. The menu draws no gear by the
+        /// identity, and a member's menu has none.
+        @Test func settingsTopsTheMenuAndOpensInEveryPose() async throws {
             AccessibilityTree.enable()
             for pose in SnapshotWindow.all {
                 for member in [false, true] {
@@ -100,43 +98,46 @@ extension WindowSuites {
                     SnapshotFrames.frames = [:]
                     SnapshotFrames.clearMounted()
                     let navigation = LibraryNavigation(selection: .watching)
+                    let opened = Counter()
                     let root: AnyView = member
                         ? AnyView(MemberLibrary(session: ProfileSession(username: "mara"), navigation: navigation).environment(model))
                         : AnyView(LibraryRoot(navigation: navigation).environment(model))
-                    let window = try SnapshotWindow.show(root, in: pose)
+                    let window = try SnapshotWindow.show(root.environment(\.openSettings, OpenSettingsAction { _ in opened.value += 1 }), in: pose)
                     defer { window.isHidden = true }
                     let name = "\(pose.name) \(member ? "member" : "yours")"
                     #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Filter", in: window) == true }, limit: 400), "\(name): no Filter")
+                    // The menu button acts on the pose's layout: once adopted.
+                    #expect(await SnapshotWindow.frames(until: { navigation.layout == LibraryNavigation.layout(for: pose.duoPose) }, limit: 300), "\(name): the pose never adopted")
                     if pose.name != SnapshotWindow.wide.name { navigation.toggleMenu() }
                     #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-identity", in: window.bounds) }, limit: 300), "\(name): the menu never showed")
-                    await SnapshotWindow.frames(20)
+                    await SnapshotWindow.frames(30)
 
-                    let all = ToolbarItems.shown(in: window).map(\.label)
-                    let page = ToolbarItems.pageBar(in: window).map(\.label)
-                    let menu = ToolbarItems.menuBar(in: window).map(\.label)
+                    let gears = AccessibilityTree.elements(in: window) { $0 == "Settings" }
                     if member {
-                        #expect(!all.contains("Settings"), "\(name): Settings in a member's Library: \(all)")
-                    } else if pose.name == SnapshotWindow.closed.name {
-                        #expect(ToolbarItems.enabled("Settings", in: window) == true, "\(name): no Settings with the menu open: \(all)")
-                    } else {
-                        #expect(menu.contains("Settings"), "\(name): no Settings on the menu's bar: \(menu)")
-                        #expect(!page.contains("Settings"), "\(name): Settings on the page's bar: \(page)")
+                        #expect(gears.isEmpty, "\(name): Settings in a member's Library")
+                        continue
                     }
-
-                    // No gear in the menu itself: nothing named Settings in
-                    // the identity's row.
                     let identity = try #require(SnapshotFrames.frames["library-identity"], "\(name): no identity")
-                    let row = CGRect(x: identity.minX, y: identity.minY, width: window.bounds.width, height: identity.height)
-                    let inline = AccessibilityTree.elements(in: window) { $0 == "Settings" }
-                        .filter { AccessibilityTree.frame(of: $0, in: window).intersects(row) }
-                    #expect(inline.isEmpty, "\(name): a gear beside the identity")
-
-                    if pose.name == SnapshotWindow.closed.name, !member {
-                        navigation.toggleMenu()
-                        await SnapshotWindow.frames(30)
-                        let after = ToolbarItems.shown(in: window).map(\.label)
-                        #expect(!after.contains("Settings"), "\(name): Settings stayed with the menu away: \(after)")
-                    }
+                    let button = try #require(AccessibilityTree.element(labelled: "Hide menu", in: window).map { AccessibilityTree.frame(of: $0, in: window) }, "\(name): no menu button")
+                    let gear = try #require(gears.first, "\(name): no Settings")
+                    let frame = AccessibilityTree.frame(of: gear, in: window)
+                    #expect(abs(frame.midY - button.midY) < 0.5, "\(name): Settings at \(frame), the menu button at \(button)")
+                    #expect(frame.midX > identity.midX && frame.maxY < identity.minY + 1, "\(name): Settings at \(frame), not over the identity's trailing end \(identity)")
+                    #expect(abs(frame.height - button.height) < 0.5, "\(name): Settings \(frame), the menu button \(button)")
+                    // Where the split view's column bar put it (a1af05d64).
+                    let today: CGFloat = pose.name == SnapshotWindow.wide.name ? 256 : pose.name == SnapshotWindow.tall.name ? 336 : 252
+                    print("SETTINGS-FRAME \(name): \(frame), button \(button)")
+                    #expect(abs(frame.minX - today) < 0.5, "\(name): Settings at x \(frame.minX), today \(today)")
+                    let bar = ToolbarItems.shown(in: window).map(\.label)
+                    #expect(bar.contains("Settings"), "\(name): Settings not a bar item: \(bar)")
+                    // A tap at its centre: the control there is Settings'.
+                    let centre = CGPoint(x: frame.midX, y: frame.midY)
+                    var hit = window.hitTest(centre, with: nil)
+                    while let view = hit, !(view is UIControl) { hit = view.superview }
+                    let control = try #require(hit as? UIControl, "\(name): nothing to tap at Settings' centre")
+                    control.sendActions(for: .touchUpInside)
+                    control.sendActions(for: .primaryActionTriggered)
+                    #expect(await SnapshotWindow.frames(until: { opened.value >= 1 }, limit: 60), "\(name): Settings didn't open")
                 }
             }
         }
@@ -282,6 +283,7 @@ extension WindowSuites {
                 let inner = card.width - 2 * Spacing.s12
                 print("MENU-FIT \(pose.name): rows \(rows.map(\.width)) in \(inner), trailing margins \(rows.map { card.maxX - $0.maxX }); identity \(identity.width) for a \(line) line")
                 #expect(abs(leadingInset - trailingInset) <= 2, "\(pose.name): the menu button \(leadingInset) in, Settings \(trailingInset) in")
+                #expect(abs(button.midY - gear.midY) < 0.5 && abs(button.height - gear.height) < 0.5, "\(pose.name): the menu button \(button), Settings \(gear)")
                 // Each row spans the card inside the menu's margin, the count
                 // as far in from the trailing edge as the glyph from the
                 // leading one.
@@ -323,10 +325,10 @@ extension WindowSuites {
         }
 
         /// Open wide a series opened from the Library takes the full width,
-        /// as from Home (owner, 11 Dec): the sidebar makes way while it's
-        /// pushed, and Back brings the Library back as it was, the sidebar
-        /// beside the same page, the menu button and Settings on it and none
-        /// on the series' bar.
+        /// as from Home (owner, 11 Dec): it covers both columns, and the
+        /// system's Back reveals them as they were, the sidebar on screen on
+        /// every frame of the pop, beside the same page, and no Library
+        /// buttons on the series' bar.
         @Test func openWideASeriesFromTheLibraryTakesTheFullWidth() async throws {
             let model = DemoServices.model(.signedIn)
             await model.refresh()
@@ -367,11 +369,20 @@ extension WindowSuites {
             let bar = ToolbarItems.pageBar(in: window).map(\.label)
             #expect(!bar.contains { $0 == "Settings" || $0.hasSuffix(" menu") }, "the Library's buttons on the series' bar: \(bar)")
 
-            navigation.path.removeLast()
+            await SnapshotWindow.frames(30)
+            // The system's Back, animated: the sidebar is part of the page
+            // being revealed, never hidden.
+            Self.topStack(in: window)?.popViewController(animated: true)
+            var missing: [Int] = []
+            for frame in 0..<45 {
+                await SnapshotWindow.frames(1)
+                if Self.sidebarLandings(in: window).isEmpty { missing.append(frame) }
+            }
+            #expect(missing.isEmpty, "your sidebar off screen on frames \(missing) of the pop")
             #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["library-tiles"].map { abs($0.minX - tiles.minX) < 1 } == true }, limit: 300), "Back left the grid at \(String(describing: SnapshotFrames.frames["library-tiles"])), not beside the sidebar at \(tiles)")
             #expect(navigation.shown == .watching)
             #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Filter", in: window) == true }, limit: 300), "Watching's Filter didn't come back")
-            #expect(ToolbarItems.menuBar(in: window).map(\.label).contains("Settings"), "the sidebar's Settings didn't come back")
+            #expect(!AccessibilityTree.elements(in: window) { $0 == "Settings" }.isEmpty, "the sidebar's Settings didn't come back")
         }
 
         /// Open wide the grid follows the sidebar (owner, 10 Dec): three
@@ -420,7 +431,7 @@ extension WindowSuites {
                 SnapshotFrames.clearMounted()
                 let navigation = LibraryNavigation(selection: .calendar)
                 let presenter = ProfilePresenter(session: model.ownerProfile)
-                let window = try SnapshotWindow.show(LibrarySplitView(navigation: navigation, presenter: presenter).environment(model), in: pose)
+                let window = try SnapshotWindow.show(OwnerLibrary(navigation: navigation, presenter: presenter).environment(model), in: pose)
                 defer { window.isHidden = true }
                 #expect(await SnapshotWindow.frames(until: { model.ownerProfile.calendar != nil && SnapshotFrames.frames["calendar-month"] != nil }, limit: 400), "\(pose.name): no month")
                 #expect(SnapshotFrames.frames["calendar-months"] == nil, "\(pose.name): the months out before anything opened them")
@@ -441,7 +452,7 @@ extension WindowSuites {
                 let navigation = LibraryNavigation(selection: .calendar)
                 let session = model.ownerProfile
                 let presenter = ProfilePresenter(session: session)
-                let window = try SnapshotWindow.show(LibrarySplitView(navigation: navigation, presenter: presenter).environment(model), in: pose)
+                let window = try SnapshotWindow.show(OwnerLibrary(navigation: navigation, presenter: presenter).environment(model), in: pose)
                 defer { window.isHidden = true }
                 #expect(await SnapshotWindow.frames(until: { session.calendar != nil }, limit: 400))
                 let calendar = try #require(session.calendar)
@@ -462,76 +473,146 @@ extension WindowSuites {
             }
         }
 
-        /// One split view in every pose (`LibrarySplitView`), its form told
-        /// per pose: open wide its sidebar tiles beside the page at rest and
-        /// after every in-place step (a menu pick, the sidebar hidden and
-        /// shown, a push and Back), never sliding over the page on the way;
-        /// held tall the menu overlays the page; closed no edge swipe brings
-        /// the column (the menu is the shell's card).
-        @Test func theSplitViewKeepsEachPosesForm() async throws {
-            func split(in window: UIWindow) -> UISplitViewController? {
-                func walk(_ controller: UIViewController) -> UISplitViewController? {
-                    if let split = controller as? UISplitViewController { return split }
-                    for child in controller.children { if let found = walk(child) { return found } }
-                    return nil
-                }
-                return window.rootViewController.flatMap(walk)
+        /// Open wide the menu button moves the sidebar and the page takes
+        /// the freed width (owner, 11 Dec): on History and Calendar, both
+        /// ways, the page's leading edge is the sidebar's trailing one, or
+        /// the window's with it away, on every frame, never beside an empty
+        /// band, and at rest it fills what's left.
+        @Test(arguments: [LibraryDestination.history, .calendar])
+        func openWideTheToggleNeverLeavesAnEmptyBand(_ destination: LibraryDestination) async throws {
+            AccessibilityTree.enable()
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let navigation = LibraryNavigation(selection: destination)
+            let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: SnapshotWindow.wide)
+            defer { window.isHidden = true }
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-top", in: window.bounds) }, limit: 600), "no page")
+            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-page-top"] })
+            // What the screen shows, frame by frame: the menu's card where its
+            // layer is drawn (the sidebar leaving unmounts at once and
+            // finishes its move as a transition, which no recorded frame
+            // follows) and the page's first drawn pixel after it on rows
+            // through its content. The ground between them, beyond what it
+            // is at rest, is the band.
+            func band() -> CGFloat? {
+                guard let (edge, ink) = Self.firstInk(in: window) else { return nil }
+                return ink - edge
             }
-            for pose in SnapshotWindow.all {
-                let model = DemoServices.model(.signedIn)
-                await model.refresh()
-                SnapshotFrames.frames = [:]
-                SnapshotFrames.clearMounted()
-                let navigation = LibraryNavigation(selection: .watchlist)
-                let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: pose)
-                defer { window.isHidden = true }
-                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-top", in: window.bounds) }, limit: 600), "\(pose.name): no page")
-                try await Task.sleep(for: .seconds(1))
-                let controller = try #require(split(in: window), "\(pose.name): no split view")
-                let name = pose.name
-                switch name {
-                case SnapshotWindow.wide.name:
-                    func beside(_ step: String) {
-                        #expect(controller.splitBehavior == .tile, "\(step): \(controller.splitBehavior.rawValue)")
-                        #expect(controller.displayMode == .oneBesideSecondary, "\(step): display \(controller.displayMode.rawValue)")
-                        #expect(abs((SnapshotFrames.frames["library-page-top"]?.minX ?? -1) - LibrarySidebarSurface.systemSidebarWidth) < 1, "\(step): page at \(String(describing: SnapshotFrames.frames["library-page-top"]))")
+            await SnapshotWindow.frames(10)
+            var rest = [try #require(band(), "no page drawn beside the sidebar")]
+            var misses: [String] = []
+            var drawn: [(String, CGFloat)] = []
+            for pass in ["close", "open"] {
+                withAnimation(.default) { navigation.toggleMenu() }
+                for frame in 0..<40 {
+                    await SnapshotWindow.frames(1)
+                    if let gap = band() { drawn.append(("\(pass) \(frame)", gap)) }
+                    // Settings, while on screen, never leaves its corner.
+                    if let gear = AccessibilityTree.element(labelled: "Settings", in: window).map({ AccessibilityTree.frame(of: $0, in: window) }),
+                       gear.width > 1, window.bounds.intersects(gear), abs(gear.minX - 256) > 0.5 {
+                        misses.append("\(pass) \(frame): Settings at \(gear.minX)")
                     }
-                    beside("rest")
-                    navigation.select(.history)
-                    try await Task.sleep(for: .seconds(1.5))
-                    beside("a pick")
-                    var overlaid = 0
-                    for _ in 0..<2 {
-                        withAnimation(.default) { navigation.toggleMenu() }
-                        for _ in 0..<45 {
-                            await SnapshotWindow.frames(1)
-                            if controller.splitBehavior != .tile { overlaid += 1 }
-                        }
-                    }
-                    #expect(overlaid == 0, "the sidebar overlaid the page for \(overlaid) frames on the way")
-                    try await Task.sleep(for: .seconds(1))
-                    beside("hidden and shown")
-                    navigation.path.append(SeriesRoute(id: 136_315, zoom: false))
-                    try await Task.sleep(for: .seconds(2))
-                    navigation.path.removeLast()
-                    try await Task.sleep(for: .seconds(2))
-                    beside("a push and Back")
-                case SnapshotWindow.tall.name:
-                    navigation.toggleMenu()
-                    try await Task.sleep(for: .seconds(1.5))
-                    #expect(controller.splitBehavior == .overlay, "tall: \(controller.splitBehavior.rawValue)")
-                    #expect(controller.displayMode == .oneOverSecondary, "tall: display \(controller.displayMode.rawValue)")
-                    #expect(abs(SnapshotFrames.frames["library-page-top"]?.minX ?? -1) < 1, "tall: the page moved with the menu over it")
-                default:
-                    #expect(!controller.presentsWithGesture, "closed: an edge swipe brings the split view's column")
-                    navigation.toggleMenu()
-                    try await Task.sleep(for: .seconds(1))
-                    navigation.toggleMenu()
-                    try await Task.sleep(for: .seconds(1))
-                    #expect(!controller.presentsWithGesture, "closed: the menu card brought back the edge swipe")
-                    #expect(controller.displayMode == .secondaryOnly, "closed: display \(controller.displayMode.rawValue)")
                 }
+                await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-page-top"] })
+                await SnapshotWindow.frames(10)
+                let page = try #require(SnapshotFrames.frames["library-page-top"])
+                let start = pass == "close" ? 0 : LibrarySidebarSurface.systemSidebarWidth
+                #expect(abs(page.minX - start) < 1, "\(pass): the page at rest from \(page.minX), not \(start)")
+                rest.append(try #require(band(), "\(pass): no page drawn at rest"))
+                try save(window, "toggle-\(destination)-\(pass)")
             }
+            let widest = rest.max() ?? 0
+            for (frame, gap) in drawn where gap > widest + 6 {
+                misses.append("\(frame): \(gap) pt of ground, \(widest) at rest")
+            }
+            print("TOGGLE-BAND \(destination): at rest \(rest), widest in motion \(drawn.map(\.1).max() ?? 0)")
+            #expect(misses.isEmpty, "\(destination): \(misses.prefix(6).joined(separator: "; "))")
+        }
+
+        /// The menu card's trailing edge (0 with none) and the first x after
+        /// it where the window as drawn isn't the ground, on rows through the
+        /// page's title (the least of them, so a gap between letters doesn't
+        /// count), both of one frame; nil if it's ground to the edge.
+        static func firstInk(in window: UIWindow) -> (edge: CGFloat, ink: CGFloat)? {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+                // The tree as it is now, the frame the card's layer was read on.
+                _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            // Read after the draw, which commits the tree it renders.
+            let edge = max(0, cardMaxX(in: window) ?? 0)
+            let start = edge + 2
+            guard let cg = image.cgImage else { return nil }
+            let width = cg.width, height = cg.height
+            var pixels = [UInt8](repeating: 0, count: width * height * 4)
+            guard let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+            context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            UIColor(resource: .ground).resolvedColor(with: window.traitCollection).getRed(&r, green: &g, blue: &b, alpha: &a)
+            let ground = [r, g, b].map { Int(($0 * 255).rounded()) }
+            var best: CGFloat?
+            // Rows through the page's title and summary, below the bar's
+            // items and above the Duo's vertical bar: they start at the page's
+            // leading padding in every layout, where its content doesn't
+            // (History's rows have a day gutter only at full width).
+            for fraction in stride(from: 0.09, through: 0.22, by: 0.005) {
+                let row = Int(CGFloat(height) * fraction)
+                var x = max(0, Int(start.rounded(.up)))
+                while x < width {
+                    let at = (row * width + x) * 4
+                    if (0..<3).contains(where: { abs(Int(pixels[at + $0]) - ground[$0]) > 4 }) { break }
+                    x += 1
+                }
+                if x < width { best = min(best ?? CGFloat(x), CGFloat(x)) }
+            }
+            return best.map { (edge, $0) }
+        }
+
+        /// The trailing edge of the menu's card (its 304 pt panel) as drawn,
+        /// or nil with no card on screen.
+        static func cardMaxX(in window: UIWindow) -> CGFloat? {
+            let width = LibrarySidebarSurface.systemSidebarWidth - 2 * Spacing.s8
+            var found: CGFloat?
+            var layers = [window.layer]
+            while let layer = layers.popLast() {
+                layers.append(contentsOf: layer.sublayers ?? [])
+                let shown = layer.presentation() ?? layer
+                guard abs(shown.bounds.width - width) < 0.5, shown.bounds.height > 300, !layer.isHidden, layer.opacity > 0 else { continue }
+                let frame = shown.convert(shown.bounds, to: window.layer.presentation() ?? window.layer)
+                guard frame.maxX > 0 else { continue }
+                found = max(found ?? frame.maxX, frame.maxX)
+            }
+            return found
+        }
+
+        /// The menus' identities on screen: one per sidebar drawn.
+        static func sidebarLandings(in window: UIWindow) -> [CGRect] {
+            AccessibilityTree.elements(in: window) { _ in true }
+                .filter { element in
+                    let getter = #selector(getter: UIAccessibilityIdentification.accessibilityIdentifier)
+                    guard element.responds(to: getter) else { return false }
+                    return element.perform(getter)?.takeUnretainedValue() as? String == "library-landing"
+                }
+                .map { AccessibilityTree.frame(of: $0, in: window) }
+                .filter { $0.width > 1 && $0.intersects(window.bounds.insetBy(dx: 1, dy: 1)) }
+        }
+
+        /// The deepest navigation stack shown.
+        static func topStack(in window: UIWindow) -> UINavigationController? {
+            var best: UINavigationController?
+            var controllers = window.rootViewController.map { [$0] } ?? []
+            while let next = controllers.popLast() {
+                if let nav = next as? UINavigationController, nav.viewIfLoaded?.window != nil,
+                   nav.viewControllers.count > (best?.viewControllers.count ?? 0) {
+                    best = nav
+                }
+                controllers.append(contentsOf: next.children)
+                if let presented = next.presentedViewController { controllers.append(presented) }
+            }
+            return best
         }
     }
 }
@@ -571,4 +652,10 @@ private extension UIColor {
 @Observable
 private final class StackPath {
     var path = NavigationPath()
+}
+
+/// A count a test's closures can bump.
+@MainActor
+private final class Counter {
+    var value = 0
 }

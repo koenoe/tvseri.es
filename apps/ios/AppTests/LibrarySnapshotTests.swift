@@ -41,7 +41,7 @@ extension WindowSuites {
                 #expect(navigation.selection == selection)
                 // Held tall the page shows first, the menu put away.
                 if pose.name == "tall" {
-                    #expect(navigation.columnVisibility == .detailOnly)
+                    #expect(!navigation.isMenuOverPage)
                 }
 
                 let image = SnapshotWindow.draw(window)
@@ -214,7 +214,7 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: SnapshotWindow.tall)
             defer { window.isHidden = true }
             #expect(await SnapshotWindow.frames { navigation.layout == .slideOver })
-            navigation.columnVisibility = .all
+            navigation.isMenuOverPage = true
             await SnapshotWindow.frames(60)
             #expect(navigation.isMenuOverPage)
         }
@@ -232,7 +232,7 @@ extension WindowSuites {
             window.frame = CGRect(origin: .zero, size: SnapshotWindow.tall.size)
             #expect(await SnapshotWindow.frames { navigation.layout == .slideOver })
             await SnapshotWindow.frames(60)
-            #expect(navigation.columnVisibility == .detailOnly)
+            #expect(!navigation.isMenuOverPage)
             #expect(!navigation.isMenuOverPage)
         }
 

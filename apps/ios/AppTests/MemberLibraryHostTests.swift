@@ -93,15 +93,18 @@ extension WindowSuites {
                 path.wrappedValue.removeLast()
                 // Open wide your sidebar is back beside the page; held tall and
                 // closed the page shows alone.
-                let visibility: NavigationSplitViewVisibility = pose.name == SnapshotWindow.wide.name ? .all : .detailOnly
-                #expect(await SnapshotWindow.frames(until: {
-                    members.isEmpty && yours.visibility(in: LibrarySplitView.layout(for: pose.duoPose)) == visibility
-                }, limit: 600), "\(pose.name): Back never left mara")
+                // From Home your Library was never on screen to take the pose,
+                // so there its place is the viewer's choices alone, untouched.
+                let beside = pose.name == SnapshotWindow.wide.name
+                let asItWas = {
+                    !yours.panelHiddenWide && !yours.isMenuOverPage && (origin == .home || yours.menuShown == beside)
+                }
+                #expect(await SnapshotWindow.frames(until: { members.isEmpty && asItWas() }, limit: 600), "\(pose.name): Back never left mara")
                 await Self.settle()
                 #expect(members.isEmpty)
                 #expect(yours.selection == .circle)
                 #expect(yours.path.isEmpty)
-                #expect(yours.visibility(in: LibrarySplitView.layout(for: pose.duoPose)) == visibility)
+                #expect(asItWas(), "\(pose.name): your menu shown \(yours.menuShown), hidden wide \(yours.panelHiddenWide)")
             }
         }
 
@@ -241,9 +244,12 @@ extension WindowSuites {
             #expect(yours.selection == .circle)
         }
 
-        /// Open wide over your Library, your menu goes while theirs is there
-        /// (read, never stored) and comes back with Back.
-        @Test func openWideYourMenuMakesWayForTheirs() async throws {
+        /// Open wide over your Library, their sidebar is beside their page
+        /// and yours is covered with your page, on every frame once the push
+        /// lands; a series pushed from theirs has no sidebar; Back brings
+        /// their sidebar back at once, beside the same page (owner, 11 Dec).
+        @Test func openWideTheirSidebarCoversYoursAndComesBackWithBack() async throws {
+            AccessibilityTree.enable()
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let yours = LibraryNavigation(selection: .circle)
@@ -257,20 +263,35 @@ extension WindowSuites {
             )
             defer { window.isHidden = true }
             await Self.settle()
+            #expect(Self.yourSidebarShown(in: window), "no sidebar of yours at the start")
 
             members.open("mara", signedIn: true, on: path)
-            #expect(await SnapshotWindow.frames(until: {
-                Self.overviewLoaded(members) && SnapshotFrames.frames["library-sidebar"].map { $0.minX < 30 } == true
-            }, limit: 600), "mara's menu never drew")
-            await Self.settle()
-            let sidebars = SnapshotFrames.frames["library-sidebar"]
-            #expect(sidebars.map { $0.minX < 30 } == true, "their menu at \(String(describing: sidebars))")
-            #expect(yours.panelHiddenWide == false, "your panel's choice was written")
+            #expect(await SnapshotWindow.frames(until: { Self.overviewLoaded(members) && Self.theirSidebarShown(in: window) && !Self.yourSidebarShown(in: window) }, limit: 600), "mara's sidebar never took the window: \(Self.landingLabels(in: window))")
+            var misses: [String] = []
+            for frame in 0..<60 {
+                if !Self.theirSidebarShown(in: window) || Self.yourSidebarShown(in: window) {
+                    misses.append("frame \(frame): \(Self.landingLabels(in: window))")
+                }
+                await SnapshotWindow.frames(1)
+            }
+            #expect(misses.isEmpty, "with mara pushed: \(misses.prefix(4).joined(separator: "; "))")
+            try save(window, name: "wide-member-pushed")
+            let theirs = Self.landingFrames(in: window)
 
-            path.wrappedValue.removeLast()
-            await SnapshotWindow.frames(until: { members.isEmpty && yours.visibility(in: .sideBySide) == .all }, limit: 600)
-            await Self.settle()
-            #expect(yours.visibility(in: .sideBySide) == .all)
+            yours.path.append(SeriesRoute(id: 153312, source: "library", zoom: false))
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["hero"] != nil && Self.landingFrames(in: window).isEmpty }, limit: 600), "a sidebar over the series: \(Self.landingLabels(in: window))")
+            try save(window, name: "wide-member-series")
+
+            Self.popTop(in: window)
+            var back: [Int] = []
+            for frame in 0..<45 {
+                await SnapshotWindow.frames(1)
+                if !Self.theirSidebarShown(in: window) { back.append(frame) }
+                if Self.yourSidebarShown(in: window) { misses.append("pop \(frame): your sidebar") }
+            }
+            #expect(back.isEmpty, "their sidebar off screen on frames \(back) of the pop")
+            #expect(misses.isEmpty, "\(misses.prefix(4).joined(separator: "; "))")
+            #expect(Self.landingFrames(in: window) == theirs, "their sidebar at \(Self.landingFrames(in: window)), before \(theirs)")
         }
 
         /// From a series page (its circle's card): their Library is the
@@ -567,22 +588,14 @@ extension WindowSuites {
                 let shown = Self.yourSidebarShown(in: window)
                 let expected = !pushed && !yours.panelHiddenWide
                 if shown != expected {
-                    misses.append("frame \(frame): your sidebar \(shown ? "shown" : "away") with \(pushed ? "mara pushed" : "nothing pushed"), \(Self.splitModes(in: window))")
+                    misses.append("frame \(frame): your sidebar \(shown ? "shown" : "away") with \(pushed ? "mara pushed" : "nothing pushed"), \(Self.landingLabels(in: window))")
                     break
                 }
                 await SnapshotWindow.frames(1)
             }
             try save(window, name: "race-\(race)")
-            if race == .pushMidShow {
-                // Open until the open-wide sidebar runs on the split view's
-                // own SwiftUI state alone (owner, 11 Dec: forcing UIKit's
-                // display mode froze every page beside a vanished sidebar).
-                withKnownIssue("a push mid show can leave your sidebar beside the member", isIntermittent: true) {
-                    #expect(misses.isEmpty, "\(race): \(misses.joined(separator: "; "))")
-                }
-            } else {
-                #expect(misses.isEmpty, "\(race): \(misses.joined(separator: "; "))")
-            }
+            #expect(misses.isEmpty, "\(race): \(misses.joined(separator: "; "))")
+            #expect(Self.sidebars(in: window) <= 1, "\(race): \(Self.landingLabels(in: window))")
         }
 
         /// Closed and held tall, a page of theirs is its own level over
@@ -708,7 +721,7 @@ extension WindowSuites {
                 let shown = Self.yourSidebarShown(in: window)
                 let count = Self.sidebars(in: window)
                 if shown || count != 1 {
-                    misses.append("frame \(frame): your sidebar \(shown ? "shown" : "away"), \(count) menus, \(Self.splitModes(in: window))")
+                    misses.append("frame \(frame): your sidebar \(shown ? "shown" : "away"), \(count) menus, \(Self.landingLabels(in: window))")
                     break
                 }
                 await SnapshotWindow.frames(1)
@@ -741,30 +754,25 @@ extension WindowSuites {
             return best
         }
 
-        /// Your split view's preferred and shown display modes.
-        private static func splitModes(in window: UIWindow) -> String {
-            var views: [UIView] = [window]
-            while let view = views.popLast() {
-                if let split = view.next as? UISplitViewController {
-                    return "preferred \(split.preferredDisplayMode.rawValue), shown \(split.displayMode.rawValue), behaviour \(split.splitBehavior.rawValue)"
-                }
-                views.append(contentsOf: view.subviews)
-            }
-            return "no split view"
+        /// Your sidebar on screen: a menu headed by your identity, not mara's.
+        private static func yourSidebarShown(in window: UIWindow) -> Bool {
+            landingLabels(in: window).contains { !$0.localizedCaseInsensitiveContains("mara") }
         }
 
-        /// Your split view's sidebar column on screen.
-        private static func yourSidebarShown(in window: UIWindow) -> Bool {
-            var views: [UIView] = [window]
-            while let view = views.popLast() {
-                if let split = view.next as? UISplitViewController,
-                   let primary = split.viewController(for: .primary)?.view, primary.window != nil, !primary.isHidden {
-                    let frame = primary.convert(primary.bounds, to: window)
+        /// Mara's sidebar on screen.
+        private static func theirSidebarShown(in window: UIWindow) -> Bool {
+            landingLabels(in: window).contains { $0.localizedCaseInsensitiveContains("mara") }
+        }
+
+        /// The labels of the menus' identities on screen.
+        private static func landingLabels(in window: UIWindow) -> [String] {
+            AccessibilityTree.elements(in: window) { _ in true }
+                .filter { Self.identifier(of: $0) == "library-landing" }
+                .filter { element in
+                    let frame = AccessibilityTree.frame(of: element, in: window)
                     return frame.width > 1 && frame.intersects(window.bounds.insetBy(dx: 1, dy: 1))
                 }
-                views.append(contentsOf: view.subviews)
-            }
-            return false
+                .compactMap { $0.accessibilityLabel }
         }
 
         /// The menus' identities on screen: one per Library sidebar drawn.
@@ -803,7 +811,8 @@ extension WindowSuites {
     }
 }
 
-private extension SnapshotWindow.Pose {
+extension SnapshotWindow.Pose {
+    /// The app's pose for this window, for the layout it adopts.
     var duoPose: Pose {
         switch name {
         case SnapshotWindow.closed.name: .closed

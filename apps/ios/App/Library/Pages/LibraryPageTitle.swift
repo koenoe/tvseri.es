@@ -53,10 +53,10 @@ extension View {
 /// Where a Library page's first line starts (owner, 11 Dec). Under a bar
 /// (closed, held tall, open wide with the sidebar away) the page starts
 /// below it: the landing's first head with room under the identity pill, a
-/// page's title at its own. Open wide beside your sidebar the page's bar is
-/// empty, held at its height (`LibraryPanelButton.barHold`), and the page
-/// reaches up into it (`libraryPageLevelWithBar`): the landing's first head
-/// is centred on the sidebar bar's circles (the menu button, Settings) and a
+/// page's title at its own. Open wide beside the sidebar the page reaches
+/// up into its bar (`libraryPageLevelWithBar`), which holds only the menu
+/// button over the sidebar and the page's own actions: the landing's first
+/// head is centred on the bar's circles and a
 /// page's title starts where that head does, so the first line reads level
 /// with the bar. The page moves once as the sidebar comes and goes, with the
 /// column (alignment wins over holding still).

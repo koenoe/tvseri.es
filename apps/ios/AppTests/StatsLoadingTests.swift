@@ -281,7 +281,7 @@ extension WindowSuites {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 let session = ProfileSession(username: "alex")
-                let page = LibrarySplitView(navigation: LibraryNavigation(selection: .year), presenter: ProfilePresenter(session: session))
+                let page = OwnerLibrary(navigation: LibraryNavigation(selection: .year), presenter: ProfilePresenter(session: session))
                     .environment(model)
                 SnapshotFrames.frames = [:]
                 AccessibilityTree.enable()
@@ -347,7 +347,7 @@ extension WindowSuites {
             switch host {
             case .library:
                 AnyView(
-                    LibrarySplitView(navigation: LibraryNavigation(selection: .year), presenter: ProfilePresenter(session: session))
+                    OwnerLibrary(navigation: LibraryNavigation(selection: .year), presenter: ProfilePresenter(session: session))
                         .environment(model)
                 )
             case .member:

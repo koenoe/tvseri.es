@@ -3,9 +3,8 @@ import SwiftUI
 
 /// The members' Libraries on one tab's stack, bottom to top (`MemberRoute`):
 /// a member's profile is the one Library (owner, 10 Dec), pushed as any
-/// other page. Apple's split view can't be pushed onto a navigation stack
-/// (`UISplitViewController`'s docs), so a member's Library lays the split
-/// view's pieces out in a page (`MemberLibraryScreen`). This keeps which
+/// other page, its two columns laid out in the page itself
+/// (`LibraryColumns`, as yours). This keeps which
 /// levels of the path are theirs, so a reselected tab pops them and the tab
 /// can tell whether one covers it.
 @MainActor

@@ -18,7 +18,7 @@ extension WindowSuites {
             await model.refresh()
             let session = ProfileSession(username: "alex", region: "GB")
             let navigation = LibraryNavigation(selection: page)
-            let view = LibrarySplitView(navigation: navigation, presenter: ProfilePresenter(session: session))
+            let view = OwnerLibrary(navigation: navigation, presenter: ProfilePresenter(session: session))
                 .environment(model)
             let window = try SnapshotWindow.show(view, in: SnapshotWindow.wide)
             defer { window.isHidden = true }

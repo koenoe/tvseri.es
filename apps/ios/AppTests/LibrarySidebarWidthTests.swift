@@ -20,7 +20,7 @@ extension WindowSuites {
                 defer { window.isHidden = true }
                 try await Task.sleep(for: .milliseconds(1200))
                 if pose.name == "tall" {
-                    navigation.columnVisibility = .all
+                    navigation.isMenuOverPage = true
                     try await Task.sleep(for: .milliseconds(1000))
                 }
                 let sidebar = try #require(SnapshotFrames.frames["library-sidebar"])

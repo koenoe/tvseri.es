@@ -1,14 +1,15 @@
 import Core
 import SwiftUI
 
-/// Where the Library tab is: the chosen destination, how the split view
-/// shows the menu, and what's pushed on top of the page. Held above the
-/// split view (in the shell), so folding and turning, which change the split
-/// view's form, keep all of it.
+/// Where a Library is: the chosen destination, how the menu shows, and
+/// what's pushed on top of the page. Held above the Library (yours in the
+/// shell), so folding and turning, which change the columns' form, keep all
+/// of it.
 @MainActor
 @Observable
 final class LibraryNavigation {
-    /// How the split view lays out the menu for the window's pose.
+    /// How the columns lay out the menu for the window's pose
+    /// (`LibraryColumns`).
     enum Layout {
         /// Closed: the page fills the screen (the landing first) and the menu
         /// slides in over it from the menu button; no root list repeating
@@ -25,8 +26,8 @@ final class LibraryNavigation {
     private(set) var selection: LibraryDestination?
     private(set) var layout = Layout.sideBySide
     /// Held tall and closed, whether the menu is slid over the page: only
-    /// the viewer opens it (the menu button, or held tall the split view's
-    /// edge swipe); a pose change and a choice put it away.
+    /// the viewer opens it (the menu button); a pose change and a choice
+    /// put it away.
     private(set) var menuOverPage = false
     /// Series and landings pushed over the destination. A push (one append,
     /// `DiscoverNavigator.open` or a link) puts the menu away: closed it lies
@@ -78,43 +79,10 @@ final class LibraryNavigation {
     /// a tap outside it writes false.
     var isMenuOverPage: Bool {
         get { layout == .slideOver && menuOverPage }
-        set { setVisibility(newValue ? .all : .detailOnly, in: layout) }
-    }
-
-    /// The split view's visibility for `layout`, the pose the body reads:
-    /// a function of the pose and the viewer's choice, so the first frame
-    /// is right before any `adopt`. Held tall the page shows with the menu
-    /// put away until the viewer opens it; open wide beside the page until
-    /// the viewer closes it; closed, the page alone (the menu is the
-    /// shell's card over it, never the split view's column).
-    func visibility(in layout: Layout) -> NavigationSplitViewVisibility {
-        switch layout {
-        case .collapsed: .detailOnly
-        case .slideOver: menuOverPage ? .all : .detailOnly
-        case .sideBySide: panelHiddenWide ? .detailOnly : .all
+        set {
+            guard layout == .slideOver, newValue != menuOverPage else { return }
+            menuOverPage = newValue
         }
-    }
-
-    /// The split view's write through its binding: held tall, the viewer's
-    /// edge swipe or a tap beside the menu opening or closing it. Only an explicit
-    /// column opens it: `.automatic` is the style's own default, the page.
-    /// Open wide and collapsed the split view never decides it, so a write
-    /// there (a collapse, a fold or a size-class change settling) changes
-    /// nothing: open wide only the menu button moves the sidebar.
-    func setVisibility(_ visibility: NavigationSplitViewVisibility, in layout: Layout) {
-        #if DEBUG
-        LayoutProbe.hit(.visibilityWrite)
-        #endif
-        guard layout == .slideOver else { return }
-        // An equal value isn't written: an `@Observable` write notifies
-        // whatever read it, equal or not, and the split view writes its
-        // binding during its own layout.
-        let next = visibility == .all || visibility == .doubleColumn
-        guard next != menuOverPage else { return }
-        #if DEBUG
-        LayoutProbe.hit(.visibilityChange)
-        #endif
-        menuOverPage = next
     }
 
     /// Whether the menu shows: beside the page open wide, over it held
@@ -160,24 +128,6 @@ final class LibraryNavigation {
         }
     }
 
-    /// The model's own view of the visibility, for actions and tests.
-    var columnVisibility: NavigationSplitViewVisibility {
-        get { visibility(in: layout) }
-        set { setVisibility(newValue, in: layout) }
-    }
-
-    /// The split view's binding (`$navigation[visibilityIn:covered:]`).
-    /// Keyed on the pose the body reads rather than `layout`, which `adopt`
-    /// sets only after that body: the split view never sees a form from
-    /// before a turn. Open wide a page pushed over yours (a series, a
-    /// person, a landing, a member's Library with their own menu) takes the
-    /// full width, so your menu goes while it's there (read, never
-    /// written: your place stays).
-    subscript(visibilityIn layout: Layout, covered covered: Bool) -> NavigationSplitViewVisibility {
-        get { covered && layout == .sideBySide ? .detailOnly : visibility(in: layout) }
-        set { setVisibility(newValue, in: layout) }
-    }
-
     /// The window's pose changed: held tall starts on the page with the menu
     /// put away; open wide shows it beside the page.
     func adopt(_ next: Layout) {
@@ -191,6 +141,16 @@ final class LibraryNavigation {
         #endif
         if menuOverPage { menuOverPage = false }
         layout = next
+    }
+
+    /// The pose's layout: closed the page with the menu sliding in, held
+    /// tall the menu sliding over the page, open wide beside it.
+    static func layout(for pose: Pose) -> Layout {
+        switch pose {
+        case .closed: .collapsed
+        case .tall: .slideOver
+        case .wide: .sideBySide
+        }
     }
 
     /// A menu row: that page, with nothing pushed on

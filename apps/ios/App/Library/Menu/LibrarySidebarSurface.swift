@@ -40,28 +40,21 @@ struct LibrarySidebarSurface: ViewModifier {
             .background(Color(.ground).ignoresSafeArea())
     }
 
-    /// Open wide, the Library's sidebar, and closed, the menu sliding in: the
-    /// system's width on iPhone, which a split view keeps whatever column
-    /// width it is asked for (431 was asked and ignored). Discover open wide
-    /// has no panel.
+    /// Open wide, the Library's sidebar, and closed, the menu sliding in:
+    /// the system's sidebar width on iPhone (owner, 10 Dec: kept). Discover
+    /// open wide has no panel.
     static let systemSidebarWidth: CGFloat = 320
 
     /// Held tall, the menu sliding over the page: about 60% of it, as Mail's.
     static let slideOverColumn: CGFloat = 400
-
-    /// The split view's sidebar column for the pose's form.
-    static func column(slideOver: Bool) -> CGFloat {
-        slideOver ? slideOverColumn : systemSidebarWidth
-    }
 
     static let panel = Color(.sRGB, red: 30 / 255, green: 30 / 255, blue: 32 / 255, opacity: 0.72)
 }
 
 extension View {
     /// The Library's menu as its sidebar: on the sidebar's surface, and
-    /// under the keyboard. Each split-view column is hosted on its own, so
-    /// the tab's keyboard rule stops at the split view: Search's keyboard
-    /// comes up over the sidebar, never into it (a row pinned at the menu's
+    /// under the keyboard: Search's keyboard comes up over the sidebar,
+    /// never into it (a row pinned at the menu's
     /// foot rode it up 261 pt open wide).
     func librarySidebar() -> some View {
         recordsSnapshotFrame("library-sidebar")

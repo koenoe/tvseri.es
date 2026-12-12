@@ -16,10 +16,8 @@ struct ProfileStatsView: View {
     /// tiles a row it had no room for the bars or the tiles' names (owner on
     /// the Duo, 10 Dec). A host whose column can be narrower than the window
     /// sets `kitWide` from it (`LibraryYearPage`). Beside the sidebar it is
-    /// never the wide form, whatever the column measures: the Library's
-    /// split view lays its detail out at the window's width for a pass
-    /// before it tiles it again (`LibrarySplitForm`), and the year drew the
-    /// wide form for that pass, then jumped to the phone's.
+    /// never the wide form, whatever the column measures, so no pass at
+    /// another width draws the wide form and then jumps to the phone's.
     nonisolated static let wideColumn: CGFloat = 700
 
     nonisolated static func wideForm(windowWide: Bool, sidebarBeside: Bool, column: CGFloat) -> Bool {

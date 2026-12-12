@@ -113,7 +113,7 @@ extension WindowSuites {
                 members.open("mara", signedIn: true, on: path)
                 try await Task.sleep(for: .milliseconds(1500))
             case .tallMenu, .tallOtherPage:
-                navigation.columnVisibility = .all
+                navigation.isMenuOverPage = true
                 try await Task.sleep(for: .milliseconds(1000))
             case .closedMenu:
                 navigation.setClosedMenu(true)

@@ -19,7 +19,7 @@ extension WindowSuites {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 let session = ProfileSession(username: "alex", region: "GB")
-                let view = LibrarySplitView(
+                let view = OwnerLibrary(
                     navigation: LibraryNavigation(selection: .calendar),
                     presenter: ProfilePresenter(session: session)
                 )

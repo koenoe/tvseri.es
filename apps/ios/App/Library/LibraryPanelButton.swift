@@ -29,47 +29,19 @@ struct LibraryPanelButton: View {
 }
 
 extension LibraryPanelButton {
-    /// The button as its toolbar item, leading in every pose, never with
-    /// the page's actions. Open wide it tops the sidebar while the sidebar
-    /// shows and the page's bar while it's away; held tall the sliding
-    /// menu's bar carries it too, over the page's (owner, 11 Dec: the
-    /// toggle inside the menu, at its top leading corner). The Duo moves a
+    /// The button as its toolbar item, leading on the page's bar in every
+    /// pose, never with the page's actions: open wide over the sidebar's
+    /// top leading corner while the sidebar shows (owner, 11 Dec: the
+    /// toggle inside the menu); closed the sliding menu's own bar carries
+    /// it too. The Duo moves a
     /// page's items into its vertical bar at the right: the button is kept
     /// in the horizontal top bar, apart from them. A horizontal-only item
     /// isn't shown where no horizontal bar is (`UIBarButtonItem.AxisBehavior`),
-    /// so a member's page keeps its bar from minimizing
-    /// (`MemberLibraryColumns`).
-    static func item(isHidden: Bool = false) -> some ToolbarContent {
+    /// so a Library's page keeps its bar from minimizing
+    /// (`LibraryShownPage`).
+    static func item() -> some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) { LibraryPanelButton() }
             .axisBehavior(.horizontalOnly)
-            .tabHidden(isHidden)
-    }
-}
-
-/// Open wide, the page's bar while the sidebar beside it holds the menu
-/// button. An empty bar collapses, and UIKit moves the page by the bar's
-/// height in one frame, never with the column (11 Dec): this holds the
-/// bar's height with nothing drawn, out of reach and unread, and the page
-/// reaches up to the sidebar's bar by its own top room instead
-/// (`LibraryPageTop`), a SwiftUI layout change that rides the sidebar's
-/// animation. It also lets the identity pill fade before its item leaves
-/// (`LibraryPillStep`) without moving the page.
-private struct LibraryBarHold: View {
-    var body: some View {
-        Color.clear
-            .frame(width: 1, height: 1)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-}
-
-extension LibraryPanelButton {
-    /// The bar's hold (`LibraryBarHold`), shown while the menu button is
-    /// away: mounted in every pose and switched, never inserted.
-    static func barHold(isHidden: Bool) -> some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) { LibraryBarHold() }
-            .sharedBackgroundVisibility(.hidden)
-            .axisBehavior(.horizontalOnly)
-            .tabHidden(isHidden)
+            .tabHidden(false)
     }
 }

@@ -146,7 +146,7 @@ extension WindowSuites.SceneTurnTests {
     /// a turn rebuilt the page and lost the place): closed to its side,
     /// held tall to open wide and closed unfolded held tall. Two series
     /// pushed stay pushed, the top one's page is the same page at the same
-    /// place: `LibrarySplitView` is one container in every pose.
+    /// place: `OwnerLibrary` is one container in every pose.
     @Test(arguments: TurnWay.allCases)
     func aTurnKeepsTheLibrarysStack(_ way: TurnWay) async throws {
         try await libraryKeepsItsStack(way)

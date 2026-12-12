@@ -12,7 +12,7 @@ import SwiftUI
 /// The same structure as yours in every pose: the landing first, the menu
 /// button leading and Follow the landing's one action. Closed and held tall
 /// the menu slides in over the page; open wide it sits beside it
-/// (`MemberLibraryColumns`).
+/// (`LibraryColumns`).
 struct MemberLibraryScreen: View {
     let route: MemberRoute
 
@@ -40,7 +40,7 @@ struct MemberLibraryScreen: View {
         let entry = route.entry
         let navigation = entry.navigation
         let session = entry.presenter.session
-        let layout = LibrarySplitView.layout(for: pose)
+        let layout = LibraryNavigation.layout(for: pose)
         let isOwner = session.isOwnProfile(model: model)
         let signedIn = model.phase == .signedIn
         let actions = LibraryProfileActions(
@@ -58,7 +58,7 @@ struct MemberLibraryScreen: View {
                 PageFailureView(failure: .notFound, retry: {}, onGoBack: { dismiss() })
                     .recordsSnapshotFrame("member-library-not-found")
             } else {
-                MemberLibraryColumns(
+                LibraryColumns(
                     navigation: navigation,
                     session: session,
                     facts: LibraryMenuFacts(counts: session.library?.counts),

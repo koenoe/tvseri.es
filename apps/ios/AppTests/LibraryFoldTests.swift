@@ -93,7 +93,7 @@ extension WindowSuites {
                 switch state {
                 case .menu: break
                 case .panelHidden: navigation.toggleMenu()
-                case .menuOverPage: navigation.columnVisibility = .all
+                case .menuOverPage: navigation.isMenuOverPage = true
                 case .seriesPushed: navigation.path.append(SeriesRoute(id: DemoRecordedSeries.stickID, source: "test", hasAired: true, zoom: false))
                 }
                 try await Task.sleep(for: .milliseconds(800))
@@ -127,7 +127,7 @@ extension WindowSuites {
                 await model.refresh()
                 let navigation = LibraryNavigation(selection: .calendar)
                 let presenter = ProfilePresenter(session: model.ownerProfile)
-                let window = try SnapshotWindow.show(LibrarySplitView(navigation: navigation, presenter: presenter).environment(model), in: pose)
+                let window = try SnapshotWindow.show(OwnerLibrary(navigation: navigation, presenter: presenter).environment(model), in: pose)
                 defer { window.isHidden = true }
                 #expect(await SnapshotWindow.frames(until: { model.ownerProfile.calendar != nil }, limit: 400))
                 try await Task.sleep(for: .milliseconds(600))
@@ -148,10 +148,9 @@ extension WindowSuites {
                     let counts = LayoutProbe.counts
                     print("SETTLE \(label): longest stall \(stall.ms) ms, \(Self.counts)")
                     #expect(stall < Self.budget, "\(label): the main thread stalled \(stall.ms) ms")
-                    #expect((counts[.splitBody] ?? 0) <= 6, "\(label): the split view's body ran \(counts[.splitBody] ?? 0) times")
+                    #expect((counts[.libraryBody] ?? 0) <= 6, "\(label): the Library's body ran \(counts[.libraryBody] ?? 0) times")
                     #expect((counts[.menuBody] ?? 0) <= 4, "\(label): the menu's body ran \(counts[.menuBody] ?? 0) times")
                     #expect((counts[.overviewBody] ?? 0) <= 8, "\(label): the landing's body ran \(counts[.overviewBody] ?? 0) times")
-                    #expect((counts[.visibilityChange] ?? 0) == 0, "\(label): the split view moved the menu on its own")
                 }
             }
         }
@@ -167,8 +166,7 @@ extension WindowSuites {
         static func expectBoundedWork(_ label: String) {
             let counts = LayoutProbe.counts
             #expect((counts[.adoptChange] ?? 0) <= 1, "\(label): adopted \(counts[.adoptChange] ?? 0) layouts")
-            #expect((counts[.visibilityChange] ?? 0) == 0, "\(label): the fold changed the menu's visibility \(counts[.visibilityChange] ?? 0) times")
-            #expect((counts[.splitBody] ?? 0) <= 16, "\(label): the split view's body ran \(counts[.splitBody] ?? 0) times")
+            #expect((counts[.libraryBody] ?? 0) <= 16, "\(label): the Library's body ran \(counts[.libraryBody] ?? 0) times")
             #expect((counts[.overviewBody] ?? 0) <= 8, "\(label): Overview's body ran \(counts[.overviewBody] ?? 0) times")
         }
 
@@ -208,6 +206,94 @@ extension WindowSuites {
                     Self.expectBoundedWork(label)
                 }
             }
+        }
+
+        /// One container in every pose (owner, 11 Dec): with a series pushed
+        /// over History scrolled down, held tall → `middle` → held tall
+        /// keeps the series on the stack, the stack's own controller, and
+        /// History's scroll under it once the series is popped.
+        @Test(arguments: ["wide", "closed"])
+        func aFoldKeepsThePushedSeriesAndThePagesScroll(_ middle: String) async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let navigation = LibraryNavigation(selection: .history)
+            let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: SnapshotWindow.tall)
+            defer { window.isHidden = true }
+            // Demo History runs a few hundred points past the window held
+            // tall: scrolled to its foot less a little, well away from its top.
+            let room = { (scroll: UIScrollView) in
+                scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height
+            }
+            #expect(await SnapshotWindow.frames(until: { Self.pageScroll(in: window).map { room($0) > 150 } == true }, limit: 600), "History never grew past the window: \(String(describing: Self.pageScroll(in: window)?.contentSize))")
+            try await Task.sleep(for: .milliseconds(800))
+            let scroll = try #require(Self.pageScroll(in: window))
+            let offset = CGPoint(x: 0, y: min(scroll.contentOffset.y + 300, room(scroll) - 20))
+            #expect(offset.y - scroll.contentOffset.y > 100, "History scrolls only \(room(scroll))")
+            Self.drag(scroll, to: offset)
+            await SnapshotWindow.frames(10)
+            let size = scroll.contentSize
+            navigation.path.append(SeriesRoute(id: DemoRecordedSeries.stickID, source: "test", hasAired: true, zoom: false))
+            #expect(await SnapshotWindow.frames(until: { Self.deepestStack(in: window)?.viewControllers.count == 2 }, limit: 300), "the series wasn't pushed")
+            try await Task.sleep(for: .milliseconds(800))
+            let stack = try #require(Self.deepestStack(in: window))
+            let between = middle == "wide" ? SnapshotWindow.wide : SnapshotWindow.closed
+            for pose in [between, SnapshotWindow.tall] {
+                window.frame = CGRect(origin: .zero, size: pose.size)
+                window.layoutIfNeeded()
+                try await Task.sleep(for: .milliseconds(1200))
+                #expect(navigation.path.count == 1, "\(pose.name): the fold dropped the series")
+                #expect(Self.deepestStack(in: window) === stack, "\(pose.name): the fold built the stack again")
+                #expect(stack.viewControllers.count == 2, "\(pose.name): \(stack.viewControllers.count) controllers on the stack")
+            }
+            navigation.path.removeLast()
+            try await Task.sleep(for: .milliseconds(1200))
+            let after = try #require(Self.pageScroll(in: window), "no History after Back")
+            #expect(after === scroll, "History's scroll view was built again")
+            #expect(abs(after.contentSize.height - size.height) < 2, "History \(after.contentSize.height) tall after the folds, \(size.height) before")
+            #expect(abs(after.contentOffset.y - offset.y) < 2, "History at \(after.contentOffset.y) after the folds, \(offset.y) before")
+        }
+
+        /// The Library page's own scroll view: the widest vertical one on
+        /// screen that scrolls past its height.
+        static func pageScroll(in window: UIWindow) -> UIScrollView? {
+            var views: [UIView] = [window]
+            var best: UIScrollView?
+            while let view = views.popLast() {
+                if let scroll = view as? UIScrollView, scroll.window != nil, !scroll.isHidden,
+                   scroll.contentSize.height > scroll.bounds.height, scroll.bounds.width > (best?.bounds.width ?? 0) {
+                    best = scroll
+                }
+                views.append(contentsOf: view.subviews)
+            }
+            return best
+        }
+
+        /// Scrolls as a drag does, through the delegate's drag calls: a bare
+        /// `setContentOffset` never reaches SwiftUI's own record of where the
+        /// scroll view is, which it puts back on its next layout.
+        static func drag(_ scroll: UIScrollView, to offset: CGPoint) {
+            let delegate = scroll.delegate
+            delegate?.scrollViewWillBeginDragging?(scroll)
+            scroll.setContentOffset(offset, animated: false)
+            delegate?.scrollViewDidScroll?(scroll)
+            var target = offset
+            delegate?.scrollViewWillEndDragging?(scroll, withVelocity: .zero, targetContentOffset: &target)
+            delegate?.scrollViewDidEndDragging?(scroll, willDecelerate: false)
+        }
+
+        static func deepestStack(in window: UIWindow) -> UINavigationController? {
+            var best: UINavigationController?
+            var controllers = window.rootViewController.map { [$0] } ?? []
+            while let next = controllers.popLast() {
+                if let nav = next as? UINavigationController, nav.viewIfLoaded?.window != nil,
+                   nav.viewControllers.count > (best?.viewControllers.count ?? 0) {
+                    best = nav
+                }
+                controllers.append(contentsOf: next.children)
+            }
+            return best
         }
 
         /// The outer display is compact; open, the Duo is regular.

@@ -5,7 +5,7 @@
 @MainActor
 enum LayoutProbe {
     enum Event: Hashable {
-        case splitBody, overviewBody, menuBody, memberBody, adopt, adoptChange, visibilityWrite, visibilityChange
+        case libraryBody, overviewBody, menuBody, memberBody, adopt, adoptChange
         /// The shell's body (`SettingsOpenTests`).
         case shellBody
     }

@@ -189,7 +189,7 @@ extension WindowSuites {
             case .yours:
                 let presenter = ProfilePresenter(session: ProfileSession(username: "alex", region: "GB"))
                 return AnyView(
-                    LibrarySplitView(navigation: LibraryNavigation(selection: destination), presenter: presenter)
+                    OwnerLibrary(navigation: LibraryNavigation(selection: destination), presenter: presenter)
                         .environment(model)
                 )
             case .member:

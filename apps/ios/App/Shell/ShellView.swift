@@ -129,6 +129,8 @@ struct ShellView: View {
                 openSearch(with: query)
             })
             .environment(\.openSettings, OpenSettingsAction { openSettings(at: $0) })
+            // Settings' view types resolved before its first open.
+            .background { SettingsWarmup() }
         }
         .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabInsets.trailing) { overlay in
             switch overlay {

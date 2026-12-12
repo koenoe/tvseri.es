@@ -776,7 +776,7 @@ extension WindowSuites {
         }
 
         /// The menus' identities on screen: one per Library sidebar drawn.
-        private static func landingFrames(in window: UIWindow) -> [CGRect] {
+        static func landingFrames(in window: UIWindow) -> [CGRect] {
             AccessibilityTree.elements(in: window) { _ in true }
                 .filter { Self.identifier(of: $0) == "library-landing" }
                 .map { AccessibilityTree.frame(of: $0, in: window) }

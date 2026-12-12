@@ -18,6 +18,7 @@ struct SettingsModal: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.webAuthenticationSession) private var authSession
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.settingsWarmup) private var warmup
     @State private var loadedIdentity: ProfileIdentity?
     @State private var identityFailed = false
     @State private var data = SettingsData()
@@ -40,11 +41,18 @@ struct SettingsModal: View {
         .environment(\.settingsFormActions, formActions)
         // Before the first frame, so the answers kept in memory paint at once.
         .onAppear {
+            guard !warmup else { return }
             data.logos = ServiceLogoWarm(pose: pose, displayScale: displayScale)
             data.paint(model)
         }
-        .task(id: model.me?.username) { await loadIdentity() }
-        .task(id: model.phase) { await data.load(model) }
+        .task(id: model.me?.username) {
+            guard !warmup else { return }
+            await loadIdentity()
+        }
+        .task(id: model.phase) {
+            guard !warmup else { return }
+            await data.load(model)
+        }
     }
 
     // MARK: Forms

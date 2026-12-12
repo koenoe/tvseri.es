@@ -534,9 +534,9 @@ extension WindowSuites {
         /// The menu card's trailing edge (0 with none) and the first x after
         /// it where the window as drawn isn't the ground, on rows through the
         /// page's title (the least of them, so a gap between letters doesn't
-        /// count), both of one frame; nil if it's ground to the edge. `top`
-        /// is the first row under the bar's items (60 pt) drawn in the 200 pt
-        /// from `ink`: where the page's title starts.
+        /// count), both of one frame; nil if it's ground to the edge. `top`:
+        /// where the page's title starts, the top of its first letter as
+        /// drawn; nil with none found.
         static func firstInk(in window: UIWindow) -> (edge: CGFloat, ink: CGFloat, top: CGFloat?)? {
             let format = UIGraphicsImageRendererFormat()
             format.scale = 1
@@ -571,14 +571,24 @@ extension WindowSuites {
                 if x < width { best = min(best ?? CGFloat(x), CGFloat(x)) }
             }
             guard let ink = best else { return nil }
-            let columns = Int(ink)..<min(width, Int(ink) + 200)
-            let top = (60..<Int(CGFloat(height) * 0.25)).first { row in
-                columns.contains { x in
+            // The title's first letter: the first run of 28 rows or more
+            // drawn near white in the 40 pt from `ink`. The bar's glyphs, the
+            // pill's lines and the page's smaller text are shorter runs.
+            let columns = Int(ink)..<min(width, Int(ink) + 40)
+            var run = 0
+            var top: CGFloat?
+            for row in 0..<Int(CGFloat(height) * 0.3) {
+                let white = columns.contains { x in
                     let at = (row * width + x) * 4
-                    return (0..<3).contains { abs(Int(pixels[at + $0]) - ground[$0]) > 4 }
+                    return (0..<3).contains { abs(Int(pixels[at + $0]) - ground[$0]) > 60 }
+                }
+                run = white ? run + 1 : 0
+                if run == 28 {
+                    top = CGFloat(row - 27)
+                    break
                 }
             }
-            return (edge, ink, top.map { CGFloat($0) })
+            return (edge, ink, top)
         }
 
         /// The trailing edge of the menu's card (its 304 pt panel) as drawn,

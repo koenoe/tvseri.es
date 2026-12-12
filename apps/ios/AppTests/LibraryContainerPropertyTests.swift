@@ -161,7 +161,8 @@ extension WindowSuites {
                 let topMember = members.entries.last.map { $0.depth == yours.path.count - 1 } ?? false
                 let expected = yours.path.isEmpty ? (yours.menuShown ? 1 : 0) : (topMember && pose.name == SnapshotWindow.wide.name ? 1 : 0)
                 let drawn = Members.landingLabels(in: window)
-                if drawn.count != expected { misses.append("\(label): \(drawn.count) sidebars \(drawn), \(expected) expected") }
+                let sidebars = Members.landingFrames(in: window)
+                if sidebars.count != expected { misses.append("\(label): \(sidebars.count) sidebars \(sidebars) \(drawn), \(expected) expected") }
                 if !yours.path.isEmpty, drawn.contains(where: { !$0.localizedCaseInsensitiveContains("mara") }) {
                     misses.append("\(label): your sidebar over a pushed page")
                 }
@@ -220,6 +221,39 @@ extension WindowSuites {
             return nil
         }
 
+        /// A member's menu over their page is modal as yours is (12 Dec,
+        /// one rule in every pose): held tall and closed, none of their
+        /// page's actions (Follow, Filter) is on the bar while it shows, and
+        /// they come back when it goes.
+        @Test(arguments: ["tall", "closed"])
+        func aMembersMenuOverThePageTakesTheirActionsOffTheBar(_ poseName: String) async throws {
+            AccessibilityTree.enable()
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let yours = LibraryNavigation(selection: .circle)
+            let members = MemberLibraries()
+            let path = Binding { yours.path } set: { yours.path = $0 }
+            let pose = poseName == "tall" ? SnapshotWindow.tall : SnapshotWindow.closed
+            let window = try SnapshotWindow.show(Host(members: members, yours: yours).environment(model), in: pose)
+            defer { window.isHidden = true }
+            await Self.settle()
+            members.open("mara", at: .watching, signedIn: true, on: path)
+            await Self.settle()
+            let pageActions = { ToolbarItems.pageBar(in: window).map(\.label).filter { !$0.hasSuffix(" menu") && $0 != "Settings" && !$0.hasPrefix("@") } }
+            #expect(await SnapshotWindow.frames(until: { !pageActions().isEmpty }, limit: 300), "\(poseName): mara's page shows no actions")
+            let shown = pageActions()
+            let theirs = try #require(members.entries.last?.navigation)
+            theirs.toggleMenu()
+            await Self.settle()
+            #expect(theirs.menuCoversPage, "\(poseName): their menu isn't over the page")
+            #expect(pageActions().isEmpty, "\(poseName): \(pageActions()) on the bar under their menu")
+            theirs.toggleMenu()
+            await Self.settle()
+            #expect(pageActions() == shown, "\(poseName): \(pageActions()) after their menu went, \(shown) before")
+        }
+
         enum Cover: String, CaseIterable, CustomTestStringConvertible {
             case series, member, seriesOverMember
             var testDescription: String { rawValue }
@@ -265,12 +299,13 @@ extension WindowSuites {
         }
 
         /// Open wide, the menu button toggled at random moments, as often mid
-        /// animation as not, on History, Calendar and Watching. Every frame
-        /// as drawn: the page never sits beside more ground than at rest,
-        /// so never beside an empty band nor frozen beside a sidebar already
-        /// gone (a1af05d64, MORNING-10DEC 11:00); its leading edge moves with
-        /// the card's, never a jump of its own; its title stays at its
-        /// height (492c7dba2, MORNING-11DEC 21:4x).
+        /// animation as not, on History, Calendar or Watching. Every frame as
+        /// drawn: the page never sits beside more ground than at rest, so
+        /// never beside an empty band nor frozen beside a sidebar already
+        /// gone (a1af05d64); its leading edge moves toward its rest, never a
+        /// step back, and its title rises or drops with it, never after it
+        /// (492c7dba2, MORNING-11DEC 21:4x); Calendar's form swap is at once
+        /// by design, so only the band holds it.
         @Test(arguments: [UInt64(0x7066_0001), 0x7066_0002, 0x7066_0003])
         func theToggleNeverLeavesABandNorJumps(_ seed: UInt64) async throws {
             AccessibilityTree.enable()
@@ -287,31 +322,72 @@ extension WindowSuites {
             await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-page-top"] })
             await SnapshotWindow.frames(10)
             let open = try #require(Sidebar.firstInk(in: window), "\(page): nothing drawn")
-            withAnimation(.default) { navigation.toggleMenu() }
-            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-page-top"] })
-            await SnapshotWindow.frames(10)
-            let closed = try #require(Sidebar.firstInk(in: window), "\(page): nothing drawn with the sidebar closed")
-            let widest = max(open.ink - open.edge, closed.ink - closed.edge)
-            let title = try #require(open.top, "\(page): no title drawn")
-            #expect(abs((closed.top ?? -1) - title) <= 1, "\(page): the title at \(String(describing: closed.top)) with the sidebar closed, \(title) beside it")
-
+            let top = try #require(SnapshotFrames.frames["library-page-top"]?.minY, "\(page): no page top")
             var misses: [String] = []
-            var last: (edge: CGFloat, ink: CGFloat, top: CGFloat?)?
+            var rests = [open.ink - open.edge]
+            // The page's title never leaves its height, on any frame.
+            func level(_ at: String) {
+                if let now = SnapshotFrames.frames["library-page-top"]?.minY, abs(now - top) > 0.5 {
+                    misses.append("\(at): the page's top at \(now), \(top) at rest")
+                }
+            }
+            // Two toggles left to settle, frame by frame as drawn: the
+            // page's leading edge only ever moves toward its rest, never a
+            // step back, and its title moves up or down with it, never after
+            // it (beside the sidebar the first line is level with its bar).
+            var from = open
+            for pass in 0..<2 {
+                withAnimation(.default) { navigation.toggleMenu() }
+                var drawn: [(ink: CGFloat, top: CGFloat?)] = []
+                for frame in 0..<45 {
+                    await SnapshotWindow.frames(1)
+                    level("\(page) settle \(pass) frame \(frame)")
+                    if let now = Sidebar.firstInk(in: window) { drawn.append((now.ink, now.top)) }
+                }
+                await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-page-top"] })
+                await SnapshotWindow.frames(10)
+                let rest = try #require(Sidebar.firstInk(in: window), "\(page): nothing drawn at rest")
+                rests.append(rest.ink - rest.edge)
+                // Calendar swaps its form and raises or drops its title in one
+                // frame, unanimated, by design (`LibraryCalendarPage`: the
+                // owner's recording of the animated swap, 11 Dec); the band
+                // still holds it.
+                guard page != .calendar else {
+                    from = rest
+                    continue
+                }
+                let towards: CGFloat = rest.ink > from.ink ? 1 : -1
+                for (index, pair) in zip(drawn, drawn.dropFirst()).enumerated() where (pair.1.ink - pair.0.ink) * towards < -2 {
+                    misses.append("\(page) settle \(pass) frame \(index + 1): the page stepped back from \(pair.0.ink) to \(pair.1.ink)")
+                }
+                if let top0 = from.top, let top1 = rest.top, abs(top1 - top0) > 4, abs(rest.ink - from.ink) > 40 {
+                    for (frame, now) in drawn.enumerated() {
+                        guard let top = now.top else { continue }
+                        let across = (now.ink - from.ink) / (rest.ink - from.ink)
+                        let down = (top - top0) / (top1 - top0)
+                        if abs(across - down) > 0.25 {
+                            misses.append("\(page) settle \(pass) frame \(frame): the page \(Int(across * 100))% across, its title \(Int(down * 100))% of the way")
+                        }
+                    }
+                }
+                print("TOGGLE-TITLE \(page) \(pass): \(drawn.map { "\(Int($0.ink)):\($0.top.map { String(Int($0)) } ?? "-")" }.joined(separator: " "))")
+                from = rest
+            }
+            let widest = rests.max() ?? 0
+            // Then toggles at random moments, as often mid animation as not.
             for toggle in 0..<8 {
                 withAnimation(.default) { navigation.toggleMenu() }
                 for frame in 0..<Int.random(in: 2...40, using: &random) {
                     await SnapshotWindow.frames(1)
-                    guard let now = Sidebar.firstInk(in: window) else { continue }
                     let at = "\(page) toggle \(toggle) frame \(frame)"
-                    if now.ink - now.edge > widest + 6 { misses.append("\(at): \(now.ink - now.edge) pt of ground, \(widest) at rest") }
-                    if let top = now.top, abs(top - title) > 1 { misses.append("\(at): the title at \(top), \(title) at rest") }
-                    if let last, abs((now.ink - last.ink) - (now.edge - last.edge)) > 12 {
-                        misses.append("\(at): the page moved \(now.ink - last.ink), the card \(now.edge - last.edge)")
+                    level(at)
+                    if let now = Sidebar.firstInk(in: window), now.ink - now.edge > widest + 6 {
+                        misses.append("\(at): \(now.ink - now.edge) pt of ground, \(widest) at rest")
                     }
-                    last = now
                 }
                 if misses.count > 4 { break }
             }
+            print("TOGGLE-PROPERTY \(page): at rest \(rests)")
             #expect(misses.isEmpty, "seed \(seed): \(misses.prefix(5).joined(separator: "; "))")
 
             // The bar never minimises on scroll (ebe15d3c1): the menu button

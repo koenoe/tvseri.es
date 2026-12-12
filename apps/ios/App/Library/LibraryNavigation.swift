@@ -78,7 +78,7 @@ final class LibraryNavigation {
     /// Whether the menu slides over the page now (held tall, toggled open);
     /// a tap outside it writes false.
     var isMenuOverPage: Bool {
-        get { layout == .slideOver && menuOverPage }
+        get { Self.both(layout == .slideOver, menuOverPage) }
         set {
             guard layout == .slideOver, newValue != menuOverPage else { return }
             menuOverPage = newValue
@@ -88,12 +88,18 @@ final class LibraryNavigation {
     /// Whether a menu covers the page: held tall or closed, toggled open.
     /// It's modal in every pose (owner, 11 Dec), so the page's bar actions
     /// leave the bar while it shows and nothing under it is in reach.
-    var menuCoversPage: Bool { isMenuOverPage || isClosedMenuOverPage }
+    var menuCoversPage: Bool {
+        let tall = isMenuOverPage
+        let closed = isClosedMenuOverPage
+        return tall || closed
+    }
 
     /// Whether the menu shows: beside the page open wide, over it held
     /// tall and closed.
     var menuShown: Bool {
-        layout == .sideBySide ? !panelHiddenWide : menuOverPage
+        let hiddenWide = panelHiddenWide
+        let over = menuOverPage
+        return layout == .sideBySide ? !hiddenWide : over
     }
 
     /// The menu button (`LibraryPanelButton`), the same in every pose: open
@@ -132,6 +138,14 @@ final class LibraryNavigation {
             self.pillStep = .still
         }
     }
+
+    /// `a && b` with both read. A view reads these getters in its body and
+    /// follows only what it read: short-circuited, a body run before the
+    /// first `adopt` (layout still `.sideBySide`) never read `menuOverPage`,
+    /// and the adopt's write can land before the body's tracking is in
+    /// place, so the closed menu missed the tap that opened it (its dim
+    /// showed, the card didn't: 2 of 32 opens, 12 Dec).
+    private static func both(_ a: Bool, _ b: Bool) -> Bool { a && b }
 
     /// The window's pose changed: held tall starts on the page with the menu
     /// put away; open wide shows it beside the page.
@@ -197,7 +211,7 @@ final class LibraryNavigation {
 
     /// Closed, whether the menu is slid in over the page.
     var isClosedMenuOpen: Bool {
-        get { layout == .collapsed && menuOverPage }
+        get { Self.both(layout == .collapsed, menuOverPage) }
         set { setClosedMenu(newValue) }
     }
 
@@ -205,7 +219,7 @@ final class LibraryNavigation {
     /// what's pushed on it (a member's Library opened from a row writes the
     /// path, not `push`).
     var isClosedMenuOverPage: Bool {
-        get { isClosedMenuOpen && path.isEmpty }
+        get { Self.both(isClosedMenuOpen, path.isEmpty) }
         set { setClosedMenu(newValue) }
     }
 

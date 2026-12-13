@@ -10,7 +10,7 @@ vi.mock('@/components/up-next/loadUpNextArt', () => ({
 
 const {
   getContinueWatching,
-  getGetStarted,
+  getSetup,
   readAsViewer,
   readThisWeek,
   viewerSession,
@@ -73,22 +73,26 @@ describe('readAsViewer', () => {
   });
 });
 
-describe('getGetStarted', () => {
-  const NEW = {
-    doneAt: null,
-    doneCount: 0,
-    hidden: false,
-    steps: { alreadySeen: false, history: false, services: false },
+describe('getSetup', () => {
+  const PARTS = {
+    history: false,
+    services: true,
+    username: false,
+    watched: false,
+    watching: false,
   };
-  const session = {
-    accessToken: 'token',
-    user: { createdAt: new Date().toISOString(), id: 'user-1' },
-  } as Parameters<typeof getGetStarted>[0];
-  const answer = (body: unknown) =>
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => Response.json(body)),
-    );
+  const OPEN = { doneCount: 1, hidden: false, parts: PARTS, welcomeSeen: true };
+  const session = (createdAt: string) =>
+    ({
+      accessToken: 'token',
+      user: { createdAt, id: 'user-1' },
+    }) as Parameters<typeof getSetup>[0];
+  const fresh = session(new Date().toISOString());
+  const answer = (body: unknown, status = 200) => {
+    const fetch = vi.fn(async () => Response.json(body, { status }));
+    vi.stubGlobal('fetch', fetch);
+    return fetch;
+  };
 
   beforeEach(() => {
     vi.stubEnv('API_URL', 'https://api.test');
@@ -96,17 +100,34 @@ describe('getGetStarted', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
-  it('reads a new user’s status', async () => {
-    answer(NEW);
-    await expect(getGetStarted(session)).resolves.toEqual(NEW);
+  it('words a new member’s open setup, with the step Continue opens', async () => {
+    answer(OPEN);
+    await expect(getSetup(fresh)).resolves.toMatchObject({
+      count: '1 of 5',
+      line: 'What you’re watching next · 1 of 5 done',
+      next: 'watching',
+      title: 'Finish setting up',
+    });
   });
 
-  it('an answer without its steps fails like any failed read (the slot’s failed state), never a half status', async () => {
+  it('is nothing once the API hides it', async () => {
+    answer({ ...OPEN, hidden: true });
+    await expect(getSetup(fresh)).resolves.toBeNull();
+  });
+
+  it('reads nothing for an account past its first 30 days', async () => {
+    const fetch = answer(OPEN);
+    const old = session('2025-01-01T00:00:00.000Z');
+    await expect(getSetup(old)).resolves.toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  // Quiet by design: Continue watching below it still draws
+  it('a failed or broken read draws nothing, never the slot’s failed state', async () => {
+    answer({ error: 'boom' }, 500);
+    await expect(getSetup(fresh)).resolves.toBeNull();
     answer({ hidden: false });
-    await expect(getGetStarted(session)).rejects.toMatchObject({
-      code: 'ApiInvalidResponse',
-      name: 'ApiError',
-    });
+    await expect(getSetup(fresh)).resolves.toBeNull();
   });
 });
 

@@ -10,7 +10,6 @@ import { PageEdgeTint } from '@/components/ui/dialog/EdgeTint';
 import Toaster from '@/components/ui/toast/Toaster';
 import ViewerHintsScript from '@/components/ViewerHintsScript';
 import WebVitals from '@/components/WebVitals';
-import WelcomeToast from '@/components/WelcomeToast';
 import MarkingProvider from '@/lib/marking/MarkingProvider';
 import NavigationTracker from '@/lib/navigation/NavigationTracker';
 import PrefetchProvider from '@/lib/navigation/PrefetchProvider';
@@ -63,7 +62,6 @@ export default function RootLayout({
               <WebVitals />
             </Suspense>
             <Toaster />
-            <WelcomeToast />
             <SearchLauncher />
           </MotionProvider>
         </PrefetchProvider>

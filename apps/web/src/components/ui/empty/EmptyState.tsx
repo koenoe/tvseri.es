@@ -6,17 +6,20 @@ import cn from '@/lib/cn';
 import IconDisc from './IconDisc';
 
 /**
- * The block itself stays, with a hollow dot. `action`: the block's one quiet
- * action (From your circle's Find people).
+ * A calm status line: the block itself stays, with a hollow dot. `action`:
+ * the block's one quiet action (From your circle's Find people);
+ * `children`: what sits under the line (Finish setting up's bars).
  */
 export default function EmptyState({
   action,
+  children,
   className,
   glyph,
   sub,
   title,
 }: Readonly<{
   action?: ReactNode;
+  children?: ReactNode;
   className?: string;
   glyph: Glyph | ToggleGlyph;
   sub?: ReactNode;
@@ -29,10 +32,11 @@ export default function EmptyState({
   return (
     <div className={classes}>
       <IconDisc glyph={glyph} />
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-body-sm font-semibold">{title}</span>
         {sub ? <span className="text-caption text-white/60">{sub}</span> : null}
-      </span>
+        {children}
+      </div>
       {action ? (
         // Below md the action sits under the text, aligned with it: beside it, the title would wrap
         <span className="shrink-0 max-md:basis-full max-md:pl-[50px]">

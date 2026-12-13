@@ -21,9 +21,13 @@ const HANDHELD =
 const NOT_CHROMIUM = /Firefox\/|SamsungBrowser\//;
 const CHROMIUM = /Chrome\/|Chromium\//;
 
+/** A phone or a tablet (Chromium's mobile hint, else the user agent) */
+export const isHandheld = ({ mobile, userAgent }: BrowserFacts): boolean =>
+  mobile === true || HANDHELD.test(userAgent);
+
 export function browserSupport(facts: BrowserFacts): BrowserSupport {
-  const { chromium, mobile, userAgent } = facts;
-  if (mobile || HANDHELD.test(userAgent) || NOT_CHROMIUM.test(userAgent)) {
+  const { chromium, userAgent } = facts;
+  if (isHandheld(facts) || NOT_CHROMIUM.test(userAgent)) {
     return 'unsupported';
   }
   // The hint only ever adds proof: an odd brand list never turns Chrome down

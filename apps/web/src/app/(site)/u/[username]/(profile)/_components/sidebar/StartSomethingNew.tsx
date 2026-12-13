@@ -1,4 +1,5 @@
 import { circleButtonStyles } from '@/components/ui/button/buttonStyles';
+import EmptyState from '@/components/ui/empty/EmptyState';
 import {
   ButtonFace,
   FLAT,
@@ -15,7 +16,6 @@ import cn from '@/lib/cn';
 import { readCount } from '@/lib/profile/counts';
 import type { Profile } from '../../_data/profile';
 import { orNull } from '../../_lib/orNull';
-import EmptyState from '../blocks/EmptyState';
 import { LinkGhost } from '../blocks/LaneGhost';
 
 import {

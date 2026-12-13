@@ -1,3 +1,4 @@
+import EmptyState from '@/components/ui/empty/EmptyState';
 import { ghostCircle, PULSE } from '@/components/ui/ghost/ghosts';
 import { playGlyph } from '@/components/ui/icon/glyphs';
 import Dot from '@/components/ui/lane/Dot';
@@ -10,14 +11,16 @@ import { loadSeriesOrNull } from '@/lib/series/loaders';
 import { loadViewerLibrary } from '../../_data/library';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
-import EmptyState from '../blocks/EmptyState';
+import { OwnerSetupSkeleton } from './OwnerSetup';
 import LiveOwnerHero from './up-next/LiveOwnerHero';
 import { type HeroPick, loadPicks } from './up-next/loadUpNext';
 import PickHero from './up-next/PickHero';
 import PickSwitcher from './up-next/PickSwitcher';
 import PickUnavailable from './up-next/PickUnavailable';
-import { UP_NEXT_HEADING } from './up-next/upNextHeading';
 import VisitorHero from './up-next/VisitorHero';
+
+/** The section's heading id */
+const UP_NEXT_HEADING = 'up-next';
 
 /** The owner's hero and the show that takes its place when it is caught up */
 const OWNER_ITEMS = 2;
@@ -139,6 +142,19 @@ export function UpNextSkeleton({ title }: Readonly<{ title: string }>) {
       <div className={PULSE}>
         <UpNextCardGhost actions={ACTION} />
       </div>
+    </div>
+  );
+}
+
+/** The owner's Up next hole: Finish setting up above Up next */
+export const OWNER_UP_NEXT = 'flex flex-col gap-12';
+
+/** The owner's hole before it streams in: the setup row's place (while it was open here), then Up next */
+export function OwnerUpNextSkeleton() {
+  return (
+    <div className={OWNER_UP_NEXT}>
+      <OwnerSetupSkeleton />
+      <UpNextSkeleton title="Up next" />
     </div>
   );
 }

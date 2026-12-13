@@ -1,4 +1,5 @@
 import CodeBadge from '@/components/ui/button/CodeBadge';
+import EmptyState from '@/components/ui/empty/EmptyState';
 import {
   ButtonFace,
   FLAT,
@@ -9,11 +10,9 @@ import { seasonGlyph } from '@/components/ui/icon/glyphs';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
-
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
 import { isDayZero } from '../../_lib/dayZero';
-import EmptyState from '../blocks/EmptyState';
 import Lane from '../blocks/Lane';
 import LaneGhost, { LinkGhost } from '../blocks/LaneGhost';
 import { LANE_ROW_BUTTON } from '../blocks/laneRowButton';

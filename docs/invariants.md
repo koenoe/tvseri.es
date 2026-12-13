@@ -118,7 +118,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | home-29 | a years fact only for a show with nothing left to air, two years or more | `packages/utils/src/home/facts.property.test.ts` |
 | home-30 | a season counts by its real episode numbers: the stills ask only for episodes the season has, its first ones in order | `apps/api/src/lib/home/episodeNumbers.property.test.ts` |
 | home-31 | draws only premieres with their image, counted from the page’s day, none aired | `apps/web/src/app/(site)/_home/data/home.property.test.ts` |
-| home-32 | getGetStarted (properties, home-32): draws a status as it came, or nothing once it is done | `apps/web/src/app/(site)/_home/data/personal.property.test.ts` |
+| home-32 | getSetup (properties, home-32): draws Finish setting up unless the API hides it, its bars the parts as they came; an answer of the wrong shape draws nothing | `apps/web/src/app/(site)/_home/data/personal.property.test.ts` |
 | import-1 | only certain evidence is written: a show whose episode titles are only similar to the cell never matches | `packages/import/src/matcher.property.test.ts` |
 | import-2 | a bare number without a readable season: never matches on a show with two or more regular seasons | `packages/import/src/matcher.property.test.ts` |
 | import-3 | ambiguity is never a match: the same exact title in two seasons, season unknown, is a problem | `packages/import/src/matcher.property.test.ts` |

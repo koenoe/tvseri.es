@@ -1,0 +1,86 @@
+import 'server-only';
+
+import type { AppWelcome, User, WatchProvider } from '@tvseri.es/schemas';
+import { generateUsername } from '@tvseri.es/utils';
+import { headers } from 'next/headers';
+import { unauthorized } from 'next/navigation';
+
+import auth from '@/auth';
+import { missingUser } from '@/auth/missingUser';
+import {
+  browserFactsFrom,
+  browserSupport,
+  isHandheld,
+} from '@/lib/extension/browserSupport';
+import { getRegionFromHeaders, resolveRegionFromHeaders } from '@/lib/geo';
+import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
+import { streamingServices } from '@/lib/watchProviders/streamingServices';
+import { readSetup } from '@/lib/welcome/account';
+import { welcomeAnswer } from '@/lib/welcome/answer';
+import { setupAnswer } from '@/lib/welcome/setup';
+import { loadWelcomeTop } from '@/lib/welcome/suggestions';
+
+/** Where Bring in the rest can connect: Chromium on a computer, else later */
+export type WelcomeDevice = 'chromium' | 'computer' | 'phone';
+
+export type WelcomeData = Readonly<{
+  accessToken: string;
+  /** The visitor's country from the geo header; null without one */
+  detected: string | null;
+  device: WelcomeDevice;
+  /** The region's services, in TMDB's order; empty when they didn't load */
+  providers: ReadonlyArray<WatchProvider>;
+  region: string;
+  user: User;
+  welcome: AppWelcome;
+}>;
+
+/**
+ * The welcome as the App API's `GET /welcome` builds it (`welcomeAnswer`),
+ * with what the web's steps draw from the server: the region's services,
+ * the member's own and where they are, and whether this browser can
+ * connect a service. Signed out: the sign-in page (`unauthorized()`).
+ */
+export async function loadWelcome(): Promise<WelcomeData> {
+  const [{ accessToken, user }, headerStore] = await Promise.all([
+    auth(),
+    headers(),
+  ]);
+  if (!user || !accessToken) {
+    if ((await missingUser()) === 'failed') {
+      throw new Error('[welcome] the account could not be read');
+    }
+    unauthorized();
+  }
+  const region = resolveRegionFromHeaders(user, headerStore);
+  const picked = user.watchProviders ?? [];
+  const [status, top, providers] = await Promise.all([
+    readSetup(accessToken).catch(() => null),
+    loadWelcomeTop(picked, region).catch(() => null),
+    loadRegionProviders(region)
+      .then(streamingServices)
+      .catch(() => []),
+  ]);
+  const facts = browserFactsFrom(headerStore);
+  const device: WelcomeDevice =
+    browserSupport(facts) === 'supported'
+      ? 'chromium'
+      : isHandheld(facts)
+        ? 'phone'
+        : 'computer';
+  return {
+    accessToken,
+    detected: getRegionFromHeaders(headerStore, null),
+    device,
+    providers,
+    region,
+    user,
+    welcome: welcomeAnswer({
+      generate: generateUsername,
+      hasServices: picked.length > 0,
+      setup: status ? setupAnswer(status) : null,
+      top,
+      username: user.username,
+    }),
+  };
+}

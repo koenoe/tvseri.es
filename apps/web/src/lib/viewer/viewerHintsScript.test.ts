@@ -53,7 +53,7 @@ afterEach(() => {
 });
 
 describe('the pre-paint script (inlined in every document)', () => {
-  it('stays small: 4,075 bytes minified (SWC, as a production build)', async () => {
+  it('stays small: 4,320 bytes minified (SWC, as a production build)', async () => {
     const swc = await import('next/dist/build/swc');
     await swc.loadBindings();
     const { code } = await swc.minify(viewerHintsScript, {
@@ -78,8 +78,10 @@ describe('the pre-paint script (inlined in every document)', () => {
     // Stats' Share placeholder 191 (`lastCardYear` embedded, its attribute,
     // its clearing, and the owner username check: only the profile owner sees
     // Share), Home's sync-note flag (`data-home-sync`, piggybacked on `slot`)
-    // 58, its In progress rows (`data-home-lane`, the same) 77.
-    expect(code.length).toBeLessThanOrEqual(4200);
+    // 58, its In progress rows (`data-home-lane`, the same) 77, Finish setting
+    // up's hint 163 (its key in both lists, the read on Home and profiles, the
+    // attribute and its clearing; Get started's slot value gone).
+    expect(code.length).toBeLessThanOrEqual(4370);
     // self-contained: no import of a module the embedded source would need
     // (`!important` in its CSS is fine)
     expect(viewerHintsScript).not.toMatch(/\bimport\b|__vite_ssr_import/);

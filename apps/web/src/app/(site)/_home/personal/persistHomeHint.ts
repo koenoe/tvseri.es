@@ -4,8 +4,8 @@ import { browserStorage } from '@/lib/browserStorage';
 import { readHint, writeHint } from '@/lib/viewer/hintStorage';
 import { HINT_KEYS } from '@/lib/viewer/htmlHints';
 
-/** What Continue watching's slot drew (`ContinueOrGetStarted`) */
-export type HomeSlot = 'continue' | 'get-started' | 'none';
+/** What Continue watching's slot drew (`ContinueWatchingSlot`): an empty Up next is `none`, its empty state or not */
+export type HomeSlot = 'continue' | 'none';
 
 export type HomeHintValue = Readonly<
   | {

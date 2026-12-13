@@ -1,5 +1,5 @@
 import type { CatchingUpItem, UpNextItem } from '@tvseri.es/schemas';
-
+import EmptyState from '@/components/ui/empty/EmptyState';
 import {
   FLAT,
   Ghost,
@@ -9,12 +9,10 @@ import {
 import { completeGlyph } from '@/components/ui/icon/glyphs';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import cn from '@/lib/cn';
-
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
 import { isDayZero } from '../../_lib/dayZero';
 import { upNextProofFor } from '../../_lib/upNextProof';
-import EmptyState from '../blocks/EmptyState';
 import LaneGhost, { GhostRows, ShowAllGhost } from '../blocks/LaneGhost';
 import { LANE_CAPS } from '../blocks/laneCaps';
 import CatchingUpLane from './catching-up/CatchingUpLane';

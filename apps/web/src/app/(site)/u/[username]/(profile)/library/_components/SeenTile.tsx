@@ -6,21 +6,18 @@ import { useCallback, useState } from 'react';
 import { checkGlyph, eyeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import MarkSwap from '@/components/ui/icon/MarkSwap';
+import {
+  EYE_MARK,
+  SEEN_DISC,
+  SEEN_IMAGE,
+  SEEN_MARK,
+} from '@/components/ui/tile/seenMark';
 import cn from '@/lib/cn';
 import { useSeriesProgress } from '@/lib/marking/hooks';
 import { useMarkingStoreApi } from '@/lib/marking/MarkingProvider';
 import useIntentSeed from '@/lib/marking/useIntentSeed';
 import useMarking from '@/lib/marking/useMarking';
-import { SEEN_GRID } from './layout';
-import type { SeenShow } from './loadGetStarted';
-
-const SEEN_MARK =
-  'absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-caption font-medium';
-const EYE_MARK =
-  'absolute right-1.5 bottom-1.5 flex size-7 items-center justify-center rounded-full border-2 border-white/20 bg-[rgb(15_20_20/0.5)] backdrop-blur-[6px]';
-
-const SEEN_DISC =
-  'flex size-7 items-center justify-center rounded-full bg-white text-ink';
+import type { SeenShow } from '@/lib/profile/unseenShows';
 
 /**
  * One way only: a tap marks the show seen through the core's `markSeen` (every
@@ -29,28 +26,7 @@ const SEEN_DISC =
  * offered, a finished one (`isFinished`) can't be tapped, and one with any
  * history is left alone. The core's toast carries the Undo.
  */
-export default function SeenGrid({
-  onSeen,
-  seen,
-  shows,
-}: Readonly<{
-  onSeen: (seriesId: number) => void;
-  seen: ReadonlySet<number>;
-  shows: ReadonlyArray<SeenShow>;
-}>) {
-  return (
-    <div className={SEEN_GRID}>
-      {shows.map((show) => {
-        const isSeen = seen.has(show.id);
-        return (
-          <SeenTile key={show.id} onSeen={onSeen} seen={isSeen} show={show} />
-        );
-      })}
-    </div>
-  );
-}
-
-export function SeenTile({
+export default function SeenTile({
   onSeen,
   seen,
   show,
@@ -84,7 +60,7 @@ export function SeenTile({
 
   const imageClass = cn(
     'object-cover transition-[filter]',
-    isSeen && 'brightness-[0.35] saturate-50',
+    isSeen && SEEN_IMAGE,
   );
   const seenDisabled = isSeen || undefined;
   const label = `${show.title}, ${isSeen ? 'seen' : 'mark as seen'}`;

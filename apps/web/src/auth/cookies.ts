@@ -29,15 +29,18 @@ export const USER_DISPLAY_COOKIE_OPTIONS = {
 };
 
 /**
- * Set by the auth callback when a sign-in created the account; the site's
- * welcome toast (`components/WelcomeToast.tsx`) reads and deletes it, so the
- * toast shows once, on the page the sign-in returns to. Not HttpOnly (the
- * client deletes it), short-lived, and only ever means “say welcome”.
+ * Set by the auth callback when a sign-in created the account: a pre-paint
+ * hint that this browser's viewer has an empty library, before any library
+ * hint is stored here (`newAccount` in `lib/viewer/htmlHints.ts`), so Home
+ * and the show page hold no space for what a new member can't have yet.
+ * Nothing reads it on the server and nothing deletes it: it runs out. Not
+ * HttpOnly (the pre-paint script reads it), and only ever a hint.
  */
 export const WELCOME_COOKIE_NAME = '__tvseries_welcome';
 export const WELCOME_COOKIE_OPTIONS = {
   httpOnly: false,
-  maxAge: 60 * 10, // 10 minutes: long enough for a slow first page
+  // the welcome comes first now: long enough to reach Home after it
+  maxAge: 60 * 30,
   path: '/',
   sameSite: 'lax' as const,
   secure: process.env.NODE_ENV === 'production',

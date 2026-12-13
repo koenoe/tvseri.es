@@ -16,8 +16,7 @@ import { applyHtmlHints, HINT_KEYS, VIEWER_HINT_KEYS } from './htmlHints';
  * script runs once per document): set in a layout effect, so before the new
  * route's first paint. Not on mount: the script already drew the document's own
  * path, and a second reading after it could take back what was painted (the
- * welcome cookie the toast has taken by then, a library hint written
- * meanwhile).
+ * welcome cookie run out by then, a library hint written meanwhile).
  */
 export default function RouteHints() {
   const pathname = usePathname();

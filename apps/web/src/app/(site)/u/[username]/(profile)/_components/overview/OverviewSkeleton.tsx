@@ -13,7 +13,7 @@ import { OutNowSkeleton } from './OutNow';
 import { PausedSkeleton } from './Paused';
 import { RecentlyWatchedSkeleton } from './RecentlyWatched';
 import { SeasonLedgerSkeleton } from './SeasonLedger';
-import { UpNextSkeleton } from './UpNext';
+import { OwnerUpNextSkeleton, UpNextSkeleton } from './UpNext';
 
 /**
  * The overview before the viewer is known: both variants' blocks in their
@@ -48,7 +48,7 @@ function OwnerSkeleton() {
   return (
     <>
       <Ph name="up-next">
-        <UpNextSkeleton title="Up next" />
+        <OwnerUpNextSkeleton />
       </Ph>
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-5">

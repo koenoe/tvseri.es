@@ -1,6 +1,6 @@
 import type { LibraryShelf } from '@tvseri.es/schemas';
 import type { ReactNode } from 'react';
-
+import EmptyState from '@/components/ui/empty/EmptyState';
 import SectionHead from '@/components/ui/section/SectionHead';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { hasStartedSeries } from '@/lib/library/shelfCopy';
@@ -11,7 +11,6 @@ import {
 } from '@/lib/library/shelfEmpty';
 import { SHELVES } from '@/lib/library/shelves';
 import { type LibraryRead, loadShelfPage } from '@/lib/profile/shelfPage';
-import EmptyState from '../../_components/blocks/EmptyState';
 import { loadPicks } from '../../_components/overview/up-next/loadUpNext';
 import PickHero from '../../_components/overview/up-next/PickHero';
 import PickSwitcher from '../../_components/overview/up-next/PickSwitcher';

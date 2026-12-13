@@ -1,5 +1,6 @@
 import type { LibraryIds, UpNextItem } from '@tvseri.es/schemas';
 import CodeBadge from '@/components/ui/button/CodeBadge';
+import EmptyState from '@/components/ui/empty/EmptyState';
 import { FLAT, Ghost, TextLine } from '@/components/ui/ghost/ghosts';
 import { pauseCircleGlyph } from '@/components/ui/icon/glyphs';
 import MetaRow from '@/components/ui/meta/MetaRow';
@@ -8,7 +9,6 @@ import { libraryPath } from '@/lib/routing/profilePath';
 import { loadViewerLibrary } from '../../_data/library';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
-import EmptyState from '../blocks/EmptyState';
 import HeadLink from '../blocks/HeadLink';
 import Lane from '../blocks/Lane';
 import LaneGhost, {

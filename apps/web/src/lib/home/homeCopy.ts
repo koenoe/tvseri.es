@@ -14,7 +14,6 @@ export const HOME_TITLE: Readonly<Record<HomeSectionKind, string>> = {
   'because-you-watched': 'Because you watched',
   'continue-watching': 'Continue watching',
   feature: 'Today’s feature',
-  'get-started': 'Get started',
   'hidden-gems': 'Hidden gems',
   /** the label's words before the show's title (the placeholder draws them too) */
   'if-you-liked': 'If you liked',

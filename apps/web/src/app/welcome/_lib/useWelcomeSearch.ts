@@ -1,0 +1,79 @@
+'use client';
+
+import type { AppWelcomeSuggestions, AppWelcomeTile } from '@tvseri.es/schemas';
+import { useCallback, useEffect, useState } from 'react';
+
+import useOnline from '@/components/ui/error/useOnline';
+
+import { readSuggestions } from './useSuggestions';
+
+/** As Search's: an answer is asked 150 ms after the last key */
+const DEBOUNCE_MS = 150;
+/** Ghost posters only once an answer is this late, so a quick one never flashes them */
+const STALL_MS = 250;
+
+export type SearchState = Readonly<
+  | { kind: 'idle' }
+  | { kind: 'loading'; ghosts: boolean }
+  | { kind: 'results'; items: ReadonlyArray<AppWelcomeTile> }
+  | { kind: 'error' }
+  | { kind: 'offline' }
+>;
+
+/**
+ * A step's search: the same grid, filtered in place by the server's search
+ * (titles and original titles), each result with the member's state
+ */
+export default function useWelcomeSearch(
+  query: string,
+  onAnswer: (answer: AppWelcomeSuggestions) => void,
+) {
+  const q = query.trim();
+  const online = useOnline();
+  const [state, setState] = useState<SearchState>({ kind: 'idle' });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!q) {
+      setState({ kind: 'idle' });
+      return;
+    }
+    if (!online) {
+      setState({ kind: 'offline' });
+      return;
+    }
+    let live = true;
+    setState((current) =>
+      current.kind === 'loading' ? current : { ghosts: false, kind: 'loading' },
+    );
+    const stall = setTimeout(() => {
+      if (live) {
+        setState({ ghosts: true, kind: 'loading' });
+      }
+    }, DEBOUNCE_MS + STALL_MS);
+    const ask = setTimeout(async () => {
+      const answer = await readSuggestions(
+        `/api/me/welcome/suggestions?q=${encodeURIComponent(q)}`,
+      );
+      if (!live) {
+        return;
+      }
+      clearTimeout(stall);
+      if (answer) {
+        onAnswer(answer);
+        setState({ items: answer.items, kind: 'results' });
+      } else {
+        setState({ kind: navigator.onLine ? 'error' : 'offline' });
+      }
+    }, DEBOUNCE_MS);
+    return () => {
+      live = false;
+      clearTimeout(ask);
+      clearTimeout(stall);
+    };
+    // `attempt`: Try again asks once more
+  }, [attempt, onAnswer, online, q]);
+
+  const retry = useCallback(() => setAttempt((count) => count + 1), []);
+  return { retry, state };
+}

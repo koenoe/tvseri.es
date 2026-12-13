@@ -2,7 +2,6 @@ import type {
   BecauseYouWatched,
   ComingUpItem,
   Feature,
-  GetStartedStatus,
   MoreGenre,
   Toy,
   TvSeries,
@@ -21,7 +20,6 @@ const picks = { items: [], source: { id: 1 } } as unknown as BecauseYouWatched;
 const archive = { kind: 'archive', series: show(31) } as unknown as Feature;
 const versus = { kind: 'versus', pairs: [] } as unknown as Toy;
 const genre = { genre: { name: 'Drama' }, items: [] } as unknown as MoreGenre;
-const status = { steps: [] } as unknown as GetStartedStatus;
 const upNext = { count: 1, items: [] } as unknown as ContinueWatchingData;
 const airing = [{ seriesId: 5 }] as unknown as ReadonlyArray<ComingUpItem>;
 
@@ -50,13 +48,11 @@ const plan = (rows: Partial<Record<keyof HomeRows, unknown>> = {}) =>
 const personal = (
   slots: Partial<{
     continueWatching: unknown;
-    getStarted: unknown;
     thisWeek: unknown;
   }> = {},
 ) => {
   const values = {
     continueWatching: upNext,
-    getStarted: null,
     thisWeek: airing,
     ...slots,
   };
@@ -186,22 +182,7 @@ describe('resolveHome', () => {
   });
 
   describe('Continue watching’s slot', () => {
-    it('is Get started for a new viewer, whatever Up next holds', async () => {
-      const sections = await resolveHome(
-        plan(),
-        personal({
-          continueWatching: Promise.reject(new Error('down')),
-          getStarted: status,
-        }),
-      );
-      expect(sections[1]).toEqual({
-        data: status,
-        kind: 'get-started',
-        slot: 'continue-watching',
-      });
-    });
-
-    it('is Continue watching otherwise', async () => {
+    it('is Continue watching', async () => {
       const sections = await resolveHome(plan(), personal());
       expect(sections[1]).toEqual({
         data: upNext,
@@ -218,18 +199,6 @@ describe('resolveHome', () => {
       expect(sections.some((each) => each.slot === 'continue-watching')).toBe(
         false,
       );
-    });
-
-    it('fails as Get started’s check fails: the whole slot', async () => {
-      const sections = await resolveHome(
-        plan(),
-        personal({ getStarted: Promise.reject(new Error('down')) }),
-      );
-      expect(sections[1]).toEqual({
-        data: UNAVAILABLE,
-        kind: 'continue-watching',
-        slot: 'continue-watching',
-      });
     });
   });
 });

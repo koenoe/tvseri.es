@@ -16,12 +16,17 @@ import type { HintKey } from './hintStorage';
  *   library hint on this browser is empty (or, before there is one, this
  *   sign-in created the account: `newAccount`), else `member`. A new
  *   viewer's signed-in rows hold no space.
- * - `data-home-slot="continue|get-started|none"` on Home, for a signed-in
- *   viewer: what Continue watching's slot drew on their last visit here
+ * - `data-home-slot="continue|none"` on Home, for a signed-in viewer: what
+ *   Continue watching's slot drew on their last visit here
  *   (`persistHomeHint`), so its placeholder is that one: Continue watching
- *   (454px), Get started (232px) or nothing (an empty Up next). The server
- *   picks by the account's age and the Up next, which the library alone
- *   doesn't tell. Without a hint, as the library says (`new`: Get started).
+ *   (454px) or nothing (an empty Up next; its empty state while setup is
+ *   open, `data-setup`). Without a hint, as the library says (`new`:
+ *   nothing).
+ * - `data-setup` on Home and profiles, for a signed-in viewer whose Finish
+ *   setting up was open when Home or their profile last drew it here
+ *   (`persistSetupHint`): the row's placeholder on Home and the profile,
+ *   and Home's empty states. Without a hint, on Home, as the library says
+ *   (`new`: open).
  * - `data-home-sync` on Home, for a signed-in viewer: present when
  *   Continue watching's slot had a sync note on their last visit (`SLOT_HINT_KEY`
  *   carries `y: 1`), so its ghost reserves the note on desktop before the
@@ -105,6 +110,14 @@ export const CIRCLE_HINT_KEY = 'tvseries:circle-hint';
 export const CIRCLE_HINT_VERSION = 1;
 
 /**
+ * Finish setting up as Home or the profile last drew it, `{ v, u, t?, c?, n? }`
+ * (`persistSetupHint`): its title, count and next part while it is open,
+ * none once it closed. One entry per browser.
+ */
+export const SETUP_HINT_KEY = 'tvseries:setup-hint';
+export const SETUP_HINT_VERSION = 1;
+
+/**
  * The shelves left out at 0 (`HIDDEN_AT_ZERO`) that the viewer's own Library
  * nav drew last, `{ v, u, s }` with `s` space-separated
  * (`persistShelvesHint`), one entry per browser.
@@ -125,13 +138,21 @@ export const VIEWER_HINT_KEYS: ReadonlyArray<string> = [
   SLOT_HINT_KEY,
   CIRCLE_HINT_KEY,
   SHELVES_HINT_KEY,
+  SETUP_HINT_KEY,
   VIEWER_RECENTS_KEY,
   LEGACY_RECENTS_KEY,
 ];
 
 export type HintKeys = Readonly<
   Record<
-    'circle' | 'library' | 'plex' | 'prompt' | 'shelves' | 'slot' | 'week',
+    | 'circle'
+    | 'library'
+    | 'plex'
+    | 'prompt'
+    | 'setup'
+    | 'shelves'
+    | 'slot'
+    | 'week',
     HintKey
   >
 >;
@@ -141,6 +162,7 @@ export const HINT_KEYS: HintKeys = {
   library: [LIBRARY_HINT_KEY, LIBRARY_HINT_VERSION],
   plex: [PLEX_HINT_KEY, PLEX_HINT_VERSION],
   prompt: [PROMPT_HINT_KEY, PROMPT_HINT_VERSION],
+  setup: [SETUP_HINT_KEY, SETUP_HINT_VERSION],
   shelves: [SHELVES_HINT_KEY, SHELVES_HINT_VERSION],
   slot: [SLOT_HINT_KEY, SLOT_HINT_VERSION],
   week: [WEEK_HINT_KEY, WEEK_HINT_VERSION],
@@ -195,6 +217,7 @@ export function applyHtmlHints({
       'stats-share',
       'plex',
       'shelves',
+      'setup',
     ]) {
       root.removeAttribute(`data-${name}`);
     }
@@ -249,7 +272,10 @@ export function applyHtmlHints({
       root.setAttribute('data-shelves', drawn);
     }
     const home = path === '/';
+    // Finish setting up, open when Home or the profile last drew it here
+    const setup = home || /^\/u\//.test(path) ? read(keys.setup, user) : null;
     if (!home && !show) {
+      setup?.c && root.setAttribute('data-setup', '');
       return;
     }
     // Home without storage or a hint: a member, as when there is none yet
@@ -261,15 +287,17 @@ export function applyHtmlHints({
         ? Array.isArray(library.ids) && !library.ids.length
         : newAccount;
       root.setAttribute('data-home', fresh ? 'new' : 'member');
+      // a new viewer's setup is open until a hint here says otherwise
+      (setup ? setup.c : fresh) && root.setAttribute('data-setup', '');
       // the slot as it was drawn last here, else as the library says
       const slotHint = read(keys.slot, user);
       const slot = slotHint?.s;
       root.setAttribute(
         'data-home-slot',
-        ['continue', 'get-started', 'none'].indexOf(slot) > -1
+        ['continue', 'none'].indexOf(slot) > -1
           ? slot
           : fresh
-            ? 'get-started'
+            ? 'none'
             : 'continue',
       );
       if (slotHint?.y) {

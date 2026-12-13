@@ -1,13 +1,12 @@
 import 'server-only';
 
-import {
-  type BecauseYouWatched,
-  type ComingUpItem,
-  type GetStartedStatus,
-  GetStartedStatusSchema,
-  type MoreGenre,
-  type Overview,
-  type User,
+import type {
+  AppSetup,
+  BecauseYouWatched,
+  ComingUpItem,
+  MoreGenre,
+  Overview,
+  User,
 } from '@tvseri.es/schemas';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { loadUpNextArt } from '@/components/up-next/loadUpNextArt';
@@ -20,8 +19,7 @@ import {
 } from '@/lib/discover/data/summaries';
 import { apiDate } from '@/lib/home/day';
 import type { ContinueWatchingData } from '@/lib/home/order';
-import { isGetStartedDone } from '@/lib/profile/getStartedDone';
-import { isNewAccount } from '@/lib/profile/isNewAccount';
+import { viewerSetup } from '@/lib/welcome/viewerSetup';
 import { thisWeekOf } from './thisWeek';
 
 /**
@@ -144,25 +142,12 @@ export async function getContinueWatching(
 }
 
 /**
- * Get started: only in a user's first 30 days, until it hides itself. A
- * failed read fails the whole slot; the profile's `loadGetStartedStatus`
- * hides only its block. Deliberately separate failure policies.
+ * Finish setting up, while it is open (`viewerSetup`): one read per request
+ * (`apiFetch` dedupes it) for the row and both empty states. It follows the
+ * profile, as it needs the account's age; a failed read draws nothing.
  */
-export async function getGetStarted(
-  session: ViewerSession,
-): Promise<GetStartedStatus | null> {
-  if (!isNewAccount(session.user.createdAt, Date.now())) {
-    return null;
-  }
-  // An answer that isn't a status fails like any failed read (the slot's
-  // failed state), never a half-drawn block
-  const status = await apiFetch('/me/get-started', {
-    accessToken: session.accessToken,
-    schema: GetStartedStatusSchema,
-  });
-  // Done, it is gone: the slot goes back to Continue watching at once
-  return isGetStartedDone(status) ? null : status;
-}
+export const getSetup = (session: ViewerSession): Promise<AppSetup | null> =>
+  viewerSetup(session.accessToken, session.user.createdAt);
 
 /** Because you watched X: the API's picks, planned on the page in `rows.ts` */
 export const readBecauseYouWatched = (accessToken: string, day: string) =>

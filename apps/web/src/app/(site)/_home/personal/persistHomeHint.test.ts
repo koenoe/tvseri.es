@@ -60,7 +60,7 @@ describe('persistHomeHint: This week for you', () => {
 });
 
 describe('persistHomeHint: Continue watching’s slot', () => {
-  it.each(['continue', 'get-started', 'none'] as const)(
+  it.each(['continue', 'none'] as const)(
     'the next first paint holds what the slot drew: %s',
     (slot) => {
       persistHomeHint('kit', { slot });
@@ -94,10 +94,10 @@ describe('persistHomeHint: Continue watching’s slot', () => {
     });
 
     persistHomeHint('kit', { slot: 'continue', syncNote: true });
-    persistHomeHint('kit', { slot: 'get-started', syncNote: false });
+    persistHomeHint('kit', { slot: 'none', syncNote: false });
     expect(home()).toEqual({
       lane: null,
-      slot: 'get-started',
+      slot: 'none',
       sync: false,
       week: null,
     });

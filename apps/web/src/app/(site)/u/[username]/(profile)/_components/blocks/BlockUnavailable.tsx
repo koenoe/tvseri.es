@@ -1,3 +1,4 @@
+import IconDisc from '@/components/ui/empty/IconDisc';
 import FailedCard from '@/components/ui/failed/FailedCard';
 import type {
   FailedLook,
@@ -5,8 +6,6 @@ import type {
 } from '@/components/ui/failed/failedLooks';
 import { warningGlyph } from '@/components/ui/icon/glyphs';
 import RefreshRetry from '@/components/ui/row/RefreshRetry';
-
-import IconDisc from './IconDisc';
 import { PROFILE_TRY_AGAIN } from './profileTryAgain';
 
 const PROFILE_SETTLED: FailedLook = {

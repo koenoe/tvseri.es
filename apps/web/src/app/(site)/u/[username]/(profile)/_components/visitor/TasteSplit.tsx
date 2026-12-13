@@ -1,12 +1,11 @@
 import type { TasteSplitGenre } from '@tvseri.es/schemas';
 import Link from 'next/link';
+import EmptyState from '@/components/ui/empty/EmptyState';
 import { Ghost, TextLine } from '@/components/ui/ghost/ghosts';
 import { chevronRightGlyph, usersGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
-
 import type { Profile } from '../../_data/profile';
-import EmptyState from '../blocks/EmptyState';
 import Lane, { LANE_ROW } from '../blocks/Lane';
 import LaneGhost, { GhostRows, LANE_ROW_GHOST } from '../blocks/LaneGhost';
 import { loadMatch } from './loadMatch';

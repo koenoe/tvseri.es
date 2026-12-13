@@ -61,9 +61,8 @@ describe('the passkey offer after sign-up', () => {
     expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
   });
 
-  it('stays hidden in the server’s HTML unless the pre-paint hint matches', () => {
-    const html = renderToString(<PasskeyOffer userId="u-nina" />);
-    expect(html).toContain('hidden [html[data-home-sync]_&amp;]:flex');
+  it('is never in the server’s HTML: only the browser knows it can show it', () => {
+    expect(renderToString(<PasskeyOffer userId="u-nina" />)).toBe('');
   });
 
   it('keeps Not now on this browser for that account only', () => {

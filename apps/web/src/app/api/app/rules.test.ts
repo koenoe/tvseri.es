@@ -123,9 +123,9 @@ describe('contract/rules/relative-date', () => {
 });
 
 /**
- * `contract/rules/first-sign-in/`: when the app shows the one-time welcome
- * (`WelcomeToast`): the sign-in made the account, as the web's callback
- * decides it from `/me`'s `createdAt` and when the sign-in started
+ * `contract/rules/first-sign-in/`: when the app opens the welcome after a
+ * sign-in: the sign-in made the account, as the web's callback decides it
+ * from `/me`'s `createdAt` and when the sign-in started
  */
 describe('contract/rules/first-sign-in', () => {
   it('isFirstSignIn: the account was made after the sign-in started, a minute of clock skew allowed', async () => {

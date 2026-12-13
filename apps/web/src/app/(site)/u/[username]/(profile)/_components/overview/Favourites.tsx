@@ -1,6 +1,7 @@
 import { formatGrouped } from '@tvseri.es/utils';
 import SliceAccordion from '@/components/ui/accordion/SliceAccordion';
 import SliceAccordionGhost from '@/components/ui/accordion/SliceAccordionGhost';
+import EmptyState from '@/components/ui/empty/EmptyState';
 import { heartGlyph } from '@/components/ui/icon/glyphs';
 import type { Glyph } from '@/components/ui/icon/types';
 import SectionHead from '@/components/ui/section/SectionHead';
@@ -10,7 +11,6 @@ import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
 import { isDayZero } from '../../_lib/dayZero';
 import { relationOf } from '../../_lib/relation';
-import EmptyState from '../blocks/EmptyState';
 import HeadLink from '../blocks/HeadLink';
 import { LinkGhost } from '../blocks/LaneGhost';
 import { introSlice, suggestionSlice } from './favourites/EmptySlices';

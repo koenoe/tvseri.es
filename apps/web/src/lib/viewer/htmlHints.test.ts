@@ -17,6 +17,8 @@ import {
   PLEX_HINT_VERSION,
   PROMPT_HINT_KEY,
   PROMPT_HINT_VERSION,
+  SETUP_HINT_KEY,
+  SETUP_HINT_VERSION,
   SHELVES_HINT_KEY,
   SLOT_HINT_KEY,
   SLOT_HINT_VERSION,
@@ -40,6 +42,8 @@ function run(
     slot?: string | null;
     /** Your circle's hint (`CIRCLE_HINT_KEY`) */
     circle?: string | null;
+    /** Finish setting up's hint (`SETUP_HINT_KEY`) */
+    setup?: string | null;
     /** The auth callback's welcome cookie: this sign-in created the account */
     newAccount?: boolean;
     throws?: boolean;
@@ -78,7 +82,9 @@ function run(
                   ? options.slot
                   : key === CIRCLE_HINT_KEY
                     ? options.circle
-                    : options.stored) ?? null,
+                    : key === SETUP_HINT_KEY
+                      ? options.setup
+                      : options.stored) ?? null,
           removeItem: (key: string) => void removed.push(key),
         };
   applyHtmlHints({
@@ -194,6 +200,7 @@ describe('show library hint (the first-tracking prompt)', () => {
       SLOT_HINT_KEY,
       CIRCLE_HINT_KEY,
       SHELVES_HINT_KEY,
+      SETUP_HINT_KEY,
       // search's recents are the viewer's too (`lib/search/recentsKeys`)
       VIEWER_RECENTS_KEY,
       LEGACY_RECENTS_KEY,
@@ -370,18 +377,21 @@ describe('Home hint', () => {
   /** A member's Home: Continue watching's placeholder in the slot */
   const MEMBER = { 'data-home': 'member', 'data-home-slot': 'continue' };
 
+  /** A new viewer's Home: Finish setting up over an empty Continue watching */
+  const NEW = {
+    'data-home': 'new',
+    'data-home-slot': 'none',
+    'data-setup': '',
+  };
+
   it('says new when the viewer is signed in and their library is known to be empty', () => {
-    expect(run('/', { stored: hint({ ids: [] }) }).attributes).toEqual({
-      'data-home': 'new',
-      'data-home-slot': 'get-started',
-    });
+    expect(run('/', { stored: hint({ ids: [] }) }).attributes).toEqual(NEW);
   });
 
   it('says new for an account this sign-in created, before any library hint', () => {
-    expect(run('/', { newAccount: true, stored: null }).attributes).toEqual({
-      'data-home': 'new',
-      'data-home-slot': 'get-started',
-    });
+    expect(run('/', { newAccount: true, stored: null }).attributes).toEqual(
+      NEW,
+    );
     // the library, once known here, is the better word
     expect(run('/', { newAccount: true, stored: hint() }).attributes).toEqual(
       MEMBER,
@@ -419,14 +429,14 @@ describe('Continue watching slot hint', () => {
     expect(run('/', { slot: slot('none'), stored: hint() }).attributes).toEqual(
       { 'data-home': 'member', 'data-home-slot': 'none' },
     );
-    // a new account that already tracks a show: Get started, not Continue
-    expect(
-      run('/', { slot: slot('get-started'), stored: hint() }).attributes,
-    ).toEqual({ 'data-home': 'member', 'data-home-slot': 'get-started' });
     expect(
       run('/', { slot: slot('continue'), stored: hint({ ids: [] }) })
         .attributes,
-    ).toEqual({ 'data-home': 'new', 'data-home-slot': 'continue' });
+    ).toEqual({
+      'data-home': 'new',
+      'data-home-slot': 'continue',
+      'data-setup': '',
+    });
   });
 
   it('falls back to the library for another viewer’s hint, another version or a value it doesn’t know', () => {
@@ -443,6 +453,12 @@ describe('Continue watching slot hint', () => {
     ).toBe('continue');
     expect(
       run('/', { slot: slot('everything'), stored: hint() }).attributes[
+        'data-home-slot'
+      ],
+    ).toBe('continue');
+    // Get started's slot, before Finish setting up took its place
+    expect(
+      run('/', { slot: slot('get-started'), stored: hint() }).attributes[
         'data-home-slot'
       ],
     ).toBe('continue');
@@ -496,6 +512,52 @@ describe('Continue watching slot hint', () => {
         stored: hint(),
       }).attributes['data-home-sync'],
     ).toBeUndefined();
+  });
+});
+
+describe('Finish setting up hint', () => {
+  const open = (u = 'kit', version = SETUP_HINT_VERSION) =>
+    JSON.stringify({ c: '2 of 5', n: 'watching', t: 'Finish setting up', u, v: version });
+  const closed = JSON.stringify({ u: 'kit', v: SETUP_HINT_VERSION });
+
+  it('holds the row on Home while this viewer’s setup was open, whatever the library says', () => {
+    expect(run('/', { setup: open(), stored: hint() }).attributes).toEqual({
+      'data-home': 'member',
+      'data-home-slot': 'continue',
+      'data-setup': '',
+    });
+  });
+
+  it('holds it on profiles too (the owner’s overview draws the row), and nowhere else', () => {
+    expect(run('/u/kit', { setup: open() }).attributes).toEqual({
+      'data-setup': '',
+    });
+    for (const path of ['/136315', '/discover', '/settings/connected-apps']) {
+      expect(run(path, { setup: open() }).attributes['data-setup']).toBe(
+        undefined,
+      );
+    }
+  });
+
+  it('holds nothing once it closed, even for a new viewer', () => {
+    expect(
+      run('/', { setup: closed, stored: hint({ ids: [] }) }).attributes,
+    ).toEqual({ 'data-home': 'new', 'data-home-slot': 'none' });
+  });
+
+  it('ignores another viewer’s hint, another version and junk: the library decides on Home', () => {
+    for (const setup of [open('rae'), open('kit', 0), '[]', 'null']) {
+      expect(run('/', { setup, stored: hint() }).attributes['data-setup']).toBe(
+        undefined,
+      );
+      expect(
+        run('/', { setup, stored: hint({ ids: [] }) }).attributes['data-setup'],
+      ).toBe('');
+    }
+  });
+
+  it('never for a visitor', () => {
+    expect(run('/', { cookie: '', setup: open() }).attributes).toEqual({});
   });
 });
 

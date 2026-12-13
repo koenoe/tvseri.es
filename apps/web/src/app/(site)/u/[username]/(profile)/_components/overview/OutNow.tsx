@@ -1,5 +1,6 @@
 import type { Overview } from '@tvseri.es/schemas';
 import LaneRowGhost from '@/components/lane-row/LaneRowGhost';
+import EmptyState from '@/components/ui/empty/EmptyState';
 import { Ghost, ghostCircle, TextLine } from '@/components/ui/ghost/ghosts';
 import { inboxGlyph } from '@/components/ui/icon/glyphs';
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
@@ -7,7 +8,6 @@ import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
 import { isDayZero } from '../../_lib/dayZero';
 import { seasonRuntimesOf } from '../../_lib/seasonRuntimes';
-import EmptyState from '../blocks/EmptyState';
 import LaneGhost, { GhostRows, ShowAllGhost } from '../blocks/LaneGhost';
 import { LANE_CAPS } from '../blocks/laneCaps';
 import {

@@ -9,7 +9,7 @@ import type { HomeSlot } from '@/lib/home/order';
 import { NewThisWeekSkeleton } from './new-this-week/NewThisWeekRow';
 import {
   BecauseYouWatchedSection,
-  ContinueOrGetStarted,
+  ContinueWatchingSlot,
   MoreGenreSection,
   ThisWeekSection,
 } from './Personal';
@@ -122,7 +122,7 @@ export function homeSlots(day: string): Readonly<Record<HomeSlot, ReactNode>> {
         reserve={CONTINUE_RESERVE}
         title={HOME_TITLE['continue-watching']}
       >
-        <ContinueOrGetStarted />
+        <ContinueWatchingSlot />
       </GuardedSection>
     ),
     feature: <FeatureSlot day={day} />,

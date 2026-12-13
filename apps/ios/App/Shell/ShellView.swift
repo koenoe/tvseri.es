@@ -21,6 +21,13 @@ struct ShellView: View {
     /// Where the viewer is in Settings, shared by its three forms so a fold
     /// keeps it; each opening starts at the list.
     @State private var settingsNavigation = SettingsNavigation()
+    /// Connected apps' place in Settings, for the same reason.
+    @State private var connectedAppsPlace = ConnectedAppsPlace()
+    /// A service's sign-in while it is open: its page outlives each of the
+    /// forms that show it, and goes once the sign-in has ended.
+    @State private var connectionSignIn: ConnectionSignInTarget?
+    /// Settings made way for that sign-in, so it is back after it.
+    @State private var connectionSignInFromSettings = false
     @State private var search: SearchState
     @State private var homePath = NavigationPath()
     @State private var discoverPath = NavigationPath()
@@ -130,34 +137,51 @@ struct ShellView: View {
             .environment(\.openSearchWithQuery, { query in
                 openSearch(with: query)
             })
-            .environment(\.openSettings, OpenSettingsAction { openSettings(at: $0) })
+            .environment(\.openSettings, OpenSettingsAction { openSettings(at: $0, focusing: $1) })
+            .environment(\.openConnectionSignIn, OpenConnectionSignInAction { openConnectionSignIn($0) })
             // Settings' view types resolved before its first open.
             .background { SettingsWarmup() }
+            // A sign-in page swiped away (the system's dismissal) is a
+            // back-out: its run, which is the sign-in's own and not a form's,
+            // ends with it.
+            .background {
+                ConnectionSignInDismissal(overlays: overlays, target: connectionSignIn) { closeConnectionSignIn() }
+            }
         }
         .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabInsets.trailing) { overlay in
             switch overlay {
             case .settings: settingsForms.sheet()
+            case let .connectionSignIn(target): connectionSignInForms.sheet(target)
             case let .series(series): seriesForms.sheet(series)
             }
         } cardHeader: { overlay in
-            if case let .series(series) = overlay {
+            switch overlay {
+            // Settings' modal draws its own header
+            case .settings:
+                EmptyView()
+            case let .connectionSignIn(target):
+                connectionSignInForms.cardHeader(target)
+            case let .series(series):
                 seriesForms.cardHeader(series)
             }
         } cardBody: { overlay, maxContentHeight in
             switch overlay {
             case .settings: settingsForms.cardBody()
+            case let .connectionSignIn(target): connectionSignInForms.cardBody(target)
             case let .series(series): seriesForms.cardBody(series, maxContentHeight: maxContentHeight)
             }
         } cardFill: { overlay, expanded in
             switch overlay {
-            case .settings: settingsForms.cardFill()
+            case .settings, .connectionSignIn: settingsForms.cardFill()
             case let .series(series): seriesForms.cardFill(series, expanded: expanded)
             }
         } panels: { overlay in
             let series: SeriesOverlay? = if case let .series(series) = overlay { series } else { nil }
+            let signIn: ConnectionSignInTarget? = if case let .connectionSignIn(target) = overlay { target } else { nil }
             ZStack {
                 seriesForms.panels(series, leadingBarInset: tabInsets.leading, trailingBarInset: tabInsets.trailing)
                 settingsForms.panel(isOpen: overlay == .settings)
+                connectionSignInForms.panel(signIn)
             }
         }
         // An overlay, not a layer of the ZStack: the card's foot rides the
@@ -195,6 +219,8 @@ struct ShellView: View {
                 overlays.close()
                 library.popToRoot()
                 signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
+                // The services' sessions this device kept belong to that member
+                Task { await ConnectionWebPage.forgetAll() }
             }
         }
         // The sign-in that made the account: the web's Welcome toast, once.
@@ -260,6 +286,7 @@ struct ShellView: View {
     private var settingsForms: SettingsForms {
         SettingsForms(
             navigation: $settingsNavigation,
+            connectedApps: connectedAppsPlace,
             leadingBarInset: tabInsets.leading,
             trailingBarInset: tabInsets.trailing,
             toast: shellToast,
@@ -354,9 +381,97 @@ struct ShellView: View {
         }
     }
 
-    /// Settings from its list, or at `section` (Edit profile's Profile).
-    private func openSettings(at section: SettingsSection?) {
-        ShellOverlays.openSettings(at: section, navigation: &settingsNavigation, search: search, overlays: overlays, reduceMotion: reduceMotion)
+    /// The sign-in's forms in each pose, as Settings' (`ConnectionSignInForms`).
+    private var connectionSignInForms: ConnectionSignInForms {
+        ConnectionSignInForms(
+            model: model,
+            leadingBarInset: tabInsets.leading,
+            trailingBarInset: tabInsets.trailing,
+            onClose: { closeConnectionSignIn() },
+            onFinished: { target, outcome in connectionSignInEnded(outcome, from: target) }
+        )
+    }
+
+    /// Settings from its list, or at `section` (Edit profile's Profile), a
+    /// service's card open in Connected apps (`focusing`).
+    private func openSettings(at section: SettingsSection?, focusing service: String? = nil) {
+        ShellOverlays.openSettings(
+            at: section,
+            focusing: service,
+            navigation: &settingsNavigation,
+            connectedApps: connectedAppsPlace,
+            search: search,
+            overlays: overlays,
+            reduceMotion: reduceMotion
+        )
+    }
+
+    /// A service's sign-in opens over everything. What is up (Settings, or a
+    /// series' overlay) makes way for it and hands over, as the Remote does
+    /// for its history editor.
+    private func openConnectionSignIn(_ target: ConnectionSignInTarget) {
+        connectionSignInFromSettings = overlays.activeTarget == .settings
+        connectionSignIn = target
+        overlays.open(.connectionSignIn(target))
+    }
+
+    /// The page's own Close (the scrim, Escape, the card's ×): the member
+    /// backed out.
+    private func closeConnectionSignIn() {
+        guard let target = connectionSignIn else {
+            overlays.close()
+            return
+        }
+        target.cancel(model: model)
+        // A page on show says it ended itself (`finished`); none did when no
+        // form had mounted it
+        if connectionSignIn === target {
+            connectionSignInEnded(.cancelled, from: target)
+        }
+    }
+
+    /// A sign-in ended: the page closes and, when Settings made way for it,
+    /// Settings is back at the service's card (`ShellOverlays.settingsReturn`).
+    /// What happened is said once, in the web's words for each case.
+    private func connectionSignInEnded(_ outcome: ConnectionSignIn.Outcome, from target: ConnectionSignInTarget) {
+        let session = target.session
+        let returns = ShellOverlays.settingsReturn(
+            after: outcome,
+            overSettings: connectionSignInFromSettings,
+            signedIn: model.phase == .signedIn
+        )
+        connectionSignIn = nil
+        connectionSignInFromSettings = false
+        overlays.close()
+        if returns {
+            openSettings(at: .connectedApps, focusing: session.service)
+        }
+        switch outcome {
+        case .linked:
+            shellToast.show(String(localized: session.isSync ? .syncStarted(session.name) : .connectedToast(session.name)))
+        case .cancelled:
+            break
+        case let .failed(error):
+            connectionSignInFailed(error, name: session.name)
+        }
+    }
+
+    /// A code never came: a sync that's going already is what was asked for,
+    /// too soon says when it may go again, anything else is a failed request.
+    private func connectionSignInFailed(_ error: LoadError, name: String) {
+        switch error {
+        case .api(.syncRunning):
+            shellToast.show(String(localized: .syncAlreadyRunning))
+        case let .api(.syncTooSoon(retryAt: at)):
+            let clock = at.map { RelativeDate.clock($0) } ?? ""
+            shellToast.show(String(localized: .syncTooSoon(name, clock)))
+        default:
+            if error.endedSession {
+                shellToast.showSignIn()
+            } else {
+                shellToast.show(String(localized: .codeFailed), isError: true)
+            }
+        }
     }
 
     private func toggleSearch() {
@@ -426,6 +541,26 @@ struct ShellView: View {
     /// Held until Settings has closed: one overlay at a time.
     private var showsNotice: Binding<Bool> {
         Binding { model.notice != nil && overlays.activeTarget == nil } set: { if !$0 { model.dismissNotice() } }
+    }
+}
+
+/// Says when the overlay stops being the sign-in page on show: swiped away,
+/// that page has no form left to say it ended. A view of its own, the only
+/// one to read the overlay: read in the shell's body, every open and close
+/// ran the shell and the page under it again (`SettingsOpenTests`).
+private struct ConnectionSignInDismissal: View {
+    let overlays: OverlayPresenter<ShellSheet>
+    /// The sign-in on show; nil while there is none
+    let target: ConnectionSignInTarget?
+    let dismissed: () -> Void
+
+    var body: some View {
+        Color.clear
+            .accessibilityHidden(true)
+            .onChange(of: overlays.activeTarget) { _, active in
+                guard let target, active != .connectionSignIn(target) else { return }
+                dismissed()
+            }
     }
 }
 

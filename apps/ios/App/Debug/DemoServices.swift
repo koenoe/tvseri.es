@@ -24,6 +24,12 @@ enum DemoServices {
         if arguments.contains("-TVSDemoRowsFailed") {
             answers["/api/app/home/me"] = DemoOutage.homeMeRowsFailed
         }
+        // A service's web store kept from an earlier run: signing out forgets
+        // it then, before anything else has asked WebKit for one (12 Dec: that
+        // closed the app)
+        if arguments.contains("-TVSDemoKeptStore") {
+            ConnectionWebPage.noteStore(for: "demo-service")
+        }
         return services(mode, answers: answers, failures: DemoOutage.failures(arguments))
     }
 
@@ -178,6 +184,20 @@ private struct DemoTransport: HTTPTransport {
             return (DemoSeriesStates.answer(url), Self.response(url, 200))
         case ("GET", "/api/app/me/counts"):
             return (Data(DemoSettingsData.counts.utf8), Self.response(url, 200))
+        case ("GET", "/api/app/me/connections"):
+            return (Data(DemoConnectionsData.page.utf8), Self.response(url, 200))
+        case ("POST", "/api/app/me/connections/link-code"):
+            return (Data(DemoConnectionsData.linkCode.utf8), Self.response(url, 200))
+        case ("DELETE", "/api/app/me/connections/link-code"):
+            return (Data(), Self.response(url, 204))
+        case ("POST", "/api/app/me/connections/netflix/keep"):
+            return (DemoSettingsData.saved(Data(#"[{"providerIds":[8,350,38,337]}]"#.utf8)), Self.response(url, 200))
+        case let ("DELETE", path) where path.hasPrefix("/api/app/me/connections/"):
+            return (Data(#"{"removedAt":null}"#.utf8), Self.response(url, 200))
+        case let ("POST", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/sync"):
+            return (Data(#"{"state":"queued"}"#.utf8), Self.response(url, 202))
+        case let ("POST", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/link"):
+            return (Data(DemoConnectionsData.linked.utf8), Self.response(url, 200))
         case ("DELETE", "/api/app/me"), ("POST", "/revoke"):
             return (Data(), Self.response(url, 200))
         case ("GET", "/api/app/home"):

@@ -138,6 +138,9 @@ struct SettingsList: View {
         case .services:
             guard let page = data.services else { return (nil, !data.servicesFailed) }
             return (ServicesShelf.line(region: page.region.name, services: page.selected), false)
+        case .connectedApps:
+            guard let page = data.connectedApps else { return (nil, !data.connectedAppsFailed) }
+            return (page.summary, false)
         case .yourData:
             return model.me == nil ? (nil, true) : (String(localized: .yourDataLine), false)
         case .acknowledgements:
@@ -169,6 +172,7 @@ extension SettingsSection {
         switch self {
         case .profile: String(localized: .profile)
         case .services: String(localized: .streamingServices)
+        case .connectedApps: String(localized: .connectedApps)
         case .yourData: String(localized: .yourData)
         case .acknowledgements: String(localized: .acknowledgements)
         }
@@ -178,6 +182,7 @@ extension SettingsSection {
         switch self {
         case .profile: .userRound18
         case .services: .tv18
+        case .connectedApps: .plug18
         case .yourData: .database18
         case .acknowledgements: .info18
         }

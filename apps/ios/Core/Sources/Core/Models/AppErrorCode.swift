@@ -25,5 +25,9 @@ public enum AppErrorCode: String, OpenEnum {
     case usernameMismatch = "UsernameMismatch"
     /// 409: Profile's new username is someone else's.
     case usernameTaken = "UsernameTaken"
+    /// 409: a sync of this streaming service is going already.
+    case syncRunning = "SyncRunning"
+    /// 429: the service synced moments ago; `retryAt` says when it may again.
+    case syncTooSoon = "SyncTooSoon"
     case unknown
 }

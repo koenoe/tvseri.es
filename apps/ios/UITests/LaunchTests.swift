@@ -11,9 +11,9 @@ final class LaunchTests: XCTestCase {
     }
 
     @MainActor
-    private func launch(_ mode: String) -> XCUIApplication {
+    private func launch(_ mode: String, keepingAStore: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-TVSDemo", mode]
+        app.launchArguments = ["-TVSDemo", mode] + (keepingAStore ? ["-TVSDemoKeptStore"] : [])
         app.launch()
         return app
     }
@@ -109,7 +109,9 @@ final class LaunchTests: XCTestCase {
 
     @MainActor
     func testSigningOutKeepsLibraryAndShowsItSignedOut() {
-        let app = launch("signedIn")
+        // Signed in with a service's web store kept: the sign-out forgets it, and
+        // must not close the app over it (12 Dec)
+        let app = launch("signedIn", keepingAStore: true)
         app.buttons["Library"].tap()
         app.openLibrarySettings()
 

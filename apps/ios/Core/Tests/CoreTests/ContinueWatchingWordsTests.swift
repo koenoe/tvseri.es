@@ -75,9 +75,11 @@ struct ContinueWatchingWordsTests {
         #expect(note.destination == .history(from: nil))
     }
 
-    @Test func aServiceThatNeedsYouLeadsToTheWeb() throws {
+    /// A service that needs the viewer, or a review, is seen to in the app's
+    /// own Connected apps, at that service's card.
+    @Test func aServiceThatNeedsYouLeadsToItsCard() throws {
         let note = try Self.note(#"""
-        {"history":null,"href":"/settings/connected-apps?app=netflix","parts":[
+        {"app":"netflix","history":null,"href":"/settings/connected-apps?app=netflix","parts":[
           {"at":null,"kind":"strong","text":"Netflix signed you out"},
           {"at":null,"kind":"sep","text":" · "},
           {"at":null,"kind":"text","text":"reconnect"}],"tone":"need"}
@@ -85,7 +87,22 @@ struct ContinueWatchingWordsTests {
 
         #expect(note.tone == .need)
         #expect(note.text(in: .gmt) == "Netflix signed you out · reconnect")
-        #expect(note.destination == .web(path: "/settings/connected-apps?app=netflix"))
+        #expect(note.destination == .connectedApps(service: "netflix"))
+    }
+
+    /// No card named (or a server before the field): the section alone.
+    @Test func aNoteWithoutACardOpensTheSectionAlone() throws {
+        let note = try Self.note(#"""
+        {"history":null,"href":"/settings/connected-apps","parts":[
+          {"at":null,"kind":"strong","text":"3 to review"}],"tone":"calm"}
+        """#)
+        #expect(note.destination == .connectedApps(service: nil))
+        // A service this build doesn't know still has a card to open
+        let later = try Self.note(#"""
+        {"app":"peacock","history":null,"href":"/settings/connected-apps?app=peacock","parts":[
+          {"at":null,"kind":"text","text":"x"}],"tone":"need"}
+        """#)
+        #expect(later.destination == .connectedApps(service: "peacock"))
     }
 
     @Test func aPartOfANewKindIsLeftOut() throws {

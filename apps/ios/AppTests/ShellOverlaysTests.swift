@@ -47,13 +47,28 @@ struct ShellOverlaysTests {
 
                         #expect(overlays.activeTarget == nil, "\(label): \(String(describing: overlays.activeTarget)) still up after the tap")
                         #expect(!search.isOpen, "\(label): Search still open")
-                        ShellOverlays.openSettings(at: nil, navigation: &navigation, search: search, overlays: overlays, reduceMotion: false)
+                        ShellOverlays.openSettings(at: nil, navigation: &navigation, connectedApps: ConnectedAppsPlace(), search: search, overlays: overlays, reduceMotion: false)
                         #expect(overlays.activeTarget == .settings, "\(label): Settings didn't open after the tap")
                         #expect(navigation == SettingsNavigation(), "\(label): Settings opened at \(navigation), not its list")
                     }
                 }
             }
         }
+    }
+
+    /// A service's sign-in ends: Settings is back at the service's card after
+    /// a link, and after a back-out or a failure when Settings made way for
+    /// the sign-in — but never once the session ended, which closed Settings
+    /// too.
+    @Test func settingsReturnsAfterASignInEndedUnlessTheSessionDid() {
+        #expect(ShellOverlays.settingsReturn(after: .linked(profile: "Robin"), overSettings: false, signedIn: true), "a link: always")
+        #expect(ShellOverlays.settingsReturn(after: .linked(profile: "Robin"), overSettings: true, signedIn: true))
+        for outcome in [ConnectionSignIn.Outcome.cancelled, .failed(.api(.syncRunning))] {
+            #expect(ShellOverlays.settingsReturn(after: outcome, overSettings: true, signedIn: true), "\(outcome): Settings made way for it")
+            #expect(!ShellOverlays.settingsReturn(after: outcome, overSettings: false, signedIn: true), "\(outcome): nothing to go back to")
+            #expect(!ShellOverlays.settingsReturn(after: outcome, overSettings: true, signedIn: false), "\(outcome): the session ended under it")
+        }
+        #expect(!ShellOverlays.settingsReturn(after: .linked(profile: "Robin"), overSettings: true, signedIn: false))
     }
 
     /// Holds each close's completion until `finish()`, as SwiftUI does until

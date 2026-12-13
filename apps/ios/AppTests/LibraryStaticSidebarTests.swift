@@ -102,7 +102,7 @@ extension WindowSuites {
                     let root: AnyView = member
                         ? AnyView(MemberLibrary(session: ProfileSession(username: "mara"), navigation: navigation).environment(model))
                         : AnyView(LibraryRoot(navigation: navigation).environment(model))
-                    let window = try SnapshotWindow.show(root.environment(\.openSettings, OpenSettingsAction { _ in opened.value += 1 }), in: pose)
+                    let window = try SnapshotWindow.show(root.environment(\.openSettings, OpenSettingsAction { _, _ in opened.value += 1 }), in: pose)
                     defer { window.isHidden = true }
                     let name = "\(pose.name) \(member ? "member" : "yours")"
                     #expect(await SnapshotWindow.frames(until: { ToolbarItems.enabled("Filter", in: window) == true }, limit: 400), "\(name): no Filter")

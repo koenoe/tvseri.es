@@ -1,0 +1,167 @@
+import Foundation
+
+/// A first sync's "How far back": from a day's start (the viewer's own), or
+/// the whole history. Only the first sync on a connection asks.
+public enum ConnectionScope: Sendable, Equatable {
+    case since(Date)
+    case everything
+}
+
+public extension ConnectionScope {
+    /// The day a first sync reads from; nil for Everything
+    var sinceDay: Date? {
+        switch self {
+        case let .since(day): day
+        case .everything: nil
+        }
+    }
+}
+
+/// A quick day of the How far back picker
+public struct SinceChoice: Sendable, Equatable, Identifiable {
+    public var day: Date
+    /// What marks the choice in a test's table: "1w", "last", "1m", "3m", "year"
+    public var key: String
+    public var label: String
+
+    public var id: String { key }
+}
+
+/// The How far back rules (`contract/rules/connected-apps`, which the web's
+/// functions write and the app replays): in the viewer's zone, so a day is
+/// theirs whatever zone the device is read in.
+public enum SyncScope {
+    private static var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }
+
+    private static let monthNames = [
+        "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
+    ]
+    private static let shortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+    /// The day an instant falls on in `zone`, at its start: its midnight, or
+    /// where the clocks skip midnight the first instant after it
+    public static func dayStart(of date: Date, in zone: TimeZone) -> Date {
+        startOfDay(fields(of: date, in: zone), in: zone)
+    }
+
+    /// `date`'s calendar day in `zone` (the web's `zonedParts`).
+    private static func fields(of date: Date, in zone: TimeZone) -> DateComponents {
+        var calendar = utc
+        calendar.timeZone = zone
+        return calendar.dateComponents([.year, .month, .day], from: date)
+    }
+
+    /// The instant a wall-clock midnight falls on in `zone` (`instantIn`):
+    /// a time that comes twice is the first; a time the clocks skip is read
+    /// at the offset before the change, so it lands that much later.
+    private static func startOfDay(_ day: DateComponents, in zone: TimeZone) -> Date {
+        var midnight = day
+        midnight.hour = 0
+        midnight.minute = 0
+        midnight.second = 0
+        guard let wall = utc.date(from: midnight) else { return .distantPast }
+        func offset(_ at: Date) -> TimeInterval { Double(zone.secondsFromGMT(for: at)) }
+        let before = wall.addingTimeInterval(-offset(wall.addingTimeInterval(-86_400)))
+        let after = wall.addingTimeInterval(-offset(wall.addingTimeInterval(86_400)))
+        let fits = [before, after].filter { $0.addingTimeInterval(offset($0)) == wall }
+        return fits.min() ?? before
+    }
+
+    /// `date`'s calendar day in `zone` as a UTC noon, for arithmetic on its
+    /// fields alone: the day's fields as written, whatever the zone's clocks
+    /// say at noon UTC
+    private static func calendarDay(_ date: Date, in zone: TimeZone) -> Date {
+        var noon = fields(of: date, in: zone)
+        noon.hour = 12
+        return utc.date(from: noon) ?? date
+    }
+
+    /// `date`'s day in `zone`, moved by `amount` of `component` on its
+    /// fields alone (never on the zone's clocks), then that day's start
+    /// (`dayMoved`)
+    private static func dayMoved(
+        _ date: Date,
+        in zone: TimeZone,
+        _ component: Calendar.Component,
+        _ amount: Int,
+    ) -> Date {
+        let moved = utc.date(byAdding: component, value: amount, to: calendarDay(date, in: zone)) ?? date
+        return startOfDay(utc.dateComponents([.year, .month, .day], from: moved), in: zone)
+    }
+
+    /// Where the last connection's sync reached; else three months back
+    public static func defaultSince(now: Date, resumeFrom: Date?, zone: TimeZone = .current) -> Date {
+        resumeFrom.map { dayStart(of: $0, in: zone) } ?? dayMoved(now, in: zone, .month, -3)
+    }
+
+    /// The picker's quick days: a week, a month and three months back, and
+    /// the year's start; after linking again, the last sync's day leads
+    /// instead of the week
+    public static func sinceChoices(now: Date, resumeFrom: Date?, zone: TimeZone = .current) -> [SinceChoice] {
+        var year = fields(of: now, in: zone)
+        year.month = 1
+        year.day = 1
+        return [
+            resumeFrom.map { SinceChoice(day: dayStart(of: $0, in: zone), key: "last", label: "Last sync") }
+                ?? SinceChoice(day: dayMoved(now, in: zone, .day, -7), key: "1w", label: "1 week ago"),
+            SinceChoice(day: dayMoved(now, in: zone, .month, -1), key: "1m", label: "1 month ago"),
+            SinceChoice(day: dayMoved(now, in: zone, .month, -3), key: "3m", label: "3 months ago"),
+            SinceChoice(day: startOfDay(year, in: zone), key: "year", label: "Start of the year"),
+        ]
+    }
+
+    /// "August 19, 2026"
+    public static func dayWords(_ day: Date, zone: TimeZone = .current) -> String {
+        let parts = RelativeDate.dayParts(day, in: zone)
+        return "\(monthName(parts.month, short: false)) \(parts.day), \(parts.year)"
+    }
+
+    /// The day button's words: "Aug 19", with the year only when it isn't this one
+    public static func buttonWords(day: Date, now: Date, zone: TimeZone = .current) -> String {
+        let words = short(day, zone: zone)
+        let sameYear = RelativeDate.dayParts(day, in: zone).year == RelativeDate.dayParts(now, in: zone).year
+        return sameYear ? words : "\(words), \(RelativeDate.dayParts(day, in: zone).year)"
+    }
+
+    /// A quick day under its name in the picker: "Aug 19, 2026"
+    public static func choiceWords(_ day: Date, zone: TimeZone = .current) -> String {
+        let base = short(day, zone: zone)
+        return "\(base), \(RelativeDate.dayParts(day, in: zone).year)"
+    }
+
+    /// "Aug 19", by the viewer's zone
+    private static func short(_ day: Date, zone: TimeZone) -> String {
+        let parts = RelativeDate.dayParts(day, in: zone)
+        return "\(monthName(parts.month, short: true)) \(parts.day)"
+    }
+
+    private static func monthName(_ month: Int, short: Bool) -> String {
+        (short ? shortMonths : monthNames)[max(0, min(11, month - 1))]
+    }
+
+    /// The How far back row's line: what the choice reads. Everything: the
+    /// service's own words when its history isn't one list.
+    public static func line(
+        _ scope: ConnectionScope,
+        resumeFrom: Date?,
+        total: Int?,
+        everything: String? = nil,
+        zone: TimeZone = .current,
+    ) -> String {
+        switch scope {
+        case .everything:
+            if let everything, !everything.isEmpty { return everything }
+            return total.map { "All \(ConnectionCard.grouped($0)) episodes in its history, in one go." }
+                ?? "Your whole history, in one go."
+        case let .since(day):
+            if let resumeFrom, day == dayStart(of: resumeFrom, in: zone) {
+                return "Carries on from your last sync. Pick an earlier day to read further back."
+            }
+            return "From \(dayWords(day, zone: zone)) to today."
+        }
+    }
+}

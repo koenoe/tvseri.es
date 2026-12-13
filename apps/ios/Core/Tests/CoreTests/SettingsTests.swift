@@ -9,11 +9,15 @@ import Testing
 struct SettingsTests {
     // MARK: Rows
 
-    /// Get started's "Your history" step opens Connected apps through the
-    /// same link Settings lists, there before the config is read.
-    @Test func connectedAppsIsALinkFromTheFirstFrame() throws {
+    /// The server keeps its "Connect streaming services" row for the builds
+    /// that open the website there; this build connects services in the app,
+    /// so Settings lists its own section and leaves that row out.
+    @Test func connectedAppsIsASectionHereAndAWebRowForOlderBuilds() throws {
         let url = try #require(AppConfig.bundled.webLink(.connectedApps)?.url(host: "www.tvseri.es"))
         #expect(url.absoluteString.hasSuffix("/settings/connected-apps"))
+        let rows = SettingsRows(signedIn: true, config: .bundled)
+        #expect(rows.sections.contains(.connectedApps))
+        #expect(!rows.webLinks.contains { $0.kind == .connectedApps })
         let none = AppConfig(settings: AppConfig.Settings(webLinks: []))
         #expect(none.webLink(.connectedApps) == nil)
     }
@@ -21,8 +25,9 @@ struct SettingsTests {
     @Test func signedInShowsTheAccountsSectionsTheWebRowsAndSignOut() {
         let rows = SettingsRows(signedIn: true, config: .bundled)
 
-        #expect(rows.sections == [.profile, .services, .yourData, .acknowledgements])
-        #expect(rows.webLinks.map(\.kind) == [.connectedApps, .importHistory, .exportHistory])
+        // The web's order: Profile, Streaming services, Connected apps, Your data
+        #expect(rows.sections == [.profile, .services, .connectedApps, .yourData, .acknowledgements])
+        #expect(rows.webLinks.map(\.kind) == [.importHistory, .exportHistory])
         #expect(rows.showsSignOut)
         #expect(!rows.showsSignIn)
     }
@@ -79,8 +84,8 @@ struct SettingsTests {
 
         let rows = SettingsRows(signedIn: true, config: config)
 
-        #expect(rows.webLinks.map(\.kind) == [.exportHistory, .connectedApps])
-        #expect(rows.webLinks.map(\.title) == ["Download your history", "Connect a service"])
+        #expect(rows.webLinks.map(\.kind) == [.exportHistory])
+        #expect(rows.webLinks.map(\.title) == ["Download your history"])
     }
 
     @Test func aRowTheServerDoesntKnowOrALinkOffTheSiteFallsBack() throws {

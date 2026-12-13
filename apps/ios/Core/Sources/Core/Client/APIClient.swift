@@ -61,14 +61,17 @@ public final class APIClient: Sendable {
     }
 
     /// A `POST` with a JSON body (marking writes, list toggles, series prefs, bulk actions).
+    /// `timeout` is for a write the server takes its time over (a link's
+    /// test read): idle seconds before the request gives up.
     public func post<Body: Encodable>(
         _ path: String,
         query: KeyValuePairs<String, String> = [:],
-        json body: Body
+        json body: Body,
+        timeout: TimeInterval? = nil
     ) async throws(APIError) -> APIResponse {
         let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
         let data = try Self.encode(body)
-        return try await send(APIRequest(method: "POST", path: path, query: items, body: data))
+        return try await send(APIRequest(method: "POST", path: path, query: items, body: data, timeout: timeout))
     }
 
     /// A `PUT` with a JSON body (watch providers).
@@ -154,7 +157,12 @@ public final class APIClient: Sendable {
     }
 
     private static func isIntegrityRequired(_ raw: Raw) -> Bool {
-        raw.statusCode == 401 && (try? JSONDecoder().decode(AppErrorBody.self, from: raw.body))?.error == .integrityRequired
+        raw.statusCode == 401 && failure(in: raw)?.error == .integrityRequired
+    }
+
+    /// A failed answer's body, when it says which error it is.
+    private static func failure(in raw: Raw) -> AppErrorBody? {
+        try? JSONDecoder().decode(AppErrorBody.self, from: raw.body)
     }
 
     private struct APIRequest {
@@ -164,6 +172,7 @@ public final class APIClient: Sendable {
         var body: Data?
         var ifNoneMatch: String?
         var access: Access = .member
+        var timeout: TimeInterval?
     }
 
     private struct Raw {
@@ -189,6 +198,7 @@ public final class APIClient: Sendable {
         var request = URLRequest(url: url(api))
         request.httpMethod = api.method
         request.httpBody = api.body
+        if let timeout = api.timeout { request.timeoutInterval = timeout }
         if api.body != nil {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
@@ -217,7 +227,7 @@ public final class APIClient: Sendable {
     /// A 401 `AccountGone` is the API's word that the account was deleted:
     /// the session ends, with no refresh.
     private func endIfAccountGone(_ raw: Raw) async throws(APIError) {
-        guard (try? JSONDecoder().decode(AppErrorBody.self, from: raw.body))?.error == .accountGone else { return }
+        guard Self.failure(in: raw)?.error == .accountGone else { return }
         await session.accountGone()
         throw .signedOut
     }
@@ -236,8 +246,12 @@ public final class APIClient: Sendable {
             throw .upgradeRequired
         case 503:
             throw .serviceUnavailable(retryAfter: RetryAfter.parse(raw.response.value(forHTTPHeaderField: "Retry-After"), now: now()))
-        case 502 where (try? JSONDecoder().decode(AppErrorBody.self, from: raw.body))?.error == .saved:
+        case 502 where Self.failure(in: raw)?.error == .saved:
             throw .savedUnread
+        case 409 where Self.failure(in: raw)?.error == .syncRunning:
+            throw .syncRunning
+        case 429 where Self.failure(in: raw)?.error == .syncTooSoon:
+            throw .syncTooSoon(retryAt: Self.failure(in: raw)?.retryAt.map(Date.init(epochMs:)))
         default:
             throw .unexpectedStatus(raw.statusCode)
         }

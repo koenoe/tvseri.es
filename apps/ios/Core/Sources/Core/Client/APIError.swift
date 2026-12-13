@@ -21,6 +21,12 @@ public enum APIError: Error, Sendable, Equatable {
     /// 502 `Saved`: a write saved, then its answer's read failed. Read
     /// again; never take the write back.
     case savedUnread
+    /// 409 `SyncRunning`: a sync of the service is going already (a
+    /// manual-sync service's Sync now finds it on the card).
+    case syncRunning
+    /// 429 `SyncTooSoon`: a manual-sync service synced moments ago. When it
+    /// may go again, as the server said (`retryAt`).
+    case syncTooSoon(retryAt: Date?)
     /// Any other status the client doesn't handle.
     case unexpectedStatus(Int)
     /// The request never got an answer (offline, timeout, TLS).

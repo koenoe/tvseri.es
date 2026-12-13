@@ -52,8 +52,10 @@ extension HomeMe {
         public enum Destination: Equatable, Sendable {
             /// The viewer's own History, filtered by one source (nil: all).
             case history(from: ProfileWatchSource?)
-            /// A web page (Connected apps): the app leaves those to the web.
-            case web(path: String)
+            /// Settings' Connected apps, at a service's card (nil: the
+            /// section alone), where a review or a service that needs the
+            /// viewer is seen to in the app.
+            case connectedApps(service: String?)
         }
 
         private struct History: Decodable {
@@ -73,18 +75,17 @@ extension HomeMe {
         }
 
         private enum CodingKeys: String, CodingKey {
-            case history, href, parts, tone
+            case history, app, parts, tone
         }
 
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             tone = try c.decode(Tone.self, forKey: .tone)
             parts = try c.decode(Lossy<Part>.self, forKey: .parts).elements.filter { $0.kind != .unknown }
-            let href = try c.decode(String.self, forKey: .href)
             if let history = try c.decodeIfPresent(History.self, forKey: .history) {
                 destination = .history(from: history.from == .unknown ? nil : history.from)
             } else {
-                destination = .web(path: href)
+                destination = .connectedApps(service: try c.decodeIfPresent(String.self, forKey: .app))
             }
         }
 

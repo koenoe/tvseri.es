@@ -11,6 +11,9 @@ struct SettingsModal: View {
     @Binding var navigation: SettingsNavigation
     /// Open wide: the sidebar and the section side by side.
     let split: Bool
+    /// Connected apps' place: the shell keeps it, so a fold (which mounts
+    /// Settings anew) leaves the open card open.
+    var connectedApps: ConnectedAppsPlace?
     let onClose: () -> Void
 
     @Environment(AppModel.self) private var model
@@ -124,6 +127,7 @@ struct SettingsModal: View {
             identity: identity,
             identityFailed: identityFailed,
             data: data,
+            connectedApps: connectedApps,
             onOpenLicence: { item in move { navigation.openLicence(item.id) } }
         )
     }

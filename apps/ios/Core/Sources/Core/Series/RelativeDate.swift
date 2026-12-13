@@ -19,6 +19,25 @@ public enum RelativeDate {
         }
     }
 
+    /// A calendar day as numbers (`month` 1–12).
+    public struct DayParts: Sendable, Equatable {
+        public var year: Int
+        public var month: Int
+        public var day: Int
+    }
+
+    /// How a moment is written (`MomentStyle`).
+    public enum MomentStyle: Sendable {
+        /// "21:14 today" (nav lines)
+        case timeFirst
+        /// "Yesterday, 22:40" (lists)
+        case dayFirst
+        /// "today at 21:14" (a status line)
+        case at
+        /// The day alone: "today", "Oct 2"
+        case day
+    }
+
     private static let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
     private static let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -30,22 +49,73 @@ public enum RelativeDate {
 
     /// `formatWhen`: "Today", "Yesterday", the weekday within the last week,
     /// "Jan 8" this year, "Jan 8, 2025" before. Lower case with `capital`
-    /// false, for "Watched yesterday".
-    public static func when(_ date: Date, now: Date, capital: Bool = true) -> String {
-        let days = day(now) - day(date)
-        let parts = utc.dateComponents([.year, .month, .day, .weekday], from: date)
+    /// false, for "Watched yesterday". Days are `zone`'s: UTC, the API's day,
+    /// unless a line that also shows a clock time reads the viewer's own.
+    public static func when(_ date: Date, now: Date, capital: Bool = true, zone: TimeZone = .gmt) -> String {
+        let days = dayNumber(now, in: zone) - dayNumber(date, in: zone)
+        let parts = dayParts(date, in: zone)
         let words: String
         switch days {
         case 0: words = "Today"
         case 1: words = "Yesterday"
-        case 2...6: words = weekdays[(parts.weekday ?? 1) - 1]
+        case 2...6: words = weekdays[weekday(parts) - 1]
         default:
-            let monthDay = "\(months[(parts.month ?? 1) - 1]) \(parts.day ?? 1)"
-            let sameYear = parts.year == utc.component(.year, from: now)
-            words = sameYear ? monthDay : "\(monthDay), \(parts.year ?? 0)"
+            let monthDay = "\(months[parts.month - 1]) \(parts.day)"
+            words = parts.year == dayParts(now, in: zone).year ? monthDay : "\(monthDay), \(parts.year)"
         }
         guard !capital, days == 0 || days == 1 else { return words }
         return words.lowercased()
+    }
+
+    /// `formatMoment`: "21:14 today" (`timeFirst`), "Yesterday, 22:40"
+    /// (`dayFirst`), "today at 21:14" (`at`: a status line) or the day alone
+    /// (`day`). The day is the viewer's (`zone`), the clock 24-hour.
+    public static func moment(_ date: Date, now: Date, style: MomentStyle, zone: TimeZone) -> String {
+        let label = when(date, now: now, capital: style == .dayFirst, zone: zone)
+        guard style != .day else { return label }
+        let time = Self.clock(date, zone: zone)
+        switch style {
+        case .at: return "\(label) at \(time)"
+        case .timeFirst: return "\(time) \(label)"
+        case .dayFirst: return "\(label), \(time)"
+        case .day: return label
+        }
+    }
+
+    /// A moment's clock in `zone`, 24 hours ("08:05"; the web's `formatClock`).
+    public static func clock(_ date: Date, zone: TimeZone = .current) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+    }
+
+    /// The moment an answer carries (epoch ms) in the viewer's zone, under `now`.
+    public static func moment(epochMs: Double?, now: Date, style: MomentStyle, zone: TimeZone) -> String? {
+        epochMs.map { moment(Date(timeIntervalSince1970: $0 / 1000), now: now, style: style, zone: zone) }
+    }
+
+    /// A moment's calendar day in `zone`.
+    public static func dayParts(_ date: Date, in zone: TimeZone) -> DayParts {
+        var calendar = utc
+        calendar.timeZone = zone
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return DayParts(year: parts.year ?? 1, month: parts.month ?? 1, day: parts.day ?? 1)
+    }
+
+    /// A calendar day as a date written in UTC, for its weekday and its number.
+    private static func asUTC(_ parts: DayParts) -> Date {
+        utc.date(from: DateComponents(year: parts.year, month: parts.month, day: parts.day)) ?? .distantPast
+    }
+
+    /// 1 is Sunday, as `Calendar`'s weekday
+    private static func weekday(_ parts: DayParts) -> Int {
+        utc.component(.weekday, from: asUTC(parts))
+    }
+
+    /// Whole days since the epoch of `date`'s day in `zone`.
+    private static func dayNumber(_ date: Date, in zone: TimeZone) -> Int {
+        Int((asUTC(dayParts(date, in: zone)).timeIntervalSince1970 / 86_400).rounded(.down))
     }
 
     /// Formats an optional Unix millisecond timestamp using `when(_:now:capital:)`,

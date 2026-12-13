@@ -8,6 +8,8 @@ struct SettingsPageView: View {
     let identity: ProfileIdentity?
     let identityFailed: Bool
     let data: SettingsData
+    /// Connected apps' place, kept by the shell across Settings' forms
+    var connectedApps: ConnectedAppsPlace?
     let onOpenLicence: (Acknowledgement) -> Void
 
     var body: some View {
@@ -16,6 +18,10 @@ struct SettingsPageView: View {
             ProfileSettingsView(identity: identity, identityFailed: identityFailed, services: data.services?.selected, data: data)
         case .section(.services):
             StreamingServicesView(data: data)
+        case .section(.connectedApps):
+            if let connectedApps {
+                ConnectedAppsView(data: data, place: connectedApps)
+            }
         case .section(.yourData):
             YourDataView(episodes: identity?.episodesCount, data: data)
         case .section(.acknowledgements):

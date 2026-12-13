@@ -73,8 +73,8 @@ struct ContinueWatchingSection: View {
                         // streaming services settings, Seen to the Get started
                         // card, History to Connected apps. Services opens that
                         // card too (it holds the services picker; it leads the
-                        // Library's Overview); History opens the web's
-                        // Connected apps, as Settings' "On tvseri.es" link.
+                        // Library's Overview); History opens Settings'
+                        // Connected apps.
                         switch step.kind.destination {
                         case .overview: onOpenLibrary(.overview)
                         case .connectedApps: onOpenConnectedApps()
@@ -364,7 +364,7 @@ extension HomeMe.GetStarted.Step.Kind {
         /// The Library's Overview, whose Get started card holds the
         /// services picker and the series to mark.
         case overview
-        /// Connected apps on the web.
+        /// Settings' Connected apps, where a service is connected in the app.
         case connectedApps
     }
 

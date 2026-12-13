@@ -8,19 +8,28 @@ import SwiftUI
 /// test's to read.
 struct SettingsHost: View {
     @State var navigation: SettingsNavigation
+    /// Connected apps' place, as the shell keeps it
+    var connectedApps: ConnectedAppsPlace?
     let bar: CGFloat
     let presenter: OverlayPresenter<ShellSheet>
     let toast: ToastCenter
 
-    init(navigation: SettingsNavigation, bar: CGFloat, presenter: OverlayPresenter<ShellSheet> = OverlayPresenter(), toast: ToastCenter = ToastCenter()) {
+    init(
+        navigation: SettingsNavigation,
+        bar: CGFloat,
+        presenter: OverlayPresenter<ShellSheet> = OverlayPresenter(),
+        toast: ToastCenter = ToastCenter(),
+        connectedApps: ConnectedAppsPlace? = nil
+    ) {
         _navigation = State(initialValue: navigation)
+        self.connectedApps = connectedApps
         self.bar = bar
         self.presenter = presenter
         self.toast = toast
     }
 
     var body: some View {
-        let forms = SettingsForms(navigation: $navigation, trailingBarInset: bar, toast: toast, onClose: { presenter.close() })
+        let forms = SettingsForms(navigation: $navigation, connectedApps: connectedApps, trailingBarInset: bar, toast: toast, onClose: { presenter.close() })
         Color(.ground)
             .ignoresSafeArea()
             .duoOverlays(presenter, toast: toast, trailingBarInset: bar) { _ in

@@ -11,23 +11,27 @@ import SwiftUI
 /// drew none (owner, 12 Dec: a saved profile gave no sign at all).
 struct SettingsForms {
     let navigation: Binding<SettingsNavigation>
+    var connectedApps: ConnectedAppsPlace?
     var leadingBarInset: CGFloat = 0
     var trailingBarInset: CGFloat = 0
     let toast: ToastCenter
     let onClose: () -> Void
 
     func sheet() -> some View {
-        SettingsModal(navigation: navigation, split: false, onClose: onClose)
-            .environment(\.toastCenter, toast)
+        modal(split: false)
             .overlay { ToastOverlay(center: toast) }
             .presentationDragIndicator(.visible)
             .duoSheetPlacement()
     }
 
     func cardBody() -> some View {
-        SettingsModal(navigation: navigation, split: false, onClose: onClose)
-            .environment(\.toastCenter, toast)
+        modal(split: false)
             .overlay { ToastOverlay(center: toast) }
+    }
+
+    private func modal(split: Bool) -> some View {
+        SettingsModal(navigation: navigation, split: split, connectedApps: connectedApps, onClose: onClose)
+            .environment(\.toastCenter, toast)
     }
 
     func cardFill() -> some View {
@@ -42,8 +46,7 @@ struct SettingsForms {
             trailingBarInset: trailingBarInset,
             onClose: onClose
         ) { _ in
-            SettingsModal(navigation: navigation, split: true, onClose: onClose)
-                .environment(\.toastCenter, toast)
+            modal(split: true)
                 .overlay { ToastOverlay(center: toast) }
         } background: { _ in
             PanelMaterialFill()

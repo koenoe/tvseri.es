@@ -220,12 +220,9 @@ extension HomeScreen {
                             openContinueRemote(item, anchor: .zero)
                         },
                         onOpenHistory: { openContinueHistory($0) },
-                        // Get started's "Your history" step: the web's
-                        // Connected apps, through Settings' own link.
+                        // Get started's "Your history" step: Connected apps.
                         onOpenConnectedApps: {
-                            if let url = model.config.webLink(.connectedApps)?.url(host: model.callbackHost) {
-                                openURL(url)
-                            }
+                            openSettings(.connectedApps)
                         }
                     )
                     .placeholderState(personalLoading && !placeholder)

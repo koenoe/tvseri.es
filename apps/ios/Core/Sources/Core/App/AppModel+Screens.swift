@@ -242,17 +242,32 @@ extension AppModel {
         _ type: Value.Type,
         _ work: () async throws -> APIResponse
     ) async throws(LoadError) -> Value {
+        let response = try await sendProfileWrite(work)
+        let decoded = await decodeOffMain(type, from: response.body)
         do {
-            let response = try await work()
-            guard phase == .signedIn else {
-                throw LoadError.api(.transport(.cancelled))
-            }
-            let decoded = await decodeOffMain(type, from: response.body)
+            let value = try decoded.get()
             // The session may have ended while the answer was decoded.
             guard phase == .signedIn else {
                 throw LoadError.api(.transport(.cancelled))
             }
-            return try decoded.get()
+            return value
+        } catch let error as LoadError {
+            throw error
+        } catch {
+            throw LoadError.undecodable
+        }
+    }
+
+    /// A write with no answer to draw (a disconnect): sent as the member's
+    /// own, and failing as `sendProfileRequest` does.
+    func sendProfileWrite(_ work: () async throws -> APIResponse) async throws(LoadError) -> APIResponse {
+        do {
+            let response = try await work()
+            // The session may have ended while the request was out.
+            guard phase == .signedIn else {
+                throw LoadError.api(.transport(.cancelled))
+            }
+            return response
         } catch let error as APIError {
             await handle(error)
             throw LoadError.api(error)

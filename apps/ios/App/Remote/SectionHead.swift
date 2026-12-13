@@ -13,13 +13,10 @@ struct SectionHead: View {
     var body: some View {
         HStack(spacing: Spacing.iconGap) {
             if let systemName {
-                GlyphIcon(systemName: systemName, size: 13)
-            } else if let glyph {
-                GlyphIcon(glyph: glyph)
+                IconLine(systemName: systemName, font: .overline) { words }
+            } else {
+                IconLine(glyph, size: glyph?.pointSize ?? 0, font: .overline) { words }
             }
-            title
-                .textCase(.uppercase)
-                .kitFont(.overline)
             Spacer(minLength: Spacing.s8)
             if let note {
                 note.kitFont(.caption)
@@ -35,5 +32,11 @@ struct SectionHead: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+
+    private var words: some View {
+        title
+            .textCase(.uppercase)
+            .kitFont(.overline)
     }
 }

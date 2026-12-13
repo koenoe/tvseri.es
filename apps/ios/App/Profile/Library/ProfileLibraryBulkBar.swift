@@ -35,13 +35,12 @@ struct ProfileLibraryBulkBar: View {
 
         HStack(spacing: Spacing.s12) {
             if selectedCount == 0 && kitWide {
-                GlyphIcon(glyph: .info14, size: 14)
-                    .foregroundStyle(.white.opacity(0.6))
-                    .accessibilityHidden(true)
-                Text("Tap posters to select series.")
-                    .kitFont(.bodySm, weight: .medium)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .lineLimit(1)
+                IconLine(.info14, size: 14, font: .bodySm, gap: Spacing.s12, iconStyle: AnyShapeStyle(.white.opacity(0.6))) {
+                    Text("Tap posters to select series.")
+                        .kitFont(.bodySm, weight: .medium)
+                        .foregroundStyle(.white.opacity(0.8))
+                        .lineLimit(1)
+                }
                 Spacer(minLength: 0)
             } else {
                 Text(countText)

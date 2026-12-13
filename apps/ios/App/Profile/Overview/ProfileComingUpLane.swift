@@ -114,11 +114,7 @@ struct ProfileComingUpLane: View {
                         .frame(height: 4)
 
                         HStack(spacing: 10) {
-                            HStack(spacing: Spacing.s4) {
-                                if item.kind == .binge {
-                                    GlyphIcon(glyph: .binge13, size: 12)
-                                        .foregroundStyle(.ghostless(.cyan))
-                                }
+                            IconLine(item.kind == .binge ? .binge13 : nil, size: 12, font: .caption, gap: Spacing.s4, iconStyle: AnyShapeStyle(.ghostless(.cyan))) {
                                 Text(item.label)
                                     .kitFont(.caption, weight: .medium)
                                     .foregroundStyle(.ghostless(accentColor))

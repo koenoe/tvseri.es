@@ -16,10 +16,7 @@ struct SeasonFacts: View {
         }
         if let last = facts.last, last.kind != .unknown || !last.text.isEmpty {
             if last.kind == .eye {
-                HStack(spacing: Spacing.iconGap) {
-                    GlyphIcon(systemName: "eye.fill", size: 13, textStyle: .footnote, weight: .medium)
-                        .foregroundStyle(.white.opacity(0.7))
-                        .accessibilityHidden(true)
+                IconLine(systemName: "eye.fill", iconWeight: .medium, iconStyle: AnyShapeStyle(.white.opacity(0.7))) {
                     Text(last.text)
                         .kitFont(.meta)
                         .foregroundStyle(.white.opacity(0.6))

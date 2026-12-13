@@ -263,21 +263,19 @@ struct ProfileLibraryTile: View {
     private func factView(_ fact: ProfileLibrary.TileFact, useNarrowText: Bool, iconOnly: Bool, truncates: Bool) -> some View {
         let displayText = (useNarrowText || pose == .closed) ? (fact.narrowText ?? fact.text) : fact.text
         let glyph = glyph(for: fact.kind)
-        if !iconOnly || glyph != nil {
-            HStack(spacing: Spacing.s6) {
-                if let glyph {
-                    GlyphIcon(glyph: glyph, size: 13)
-                        .accessibilityHidden(true)
-                }
-                if !iconOnly {
-                    Text(displayText)
-                        .kitFont(kitWide ? .meta : .caption)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .fixedSize(horizontal: !truncates, vertical: false)
-                }
+        if !iconOnly {
+            IconLine(glyph, font: kitWide ? .meta : .caption) {
+                Text(displayText)
+                    .kitFont(kitWide ? .meta : .caption)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize(horizontal: !truncates, vertical: false)
             }
             .foregroundStyle(.white.opacity(0.6))
+        } else if let glyph {
+            GlyphIcon(glyph: glyph, size: 13)
+                .foregroundStyle(.white.opacity(0.6))
+                .accessibilityHidden(true)
         }
     }
 

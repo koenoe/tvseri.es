@@ -212,6 +212,23 @@ struct ScheduleTicketView: View {
         )
     }
 
+    /// The ticket's state at the date row's end: its 12 pt glyph, with its
+    /// word where there's room (`MetaItem`: meta, `Ticket`).
+    @ViewBuilder
+    private func stateMark(_ glyph: Glyph, _ word: LocalizedStringKey) -> some View {
+        if pose != .closed && !compactLayout {
+            IconLine(glyph, size: 12, gap: Spacing.s4) {
+                Text(word)
+                    .kitFont(.meta)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(.white.opacity(0.6))
+        } else {
+            GlyphIcon(glyph: glyph, size: 12)
+                .foregroundStyle(.white.opacity(0.6))
+        }
+    }
+
     private func dateRow(_ dateText: String, wholeDate: Bool, badge: Bool) -> some View {
         HStack(spacing: Spacing.s8) {
             MetaItem(text: dateText, glyph: .calendar13)
@@ -219,28 +236,9 @@ struct ScheduleTicketView: View {
             if badge {
                 Spacer(minLength: Spacing.s4)
                 if waiting {
-                    HStack(spacing: Spacing.s4) {
-                        GlyphIcon(glyph: .binge13, size: 12)
-                            .foregroundStyle(.white.opacity(0.6))
-                        if pose != .closed && !compactLayout {
-                            // `MetaItem`: meta (`Ticket`).
-                            Text("Waiting to binge")
-                                .kitFont(.meta)
-                                .foregroundStyle(.white.opacity(0.6))
-                                .lineLimit(1)
-                        }
-                    }
+                    stateMark(.binge13, "Waiting to binge")
                 } else if onWatchlist {
-                    HStack(spacing: Spacing.s4) {
-                        GlyphIcon(glyph: .bookmark13, size: 12)
-                            .foregroundStyle(.white.opacity(0.6))
-                        if pose != .closed && !compactLayout {
-                            Text("Watchlist")
-                                .kitFont(.meta)
-                                .foregroundStyle(.white.opacity(0.6))
-                                .lineLimit(1)
-                        }
-                    }
+                    stateMark(.bookmark13, "Watchlist")
                 }
             }
         }

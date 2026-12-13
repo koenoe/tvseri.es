@@ -369,11 +369,7 @@ struct SearchResultsBody: View {
     // MARK: - Status lines
 
     private func emptyLine(_ status: String) -> some View {
-        HStack(alignment: .top, spacing: Spacing.s12 - Spacing.s2) {
-            GlyphIcon(glyph: .search16, size: 15, textStyle: .subheadline)
-                .foregroundStyle(Color.rkW64)
-                .padding(.top, Spacing.s4)
-                .accessibilityHidden(true)
+        IconLine(.search16, size: 15, font: .bodySm, gap: Spacing.s12 - Spacing.s2, iconStyle: AnyShapeStyle(Color.rkW64)) {
             Text(status)
                 .kitFont(.bodySm)
                 .foregroundStyle(Color.rkW64)
@@ -383,11 +379,7 @@ struct SearchResultsBody: View {
     }
 
     private func errorLine(query: String) -> some View {
-        HStack(alignment: .top, spacing: Spacing.s12 - Spacing.s2) {
-            GlyphIcon(glyph: .warning20, size: 15, textStyle: .subheadline)
-                .foregroundStyle(Color.rkW64)
-                .padding(.top, Spacing.s4)
-                .accessibilityHidden(true)
+        IconLine(.warning20, size: 15, font: .bodySm, gap: Spacing.s12 - Spacing.s2, iconStyle: AnyShapeStyle(Color.rkW64)) {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 Text(String(localized: .searchFailed(query)))
                     .kitFont(.bodySm)
@@ -453,9 +445,7 @@ private struct SearchSeriesCell: View {
                 .padding(.top, Spacing.s12)
 
             if !item.year.isEmpty {
-                HStack(spacing: Spacing.iconGap) {
-                    GlyphIcon(glyph: .calendar13, textStyle: .footnote)
-                        .accessibilityHidden(true)
+                IconLine(.calendar13) {
                     Text(item.year)
                         .kitFont(.meta)
                         .monospacedDigit()
@@ -508,9 +498,7 @@ private struct SearchPersonCell: View {
                 .padding(.top, Spacing.s12)
 
             if !person.role.isEmpty {
-                HStack(spacing: Spacing.iconGap) {
-                    GlyphIcon(glyph: .user13, textStyle: .footnote)
-                        .accessibilityHidden(true)
+                IconLine(.user13) {
                     Text(person.role)
                         .kitFont(.meta)
                         .lineLimit(1)
@@ -520,9 +508,7 @@ private struct SearchPersonCell: View {
             }
 
             if desktop && !person.knownFor.isEmpty {
-                HStack(spacing: Spacing.iconGap) {
-                    GlyphIcon(glyph: .star13, textStyle: .footnote)
-                        .accessibilityHidden(true)
+                IconLine(.star13) {
                     Text(person.knownFor)
                         .kitFont(.meta)
                         .lineLimit(1)

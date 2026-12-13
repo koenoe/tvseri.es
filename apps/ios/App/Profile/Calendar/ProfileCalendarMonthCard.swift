@@ -227,14 +227,12 @@ struct ProfileCalendarMonthCard: View {
         let shape = RoundedRectangle(cornerRadius: kitWide ? (noDateLink ? 22 : 12) : 20)
 
         return HStack(spacing: 10) {
-            GlyphIcon(glyph: .calendar22, size: 16)
-                .foregroundStyle(.white.opacity(0.6))
-                .accessibilityHidden(true)
-
-            Text(nextKey == nil ? Self.nothingAhead(activeMonth, months: calendar.months) : "Nothing dated this month.")
-                .kitFont(kitWide ? .meta : .caption)
-                .foregroundStyle(.white.opacity(0.75))
-                .frame(maxWidth: .infinity, alignment: .leading)
+            IconLine(.calendar22, size: 16, font: kitWide ? .meta : .caption, gap: 10, iconStyle: AnyShapeStyle(.white.opacity(0.6))) {
+                Text(nextKey == nil ? Self.nothingAhead(activeMonth, months: calendar.months) : "Nothing dated this month.")
+                    .kitFont(kitWide ? .meta : .caption)
+                    .foregroundStyle(.white.opacity(0.75))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             if let nextKey, let nextLabel {
                 Button("Jump to \(nextLabel)") {

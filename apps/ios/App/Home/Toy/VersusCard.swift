@@ -78,9 +78,7 @@ struct VersusCard: View {
     }
 
     private var heading: some View {
-        HStack(spacing: Spacing.s8) {
-            GlyphIcon(glyph: .swap16, size: 15, textStyle: .footnote)
-                .accessibilityHidden(true)
+        IconLine(.swap16, size: 15, gap: Spacing.s8) {
             Text(verbatim: versus.line)
                 .kitFont(.meta, weight: .semibold)
                 .accessibilityAddTraits(.isHeader)

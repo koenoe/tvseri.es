@@ -42,9 +42,7 @@ struct DiscoverHeader: View {
 
     /// The web's `MetaRow` at meta, body-sm open wide.
     private func fact(_ text: String, glyph: Glyph, opacity: Double, wide: Bool) -> some View {
-        HStack(spacing: Spacing.iconGap) {
-            GlyphIcon(glyph: glyph, size: 13, textStyle: .footnote)
-                .accessibilityHidden(true)
+        IconLine(glyph, font: wide ? .bodySm : .meta) {
             Text(verbatim: text)
                 .kitFont(wide ? .bodySm : .meta)
                 .lineLimit(1)

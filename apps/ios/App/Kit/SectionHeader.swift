@@ -115,11 +115,7 @@ struct SectionHeader<Action: View>: View {
 
     /// body-sm white/60, its 13 pt symbol centred on the words (`RowHeader`).
     private var subtitleLine: some View {
-        HStack(alignment: .center, spacing: Spacing.iconGap) {
-            if let subtitleGlyph {
-                GlyphIcon(glyph: subtitleGlyph, size: 13, textStyle: .footnote)
-                    .accessibilityHidden(true)
-            }
+        IconLine(subtitleGlyph, font: .bodySm) {
             Text(verbatim: subtitle)
                 .kitFont(.bodySm)
                 .lineLimit(1)

@@ -143,9 +143,7 @@ struct ProfileCirclePersonRow: View {
             handle.fixedSize(horizontal: true, vertical: false)
 
             if showsShared, let sharedLine, !sharedLine.isEmpty {
-                HStack(spacing: 5) {
-                    GlyphIcon(glyph: .show13, size: 13)
-                        .accessibilityHidden(true)
+                IconLine(.show13, font: .caption, gap: 5) {
                     Text(sharedLine)
                         .kitFont(.caption, weight: .medium, size: 12.5)
                         .monospacedDigit()
@@ -206,19 +204,20 @@ struct ProfileCirclePersonRow: View {
                 .padding(.top, Spacing.s4)
             }
 
-            HStack(spacing: Spacing.s6) {
+            Group {
                 if let watching {
-                    GlyphIcon(glyph: .progress13, size: 13)
-                        .foregroundStyle(.ghostless(.cyan))
-                        .accessibilityHidden(true)
-                    Text("Watching")
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .fixedSize(horizontal: true, vertical: false)
-                    Text(watching.title)
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.8))
-                        .lineLimit(1)
+                    IconLine(.progress13, iconStyle: AnyShapeStyle(.ghostless(.cyan))) {
+                        HStack(spacing: Spacing.s6) {
+                            Text("Watching")
+                                .kitFont(.meta)
+                                .foregroundStyle(.white.opacity(0.6))
+                                .fixedSize(horizontal: true, vertical: false)
+                            Text(watching.title)
+                                .kitFont(.meta)
+                                .foregroundStyle(.white.opacity(0.8))
+                                .lineLimit(1)
+                        }
+                    }
                 } else {
                     Text("Not watching anything right now")
                         .kitFont(.meta)

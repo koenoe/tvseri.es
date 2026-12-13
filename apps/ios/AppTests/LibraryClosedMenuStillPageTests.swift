@@ -46,24 +46,11 @@ extension WindowSuites {
 
             // The page's own bar keeps its menu button for its height, out of
             // reach: a tap at its leading corner lands on the menu, not on it.
-            let pageBar = try #require(Self.bars(in: window).max { $0.bounds.width < $1.bounds.width }, "no page bar")
+            let pageBar = try #require(NavigationBars.shown(in: window).max { $0.bounds.width < $1.bounds.width }, "no page bar")
             let frame = pageBar.convert(pageBar.bounds, to: window)
             let corner = CGPoint(x: frame.minX + 30, y: frame.midY)
             let hit = window.hitTest(corner, with: nil)
             #expect(hit.map { !$0.isDescendant(of: pageBar) } ?? true, "a tap at \(corner) reaches the page's bar under the menu: \(String(describing: hit))")
-        }
-
-        /// Every navigation bar on screen: the card's and the page's.
-        private static func bars(in window: UIWindow) -> [UINavigationBar] {
-            var views: [UIView] = [window]
-            var found: [UINavigationBar] = []
-            while let view = views.popLast() {
-                if let bar = view as? UINavigationBar, !bar.isHidden, bar.alpha > 0 {
-                    found.append(bar)
-                }
-                views.append(contentsOf: view.subviews)
-            }
-            return found
         }
     }
 }

@@ -26,8 +26,7 @@ struct LibraryClosedMenu: View {
                     LibrarySettingsItem()
                 }
                 .containerBackground(.clear, for: .navigation)
-                .scrollEdgeEffectHidden(true, for: .top)
-                .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+                .libraryTopBar()
         }
         .environment(navigation)
         .environment(\.libraryIsOwner, true)

@@ -7,9 +7,11 @@ import { bookmarkGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import SectionHead from '@/components/ui/section/SectionHead';
 import { apiFetch } from '@/lib/api/client';
-import { hasSeriesUnderway, watchlistEmptyCopy } from '@/lib/library/shelfCopy';
+import { isUnavailable } from '@/lib/cache/unavailable';
+import { hasStartedSeries, watchlistEmptyCopy } from '@/lib/library/shelfCopy';
 import { readCount } from '@/lib/profile/counts';
 import { libraryPath } from '@/lib/routing/profilePath';
+import { loadLibrarySummary } from '../../_data/library';
 import { type Profile, withToken } from '../../_data/profile';
 import HeadLink from '../blocks/HeadLink';
 import { LinkGhost } from '../blocks/LaneGhost';
@@ -50,11 +52,11 @@ function Ghosts() {
   );
 }
 
-function emptyLine(isOwner: boolean, underway: boolean) {
+function emptyLine(isOwner: boolean, started: boolean) {
   if (!isOwner) {
     return 'Nothing saved yet.';
   }
-  const copy = watchlistEmptyCopy(underway);
+  const copy = watchlistEmptyCopy(started);
   return copy.sub ?? copy.title;
 }
 
@@ -74,13 +76,14 @@ export default async function WatchlistBlock({
   const isOwner = profile.viewer === 'owner';
   const shown = page.items.slice(0, SHOWN);
   if (total === 0 || shown.length === 0) {
-    const [watching, upToDate] = isOwner
-      ? await Promise.all([
-          readCount(profile.user.id, 'watching'),
-          readCount(profile.user.id, 'upToDate'),
-        ])
-      : [0, 0];
-    const underway = hasSeriesUnderway({ upToDate, watching });
+    const counts = isOwner
+      ? await loadLibrarySummary({
+          accessToken: profile.accessToken,
+          userId: profile.user.id,
+        })
+      : null;
+    const started =
+      counts !== null && !isUnavailable(counts) && hasStartedSeries(counts);
     const zero = (
       <span className="text-body-sm font-medium text-white/60">0</span>
     );
@@ -90,7 +93,7 @@ export default async function WatchlistBlock({
         <Ghosts />
         <p className="m-0 flex items-start gap-2 text-body-sm text-white/60">
           <Icon className="mt-[5px] shrink-0" glyph={bookmarkGlyph} size={13} />
-          <span>{emptyLine(isOwner, underway)}</span>
+          <span>{emptyLine(isOwner, started)}</span>
         </p>
       </section>
     );

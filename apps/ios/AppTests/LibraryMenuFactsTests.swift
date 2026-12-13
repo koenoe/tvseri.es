@@ -41,12 +41,15 @@ struct LibraryMenuFactsTests {
         #expect(LibraryDestination.menu(signedIn: false, counts: some.counts) == [.year])
     }
 
-    /// Up to date shows once an answer counts it, at 0 too, and not before
-    /// (the web's `shelvesFor`); the page shown keeps its row.
-    @Test func upToDateShowsOnlyWhenCounted() throws {
+    /// Up to date shows at 0 too, and before any answer counts it, so the
+    /// answer adds no row (a member's landing jumped, 12 Dec); the page
+    /// shown keeps its row.
+    @Test func upToDateShowsBeforeAndOnceCounted() throws {
         var counts = try #require(ProfileLibrary.placeholder(owner: true).counts)
         let unknown = LibraryMenuFacts(counts: nil)
-        #expect(!LibraryDestination.menu(signedIn: true, counts: unknown.counts).contains(.upToDate))
+        #expect(LibraryDestination.menu(signedIn: true, counts: unknown.counts).contains(.upToDate))
+        counts.stopped = 2
+        #expect(LibraryDestination.menu(signedIn: true, counts: unknown.counts) == LibraryDestination.menu(signedIn: true, counts: LibraryMenuFacts(counts: counts).counts))
         #expect(LibraryDestination.menu(signedIn: true, counts: unknown.counts, shown: .upToDate).contains(.upToDate))
 
         counts.upToDate = 0

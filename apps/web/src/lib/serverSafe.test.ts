@@ -64,6 +64,7 @@ const MODULES = {
   'lib/home/getStartedCopy': () => import('@/lib/home/getStartedCopy'),
   'lib/home/homeCopy': () => import('@/lib/home/homeCopy'),
   'lib/home/ifYouLikedCopy': () => import('@/lib/home/ifYouLikedCopy'),
+  'lib/home/laneCount': () => import('@/lib/home/laneCount'),
   'lib/home/personalFormat': () => import('@/lib/home/personalFormat'),
   'lib/home/pickWhy': () => import('@/lib/home/pickWhy'),
   'lib/home/premiereFormat': () => import('@/lib/home/premiereFormat'),

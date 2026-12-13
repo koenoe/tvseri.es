@@ -78,6 +78,11 @@ export const AppHomeMeSchema = v.strictObject({
     v.strictObject({
       count: v.number(),
       items: v.array(AppContinueItemSchema),
+      /**
+       * The In progress lane's badge: every series in progress after the
+       * Up next one (`count` less that one), the web lane's number
+       */
+      laneCount: v.number(),
     }),
   ),
   /**

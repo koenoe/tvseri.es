@@ -118,22 +118,41 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     }
 
     public struct ContinueWatching: Decodable, Sendable, Equatable {
+        /// Every series in progress, the ones not drawn too.
         public var count: Int
         public var items: [ContinueItem]
+        /// The In progress lane's badge: every series in progress after the
+        /// Up next card's, however few rows the pose draws (the server's,
+        /// the web lane's number).
+        public var laneCount: Int
 
-        public init(count: Int, items: [ContinueItem]) {
+        public init(count: Int, items: [ContinueItem], laneCount: Int) {
             self.count = count
             self.items = items
+            self.laneCount = laneCount
         }
 
         private enum CodingKeys: String, CodingKey {
-            case count, items
+            case count, items, laneCount
         }
 
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             count = try c.decode(Int.self, forKey: .count)
             items = try c.decode(Lossy<ContinueItem>.self, forKey: .items).elements
+            // An answer stored before the server sent the badge (a cold
+            // launch draws the last one) still draws its lane, with the
+            // server's rule. Drop once every stored answer carries it.
+            laneCount = try c.decodeIfPresent(Int.self, forKey: .laneCount) ?? max(0, count - 1)
+        }
+
+        /// The lane once only `kept` of its cards are left (the store's
+        /// writes took the others out): the cards that left leave both
+        /// counts. nil when none is left.
+        public func keeping(_ kept: [ContinueItem]) -> ContinueWatching? {
+            guard !kept.isEmpty else { return nil }
+            let left = items.count - kept.count
+            return ContinueWatching(count: max(0, count - left), items: kept, laneCount: max(0, laneCount - left))
         }
     }
 

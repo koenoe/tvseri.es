@@ -354,11 +354,12 @@ extension WindowSuites {
             #expect(misses.isEmpty, "\(misses.joined(separator: "; "))")
         }
 
-        /// The Library's top bar has no opaque backdrop or hard cutoff in any
-        /// pose, yours and a member's alike: soft progressive blur behind the
-        /// identity pill whenever the pill is visible (!sidebarBeside), and
-        /// hidden beside the sidebar so the page's first line stays crisp.
-        @Test func theTopBarStaysTransparentWhenScrolled() async throws {
+        /// The Library's top bar, scrolled, in every pose, yours and a
+        /// member's alike: no bar backdrop, and a soft progressive blur at
+        /// its edge whenever the identity pill is visible (!sidebarBeside);
+        /// beside the sidebar no edge at all, so the page's first line stays
+        /// crisp.
+        @Test func theTopBarHasNoBackdropAndASoftEdgeWhenScrolled() async throws {
             let cases: [(SnapshotWindow.Pose, LibraryDestination, Bool, Bool, Bool, String)] = [
                 (SnapshotWindow.closed, .calendar, false, false, false, "closed"),
                 (SnapshotWindow.tall, .calendar, false, false, false, "tall"),
@@ -388,9 +389,48 @@ extension WindowSuites {
                 if sidebarBeside {
                     #expect(scroll.topEdgeEffect.isHidden, "\(name): top scroll-edge effect should stay hidden beside the sidebar")
                 } else {
-                    #expect(!scroll.topEdgeEffect.isHidden, "\(name): soft top scroll-edge blur should be active behind the pill")
-                    #expect(scroll.topEdgeEffect.style == .soft, "\(name): expected soft scroll-edge style behind the pill, got \(scroll.topEdgeEffect.style)")
+                    Self.expectSoftEdge(scroll, name)
                 }
+                Self.expectNoBarBackdrop(in: window, name)
+            }
+        }
+
+        /// Closed, your menu over the page scrolls under its own bar (the
+        /// menu button and Settings) with the same soft edge and no backdrop.
+        @Test func theClosedMenusBarHasTheSameSoftEdgeWhenScrolled() async throws {
+            AccessibilityTree.enable()
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let navigation = LibraryNavigation(selection: .overview)
+            let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            _ = await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-top", in: window.bounds) }, limit: 600)
+            navigation.toggleMenu()
+            // The details sit at the menu's foot, under the fold closed.
+            #expect(await SnapshotWindow.frames(until: { (SnapshotFrames.mounted["library-identity-details"] ?? 0) > 0 }, limit: 600), "the menu never opened")
+            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-identity-details"] })
+            let scroll = try #require(Self.menuScroll(in: window), "no menu scroll")
+            scroll.contentOffset.y = scroll.adjustedContentInset.top + 120
+            await SnapshotWindow.frames(30)
+            try save(window, name: "scrolled-closed-menu")
+            Self.expectSoftEdge(scroll, "closed menu")
+            Self.expectNoBarBackdrop(in: window, "closed menu")
+        }
+
+        private static func expectSoftEdge(_ scroll: UIScrollView, _ name: String) {
+            #expect(!scroll.topEdgeEffect.isHidden, "\(name): soft top scroll-edge blur should be active behind the bar")
+            #expect(scroll.topEdgeEffect.style == .soft, "\(name): expected soft scroll-edge style behind the bar, got \(scroll.topEdgeEffect.style)")
+        }
+
+        /// No navigation bar on screen draws a backdrop of its own.
+        private static func expectNoBarBackdrop(in window: UIWindow, _ name: String) {
+            let bars = NavigationBars.shown(in: window)
+            #expect(!bars.isEmpty, "\(name): no navigation bar on screen")
+            for bar in bars {
+                let backdrop = NavigationBars.backdrop(of: bar).map { String(describing: type(of: $0)) }
+                #expect(backdrop.isEmpty, "\(name): the bar draws a backdrop: \(backdrop)")
             }
         }
 

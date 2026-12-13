@@ -1,3 +1,5 @@
+import laneCount from '@/lib/home/laneCount';
+
 import { LANE_ROWS } from './continueLayout';
 
 /**
@@ -7,7 +9,7 @@ import { LANE_ROWS } from './continueLayout';
  * progress, even when none of them is drawn here any more.
  *
  * The lane is about the shows besides the Up next one: its badge is
- * `laneCount` (the App API sends the total, and the iOS lane takes one off),
+ * `laneCount` (the shared rule, which the App API sends the iOS lane too),
  * and it lists `laneRows` of them.
  */
 export default function liveContinue(
@@ -26,7 +28,7 @@ export default function liveContinue(
   return {
     count,
     hasLane: count > 1,
-    laneCount: Math.max(0, count - 1),
+    laneCount: laneCount(count),
     laneRows: Math.min(LANE_ROWS, Math.max(0, liveDrawn - 1)),
   };
 }

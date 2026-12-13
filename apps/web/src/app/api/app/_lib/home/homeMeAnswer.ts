@@ -31,6 +31,7 @@ import {
   reasonLine as likedReasonLine,
   subline as likedSubline,
 } from '@/lib/home/ifYouLikedCopy';
+import laneCount from '@/lib/home/laneCount';
 import { getHomeDay, homeSources } from '@/lib/home/loaders';
 import { resolveHome } from '@/lib/home/order';
 import {
@@ -175,7 +176,11 @@ export async function answerHomeMe(
         index === 0 ? (firstSeries?.backdropColor ?? '') : '',
       ),
     );
-    continueWatching = { count: upNextAll.length, items };
+    continueWatching = {
+      count: upNextAll.length,
+      items,
+      laneCount: laneCount(upNextAll.length),
+    };
   }
 
   // as the web's Continue watching row: none under Get started

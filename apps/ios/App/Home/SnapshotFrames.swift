@@ -70,14 +70,20 @@ enum SnapshotFrames {
     /// How many of each are on screen now.
     static var mounted: [String: Int] { onScreen.mapValues(\.count) }
 
+    /// The most of each on screen at once since `clearMounted`: a check
+    /// between frames can miss two that overlap for a moment.
+    private(set) static var peak: [String: Int] = [:]
+
     /// A test's clean start: what earlier windows left counts for nothing,
     /// even when they disappear after it.
     static func clearMounted() {
         onScreen = [:]
+        peak = [:]
     }
 
     static func appeared(_ name: String, _ token: UUID) {
         onScreen[name, default: []].insert(token)
+        peak[name] = max(peak[name] ?? 0, onScreen[name]?.count ?? 0)
     }
 
     /// Only takes away what it added: a recorder cleared since is a no-op.

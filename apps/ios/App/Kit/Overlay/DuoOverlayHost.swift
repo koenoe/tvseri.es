@@ -52,8 +52,8 @@ struct DuoOverlayHost<Target: DuoOverlay, Sheet: View, CardHeader: View, CardBod
                 }
             }
             .overlay {
-                if let toast, !coversToast {
-                    ToastOverlay(center: toast)
+                if let toast {
+                    ToastOverlay(center: toast, isCovered: coversToast)
                 }
             }
             .onAppear {

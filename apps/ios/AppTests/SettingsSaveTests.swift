@@ -59,9 +59,6 @@ extension WindowSuites {
                 let frame = try #require(SnapshotFrames.frames["toast"])
                 let open = CGRect(x: 0, y: 0, width: window.bounds.width, height: window.bounds.height - keyboard.overlap(in: window))
                 #expect(open.contains(frame), "\(label): toast \(frame) outside the open area \(open)")
-                // One toast drawn, not one per overlay; a toast still
-                // leaving (its move-and-fade) counts until it has gone.
-                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.mounted["toast"] == 1 }, limit: 90), "\(label): \(SnapshotFrames.mounted["toast"] ?? 0) toasts")
                 let words = AccessibilityTree.element(labelled: String(localized: .profileSaved), in: window)
                 #expect(words != nil, "\(label): VoiceOver can't reach the toast: something covers it")
                 if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
@@ -72,6 +69,13 @@ extension WindowSuites {
                 #expect(await SnapshotWindow.frames(until: { !SnapshotFrames.isShown("settings-saved", in: window.bounds) }, limit: 240), "\(label): Saved never left")
                 #expect(!SnapshotFrames.isShown("settings-save", in: window.bounds), "\(label): Save came back with nothing to save")
                 toast.dismiss(id: toast.current?.id ?? UUID())
+
+                // One toast drawn, not one per overlay, on every frame from
+                // Save to the toast's exit: a toast still leaving (its
+                // move-and-fade) counts until it has gone, so one leaving as
+                // another arrives is two.
+                #expect(await SnapshotWindow.frames(until: { (SnapshotFrames.mounted["toast"] ?? 0) == 0 }, limit: 120), "\(label): the toast never left")
+                #expect(SnapshotFrames.peak["toast"] == 1, "\(label): \(SnapshotFrames.peak["toast"] ?? 0) toasts at once")
             }
         }
 

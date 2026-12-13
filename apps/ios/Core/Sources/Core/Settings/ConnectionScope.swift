@@ -27,9 +27,67 @@ public struct SinceChoice: Sendable, Equatable, Identifiable {
     public var id: String { key }
 }
 
-/// The How far back rules (`contract/rules/connected-apps`, which the web's
-/// functions write and the app replays): in the viewer's zone, so a day is
-/// theirs whatever zone the device is read in.
+/// How the server says a day of the picker is found: back from today, the
+/// year's first, or where the last sync reached
+public enum SinceBack: Decodable, Sendable, Equatable {
+    case days(Int)
+    case months(Int)
+    case startOfYear
+    case lastSync
+
+    private enum CodingKeys: String, CodingKey {
+        case kind, count
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let kind = try c.decode(String.self, forKey: .kind)
+        switch kind {
+        case "days": self = .days(try c.decode(Int.self, forKey: .count))
+        case "months": self = .months(try c.decode(Int.self, forKey: .count))
+        case "start-of-year": self = .startOfYear
+        case "last-sync": self = .lastSync
+        default:
+            throw DecodingError.dataCorruptedError(forKey: .kind, in: c, debugDescription: "Not a way back: \(kind)")
+        }
+    }
+}
+
+/// How far back, as the server hands it over with the card (the web's
+/// `sinceScope`): the quick days, the day first shown, and the lines. The
+/// shape of the rule is the server's, so a change there is the app's; each
+/// day is still found on the device's own clock, in the viewer's zone
+/// (`contract/rules/connected-apps`, which the app replays).
+public struct SinceScope: Decodable, Sendable, Equatable {
+    public struct Choice: Decodable, Sendable, Equatable, Identifiable {
+        public var back: SinceBack
+        public var id: String
+        public var label: String
+    }
+
+    /// The row's line for each choice: `{day}` is the day ("August 19, 2026"),
+    /// `{count}` the episodes
+    public struct Lines: Decodable, Sendable, Equatable {
+        public var everything: String
+        public var everythingCounted: String
+        public var lastSync: String
+        public var since: String
+    }
+
+    public var choices: [Choice]
+    /// The day shown before the member picks one
+    public var first: SinceBack
+    public var lines: Lines
+
+    public init(choices: [Choice], first: SinceBack, lines: Lines) {
+        self.choices = choices
+        self.first = first
+        self.lines = lines
+    }
+}
+
+/// The How far back rules, in the viewer's zone, so a day is theirs whatever
+/// zone the device is read in.
 public enum SyncScope {
     private static var utc: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -87,31 +145,40 @@ public enum SyncScope {
         _ date: Date,
         in zone: TimeZone,
         _ component: Calendar.Component,
-        _ amount: Int,
+        _ amount: Int
     ) -> Date {
         let moved = utc.date(byAdding: component, value: amount, to: calendarDay(date, in: zone)) ?? date
         return startOfDay(utc.dateComponents([.year, .month, .day], from: moved), in: zone)
     }
 
-    /// Where the last connection's sync reached; else three months back
-    public static func defaultSince(now: Date, resumeFrom: Date?, zone: TimeZone = .current) -> Date {
-        resumeFrom.map { dayStart(of: $0, in: zone) } ?? dayMoved(now, in: zone, .month, -3)
+    /// `back`'s day from `now` (the web's `sinceDay`): "last-sync" is the
+    /// day the last sync reached, or three months back with none.
+    public static func day(_ back: SinceBack, now: Date, resumeFrom: Date?, zone: TimeZone = .current) -> Date {
+        switch back {
+        case let .days(count):
+            return dayMoved(now, in: zone, .day, -count)
+        case let .months(count):
+            return dayMoved(now, in: zone, .month, -count)
+        case .startOfYear:
+            var year = fields(of: now, in: zone)
+            year.month = 1
+            year.day = 1
+            return startOfDay(year, in: zone)
+        case .lastSync:
+            return resumeFrom.map { dayStart(of: $0, in: zone) } ?? dayMoved(now, in: zone, .month, -3)
+        }
     }
 
-    /// The picker's quick days: a week, a month and three months back, and
-    /// the year's start; after linking again, the last sync's day leads
-    /// instead of the week
-    public static func sinceChoices(now: Date, resumeFrom: Date?, zone: TimeZone = .current) -> [SinceChoice] {
-        var year = fields(of: now, in: zone)
-        year.month = 1
-        year.day = 1
-        return [
-            resumeFrom.map { SinceChoice(day: dayStart(of: $0, in: zone), key: "last", label: "Last sync") }
-                ?? SinceChoice(day: dayMoved(now, in: zone, .day, -7), key: "1w", label: "1 week ago"),
-            SinceChoice(day: dayMoved(now, in: zone, .month, -1), key: "1m", label: "1 month ago"),
-            SinceChoice(day: dayMoved(now, in: zone, .month, -3), key: "3m", label: "3 months ago"),
-            SinceChoice(day: startOfDay(year, in: zone), key: "year", label: "Start of the year"),
-        ]
+    /// The day a first sync reads from before the member picks one
+    public static func defaultSince(scope: SinceScope, now: Date, resumeFrom: Date?, zone: TimeZone = .current) -> Date {
+        day(scope.first, now: now, resumeFrom: resumeFrom, zone: zone)
+    }
+
+    /// The picker's quick days, as the server's definitions find them
+    public static func sinceChoices(scope: SinceScope, now: Date, resumeFrom: Date?, zone: TimeZone = .current) -> [SinceChoice] {
+        scope.choices.map { choice in
+            SinceChoice(day: day(choice.back, now: now, resumeFrom: resumeFrom, zone: zone), key: choice.id, label: choice.label)
+        }
     }
 
     /// "August 19, 2026"
@@ -143,25 +210,33 @@ public enum SyncScope {
         (short ? shortMonths : monthNames)[max(0, min(11, month - 1))]
     }
 
-    /// The How far back row's line: what the choice reads. Everything: the
-    /// service's own words when its history isn't one list.
+    /// The How far back row's line: what the choice reads, in the server's
+    /// words (`scope.lines`). Everything: the service's own where its
+    /// history isn't one list.
     public static func line(
-        _ scope: ConnectionScope,
+        _ pick: ConnectionScope,
+        scope: SinceScope,
         resumeFrom: Date?,
         total: Int?,
         everything: String? = nil,
-        zone: TimeZone = .current,
+        zone: TimeZone = .current
     ) -> String {
-        switch scope {
+        switch pick {
         case .everything:
             if let everything, !everything.isEmpty { return everything }
-            return total.map { "All \(ConnectionCard.grouped($0)) episodes in its history, in one go." }
-                ?? "Your whole history, in one go."
+            return total.map { fill(scope.lines.everythingCounted, count: $0) } ?? scope.lines.everything
         case let .since(day):
             if let resumeFrom, day == dayStart(of: resumeFrom, in: zone) {
-                return "Carries on from your last sync. Pick an earlier day to read further back."
+                return scope.lines.lastSync
             }
-            return "From \(dayWords(day, zone: zone)) to today."
+            return fill(scope.lines.since, day: dayWords(day, zone: zone))
         }
+    }
+
+    /// A line of the server's with its day or its count in place
+    private static func fill(_ line: String, day: String? = nil, count: Int? = nil) -> String {
+        line
+            .replacingOccurrences(of: "{day}", with: day ?? "")
+            .replacingOccurrences(of: "{count}", with: count.map(ConnectionCard.grouped) ?? "")
     }
 }

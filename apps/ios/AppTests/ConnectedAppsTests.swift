@@ -119,7 +119,7 @@ extension WindowSuites {
         @Test func aFirstSyncsSyncNowCarriesItsHowFarBack() async throws {
             AccessibilityTree.enable()
             let card = try Self.card("paramount")
-            #expect(card.asksScope)
+            let scope = try #require(card.scope, "a first sync yet to start carries How far back's definitions")
             let now = Date.now
             let resumed = card.resumeFrom.map(Date.init(epochMs:))
             let sent = Sent()
@@ -134,13 +134,13 @@ extension WindowSuites {
             defer { window.isHidden = true }
 
             try await Self.press("Sync now", in: window)
-            #expect(sent.scopes == [.since(SyncScope.defaultSince(now: now, resumeFrom: resumed, zone: .current))])
+            #expect(sent.scopes == [.since(SyncScope.defaultSince(scope: scope, now: now, resumeFrom: resumed, zone: .current))])
 
             // The day button opens the picker; a quick day is the next sync's
-            let day = SyncScope.defaultSince(now: now, resumeFrom: resumed, zone: .current)
+            let day = SyncScope.defaultSince(scope: scope, now: now, resumeFrom: resumed, zone: .current)
             try await Self.press(String(localized: .syncSinceChange(SyncScope.buttonWords(day: day, now: now, zone: .current))), in: window)
             #expect(AccessibilityTree.element(labelled: "Sync since", in: window) != nil, "the picker didn't open")
-            let choices = SyncScope.sinceChoices(now: now, resumeFrom: resumed, zone: .current)
+            let choices = SyncScope.sinceChoices(scope: scope, now: now, resumeFrom: resumed, zone: .current)
             try await Self.press(prefix: choices[1].label, in: window)
             #expect(AccessibilityTree.first(in: window) { $0.hasPrefix(choices[2].label) } == nil, "the picker stayed open")
 

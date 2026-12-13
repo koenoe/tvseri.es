@@ -4,6 +4,7 @@ import {
   type ConnectionStatus,
 } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { sinceScope } from '@/lib/connections/syncScope';
 
 import {
   answerApiReads,
@@ -91,6 +92,10 @@ describe('GET /api/app/me/connections', () => {
     );
     expect(netflix.steps.join(' ')).not.toMatch(/extension|Chrome/);
     expect(netflix.logo).toMatch(/^https:\/\/image\.tmdb\.org\/t\/p\/w154\//);
+    // Nothing to act on while nothing is connected: no card opens on
+    // arrival, and How far back isn't asked
+    expect(body.needingYou).toBeNull();
+    expect(netflix.scope).toBeNull();
     await expectContract('connections', 'none', body);
   });
 
@@ -295,6 +300,14 @@ describe('GET /api/app/me/connections', () => {
       statusText: 'Waiting for the first sync · Avery',
       syncNow: true,
     });
+    // How far back's quick days and lines, as the web's page asks them from
+    // where the last sync reached; asked only of a first sync yet to start
+    expect(card('paramount').scope).toEqual(sinceScope(now - 10 * 86_400_000));
+    expect(card('netflix').scope).toBeNull();
+    // The card that opens on arrival when no link asked for one: the first
+    // the viewer has to act on, as the web's page opens it (HBO Max's sync
+    // stopped, before BBC's sign-out in the services' own order)
+    expect(body.needingYou).toBe('hbomax');
     await expectContract('connections', 'linked', body);
   });
 

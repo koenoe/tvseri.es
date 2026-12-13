@@ -4,6 +4,8 @@ import {
   type AppConnectedApps,
   type AppConnectionCard,
   type AppConnectionLinkReply,
+  type AppLinkCode,
+  AppSinceScopeSchema,
   CONNECTION_SIGN_IN,
   type ConnectionService,
   type ConnectionStatus,
@@ -12,8 +14,10 @@ import {
   manualSyncAgainAt,
 } from '@tvseri.es/schemas';
 import { CONNECTION_PROVIDERS, generateTmdbImageUrl } from '@tvseri.es/utils';
+import * as v from 'valibot';
 
 import { APP_NAMES } from '@/components/brand/appNames';
+import { appNeedingYou } from '@/lib/connections/appNeedingYou';
 import { serviceCardPill } from '@/lib/connections/cardPill';
 import {
   connectedAppsSummary,
@@ -27,6 +31,7 @@ import {
   serviceStatusText,
 } from '@/lib/connections/serviceState';
 import { isSyncing, syncLine } from '@/lib/connections/serviceSync';
+import { sinceScope } from '@/lib/connections/syncScope';
 import { syncStopped } from '@/lib/connections/syncState';
 import { linkFailureText } from '@/lib/extension/extension';
 
@@ -82,11 +87,14 @@ const cardOf = (
   const live = state === 'on';
   const syncNow =
     loaded.connected && canSyncNow(role, loaded.lastSyncedAt, service);
+  // A first sync not yet started: How far back is asked before Sync now
+  const asksScope =
+    syncNow && loaded.lastSyncedAt === null && loaded.sync === null;
   return {
     againAt: isManualSync(service)
       ? manualSyncAgainAt(loaded.lastSyncedAt)
       : null,
-    asksScope: syncNow && loaded.lastSyncedAt === null && loaded.sync === null,
+    asksScope,
     connected: loaded.connected,
     // `ServiceStatusLine`: a plain ring unless live (the brand's dot) or waiting
     dot: live ? 'receiving' : state === 'wait' ? 'wait' : 'none',
@@ -102,6 +110,12 @@ const cardOf = (
     profileTitle: copy.copy.profileTitle,
     reconnect: copy.app.reconnect,
     resumeFrom: loaded.resumeFrom ?? null,
+    // How far back's quick days and lines, as the web's page asks them; the
+    // app finds each day on its own clock
+    // Parsed as it is handed over: a definition the card can't carry fails here, not in the app
+    scope: asksScope
+      ? v.parse(AppSinceScopeSchema, sinceScope(loaded.resumeFrom ?? null))
+      : null,
     site: CONNECTION_SIGN_IN[service].site,
     state,
     statusAt: live ? loaded.lastSyncedAt : null,
@@ -160,8 +174,29 @@ export async function connectionsAnswer(
   });
   // The app has no media server yet: the services alone make the summary
   const summary = connectedAppsText(connectedAppsSummary(null, statuses));
-  return { lede: LEDE, more, services: cards, summary };
+  // The card that opens on arrival when no link asked for one, as the web's
+  // page opens it
+  const needingYou = appNeedingYou(statuses);
+  return {
+    lede: LEDE,
+    more,
+    needingYou: needingYou === '' ? null : needingYou,
+    services: cards,
+    summary,
+  };
 }
+
+/** What the app says when the page had no session to read: its own words, the service named (the web's popup says them its way, `linkFailureText`) */
+export const storageReadFailed = (
+  service: ConnectionService,
+): NonNullable<AppLinkCode['signIn']['storage']>['read']['failed'] => {
+  const name = APP_NAMES[service];
+  return {
+    'no-profile': `Choose a ${name} profile first.`,
+    'signed-out': `${name} signed you out. Sign in again.`,
+    'test-read-failed': `${name} couldn’t be reached. Try again.`,
+  };
+};
 
 /**
  * A link refused: the reply's `ok: false` side. One object rather than a

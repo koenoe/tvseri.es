@@ -6,6 +6,8 @@ import SwiftUI
 /// the line that says what the choice reads.
 struct ConnectionScopeRow: View {
     let card: ConnectionCard
+    /// How far back's quick days and lines, as the server sent them with the card
+    let scope: SinceScope
     let now: Date
     /// The member's choice, and whether the picker is open
     @Binding var pick: SyncPick
@@ -13,11 +15,13 @@ struct ConnectionScopeRow: View {
     @State private var shownMonth: Date
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(card: ConnectionCard, now: Date, pick: Binding<SyncPick>) {
+    init(card: ConnectionCard, scope: SinceScope, now: Date, pick: Binding<SyncPick>) {
         self.card = card
+        self.scope = scope
         self.now = now
         _pick = pick
         _shownMonth = State(initialValue: WatchDateCalendar.monthStart(for: pick.wrappedValue.scope?.sinceDay ?? SyncScope.defaultSince(
+            scope: scope,
             now: now,
             resumeFrom: card.resumeFrom.map(Date.init(epochMs:)),
             zone: .current
@@ -28,10 +32,10 @@ struct ConnectionScopeRow: View {
         card.resumeFrom.map(Date.init(epochMs:))
     }
 
-    /// The day shown: the member's pick, else where the last sync reached,
-    /// else three months back
+    /// The day shown: the member's pick, else the day the server's
+    /// definitions name first
     private var day: Date {
-        pick.scope?.sinceDay ?? SyncScope.defaultSince(now: now, resumeFrom: resumeFrom, zone: .current)
+        pick.scope?.sinceDay ?? SyncScope.defaultSince(scope: scope, now: now, resumeFrom: resumeFrom, zone: .current)
     }
 
     private var everything: Bool { pick.scope == .everything }
@@ -39,7 +43,7 @@ struct ConnectionScopeRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
             ConnectionOptionRow(title: Text(.howFarBack)) {
-                Text(verbatim: SyncScope.line(pick.scope ?? .since(day), resumeFrom: resumeFrom, total: card.total, everything: card.everything, zone: .current))
+                Text(verbatim: SyncScope.line(pick.scope ?? .since(day), scope: scope, resumeFrom: resumeFrom, total: card.total, everything: card.everything, zone: .current))
             } control: {
                 HStack(spacing: Spacing.s8) {
                     SegmentedSwitch(
@@ -61,6 +65,7 @@ struct ConnectionScopeRow: View {
             if pick.picking {
                 ConnectionSincePicker(
                     card: card,
+                    scope: scope,
                     selected: day,
                     now: now,
                     shownMonth: $shownMonth,
@@ -104,6 +109,7 @@ struct ConnectionScopeRow: View {
 /// Future days are off; a tap on a day applies it and closes.
 struct ConnectionSincePicker: View {
     let card: ConnectionCard
+    let scope: SinceScope
     let selected: Date
     let now: Date
     @Binding var shownMonth: Date
@@ -134,7 +140,7 @@ struct ConnectionSincePicker: View {
                     .kitFont(.overline)
                     .foregroundStyle(.white.opacity(0.6))
                 LazyVGrid(columns: columns, spacing: Spacing.s8) {
-                    ForEach(SyncScope.sinceChoices(now: now, resumeFrom: card.resumeFrom.map(Date.init(epochMs:)), zone: .current)) { choice in
+                    ForEach(SyncScope.sinceChoices(scope: scope, now: now, resumeFrom: card.resumeFrom.map(Date.init(epochMs:)), zone: .current)) { choice in
                         DateQuickCard(
                             title: choice.label,
                             detail: SyncScope.choiceWords(choice.day, zone: .current),

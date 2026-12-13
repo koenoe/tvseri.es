@@ -158,6 +158,19 @@ public final class ConnectionSignIn {
         }
     }
 
+    /// A storage read's own reasons, in the server's words as the code
+    /// brought them. Nil for what only the app can see (the page isn't the
+    /// service's), which it words itself.
+    public func words(for failure: StorageFailure) -> String? {
+        guard case let .storage(storage)? = code?.signIn.reading else { return nil }
+        return switch failure {
+        case .noProfile: storage.read.failed.noProfile
+        case .signedOut: storage.read.failed.signedOut
+        case .testReadFailed: storage.read.failed.testReadFailed
+        case .siteNotLoaded: nil
+        }
+    }
+
     /// A mint's refusals that end the sign-in quietly: the card shows the
     /// sync that's going already, or says when it may go again.
     public var failedQuietly: Bool {

@@ -1,6 +1,51 @@
 {
   "cases": [
     {
+      "definitions": {
+        "choices": [
+          {
+            "back": {
+              "count": 7,
+              "kind": "days"
+            },
+            "id": "1w",
+            "label": "1 week ago"
+          },
+          {
+            "back": {
+              "count": 1,
+              "kind": "months"
+            },
+            "id": "1m",
+            "label": "1 month ago"
+          },
+          {
+            "back": {
+              "count": 3,
+              "kind": "months"
+            },
+            "id": "3m",
+            "label": "3 months ago"
+          },
+          {
+            "back": {
+              "kind": "start-of-year"
+            },
+            "id": "year",
+            "label": "Start of the year"
+          }
+        ],
+        "first": {
+          "count": 3,
+          "kind": "months"
+        },
+        "lines": {
+          "everything": "Your whole history, in one go.",
+          "everythingCounted": "All {count} episodes in its history, in one go.",
+          "lastSync": "Carries on from your last sync. Pick an earlier day to read further back.",
+          "since": "From {day} to today."
+        }
+      },
       "everything": null,
       "expected": "From July 19, 2026 to today.",
       "resumeFrom": null,
@@ -12,6 +57,51 @@
       "zone": "UTC"
     },
     {
+      "definitions": {
+        "choices": [
+          {
+            "back": {
+              "count": 7,
+              "kind": "days"
+            },
+            "id": "1w",
+            "label": "1 week ago"
+          },
+          {
+            "back": {
+              "count": 1,
+              "kind": "months"
+            },
+            "id": "1m",
+            "label": "1 month ago"
+          },
+          {
+            "back": {
+              "count": 3,
+              "kind": "months"
+            },
+            "id": "3m",
+            "label": "3 months ago"
+          },
+          {
+            "back": {
+              "kind": "start-of-year"
+            },
+            "id": "year",
+            "label": "Start of the year"
+          }
+        ],
+        "first": {
+          "count": 3,
+          "kind": "months"
+        },
+        "lines": {
+          "everything": "Your whole history, in one go.",
+          "everythingCounted": "All {count} episodes in its history, in one go.",
+          "lastSync": "Carries on from your last sync. Pick an earlier day to read further back.",
+          "since": "From {day} to today."
+        }
+      },
       "everything": "Apple keeps only your recent plays in one list, so older ones are read series by series.",
       "expected": "From July 19, 2026 to today.",
       "resumeFrom": null,
@@ -23,6 +113,49 @@
       "zone": "UTC"
     },
     {
+      "definitions": {
+        "choices": [
+          {
+            "back": {
+              "kind": "last-sync"
+            },
+            "id": "last",
+            "label": "Last sync"
+          },
+          {
+            "back": {
+              "count": 1,
+              "kind": "months"
+            },
+            "id": "1m",
+            "label": "1 month ago"
+          },
+          {
+            "back": {
+              "count": 3,
+              "kind": "months"
+            },
+            "id": "3m",
+            "label": "3 months ago"
+          },
+          {
+            "back": {
+              "kind": "start-of-year"
+            },
+            "id": "year",
+            "label": "Start of the year"
+          }
+        ],
+        "first": {
+          "kind": "last-sync"
+        },
+        "lines": {
+          "everything": "Your whole history, in one go.",
+          "everythingCounted": "All {count} episodes in its history, in one go.",
+          "lastSync": "Carries on from your last sync. Pick an earlier day to read further back.",
+          "since": "From {day} to today."
+        }
+      },
       "everything": null,
       "expected": "Carries on from your last sync. Pick an earlier day to read further back.",
       "resumeFrom": 1784952000000,
@@ -34,6 +167,49 @@
       "zone": "America/New_York"
     },
     {
+      "definitions": {
+        "choices": [
+          {
+            "back": {
+              "kind": "last-sync"
+            },
+            "id": "last",
+            "label": "Last sync"
+          },
+          {
+            "back": {
+              "count": 1,
+              "kind": "months"
+            },
+            "id": "1m",
+            "label": "1 month ago"
+          },
+          {
+            "back": {
+              "count": 3,
+              "kind": "months"
+            },
+            "id": "3m",
+            "label": "3 months ago"
+          },
+          {
+            "back": {
+              "kind": "start-of-year"
+            },
+            "id": "year",
+            "label": "Start of the year"
+          }
+        ],
+        "first": {
+          "kind": "last-sync"
+        },
+        "lines": {
+          "everything": "Your whole history, in one go.",
+          "everythingCounted": "All {count} episodes in its history, in one go.",
+          "lastSync": "Carries on from your last sync. Pick an earlier day to read further back.",
+          "since": "From {day} to today."
+        }
+      },
       "everything": null,
       "expected": "From July 25, 2026 to today.",
       "resumeFrom": 1784952000000,
@@ -45,6 +221,51 @@
       "zone": "UTC"
     },
     {
+      "definitions": {
+        "choices": [
+          {
+            "back": {
+              "count": 7,
+              "kind": "days"
+            },
+            "id": "1w",
+            "label": "1 week ago"
+          },
+          {
+            "back": {
+              "count": 1,
+              "kind": "months"
+            },
+            "id": "1m",
+            "label": "1 month ago"
+          },
+          {
+            "back": {
+              "count": 3,
+              "kind": "months"
+            },
+            "id": "3m",
+            "label": "3 months ago"
+          },
+          {
+            "back": {
+              "kind": "start-of-year"
+            },
+            "id": "year",
+            "label": "Start of the year"
+          }
+        ],
+        "first": {
+          "count": 3,
+          "kind": "months"
+        },
+        "lines": {
+          "everything": "Your whole history, in one go.",
+          "everythingCounted": "All {count} episodes in its history, in one go.",
+          "lastSync": "Carries on from your last sync. Pick an earlier day to read further back.",
+          "since": "From {day} to today."
+        }
+      },
       "everything": null,
       "expected": "All 2,542 episodes in its history, in one go.",
       "resumeFrom": null,
@@ -55,6 +276,51 @@
       "zone": "UTC"
     },
     {
+      "definitions": {
+        "choices": [
+          {
+            "back": {
+              "count": 7,
+              "kind": "days"
+            },
+            "id": "1w",
+            "label": "1 week ago"
+          },
+          {
+            "back": {
+              "count": 1,
+              "kind": "months"
+            },
+            "id": "1m",
+            "label": "1 month ago"
+          },
+          {
+            "back": {
+              "count": 3,
+              "kind": "months"
+            },
+            "id": "3m",
+            "label": "3 months ago"
+          },
+          {
+            "back": {
+              "kind": "start-of-year"
+            },
+            "id": "year",
+            "label": "Start of the year"
+          }
+        ],
+        "first": {
+          "count": 3,
+          "kind": "months"
+        },
+        "lines": {
+          "everything": "Your whole history, in one go.",
+          "everythingCounted": "All {count} episodes in its history, in one go.",
+          "lastSync": "Carries on from your last sync. Pick an earlier day to read further back.",
+          "since": "From {day} to today."
+        }
+      },
       "everything": null,
       "expected": "Your whole history, in one go.",
       "resumeFrom": null,
@@ -65,6 +331,51 @@
       "zone": "UTC"
     },
     {
+      "definitions": {
+        "choices": [
+          {
+            "back": {
+              "count": 7,
+              "kind": "days"
+            },
+            "id": "1w",
+            "label": "1 week ago"
+          },
+          {
+            "back": {
+              "count": 1,
+              "kind": "months"
+            },
+            "id": "1m",
+            "label": "1 month ago"
+          },
+          {
+            "back": {
+              "count": 3,
+              "kind": "months"
+            },
+            "id": "3m",
+            "label": "3 months ago"
+          },
+          {
+            "back": {
+              "kind": "start-of-year"
+            },
+            "id": "year",
+            "label": "Start of the year"
+          }
+        ],
+        "first": {
+          "count": 3,
+          "kind": "months"
+        },
+        "lines": {
+          "everything": "Your whole history, in one go.",
+          "everythingCounted": "All {count} episodes in its history, in one go.",
+          "lastSync": "Carries on from your last sync. Pick an earlier day to read further back.",
+          "since": "From {day} to today."
+        }
+      },
       "everything": "Apple keeps only your recent plays in one list, so older ones are read series by series.",
       "expected": "Apple keeps only your recent plays in one list, so older ones are read series by series.",
       "resumeFrom": null,
@@ -75,6 +386,49 @@
       "zone": "UTC"
     },
     {
+      "definitions": {
+        "choices": [
+          {
+            "back": {
+              "kind": "last-sync"
+            },
+            "id": "last",
+            "label": "Last sync"
+          },
+          {
+            "back": {
+              "count": 1,
+              "kind": "months"
+            },
+            "id": "1m",
+            "label": "1 month ago"
+          },
+          {
+            "back": {
+              "count": 3,
+              "kind": "months"
+            },
+            "id": "3m",
+            "label": "3 months ago"
+          },
+          {
+            "back": {
+              "kind": "start-of-year"
+            },
+            "id": "year",
+            "label": "Start of the year"
+          }
+        ],
+        "first": {
+          "kind": "last-sync"
+        },
+        "lines": {
+          "everything": "Your whole history, in one go.",
+          "everythingCounted": "All {count} episodes in its history, in one go.",
+          "lastSync": "Carries on from your last sync. Pick an earlier day to read further back.",
+          "since": "From {day} to today."
+        }
+      },
       "everything": null,
       "expected": "All 1,200 episodes in its history, in one go.",
       "resumeFrom": 1790976600000,

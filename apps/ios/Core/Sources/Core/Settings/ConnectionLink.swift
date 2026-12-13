@@ -6,18 +6,35 @@ import Foundation
 /// extension reads the same from its own table (`CONNECTION_SIGN_IN`, which
 /// a test keeps in step).
 public struct ConnectionLinkCode: Decodable, Sendable, Equatable {
-    /// How a client renews a storage sign-in from inside the service's page
-    public struct Renewal: Codable, Sendable, Equatable {
-        public var clientKey: String
-        public var headers: [String: String]
-        public var url: String
-    }
-
-    /// A sign-in the site keeps in its own storage, not in cookies
-    public struct Storage: Codable, Sendable, Equatable {
-        public var clientId: String
+    /// A sign-in the site keeps in its own storage, not in cookies: read
+    /// where the page is by a script the server sends with the code, so the
+    /// app carries nothing of any one service (a read that changes needs no
+    /// app release).
+    public struct Storage: Decodable, Sendable, Equatable {
+        /// Where the sign-in lives: the read runs on a page of this origin alone
         public var origin: String
-        public var renewal: Renewal
+        public var read: Read
+
+        public struct Read: Decodable, Sendable, Equatable {
+            /// What the script takes, each value as JSON, bound by name
+            public var arguments: [String: ScriptValue]
+            /// Why the page may have nothing to read, in the server's words
+            public var failed: Failed
+            /// The body of an async function, answering a JSON string (`StorageRead`)
+            public var script: String
+        }
+
+        public struct Failed: Decodable, Sendable, Equatable {
+            public var noProfile: String
+            public var signedOut: String
+            public var testReadFailed: String
+
+            private enum CodingKeys: String, CodingKey {
+                case noProfile = "no-profile"
+                case signedOut = "signed-out"
+                case testReadFailed = "test-read-failed"
+            }
+        }
     }
 
     /// Where the session is read: the service's cookies on a domain (the
@@ -123,6 +140,56 @@ public struct ConnectionCookie: Encodable, Sendable, Equatable {
         case "strict": "strict"
         case "none": "no_restriction"
         default: nil
+        }
+    }
+}
+
+/// A JSON value as it stands in an answer, handed to a page's script.
+public enum ScriptValue: Decodable, Sendable, Equatable {
+    case null
+    case bool(Bool)
+    case number(Double)
+    case string(String)
+    case array([ScriptValue])
+    case object([String: ScriptValue])
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() {
+            self = .null
+        } else if let bool = try? c.decode(Bool.self) {
+            self = .bool(bool)
+        } else if let number = try? c.decode(Double.self) {
+            self = .number(number)
+        } else if let string = try? c.decode(String.self) {
+            self = .string(string)
+        } else if let array = try? c.decode([ScriptValue].self) {
+            self = .array(array)
+        } else if let object = try? c.decode([String: ScriptValue].self) {
+            self = .object(object)
+        } else {
+            throw DecodingError.dataCorruptedError(in: c, debugDescription: "Not JSON")
+        }
+    }
+
+    /// The string, the object's keys and values; nil for anything else
+    public var stringValue: String? {
+        if case let .string(string) = self { string } else { nil }
+    }
+
+    public var objectValue: [String: ScriptValue]? {
+        if case let .object(object) = self { object } else { nil }
+    }
+
+    /// As the page's script takes it (`callJavaScript`'s arguments)
+    var value: Any {
+        switch self {
+        case .null: NSNull()
+        case let .bool(bool): bool
+        case let .number(number): number
+        case let .string(string): string
+        case let .array(array): array.map(\.value)
+        case let .object(object): object.mapValues(\.value)
         }
     }
 }
@@ -240,7 +307,7 @@ public enum StorageRead: Decodable, Sendable, Equatable {
     case access(ConnectionStorage)
     case failed(StorageFailure)
 
-    /// The page's answer to `ConnectionPage.renewalScript`, as JSON
+    /// The page's answer to the code's own script, as JSON
     public init(json: String) throws {
         self = try JSONDecoder().decode(StorageRead.self, from: Data(json.utf8))
     }

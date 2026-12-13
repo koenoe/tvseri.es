@@ -130,6 +130,13 @@ struct ConnectedAppsTests {
         #expect(peacock.steps == ["Press Connect, then sign in to Peacock in the page that opens."])
         let prime = try #require(page.cards.first { $0.id == "prime" })
         #expect(prime.state == .unknown)
+        // How far back's definitions and the card to open came along too
+        let paramount = try #require(page.cards.first { $0.id == "paramount" })
+        #expect(paramount.scope?.choices.map(\.id) == ["last", "1m", "3m", "year"])
+        #expect(paramount.scope?.first == .lastSync)
+        #expect(prime.scope == nil)
+        #expect(page.needingYou == "bbc")
+        #expect(page.cardToOpen(asked: nil) == "bbc")
         // Linked, as it says itself: never left "Not connected" for a word this build doesn't know
         #expect(prime.isLive)
         #expect(prime.mark == .unknown)
@@ -177,9 +184,16 @@ struct ConnectedAppsTests {
             Issue.record("Disney+ keeps its sign-in in the site's storage")
             return
         }
-        #expect(storage.clientId == "disney-svod-3d9324fc")
         #expect(storage.origin == "https://www.disneyplus.com")
-        #expect(storage.renewal.headers["x-bamsdk-client-id"] == storage.clientId)
+        // The extension's own read, as the server hands it over: the script, and what it takes
+        #expect(storage.read.script.hasPrefix("const renew = async (clientId, renewal) => {"))
+        #expect(storage.read.script.hasSuffix("\n};\nreturn JSON.stringify(await renew(clientId, renewal));"))
+        #expect(storage.read.arguments["clientId"] == .string("disney-svod-3d9324fc"))
+        let renewal = try #require(storage.read.arguments["renewal"]?.objectValue)
+        let headers = try #require(renewal["headers"]?.objectValue)
+        #expect(headers["x-bamsdk-client-id"] == storage.read.arguments["clientId"])
+        #expect(renewal["url"] == .string("https://disney.api.edge.bamgrid.com/graph/v1/device/graphql"))
+        #expect(storage.read.failed.noProfile == "Choose a Disney+ profile first.")
         #expect(disney.signIn.url.absoluteString == "https://www.disneyplus.com/home")
     }
 
@@ -289,7 +303,7 @@ struct ConnectedAppsTests {
         #expect(try StorageRead(json: #"{"reason":"signed-out"}"#) == .failed(.signedOut))
     }
 
-    @Test func thePageIsAskedToRenewWithTheCodesOwnInputs() async throws {
+    @Test func thePageIsAskedWithTheCodesOwnScriptAndWhatItTakes() async throws {
         let page = FakePage()
         let code = try decode(ConnectionLinkCode.self, "app/connections-link-code/disney-sync.json")
         guard case let .storage(storage) = code.signIn.reading else {
@@ -301,16 +315,19 @@ struct ConnectedAppsTests {
         let read = try await ConnectionStorageRead.read(storage, in: page)
 
         #expect(read == .access(ConnectionStorage(accessToken: "a.b.c", country: "GB", kids: false, profileId: "p-1")))
+        // The script as it came, and what it takes as the body reads it: an object, never its JSON as text
+        let script = try #require(page.script)
+        #expect(script == storage.read.script)
         let arguments = try #require(page.arguments)
-        #expect(arguments["clientId"] as? String == "disney-svod-3d9324fc")
-        // An object, as the body reads it (url, headers): never its JSON as text
+        #expect((arguments["clientId"] as? String) == storage.read.arguments["clientId"]?.stringValue)
         let renewal = try #require(arguments["renewal"] as? [String: Any])
-        #expect(renewal["clientKey"] as? String == storage.renewal.clientKey)
-        #expect(renewal["headers"] as? [String: String] == storage.renewal.headers)
-        #expect(renewal["url"] as? String == storage.renewal.url)
+        #expect((renewal["clientKey"] as? String) == storage.read.arguments["renewal"]?.objectValue?["clientKey"]?.stringValue)
+        #expect((renewal["url"] as? String) == "https://disney.api.edge.bamgrid.com/graph/v1/device/graphql")
+        let headers = try #require(renewal["headers"] as? [String: String])
+        #expect(headers["x-bamsdk-client-id"] == "disney-svod-3d9324fc")
+        #expect(headers.count == 7)
 
         // The extension's own read, standing alone in the page, handed its inputs and answering as JSON. The body takes them by name: WebKit gives a function body no `arguments` object
-        let script = try #require(page.script)
         #expect(script.hasPrefix("const renew = async (clientId, renewal) => {\n  const ACCESS = '__bam_sdk_access--';"))
         #expect(script.hasSuffix("\n};\nreturn JSON.stringify(await renew(clientId, renewal));"))
         #expect(!script.contains("arguments."), "the body's arguments come by name")
@@ -323,6 +340,21 @@ struct ConnectedAppsTests {
         await #expect(throws: ConnectionStorageRead.Failure.self) {
             try await ConnectionStorageRead.read(storage, in: page)
         }
+    }
+
+    @Test func aScriptsArgumentIsAnyJSON() throws {
+        let values = try JSONDecoder().decode(
+            [String: ScriptValue].self,
+            from: Data(#"{"a":null,"b":true,"c":1.5,"d":"s","e":[1,"x"],"f":{"g":"h"}}"#.utf8)
+        )
+        #expect(values == [
+            "a": .null, "b": .bool(true), "c": .number(1.5), "d": .string("s"),
+            "e": .array([.number(1), .string("x")]), "f": .object(["g": .string("h")]),
+        ])
+        // What a caller reads off one
+        #expect(values["d"]?.stringValue == "s")
+        #expect(values["a"]?.objectValue == nil)
+        #expect(values["f"]?.objectValue?["g"] == .string("h"))
     }
 
     @Test func theStatusIsReadOftenInASyncsFirstMinuteThenEveryHalfMinute() {
@@ -339,6 +371,7 @@ struct ConnectedAppsTests {
     }
 
     private struct DefaultSinceCase: Decodable {
+        let definitions: SinceScope
         let expected: Double
         let now: Double
         let resumeFrom: Double?
@@ -352,6 +385,7 @@ struct ConnectedAppsTests {
             let label: String
         }
 
+        let definitions: SinceScope
         let expected: [Expected]
         let now: Double
         let resumeFrom: Double?
@@ -377,6 +411,7 @@ struct ConnectedAppsTests {
             let since: Double?
         }
 
+        let definitions: SinceScope
         let expected: String
         let everything: String?
         let resumeFrom: Double?
@@ -407,14 +442,14 @@ struct ConnectedAppsTests {
 
     @Test func defaultSinceMatchesTheWeb() throws {
         for c in try cases("defaultSince", in: "connected-apps", as: DefaultSinceCase.self) {
-            let answer = SyncScope.defaultSince(now: date(c.now), resumeFrom: c.resumeFrom.map(date), zone: try zone(c.zone))
+            let answer = SyncScope.defaultSince(scope: c.definitions, now: date(c.now), resumeFrom: c.resumeFrom.map(date), zone: try zone(c.zone))
             #expect(answer == date(c.expected), "now \(c.now), resumeFrom \(String(describing: c.resumeFrom)), \(c.zone)")
         }
     }
 
     @Test func sinceChoicesMatchTheWeb() throws {
         for c in try cases("sinceChoices", in: "connected-apps", as: SinceChoicesCase.self) {
-            let answer = SyncScope.sinceChoices(now: date(c.now), resumeFrom: c.resumeFrom.map(date), zone: try zone(c.zone))
+            let answer = SyncScope.sinceChoices(scope: c.definitions, now: date(c.now), resumeFrom: c.resumeFrom.map(date), zone: try zone(c.zone))
             #expect(answer.map(\.day) == c.expected.map { date($0.day) }, "\(c.zone)")
             #expect(answer.map(\.key) == c.expected.map(\.key), "\(c.zone)")
             #expect(answer.map(\.label) == c.expected.map(\.label), "\(c.zone)")
@@ -436,7 +471,7 @@ struct ConnectedAppsTests {
     @Test func theHowFarBackLineMatchesTheWeb() throws {
         for c in try cases("sinceLine", in: "connected-apps", as: SinceLineCase.self) {
             let scope: ConnectionScope = c.scope.kind == "everything" ? .everything : .since(date(try #require(c.scope.since)))
-            let answer = SyncScope.line(scope, resumeFrom: c.resumeFrom.map(date), total: c.total, everything: c.everything, zone: try zone(c.zone))
+            let answer = SyncScope.line(scope, scope: c.definitions, resumeFrom: c.resumeFrom.map(date), total: c.total, everything: c.everything, zone: try zone(c.zone))
             #expect(answer == c.expected, "\(c.scope.kind), \(c.zone)")
         }
     }
@@ -931,6 +966,35 @@ struct ConnectedAppsTests {
         let sent = try object(LinkBody.self, of: link)
         #expect(sent.cookies.isEmpty)
         #expect(sent.storage?.profileId == "p-1")
+    }
+
+    @Test func aStorageReadSaysWhyInTheServersWords() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let model = h.model()
+
+        // Before any code, and for a service read from its cookies: nothing to word
+        #expect(ConnectionSignIn(card: try signInCard("disney")).words(for: .noProfile) == nil)
+        await h.server.answerAPI { _ in (200, [:], fixture("app/connections-link-code/netflix.json")) }
+        let cookies = ConnectionSignIn(card: try signInCard(), scope: nil)
+        await cookies.start(model: model)
+        #expect(cookies.code != nil)
+        #expect(cookies.words(for: .noProfile) == nil)
+
+        // Disney+'s read: worded by the server, as the code brought them
+        await h.server.answerAPI { request in
+            switch request.url?.path {
+            case "/api/app/me/connections/link-code": (200, [:], fixture("app/connections-link-code/disney-sync.json"))
+            default: (404, [:], Data())
+            }
+        }
+        let signIn = ConnectionSignIn(card: try signInCard("disney"), scope: .everything)
+        await signIn.start(model: model)
+        #expect(signIn.words(for: .noProfile) == "Choose a Disney+ profile first.")
+        #expect(signIn.words(for: .signedOut) == "Disney+ signed you out. Sign in again.")
+        #expect(signIn.words(for: .testReadFailed) == "Disney+ couldn’t be reached. Try again.")
+        // The page not being the service's is the app's alone to say
+        #expect(signIn.words(for: .siteNotLoaded) == nil)
     }
 
     @Test func theCodeIsMintedOnceHoweverOftenThePageIsShown() async throws {

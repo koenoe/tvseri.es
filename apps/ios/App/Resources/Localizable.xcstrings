@@ -2197,18 +2197,6 @@
         }
       }
     },
-    "signInNoProfile": {
-      "comment": "Sign-in page after Done before a profile was chosen (Disney+). %@ is the service.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose a %@ profile first."
-          }
-        }
-      }
-    },
     "signInNotLoaded": {
       "comment": "Sign-in page after Done while the service's site isn't the page on show. %@ is the service.",
       "extractionState": "manual",
@@ -2269,18 +2257,6 @@
         }
       }
     },
-    "signInSignedOut": {
-      "comment": "Sign-in page: the service refused the stored session. %@ is the service.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ signed you out. Sign in again."
-          }
-        }
-      }
-    },
     "signInSyncHint": {
       "comment": "Sign-in page of a manual-sync service's Sync now.",
       "extractionState": "manual",
@@ -2313,18 +2289,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn’t reach tvseri.es. Check your connection, then try again."
-          }
-        }
-      }
-    },
-    "signInUnreachableService": {
-      "comment": "Sign-in page: the service's own check failed. %@ is the service.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ couldn’t be reached. Try again."
           }
         }
       }

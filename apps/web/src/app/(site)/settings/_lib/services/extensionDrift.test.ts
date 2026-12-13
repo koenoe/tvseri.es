@@ -4,6 +4,7 @@ import {
   CONNECTION_SIGN_IN,
   ConnectionLinkCheckRequestSchema,
   type ConnectionService,
+  connectionStorageRead,
   LINK_CODE_LIFETIME_MS,
   MANUAL_SYNC_SERVICES,
 } from '@tvseri.es/schemas';
@@ -236,9 +237,9 @@ describe('the extension and the site', () => {
 
   /**
    * The iOS app reads Disney+'s storage in its own web view with the
-   * extension's function: `ConnectionStorageRead.swift` holds
-   * `renewDisneySignIn`'s body word for word (as its multi-line string
-   * reads at runtime), so a change here follows there.
+   * extension's function: the server hands it over with the link code
+   * (`connectionStorageRead`), so a change here follows there without an
+   * app release. Its body, word for word.
    */
   it('lends the iOS app its Disney+ read, word for word', () => {
     const signature = 'async function renewDisneySignIn(clientId, renewal) {\n';
@@ -249,22 +250,13 @@ describe('the extension and the site', () => {
       start + signature.length,
       background.indexOf('\n}\n', start),
     );
-    const swift = readFileSync(
-      new URL(
-        '../../../../../../../ios/Core/Sources/Core/Settings/ConnectionStorageRead.swift',
-        import.meta.url,
-      ),
-      'utf8',
-    );
-    // A multi-line Swift string drops the indentation of its closing quotes
-    const literal =
-      /private static let renewBody = """\n([\s\S]*?)\n(\s*)"""/.exec(swift);
-    const indent = literal?.[2] ?? '';
-    const swiftBody = (literal?.[1] ?? '')
-      .split('\n')
-      .map((line) => line.slice(indent.length))
-      .join('\n');
-    expect(swiftBody).toBe(body);
+    const script = connectionStorageRead('disney')?.script ?? '';
+    const opening = 'const renew = async (clientId, renewal) => {\n';
+    const closing =
+      '\n};\nreturn JSON.stringify(await renew(clientId, renewal));';
+    expect(script.startsWith(opening)).toBe(true);
+    expect(script.endsWith(closing)).toBe(true);
+    expect(script.slice(opening.length, -closing.length)).toBe(body);
   });
 
   /**

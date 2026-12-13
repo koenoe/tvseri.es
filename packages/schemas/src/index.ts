@@ -31,6 +31,7 @@ export * from './calendar';
 export * from './circle-people';
 export * from './connection-service';
 export * from './connection-sign-in';
+export * from './connection-storage-read';
 export * from './connection-sync-policy';
 export * from './connections';
 export * from './country-language';

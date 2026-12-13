@@ -17,8 +17,9 @@ struct ConnectionSyncRow: View {
     /// card already draws
     @State private var asking = false
 
-    /// Only a first sync not yet started asks how far back (the server's say)
-    private var asks: Bool { card.asksScope }
+    /// A first sync not yet started asks how far back: the server sends its
+    /// quick days and lines with the card, and nothing to ask without them
+    private var scope: SinceScope? { card.scope }
 
     /// A manual-sync service's Sync now waits while its ten minutes aren't up
     private var again: Date? {
@@ -29,9 +30,10 @@ struct ConnectionSyncRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
-            if asks {
+            if let scope {
                 ConnectionScopeRow(
                     card: card,
+                    scope: scope,
                     now: now,
                     pick: Binding(
                         get: { place.pick(for: card.id) },
@@ -93,7 +95,7 @@ struct ConnectionSyncRow: View {
     /// read anew each time), from the whole history once its first sync is
     /// done; any other service's is a write of its own.
     private func sync() async {
-        let chosen = asks ? place.pick(for: card.id).scope ?? defaultScope : nil
+        let chosen = scope == nil ? nil : place.pick(for: card.id).scope ?? defaultScope
         if card.manualSync {
             actions.connect(chosen ?? .everything)
         } else {
@@ -103,7 +105,9 @@ struct ConnectionSyncRow: View {
         }
     }
 
-    private var defaultScope: ConnectionScope {
-        .since(SyncScope.defaultSince(now: now, resumeFrom: card.resumeFrom.map(Date.init(epochMs:)), zone: .current))
+    private var defaultScope: ConnectionScope? {
+        scope.map {
+            .since(SyncScope.defaultSince(scope: $0, now: now, resumeFrom: card.resumeFrom.map(Date.init(epochMs:)), zone: .current))
+        }
     }
 }

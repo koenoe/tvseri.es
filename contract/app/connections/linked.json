@@ -1,6 +1,7 @@
 {
   "lede": "Your streaming services mark episodes watched here.",
   "more": 6,
+  "needingYou": "hbomax",
   "services": [
     {
       "againAt": null,
@@ -19,6 +20,7 @@
       "profileTitle": "HBO Max profile",
       "reconnect": "HBO Max signed this connection out, so your history has stopped syncing. Press Connect again, then sign in to HBO Max and switch to your profile.",
       "resumeFrom": null,
+      "scope": null,
       "site": "hbomax.com",
       "state": "on",
       "statusAt": 1794312000000,
@@ -59,6 +61,7 @@
       "profileTitle": null,
       "reconnect": "BBC iPlayer signed this connection out, so your viewing has stopped syncing. Press Connect again, then sign in on bbc.co.uk/iplayer.",
       "resumeFrom": null,
+      "scope": null,
       "site": "bbc.co.uk/iplayer",
       "state": "signed-out",
       "statusAt": null,
@@ -102,6 +105,7 @@
       "profileTitle": "Netflix profile",
       "reconnect": "Netflix signed this connection out, so your history has stopped syncing. Press Connect again, then sign in to Netflix and switch to your profile.",
       "resumeFrom": null,
+      "scope": null,
       "site": "netflix.com",
       "state": "on",
       "statusAt": 1794481200000,
@@ -151,6 +155,7 @@
       "profileTitle": "Disney+ profile",
       "reconnect": "Disney+ signed this connection out, so your history has stopped syncing. Press Connect again, then sign in to Disney+ and switch to your profile.",
       "resumeFrom": null,
+      "scope": null,
       "site": "disneyplus.com",
       "state": "on",
       "statusAt": 1794484500000,
@@ -204,6 +209,49 @@
       "profileTitle": "Paramount+ profile",
       "reconnect": "Paramount+ signed this connection out, so your history has stopped syncing. Press Connect again, then sign in to Paramount+ and switch to your profile.",
       "resumeFrom": 1793620800000,
+      "scope": {
+        "choices": [
+          {
+            "back": {
+              "kind": "last-sync"
+            },
+            "id": "last",
+            "label": "Last sync"
+          },
+          {
+            "back": {
+              "count": 1,
+              "kind": "months"
+            },
+            "id": "1m",
+            "label": "1 month ago"
+          },
+          {
+            "back": {
+              "count": 3,
+              "kind": "months"
+            },
+            "id": "3m",
+            "label": "3 months ago"
+          },
+          {
+            "back": {
+              "kind": "start-of-year"
+            },
+            "id": "year",
+            "label": "Start of the year"
+          }
+        ],
+        "first": {
+          "kind": "last-sync"
+        },
+        "lines": {
+          "everything": "Your whole history, in one go.",
+          "everythingCounted": "All {count} episodes in its history, in one go.",
+          "lastSync": "Carries on from your last sync. Pick an earlier day to read further back.",
+          "since": "From {day} to today."
+        }
+      },
       "site": "paramountplus.com",
       "state": "wait",
       "statusAt": null,
@@ -241,6 +289,7 @@
       "profileTitle": null,
       "reconnect": "Apple TV+ signed this connection out, so your viewing has stopped syncing. Press Connect again, then sign in on tv.apple.com.",
       "resumeFrom": null,
+      "scope": null,
       "site": "tv.apple.com",
       "state": "none",
       "statusAt": null,
@@ -277,6 +326,7 @@
       "profileTitle": "Prime Video profile",
       "reconnect": "Prime Video signed this connection out, so your history has stopped syncing. Press Connect again, then sign in to Prime Video and switch to your profile.",
       "resumeFrom": null,
+      "scope": null,
       "site": "primevideo.com",
       "state": "none",
       "statusAt": null,

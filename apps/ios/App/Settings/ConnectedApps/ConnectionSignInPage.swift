@@ -137,7 +137,7 @@ struct ConnectionSignInPage: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The refusals in the app's own words, the server's for its own.
+    /// The refusals in the server's words where it gave them, the app's own for what only it sees.
     private func refusal(_ notice: ConnectionSignIn.Notice) -> String {
         let name = session.name
         return switch notice {
@@ -146,16 +146,9 @@ struct ConnectionSignInPage: View {
         case .notSignedIn:
             String(localized: .signInNotSignedIn(name))
         case let .storage(failure):
-            switch failure {
-            case .noProfile:
-                String(localized: .signInNoProfile(name))
-            case .signedOut:
-                String(localized: .signInSignedOut(name))
-            case .siteNotLoaded:
-                String(localized: .signInNotLoaded(name))
-            case .testReadFailed:
-                String(localized: .signInUnreachableService(name))
-            }
+            // A read's own reasons came worded with the code; the page not
+            // being the service's is the app's alone to say
+            session.words(for: failure) ?? String(localized: .signInNotLoaded(name))
         case .unreachable:
             String(localized: .signInUnreachable)
         }

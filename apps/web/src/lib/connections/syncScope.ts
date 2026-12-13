@@ -1,5 +1,6 @@
+import type { AppSinceScope, SinceBack } from '@tvseri.es/schemas';
 import { instantIn, zonedParts } from '@tvseri.es/utils';
-import { startOfYear, subMonths, subWeeks } from 'date-fns';
+import { startOfYear, subDays, subMonths } from 'date-fns';
 
 import {
   DAY_MONTH_PATTERN,
@@ -13,13 +14,53 @@ import { viewerTimeZone } from '@/lib/format/viewerZone';
  * A first sync's "How far back": from a day's start (the viewer's own day),
  * or the whole history. Only the first sync on a connection asks. The web's
  * page asks in the browser and the native app on the device, each in its
- * viewer's zone (`contract/rules/connected-apps`).
+ * viewer's zone (`contract/rules/connected-apps`), from one table of
+ * definitions (`sinceScope`, in the schema's own types): the page's are
+ * these, and the app's are handed over with its card
+ * (`AppConnectionCardSchema.scope`), so a change here is the app's too.
  */
 export type SyncScopeChoice =
   | Readonly<{ kind: 'since'; since: number }>
   | Readonly<{ kind: 'everything' }>;
 
 export type SinceChoice = Readonly<{ day: number; key: string; label: string }>;
+
+/** A week, a month and three months back, and the year's start */
+const QUICK_DAYS: ReadonlyArray<
+  Readonly<{ back: SinceBack; id: string; label: string }>
+> = [
+  { back: { count: 7, kind: 'days' }, id: '1w', label: '1 week ago' },
+  { back: { count: 1, kind: 'months' }, id: '1m', label: '1 month ago' },
+  { back: { count: 3, kind: 'months' }, id: '3m', label: '3 months ago' },
+  { back: { kind: 'start-of-year' }, id: 'year', label: 'Start of the year' },
+];
+
+const LAST_SYNC: SinceBack = { kind: 'last-sync' };
+
+const LINES: AppSinceScope['lines'] = {
+  everything: 'Your whole history, in one go.',
+  everythingCounted: 'All {count} episodes in its history, in one go.',
+  lastSync:
+    'Carries on from your last sync. Pick an earlier day to read further back.',
+  since: 'From {day} to today.',
+};
+
+/**
+ * How far back for a connection: after linking again (`resumeFrom`, where
+ * the last sync reached), the last sync's day leads the quick days and is
+ * the day first shown, instead of the week and three months back.
+ */
+export const sinceScope = (resumeFrom: number | null): AppSinceScope => ({
+  choices:
+    resumeFrom === null
+      ? [...QUICK_DAYS]
+      : [
+          { back: LAST_SYNC, id: 'last', label: 'Last sync' },
+          ...QUICK_DAYS.slice(1),
+        ],
+  first: resumeFrom === null ? { count: 3, kind: 'months' } : LAST_SYNC,
+  lines: LINES,
+});
 
 /** The day an instant falls on in `zone`, at its start: its midnight */
 const dayOf = (at: number, zone: string): number => {
@@ -49,53 +90,45 @@ const dayMoved = (
   );
 };
 
-/** Where the last connection's sync reached; else three months back */
+/** `back`'s day from `now`: "last-sync" is `resumeFrom`'s day (three months back with none) */
+export const sinceDay = (
+  back: SinceBack,
+  now: number,
+  resumeFrom: number | null,
+  zone = viewerTimeZone(),
+): number => {
+  switch (back.kind) {
+    case 'days':
+      return dayMoved(now, zone, (day) => subDays(day, back.count));
+    case 'months':
+      return dayMoved(now, zone, (day) => subMonths(day, back.count));
+    case 'start-of-year':
+      return dayMoved(now, zone, startOfYear);
+    case 'last-sync':
+      return resumeFrom === null
+        ? dayMoved(now, zone, (day) => subMonths(day, 3))
+        : dayOf(resumeFrom, zone);
+  }
+};
+
+/** Where a first sync reads from: three months back, or where the last one reached */
 export const defaultSince = (
   now: number,
   resumeFrom: number | null,
   zone = viewerTimeZone(),
-) =>
-  resumeFrom === null
-    ? dayMoved(now, zone, (day) => subMonths(day, 3))
-    : dayOf(resumeFrom, zone);
+) => sinceDay(sinceScope(resumeFrom).first, now, resumeFrom, zone);
 
-/**
- * The picker's quick days: a week, a month and three months back, and the
- * year's start; after linking again, the last sync's day leads instead of
- * the week
- */
+/** The picker's quick days, as its definitions find them */
 export const sinceChoices = (
   now: number,
   resumeFrom: number | null,
   zone = viewerTimeZone(),
-): ReadonlyArray<SinceChoice> => {
-  const first: SinceChoice =
-    resumeFrom === null
-      ? {
-          day: dayMoved(now, zone, (day) => subWeeks(day, 1)),
-          key: '1w',
-          label: '1 week ago',
-        }
-      : { day: dayOf(resumeFrom, zone), key: 'last', label: 'Last sync' };
-  return [
-    first,
-    {
-      day: dayMoved(now, zone, (day) => subMonths(day, 1)),
-      key: '1m',
-      label: '1 month ago',
-    },
-    {
-      day: dayMoved(now, zone, (day) => subMonths(day, 3)),
-      key: '3m',
-      label: '3 months ago',
-    },
-    {
-      day: dayMoved(now, zone, startOfYear),
-      key: 'year',
-      label: 'Start of the year',
-    },
-  ];
-};
+): ReadonlyArray<SinceChoice> =>
+  sinceScope(resumeFrom).choices.map(({ back, id, label }) => ({
+    day: sinceDay(back, now, resumeFrom, zone),
+    key: id,
+    label,
+  }));
 
 /** A quick day under its name in the picker: "Aug 19, 2026" */
 export const formatSinceChoice = (day: number, zone = viewerTimeZone()) =>
@@ -138,15 +171,16 @@ export const sinceLine = (
   everything?: string,
   zone = viewerTimeZone(),
 ) => {
+  const { lines } = sinceScope(resumeFrom);
   if (scope.kind === 'everything') {
     if (everything) {
       return everything;
     }
     return total === null
-      ? 'Your whole history, in one go.'
-      : `All ${formatCount(total)} episodes in its history, in one go.`;
+      ? lines.everything
+      : lines.everythingCounted.replace('{count}', formatCount(total));
   }
   return resumeFrom !== null && scope.since === dayOf(resumeFrom, zone)
-    ? 'Carries on from your last sync. Pick an earlier day to read further back.'
-    : `From ${formatSinceDay(scope.since, zone)} to today.`;
+    ? lines.lastSync
+    : lines.since.replace('{day}', formatSinceDay(scope.since, zone));
 };

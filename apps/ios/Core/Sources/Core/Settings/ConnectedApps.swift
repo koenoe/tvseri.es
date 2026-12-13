@@ -11,13 +11,18 @@ public struct ConnectedApps: Decodable, Sendable, Equatable {
     public let cards: [ConnectionCard]
     /// The Settings row's line: "Netflix connected", "BBC iPlayer signed out"
     public let summary: String
+    /// The service whose card opens on arrival when no link asked for one:
+    /// the first the viewer has to act on (the web's `appNeedingYou`); nil
+    /// when none
+    public let needingYou: String?
 
     /// A page of these cards (a skeleton's stand-in, a test's).
-    public init(lede: String, more: Int, cards: [ConnectionCard], summary: String) {
+    public init(lede: String, more: Int, cards: [ConnectionCard], summary: String, needingYou: String? = nil) {
         self.lede = lede
         self.more = more
         self.cards = cards
         self.summary = summary
+        self.needingYou = needingYou
     }
 
     public init(from decoder: any Decoder) throws {
@@ -29,10 +34,11 @@ public struct ConnectedApps: Decodable, Sendable, Equatable {
         // rather than "nothing to connect"
         cards = try c.lossyList([ConnectionCard].self, forKey: .services)
         summary = try c.decode(String.self, forKey: .summary)
+        needingYou = try c.decodeIfPresent(String.self, forKey: .needingYou)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case lede, more, services, summary
+        case lede, more, needingYou, services, summary
     }
 }
 
@@ -138,6 +144,9 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     public var reconnect: String
     /// Before the first sync on a link made again: where the last one reached
     public var resumeFrom: Double?
+    /// How far back's quick days and lines, as the server hands them over
+    /// while a first sync is yet to start (`asksScope`); nil otherwise
+    public var scope: SinceScope?
     /// Where the member signs in: "netflix.com"
     public var site: String
     public var state: State
@@ -177,6 +186,7 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         profileTitle = c.section(String.self, forKey: .profileTitle) ?? nil
         reconnect = c.section(String.self, forKey: .reconnect) ?? ""
         resumeFrom = c.section(Double.self, forKey: .resumeFrom) ?? nil
+        scope = c.section(SinceScope.self, forKey: .scope) ?? nil
         site = c.section(String.self, forKey: .site) ?? ""
         statusAt = c.section(Double.self, forKey: .statusAt) ?? nil
         statusStrong = c.section(Bool.self, forKey: .statusStrong) ?? false
@@ -221,6 +231,7 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         profileTitle = nil
         reconnect = ""
         resumeFrom = nil
+        scope = nil
         statusAt = nil
         statusStrong = false
         steps = []
@@ -235,7 +246,7 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
 
     private enum CodingKeys: String, CodingKey {
         case againAt, asksScope, connected, dot, everything, id, lastSyncedAt, latest, logo, manualSync, name
-        case pill, profileName, profileTitle, reconnect, resumeFrom, site, state, statusAt, statusStrong, statusText
+        case pill, profileName, profileTitle, reconnect, resumeFrom, scope, site, state, statusAt, statusStrong, statusText
         case steps, stopped, sync, syncLine, syncNow, toReview, total
     }
 }
@@ -274,14 +285,11 @@ extension ConnectionCard {
 
 extension ConnectedApps {
     /// The card that opens on arrival (the web's `loadOpenApp`): the one a
-    /// link asked for (`asked`, when the page holds it), else the first the
-    /// viewer has to act on: a service that signed out, a sync that stopped,
-    /// a link whose first sync is still to start. Nil when nothing does:
-    /// every card then starts closed, so the page never moves as it loads.
+    /// link asked for (`asked`, when the page holds it), else the server's
+    /// `needingYou`, when the page holds it. Nil when nothing does: every
+    /// card then starts closed, so the page never moves as it loads.
     public func cardToOpen(asked: String?) -> String? {
         if let asked, cards.contains(where: { $0.id == asked }) { return asked }
-        return cards.first { card in
-            card.connected && (card.state.drawn == .signedOut || card.state.drawn == .waiting || card.stopped)
-        }?.id
+        return needingYou.flatMap { id in cards.contains { $0.id == id } ? id : nil }
     }
 }

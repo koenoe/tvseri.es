@@ -3,18 +3,21 @@ import {
   type ConnectionService,
   type ConnectionStatus,
 } from '@tvseri.es/schemas';
+import type { AppBrand } from '@/components/brand/appNames';
 import { serviceStateFrom } from '@/lib/connections/serviceState';
 import { syncStopped } from '@/lib/connections/syncState';
-import type { AppBrand } from '../../_lib/services';
 
 type Facts = Pick<ConnectionStatus, 'connected' | 'lastSyncedAt' | 'status'> &
   Partial<Pick<ConnectionStatus, 'sync'>>;
 
 /**
- * The card that opens on its own: the first service (in the page's order)
- * the service signed out, whose sync stopped, or whose first sync is still to
- * start. Otherwise none: every card starts closed, so the placeholders
- * (headers only) match and the page never moves as it streams in.
+ * The card that opens on its own: the first service (in `CONNECTION_SERVICES`
+ * order) the service signed out, whose sync stopped, or whose first sync is
+ * still to start. Otherwise none: every card starts closed, so the
+ * placeholders (headers only) match and the page never moves as it streams
+ * in. The web's page asks it as it loads (`_data/appNeedingYou`) and the
+ * native app is handed it with its cards (`AppConnectedAppsSchema.
+ * needingYou`), so both open the same one.
  */
 export function appNeedingYou(
   statuses: Readonly<Partial<Record<ConnectionService, Facts | null>>>,

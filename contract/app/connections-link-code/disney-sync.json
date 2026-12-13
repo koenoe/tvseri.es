@@ -5,20 +5,30 @@
     "cookieDomain": null,
     "sessionCookie": null,
     "storage": {
-      "clientId": "disney-svod-3d9324fc",
       "origin": "https://www.disneyplus.com",
-      "renewal": {
-        "clientKey": "ZGlzbmV5JmJyb3dzZXImMS4wLjA.Cu56AgSfBTDag5NiRA81oLHkDZfu5L3CKadnefEAY84",
-        "headers": {
-          "x-application-version": "b911b2b2",
-          "x-bamsdk-client-id": "disney-svod-3d9324fc",
-          "x-bamsdk-platform": "javascript/macosx/chrome",
-          "x-bamsdk-platform-id": "browser",
-          "x-bamsdk-version": "b911b2b2-disneyplus-nsx",
-          "x-disney-identity-client-id": "DTCI-DISNEYPLUS.WEB",
-          "x-dss-edge-accept": "vnd.dss.edge+json; version=2"
+      "read": {
+        "arguments": {
+          "clientId": "disney-svod-3d9324fc",
+          "renewal": {
+            "clientKey": "ZGlzbmV5JmJyb3dzZXImMS4wLjA.Cu56AgSfBTDag5NiRA81oLHkDZfu5L3CKadnefEAY84",
+            "headers": {
+              "x-application-version": "b911b2b2",
+              "x-bamsdk-client-id": "disney-svod-3d9324fc",
+              "x-bamsdk-platform": "javascript/macosx/chrome",
+              "x-bamsdk-platform-id": "browser",
+              "x-bamsdk-version": "b911b2b2-disneyplus-nsx",
+              "x-disney-identity-client-id": "DTCI-DISNEYPLUS.WEB",
+              "x-dss-edge-accept": "vnd.dss.edge+json; version=2"
+            },
+            "url": "https://disney.api.edge.bamgrid.com/graph/v1/device/graphql"
+          }
         },
-        "url": "https://disney.api.edge.bamgrid.com/graph/v1/device/graphql"
+        "script": "const renew = async (clientId, renewal) => {\n  const ACCESS = '__bam_sdk_access--';\n  const SESSION = '__bam_sdk_session_info--';\n  // Long enough for a sync: a token with less left is renewed\n  const STORED_LEAST_LEFT_MS = 30 * 60_000;\n  const parsed = (key) => {\n    try {\n      return JSON.parse(localStorage.getItem(key) ?? 'null');\n    } catch {\n      return null;\n    }\n  };\n  // A JWT's payload, null for a token that isn't one\n  const payloadOf = (token) => {\n    try {\n      const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');\n      return JSON.parse(atob(part));\n    } catch {\n      return null;\n    }\n  };\n  const issuedAt = (token) => {\n    const iat = payloadOf(token)?.iat;\n    return typeof iat === 'number' ? iat : 0;\n  };\n  const signIns = [];\n  for (let index = 0; index < localStorage.length; index++) {\n    const key = localStorage.key(index);\n    if (key?.startsWith(ACCESS)) {\n      const context = parsed(key)?.context;\n      const token = context?.refreshToken;\n      if (typeof token === 'string') {\n        // The site's own access token beside it; the field's name is read\n        // off the SDK's habits, unconfirmed: without one, it renews\n        const access = context.token ?? context.accessToken;\n        signIns.push({\n          access: typeof access === 'string' ? access : null,\n          suffix: key.slice(ACCESS.length),\n          token,\n        });\n      }\n    }\n  }\n  const own = signIns.filter(({ suffix }) => suffix.startsWith(clientId));\n  const chosen = (own.length > 0 ? own : signIns).reduce(\n    (best, signIn) =>\n      !best || issuedAt(signIn.token) > issuedAt(best.token) ? signIn : best,\n    null,\n  );\n  if (!chosen) {\n    return { reason: 'signed-out' };\n  }\n  // The one stored beside the token; else the client's, else any (as the\n  // site may key its session apart from its token)\n  const profiles = [];\n  for (let index = 0; index < localStorage.length; index++) {\n    const key = localStorage.key(index);\n    if (key?.startsWith(SESSION)) {\n      const info = parsed(key);\n      const id = info?.profile?.id;\n      if (typeof id === 'string') {\n        profiles.push({ id, info, suffix: key.slice(SESSION.length) });\n      }\n    }\n  }\n  const profile =\n    profiles.find(({ suffix }) => suffix === chosen.suffix) ??\n    profiles.find(({ suffix }) => suffix.startsWith(clientId)) ??\n    profiles[0];\n  const profileId = profile?.id;\n  if (typeof profileId !== 'string') {\n    return { reason: 'no-profile' };\n  }\n  const isCountry = (value) =>\n    typeof value === 'string' && /^[A-Z]{2}$/.test(value);\n  // The site's own token: only with the session's country and kids flag,\n  // so a kids profile's catalogue never passes for the market's\n  const storedCountry = profile.info?.location?.countryCode;\n  const storedKids = profile.info?.profile?.kidsModeEnabled;\n  const storedExp = chosen.access ? payloadOf(chosen.access)?.exp : undefined;\n  if (\n    typeof storedExp === 'number' &&\n    storedExp * 1000 - Date.now() >= STORED_LEAST_LEFT_MS &&\n    isCountry(storedCountry) &&\n    typeof storedKids === 'boolean'\n  ) {\n    return {\n      access: {\n        accessToken: chosen.access,\n        country: storedCountry,\n        kids: storedKids,\n        profileId,\n      },\n    };\n  }\n  let answer = null;\n  try {\n    const response = await fetch(renewal.url, {\n      body: JSON.stringify({\n        query:\n          'mutation refreshToken($input:RefreshTokenInput!){refreshToken(refreshToken:$input){activeSession{sessionId}}}',\n        variables: { input: { refreshToken: chosen.token } },\n      }),\n      headers: {\n        accept: 'application/json',\n        // The app's key, not a bearer: Disney's own scheme for this call\n        authorization: renewal.clientKey,\n        'content-type': 'application/json',\n        'x-disney-identity-operation': 'refreshToken',\n        ...renewal.headers,\n      },\n      method: 'POST',\n      // Well within the link's own wait: a hung renewal fails, not the popup\n      signal: AbortSignal.timeout(10_000),\n    });\n    answer = await response.json();\n  } catch {\n    return { reason: 'test-read-failed' };\n  }\n  // Only Disney's refusal of the refresh token is signed out, never a\n  // refused app key or version, which no sign-in would fix\n  const codes = (Array.isArray(answer?.errors) ? answer.errors : []).flatMap(\n    (error) => [error?.code, error?.extensions?.code],\n  );\n  if (codes.some((code) => /invalid[._]grant/.test(String(code)))) {\n    return { reason: 'signed-out' };\n  }\n  const sdk = answer?.extensions?.sdk;\n  const accessToken = sdk?.token?.accessToken;\n  if (typeof accessToken !== 'string' || accessToken === '') {\n    return { reason: 'test-read-failed' };\n  }\n  // A renewal that leaves out the country or the kids flag falls back to the\n  // stored session's; with neither known, a guessed `kids: false` would pass\n  // a kids profile's catalogue for the market's, so it's a failed read\n  const renewedCountry = sdk.session?.location?.countryCode;\n  const renewedKids = sdk.session?.profile?.kidsModeEnabled;\n  const country = isCountry(renewedCountry) ? renewedCountry : storedCountry;\n  const kids = typeof renewedKids === 'boolean' ? renewedKids : storedKids;\n  if (!isCountry(country) || typeof kids !== 'boolean') {\n    return { reason: 'test-read-failed' };\n  }\n  return { access: { accessToken, country, kids, profileId } };\n};\nreturn JSON.stringify(await renew(clientId, renewal));",
+        "failed": {
+          "no-profile": "Choose a Disney+ profile first.",
+          "signed-out": "Disney+ signed you out. Sign in again.",
+          "test-read-failed": "Disney+ couldn’t be reached. Try again."
+        }
       }
     },
     "url": "https://www.disneyplus.com/home"

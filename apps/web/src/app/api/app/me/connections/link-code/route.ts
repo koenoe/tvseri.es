@@ -3,6 +3,7 @@ import {
   type AppLinkCode,
   CONNECTION_SIGN_IN,
   ConnectionServiceSchema,
+  connectionStorageRead,
   type LinkCode,
   LinkCodeCancelRequestSchema,
   LinkCodeRequestSchema,
@@ -14,6 +15,7 @@ import { privateJson } from '@/app/api/_lib/answers';
 import { ApiError, apiFetch } from '@/lib/api/client';
 
 import { appError, appRoute } from '../../../_lib/appRoute';
+import { storageReadFailed } from '../../../_lib/settings/connectionsAnswer';
 
 const RetrySchema = v.object({ retryAt: v.number() });
 
@@ -78,23 +80,22 @@ export const POST = appRoute(
     }
     const { url, cookieDomain, sessionCookie, storage } =
       CONNECTION_SIGN_IN[service];
+    // A sign-in kept in the site's storage: the script that reads it, handed
+    // over with the code, so the app carries nothing of the service
+    const read = storage ? connectionStorageRead(service) : null;
     return {
       code: code.code,
       expiresAt: code.expiresAt,
       signIn: {
         cookieDomain: cookieDomain ?? null,
         sessionCookie: sessionCookie ?? null,
-        storage: storage
-          ? {
-              clientId: storage.clientId,
-              origin: storage.origin,
-              renewal: {
-                clientKey: storage.renewal.clientKey,
-                headers: { ...storage.renewal.headers },
-                url: storage.renewal.url,
-              },
-            }
-          : null,
+        storage:
+          storage && read
+            ? {
+                origin: storage.origin,
+                read: { ...read, failed: storageReadFailed(service) },
+              }
+            : null,
         url,
       },
     };

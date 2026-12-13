@@ -44,6 +44,46 @@ const AppSyncLineSchema = v.strictObject({
   lead: v.nullable(v.string()),
 });
 
+/** How a day of the How far back picker is found: back from today, the year's first, or where the last sync reached */
+export const SinceBackSchema = v.variant('kind', [
+  v.strictObject({
+    count: v.pipe(v.number(), v.integer()),
+    kind: v.literal('days'),
+  }),
+  v.strictObject({
+    count: v.pipe(v.number(), v.integer()),
+    kind: v.literal('months'),
+  }),
+  v.strictObject({ kind: v.literal('start-of-year') }),
+  v.strictObject({ kind: v.literal('last-sync') }),
+]);
+
+/**
+ * How far back, as the web's page asks it (`apps/web/src/lib/connections/
+ * syncScope.ts`, `sinceScope`) and the app is handed it with its card: the
+ * quick days, the day first shown and the lines. The rule is the server's,
+ * so a change there is the app's; each day is still found on the client's
+ * own clock, in its viewer's zone (`contract/rules/connected-apps`).
+ */
+export const AppSinceScopeSchema = v.strictObject({
+  choices: v.array(
+    v.strictObject({
+      back: SinceBackSchema,
+      id: v.string(),
+      label: v.string(),
+    }),
+  ),
+  /** The day shown before the member picks one */
+  first: SinceBackSchema,
+  /** The row's line for each choice: `{day}` is the day ("August 19, 2026"), `{count}` the episodes */
+  lines: v.strictObject({
+    everything: v.string(),
+    everythingCounted: v.string(),
+    lastSync: v.string(),
+    since: v.string(),
+  }),
+});
+
 /** A service's card (`ServicePanel` on the web) */
 export const AppConnectionCardSchema = v.strictObject({
   /** A manual-sync service: when it may sync again (epoch ms); null when it may now */
@@ -76,6 +116,8 @@ export const AppConnectionCardSchema = v.strictObject({
   reconnect: v.string(),
   /** Before the first sync on a link made again: where the last one reached */
   resumeFrom: v.nullable(v.number()),
+  /** How far back's definitions while a first sync is yet to start (`asksScope`); null otherwise */
+  scope: v.nullable(AppSinceScopeSchema),
   /** Where the member signs in: "netflix.com" */
   site: v.string(),
 
@@ -106,6 +148,11 @@ export const AppConnectedAppsSchema = v.strictObject({
   lede: v.string(),
   /** Where "More you can connect" starts: the first card under it; the count when nothing is (the app cuts the list there) */
   more: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  /**
+   * The service whose card opens on arrival when no link asked for one: the
+   * first the viewer has to act on (the web's `appNeedingYou`); null when none
+   */
+  needingYou: v.nullable(v.string()),
   services: v.array(AppConnectionCardSchema),
   /** The Settings row's line: "Netflix connected", "BBC iPlayer signed out" */
   summary: v.string(),
@@ -113,21 +160,17 @@ export const AppConnectedAppsSchema = v.strictObject({
 
 export type AppConnectedApps = v.InferOutput<typeof AppConnectedAppsSchema>;
 export type AppConnectionCard = v.InferOutput<typeof AppConnectionCardSchema>;
+export type SinceBack = v.InferOutput<typeof SinceBackSchema>;
+export type AppSinceScope = v.InferOutput<typeof AppSinceScopeSchema>;
 
 const LinkCodeValueSchema = v.pipe(v.string(), v.regex(/^\d{4}$/));
-
-/** How a client renews a storage sign-in from inside the service's page */
-const RenewalSchema = v.strictObject({
-  clientKey: v.string(),
-  headers: v.record(v.string(), v.string()),
-  url: v.string(),
-});
 
 /**
  * `POST /api/app/me/connections/link-code`: a code for this service, and
  * what the app needs to hand a session over with it (`CONNECTION_SIGN_IN`):
  * the page to open for the member, and where their session is read once
- * they signed in.
+ * they signed in: its cookies on a domain, or its storage by a script the
+ * server sends with the code, so the app carries nothing of any one service.
  */
 export const AppLinkCodeSchema = v.strictObject({
   code: LinkCodeValueSchema,
@@ -139,9 +182,19 @@ export const AppLinkCodeSchema = v.strictObject({
     sessionCookie: v.nullable(v.string()),
     storage: v.nullable(
       v.strictObject({
-        clientId: v.string(),
         origin: v.string(),
-        renewal: RenewalSchema,
+        /** The read, as a page on that origin runs it (`connectionStorageRead`) */
+        read: v.strictObject({
+          /** Each value as it stands in the sign-in table, bound to the script by name */
+          arguments: v.record(v.string(), v.unknown()),
+          /** Why the page may have nothing to read, in the app's own words */
+          failed: v.strictObject({
+            'no-profile': v.string(),
+            'signed-out': v.string(),
+            'test-read-failed': v.string(),
+          }),
+          script: v.pipe(v.string(), v.minLength(1)),
+        }),
       }),
     ),
     url: v.string(),

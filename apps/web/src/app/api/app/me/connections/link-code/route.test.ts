@@ -82,27 +82,45 @@ describe('POST /api/app/me/connections/link-code', () => {
     expect(asked).toEqual([
       { body: { service: 'disney', sync: { since } }, method: 'POST' },
     ]);
-    expect(body.signIn).toEqual({
+    expect(body.signIn).toMatchObject({
       cookieDomain: null,
       sessionCookie: null,
-      storage: {
-        clientId: 'disney-svod-3d9324fc',
-        origin: 'https://www.disneyplus.com',
-        renewal: {
-          clientKey: expect.stringContaining('.'),
-          headers: {
-            'x-application-version': 'b911b2b2',
-            'x-bamsdk-client-id': 'disney-svod-3d9324fc',
-            'x-bamsdk-platform': 'javascript/macosx/chrome',
-            'x-bamsdk-platform-id': 'browser',
-            'x-bamsdk-version': 'b911b2b2-disneyplus-nsx',
-            'x-disney-identity-client-id': 'DTCI-DISNEYPLUS.WEB',
-            'x-dss-edge-accept': 'vnd.dss.edge+json; version=2',
-          },
-          url: 'https://disney.api.edge.bamgrid.com/graph/v1/device/graphql',
-        },
-      },
       url: 'https://www.disneyplus.com/home',
+    });
+    const { origin, read } = body.signIn.storage;
+    expect(origin).toBe('https://www.disneyplus.com');
+    // The extension's own read, handed over whole: its inputs as its body
+    // takes them, by name
+    expect(read.arguments).toEqual({
+      clientId: 'disney-svod-3d9324fc',
+      renewal: {
+        clientKey: expect.stringContaining('.'),
+        headers: {
+          'x-application-version': 'b911b2b2',
+          'x-bamsdk-client-id': 'disney-svod-3d9324fc',
+          'x-bamsdk-platform': 'javascript/macosx/chrome',
+          'x-bamsdk-platform-id': 'browser',
+          'x-bamsdk-version': 'b911b2b2-disneyplus-nsx',
+          'x-disney-identity-client-id': 'DTCI-DISNEYPLUS.WEB',
+          'x-dss-edge-accept': 'vnd.dss.edge+json; version=2',
+        },
+        url: 'https://disney.api.edge.bamgrid.com/graph/v1/device/graphql',
+      },
+    });
+    const signature = 'const renew = async (clientId, renewal) => {\n';
+    const answer =
+      '\n};\nreturn JSON.stringify(await renew(clientId, renewal));';
+    expect(read.script.startsWith(signature)).toBe(true);
+    expect(read.script.endsWith(answer)).toBe(true);
+    expect(read.script).not.toContain('arguments.');
+    // What leaves the page is the access token and the session's facts: the
+    // refresh token stays, and once
+    expect(read.script.split('return { access:').length - 1).toBe(1);
+    // Why the page may have nothing to read, in the app's own words
+    expect(read.failed).toEqual({
+      'no-profile': 'Choose a Disney+ profile first.',
+      'signed-out': 'Disney+ signed you out. Sign in again.',
+      'test-read-failed': 'Disney+ couldn’t be reached. Try again.',
     });
     await expectContract('connections-link-code', 'disney-sync', body);
   });

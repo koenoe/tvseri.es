@@ -11,6 +11,7 @@ import {
   type SyncScopeChoice,
   sinceChoices,
   sinceLine,
+  sinceScope,
 } from '@/lib/connections/syncScope';
 import { countdownOf } from '@/lib/format/countdown';
 import { formatMoment, type MomentStyle } from '@/lib/format/relativeTime';
@@ -235,8 +236,9 @@ describe('contract/rules/connected-apps', () => {
     ];
     await expectRule(
       'defaultSince',
-      "Where a first sync reads from: the start of the day three months back (a day the month lacks is its last), or of the day the last connection's sync reached (resumeFrom, null for a first link). now and resumeFrom are epoch ms; zone is the viewer's (IANA); the answer is epoch ms.",
+      "Where a first sync reads from: the start of the day three months back (a day the month lacks is its last), or of the day the last connection's sync reached (resumeFrom, null for a first link). definitions are How far back as the server hands it over (sinceScope); now and resumeFrom are epoch ms; zone is the viewer's (IANA); the answer is epoch ms.",
       table.map(([now, resumeFrom, zone]) => ({
+        definitions: sinceScope(resumeFrom),
         expected: defaultSince(now, resumeFrom, zone),
         now,
         resumeFrom,
@@ -258,6 +260,7 @@ describe('contract/rules/connected-apps', () => {
       'sinceChoices',
       'A first sync\'s quick days: a week, a month and three months back, and the year\'s start; after linking again the last sync\'s day leads instead of the week (key "last", "Last sync"). now and resumeFrom are epoch ms; zone is the viewer\'s (IANA); each day is epoch ms.',
       table.map(([now, resumeFrom, zone]) => ({
+        definitions: sinceScope(resumeFrom),
         expected: sinceChoices(
           now,
           resumeFrom,
@@ -370,6 +373,7 @@ describe('contract/rules/connected-apps', () => {
       'sinceLine',
       'The How far back row\'s line: "From August 19, 2026 to today.", or that it carries on from the last sync (resumeFrom\'s day, by the viewer\'s zone); for Everything the service\'s own words (everything) when its history isn\'t one list, else "All 2,542 episodes in its history, in one go." or "Your whole history, in one go." scope.since, resumeFrom are epoch ms; total is the history\'s length or null.',
       table.map(([scope, resumeFrom, total, everything, zone]) => ({
+        definitions: sinceScope(resumeFrom),
         everything: everything ?? null,
         expected: sinceLine(scope, resumeFrom, total, everything, zone),
         resumeFrom,

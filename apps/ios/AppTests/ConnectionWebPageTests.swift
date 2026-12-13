@@ -86,24 +86,33 @@ extension WindowSuites {
             await ConnectionWebPage.forget("\(service)-other")
         }
 
-        /// Disney+'s session is read where it is, in the site's storage, by the extension's own script: its token, the site's "signed out", nothing off the site, and a token nearly spent renewed with the code's own renewal.
+        /// Disney+'s session is read where it is, in the site's storage, by the script the server sent with the code: its token, the site's "signed out", nothing off the site, and a token nearly spent renewed with what the code brought.
         @Test func disneysSessionIsReadFromTheSitesOwnStorage() async throws {
-            let storage = try JSONDecoder().decode(
-                ConnectionLinkCode.Storage.self,
-                from: Data(#"{"clientId":"CLIENT","origin":"https://www.disneyplus.com","renewal":{"clientKey":"key","headers":{"x-bamsdk-client-id":"CLIENT"},"url":"https://www.disneyplus.com/refresh"}}"#.utf8)
+            // The read as a code hands it over
+            let code = try JSONDecoder().decode(
+                ConnectionLinkCode.self,
+                from: Data(Self.contract("connections-link-code/disney-sync").utf8)
             )
+            guard case let .storage(storage) = code.signIn.reading else {
+                Issue.record("Disney+ keeps its sign-in in the site's storage")
+                return
+            }
+            let client = try #require(storage.read.arguments["clientId"]?.stringValue)
+            let renewal = try #require(storage.read.arguments["renewal"]?.objectValue)
+            let renewalURL = try #require(renewal["url"]?.stringValue)
+            let renewalKey = try #require(renewal["clientKey"]?.stringValue)
             let token = Self.jwt(expiresIn: 86_400)
             let stored = "JSON.stringify({ context: { refreshToken: 'r-1', token: '\(token)' } })"
             let page = ConnectionWebPage(service: service)
-            try await show(Self.disneyPage(access: stored, profile: true), at: "https://www.disneyplus.com/home", in: page)
+            try await show(Self.disneyPage(access: stored, profile: true, client: client), at: "https://www.disneyplus.com/home", in: page)
             #expect(await page.read(.storage(storage)) == .storage(ConnectionStorage(accessToken: token, country: "GB", kids: false, profileId: "p-1")))
 
             // Signed out: no refresh token stored, in the site's own word
-            try await show(Self.disneyPage(access: "null", profile: false), at: "https://www.disneyplus.com/home", in: page)
+            try await show(Self.disneyPage(access: "null", profile: false, client: client), at: "https://www.disneyplus.com/home", in: page)
             #expect(await page.read(.storage(storage)) == .failed(.signedOut))
 
             // A session without a profile chosen
-            try await show(Self.disneyPage(access: stored, profile: false), at: "https://www.disneyplus.com/home", in: page)
+            try await show(Self.disneyPage(access: stored, profile: false, client: client), at: "https://www.disneyplus.com/home", in: page)
             #expect(await page.read(.storage(storage)) == .failed(.noProfile))
 
             // Another site on show: the service's storage isn't there to read
@@ -114,26 +123,26 @@ extension WindowSuites {
             // renewal's own URL with its own key and headers
             let stale = "JSON.stringify({ context: { refreshToken: 'r-1', token: '\(Self.jwt(expiresIn: 60))' } })"
             let sdk = #"{"extensions":{"sdk":{"token":{"accessToken":"renewed"},"session":{"location":{"countryCode":"IE"},"profile":{"kidsModeEnabled":true}}}}}"#
-            try await show(Self.disneyPage(access: stale, profile: true, renewalAnswer: sdk), at: "https://www.disneyplus.com/home", in: page)
+            try await show(Self.disneyPage(access: stale, profile: true, client: client, renewalAnswer: sdk), at: "https://www.disneyplus.com/home", in: page)
             #expect(await page.read(.storage(storage)) == .storage(ConnectionStorage(accessToken: "renewed", country: "IE", kids: true, profileId: "p-1")))
             let asked = try await Self.renewalAsked(in: page)
-            #expect(asked.url == "https://www.disneyplus.com/refresh", "\(asked)")
-            #expect(asked.headers["x-bamsdk-client-id"] == "CLIENT", "\(asked)")
-            #expect(asked.headers["authorization"] == "key", "\(asked)")
+            #expect(asked.url == renewalURL, "\(asked)")
+            #expect(asked.headers["x-bamsdk-client-id"] == client, "\(asked)")
+            #expect(asked.headers["authorization"] == renewalKey, "\(asked)")
 
             // The renewal leaves out the session: the stored one's country and kids flag stand
             try await show(
-                Self.disneyPage(access: stale, profile: true, renewalAnswer: #"{"extensions":{"sdk":{"token":{"accessToken":"renewed"}}}}"#),
+                Self.disneyPage(access: stale, profile: true, client: client, renewalAnswer: #"{"extensions":{"sdk":{"token":{"accessToken":"renewed"}}}}"#),
                 at: "https://www.disneyplus.com/home", in: page
             )
             #expect(await page.read(.storage(storage)) == .storage(ConnectionStorage(accessToken: "renewed", country: "GB", kids: false, profileId: "p-1")))
 
             // The service's refusal of the refresh token is signed out; another refusal isn't
             let refused = #"{"errors":[{"code":"invalid_grant"}]}"#
-            try await show(Self.disneyPage(access: stale, profile: true, renewalAnswer: refused), at: "https://www.disneyplus.com/home", in: page)
+            try await show(Self.disneyPage(access: stale, profile: true, client: client, renewalAnswer: refused), at: "https://www.disneyplus.com/home", in: page)
             #expect(await page.read(.storage(storage)) == .failed(.signedOut))
             let unavailable = #"{"errors":[{"extensions":{"code":"something-else"}}]}"#
-            try await show(Self.disneyPage(access: stale, profile: true, renewalAnswer: unavailable), at: "https://www.disneyplus.com/home", in: page)
+            try await show(Self.disneyPage(access: stale, profile: true, client: client, renewalAnswer: unavailable), at: "https://www.disneyplus.com/home", in: page)
             #expect(await page.read(.storage(storage)) == .failed(.testReadFailed))
             await ConnectionWebPage.forget(service)
         }
@@ -208,6 +217,17 @@ extension WindowSuites {
             return nil
         }
 
+        /// The App API's answer from the contract (`contract/app/`).
+        private static func contract(_ fixture: String) throws -> String {
+            let url = URL(filePath: #filePath)
+                .deletingLastPathComponent() // AppTests
+                .deletingLastPathComponent() // ios
+                .deletingLastPathComponent() // apps
+                .deletingLastPathComponent() // repo root
+                .appending(path: "contract/app/\(fixture).json")
+            return try String(contentsOf: url, encoding: .utf8)
+        }
+
         /// A page of `address`, answered as the network would have it: the
         /// service's site is on show, with its origin's cookies and storage,
         /// without the network.
@@ -251,10 +271,11 @@ extension WindowSuites {
             throw RenewedNothing()
         }
 
-        /// The keys Disney+'s SDK keeps a sign-in under (`renewDisneySignIn`
-        /// reads them). `renewalAnswer`: the service's answer to a renewal, a
-        /// JSON object the page serves in its place, and what it was asked.
-        private static func disneyPage(access: String, profile: Bool, renewalAnswer: String? = nil) -> String {
+        /// The keys Disney+'s SDK keeps a sign-in under (the read's script
+        /// names them by `client`). `renewalAnswer`: the service's answer to a
+        /// renewal, a JSON object the page serves in its place, and what it
+        /// was asked.
+        private static func disneyPage(access: String, profile: Bool, client: String, renewalAnswer: String? = nil) -> String {
             let renewal = renewalAnswer.map { answer in
                 """
                 window.fetch = async (url, init) => {
@@ -266,10 +287,10 @@ extension WindowSuites {
             return """
             <html><body><script>
               localStorage.clear();
-              localStorage.setItem('__bam_sdk_access--CLIENT', \(access));
+              localStorage.setItem('__bam_sdk_access--\(client)', \(access));
               if (\(profile)) {
                 localStorage.setItem(
-                  '__bam_sdk_session_info--CLIENT',
+                  '__bam_sdk_session_info--\(client)',
                   JSON.stringify({ profile: { id: 'p-1', kidsModeEnabled: false }, location: { countryCode: 'GB' } }),
                 );
               }

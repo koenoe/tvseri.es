@@ -8,8 +8,6 @@ import SwiftUI
 struct ProfileOwnerUpNextSection: View {
     let upNext: ProfileOverview.UpNext
     var onOpenRemote: (Int, String, String, String, String, CGRect) -> Void = { _, _, _, _, _, _ in }
-    var onOpenRemoteFromMenu: ((Int, String, String, String, String) -> Void)? = nil
-    var onOpenHistory: (Int, String, String, String, String) -> Void = { _, _, _, _, _ in }
     /// An empty Watching shelf shows the pick alone, under its own card (the
     /// web's `UpNextPick`).
     var showsHead = true
@@ -49,35 +47,6 @@ struct ProfileOwnerUpNextSection: View {
                             continueItem.backdrop,
                             continueItem.backdropColor,
                             frame
-                        )
-                    },
-                    onOpenRemoteFromMenu: { continueItem in
-                        if let onOpenRemoteFromMenu {
-                            onOpenRemoteFromMenu(
-                                continueItem.seriesId,
-                                continueItem.title,
-                                continueItem.poster,
-                                continueItem.backdrop,
-                                continueItem.backdropColor
-                            )
-                        } else {
-                            onOpenRemote(
-                                continueItem.seriesId,
-                                continueItem.title,
-                                continueItem.poster,
-                                continueItem.backdrop,
-                                continueItem.backdropColor,
-                                .zero
-                            )
-                        }
-                    },
-                    onOpenHistory: { continueItem in
-                        onOpenHistory(
-                            continueItem.seriesId,
-                            continueItem.title,
-                            continueItem.poster,
-                            continueItem.backdrop,
-                            continueItem.backdropColor
                         )
                     }
                 )

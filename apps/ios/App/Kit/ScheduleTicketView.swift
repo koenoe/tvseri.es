@@ -28,9 +28,11 @@ struct ScheduleTicketView: View {
     let dateTextOverride: String?
     let compactLayout: Bool
     let source: String
+    /// Where its long press happens: This week, Coming up or the Calendar.
+    let menuSurface: SeriesMenu.Surface
     var onBeforeNavigate: (() -> Void)? = nil
 
-    init(item: HomeMe.ThisWeekItem, source: String = "this-week") {
+    init(item: HomeMe.ThisWeekItem, source: String = "this-week", menuSurface: SeriesMenu.Surface = .thisWeek) {
         self.seriesID = item.seriesId
         self.title = item.title
         self.poster = item.poster
@@ -51,6 +53,7 @@ struct ScheduleTicketView: View {
         self.dateTextOverride = item.facts.first
         self.compactLayout = false
         self.source = source
+        self.menuSurface = menuSurface
         self.onBeforeNavigate = nil
     }
 
@@ -80,6 +83,7 @@ struct ScheduleTicketView: View {
         self.dateTextOverride = ticket.dateText
         self.compactLayout = true
         self.source = source
+        self.menuSurface = .calendar
         self.onBeforeNavigate = onBeforeNavigate
     }
 
@@ -206,8 +210,8 @@ struct ScheduleTicketView: View {
         .accessibilityLabel(spokenLabel)
         .accessibilityIdentifier("schedule-ticket")
         .seriesContextMenu(
-            for: route.id,
-            context: .thisWeek(nextAired: nextAired),
+            SeriesMenuTile(id: seriesID, title: title, poster: poster, color: color, hasAired: nextAired),
+            on: menuSurface,
             in: TicketShape(stub: 78)
         )
     }

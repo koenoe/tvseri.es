@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The Remote's keys, one list for its three entrances: the ⋯ sheet
-/// (`RemoteKeys`), and a long press on any series tile
-/// (`seriesContextMenu`). The web's model (`components/remote/keys.ts`:
+/// The Remote's keys (`RemoteKeys`, the ⋯ sheet and a menu's Open
+/// Remote). The web's model (`components/remote/keys.ts`:
 /// `bigKey`, `smallKeys`, `waitKey`, `stopKey`), in its order: the big key,
 /// then history, favourites, watchlist, then the season and the series.
 enum RemoteKey: Hashable {

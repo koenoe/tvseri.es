@@ -224,7 +224,7 @@ private struct CareerRowView: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
-        .seriesContextMenu(for: row.id, in: .rect(cornerRadius: 8))
+        .seriesContextMenu(SeriesMenuTile(id: row.id, title: row.name), on: .careerRow, in: .rect(cornerRadius: 8))
         .accessibilityLabel(Text(verbatim: credit.map { "\(row.label), \($0.row)" } ?? row.label))
     }
 }
@@ -357,7 +357,11 @@ private struct CareerUpcomingRow: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
-        .seriesContextMenu(for: upcoming.id, in: .rect(cornerRadius: 8))
+        .seriesContextMenu(
+            SeriesMenuTile(id: upcoming.id, title: upcoming.name, hasAired: route.hasAired),
+            on: .careerUpcomingRow,
+            in: .rect(cornerRadius: 8)
+        )
         .accessibilityLabel(Text(verbatim: upcoming.label))
     }
 }

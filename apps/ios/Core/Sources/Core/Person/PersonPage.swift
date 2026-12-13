@@ -494,6 +494,16 @@ extension PersonPage {
     }
 }
 
+extension PersonPage {
+    /// The website's page for person `id`: the answer's own path once it's
+    /// in hand, else `/person/id` (the web's `personPath` without a slug),
+    /// which the website sends on to the named page.
+    public static func webPath(_ id: Int, page: PersonPage?) -> String {
+        guard let path = page?.path, !path.isEmpty else { return "/person/\(id)" }
+        return path
+    }
+}
+
 extension Screen where Value == PersonPage {
     /// The person page for everyone.
     public static func person(_ id: Int) -> Screen {

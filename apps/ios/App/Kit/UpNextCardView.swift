@@ -9,8 +9,6 @@ struct UpNextCardView: View {
     var source = "continue-watching"
     var stretchToRow = false
     var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
-    var onOpenRemoteFromMenu: ((HomeMe.ContinueItem) -> Void)? = nil
-    var onOpenHistory: (HomeMe.ContinueItem) -> Void = { _ in }
 
     @Environment(\.kitWide) private var kitWide
     /// The app's UTC day: "All 8 out today", "last watched yesterday".
@@ -66,23 +64,7 @@ struct UpNextCardView: View {
                 }
                 .buttonStyle(TileButton())
                 .seriesZoomSource(route)
-                .seriesContextMenu(
-                    for: route.id,
-                    context: .continueWatching(
-                        title: item.title,
-                        nextCode: item.code,
-                        nextTitle: item.episodeTitle,
-                        onOpenRemote: {
-                            if let onOpenRemoteFromMenu {
-                                onOpenRemoteFromMenu(item)
-                            } else {
-                                onOpenRemote(item, .zero)
-                            }
-                        },
-                        onOpenHistory: { onOpenHistory(item) }
-                    ),
-                    in: shape
-                )
+                .seriesContextMenu(SeriesMenuTile(item), on: .upNext, in: shape)
 
                 HStack(alignment: .center, spacing: Spacing.s8) {
                     topLeftPill(art: art, cardSize: cardSize)

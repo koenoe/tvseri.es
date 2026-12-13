@@ -4,25 +4,17 @@ import SwiftUI
 
 /// Custom context-menu preview card for a cast or guest star face (`long-press-and-season-plan.md`):
 /// larger circular portrait + full name + character / role, then "Open person" (first, where the
-/// page can push it) and "Open cast & crew" when available.
+/// page can push it), "Open cast & crew" when available, and Share: the person page, as the
+/// Person page shares it (owner, 12 Dec).
 struct CastFacePreview: ViewModifier {
     let person: Person
     var onOpenCredits: (() -> Void)? = nil
-
-    @Environment(\.openPerson) private var openPerson
 
     func body(content: Content) -> some View {
         content
             .contentShape(.contextMenuPreview, Circle())
             .contextMenu {
-                if let openPerson {
-                    Button(String(localized: .personOpen), systemImage: "person") {
-                        openPerson(PersonRoute(id: person.id, name: person.name))
-                    }
-                }
-                if let onOpenCredits {
-                    Button("Open cast & crew", systemImage: "person.2", action: onOpenCredits)
-                }
+                CastFaceKeys(person: person, onOpenCredits: onOpenCredits)
             } preview: {
                 VStack(spacing: Spacing.s12) {
                     Picture(person.image, .face, slot: .poster)
@@ -47,6 +39,35 @@ struct CastFacePreview: ViewModifier {
                 .frame(minWidth: 220, maxWidth: 280)
                 .background(Color.ink)
             }
+    }
+}
+
+/// A face's menu: Open person (where the page can push it), Open cast &
+/// crew (where the row has it), then Share, as the Person page shares.
+struct CastFaceKeys: View {
+    let person: Person
+    var onOpenCredits: (() -> Void)? = nil
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.openPerson) private var openPerson
+
+    var body: some View {
+        if let openPerson {
+            Button(String(localized: .personOpen), systemImage: "person") {
+                openPerson(PersonRoute(id: person.id, name: person.name))
+            }
+        }
+        if let onOpenCredits {
+            Button("Open cast & crew", systemImage: "person.2", action: onOpenCredits)
+        }
+        Section {
+            ShareKey(url: shareURL, subject: person.name)
+        }
+    }
+
+    /// The Person page's own link once it's in hand, else `/person/id`.
+    private var shareURL: URL? {
+        model.webURL(PersonPage.webPath(person.id, page: model.cached(.person(person.id))))
     }
 }
 

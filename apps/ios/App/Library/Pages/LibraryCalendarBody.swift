@@ -60,17 +60,6 @@ struct LibraryCalendarBody: View {
         .onChange(of: session.calendarRevision, initial: true) { _, _ in pickDayIfNeeded() }
         .onChange(of: form) { _, _ in pickDayIfNeeded() }
         .onChange(of: session.selectedCalendarDay) { _, _ in pickDayIfNeeded() }
-        .environment(\.openSeriesHistory) { seriesID in
-            let show = calendar.shows.first { $0.seriesId == seriesID }
-            presenter.openHistory(
-                seriesID: seriesID,
-                title: show?.title ?? "",
-                poster: show?.poster ?? "",
-                backdrop: "",
-                color: show?.backdropColor ?? "",
-                model: model
-            )
-        }
     }
 
     private func pickDayIfNeeded() {

@@ -24,8 +24,6 @@ struct ContinueWatchingSection: View {
     var onOpenLibrary: (LibraryDestination) -> Void = { _ in }
     var onOpenSyncNote: (HomeMe.SyncNote.Destination) -> Void = { _ in }
     var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
-    var onOpenRemoteFromMenu: ((HomeMe.ContinueItem) -> Void)? = nil
-    var onOpenHistory: (HomeMe.ContinueItem) -> Void = { _ in }
     var onOpenConnectedApps: () -> Void = {}
 
     @Environment(\.kitWide) private var kitWide
@@ -144,17 +142,13 @@ struct ContinueWatchingSection: View {
                     UpNextCardView(
                         item: head,
                         stretchToRow: sideBySide,
-                        onOpenRemote: onOpenRemote,
-                        onOpenRemoteFromMenu: onOpenRemoteFromMenu,
-                        onOpenHistory: onOpenHistory
+                        onOpenRemote: onOpenRemote
                     )
                 },
                 lane: rest.isEmpty ? nil : InProgressLane(
                     count: data.laneCount,
                     rows: rest,
                     onOpenRemote: onOpenRemote,
-                    onOpenRemoteFromMenu: onOpenRemoteFromMenu,
-                    onOpenHistory: onOpenHistory,
                     showsRecentSync: true
                 )
             )

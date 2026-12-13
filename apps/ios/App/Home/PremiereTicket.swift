@@ -35,7 +35,11 @@ struct PremiereTicket: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
-        .seriesContextMenu(for: route.id, context: .premiere, in: TicketShape(stub: Self.stub))
+        .seriesContextMenu(
+            SeriesMenuTile(id: tile.id, title: tile.title, color: tile.color, hasAired: route.hasAired),
+            on: .premiereTicket,
+            in: TicketShape(stub: Self.stub)
+        )
         .accessibilityLabel(accessibilityLabel)
         // Over its room, above the ticket's link: it doesn't open the series.
         .watchlistOverRoom(seriesID: tile.id, title: tile.title, alignment: pose == .closed ? .leading : .trailing)

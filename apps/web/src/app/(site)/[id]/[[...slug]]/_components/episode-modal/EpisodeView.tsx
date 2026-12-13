@@ -3,11 +3,17 @@
 import { compareEpisodes, type EpisodeRef } from '@tvseri.es/schemas';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { type CSSProperties, type RefObject, useMemo, useState } from 'react';
+import { type RefObject, useMemo, useState } from 'react';
 import { EASE_OUT } from '@/components/motion/ease';
 import PageSlide from '@/components/motion/PageSlide';
-import { PICTURE_SURFACE_LG } from '@/components/ui/picture/pictureSurface';
-import cn from '@/lib/cn';
+import {
+  STILL_DIM,
+  STILL_DIM_STYLE,
+  STILL_FADE,
+  STILL_LAYER,
+  STILL_PHONE_FADE,
+  WORDS_FADE_IN,
+} from '@/components/ui/dialog/stillLayer';
 import { codeOf } from '@/lib/marking/progress';
 import { stepEpisode } from '@/lib/series/episodes/episodeSteps';
 import type { ShowSummary } from '@/lib/series/showSummary';
@@ -16,22 +22,6 @@ import Still from '../episodes/Still';
 import EpisodeCast from './EpisodeCast';
 import EpisodeFacts from './EpisodeFacts';
 import RecordStub from './RecordStub';
-
-const DIM = 'color-mix(in srgb, var(--color-page) 60%, black)';
-const dim = (alpha: number) =>
-  `color-mix(in srgb, ${DIM} ${alpha}%, transparent)`;
-const DIM_STYLE: CSSProperties = {
-  backgroundImage: `linear-gradient(0deg, ${dim(90)} 0%, transparent 45%), linear-gradient(90deg, ${dim(96)} 0%, ${dim(82)} 34%, ${dim(25)} 58%, ${dim(70)} 78%, ${dim(92)} 100%)`,
-};
-const PHONE_FADE: CSSProperties = {
-  backgroundImage:
-    'linear-gradient(0deg, color-mix(in srgb, var(--color-page) 70%, black), transparent)',
-};
-
-const STILL_LAYER = cn(
-  'absolute inset-0 overflow-hidden max-[56rem]:relative max-[56rem]:h-[300px] max-[56rem]:shrink-0',
-  PICTURE_SURFACE_LG,
-);
 
 /**
  * A slow 6% Ken Burns push once the modal has settled. A step to another
@@ -69,12 +59,6 @@ function useStepDirection(episode: EpisodeRef) {
 
 const WORDS =
   'flex w-full flex-col items-start gap-3 lg:gap-4 max-[56rem]:gap-2.5';
-
-const FADE_IN = {
-  animate: { opacity: 1 },
-  initial: { opacity: 0 },
-  transition: { delay: 0.28, duration: 0.35, ease: EASE_OUT },
-} as const;
 
 type Props = Readonly<{
   contentRef: RefObject<HTMLDivElement | null>;
@@ -146,18 +130,18 @@ export default function EpisodeView({
         </AnimatePresence>
         <span
           aria-hidden="true"
-          className="absolute inset-0 max-[56rem]:hidden"
-          style={DIM_STYLE}
+          className={STILL_DIM}
+          style={STILL_DIM_STYLE}
         />
         <span
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-[180px] min-[56rem]:hidden"
-          style={PHONE_FADE}
+          className={STILL_FADE}
+          style={STILL_PHONE_FADE}
         />
       </div>
       <m.div
         className="relative flex flex-1 flex-col pt-12 lg:pt-16 max-[56rem]:static max-[56rem]:pt-0"
-        {...FADE_IN}
+        {...WORDS_FADE_IN}
       >
         <div className="relative mt-auto mb-8 ml-10 flex w-[min(480px,calc(100%-392px))] flex-col items-start gap-3 lg:mb-11 lg:ml-16 lg:w-[min(740px,calc(100%-560px))] lg:gap-4 max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:-mt-[100px] max-[56rem]:w-auto max-[56rem]:gap-2.5 max-[56rem]:px-5">
           {/* a step slides the episode's words the way you went, as the

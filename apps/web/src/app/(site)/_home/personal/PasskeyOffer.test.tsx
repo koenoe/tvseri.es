@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -96,11 +96,10 @@ describe('the passkey offer after sign-up', () => {
 
   it('goes once the passkey is added', async () => {
     render(<PasskeyOffer userId="u-nina" />);
-    await act(async () =>
-      fireEvent.click(screen.getByRole('button', { name: 'Add a passkey' })),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Add a passkey' }));
+    const status = await screen.findByRole('status');
     expect(offer()).toBeNull();
-    expect(screen.getByRole('status').textContent).toBe(
+    expect(status.textContent).toBe(
       'Passkey added. You’ll find it in Settings.',
     );
   });
@@ -111,12 +110,12 @@ describe('the passkey offer after sign-up', () => {
       ok: false,
     });
     render(<PasskeyOffer userId="u-nina" />);
-    await act(async () =>
-      fireEvent.click(screen.getByRole('button', { name: 'Add a passkey' })),
-    );
-    expect(offer()).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a passkey' }));
     expect(
-      screen.getByText('This device already has a passkey for your account.'),
+      await screen.findByText(
+        'This device already has a passkey for your account.',
+      ),
     ).toBeTruthy();
+    expect(offer()).toBeTruthy();
   });
 });

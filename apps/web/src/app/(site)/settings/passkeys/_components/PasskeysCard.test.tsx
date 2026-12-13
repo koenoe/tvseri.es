@@ -129,7 +129,11 @@ describe('Add a passkey', () => {
       ceremonyError('NotAllowedError'),
     );
     render(<PasskeysCard initial={TWO} />);
-    await act(async () => fireEvent.click(addButton()));
+    fireEvent.click(addButton());
+    await waitFor(() => expect(browser.startRegistration).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(addButton().getAttribute('aria-busy')).not.toBe('true'),
+    );
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByText(/Couldn’t/)).toBeNull();
     expect(names()).toEqual(['Mac', 'iPhone']);

@@ -16,7 +16,7 @@ tvseri.es is a TV series tracker: what you've watched, where you are in a series
 apps/
   web/        Next.js 16 + React 19 frontend (Vercel)
   api/        Hono API on Lambda, plus the queue/stream/cron Lambdas in src/lambdas
-  auth/       OpenAuth service (Google OIDC + email OTP via SES)
+  auth/       OpenAuth service (Sign in with Apple, Google OIDC and email OTP via SES, for every client)
   dashboard/  Internal admin dashboard: Vite, TanStack Router/Query, shadcn (dashboard.tvseri.es)
   extension/  Chrome extension (Manifest V3, plain JS): hands a streaming service's session to the server sync
   ios/        Native SwiftUI app for iPhone, Duo first: one Xcode project and a Core Swift package (design spec: apps/ios/DESIGN.md)

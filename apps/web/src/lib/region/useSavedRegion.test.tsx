@@ -2,7 +2,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { useRegion } from './useRegion';
+import { useSavedRegion } from './useSavedRegion';
 
 type Save = Readonly<{ code: string; answer: (ok: boolean) => Promise<void> }>;
 
@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 const pickTwice = () => {
-  const hook = renderHook(() => useRegion('GB'));
+  const hook = renderHook(() => useSavedRegion('GB'));
   act(() => hook.result.current.choose('NL', false));
   act(() => hook.result.current.choose('DE', false));
   const [older, newer] = saves;
@@ -39,7 +39,7 @@ const pickTwice = () => {
   return { hook, newer, older };
 };
 
-describe('useRegion: quick picks settle on the latest one', () => {
+describe('useSavedRegion: quick picks settle on the latest one', () => {
   it('an older save answering last does not win', async () => {
     const { hook, newer, older } = pickTwice();
     await newer.answer(true);

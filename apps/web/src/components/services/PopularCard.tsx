@@ -2,6 +2,7 @@ import type { WatchProvider } from '@tvseri.es/schemas';
 import type { ChangeEvent } from 'react';
 import ExitGrid from '@/components/motion/ExitGrid';
 import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
+import InputShell, { INPUT_CLASS } from '@/components/ui/field/InputShell';
 import ExpandButton, {
   type ExpandLayout,
 } from '@/components/ui/fold/ExpandButton';
@@ -9,9 +10,7 @@ import { searchGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import Dot from '@/components/ui/lane/Dot';
 import cn from '@/lib/cn';
-
-import InputShell, { INPUT_CLASS } from '../../_components/InputShell';
-import type { Rest } from '../_lib/popular';
+import type { Rest } from '@/lib/watchProviders/popular';
 import ServiceTile from './ServiceTile';
 
 /** The card's box, header and tile grid: the placeholder takes the same */

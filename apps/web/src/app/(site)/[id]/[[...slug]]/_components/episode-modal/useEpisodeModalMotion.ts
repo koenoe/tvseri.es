@@ -6,14 +6,18 @@ import { flushSync } from 'react-dom';
 
 import type { PanelMotion } from '@/components/ui/dialog/dialogMotion';
 import { LARGE_MOTION } from '@/components/ui/dialog/dialogMotion';
+import {
+  growFrom,
+  isOnScreen,
+  shrinkTo,
+} from '@/components/ui/dialog/growMotion';
+import useGrowMotion from '@/components/ui/dialog/useGrowMotion';
 import { codeOf } from '@/lib/marking/progress';
 import {
   forgetModalOrigin,
   modalOriginFor,
 } from '@/lib/navigation/modalOrigin';
 import { closeEpisode } from '../../_lib/urlState';
-import { growFrom, isOnScreen, shrinkTo } from './growMotion';
-import useGrowMotion from './useGrowMotion';
 
 const viewport = () => ({
   height: window.innerHeight,

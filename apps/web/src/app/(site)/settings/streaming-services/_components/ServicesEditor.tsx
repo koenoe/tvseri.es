@@ -13,17 +13,17 @@ import {
 } from 'react';
 
 import FoldPresence from '@/components/motion/FoldPresence';
+import ComboboxSkeleton from '@/components/services/ComboboxSkeleton';
+import PopularCard from '@/components/services/PopularCard';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
 import { createLoader } from '@/lib/lazy/createLoader';
 import { useLoader } from '@/lib/lazy/useLoader';
+import { useSavedRegion } from '@/lib/region/useSavedRegion';
+import { popularLabel, restOf } from '@/lib/watchProviders/popular';
 import { hasMismatch, regionLine } from '@/lib/watchProviders/region';
 import { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
 import type { RowSyncFacts } from '../../_lib/rowSync';
-import { popularLabel, restOf } from '../_lib/popular';
-import { useRegion } from '../_lib/useRegion';
-import ComboboxSkeleton from './ComboboxSkeleton';
 import MismatchLine from './MismatchLine';
-import PopularCard from './PopularCard';
 import RegionCard from './RegionCard';
 import { RowSyncProvider } from './RowSync';
 import ServicesShelf from './ServicesShelf';
@@ -32,7 +32,9 @@ import ServicesShelf from './ServicesShelf';
 // Change); its flags load as their rows are drawn. A plain loader, not
 // `next/dynamic`: a chunk that failed to load is tried again on the next open.
 const combobox = createLoader(() =>
-  import('./CountryCombobox').then((module) => module.default),
+  import('@/components/services/CountryCombobox').then(
+    (module) => module.default,
+  ),
 );
 
 /**
@@ -66,7 +68,7 @@ export default function ServicesEditor({
   /** Each service that can sync: where it stands, streamed after the list */
   syncFacts: Promise<RowSyncFacts>;
 }>) {
-  const { choose, region } = useRegion(initialRegion);
+  const { choose, region } = useSavedRegion(initialRegion);
   const { reorder, selected, toggle } = useSelectedServices(initialSelected);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');

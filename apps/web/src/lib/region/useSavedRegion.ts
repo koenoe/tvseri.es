@@ -16,7 +16,7 @@ import { createSaveLedger } from '@/lib/watchProviders/saveLedger';
  * (`createSaveLedger`), so a late or failed older save never overrides a newer
  * pick.
  */
-export function useRegion(initial: string) {
+export function useSavedRegion(initial: string) {
   const [ledger] = useState(() => createSaveLedger(initial));
   const [committed, setCommitted] = useState(initial);
   const [region, setOptimistic] = useOptimistic(committed);

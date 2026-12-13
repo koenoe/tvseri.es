@@ -1,7 +1,6 @@
 import type { MouseEvent } from 'react';
-
+import { markChipClass } from '@/components/marking/MarkChip';
 import type { SetState } from '@/lib/marking/history/chips';
-import { markChipClass } from './MarkChip';
 import SheetToggle from './SheetToggle';
 
 /**

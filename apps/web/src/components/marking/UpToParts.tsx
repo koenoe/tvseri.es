@@ -11,8 +11,8 @@ import type { SetState, SheetChip } from '@/lib/marking/history/chips';
 import { codeOf, type UpToPlan } from '@/lib/marking/progress';
 import type { EpisodeRef } from '@/lib/marking/types';
 import { UP_TO_KINDS, type UpToKind } from '@/lib/marking/upTo';
-import EpisodeChip from '../history/EpisodeChip';
-import type { ChipOverlay } from '../history/MarkChip';
+import EpisodeChip from './EpisodeChip';
+import type { ChipOverlay } from './MarkChip';
 
 const DOT: Readonly<Record<SetState, string>> = {
   '': 'bg-white/25',

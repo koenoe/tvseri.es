@@ -68,7 +68,7 @@ describe('ServicesEditor', () => {
   // The country list arrives through a lazy import; loaded once up front so a
   // busy machine's first import can't outlast findByRole's wait
   beforeAll(async () => {
-    await import('./CountryCombobox');
+    await import('@/components/services/CountryCombobox');
   });
 
   it('Change points only at a country list that is there', async () => {

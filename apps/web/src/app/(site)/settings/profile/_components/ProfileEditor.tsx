@@ -9,10 +9,10 @@ import {
 } from 'react';
 
 import { showToast } from '@/components/ui/toast/showToast';
+import { updateProfile } from '@/lib/account/updateProfile';
 import { type UsernameHint, usernameHint } from '@/lib/account/usernameHint';
+import { useUsernameAvailability } from '@/lib/account/useUsernameAvailability';
 import { SAVE_FAILED } from '@/lib/actions/saveFailed';
-import { updateProfile } from '../../_actions/profile';
-import { useUsernameAvailability } from '../_lib/useUsernameAvailability';
 import ProfileForm from './ProfileForm';
 import ProfilePreview, {
   type PreviewData,

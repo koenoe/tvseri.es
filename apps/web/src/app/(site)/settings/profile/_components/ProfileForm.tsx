@@ -3,10 +3,10 @@ import * as m from 'motion/react-m';
 import { type ChangeEvent, type FormEvent, useId, useRef } from 'react';
 import { appearFrom } from '@/components/motion/appear';
 import Button from '@/components/ui/button/Button';
+import InputShell, { INPUT_CLASS } from '@/components/ui/field/InputShell';
 import { lockGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import type { UsernameHint } from '@/lib/account/usernameHint';
-import InputShell, { INPUT_CLASS } from '../../_components/InputShell';
 import Field from './Field';
 import { FORM_CARD } from './profileLayout';
 

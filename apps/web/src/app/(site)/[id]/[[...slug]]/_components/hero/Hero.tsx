@@ -1,6 +1,7 @@
 import type { SeriesDetails } from '@tvseri.es/schemas';
 import { Suspense } from 'react';
 import ReadMoreText from '@/components/ui/fold/ReadMoreText';
+import { ImdbRatingSkeleton } from '@/components/ui/rating/ImdbBadge';
 import { ActionButtonsSkeleton } from '../actions/ActionButtons';
 import ActionsHole from '../actions/ActionsHole';
 import YourCircleSlot from '../circle/YourCircleSlot';
@@ -25,7 +26,7 @@ import {
   HERO_TITLE_GROUP,
   heroDescriptionClass,
 } from './heroLayout';
-import ImdbRating, { ImdbRatingSkeleton } from './ImdbRating';
+import ImdbRating from './ImdbRating';
 import PhoneBackdrop from './PhoneBackdrop';
 
 type Props = Readonly<{ series: SeriesDetails }>;

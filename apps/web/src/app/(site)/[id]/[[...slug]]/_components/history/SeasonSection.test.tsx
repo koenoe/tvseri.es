@@ -32,8 +32,9 @@ const show: ShowSummary = {
 
 /** Renders of one grid chip: each asks `markChipClass` for its layout. */
 const renders = vi.hoisted(() => ({ chips: 0 }));
-vi.mock('./MarkChip', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./MarkChip')>();
+vi.mock('@/components/marking/MarkChip', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/components/marking/MarkChip')>();
   return {
     ...actual,
     markChipClass: (...args: Parameters<typeof actual.markChipClass>) => {

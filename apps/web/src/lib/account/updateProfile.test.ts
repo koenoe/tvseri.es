@@ -6,7 +6,7 @@ import { getViewer } from '@/auth/viewer';
 import { ApiError, apiFetch } from '@/lib/api/client';
 import { revalidateUser } from '@/lib/stats/revalidateUser';
 
-import { updateProfile } from './profile';
+import { updateProfile } from './updateProfile';
 
 vi.mock('@/auth', () => ({ default: vi.fn() }));
 vi.mock('@/auth/viewer', () => ({ getViewer: vi.fn() }));

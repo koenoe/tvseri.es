@@ -45,6 +45,7 @@ export default defineConfig({
       SST_RESOURCES_JSON: JSON.stringify({
         AuthEmail: { sender: 'example.com' },
         AuthUsers: { name: 'Users' },
+        ConnectionsKey: { keyId: 'test-connections-key' },
       }),
     },
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],

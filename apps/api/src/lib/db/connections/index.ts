@@ -168,7 +168,7 @@ const ConnectionSchema = v.object({
   /** The `MATCHER_VERSION` open review entries were last re-checked with */
   recheckedWith: v.optional(v.number()),
   /**
-   * Envelope-encrypted (lib/connections/crypto). Never logged. A
+   * Envelope-encrypted (`sealedSecret` in @tvseri.es/utils). Never logged. A
    * manual-sync service has one only from a Sync now until its run ends
    */
   secret: v.optional(v.string()),

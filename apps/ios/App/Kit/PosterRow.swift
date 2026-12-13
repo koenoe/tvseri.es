@@ -107,7 +107,11 @@ struct PosterTile: View {
             }
             .buttonStyle(TileButton())
             .seriesZoomSource(route)
-            .seriesContextMenu(for: route.id, in: .rect(cornerRadius: radius ?? pose.posterRadius))
+            .seriesContextMenu(
+                SeriesMenuTile(id: id, title: title, poster: poster, color: color, hasAired: hasAired),
+                on: .poster,
+                in: .rect(cornerRadius: radius ?? pose.posterRadius)
+            )
             .accessibilityLabel(isWatched ? "\(title), Watched" : title)
         }
     }

@@ -144,7 +144,11 @@ private struct PersonShowRow: View {
         }
         .buttonStyle(TileButton())
         .seriesZoomSource(route)
-        .seriesContextMenu(for: row.id, in: .rect(cornerRadius: 8))
+        .seriesContextMenu(
+            SeriesMenuTile(id: row.id, title: row.name, hasAired: route.hasAired),
+            on: .personSeriesRow,
+            in: .rect(cornerRadius: 8)
+        )
     }
 
     /// The part and the job share what's left, never the episodes or the mark.

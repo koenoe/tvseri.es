@@ -28,9 +28,6 @@ struct LibraryOverviewPage: View {
                 onOpenRemote: { seriesID, title, poster, backdrop, color, frame in
                     presenter.openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, frame: frame, model: model)
                 },
-                onOpenRemoteFromMenu: { seriesID, title, poster, backdrop, color in
-                    presenter.openRemote(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, model: model)
-                },
                 onOpenHistory: { seriesID, title, poster, backdrop, color in
                     presenter.openHistory(seriesID: seriesID, title: title, poster: poster, backdrop: backdrop, color: color, model: model)
                 }

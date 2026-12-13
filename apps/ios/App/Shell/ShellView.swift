@@ -252,9 +252,6 @@ struct ShellView: View {
             openFromSearch(id: id, title: title, poster: poster, year: year, hasAired: hasAired)
         }
         .environment(\.toastCenter, shellToast)
-        .environment(\.openSeriesHistory, { seriesID in
-            openHistoryFromSearch(seriesID: seriesID)
-        })
     }
 
     private var settingsForms: SettingsForms {
@@ -384,19 +381,6 @@ struct ShellView: View {
         if next != tabInsets {
             tabInsets = next
         }
-    }
-
-    private func openHistoryFromSearch(seriesID: Int) {
-        let region = Locale.appRegion
-        let page = SeriesPage(id: seriesID, region: region, model: model)
-        let resolved = model.stored(.series(seriesID, region: region)) ?? Series.untitled(id: seriesID)
-        Task { await page.load() }
-        // Search is a layer of this window, so the history can come as
-        // Search fades: nothing waits for a window to go.
-        withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-            search.close()
-        }
-        overlays.open(.series(.history(SeriesOverlayTarget(page: page, fallbackSeries: resolved))))
     }
 
     private func openFromSearch(id: Int, title: String, poster: String, year: String, hasAired: Bool = true) {

@@ -39,7 +39,7 @@ struct ProfileComingUpLane: View {
                 } else {
                     VStack(alignment: .leading, spacing: Spacing.s12) {
                         ForEach(visibleTickets) { ticket in
-                            ScheduleTicketView(item: ticket, source: "profile-coming-up")
+                            ScheduleTicketView(item: ticket, source: "profile-coming-up", menuSurface: .comingUp)
                         }
 
                         if !visibleLater.isEmpty {

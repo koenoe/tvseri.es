@@ -39,7 +39,7 @@ final class ProfilePresenter {
         presentation.open(.series(.remote(SeriesOverlayTarget(page: page, fallbackSeries: fallback, anchorFrame: frame))))
     }
 
-    /// A series' watch history, opened from a context menu.
+    /// A series' watch history by its id (a lane's or a History row's).
     func openHistory(
         seriesID: Int,
         title: String,
@@ -92,6 +92,8 @@ extension View {
 private struct ProfilePresenterHost: ViewModifier {
     let presenter: ProfilePresenter
 
+    @Environment(AppModel.self) private var model
+
     func body(content: Content) -> some View {
         content
             .environment(presenter)
@@ -105,5 +107,17 @@ private struct ProfilePresenterHost: ViewModifier {
                     }
                 )
             )
+            // A long-press menu's Open Remote, from the pages and the
+            // overlays alike (a calendar day's tickets).
+            .environment(\.openSeriesRemote) { tile in
+                presenter.openRemote(
+                    seriesID: tile.id,
+                    title: tile.title,
+                    poster: tile.poster,
+                    backdrop: tile.backdrop,
+                    color: tile.color,
+                    model: model
+                )
+            }
     }
 }

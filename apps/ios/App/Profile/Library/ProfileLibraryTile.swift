@@ -15,18 +15,26 @@ struct ProfileLibraryTile: View {
     let onToggleSelect: () -> Void
     let onToggleWatchlist: (Bool) -> Void
     let onOpenRemote: (CGRect) -> Void
-    /// The owner's Watching shelf: its long press is In progress's (next
-    /// episode, the Remote), not a discovery tile's.
-    var onWatchingShelf = false
+    /// The shelf the tile is on: the owner's Watching shelf long-presses as
+    /// In progress (the Remote), the owner's Stopped shelf offers Watching
+    /// again before the series' state is in.
+    var shelf: ProfileLibrary.Shelf = .all
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
 
-    private var menuContext: SeriesMenuContext {
-        if onWatchingShelf && isOwner {
-            return .continueWatching(title: tile.title, onOpenRemote: { onOpenRemote(.zero) })
-        }
-        return tile.hasAired ? .discovery() : .premiere
+    private var menuTile: SeriesMenuTile {
+        SeriesMenuTile(
+            id: tile.id,
+            title: tile.title,
+            poster: tile.poster,
+            hasAired: tile.hasAired,
+            stopped: isOwner && shelf == .stopped
+        )
+    }
+
+    private var menuSurface: SeriesMenu.Surface {
+        isOwner && shelf == .watching ? .watchingShelf : .libraryShelf
     }
 
     var body: some View {
@@ -68,11 +76,7 @@ struct ProfileLibraryTile: View {
                     // The poster draws no words of its own (QA 11 Dec).
                     .accessibilityLabel(tile.title)
                     .seriesZoomSource(route)
-                    .seriesContextMenu(
-                        for: tile.id,
-                        context: menuContext,
-                        in: RoundedRectangle(cornerRadius: 10)
-                    )
+                    .seriesContextMenu(menuTile, on: menuSurface, in: RoundedRectangle(cornerRadius: 10))
                 }
 
                 if isSelecting {

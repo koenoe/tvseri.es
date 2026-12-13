@@ -234,7 +234,11 @@ struct MoreGenreSection: View {
                     }
                     .buttonStyle(TileButton())
                     .seriesZoomSource(route)
-                    .seriesContextMenu(for: route.id, in: RoundedRectangle(cornerRadius: 12))
+                    .seriesContextMenu(
+                        SeriesMenuTile(id: tile.id, title: tile.title, color: tile.color, hasAired: route.hasAired),
+                        on: .moreGenre,
+                        in: RoundedRectangle(cornerRadius: 12)
+                    )
                 }
             }
         }
@@ -280,7 +284,11 @@ struct IfYouLikedCard: View {
                         }
                         .buttonStyle(TileButton())
                         .seriesZoomSource(sourceRoute)
-                        .seriesContextMenu(for: sourceRoute.id, in: RoundedRectangle(cornerRadius: 10))
+                        .seriesContextMenu(
+                            SeriesMenuTile(id: data.source.id, title: data.source.title, poster: data.source.poster),
+                            on: .ifYouLiked,
+                            in: RoundedRectangle(cornerRadius: 10)
+                        )
                         .accessibilityLabel(Text(verbatim: data.source.title))
 
                         if !data.source.meta.isEmpty {
@@ -315,7 +323,11 @@ struct IfYouLikedCard: View {
                             }
                             .buttonStyle(TileButton())
                             .seriesZoomSource(pickRoute)
-                            .seriesContextMenu(for: pick.id, in: RoundedRectangle(cornerRadius: 10))
+                            .seriesContextMenu(
+                                SeriesMenuTile(id: pick.id, title: pick.title, poster: pick.poster),
+                                on: .ifYouLiked,
+                                in: RoundedRectangle(cornerRadius: 10)
+                            )
                             .accessibilityLabel(Text(verbatim: pick.title))
 
                             if !pick.reason.isEmpty {

@@ -55,7 +55,9 @@ struct ProfileHistoryRowMenu: ViewModifier {
             Button(role: .destructive) {
                 press(MarkPlan(commands: [.unmarkEpisodes(refs)]))
             } label: {
-                Label(refs.count == 1 ? "Unmark \(row.range)" : "Unmark \(row.range) (\(refs.count))", systemImage: "eye.slash")
+                // The range is the second line: the title stays one line.
+                Label("Unmark", systemImage: "eye.slash")
+                Text(verbatim: refs.count == 1 ? row.range : "\(row.range) · \(refs.count) episodes")
             }
         }
     }

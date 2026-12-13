@@ -230,7 +230,11 @@ struct SearchResultsBody: View {
                         )
                     }
                     .buttonStyle(TileButton())
-                    .seriesContextMenu(for: item.id, in: RoundedRectangle(cornerRadius: 10))
+                    .seriesContextMenu(
+                        SeriesMenuTile(id: item.id, title: item.title, poster: item.poster, hasAired: item.inferredHasAired()),
+                        on: .searchCell,
+                        in: RoundedRectangle(cornerRadius: 10)
+                    )
                 }
             }
         }

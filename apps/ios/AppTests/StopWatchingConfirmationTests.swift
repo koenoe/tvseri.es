@@ -6,8 +6,9 @@ import UIKit
 
 extension WindowSuites {
     /// Stop watching asks first, everywhere, in the Remote's words (owner
-    /// rule 7, ACTION-AUDIT KT2): the context menu's key asks through the
-    /// shared dialog instead of writing straight away.
+    /// rule 7, ACTION-AUDIT KT2): the Remote, the Paused lane and the
+    /// Library's bulk bar ask through the shared dialog instead of writing
+    /// straight away. Long-press menus have no Stop (owner, 12 Dec).
     @MainActor
     struct StopWatchingConfirmationTests {
         @Test func oneSeriesAndSeveralAskInTheRemotesWords() {
@@ -47,25 +48,6 @@ extension WindowSuites {
                 controller = next
             }
             return nil
-        }
-
-        @Test func theMenusStopAsksInsteadOfWriting() async throws {
-            let model = DemoServices.model(.signedIn)
-            await model.refresh()
-            AccessibilityTree.enable()
-            var asked: StopWatchingRequest?
-            let keys = VStack {
-                SeriesMenuKeys(seriesID: 136_315, context: .continueWatching(title: "The Bear")) { asked = $0 }
-            }
-            .environment(model)
-            let window = try SnapshotWindow.show(keys, in: SnapshotWindow.closed)
-            defer { window.isHidden = true }
-
-            #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Stop watching", in: window) != nil }, limit: 60), "no Stop watching key")
-            let stop = try #require(AccessibilityTree.element(labelled: "Stop watching", in: window))
-            _ = stop.accessibilityActivate()
-            #expect(await SnapshotWindow.frames(until: { asked != nil }, limit: 30), "Stop watching didn't ask")
-            #expect(asked == .series(136_315, title: "The Bear"))
         }
     }
 }

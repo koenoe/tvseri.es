@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -24,7 +23,7 @@ struct SeenBeforePrompt: View {
     var onOpenCircle: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var model
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
     @Environment(\.kitWide) private var kitWide
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("promptDismissed") private var dismissed = ""
@@ -122,14 +121,14 @@ struct SeenBeforePrompt: View {
                 model.homeViewer.markPromptAnswered(seriesID)
                 onStarting?()
             } else {
-                Task { await model.signIn(with: webAuthenticationSession) }
+                signInActions.ask()
             }
         }
         answer(prompt.upTo, wide: wide) {
             if model.phase == .signedIn {
                 onUpTo?()
             } else {
-                Task { await model.signIn(with: webAuthenticationSession) }
+                signInActions.ask()
             }
         }
         answer(prompt.finished, wide: wide) {
@@ -137,7 +136,7 @@ struct SeenBeforePrompt: View {
                 model.homeViewer.markPromptAnswered(seriesID)
                 onFinished?()
             } else {
-                Task { await model.signIn(with: webAuthenticationSession) }
+                signInActions.ask()
             }
         }
     }

@@ -13,6 +13,9 @@ struct ToastItem: Identifiable, Equatable {
     let undo: (@MainActor () async -> Void)?
     let extraLabel: String?
     let extra: (@MainActor () async -> Void)?
+    /// Its action asks to sign in, where the toast is drawn
+    /// (`SignInActions`), so it goes through that screen's overlay.
+    var asksToSignIn = false
 
     init(
         message: String,
@@ -72,14 +75,10 @@ final class ToastCenter {
     }
 
     /// A write met an ended session (the web's `promptSignIn`): the toast
-    /// asks to sign in, its action signing in (`SignInPrompt`).
+    /// asks to sign in, its action opening where sign-in starts.
     func showSignIn() {
-        show(
-            MarkingCopy.signInMessage,
-            isError: true,
-            undoLabel: MarkingCopy.signInLabel,
-            undo: { await SignInPrompt.run?() }
-        )
+        show(MarkingCopy.signInMessage, isError: true, undoLabel: MarkingCopy.signInLabel, undo: {})
+        current?.asksToSignIn = true
     }
 
     func pause() {
@@ -115,13 +114,6 @@ extension EnvironmentValues {
     @Entry var toastCenter: ToastCenter? = nil
 }
 
-/// How a toast signs in: the shell sets it (it holds the web
-/// authentication session), so a write's toast on any screen can ask.
-@MainActor
-enum SignInPrompt {
-    static var run: (@MainActor () async -> Void)?
-}
-
 /// Floating Liquid Glass toast capsule placed clear of the Duo's vertical bar,
 /// fold, and Held Tall tab bar. Swiping down dismisses immediately.
 struct ToastOverlay: View {
@@ -139,6 +131,7 @@ struct ToastOverlay: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.signInActions) private var signInActions
     @State private var dragY: CGFloat = 0
     /// The foot of this overlay in the window, to clear a pinned bar from.
     @State private var hostBottom: CGFloat = 0
@@ -236,7 +229,7 @@ struct ToastOverlay: View {
                         actionButton(extraLabel, itemID: item.id, action: extra)
                     }
                     if let undo = item.undo {
-                        actionButton(item.undoLabel ?? "Undo", itemID: item.id, action: undo)
+                        actionButton(item.undoLabel ?? "Undo", itemID: item.id, action: action(of: item, undo: undo))
                     }
                 }
             }
@@ -250,10 +243,19 @@ struct ToastOverlay: View {
                     actionButton(extraLabel, itemID: item.id, action: extra)
                 }
                 if let undo = item.undo {
-                    actionButton(item.undoLabel ?? "Undo", itemID: item.id, action: undo)
+                    actionButton(item.undoLabel ?? "Undo", itemID: item.id, action: action(of: item, undo: undo))
                 }
             }
         }
+    }
+
+    /// A sign-in toast's action asks where this toast is drawn.
+    private func action(of item: ToastItem, undo: @escaping @MainActor () async -> Void) -> @MainActor () async -> Void {
+        if item.asksToSignIn {
+            let signIn = signInActions
+            return { signIn.ask() }
+        }
+        return undo
     }
 
     private func actionButton(_ label: String, itemID: UUID, action: @escaping @MainActor () async -> Void) -> some View {

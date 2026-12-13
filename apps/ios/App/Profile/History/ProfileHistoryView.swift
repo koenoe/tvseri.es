@@ -1,5 +1,4 @@
 import Artwork
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -16,7 +15,7 @@ struct ProfileHistoryView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
     /// The diary's own width, measured: the web's row and day rail switch
     /// at a 768 viewport, and the page here is its viewport. Open wide
     /// beside the Library's panel it's ~520 pt (the phone's rows), without
@@ -150,7 +149,7 @@ struct ProfileHistoryView: View {
                                 seriesID: row.seriesId,
                                 fallback: row.onWatchlist,
                                 toast: toast,
-                                signIn: webAuthenticationSession
+                                signIn: signInActions
                             )
                         },
                         onOpenRemote: { frame in

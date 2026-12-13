@@ -147,28 +147,37 @@ struct ShellView: View {
             switch overlay {
             case .settings: settingsForms.sheet()
             case let .series(series): seriesForms.sheet(series)
+            case let .signIn(signIn): signInForms.sheet(signIn)
             }
         } cardHeader: { overlay in
-            if case let .series(series) = overlay {
-                seriesForms.cardHeader(series)
+            switch overlay {
+            case .settings: EmptyView()
+            case let .series(series): seriesForms.cardHeader(series)
+            case let .signIn(signIn): signInForms.cardHeader(signIn)
             }
         } cardBody: { overlay, maxContentHeight in
             switch overlay {
             case .settings: settingsForms.cardBody()
             case let .series(series): seriesForms.cardBody(series, maxContentHeight: maxContentHeight)
+            case let .signIn(signIn): signInForms.cardBody(signIn, maxContentHeight: maxContentHeight)
             }
         } cardFill: { overlay, expanded in
             switch overlay {
             case .settings: settingsForms.cardFill()
             case let .series(series): seriesForms.cardFill(series, expanded: expanded)
+            case .signIn: signInForms.cardFill()
             }
         } panels: { overlay in
             let series: SeriesOverlay? = if case let .series(series) = overlay { series } else { nil }
             ZStack {
                 seriesForms.panels(series, leadingBarInset: tabInsets.leading, trailingBarInset: tabInsets.trailing)
                 settingsForms.panel(isOpen: overlay == .settings)
+                signInForms.panel(isOpen: overlay == .signIn(.signIn))
             }
         }
+        // Outside the host, so its own overlays (Settings' Sign in) hand off
+        // to the card the same way every screen's do (`DuoOverlayHost`).
+        .environment(\.signInActions, signInActions)
         // An overlay, not a layer of the ZStack: the card's foot rides the
         // keyboard, and as a layer its size fed the ZStack's, which moved the
         // tabs (the page beneath slid up to 19 pt as the keyboard rose closed;
@@ -190,7 +199,6 @@ struct ShellView: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
-        .modifier(ShellSignInPrompt())
         .task {
             async let scenes: Void = model.refreshScenes()
             async let config: Void = model.refreshConfig()
@@ -200,6 +208,10 @@ struct ShellView: View {
         .onChange(of: model.phase) { _, phase in
             search.syncAuthScope(signedIn: phase == .signedIn)
             search.close()
+            // Signed in from the card or the other ways: they've done their job.
+            if phase == .signedIn, case .signIn = overlays.activeTarget {
+                overlays.close()
+            }
             if phase != .signedIn {
                 overlays.close()
                 library.popToRoot()
@@ -228,7 +240,7 @@ struct ShellView: View {
         // As the web's sign-in error page: Try again starts over.
         .alert(Text(model.signInError?.message ?? .signInUnavailable), isPresented: showsSignInError) {
             Button(role: .cancel) {} label: { Text(verbatim: "OK") }
-            Button { Task { await SignInPrompt.run?() } } label: { Text(.tryAgain) }
+            Button { signInActions.ask() } label: { Text(.tryAgain) }
         }
         .alert(Text(.accountDeletedTitle), isPresented: showsNotice) {} message: {
             Text(.accountDeletedBody)
@@ -271,6 +283,25 @@ struct ShellView: View {
             toast: shellToast,
             onClose: { overlays.close() }
         )
+    }
+
+    private var signInForms: SignInForms {
+        SignInForms(config: model.config.signIn, onClose: { overlays.close() })
+    }
+
+    /// Sign-in with no scene (a mark, the Watchlist, Settings' Sign in) and
+    /// the other ways: each in the shell's one overlay, Search going first.
+    private var signInActions: SignInActions {
+        SignInActions(
+            owner: ObjectIdentifier(overlays),
+            ask: { openSignIn(.signIn) },
+            openOtherWays: { openSignIn(.otherWays) }
+        )
+    }
+
+    private func openSignIn(_ overlay: SignInOverlay) {
+        guard model.phase == .signedOut else { return }
+        ShellOverlays.openSignIn(overlay, search: search, overlays: overlays, reduceMotion: reduceMotion)
     }
 
     private var seriesForms: SeriesOverlayForms {

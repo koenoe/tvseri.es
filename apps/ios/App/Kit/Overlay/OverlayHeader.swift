@@ -10,6 +10,9 @@ struct OverlayHeader<Trailing: View>: View {
     /// The web's `SideSheet` title (`text-title-2`) where the web opens one
     /// (a person's awards); `PanelSheet`'s 17/20 otherwise.
     var sideSheet = false
+    /// VoiceOver starts on the title as the card opens (the sign-in card
+    /// and the other ways: their header says what the card is for).
+    var focusesTitle = false
     /// The sheet's own action opposite Close (a Filter's Reset): the system
     /// sheet's trailing toolbar item, drawn here where the closed card has
     /// no toolbar, as a small bordered capsule with a 44 pt target.
@@ -21,6 +24,7 @@ struct OverlayHeader<Trailing: View>: View {
         subtitle: String? = nil,
         lightSurface: Bool = false,
         sideSheet: Bool = false,
+        focusesTitle: Bool = false,
         onClose: @escaping () -> Void,
         @ViewBuilder trailing: () -> Trailing
     ) {
@@ -28,11 +32,13 @@ struct OverlayHeader<Trailing: View>: View {
         self.subtitle = subtitle
         self.lightSurface = lightSurface
         self.sideSheet = sideSheet
+        self.focusesTitle = focusesTitle
         self.onClose = onClose
         self.trailing = trailing()
     }
 
     @Environment(\.kitWide) private var kitWide
+    @AccessibilityFocusState private var titleFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -44,6 +50,8 @@ struct OverlayHeader<Trailing: View>: View {
                         .modifier(OverlayTitleFont(sideSheet: sideSheet, wide: kitWide))
                         .foregroundStyle(lightSurface ? Color.rkText : .white)
                         .lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($titleFocused)
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
                             .kitFont(.meta)
@@ -64,6 +72,9 @@ struct OverlayHeader<Trailing: View>: View {
                 .padding(.horizontal, Spacing.s16)
             }
             .frame(height: lightSurface ? 56 : 60)
+            .onAppear {
+                if focusesTitle { titleFocused = true }
+            }
 
             if !lightSurface {
                 Rectangle()
@@ -81,9 +92,10 @@ extension OverlayHeader where Trailing == EmptyView {
         subtitle: String? = nil,
         lightSurface: Bool = false,
         sideSheet: Bool = false,
+        focusesTitle: Bool = false,
         onClose: @escaping () -> Void
     ) {
-        self.init(title: title, subtitle: subtitle, lightSurface: lightSurface, sideSheet: sideSheet, onClose: onClose) {
+        self.init(title: title, subtitle: subtitle, lightSurface: lightSurface, sideSheet: sideSheet, focusesTitle: focusesTitle, onClose: onClose) {
             EmptyView()
         }
     }

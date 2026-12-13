@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -16,7 +15,7 @@ struct ProgressLine: View {
     var onOpenHistory: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var model
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
 
     /// Signed-out initializer kept for previews and snapshots.
     init(progress: Series.Progress) {
@@ -54,7 +53,7 @@ struct ProgressLine: View {
                 if model.phase == .signedIn {
                     onOpenHistory?()
                 } else {
-                    Task { await model.signIn(with: webAuthenticationSession) }
+                    signInActions.ask()
                 }
             } label: {
                 ProgressLineLayout {

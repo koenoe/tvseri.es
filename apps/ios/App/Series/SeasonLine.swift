@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -18,7 +17,7 @@ struct SeasonLine: View {
     var onOpen: ((Episode.Ref) -> Void)? = nil
 
     @Environment(AppModel.self) private var model
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
     @State private var previewEpisode: EpisodeTile?
     @State private var toggleTick = 0
     @State private var rowWidth: CGFloat = 0
@@ -70,7 +69,7 @@ struct SeasonLine: View {
                         guard SeasonLineGesture.tapMarks(TouchSpot.scroll) else { return }
                         guard !locked, entry.mark != .unaired else { return }
                         if !signedIn {
-                            Task { await model.signIn(with: webAuthenticationSession) }
+                            signInActions.ask()
                             return
                         }
                         guard let tile else { return }
@@ -94,7 +93,7 @@ struct SeasonLine: View {
                     .accessibilityAction {
                         guard !locked, entry.mark != .unaired else { return }
                         if !signedIn {
-                            Task { await model.signIn(with: webAuthenticationSession) }
+                            signInActions.ask()
                             return
                         }
                         guard let tile else { return }

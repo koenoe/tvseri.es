@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -16,7 +15,7 @@ struct ProfileVisitorMatchCard: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
     @Environment(\.redactionReasons) private var redaction
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.legibilityWeight) private var legibility
@@ -240,7 +239,7 @@ struct ProfileVisitorMatchCard: View {
                                 seriesID: pick.seriesId,
                                 fallback: pick.onWatchlist,
                                 toast: toast,
-                                signIn: webAuthenticationSession
+                                signIn: signInActions
                             )
                         }
                         .padding(.bottom, Spacing.s8)

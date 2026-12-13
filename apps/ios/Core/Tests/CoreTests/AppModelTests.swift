@@ -120,16 +120,16 @@ struct AppModelTests {
         #expect(query["provider"] == nil) // the start page: every way in
     }
 
-    /// Continue with Google and Continue with email skip the start page:
-    /// OpenAuth's `provider` goes straight to that way in.
-    @Test(arguments: [(SignInMethod.google, "google"), (.email, "code")])
-    func aChosenWayInOpensItsProviderDirectly(_ method: SignInMethod, _ provider: String) async throws {
+    /// A way picked in the app skips the start page: OpenAuth's `provider`
+    /// goes straight to it, whatever id the config names.
+    @Test(arguments: ["google", "code", "microsoft"])
+    func aChosenWayInOpensItsProviderDirectly(_ provider: String) async throws {
         let h = Harness()
         try await h.answerMe()
         let model = h.model()
         var opened: URL?
 
-        await model.signIn(via: method) { url in
+        await model.signIn(via: provider) { url in
             opened = url
             return try await h.server.authorize(url)
         }

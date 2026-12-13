@@ -1,5 +1,4 @@
 import Artwork
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -18,7 +17,7 @@ struct ProfileFavouritesSection: View {
 
     @Environment(AppModel.self) private var model
 
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
 
     var body: some View {
         let items = Array(favourites.items.prefix(5))
@@ -180,7 +179,7 @@ struct ProfileFavouritesSection: View {
                         seriesID: slice.seriesId,
                         fallback: slice.inFavourites,
                         toast: toast,
-                        signIn: webAuthenticationSession
+                        signIn: signInActions
                     )
                 } label: {
                     HStack(spacing: Spacing.s6) {

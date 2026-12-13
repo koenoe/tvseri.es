@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -101,7 +100,7 @@ struct SeriesMenuKeys: View {
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
     @Environment(\.openSeriesRemote) private var openSeriesRemote
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
     @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
@@ -172,7 +171,7 @@ struct SeriesMenuKeys: View {
             }
         case .signIn:
             Button {
-                Task { await model.signIn(with: webAuthenticationSession) }
+                signInActions.ask()
             } label: {
                 Label(label, systemImage: "person.crop.circle")
             }

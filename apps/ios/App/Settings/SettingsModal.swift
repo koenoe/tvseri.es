@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -16,7 +15,7 @@ struct SettingsModal: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.webAuthenticationSession) private var authSession
+    @Environment(\.signInActions) private var signInActions
     @Environment(\.displayScale) private var displayScale
     @Environment(\.settingsWarmup) private var warmup
     @State private var loadedIdentity: ProfileIdentity?
@@ -114,7 +113,7 @@ struct SettingsModal: View {
             shown: shown,
             data: data,
             onOpen: { section in move { navigation.open(section) } },
-            onSignIn: { Task { await model.signIn(with: authSession) } }
+            onSignIn: { signInActions.ask() }
         )
     }
 

@@ -7,12 +7,21 @@ import SwiftUI
 /// or `BorderedCapsule`) so vertical leading is applied once.
 struct CapsuleLabel: View {
     private let text: Text
-    private let glyph: Glyph
+    private let glyph: Glyph?
+    /// An SF Symbol instead of a glyph: Apple's logo on its button.
+    private var symbol: String?
     private let size: CapsuleSize
 
     init(title: LocalizedStringResource, glyph: Glyph, size: CapsuleSize = .sm) {
         self.text = Text(title)
         self.glyph = glyph
+        self.size = size
+    }
+
+    init(title: LocalizedStringResource, symbol: String, size: CapsuleSize = .sm) {
+        self.text = Text(title)
+        self.glyph = nil
+        self.symbol = symbol
         self.size = size
     }
 
@@ -29,7 +38,7 @@ struct CapsuleLabel: View {
 
     var body: some View {
         HStack(spacing: size.iconGap) {
-            GlyphIcon(glyph: glyph, size: size.iconSize, textStyle: size.textStyle, weight: .medium)
+            icon
                 .accessibilityHidden(true)
             text
             if let fact, !fact.isEmpty {
@@ -40,5 +49,14 @@ struct CapsuleLabel: View {
             }
         }
         .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private var icon: some View {
+        if let glyph {
+            GlyphIcon(glyph: glyph, size: size.iconSize, textStyle: size.textStyle, weight: .medium)
+        } else if let symbol {
+            GlyphIcon(systemName: symbol, size: size.iconSize, textStyle: size.textStyle, weight: .medium)
+        }
     }
 }

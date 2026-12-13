@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -19,7 +18,7 @@ struct WatchlistCapsule: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
     @State private var tapTick = 0
 
     var body: some View {
@@ -27,7 +26,7 @@ struct WatchlistCapsule: View {
         let isOn = state.isOn ?? false
 
         let button = Button {
-            let outcome = model.press(.watchlist, seriesID: seriesID, fallback: fallback, toast: toast, signIn: webAuthenticationSession)
+            let outcome = model.press(.watchlist, seriesID: seriesID, fallback: fallback, toast: toast, signIn: signInActions)
             if outcome == .started {
                 tapTick += 1
             }

@@ -59,7 +59,7 @@ extension WindowSuites {
                 await SnapshotWindow.frames(10)
                 let gear = try #require(AccessibilityTree.element(labelled: "Settings", in: window).map { AccessibilityTree.frame(of: $0, in: window) })
                 let home = try #require(AccessibilityTree.element(labelled: "Home", in: window).map { AccessibilityTree.frame(of: $0, in: window) })
-                let ways = try ["sign-in-apple", "sign-in-google", "sign-in-email"].map { name in
+                let ways = try ["sign-in-apple", "keep-browsing", "sign-in-line"].map { name in
                     try #require(SnapshotFrames.frames[name], "\(pose.name): no \(name)")
                 }
 

@@ -169,26 +169,14 @@
         }
       }
     },
-    "continueWithEmail": {
-      "comment": "Signed-out screen: sign in with an emailed code in the browser sheet.",
+    "continueWithApple": {
+      "comment": "Apple's button, wherever sign-in starts: the HIG's title, never the server's.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continue with email"
-          }
-        }
-      }
-    },
-    "continueWithGoogle": {
-      "comment": "Signed-out screen: sign in with Google in the browser sheet.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continue with Google"
+            "value": "Continue with Apple"
           }
         }
       }
@@ -897,6 +885,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opens in the browser"
+          }
+        }
+      }
+    },
+    "opensAList": {
+      "comment": "VoiceOver hint: the line under Apple opens the other ways to sign in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens a list"
           }
         }
       }

@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -21,7 +20,7 @@ struct ProfileLibraryView: View {
     @Environment(\.pose) private var pose
     @Environment(\.librarySidebarBeside) private var sidebarBeside
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
 
     @State private var queryTask: Task<Void, Never>?
 
@@ -147,7 +146,7 @@ struct ProfileLibraryView: View {
                             seriesID: tile.id,
                             fallback: tile.visitorRelation?.onWatchlist,
                             toast: toast,
-                            signIn: webAuthenticationSession
+                            signIn: signInActions
                         )
                     },
                     onOpenRemote: { frame in

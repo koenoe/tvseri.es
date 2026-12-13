@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -15,7 +14,7 @@ struct RemoteKeys: View {
     var onClose: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var model
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
     @Environment(\.remoteDensity) private var density
     @Environment(\.seriesHasAiredHint) private var hasAiredHint
     @State private var pressed: RemoteKey?
@@ -397,7 +396,7 @@ struct RemoteKeys: View {
                         kind: .wide,
                         state: .ready
                     ) {
-                        Task { await model.signIn(with: webAuthenticationSession) }
+                        signInActions.ask()
                     }
                 }
             }
@@ -411,6 +410,6 @@ struct RemoteKeys: View {
     private func signIn(from key: RemoteKey) {
         guard !model.isSigningIn else { return }
         pressed = key
-        Task { await model.signIn(with: webAuthenticationSession) }
+        signInActions.ask()
     }
 }

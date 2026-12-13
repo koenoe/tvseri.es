@@ -24,23 +24,29 @@ public struct AppConfig: Decodable, Sendable, Equatable {
     }
 
     public var settings: Settings
+    /// The ways in (`SignInConfig`).
+    public var signIn: SignInConfig
 
     /// The "On tvseri.es" link of a kind, as Settings lists it.
     public func webLink(_ kind: SettingsWebLink.Kind) -> SettingsWebLink? {
         settings.webLinks.first { $0.kind == kind }
     }
 
-    public init(settings: Settings) {
+    public init(settings: Settings, signIn: SignInConfig = .bundled) {
         self.settings = settings
+        self.signIn = signIn
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         settings = try container.decodeIfPresent(Settings.self, forKey: .settings) ?? Self.bundled.settings
+        // An older server sends none, a broken one the wrong shape: either
+        // way the bundled ways, so sign-in always has its buttons.
+        signIn = (try? container.decodeIfPresent(SignInConfig.self, forKey: .signIn)).flatMap { $0 } ?? .bundled
     }
 
     private enum CodingKeys: String, CodingKey {
-        case settings
+        case settings, signIn
     }
 
     /// The server's defaults (`APP_CONFIG_DEFAULTS`), word for word: the

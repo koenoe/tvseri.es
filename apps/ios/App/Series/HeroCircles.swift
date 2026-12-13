@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -27,7 +26,7 @@ struct HeroCircles: View {
     var onMarkWholeUndated: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var model
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
     @Environment(\.pose) private var pose
     @State private var watchTapTick = 0
     @State private var favTapTick = 0
@@ -61,7 +60,7 @@ struct HeroCircles: View {
                         disabled: isDisabled || !hasAired || wholeSeriesBusy
                     ) {
                         if !signedIn {
-                            Task { await model.signIn(with: webAuthenticationSession) }
+                            signInActions.ask()
                         } else {
                             watchTapTick += 1
                             onToggleWholeSeries?()
@@ -82,7 +81,7 @@ struct HeroCircles: View {
                         disabled: isDisabled
                     ) {
                         if !signedIn {
-                            Task { await model.signIn(with: webAuthenticationSession) }
+                            signInActions.ask()
                         } else {
                             favTapTick += 1
                             onToggleFavourite?()
@@ -98,7 +97,7 @@ struct HeroCircles: View {
                         disabled: isDisabled
                     ) {
                         if !signedIn {
-                            Task { await model.signIn(with: webAuthenticationSession) }
+                            signInActions.ask()
                         } else {
                             watchlistTapTick += 1
                             onToggleWatchlist?()

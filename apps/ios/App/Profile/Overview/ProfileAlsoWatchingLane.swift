@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -15,7 +14,7 @@ struct ProfileAlsoWatchingLane: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
 
     @State private var expanded = false
 
@@ -144,7 +143,7 @@ struct ProfileAlsoWatchingLane: View {
                             seriesID: item.seriesId,
                             fallback: item.onWatchlist,
                             toast: toast,
-                            signIn: webAuthenticationSession
+                            signIn: signInActions
                         )
                     }
                 }

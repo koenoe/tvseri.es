@@ -130,13 +130,14 @@ public final class AppModel {
     }
 
     /// Signs in through the browser. `open` shows the URL and hands back the
-    /// callback URL, or `nil` when the member cancelled. `method` opens that
-    /// way in directly; none, the auth server's start page with every way in.
-    public func signIn(via method: SignInMethod? = nil, through open: (URL) async throws -> URL?) async {
+    /// callback URL, or `nil` when the member cancelled. `provider` (a way's
+    /// id from the config) opens that way in directly; none, the auth
+    /// server's start page.
+    public func signIn(via provider: String? = nil, through open: (URL) async throws -> URL?) async {
         guard startSigningIn() else { return }
         defer { isSigningIn = false }
 
-        let request = SignInRequest(server: services.authServer, callbackHost: services.callbackHost, method: method)
+        let request = SignInRequest(server: services.authServer, callbackHost: services.callbackHost, provider: provider)
         let startedAt = services.now()
         let callback: URL?
         do {

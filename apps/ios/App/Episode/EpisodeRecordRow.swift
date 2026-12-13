@@ -1,5 +1,4 @@
 import Artwork
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -22,7 +21,7 @@ struct EpisodeRecordRow: View {
     var busy = false
 
     @Environment(AppModel.self) private var model
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
     @Environment(\.pose) private var pose
     /// The app's day (`DayClock`), so the words move on at UTC midnight.
     @Environment(\.today) private var today
@@ -253,6 +252,6 @@ struct EpisodeRecordRow: View {
     }
 
     private func signIn() {
-        Task { await model.signIn(with: webAuthenticationSession) }
+        signInActions.ask()
     }
 }

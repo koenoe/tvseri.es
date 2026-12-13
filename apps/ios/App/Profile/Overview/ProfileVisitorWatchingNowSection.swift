@@ -1,5 +1,4 @@
 import Artwork
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -13,7 +12,7 @@ struct ProfileVisitorWatchingNowSection: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
 
     private static let visitorGlassSpace = "tvseries.profile.visitorGlass"
 
@@ -113,7 +112,7 @@ struct ProfileVisitorWatchingNowSection: View {
                             seriesID: item.seriesId,
                             fallback: item.onWatchlist,
                             toast: toast,
-                            signIn: webAuthenticationSession
+                            signIn: signInActions
                         )
                     }
                 }

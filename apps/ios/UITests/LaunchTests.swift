@@ -38,8 +38,8 @@ final class LaunchTests: XCTestCase {
 
         app.buttons["Library"].tap()
         XCTAssertTrue(app.staticTexts["S04E01"].waitForExistence(timeout: 5))
-        // Every way in: Apple's own button, then Google and email.
-        for way in ["Continue with Google", "Continue with email", "Keep browsing"] {
+        // Apple's button beside Keep browsing, and the line to the other ways.
+        for way in ["Continue with Apple", "Keep browsing", "Other ways to sign in"] {
             XCTAssertTrue(app.buttons[way].exists, way)
         }
         // Signed out, Settings is the Library bar's one item: its rows (Sign in, privacy, acknowledgements) need a way in.
@@ -106,7 +106,7 @@ final class LaunchTests: XCTestCase {
         shoot("account-deleted")
         deleted.buttons.firstMatch.tap()
         XCTAssertTrue(app.staticTexts["S04E01"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Continue with email"].exists)
+        XCTAssertTrue(app.buttons["Continue with Apple"].exists)
     }
 
     @MainActor
@@ -122,7 +122,7 @@ final class LaunchTests: XCTestCase {
         confirm.tap()
 
         XCTAssertTrue(app.staticTexts["S04E01"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Continue with email"].exists)
+        XCTAssertTrue(app.buttons["Continue with Apple"].exists)
         XCTAssertTrue(app.buttons["Library"].isSelected)
     }
 

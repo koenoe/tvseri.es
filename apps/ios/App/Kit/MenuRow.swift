@@ -24,7 +24,12 @@ struct MenuRowLabel<Trailing: View>: View {
     /// The hub's destination marks come at mixed sizes, so each is fitted to
     /// one box; Settings' 18-point marks draw at their own size.
     var glyphFit: CGSize?
+    /// A brand's mark in its own colours in place of the glyph (Google's G
+    /// on the other ways to sign in).
+    var mark: ImageResource?
     let title: String
+    /// The other ways to sign in wrap their names at large text sizes.
+    var titleLineLimit: Int? = 1
     var subtitle: String?
     /// A line still to come: a ghost in its place, so the row keeps its height.
     var subtitlePending = false
@@ -49,7 +54,8 @@ struct MenuRowLabel<Trailing: View>: View {
                 Text(title)
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(.white.opacity(tone == .quiet ? 0.8 : 1))
-                    .lineLimit(1)
+                    .lineLimit(titleLineLimit)
+                    .fixedSize(horizontal: false, vertical: titleLineLimit == nil)
                 if subtitlePending {
                     GhostLine(.meta, width: .points(140))
                         .ghostPulse()
@@ -77,7 +83,12 @@ struct MenuRowLabel<Trailing: View>: View {
 
     @ViewBuilder
     private var icon: some View {
-        if let glyphFit {
+        if let mark {
+            Image(mark)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 18, height: 18)
+        } else if let glyphFit {
             GlyphIcon(glyph: glyph, fitting: glyphFit)
         } else {
             GlyphIcon(glyph: glyph)

@@ -1,5 +1,4 @@
 import Artwork
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -13,7 +12,7 @@ struct ProfileStatsPopularUnwatchedSection: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
 
     var body: some View {
         let colCount = kitWide ? 5 : 3
@@ -49,7 +48,7 @@ struct ProfileStatsPopularUnwatchedSection: View {
                                     ? "Remove \(item.title) from watchlist"
                                     : "Add \(item.title) to watchlist"
                             ) {
-                                model.press(.watchlist, seriesID: item.seriesId, toast: toast, signIn: webAuthenticationSession)
+                                model.press(.watchlist, seriesID: item.seriesId, toast: toast, signIn: signInActions)
                             }
                             .placeholderState(state.isOn == nil)
                             .padding(Spacing.s8)

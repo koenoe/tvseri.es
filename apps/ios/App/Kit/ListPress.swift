@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -12,7 +11,7 @@ extension AppModel {
         seriesID: Int,
         fallback: Bool? = nil,
         toast: ToastCenter?,
-        signIn session: WebAuthenticationSession
+        signIn: SignInActions
     ) -> ListPressOutcome {
         let outcome = pressList(list, seriesID: seriesID, fallback: fallback) {
             toast?.show(MarkingCopy.errorMessage, isError: true)
@@ -21,7 +20,7 @@ extension AppModel {
         }
         switch outcome {
         case .signIn:
-            Task { await signIn(with: session) }
+            signIn.ask()
         case let .blocked(message):
             toast?.show(message)
         case .ignored, .started:

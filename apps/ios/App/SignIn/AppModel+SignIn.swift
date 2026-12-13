@@ -5,11 +5,11 @@ import SwiftUI
 extension AppModel {
     /// Signs in through the auth server's pages in the system browser sheet,
     /// in a private session, coming back through the https callback
-    /// (`/sign-in/ios`): its start page, or with `method` that way in
-    /// directly. The shell updates in place once it succeeds.
-    func signIn(with session: WebAuthenticationSession, via method: SignInMethod? = nil) async {
+    /// (`/sign-in/ios`), opened straight on `provider` (a way's id from the
+    /// config). The shell updates in place once it succeeds.
+    func signIn(with session: WebAuthenticationSession, via provider: String?) async {
         let host = callbackHost
-        await signIn(via: method) { url in
+        await signIn(via: provider) { url in
             do {
                 return try await session.authenticate(
                     using: url,
@@ -23,5 +23,13 @@ extension AppModel {
                 return nil
             }
         }
+    }
+
+    /// Sign in with Apple, natively: Apple's own sheet (Face ID) with a fresh
+    /// nonce, then the auth server's exchange.
+    func signInWithApple() async {
+        let nonce = startAppleSignIn()
+        let outcome = await AppleAuthorization.run(nonce: nonce)
+        await finishAppleSignIn(outcome)
     }
 }

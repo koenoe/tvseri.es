@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -60,12 +59,12 @@ private struct SeenItCapsule: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
 
     var body: some View {
         Button {
             guard model.phase == .signedIn else {
-                Task { await model.signIn(with: webAuthenticationSession) }
+                signInActions.ask()
                 return
             }
             switch SeriesAction.markUnstartedSeries.plan() {

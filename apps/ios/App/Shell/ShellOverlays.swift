@@ -33,4 +33,19 @@ enum ShellOverlays {
         navigation = fresh
         overlays.open(.settings)
     }
+
+    /// Sign-in's card or the other ways: Search goes first, as for Settings.
+    static func openSignIn(
+        _ overlay: SignInOverlay,
+        search: SearchState,
+        overlays: OverlayPresenter<ShellSheet>,
+        reduceMotion: Bool
+    ) {
+        if search.isOpen {
+            withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+                search.close()
+            }
+        }
+        overlays.open(.signIn(overlay))
+    }
 }

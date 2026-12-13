@@ -15,8 +15,9 @@ public struct SignInRequest: Sendable {
     let state: String
     let verifier: String
 
-    /// `method` opens that way in directly; none, the start page.
-    public init(server: AuthServer, callbackHost: String, method: SignInMethod? = nil) {
+    /// `provider` (a way's id from the config) opens that way in directly;
+    /// none, the start page.
+    public init(server: AuthServer, callbackHost: String, provider: String? = nil) {
         guard let redirectURI = URL(string: "https://\(callbackHost)\(Self.callbackPath)") else {
             preconditionFailure("Not a host: \(callbackHost)")
         }
@@ -28,7 +29,7 @@ public struct SignInRequest: Sendable {
             redirectURI: redirectURI,
             state: state,
             challenge: Self.challenge(for: verifier),
-            provider: method?.provider
+            provider: provider
         )
     }
 

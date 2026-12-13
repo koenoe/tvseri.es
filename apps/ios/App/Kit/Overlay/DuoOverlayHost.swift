@@ -25,9 +25,12 @@ struct DuoOverlayHost<Target: DuoOverlay, Sheet: View, CardHeader: View, CardBod
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.signInActions) private var signInActions
+    @State private var signIn = SignInHandoff()
 
     func body(content: Content) -> some View {
         @Bindable var presenter = presenter
+        let _ = signIn.track(signInActions, presenter: presenter)
         content
             .sheet(item: $presenter.presentedSheet, onDismiss: { presenter.sheetDidDismiss() }) { target in
                 sheet(target)
@@ -64,6 +67,10 @@ struct DuoOverlayHost<Target: DuoOverlay, Sheet: View, CardHeader: View, CardBod
             .onChange(of: kitWide) { syncLayout() }
             .onChange(of: reduceMotion) { _, reduce in presenter.reduceMotion = reduce }
             .onDisappear { presenter.settle() }
+            // Sign-in asked from inside this host's overlay (a mark in the
+            // episode card, a key on the Remote, Settings' Sign in) starts
+            // once that overlay has gone (`SignInHandoff`).
+            .environment(\.signInActions, signIn.actions)
     }
 
     /// A sheet and a full modal show the toast inside themselves.

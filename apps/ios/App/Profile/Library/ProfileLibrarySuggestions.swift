@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -101,7 +100,7 @@ private struct SuggestionTile: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
     /// Marked seen here (the web's `SeenPicks` keeps it in the grid, checked).
     @State private var seen = false
 
@@ -153,7 +152,7 @@ private struct SuggestionTile: View {
                 isActive: isOn,
                 accessibilityLabel: isOn ? "Remove \(title) from watchlist" : "Add \(title) to watchlist"
             ) {
-                model.press(.watchlist, seriesID: suggestion.seriesId, fallback: suggestion.onWatchlist, toast: toast, signIn: webAuthenticationSession)
+                model.press(.watchlist, seriesID: suggestion.seriesId, fallback: suggestion.onWatchlist, toast: toast, signIn: signInActions)
             }
         case .favourite:
             CircleActionButton(
@@ -162,7 +161,7 @@ private struct SuggestionTile: View {
                 isActive: isOn,
                 accessibilityLabel: isOn ? "\(title) is in my favourites" : "Add \(title) to my favourites"
             ) {
-                model.press(.favorites, seriesID: suggestion.seriesId, fallback: suggestion.inFavourites, toast: toast, signIn: webAuthenticationSession)
+                model.press(.favorites, seriesID: suggestion.seriesId, fallback: suggestion.inFavourites, toast: toast, signIn: signInActions)
             }
         case .seen:
             CircleActionButton(
@@ -180,7 +179,7 @@ private struct SuggestionTile: View {
     /// Every aired episode watched, with no date (the web's `markSeen`), with Undo.
     private func markSeen() {
         guard model.phase == .signedIn else {
-            Task { await model.signIn(with: webAuthenticationSession) }
+            signInActions.ask()
             return
         }
         switch SeriesAction.markUnstartedSeries.plan() {

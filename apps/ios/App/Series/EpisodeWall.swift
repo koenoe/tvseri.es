@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
@@ -148,7 +147,7 @@ struct EyePill: View {
     var onMark: MarkEpisode? = nil
 
     @Environment(AppModel.self) private var model
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.signInActions) private var signInActions
     @Environment(\.pose) private var pose
     /// The app's day (`DayClock`), so the words move on at UTC midnight.
     @Environment(\.today) private var today
@@ -170,7 +169,7 @@ struct EyePill: View {
                         markedTick += 1
                         onMark?(episode, TouchSpot.info)
                     } else {
-                        Task { await model.signIn(with: webAuthenticationSession) }
+                        signInActions.ask()
                     }
                 } label: {
                     GlyphIcon(systemName: "eye.fill", fitting: Glyph.eye20.drawn(at: 20))
@@ -189,7 +188,7 @@ struct EyePill: View {
                         markedTick += 1
                         onMark?(episode, TouchSpot.info)
                     } else {
-                        Task { await model.signIn(with: webAuthenticationSession) }
+                        signInActions.ask()
                     }
                 } label: {
                     let s = spec(isPrimary: isPrimary)

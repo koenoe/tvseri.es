@@ -5,12 +5,7 @@ import EmptyState from '@/components/ui/empty/EmptyState';
 import { seasonGlyph } from '@/components/ui/icon/glyphs';
 import { welcomePath } from '@/lib/welcome/link';
 
-import {
-  SETUP_BARS,
-  SETUP_LINE,
-  SETUP_SLOT,
-  setupBar,
-} from './setupLayout';
+import { SETUP_BARS, SETUP_LINE, SETUP_SLOT, setupBar } from './setupLayout';
 
 /**
  * Finish setting up, while any part is open: a quiet status line (the calm

@@ -517,7 +517,13 @@ describe('Continue watching slot hint', () => {
 
 describe('Finish setting up hint', () => {
   const open = (u = 'kit', version = SETUP_HINT_VERSION) =>
-    JSON.stringify({ c: '2 of 5', n: 'watching', t: 'Finish setting up', u, v: version });
+    JSON.stringify({
+      c: '2 of 5',
+      n: 'watching',
+      t: 'Finish setting up',
+      u,
+      v: version,
+    });
   const closed = JSON.stringify({ u: 'kit', v: SETUP_HINT_VERSION });
 
   it('holds the row on Home while this viewer’s setup was open, whatever the library says', () => {

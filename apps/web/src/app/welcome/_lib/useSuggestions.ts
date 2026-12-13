@@ -52,7 +52,10 @@ export default function useSuggestions(
   const load = useCallback(
     async (page: number) => {
       const before = grids.get(list) ?? LOADING;
-      const pending: Grid = { ...before, status: page > 1 ? 'more' : 'loading' };
+      const pending: Grid = {
+        ...before,
+        status: page > 1 ? 'more' : 'loading',
+      };
       grids.set(list, pending);
       setGrid(pending);
       const answer = await readSuggestions(pageUrl(list, page));

@@ -33,6 +33,7 @@ export default function useWelcomeSearch(
   const [state, setState] = useState<SearchState>({ kind: 'idle' });
   const [attempt, setAttempt] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` re-runs it: Try again asks once more
   useEffect(() => {
     if (!q) {
       setState({ kind: 'idle' });
@@ -71,7 +72,6 @@ export default function useWelcomeSearch(
       clearTimeout(ask);
       clearTimeout(stall);
     };
-    // `attempt`: Try again asks once more
   }, [attempt, onAnswer, online, q]);
 
   const retry = useCallback(() => setAttempt((count) => count + 1), []);

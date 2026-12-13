@@ -13,7 +13,11 @@ import { HOME_SUBTITLE, HOME_TITLE } from '@/lib/home/homeCopy';
 import { SETUP_COPY } from '@/lib/welcome/copy';
 import { welcomePath } from '@/lib/welcome/link';
 
-import { CONTINUE_HEAD, CONTINUE_SECTION, CONTINUE_TITLE } from './continueLayout';
+import {
+  CONTINUE_HEAD,
+  CONTINUE_SECTION,
+  CONTINUE_TITLE,
+} from './continueLayout';
 import { THIS_WEEK_ID, THIS_WEEK_TITLE_ID } from './thisWeekLayout';
 
 /**
@@ -76,7 +80,10 @@ function ContinueFrame({
       data-slot={busy ? undefined : name}
     >
       <div className={CONTINUE_HEAD}>
-        <h2 className={CONTINUE_TITLE} id={busy ? undefined : CONTINUE_TITLE_ID}>
+        <h2
+          className={CONTINUE_TITLE}
+          id={busy ? undefined : CONTINUE_TITLE_ID}
+        >
           {HOME_TITLE['continue-watching']}
         </h2>
       </div>

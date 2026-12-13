@@ -77,9 +77,7 @@ export function TilesProvider({ children }: Readonly<{ children: ReactNode }>) {
 
   // Every tile's state; the same map until one of them changes, so the
   // steps re-render only for a change they draw
-  const last = useRef<Readonly<{ key: string; states: StateMap }> | null>(
-    null,
-  );
+  const last = useRef<Readonly<{ key: string; states: StateMap }> | null>(null);
   const read = useCallback((): StateMap => {
     const { library, series } = store.getState();
     const ids = library.status === 'ready' ? library.ids : null;

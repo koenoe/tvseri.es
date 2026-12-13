@@ -3,7 +3,10 @@
 import { useEffect } from 'react';
 
 import { readDisplayUsername } from '@/auth/displayUsername';
-import { persistSetupHint, type SetupHint as Hint } from '@/lib/welcome/setupHint';
+import {
+  type SetupHint as Hint,
+  persistSetupHint,
+} from '@/lib/welcome/setupHint';
 
 /**
  * Keeps this browser's Finish setting up hint as the server drew it here

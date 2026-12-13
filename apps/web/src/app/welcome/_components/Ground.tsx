@@ -1,8 +1,8 @@
 'use client';
 
 import HeroArt from '@/components/background/HeroArt';
-import CrossFade from '@/components/motion/CrossFade';
 import { toPageColor } from '@/components/background/pageColor';
+import CrossFade from '@/components/motion/CrossFade';
 
 /** The fade's length: the art's blur dissolves into the page colour below */
 const BOX =

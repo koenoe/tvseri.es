@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { SETUP_PARTS, type SetupStatus } from '@tvseri.es/schemas';
+
 import { cleanup, render, screen, within } from '@testing-library/react';
+import { SETUP_PARTS, type SetupStatus } from '@tvseri.es/schemas';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { setupAnswer } from '@/lib/welcome/setup';

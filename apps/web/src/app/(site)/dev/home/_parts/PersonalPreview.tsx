@@ -1,3 +1,5 @@
+import SetupRow from '@/components/setup/SetupRow';
+import { setupAnswer } from '@/lib/welcome/setup';
 import {
   BECAUSE_YOU_WATCHED,
   DEXTER_RESURRECTION,
@@ -6,8 +8,6 @@ import {
   SETUP_PARTLY,
   upNext,
 } from '../../../../../../e2e/fixtures/home/personal.ts';
-import SetupRow from '@/components/setup/SetupRow';
-import { setupAnswer } from '@/lib/welcome/setup';
 import { PAGE_COLUMN } from '../../../_home/frame';
 import BecauseYouWatchedRow from '../../../_home/personal/BecauseYouWatchedRow';
 import ContinueWatching from '../../../_home/personal/ContinueWatching';

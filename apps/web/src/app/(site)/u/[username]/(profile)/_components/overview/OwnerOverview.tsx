@@ -7,9 +7,9 @@ import ComingUp, { ComingUpSkeleton } from './ComingUp';
 import Favourites, { FavouritesSkeleton } from './Favourites';
 import FromYourCircle, { FromYourCircleSkeleton } from './FromYourCircle';
 import OutNow, { OutNowSkeleton } from './OutNow';
+import OwnerSetup from './OwnerSetup';
 import Paused, { PausedSkeleton } from './Paused';
 import RecentlyWatched, { RecentlyWatchedSkeleton } from './RecentlyWatched';
-import OwnerSetup from './OwnerSetup';
 import SeasonLedger, { SeasonLedgerSkeleton } from './SeasonLedger';
 import UpNext, { OWNER_UP_NEXT, OwnerUpNextSkeleton } from './UpNext';
 

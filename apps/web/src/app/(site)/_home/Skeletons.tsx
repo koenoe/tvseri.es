@@ -1,25 +1,21 @@
 import type { ToyKind } from '@tvseri.es/utils';
 import type { ReactNode } from 'react';
+import SetupRowGhost from '@/components/setup/SetupRowGhost';
 import PageDotsGhost from '@/components/ui/dots/PageDotsGhost';
 import { GHOST_LOOK, type GhostCaption } from '@/components/ui/row/RowGhosts';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
 import cn from '@/lib/cn';
-
 import type { FeatureSlotKind } from '@/lib/home/loaders';
 import ArchiveGhost from './feature/archive/ArchiveGhost';
 import BingeGhost from './feature/binge/BingeGhost';
 import DidYouKnowGhost from './feature/didYouKnow/DidYouKnowGhost';
 import StillsGhost from './feature/stills/StillsGhost';
-import SetupRowGhost from '@/components/setup/SetupRowGhost';
 import { PAGE_COLUMN } from './frame';
 import ContinueGhost, {
   SyncNoteStandaloneGhost,
 } from './personal/ContinueGhost';
-import {
-  ContinueEmptyGhost,
-  ThisWeekEmptyGhost,
-} from './personal/SetupEmpty';
+import { ContinueEmptyGhost, ThisWeekEmptyGhost } from './personal/SetupEmpty';
 import ThisWeekGhost from './personal/ThisWeekGhost';
 import PickGhost from './pick/PickGhost';
 import CountdownGhost from './premieres/CountdownGhost';

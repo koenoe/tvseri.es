@@ -1,9 +1,9 @@
 'use client';
 
 import type { SetupPart } from '@tvseri.es/schemas';
-import { useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 
+import useOwnSearchParams from '@/lib/navigation/useOwnSearchParams';
 import { nextPathOf, stepOf, type WelcomeStep } from '@/lib/welcome/flow';
 
 /**
@@ -13,7 +13,7 @@ import { nextPathOf, stepOf, type WelcomeStep } from '@/lib/welcome/flow';
  * the step. `?next=` is where Done and Set up later land.
  */
 export default function useWelcomeUrl(steps: ReadonlyArray<SetupPart>) {
-  const params = useSearchParams();
+  const params = useOwnSearchParams((pathname) => pathname === '/welcome');
   const step = stepOf(params.get('step'), steps);
   const next = nextPathOf(params.get('next'));
 

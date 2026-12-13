@@ -471,7 +471,7 @@ test.describe('the page itself', () => {
     );
     await page.goto('/start');
     const order: string[] = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
       await page.keyboard.press('Tab');
       const focused = page.locator(':focus');
       // the visible text, as a user reads it (textContent also holds hidden text)
@@ -487,6 +487,7 @@ test.describe('the page itself', () => {
       'Not now',
       'Continue with Apple',
       'Continue with Google',
+      'pk',
       'em',
       'Email me a code',
     ]);

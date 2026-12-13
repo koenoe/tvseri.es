@@ -34,10 +34,7 @@ export default function WelcomeSkeleton() {
             className="h-12 md:h-16"
             width="w-[min(420px,80%)]"
           />
-          <TextLine
-            className="h-6 md:h-7"
-            width="w-[min(360px,70%)]"
-          />
+          <TextLine className="h-6 md:h-7" width="w-[min(360px,70%)]" />
         </div>
       </div>
     </>

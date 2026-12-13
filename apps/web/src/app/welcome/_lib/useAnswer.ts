@@ -8,7 +8,11 @@ import { SAVE_FAILED } from '@/lib/actions/saveFailed';
 import { ensureSeries } from '@/lib/marking/ensureSeries';
 import { useMarkingStoreApi } from '@/lib/marking/MarkingProvider';
 import useMarking from '@/lib/marking/useMarking';
-import { applyAnswer, type WelcomeAnswer, writeFor } from '@/lib/welcome/answers';
+import {
+  applyAnswer,
+  type WelcomeAnswer,
+  writeFor,
+} from '@/lib/welcome/answers';
 
 import { useTiles } from './TilesContext';
 

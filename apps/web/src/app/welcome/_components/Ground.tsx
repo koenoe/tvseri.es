@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import HeroArt from '@/components/background/HeroArt';
 import { toPageColor } from '@/components/background/pageColor';
 import CrossFade from '@/components/motion/CrossFade';
@@ -11,21 +13,36 @@ const BOX =
 export type Art = Readonly<{ color: string | null; image: string }>;
 
 /**
- * The welcome's ground: the Spotlight's blurred art (`HeroArt`'s ambient,
- * without the sharp picture), today's top series or the series last in
- * focus, crossfading when it changes. Not fixed: Safari colours its bar
- * from a fixed element at the top (DESIGN.md), so it scrolls with the page.
+ * The welcome's ground: on the opening (`sharp`), the full-bleed Spotlight
+ * backdrop dissolving into the page colour; on every step after, the
+ * Spotlight's blurred ambient art alone, crossfading when the series in focus
+ * changes. Not fixed: Safari colours its bar from a fixed element at the top
+ * (DESIGN.md), so it scrolls with the page.
  */
-export default function Ground({ art }: Readonly<{ art: Art | null }>) {
+export default function Ground({
+  art,
+  sharp = false,
+}: Readonly<{ art: Art | null; sharp?: boolean }>) {
   if (!art) {
     return null;
   }
   const color = toPageColor(art.color ?? undefined);
+  const swapKey = `${art.image}:${sharp ? 'sharp' : 'blur'}`;
+  const heroImage = sharp ? (
+    <Image
+      alt=""
+      className="object-cover object-top"
+      fill
+      loading="eager"
+      sizes="100vw"
+      src={art.image}
+    />
+  ) : null;
   return (
     <div aria-hidden="true" className={BOX}>
-      <CrossFade className="relative h-[min(100svh,900px)]" swapKey={art.image}>
+      <CrossFade className="relative h-[min(100svh,900px)]" swapKey={swapKey}>
         <HeroArt color={color} image={art.image} kind="spotlight">
-          {null}
+          {heroImage}
         </HeroArt>
       </CrossFade>
     </div>

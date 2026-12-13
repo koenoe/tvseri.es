@@ -1,0 +1,40 @@
+'use client';
+
+import type { AppWelcomeTile } from '@tvseri.es/schemas';
+import Image from 'next/image';
+
+import { ArtPlaceholder } from '@/components/ui/tile/PosterArt';
+
+/**
+ * Compact horizontal poster rail shared by Username's live profile preview and
+ * History's "On your profile so far" strip.
+ */
+export default function ProfileRail({
+  tiles,
+}: Readonly<{ tiles: ReadonlyArray<AppWelcomeTile> }>) {
+  if (tiles.length === 0) {
+    return null;
+  }
+  return (
+    <ul className="flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none]">
+      {tiles.slice(0, 12).map((tile) => (
+        <li
+          className="relative aspect-2/3 w-14 shrink-0 overflow-hidden rounded-8 border border-white/10 bg-white/5"
+          key={tile.seriesId}
+        >
+          {tile.poster ? (
+            <Image
+              alt={tile.title}
+              className="object-cover"
+              fill
+              sizes="56px"
+              src={tile.poster}
+            />
+          ) : (
+            <ArtPlaceholder title={tile.title} />
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}

@@ -1,0 +1,137 @@
+#if DEMO
+import Foundation
+
+/// Contract fixtures for the Welcome flow in Demo mode and AppTests.
+nonisolated enum DemoWelcomeData {
+    static let welcome = #"""
+    {
+      "actions": {
+        "back": "Back",
+        "continue": "Continue",
+        "continueWith": "Continue with {n}",
+        "done": "Done",
+        "later": "Set up later",
+        "skip": "Skip this step"
+      },
+      "grid": {
+        "end": "That’s all we suggest here. Search for anything else.",
+        "noResults": "No series called “{q}”",
+        "noResultsBody": "Check the spelling, or try fewer words.",
+        "search": "Search series",
+        "showMore": "Show more"
+      },
+      "history": {
+        "body": "Your history on your services can come in too, but only from a computer. Do it later: it waits for you in Finish setting up.",
+        "link": {
+          "path": "/settings/connected-apps",
+          "subtitle": "On a computer, on tvseri.es. It waits for you in Finish setting up.",
+          "title": "Bring in your watch history"
+        },
+        "title": "Bring in the rest"
+      },
+      "intro": {
+        "body": "A few steps, about a minute: your services, what you’re watching, what you’ve seen and a username.",
+        "start": "Start",
+        "title": "Welcome to tvseri.es"
+      },
+      "services": {
+        "body": "Pick yours. The suggestions in the next steps start from them.",
+        "none": "None picked",
+        "picked": "{n} picked",
+        "title": "Which services do you use?"
+      },
+      "setup": null,
+      "steps": ["services", "watching", "watched", "username", "history"],
+      "top": {
+        "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_pluribus_bd.jpg",
+        "backdropColor": "#212628",
+        "label": "Today’s top series",
+        "seriesId": 225171,
+        "title": "Pluribus"
+      },
+      "username": {
+        "alternatives": ["calm-otter-412", "brave-heron-118", "quiet-wren-903"],
+        "another": "Another one",
+        "body": "It’s your profile’s address. You can change it later in Settings.",
+        "current": "alex",
+        "rules": "Lowercase letters, numbers and single dashes · 3 to 30",
+        "title": "Pick a username"
+      },
+      "watched": {
+        "allOfIt": "All of it",
+        "body": "Tap every series you’ve seen all of. Pick a season for the ones you stopped.",
+        "question": "How far did you get?",
+        "seasonNote": "Marks every episode up to the end of that season as seen.",
+        "seen": "{n} seen",
+        "tabs": [
+          { "label": "Top rated", "list": "top-rated" },
+          { "label": "Trending", "list": "trending" }
+        ],
+        "title": "What have you watched?",
+        "upToSeason": "Up to season {n}"
+      },
+      "watching": {
+        "answers": {
+          "remove": "Remove",
+          "seenAll": "Seen it all",
+          "started": "Just started",
+          "upTo": "I’m up to…",
+          "watchlist": "Watchlist"
+        },
+        "body": "Say where you’re up to. Your next episodes go on Home.",
+        "datesLater": "You can add dates later in your watch history.",
+        "notOut": "Not out yet: {premiere}. It goes on your calendar.",
+        "picked": "Watching · {n}",
+        "question": "Are you watching this?",
+        "title": "What are you watching?",
+        "upTo": {
+          "body": "Marks it and everything before it.",
+          "title": "Which episode did you watch last?"
+        }
+      }
+    }
+    """#
+
+    static let suggestions = #"""
+    {
+      "items": [
+        {
+          "backdropColor": "#1c2223",
+          "poster": null,
+          "premiere": null,
+          "seriesId": 136315,
+          "slug": "the-bear",
+          "state": null,
+          "subline": "Disney+",
+          "title": "The Bear"
+        },
+        {
+          "backdropColor": "#192428",
+          "poster": null,
+          "premiere": null,
+          "seriesId": 95396,
+          "slug": "severance",
+          "state": { "kind": "watching", "label": "Up to S02E03" },
+          "subline": "Apple TV+",
+          "title": "Severance"
+        },
+        {
+          "backdropColor": "#231d19",
+          "poster": null,
+          "premiere": null,
+          "seriesId": 1396,
+          "slug": "breaking-bad",
+          "state": { "kind": "finished", "label": "Seen it all" },
+          "subline": "Netflix",
+          "title": "Breaking Bad"
+        }
+      ],
+      "nextPage": null,
+      "top": null
+    }
+    """#
+
+    static let states = #"{"states":[]}"#
+    static let stamped = #"{"usernameChosen":true,"welcomeSeen":true}"#
+}
+#endif

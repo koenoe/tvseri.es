@@ -1,0 +1,446 @@
+import Core
+import SwiftUI
+
+/// Shared poster-grid step for Step 2 (Watching) and Step 3 (Watched).
+/// - Watching: tap any poster to open `WelcomeSeriesCard` and say where you're up to.
+/// - Watched: tabs (`On your services`, `Top rated`, `Trending`), tap a poster to
+///   toggle "Seen it all" with Undo toast, or tap its layers badge to pick a season.
+struct WelcomeGridStep: View {
+    let part: SetupPart
+    let welcome: Welcome
+    let session: WelcomeSession
+    let onFocusArt: (String, String?) -> Void
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.pose) private var pose
+    @Environment(\.toastCenter) private var toast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var query = ""
+    @State private var picksExpanded = false
+    @State private var focusedTile: WelcomeTile?
+    @FocusState private var searchFocus: Bool
+
+    private var activeList: WelcomeList {
+        part == .watching ? .watching : session.watchedList
+    }
+
+    private var grid: WelcomeSession.Grid {
+        session.grid(activeList)
+    }
+
+    private var searchState: WelcomeSession.Search {
+        session.searchState(part)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: Spacing.s20) {
+                WelcomeStepHead(
+                    title: part == .watching ? welcome.watching.title : welcome.watched.title,
+                    bodyText: part == .watching ? welcome.watching.body : welcome.watched.body
+                )
+
+                if part == .watched, welcome.watched.tabs.count > 1 {
+                    SegmentedSwitch(
+                        items: welcome.watched.tabs.map { .init(id: $0.list.rawValue, label: $0.label) },
+                        selection: session.watchedList.rawValue,
+                        label: welcome.watched.title
+                    ) { raw in
+                        guard let next = WelcomeList(rawValue: raw) else { return }
+                        session.watchedList = next
+                    }
+                }
+
+                ProfileLibraryFindField(
+                    title: "",
+                    prompt: welcome.grid.search,
+                    query: $query,
+                    findFocus: $searchFocus,
+                    onSubmitQuery: { value in
+                        Task { await session.search(value, for: part, model: model) }
+                    }
+                )
+                .frame(maxWidth: 440)
+
+                picksBar
+
+                gridContent
+            }
+            .padding(.horizontal, Spacing.page)
+            .padding(.top, Spacing.s16)
+            .padding(.bottom, Spacing.s32)
+            .frame(maxWidth: pose == .wide ? 960 : 720)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
+        .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .task(id: activeList) {
+            if session.grid(activeList).tiles.isEmpty {
+                await session.loadPage(activeList, model: model)
+            }
+        }
+        .task(id: query) {
+            let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty {
+                await session.search("", for: part, model: model)
+                return
+            }
+            do {
+                try await Task.sleep(for: .milliseconds(150))
+            } catch {
+                return
+            }
+            await session.search(trimmed, for: part, model: model)
+        }
+        .sheet(item: $focusedTile) { tile in
+            WelcomeSeriesCard(
+                part: part,
+                tile: tile,
+                state: session.state(tile.seriesId) ?? tile.state,
+                welcome: welcome,
+                onBackdrop: { backdrop, color in
+                    onFocusArt(backdrop, color)
+                },
+                onAnswer: { answer, page in
+                    await runAnswer(answer, for: tile, page: page)
+                }
+            )
+            .environment(\.toastCenter, toast)
+        }
+    }
+
+    // MARK: Picks bar
+
+    @ViewBuilder
+    private var picksBar: some View {
+        let items = pickedTiles
+        if !items.isEmpty {
+            let pillTitle = part == .watching
+                ? Welcome.fill(welcome.watching.picked, ["n": String(items.count)])
+                : Welcome.fill(welcome.watched.seen, ["n": String(items.count)])
+
+            VStack(spacing: Spacing.s8) {
+                Button {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
+                        picksExpanded.toggle()
+                    }
+                } label: {
+                    HStack(spacing: Spacing.s6) {
+                        Text(verbatim: pillTitle)
+                            .monospacedDigit()
+                        GlyphIcon(glyph: .chevronDown15, size: 13)
+                            .rotationEffect(.degrees(picksExpanded ? 180 : 0))
+                    }
+                }
+                .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, active: picksExpanded))
+
+                if picksExpanded {
+                    FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
+                        ForEach(items) { tile in
+                            HStack(spacing: Spacing.s6) {
+                                Button {
+                                    focusedTile = tile
+                                } label: {
+                                    HStack(spacing: Spacing.s4) {
+                                        Text(verbatim: tile.title)
+                                            .kitFont(.caption, weight: .medium)
+                                            .foregroundStyle(.white)
+                                            .lineLimit(1)
+                                        if let label = (session.state(tile.seriesId) ?? tile.state)?.label {
+                                            Text(verbatim: label)
+                                                .kitFont(.caption)
+                                                .foregroundStyle(.white.opacity(0.6))
+                                                .lineLimit(1)
+                                        }
+                                    }
+                                }
+                                .buttonStyle(.plain)
+
+                                Button {
+                                    Task { await removeTile(tile) }
+                                } label: {
+                                    GlyphIcon(glyph: .close16, size: 12)
+                                        .foregroundStyle(.white.opacity(0.7))
+                                        .frame(width: 24, height: 24)
+                                        .contentShape(.rect)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(Text(verbatim: "Remove \(tile.title)"))
+                            }
+                            .padding(.leading, Spacing.s12)
+                            .padding(.trailing, Spacing.s4)
+                            .frame(height: 32)
+                            .background(.white.opacity(0.1), in: .capsule)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+        }
+    }
+
+    private var pickedTiles: [WelcomeTile] {
+        if part == .watching {
+            return session.watchingTiles
+        }
+        return session.answered.compactMap { id in
+            guard let tile = session.tile(id), let state = tile.state else { return nil }
+            let counted = state.isSeen || session.answeredStep(id) == .watched
+            return counted ? tile : nil
+        }
+    }
+
+    // MARK: Grid
+
+    @ViewBuilder
+    private var gridContent: some View {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            switch searchState {
+            case .idle, .searching:
+                ghostGrid
+            case .results(_, let items):
+                if items.isEmpty {
+                    emptyMessage(
+                        title: Welcome.fill(welcome.grid.noResults, ["q": trimmed]),
+                        body: welcome.grid.noResultsBody
+                    )
+                } else {
+                    posterGrid(items)
+                }
+            case .failed:
+                RetryLine(message: "Search isn’t working right now.") {
+                    await session.search(trimmed, for: part, model: model)
+                }
+            }
+        } else if grid.loading && grid.tiles.isEmpty {
+            ghostGrid
+        } else if grid.failed && grid.tiles.isEmpty {
+            RetryLine(message: "The suggestions didn’t load.") {
+                await session.loadPage(activeList, model: model)
+            }
+        } else {
+            VStack(spacing: Spacing.s24) {
+                posterGrid(grid.tiles)
+                if grid.nextPage != nil {
+                    Button {
+                        Task { await session.loadPage(activeList, model: model) }
+                    } label: {
+                        HStack(spacing: Spacing.s8) {
+                            if grid.loading {
+                                ProgressView()
+                                    .tint(.white)
+                                    .controlSize(.small)
+                            }
+                            Text(verbatim: welcome.grid.showMore)
+                        }
+                    }
+                    .buttonStyle(.borderedCapsule(.md, leadingIcon: false))
+                    .disabled(grid.loading)
+                } else if !grid.tiles.isEmpty {
+                    Text(verbatim: welcome.grid.end)
+                        .kitFont(.bodySm)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .multilineTextAlignment(.center)
+                }
+            }
+        }
+    }
+
+    private func posterGrid(_ tiles: [WelcomeTile]) -> some View {
+        LazyVGrid(columns: posterColumns, spacing: pose.gutter) {
+            ForEach(tiles) { tile in
+                let liveState = session.state(tile.seriesId) ?? tile.state
+                WelcomePosterTile(
+                    tile: tile,
+                    state: liveState,
+                    mode: part,
+                    heldOnWatching: part == .watched && session.isWatching(tile.seriesId),
+                    onTap: { handleTap(tile) },
+                    onSeasons: { focusedTile = tile }
+                )
+            }
+        }
+    }
+
+    private var ghostGrid: some View {
+        LazyVGrid(columns: posterColumns, spacing: pose.gutter) {
+            ForEach(0..<12, id: \.self) { _ in
+                VStack(alignment: .leading, spacing: Spacing.s6) {
+                    Ghost(shape: RoundedRectangle(cornerRadius: 10))
+                        .aspectRatio(2 / 3, contentMode: .fit)
+                    GhostLine(.caption, width: .fraction(0.75))
+                }
+            }
+        }
+        .ghostPulse()
+        .accessibilityHidden(true)
+    }
+
+    private var posterColumns: [GridItem] {
+        let count = switch pose {
+        case .closed: 3
+        case .tall: 4
+        case .wide: 5
+        }
+        return Array(repeating: GridItem(.flexible(), spacing: pose.gutter), count: count)
+    }
+
+    private func emptyMessage(title: String, body: String) -> some View {
+        VStack(spacing: Spacing.s6) {
+            Text(verbatim: title)
+                .kitFont(.body, weight: .medium)
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+            Text(verbatim: body)
+                .kitFont(.bodySm)
+                .foregroundStyle(.white.opacity(0.6))
+                .multilineTextAlignment(.center)
+        }
+        .padding(.vertical, Spacing.s32)
+    }
+
+    // MARK: Actions
+
+    private func handleTap(_ tile: WelcomeTile) {
+        if part == .watching {
+            focusedTile = tile
+            return
+        }
+        if session.isWatching(tile.seriesId) {
+            focusedTile = tile
+            return
+        }
+        let current = session.state(tile.seriesId) ?? tile.state
+        let alreadySeen = current?.isSeen == true
+        let answer: WelcomeAnswer = alreadySeen ? .remove : .seenAll
+        Task {
+            let page = SeriesPage(id: tile.seriesId, region: currentRegion, model: model)
+            await runAnswer(answer, for: tile, page: page)
+        }
+    }
+
+    private func removeTile(_ tile: WelcomeTile) async {
+        let page = SeriesPage(id: tile.seriesId, region: currentRegion, model: model)
+        await runAnswer(.remove, for: tile, page: page)
+    }
+
+    private func runAnswer(_ answer: WelcomeAnswer, for tile: WelcomeTile, page: SeriesPage) async {
+        guard let result = await session.answer(answer, page: page, in: part, model: model) else {
+            return
+        }
+        switch result.outcome {
+        case .saved, .savedUnread:
+            if let message = result.toast {
+                if result.undo.isEmpty {
+                    toast?.show(message)
+                } else {
+                    let currentPart = part
+                    let currentModel = model
+                    toast?.show(
+                        message,
+                        undoLabel: String(localized: .undo),
+                        undo: {
+                            await session.undo(result, page: page, in: currentPart, model: currentModel)
+                        }
+                    )
+                }
+            }
+        case .signedOut:
+            toast?.showSignIn()
+        case .failed:
+            toast?.show(String(localized: .saveFailed), isError: true)
+        case .refused:
+            break
+        }
+    }
+
+    private var currentRegion: String {
+        model.me?.region ?? Locale.appRegion
+    }
+}
+
+/// One poster in the Watching or Watched grid.
+private struct WelcomePosterTile: View {
+    let tile: WelcomeTile
+    let state: WelcomeState?
+    let mode: SetupPart
+    let heldOnWatching: Bool
+    let onTap: () -> Void
+    let onSeasons: () -> Void
+
+    private var isSeen: Bool {
+        state?.isSeen == true
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s6) {
+            Button(action: onTap) {
+                Picture(tile.poster ?? "", .poster, radius: 10, title: tile.title)
+                    .overlay {
+                        if isSeen {
+                            Color.black.opacity(0.32)
+                                .clipShape(.rect(cornerRadius: 10))
+                        }
+                    }
+                    .overlay(alignment: .bottomLeading) {
+                        if let label = state?.label {
+                            Text(verbatim: label)
+                                .kitFont(.caption, weight: .semibold)
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                                .padding(.horizontal, Spacing.s8)
+                                .padding(.vertical, Spacing.s4)
+                                .background(.black.opacity(0.75), in: .capsule)
+                                .padding(Spacing.s6)
+                        }
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        if isSeen {
+                            ZStack {
+                                Circle().fill(.white)
+                                GlyphIcon(glyph: .check13, size: 12)
+                                    .foregroundStyle(Color(.ink))
+                            }
+                            .frame(width: 22, height: 22)
+                            .padding(Spacing.s6)
+                        }
+                    }
+            }
+            .buttonStyle(.plain)
+            .overlay(alignment: .topLeading) {
+                if mode == .watched && !heldOnWatching && tile.premiere == nil {
+                    Button(action: onSeasons) {
+                        ZStack {
+                            Circle()
+                                .fill(.black.opacity(0.68))
+                                .overlay(Circle().strokeBorder(.white.opacity(0.24), lineWidth: 1))
+                            GlyphIcon(glyph: .season13, size: 12)
+                                .foregroundStyle(.white)
+                        }
+                        .frame(width: 28, height: 28)
+                        .padding(Spacing.s6)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: "\(tile.title): seen up to a season"))
+                }
+            }
+
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                Text(verbatim: tile.title)
+                    .kitFont(.caption, weight: .medium)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                if let subline = tile.subline, !subline.isEmpty {
+                    Text(verbatim: subline)
+                        .kitFont(.caption)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .lineLimit(1)
+                }
+            }
+        }
+    }
+}

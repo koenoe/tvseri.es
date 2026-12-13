@@ -1,4 +1,8 @@
-import { SLOT_HINT_KEY, WEEK_HINT_KEY } from '../src/lib/viewer/htmlHints';
+import {
+  SETUP_HINT_KEY,
+  SLOT_HINT_KEY,
+  WEEK_HINT_KEY,
+} from '../src/lib/viewer/htmlHints';
 import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
 import { expectParity, parityTable, TOLERANCE } from './helpers/parity';
@@ -14,7 +18,7 @@ import { expect, type Page, test } from './helpers/test';
  * Placeholder parity for Home's viewer holes (`helpers/shellParity.ts`). The
  * shared sections (the spotlight, the rows, the day's moments) are
  * `use cache` content prerendered into the shell, so what streams in per
- * viewer is Continue watching, Get started or (an empty Up next) nothing.
+ * viewer is Finish setting up, Continue watching or (an empty Up next) nothing.
  * The pre-paint script says which (`data-home-slot`, `htmlHints.ts`: what
  * the slot drew on the viewer's last visit, else as their library says), so
  * the shell shows the right size before the first paint.
@@ -67,14 +71,14 @@ for (const viewport of VIEWPORTS) {
       });
     }
 
-    // the new viewer's Get started and the day's moments once, at 1440
+    // the new viewer's Finish setting up and the day's moments once, at 1440
     if (viewport.name !== 'desktop') {
       return;
     }
 
-    // The library alone chose the placeholder: a new account that already
-    // tracks a show got Continue watching's, 454px for Get started's 232
-    test('Get started, a new viewer who tracks a show (the slot drawn last)', async ({
+    // A new viewer with setup open gets Finish setting up (and the empty states
+    // under it) held on the next first paint (`SETUP_HINT_KEY` -> `data-setup`)
+    test('Finish setting up, a new viewer (the setup hint)', async ({
       baseURL,
       context,
       page,
@@ -83,18 +87,18 @@ for (const viewport of VIEWPORTS) {
       await setLibraryHint(context, 'nina', [136315]);
       await routeTrendingLogos(context);
       await page.goto('/');
-      await expect(page.locator('[data-slot="get-started"]')).toBeVisible();
-      await expect.poll(() => drawnSlot(page)).toBe('get-started');
+      await expect(page.locator('[data-slot="setup"]')).toBeVisible();
+      await expect
+        .poll(async () => (await storedHint(page, SETUP_HINT_KEY))?.t)
+        .toBe('Finish setting up');
       const parity = await measureParity(page, {
         baseURL,
         goto: () => page.goto('/'),
         ready: () =>
-          expect(
-            page.locator('[data-placeholder="get-started"]'),
-          ).toBeVisible(),
+          expect(page.locator('[data-placeholder="setup"]')).toBeVisible(),
       });
-      console.log(parityTable(parity, 'home get started, tracking a show'));
-      expectParity(parity, { names: ['get-started'] });
+      console.log(parityTable(parity, 'home finish setting up'));
+      expectParity(parity, { names: ['setup', 'continue-empty'] });
     });
 
     // Continue watching's 454px were held for a member whose Up next is
@@ -123,7 +127,7 @@ for (const viewport of VIEWPORTS) {
         async () => {
           await page.goto('/');
           await expect(topPicks(page)).toBeVisible();
-          for (const name of ['continue', 'get-started']) {
+          for (const name of ['continue', 'setup', 'continue-empty']) {
             await expect(
               page.locator(`[data-placeholder="${name}"]`),
             ).toBeHidden();

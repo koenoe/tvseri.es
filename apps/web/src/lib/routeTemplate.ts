@@ -43,6 +43,7 @@ export const ROUTE_TEMPLATES = [
   '/u/[username]/library/watching',
   '/u/[username]/library/watchlist',
   '/u/[username]/stats/[year]',
+  '/welcome',
 ] as const;
 
 // Params that only ever render a page when numeric; anything else is a 404

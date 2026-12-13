@@ -37,6 +37,7 @@ struct ShellView: View {
     /// window was black under Search and after it closed (owner, 12 Dec, on
     /// the Duo closed; `SearchCloseKeepsPageTests`).
     @State private var searchTabTaps = 0
+    @State private var welcomePresentation: WelcomePresentation?
 
     init(
         initialTab: AppTab = .home,
@@ -140,10 +141,16 @@ struct ShellView: View {
                 openSearch(with: query)
             })
             .environment(\.openSettings, OpenSettingsAction { openSettings(at: $0) })
+            .environment(\.openWelcome, OpenWelcomeAction { openWelcome(at: $0) })
             // Settings' view types resolved before its first open.
             .background {
                 SettingsWarmup()
                 SearchTabInterceptor(onSearchTap: toggleSearch)
+            }
+        }
+        .fullScreenCover(item: $welcomePresentation) { presentation in
+            WelcomeCover(startPart: presentation.part) {
+                closeWelcome()
             }
         }
         .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabInsets.trailing) { overlay in
@@ -218,27 +225,16 @@ struct ShellView: View {
             if phase != .signedIn {
                 shellToast.dropNext()
                 overlays.close()
+                welcomePresentation = nil
                 library.popToRoot()
                 signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
             }
         }
-        // The sign-in that made the account: the web's Welcome toast, once.
-        .onChange(of: model.welcomePending) { _, pending in
-            guard pending, model.takeWelcome() else { return }
-            shellToast.show(
-                "Welcome",
-                isError: false,
-                undoLabel: "Pick a username",
-                undo: { openSettings(at: .profile) }
-            )
-            // Then, once per account, the quiet passkey offer: a toast after
-            // Welcome's, never a wall (`AppModel.takePasskeyOffer`).
-            Task {
-                guard await model.takePasskeyOffer() else { return }
-                shellToast.showNext(String(localized: .passkeyOffer), undoLabel: String(localized: .addPasskey)) {
-                    openSettings(at: .passkeys)
-                }
-            }
+        // The sign-in that made the account: the full-screen Welcome once
+        // (`AppModel.welcomeDue`). Closing it queues the quiet passkey offer.
+        .onChange(of: model.welcomeDue, initial: true) { _, due in
+            guard due, welcomePresentation == nil else { return }
+            openWelcome(at: nil)
         }
         .onChange(of: homePath.count) { _, depth in
             search.handleStackChange(tab: .home, depth: depth, model: model)
@@ -410,6 +406,24 @@ struct ShellView: View {
         ShellOverlays.openSettings(at: section, navigation: &settingsNavigation, search: search, overlays: overlays, reduceMotion: reduceMotion)
     }
 
+    /// The Welcome cover, from its opening or at one of Finish setting up's steps.
+    private func openWelcome(at part: SetupPart?) {
+        search.close()
+        overlays.close()
+        welcomePresentation = WelcomePresentation(part: part)
+    }
+
+    private func closeWelcome() {
+        welcomePresentation = nil
+        model.profileStore.notifyLibraryChanged()
+        Task {
+            guard await model.takePasskeyOffer() else { return }
+            shellToast.showNext(String(localized: .passkeyOffer), undoLabel: String(localized: .addPasskey)) {
+                openSettings(at: .passkeys)
+            }
+        }
+    }
+
     private func toggleSearch() {
         if !search.isOpen {
             overlays.close()
@@ -465,6 +479,11 @@ struct ShellView: View {
     private var showsNotice: Binding<Bool> {
         Binding { model.notice != nil && overlays.activeTarget == nil } set: { if !$0 { model.dismissNotice() } }
     }
+}
+
+private struct WelcomePresentation: Identifiable {
+    let id = UUID()
+    let part: SetupPart?
 }
 
 #if DEBUG

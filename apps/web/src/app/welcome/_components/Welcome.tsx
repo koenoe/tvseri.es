@@ -106,9 +106,10 @@ export default function Welcome(view: WelcomeView) {
       break;
   }
 
+  const isIntro = step === 'intro';
   return (
     <TilesProvider>
-      <Ground art={art} />
+      <Ground art={art} sharp={isIntro} />
       <TopBar indicator={indicator} onLater={last ? null : leave} />
       <SwapIn swapKey={step}>{body}</SwapIn>
     </TilesProvider>

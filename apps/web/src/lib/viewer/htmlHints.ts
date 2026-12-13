@@ -4,6 +4,9 @@ import {
 } from '@/lib/search/recentsKeys';
 
 import type { HintKey } from './hintStorage';
+import { SETUP_HINT, SETUP_HINT_KEY, SETUP_HINT_VERSION } from './setupHintKey';
+
+export { SETUP_HINT_KEY, SETUP_HINT_VERSION };
 
 /**
  * Hints for placeholders that depend on the viewer or on the date, set on
@@ -110,14 +113,6 @@ export const CIRCLE_HINT_KEY = 'tvseries:circle-hint';
 export const CIRCLE_HINT_VERSION = 1;
 
 /**
- * Finish setting up as Home or the profile last drew it, `{ v, u, t?, c?, n? }`
- * (`persistSetupHint`): its title, count and next part while it is open,
- * none once it closed. One entry per browser.
- */
-export const SETUP_HINT_KEY = 'tvseries:setup-hint';
-export const SETUP_HINT_VERSION = 1;
-
-/**
  * The shelves left out at 0 (`HIDDEN_AT_ZERO`) that the viewer's own Library
  * nav drew last, `{ v, u, s }` with `s` space-separated
  * (`persistShelvesHint`), one entry per browser.
@@ -162,7 +157,7 @@ export const HINT_KEYS: HintKeys = {
   library: [LIBRARY_HINT_KEY, LIBRARY_HINT_VERSION],
   plex: [PLEX_HINT_KEY, PLEX_HINT_VERSION],
   prompt: [PROMPT_HINT_KEY, PROMPT_HINT_VERSION],
-  setup: [SETUP_HINT_KEY, SETUP_HINT_VERSION],
+  setup: SETUP_HINT,
   shelves: [SHELVES_HINT_KEY, SHELVES_HINT_VERSION],
   slot: [SLOT_HINT_KEY, SLOT_HINT_VERSION],
   week: [WEEK_HINT_KEY, WEEK_HINT_VERSION],

@@ -28,23 +28,6 @@ export const WELCOME_COPY = {
     search: 'Search series',
     showMore: 'Show more',
   },
-  /** Web: the services step's region line */
-  region: {
-    change: 'Change',
-  },
-  /** Web: a grid's search, as it goes (the app words its own) */
-  search: {
-    clear: 'Clear search',
-    error: 'Search isn’t working right now',
-    errorBody: 'Nothing you picked is lost. Try again in a moment.',
-    offline: 'Search needs a connection',
-    offlineBody:
-      'You’re offline. The suggestions still work; search comes back with the connection.',
-    results: '{n} results',
-    retry: 'Try again',
-    searching: 'Searching…',
-    suggestionsFailed: 'The suggestions didn’t load.',
-  },
   history: {
     body: 'Connect a service and every episode you’ve watched there comes in, with its date, and keeps coming in. Optional: you can do it any time in Settings.',
     /** Web phones and other browsers */
@@ -79,6 +62,23 @@ export const WELCOME_COPY = {
     start: 'Start',
     title: 'Welcome',
   },
+  /** Web: the services step's region line */
+  region: {
+    change: 'Change',
+  },
+  /** Web: a grid's search, as it goes (the app words its own) */
+  search: {
+    clear: 'Clear search',
+    error: 'Search isn’t working right now',
+    errorBody: 'Nothing you picked is lost. Try again in a moment.',
+    offline: 'Search needs a connection',
+    offlineBody:
+      'You’re offline. The suggestions still work; search comes back with the connection.',
+    results: '{n} results',
+    retry: 'Try again',
+    searching: 'Searching…',
+    suggestionsFailed: 'The suggestions didn’t load.',
+  },
   services: {
     body: 'Pick yours. The suggestions in the next steps start from them.',
     none: 'None picked',
@@ -98,8 +98,12 @@ export const WELCOME_COPY = {
   watched: {
     allOfIt: 'All of it',
     body: 'Tap every series you’ve seen all of. Pick a season for the ones you stopped.',
+    /** Web: a series picked in the step before, held: "Watching · Up to S02E05" */
+    onWatching: 'Watching · {label}',
     question: 'How far did you get?',
     seasonNote: 'Marks every episode up to the end of that season as seen.',
+    /** Web: the layers button on a tile */
+    seasons: '{title}: seen up to a season',
     seen: '{n} seen',
     tabs: {
       'on-your-services': 'On your services',
@@ -108,10 +112,6 @@ export const WELCOME_COPY = {
     },
     title: 'What have you watched?',
     upToSeason: 'Up to season {n}',
-    /** Web: a series picked in the step before, held: "Watching · Up to S02E05" */
-    onWatching: 'Watching · {label}',
-    /** Web: the layers button on a tile */
-    seasons: '{title}: seen up to a season',
   },
   watching: {
     answers: {

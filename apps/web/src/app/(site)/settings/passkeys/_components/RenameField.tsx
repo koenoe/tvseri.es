@@ -5,7 +5,7 @@ import { type KeyboardEvent, useId } from 'react';
 
 import Button from '@/components/ui/button/Button';
 
-import InputShell, { INPUT_CLASS } from '../../_components/InputShell';
+import InputShell, { INPUT_CLASS } from '@/components/ui/field/InputShell';
 import { SM_BUTTON } from '../../_lib/appButtons';
 import { useRename } from './useRename';
 

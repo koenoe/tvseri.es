@@ -188,6 +188,14 @@ private struct DemoTransport: HTTPTransport {
             return (DemoPasskeysData.removed(url.lastPathComponent), Self.response(url, 200))
         case ("GET", "/api/app/me/counts"):
             return (Data(DemoSettingsData.counts.utf8), Self.response(url, 200))
+        case ("GET", "/api/app/welcome"):
+            return (Data(DemoWelcomeData.welcome.utf8), Self.response(url, 200))
+        case ("GET", "/api/app/welcome/suggestions"):
+            return (Data(DemoWelcomeData.suggestions.utf8), Self.response(url, 200))
+        case ("GET", "/api/app/welcome/states"):
+            return (Data(DemoWelcomeData.states.utf8), Self.response(url, 200))
+        case ("PUT", "/api/app/me/welcome"):
+            return (Data(DemoWelcomeData.stamped.utf8), Self.response(url, 200))
         case ("DELETE", "/api/app/me"), ("POST", "/revoke"):
             return (Data(), Self.response(url, 200))
         case ("GET", "/api/app/home"):

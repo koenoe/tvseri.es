@@ -153,6 +153,7 @@ const MODULES = {
   'lib/stats/watchTime': () => import('@/lib/stats/watchTime'),
   'lib/stats/whenModel': () => import('@/lib/stats/whenModel'),
   'lib/stats/worldDots': () => import('@/lib/stats/worldDots'),
+  'lib/viewer/setupHintKey': () => import('@/lib/viewer/setupHintKey'),
   'lib/watchProviders/pickWhere': () =>
     import('@/lib/watchProviders/pickWhere'),
   'lib/watchProviders/region': () => import('@/lib/watchProviders/region'),

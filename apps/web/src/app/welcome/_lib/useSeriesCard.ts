@@ -9,7 +9,9 @@ import { type WelcomeCard, WelcomeCardSchema } from '@/lib/welcome/card';
 const cards = new Map<number, Promise<WelcomeCard | null>>();
 
 /** Starts the read early (a tile's hover or focus), so the card opens drawn */
-export function preloadSeriesCard(seriesId: number): Promise<WelcomeCard | null> {
+export function preloadSeriesCard(
+  seriesId: number,
+): Promise<WelcomeCard | null> {
   const known = cards.get(seriesId);
   if (known) {
     return known;

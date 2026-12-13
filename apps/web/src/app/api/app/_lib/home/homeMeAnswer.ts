@@ -7,6 +7,7 @@ import {
   GetStartedStatusSchema,
   type MoreGenre,
   type Overview,
+  SetupStatusSchema,
   type SpotlightLines,
 } from '@tvseri.es/schemas';
 import { formatRuntime, isIfYouLikedDay, plural } from '@tvseri.es/utils';
@@ -56,6 +57,7 @@ import {
   type ShowSummary,
   summaryIds,
 } from '@/lib/series/summaries';
+import { setupAnswer } from '@/lib/welcome/setup';
 
 import { optionalProfileRead } from '../profile/profileUser';
 import { connectedByOf } from './homeMoments';
@@ -102,6 +104,7 @@ export async function answerHomeMe(
 
   const [
     getStartedRaw,
+    setupRaw,
     overviewRaw,
     becauseRaw,
     moreGenreRaw,
@@ -115,6 +118,14 @@ export async function answerHomeMe(
           apiFetch('/me/get-started', {
             accessToken: viewer.accessToken,
             schema: GetStartedStatusSchema,
+          }),
+        )
+      : Promise.resolve(null),
+    checkGetStarted
+      ? optionalProfileRead(
+          apiFetch('/me/setup', {
+            accessToken: viewer.accessToken,
+            schema: SetupStatusSchema,
           }),
         )
       : Promise.resolve(null),
@@ -154,6 +165,7 @@ export async function answerHomeMe(
   ]);
 
   const getStarted = getStartedOf(getStartedRaw);
+  const setup = setupRaw ? setupAnswer(setupRaw) : null;
 
   let continueWatching: AppHomeMe['continueWatching'] = null;
   const upNextAll = overviewRaw?.upNext ?? [];
@@ -398,6 +410,7 @@ export async function answerHomeMe(
     moreGenre,
     pickOne,
     sections: [...appSections(planned, day, true)],
+    setup,
     spotlightLines,
     startedIds,
     syncNote: syncNote ? appSyncNoteOf(syncNote) : null,

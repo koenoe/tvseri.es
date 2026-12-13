@@ -23,6 +23,8 @@ export const AppMeSchema = v.strictObject({
   /** Services and dates follow it: the saved country, else the request's geo country, else US */
   region: CountryCodeSchema,
   username: v.string(),
+  /** The welcome after sign-up has already been shown on some client */
+  welcomeSeen: v.boolean(),
 });
 
 export type AppMe = v.InferOutput<typeof AppMeSchema>;

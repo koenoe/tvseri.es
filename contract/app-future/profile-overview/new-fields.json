@@ -1135,6 +1135,7 @@
         }
       ]
     },
+    "setup": null,
     "upNext": {
       "borrowedPicks": [],
       "items": [

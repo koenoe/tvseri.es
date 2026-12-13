@@ -83,6 +83,8 @@ export const findUser = async (
     id,
     createdAt,
     updatedAt,
+    usernameChosenAt,
+    welcomeSeenAt,
     email,
     followerCount,
     followingCount,
@@ -115,8 +117,10 @@ export const findUser = async (
     role,
     updatedAt,
     username,
+    usernameChosenAt,
     version,
     watchProviders: readWatchProviders(watchProviders),
+    welcomeSeenAt,
   };
 };
 
@@ -292,6 +296,11 @@ export const updateUser = async (
     values[':newUsernameIndex'] = usernameKey(updates.username);
     updateExpressions.push('username = :username');
     updateExpressions.push('gsi2pk = :newUsernameIndex');
+    // The setup's username step: a change counts, as keeping one does
+    values[':chosenAt'] = Date.now();
+    updateExpressions.push(
+      'usernameChosenAt = if_not_exists(usernameChosenAt, :chosenAt)',
+    );
   }
 
   if (updates.name) {
@@ -386,7 +395,61 @@ export const updateUser = async (
     ...user,
     ...updates,
     updatedAt: now,
+    ...(updates.username && {
+      usernameChosenAt: user.usernameChosenAt ?? Number(values[':chosenAt']),
+    }),
   };
+};
+
+/** The welcome's stamps, by what the member did */
+const WELCOME_STAMPS = {
+  seen: 'welcomeSeenAt',
+  usernameChosen: 'usernameChosenAt',
+} as const;
+
+export type WelcomeStamps = Readonly<{
+  usernameChosenAt?: number;
+  welcomeSeenAt?: number;
+}>;
+
+/**
+ * Stamps what the member did in the welcome, each the first time only (a
+ * later call keeps the first time). Never rewrites the item or bumps
+ * `updatedAt`, so a profile save in another tab doesn't clash with it.
+ * Returns the stamps as stored; null when the user is gone.
+ */
+export const stampWelcome = async (
+  userId: string,
+  done: Readonly<{ seen?: true; usernameChosen?: true }>,
+  now: number,
+): Promise<WelcomeStamps | null> => {
+  const fields = (Object.keys(WELCOME_STAMPS) as Array<keyof typeof done>)
+    .filter((key) => done[key])
+    .map((key) => WELCOME_STAMPS[key]);
+  try {
+    const result = await client.send(
+      new UpdateItemCommand({
+        ConditionExpression: 'attribute_exists(pk)',
+        ExpressionAttributeValues: marshall({ ':now': now }),
+        Key: marshall({ pk: userKey(userId) }),
+        ReturnValues: 'UPDATED_NEW',
+        TableName: Resource.Users.name,
+        UpdateExpression: `SET ${fields
+          .map((field) => `${field} = if_not_exists(${field}, :now)`)
+          .join(', ')}`,
+      }),
+    );
+    const stored = result.Attributes ? unmarshall(result.Attributes) : {};
+    // Only the stamps asked for, whatever else the write answers with
+    return Object.fromEntries(
+      fields.map((field) => [field, Number(stored[field] ?? now)]),
+    ) as WelcomeStamps;
+  } catch (error) {
+    if (isConditionFailure(error)) {
+      return null;
+    }
+    throw error;
+  }
 };
 
 /**

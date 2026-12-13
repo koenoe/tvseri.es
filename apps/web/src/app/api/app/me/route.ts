@@ -24,6 +24,7 @@ const toAppMe = (user: User, headers: Headers): AppMe => ({
   name: user.name ?? null,
   region: resolveRegionFromHeaders(user, headers),
   username: user.username,
+  welcomeSeen: user.welcomeSeenAt !== undefined,
 });
 
 /**

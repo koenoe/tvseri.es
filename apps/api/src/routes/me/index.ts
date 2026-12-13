@@ -5,6 +5,7 @@ import {
   SeriesStatesQuerySchema,
   UpdateUserSchema,
   UpdateWatchProvidersForUserSchema,
+  WelcomeUpdateSchema,
 } from '@tvseri.es/schemas';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -20,6 +21,7 @@ import { readPrefIds } from '@/lib/db/prefs';
 import {
   clearDeletionRequested,
   markDeletionRequested,
+  stampWelcome,
   updateUser,
 } from '@/lib/db/user';
 import { keptOnSave } from '@/lib/db/user/linkedServices';
@@ -28,6 +30,7 @@ import { getGetStartedStatus } from '@/lib/getStarted';
 import { getOverview } from '@/lib/overview';
 import { readStartedIds } from '@/lib/rollups';
 import { getSeriesStates } from '@/lib/seriesStates';
+import { getSetupStatus } from '@/lib/setup';
 import { toWatchProvider } from '@/lib/watchProviders';
 import { requireAuth, type SignedInVariables } from '@/middleware/auth';
 import { ViewerRegionQuerySchema } from '@/utils/params';
@@ -138,6 +141,22 @@ app.get('/circle-ids', async (c) => {
 app.get('/get-started', async (c) => {
   const { user } = c.get('auth');
   return c.json(await getGetStartedStatus(user, Date.now()));
+});
+
+// Finish setting up: the five parts and whether the welcome was shown
+app.get('/setup', async (c) => {
+  const { user } = c.get('auth');
+  return c.json(await getSetupStatus(user, Date.now()));
+});
+
+// What the member just did in the welcome; the server stamps the time, once
+app.put('/welcome', vValidator('json', WelcomeUpdateSchema), async (c) => {
+  const { user } = c.get('auth');
+  const stamps = await stampWelcome(user.id, c.req.valid('json'), Date.now());
+  if (!stamps) {
+    throw new HTTPException(404, { message: 'User not found' });
+  }
+  return c.json(stamps);
 });
 
 app.delete('/', vValidator('json', DeleteAccountSchema), async (c) => {

@@ -1,0 +1,136 @@
+{
+  "items": [
+    {
+      "backdropColor": "#212628",
+      "badge": "New season",
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg",
+      "premiere": null,
+      "seriesId": 225171,
+      "slug": "pluribus",
+      "state": {
+        "kind": "stopped",
+        "label": "Stopped"
+      },
+      "subline": null,
+      "title": "Pluribus"
+    },
+    {
+      "backdropColor": "#282616",
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_task.jpg",
+      "premiere": null,
+      "seriesId": 250307,
+      "slug": "task",
+      "state": null,
+      "subline": null,
+      "title": "Task"
+    },
+    {
+      "backdropColor": "#28210e",
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_deptq_p.jpg",
+      "premiere": null,
+      "seriesId": 233660,
+      "slug": "dept-q",
+      "state": null,
+      "subline": null,
+      "title": "Dept. Q"
+    },
+    {
+      "backdropColor": "#252728",
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_pitt.jpg",
+      "premiere": null,
+      "seriesId": 250308,
+      "slug": "the-pitt",
+      "state": null,
+      "subline": null,
+      "title": "The Pitt"
+    },
+    {
+      "backdropColor": "#1d2822",
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_mobland.jpg",
+      "premiere": null,
+      "seriesId": 247718,
+      "slug": "mobland",
+      "state": null,
+      "subline": null,
+      "title": "MobLand"
+    },
+    {
+      "backdropColor": "#280908",
+      "poster": "https://image.tmdb.org/t/p/original/er_stranger.jpg",
+      "premiere": null,
+      "seriesId": 66732,
+      "slug": "stranger-things",
+      "state": null,
+      "subline": null,
+      "title": "Stranger Things"
+    },
+    {
+      "backdropColor": "#280103",
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_barry.jpg",
+      "premiere": null,
+      "seriesId": 73107,
+      "slug": "barry",
+      "state": null,
+      "subline": null,
+      "title": "Barry"
+    },
+    {
+      "backdropColor": "#132827",
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_blackmirror.jpg",
+      "premiere": null,
+      "seriesId": 42009,
+      "slug": "black-mirror",
+      "state": null,
+      "subline": null,
+      "title": "Black Mirror"
+    },
+    {
+      "backdropColor": "#24281a",
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_whitelotus.jpg",
+      "premiere": null,
+      "seriesId": 111803,
+      "slug": "the-white-lotus",
+      "state": null,
+      "subline": null,
+      "title": "The White Lotus"
+    },
+    {
+      "backdropColor": "#0f2327",
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_dexres.jpg",
+      "premiere": null,
+      "seriesId": 259909,
+      "slug": "dexter-resurrection",
+      "state": null,
+      "subline": null,
+      "title": "Dexter: Resurrection"
+    },
+    {
+      "backdropColor": "#1c2223",
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_severance_p.jpg",
+      "premiere": null,
+      "seriesId": 95396,
+      "slug": "severance",
+      "state": null,
+      "subline": null,
+      "title": "Severance"
+    },
+    {
+      "backdropColor": "#1c2223",
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/st_p_adolescence.jpg",
+      "premiere": null,
+      "seriesId": 249042,
+      "slug": "adolescence",
+      "state": null,
+      "subline": null,
+      "title": "Adolescence"
+    }
+  ],
+  "nextPage": 2,
+  "top": {
+    "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_pluribus_bd.jpg",
+    "backdropColor": "#212628",
+    "label": "Today’s top series",
+    "seriesId": 225171,
+    "title": "Pluribus"
+  }
+}

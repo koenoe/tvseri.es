@@ -1,0 +1,16 @@
+{
+  "at": 1794484800000,
+  "states": [
+    {
+      "seriesId": 136315,
+      "state": {
+        "kind": "stopped",
+        "label": "Stopped"
+      }
+    },
+    {
+      "seriesId": 1399,
+      "state": null
+    }
+  ]
+}

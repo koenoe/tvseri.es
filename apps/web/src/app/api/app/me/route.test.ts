@@ -57,6 +57,7 @@ describe('GET /api/app/me', () => {
       name: 'Alex Example',
       region: 'GB',
       username: 'alex',
+      welcomeSeen: false,
     });
     await expectContract('me', 'member', body);
   });
@@ -234,6 +235,7 @@ describe('PUT /api/app/me', () => {
         name: 'Rae Rivers',
         region: 'GB',
         username: 'rae-rivers',
+        welcomeSeen: false,
       });
       await expectContract('me', 'saved', body);
       expect(JSON.parse(String(writesToMe()[0]?.[1]?.body))).toEqual({

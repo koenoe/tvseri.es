@@ -124,8 +124,18 @@ export const UserSchema = v.object({
    * before it must still parse, or `GET /me` fails and its owner is signed out.
    */
   username: v.string(),
+  /**
+   * When the member first kept or changed their username (epoch ms): the
+   * setup's username step. Stamped by the server, never sent by a client
+   */
+  usernameChosenAt: v.optional(v.number()),
   version: v.number(),
   watchProviders: v.optional(v.array(WatchProviderSchema)),
+  /**
+   * When the welcome after sign-up was first shown (epoch ms): it opens by
+   * itself only while this is unset, on the web and in the app alike
+   */
+  welcomeSeenAt: v.optional(v.number()),
 });
 
 /**
@@ -194,6 +204,71 @@ export type GetStartedStatus = Readonly<
     steps: Readonly<v.InferOutput<typeof GetStartedStatusSchema>['steps']>;
   }
 >;
+
+/**
+ * The setup's five parts, in the welcome's order: the step a part belongs
+ * to, the Finish setting up row's "n of 5" and the empty states' buttons all
+ * name a part by its key
+ */
+export const SETUP_PARTS = [
+  'services',
+  'watching',
+  'watched',
+  'username',
+  'history',
+] as const;
+
+export type SetupPart = (typeof SETUP_PARTS)[number];
+
+export const SetupPartSchema = v.picklist(SETUP_PARTS);
+
+/**
+ * `GET /me/setup`: where the member's setup stands, read from what they have
+ * (nothing is stored per part but the username's stamp)
+ */
+export const SetupStatusSchema = v.object({
+  doneCount: v.number(),
+  /** Gone: every part done, or 30 days after sign-up */
+  hidden: v.boolean(),
+  parts: v.object({
+    /** A history that keeps itself: Plex, an import (not undone) or a connected service */
+    history: v.boolean(),
+    /** At least one streaming service picked */
+    services: v.boolean(),
+    /** The username kept or changed (`usernameChosenAt`) */
+    username: v.boolean(),
+    /** A series Finished or Up to date (seen it all, or a season of it) */
+    watched: v.boolean(),
+    /** A series on Watching, Up to date or the watchlist */
+    watching: v.boolean(),
+  }),
+  /** The welcome was shown (`welcomeSeenAt`) */
+  welcomeSeen: v.boolean(),
+});
+
+export type SetupStatus = Readonly<
+  Omit<v.InferOutput<typeof SetupStatusSchema>, 'parts'> & {
+    parts: Readonly<v.InferOutput<typeof SetupStatusSchema>['parts']>;
+  }
+>;
+
+/**
+ * `PUT /me/welcome`: what the member just did in the welcome. The server
+ * stamps the time, once: `seen` when it opened, `usernameChosen` when they
+ * kept the generated username
+ */
+export const WelcomeUpdateSchema = v.pipe(
+  v.strictObject({
+    seen: v.optional(v.literal(true)),
+    usernameChosen: v.optional(v.literal(true)),
+  }),
+  v.check(
+    (input) => input.seen === true || input.usernameChosen === true,
+    'Nothing to update',
+  ),
+);
+
+export type WelcomeUpdate = v.InferOutput<typeof WelcomeUpdateSchema>;
 
 /** `DELETE /me`: the username, typed to confirm */
 export const DeleteAccountSchema = v.object({

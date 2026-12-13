@@ -83,6 +83,8 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /me/series/:id/circle': 'catalogue',
   'GET /me/series/:id/prefs': 'write',
   'GET /me/series/:id/status': 'write',
+  // DynamoDB only, beside the overview's reads
+  'GET /me/setup': 'catalogue',
   'GET /metrics/api': 'catalogue',
   'GET /metrics/api/dependencies/:source': 'catalogue',
   'GET /metrics/api/endpoints': 'catalogue',
@@ -198,6 +200,7 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'PUT /admin/preferred-images/series/:id{[0-9]+}': 'catalogue',
   'PUT /me': 'write',
   'PUT /me/watch-providers': 'write',
+  'PUT /me/welcome': 'write',
 };
 
 const WRITE_HOST = 'write-fn.lambda-url.eu-west-2.on.aws';

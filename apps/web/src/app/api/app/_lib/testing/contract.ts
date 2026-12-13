@@ -44,6 +44,10 @@ import {
   AppSettingsCountsSchema,
   AppSettingsServicesSchema,
   AppUsernameCheckSchema,
+  AppWelcomeSchema,
+  AppWelcomeStampedSchema,
+  AppWelcomeStatesSchema,
+  AppWelcomeSuggestionsSchema,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { expect } from 'vitest';
@@ -97,6 +101,10 @@ export const APP_CONTRACT = {
   'settings-counts': AppSettingsCountsSchema,
   'settings-services': AppSettingsServicesSchema,
   'username-check': AppUsernameCheckSchema,
+  welcome: AppWelcomeSchema,
+  'welcome-stamped': AppWelcomeStampedSchema,
+  'welcome-states': AppWelcomeStatesSchema,
+  'welcome-suggestions': AppWelcomeSuggestionsSchema,
 } as const;
 
 type AppEndpoint = keyof typeof APP_CONTRACT;

@@ -7,6 +7,7 @@ import {
 } from './home';
 import { AppFactSchema } from './parts';
 import { AppContinueItemSchema, AppThisWeekItemSchema } from './profileParts';
+import { AppSetupSchema } from './welcome';
 
 const AppGetStartedStepSchema = v.strictObject({
   body: v.string(),
@@ -139,6 +140,11 @@ export const AppHomeMeSchema = v.strictObject({
    * viewer's own rows are their own fields.
    */
   sections: v.array(AppHomeSectionSchema),
+  /**
+   * Finish setting up above Continue watching, and the empty states that
+   * lead back into the welcome; null once done or 30 days after sign-up
+   */
+  setup: v.nullable(AppSetupSchema),
   /** Series id (stringified) -> personalised Spotlight hook line */
   spotlightLines: v.record(v.string(), v.string()),
   /** Series ids whose "Seen it before?" prompt is done (watched, in progress, stopped, skipped, or answered; excludes watchlist-only) */

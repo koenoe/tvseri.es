@@ -8,6 +8,7 @@ import {
   type LibraryIds,
   type ListItemWithFacts,
   type Overview,
+  SetupStatusSchema,
   type TasteMatchResponse,
   type TvSeries,
   type WatchedItem,
@@ -29,6 +30,7 @@ import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import { statusLabel } from '@/lib/format/status';
 import { resolveRegionFromParam } from '@/lib/geo';
 import { STEP_ORDER, stepCopyFor } from '@/lib/home/getStartedCopy';
+import { setupAnswer } from '@/lib/welcome/setup';
 
 const IOS_STEP_COPY = stepCopyFor('ios');
 
@@ -371,6 +373,7 @@ async function buildOwnerOverview(
 
   const [
     getStartedRaw,
+    setupRaw,
     circleRaw,
     ledgerRaw,
     watchlistRaw,
@@ -383,6 +386,14 @@ async function buildOwnerOverview(
           apiFetch('/me/get-started', {
             accessToken: token,
             schema: GetStartedStatusSchema,
+          }),
+        )
+      : Promise.resolve(null),
+    checkGetStarted
+      ? optionalProfileRead(
+          apiFetch('/me/setup', {
+            accessToken: token,
+            schema: SetupStatusSchema,
           }),
         )
       : Promise.resolve(null),
@@ -818,6 +829,8 @@ async function buildOwnerOverview(
     };
   }
 
+  const setup = setupRaw ? setupAnswer(setupRaw) : null;
+
   // a lane whose read failed is null: its failed block, never an empty lane
   return {
     almostDone: overview && {
@@ -863,6 +876,7 @@ async function buildOwnerOverview(
         title: s.title,
       })),
     },
+    setup,
     upNext: overview && {
       borrowedPicks,
       items: upNextItems,

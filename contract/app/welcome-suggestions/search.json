@@ -1,0 +1,76 @@
+{
+  "items": [
+    {
+      "backdropColor": null,
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/eKfVzzEazSIjJMrw9ADa2x8ksLz.jpg",
+      "premiere": null,
+      "seriesId": 136315,
+      "slug": "the-bear",
+      "state": null,
+      "subline": "2022",
+      "title": "The Bear"
+    },
+    {
+      "backdropColor": null,
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/wPkeRunw71Mm10xQYKAwGG0NLgt.jpg",
+      "premiere": null,
+      "seriesId": 46080,
+      "slug": "masha-and-the-bear",
+      "state": null,
+      "subline": "2009",
+      "title": "Masha and the Bear"
+    },
+    {
+      "backdropColor": null,
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/hww73tErgeSOQ6YlcKjey0smc8s.jpg",
+      "premiere": null,
+      "seriesId": 207,
+      "slug": "bear-in-the-big-blue-house",
+      "state": null,
+      "subline": "1997",
+      "title": "Bear in the Big Blue House"
+    },
+    {
+      "backdropColor": null,
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/alDnwQ75JZu3V3aoa4F5w7LoyL7.jpg",
+      "premiere": null,
+      "seriesId": 30773,
+      "slug": "the-yogi-bear-show",
+      "state": null,
+      "subline": "1961",
+      "title": "The Yogi Bear Show"
+    },
+    {
+      "backdropColor": null,
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/pFYowtsK6oYOZySPnNXf4TlIoBT.jpg",
+      "premiere": null,
+      "seriesId": 961,
+      "slug": "b-j-and-the-bear",
+      "state": null,
+      "subline": "1979",
+      "title": "B. J. and the Bear"
+    },
+    {
+      "backdropColor": null,
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/5EJycujPz6S8kkGowVzNfde2CQU.jpg",
+      "premiere": null,
+      "seriesId": 302118,
+      "slug": "i-kill-the-bear",
+      "state": null,
+      "subline": "2026",
+      "title": "I Kill the Bear"
+    },
+    {
+      "backdropColor": null,
+      "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/dDERiKarYbrC9mYymXMoKibSNLA.jpg",
+      "premiere": null,
+      "seriesId": 11732,
+      "slug": "the-adventures-of-paddington-bear",
+      "state": null,
+      "subline": "1997",
+      "title": "The Adventures of Paddington Bear"
+    }
+  ],
+  "nextPage": null,
+  "top": null
+}

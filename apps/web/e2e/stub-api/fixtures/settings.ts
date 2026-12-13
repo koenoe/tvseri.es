@@ -153,7 +153,11 @@ export const ACCOUNT_ROUTES: readonly StubRoute[] = [
         ...state.user,
         ...(typeof country === 'string' && { country }),
         ...(typeof name === 'string' && { name }),
-        ...(typeof username === 'string' && { username }),
+        ...(typeof username === 'string' && {
+          username,
+          // the setup's username step, as the API stamps it
+          usernameChosenAt: state.user.usernameChosenAt ?? Date.now(),
+        }),
         updatedAt: new Date().toISOString(),
       };
       return ok(meOf(state));

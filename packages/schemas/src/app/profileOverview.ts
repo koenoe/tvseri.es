@@ -9,6 +9,7 @@ import {
   AppThisWeekItemSchema,
 } from './profileParts';
 import { AppSettingsServiceSchema } from './settings';
+import { AppSetupSchema } from './welcome';
 
 export const AppProfileFollowResultSchema = v.strictObject({
   followerCount: v.number(),
@@ -309,6 +310,7 @@ const AppProfileOwnerOverviewSchema = v.strictObject({
       shows: v.array(AppProfileLedgerSummaryShowSchema),
     }),
   ),
+  setup: v.nullable(AppSetupSchema),
   upNext: v.nullable(
     v.strictObject({
       borrowedPicks: v.array(AppProfileBorrowedPickSchema),

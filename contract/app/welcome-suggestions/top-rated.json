@@ -1,0 +1,126 @@
+{
+  "items": [
+    {
+      "backdropColor": "#632a6f",
+      "poster": "https://stub.test/img/poster/Breaking%20Bad.svg",
+      "premiere": null,
+      "seriesId": 1396,
+      "slug": "breaking-bad",
+      "state": null,
+      "subline": null,
+      "title": "Breaking Bad"
+    },
+    {
+      "backdropColor": "#492a6f",
+      "poster": "https://stub.test/img/poster/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
+      "premiere": null,
+      "seriesId": 100099,
+      "slug": "frieren-beyond-journeys-end",
+      "state": null,
+      "subline": null,
+      "title": "Frieren: Beyond Journey’s End"
+    },
+    {
+      "backdropColor": "#2a6f5a",
+      "poster": "https://stub.test/img/poster/Better%20Call%20Saul.svg",
+      "premiere": null,
+      "seriesId": 100001,
+      "slug": "better-call-saul",
+      "state": null,
+      "subline": null,
+      "title": "Better Call Saul"
+    },
+    {
+      "backdropColor": "#6f482a",
+      "poster": "https://stub.test/img/poster/Monster.svg",
+      "premiere": null,
+      "seriesId": 100005,
+      "slug": "monster",
+      "state": null,
+      "subline": null,
+      "title": "Monster"
+    },
+    {
+      "backdropColor": "#316f2a",
+      "poster": "https://stub.test/img/poster/Reply%201988.svg",
+      "premiere": null,
+      "seriesId": 100071,
+      "slug": "reply-1988",
+      "state": null,
+      "subline": null,
+      "title": "Reply 1988"
+    },
+    {
+      "backdropColor": "#682a6f",
+      "poster": "https://stub.test/img/poster/Attack%20on%20Titan.svg",
+      "premiere": null,
+      "seriesId": 100096,
+      "slug": "attack-on-titan",
+      "state": null,
+      "subline": null,
+      "title": "Attack on Titan"
+    },
+    {
+      "backdropColor": "#2a6f3c",
+      "poster": "https://stub.test/img/poster/Fullmetal%20Alchemist%3A%20Brotherhood.svg",
+      "premiere": null,
+      "seriesId": 100098,
+      "slug": "fullmetal-alchemist-brotherhood",
+      "state": null,
+      "subline": null,
+      "title": "Fullmetal Alchemist: Brotherhood"
+    },
+    {
+      "backdropColor": "#2a6f2a",
+      "poster": "https://stub.test/img/poster/One%20Piece.svg",
+      "premiere": null,
+      "seriesId": 100102,
+      "slug": "one-piece",
+      "state": null,
+      "subline": null,
+      "title": "One Piece"
+    },
+    {
+      "backdropColor": "#6f2a4e",
+      "poster": "https://stub.test/img/poster/The%20Pitt.svg",
+      "premiere": null,
+      "seriesId": 100112,
+      "slug": "the-pitt",
+      "state": null,
+      "subline": null,
+      "title": "The Pitt"
+    },
+    {
+      "backdropColor": "#6f3b2a",
+      "poster": "https://stub.test/img/poster/The%20Sopranos.svg",
+      "premiere": null,
+      "seriesId": 100002,
+      "slug": "the-sopranos",
+      "state": null,
+      "subline": null,
+      "title": "The Sopranos"
+    },
+    {
+      "backdropColor": "#6f2a37",
+      "poster": "https://stub.test/img/poster/The%20Wire.svg",
+      "premiere": null,
+      "seriesId": 100003,
+      "slug": "the-wire",
+      "state": null,
+      "subline": null,
+      "title": "The Wire"
+    },
+    {
+      "backdropColor": "#686f2a",
+      "poster": "https://stub.test/img/poster/Chernobyl.svg",
+      "premiere": null,
+      "seriesId": 100031,
+      "slug": "chernobyl",
+      "state": null,
+      "subline": null,
+      "title": "Chernobyl"
+    }
+  ],
+  "nextPage": 2,
+  "top": null
+}

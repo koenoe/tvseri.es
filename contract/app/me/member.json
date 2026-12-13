@@ -4,5 +4,6 @@
   "id": "01STUBALEX0000000000000000",
   "name": "Alex Example",
   "region": "GB",
-  "username": "alex"
+  "username": "alex",
+  "welcomeSeen": false
 }

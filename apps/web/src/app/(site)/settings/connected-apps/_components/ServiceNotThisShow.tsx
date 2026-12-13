@@ -7,11 +7,10 @@ import FoldPresence from '@/components/motion/FoldPresence';
 import Badge from '@/components/ui/button/Badge';
 import Button from '@/components/ui/button/Button';
 import { showToast } from '@/components/ui/toast/showToast';
+import { appErrorText } from '@/lib/connections/appState';
 import { forgetNotThisShow } from '@/lib/marking/notThisShowActions';
-
 import LocalMoment from '../../_components/LocalMoment';
 import { SMALL_BUTTON } from '../../_components/problems/styles';
-import { appErrorText } from '../../_lib/appState';
 import type { NotThisShowRow } from '../_data/notThisShow';
 import { notThisShowLede, notThisShowLine } from '../_lib/notThisShow';
 import { OPTION_LINE_CLASS, OPTION_TITLE_CLASS } from './layout';

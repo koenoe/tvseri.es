@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "day": 1784462400000,
+      "expected": "Jul 19",
+      "now": 1795100400000,
+      "zone": "UTC"
+    },
+    {
+      "day": 1763553600000,
+      "expected": "Nov 19, 2025",
+      "now": 1795100400000,
+      "zone": "UTC"
+    },
+    {
+      "day": 1767207600000,
+      "expected": "Jan 1",
+      "now": 1767232800000,
+      "zone": "Asia/Kolkata"
+    },
+    {
+      "day": 1767225600000,
+      "expected": "Dec 31",
+      "now": 1767232800000,
+      "zone": "America/New_York"
+    },
+    {
+      "day": 1788670800000,
+      "expected": "Sep 6",
+      "now": 1788706800000,
+      "zone": "America/Santiago"
+    }
+  ],
+  "description": "The day button's words: \"Aug 19\", with the year only when the day isn't in now's (\"Nov 19, 2025\"), by the viewer's zone (IANA). day and now are epoch ms.",
+  "rule": "formatSinceButton"
+}

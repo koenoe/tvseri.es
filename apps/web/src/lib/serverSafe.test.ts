@@ -13,6 +13,16 @@ import { describe, expect, it } from 'vitest';
 const MODULES = {
   'components/remote/keys': () => import('@/components/remote/keys'),
   'lib/account/usernameHint': () => import('@/lib/account/usernameHint'),
+  'lib/connections/cardPill': () => import('@/lib/connections/cardPill'),
+  'lib/connections/connectedAppsLine': () =>
+    import('@/lib/connections/connectedAppsLine'),
+  'lib/connections/serviceCopy': () => import('@/lib/connections/serviceCopy'),
+  'lib/connections/serviceOrder': () =>
+    import('@/lib/connections/serviceOrder'),
+  'lib/connections/serviceState': () =>
+    import('@/lib/connections/serviceState'),
+  'lib/connections/serviceSync': () => import('@/lib/connections/serviceSync'),
+  'lib/connections/syncScope': () => import('@/lib/connections/syncScope'),
   'lib/connections/syncState': () => import('@/lib/connections/syncState'),
   'lib/countries': () => import('@/lib/countries'),
   'lib/discover/country/dotMap/grid': () =>
@@ -54,6 +64,7 @@ const MODULES = {
     import('@/lib/discover/network/sinceLine'),
   'lib/discover/theme/themeCopy': () =>
     import('@/lib/discover/theme/themeCopy'),
+  'lib/format/relativeTime': () => import('@/lib/format/relativeTime'),
   'lib/home/archiveLine': () => import('@/lib/home/archiveLine'),
   'lib/home/bingeChoices': () => import('@/lib/home/bingeChoices'),
   'lib/home/bingeCopy': () => import('@/lib/home/bingeCopy'),

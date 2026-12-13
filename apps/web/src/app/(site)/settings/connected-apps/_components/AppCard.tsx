@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { TINT_FADE } from '@/components/motion/swap';
 import cn from '@/lib/cn';
-import type { AppSurface } from '../../_lib/appState';
+import type { AppSurface } from '@/lib/connections/appState';
 import { AVAILABLE_SURFACE, CONNECTED_SURFACE } from '../../_lib/brand';
 import { type AppBrand, brandOf } from '../../_lib/services';
 

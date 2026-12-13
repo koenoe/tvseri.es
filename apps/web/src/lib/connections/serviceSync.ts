@@ -2,7 +2,7 @@ import type { ConnectionStatus, ConnectionSyncError } from '@tvseri.es/schemas';
 import { formatGrouped } from '@tvseri.es/utils';
 
 import { isSyncing, syncStopped } from '@/lib/connections/syncState';
-import type { ConnectedService } from './services/types';
+import type { ServiceCopy } from './serviceCopy';
 
 /** Pure, so the copy is tested without rendering the card. */
 
@@ -41,7 +41,7 @@ const FAILED = 'The last sync didn’t finish.';
 
 /** Why a sync failed, in words the viewer can act on */
 const failedLine = (
-  service: ConnectedService,
+  service: ServiceCopy,
   error: ConnectionSyncError,
 ): string =>
   error === 'failed' ? FAILED : (service.copy.syncFailed[error] ?? FAILED);
@@ -123,7 +123,7 @@ const lineOf = (lead: string): SyncLine => ({ counts: [], lead });
  * the service signed the link out, so the row doesn't say it again.
  */
 export function syncLine(
-  service: ConnectedService,
+  service: ServiceCopy,
   sync: Sync,
   reconnecting = false,
   toReview?: number,
@@ -162,7 +162,7 @@ const countText = ({ count, words }: SyncCount): string =>
 
 /** The sync line as one string (what a screen reader hears) */
 export function syncResultLine(
-  service: ConnectedService,
+  service: ServiceCopy,
   sync: Sync,
   reconnecting = false,
   toReview?: number,

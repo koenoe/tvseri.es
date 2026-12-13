@@ -281,6 +281,7 @@ describe('GET /api/app/home/me', () => {
     const body = await (await GET(appRequest('/home/me'), undefined)).json();
 
     expect(body.syncNote).toEqual({
+      app: null,
       history: { from: 'bbc-sync' },
       href: '/u/alex/history?from=bbc-sync',
       parts: [

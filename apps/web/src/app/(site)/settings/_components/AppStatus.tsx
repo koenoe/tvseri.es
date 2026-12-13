@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import cn from '@/lib/cn';
-import type { StatusDot } from '../_lib/appState';
+import type { StatusDot } from '@/lib/connections/appState';
 import { type AppBrand, brandOf } from '../_lib/services';
 import PopDot from './PopDot';
 

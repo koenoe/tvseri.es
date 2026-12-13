@@ -4,13 +4,13 @@ import {
   canSyncNow,
   type RecentScrobble,
 } from '@tvseri.es/schemas';
+import { isLive } from '@/lib/connections/appState';
+import { serviceLook, serviceStateFrom } from '@/lib/connections/serviceState';
 import {
   type BrowserFacts,
   type BrowserSupport,
   browserSupport,
 } from '@/lib/extension/browserSupport';
-import { isLive } from '../../_lib/appState';
-import { serviceLook, serviceStateFrom } from '../../_lib/serviceState';
 
 /**
  * What a service card's client panel draws: the status's scalars only.

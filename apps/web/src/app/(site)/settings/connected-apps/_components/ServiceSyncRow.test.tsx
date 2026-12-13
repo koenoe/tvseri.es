@@ -27,7 +27,7 @@ const render = (ui: ReactElement) =>
   });
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 
-import { formatSinceButton } from '../_lib/syncScope';
+import { formatSinceButton } from '@/lib/connections/syncScope';
 import { usePublishReviewCount } from './reviewCount';
 import { ServiceProvider } from './ServiceContext';
 import ServiceSyncRow from './ServiceSyncRow';

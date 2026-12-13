@@ -9,17 +9,19 @@ import RollingNumber from '@/components/motion/RollingNumber';
 import Button from '@/components/ui/button/Button';
 import { refreshGlyph } from '@/components/ui/icon/glyphs';
 import { showToast } from '@/components/ui/toast/showToast';
-
-import LocalMoment from '../../_components/LocalMoment';
-import { MD_BUTTON } from '../../_lib/appButtons';
-import { appErrorText } from '../../_lib/appState';
+import { appErrorText } from '@/lib/connections/appState';
 import {
   isSyncing,
   type SyncLine,
   syncLine,
   syncResultLine,
-} from '../../_lib/serviceSync';
-import { defaultSince, type SyncScopeChoice } from '../_lib/syncScope';
+} from '@/lib/connections/serviceSync';
+import {
+  defaultSince,
+  type SyncScopeChoice,
+} from '@/lib/connections/syncScope';
+import LocalMoment from '../../_components/LocalMoment';
+import { MD_BUTTON } from '../../_lib/appButtons';
 import { syncConnection } from '../actions';
 import { useManualSync } from './ManualSyncContext';
 import FlashTarget from './motion/NeedsYouFlash';

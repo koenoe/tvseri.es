@@ -1,0 +1,6 @@
+{
+  "notice": "Netflix didn’t accept this sign-in. Finish signing in on netflix.com, then try again.",
+  "ok": false,
+  "profile": null,
+  "reason": "signed-out"
+}

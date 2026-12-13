@@ -11,10 +11,10 @@ import {
   appSurface,
   isLive as isLiveState,
   plexLook,
-} from '../../_lib/appState';
-import { plexCardPill } from '../../_lib/cardPill';
+} from '@/lib/connections/appState';
+import { plexCardPill } from '@/lib/connections/cardPill';
+import { plexStateFrom } from '@/lib/connections/plexState';
 import { plexSteps } from '../../_lib/plexCopy';
-import { plexStateFrom } from '../../_lib/plexState';
 import type { PlexPanelStatus } from '../_lib/plexCard';
 import { persistPlexHint } from '../_lib/plexHint';
 import AppCard from './AppCard';

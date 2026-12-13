@@ -22,7 +22,11 @@ import * as v from 'valibot';
  * - 400 `UsernameMismatch`: Delete account's typed username isn't the
  *   member's ("That isn't your username"), nothing was deleted;
  * - 409 `UsernameTaken`: a profile save's new username is someone else's,
- *   nothing was saved.
+ *   nothing was saved;
+ * - 409 `SyncRunning`: a manual-sync service's Sync now found a run of it
+ *   already going, which is what was asked for;
+ * - 429 `SyncTooSoon`: the same, within ten minutes of its last full sync
+ *   (`retryAt`: when it may), nothing was started.
  */
 export const AppErrorSchema = v.strictObject({
   error: v.picklist([
@@ -38,7 +42,11 @@ export const AppErrorSchema = v.strictObject({
     'UpgradeRequired',
     'UsernameMismatch',
     'UsernameTaken',
+    'SyncRunning',
+    'SyncTooSoon',
   ]),
+  /** Epoch ms; `SyncTooSoon` alone sends it */
+  retryAt: v.optional(v.number()),
 });
 
 export type AppError = v.InferOutput<typeof AppErrorSchema>;

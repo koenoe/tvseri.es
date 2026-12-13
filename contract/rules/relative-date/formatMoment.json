@@ -1,0 +1,97 @@
+{
+  "cases": [
+    {
+      "at": 1792915500000,
+      "expected": "today at 08:05",
+      "now": 1792929600000,
+      "style": "at",
+      "zone": "Europe/London"
+    },
+    {
+      "at": 1792888200000,
+      "expected": "today at 01:30",
+      "now": 1792929600000,
+      "style": "at",
+      "zone": "Europe/London"
+    },
+    {
+      "at": 1792884600000,
+      "expected": "today at 00:30",
+      "now": 1792929600000,
+      "style": "at",
+      "zone": "Europe/London"
+    },
+    {
+      "at": 1792884600000,
+      "expected": "yesterday at 19:30",
+      "now": 1792929600000,
+      "style": "at",
+      "zone": "America/New_York"
+    },
+    {
+      "at": 1792836000000,
+      "expected": "yesterday at 11:00",
+      "now": 1792929600000,
+      "style": "at",
+      "zone": "Europe/London"
+    },
+    {
+      "at": 1792576800000,
+      "expected": "Wed at 11:00",
+      "now": 1792929600000,
+      "style": "at",
+      "zone": "Europe/London"
+    },
+    {
+      "at": 1792576800000,
+      "expected": "11:00 Wed",
+      "now": 1792929600000,
+      "style": "time-first",
+      "zone": "Europe/London"
+    },
+    {
+      "at": 1792576800000,
+      "expected": "Wed, 15:30",
+      "now": 1792929600000,
+      "style": "day-first",
+      "zone": "Asia/Kolkata"
+    },
+    {
+      "at": 1792576800000,
+      "expected": "Wed",
+      "now": 1792929600000,
+      "style": "day",
+      "zone": "Asia/Kolkata"
+    },
+    {
+      "at": 1788728700000,
+      "expected": "Sep 6 at 22:05",
+      "now": 1792929600000,
+      "style": "at",
+      "zone": "Europe/London"
+    },
+    {
+      "at": 1788728700000,
+      "expected": "Sep 7 at 02:35",
+      "now": 1792929600000,
+      "style": "at",
+      "zone": "Asia/Kolkata"
+    },
+    {
+      "at": 1736366400000,
+      "expected": "Jan 8, 2025 at 20:00",
+      "now": 1792929600000,
+      "style": "at",
+      "zone": "UTC"
+    },
+    {
+      "at": 1793012400000,
+      "expected": "today at 01:00",
+      "now": 1793059170000,
+      "style": "at",
+      "zone": "Pacific/Kiritimati"
+    }
+  ],
+  "description": "\"today at 21:14\", \"yesterday at 22:40\", \"Wed at 21:05\", \"Nov 8 at 21:05\", \"Jan 8, 2025 at 21:05\" (style \"at\": a status line); \"day\" is the day alone. The day is the viewer's (zone, IANA), the clock 24-hour. at and now are epoch ms.",
+  "rule": "formatMoment"
+}

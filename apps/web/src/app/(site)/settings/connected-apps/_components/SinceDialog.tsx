@@ -16,10 +16,12 @@ import {
   atPointVars,
 } from '@/components/ui/dialog/atPoint';
 import { Dialog } from '@/components/ui/dialog/Dialog';
-import { DAY_MONTH_YEAR_PATTERN } from '@/lib/format/date';
-import { formatLocalDate } from '@/lib/format/datePattern';
 
-import { type SinceChoice, sinceChoices } from '../_lib/syncScope';
+import {
+  formatSinceChoice,
+  type SinceChoice,
+  sinceChoices,
+} from '@/lib/connections/syncScope';
 import { useConnectedService } from './ServiceContext';
 import type { PickerPlacement } from './ServiceScopeRow';
 
@@ -41,9 +43,7 @@ function Choice({
       type="button"
     >
       <span className="whitespace-nowrap">{choice.label}</span>
-      <span className={PICKER_HINT}>
-        {formatLocalDate(choice.day, DAY_MONTH_YEAR_PATTERN)}
-      </span>
+      <span className={PICKER_HINT}>{formatSinceChoice(choice.day)}</span>
     </button>
   );
 }

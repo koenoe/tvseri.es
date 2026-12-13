@@ -1,0 +1,249 @@
+{
+  "cases": [
+    {
+      "expected": [
+        {
+          "day": 1792281600000,
+          "key": "1w",
+          "label": "1 week ago"
+        },
+        {
+          "day": 1790294400000,
+          "key": "1m",
+          "label": "1 month ago"
+        },
+        {
+          "day": 1784937600000,
+          "key": "3m",
+          "label": "3 months ago"
+        },
+        {
+          "day": 1767225600000,
+          "key": "year",
+          "label": "Start of the year"
+        }
+      ],
+      "now": 1792971000000,
+      "resumeFrom": null,
+      "zone": "UTC"
+    },
+    {
+      "expected": [
+        {
+          "day": 1792278000000,
+          "key": "1w",
+          "label": "1 week ago"
+        },
+        {
+          "day": 1790290800000,
+          "key": "1m",
+          "label": "1 month ago"
+        },
+        {
+          "day": 1784934000000,
+          "key": "3m",
+          "label": "3 months ago"
+        },
+        {
+          "day": 1767225600000,
+          "key": "year",
+          "label": "Start of the year"
+        }
+      ],
+      "now": 1792971000000,
+      "resumeFrom": null,
+      "zone": "Europe/London"
+    },
+    {
+      "expected": [
+        {
+          "day": 1792296000000,
+          "key": "1w",
+          "label": "1 week ago"
+        },
+        {
+          "day": 1790308800000,
+          "key": "1m",
+          "label": "1 month ago"
+        },
+        {
+          "day": 1784952000000,
+          "key": "3m",
+          "label": "3 months ago"
+        },
+        {
+          "day": 1767243600000,
+          "key": "year",
+          "label": "Start of the year"
+        }
+      ],
+      "now": 1792971000000,
+      "resumeFrom": null,
+      "zone": "America/New_York"
+    },
+    {
+      "expected": [
+        {
+          "day": 1792348200000,
+          "key": "1w",
+          "label": "1 week ago"
+        },
+        {
+          "day": 1790361000000,
+          "key": "1m",
+          "label": "1 month ago"
+        },
+        {
+          "day": 1785004200000,
+          "key": "3m",
+          "label": "3 months ago"
+        },
+        {
+          "day": 1767205800000,
+          "key": "year",
+          "label": "Start of the year"
+        }
+      ],
+      "now": 1792971000000,
+      "resumeFrom": null,
+      "zone": "Asia/Kolkata"
+    },
+    {
+      "expected": [
+        {
+          "day": 1792317600000,
+          "key": "1w",
+          "label": "1 week ago"
+        },
+        {
+          "day": 1790330400000,
+          "key": "1m",
+          "label": "1 month ago"
+        },
+        {
+          "day": 1784973600000,
+          "key": "3m",
+          "label": "3 months ago"
+        },
+        {
+          "day": 1767175200000,
+          "key": "year",
+          "label": "Start of the year"
+        }
+      ],
+      "now": 1792971000000,
+      "resumeFrom": null,
+      "zone": "Pacific/Kiritimati"
+    },
+    {
+      "expected": [
+        {
+          "day": 1790895600000,
+          "key": "last",
+          "label": "Last sync"
+        },
+        {
+          "day": 1790290800000,
+          "key": "1m",
+          "label": "1 month ago"
+        },
+        {
+          "day": 1784934000000,
+          "key": "3m",
+          "label": "3 months ago"
+        },
+        {
+          "day": 1767225600000,
+          "key": "year",
+          "label": "Start of the year"
+        }
+      ],
+      "now": 1792971000000,
+      "resumeFrom": 1790976600000,
+      "zone": "Europe/London"
+    },
+    {
+      "expected": [
+        {
+          "day": 1790935200000,
+          "key": "last",
+          "label": "Last sync"
+        },
+        {
+          "day": 1790330400000,
+          "key": "1m",
+          "label": "1 month ago"
+        },
+        {
+          "day": 1784973600000,
+          "key": "3m",
+          "label": "3 months ago"
+        },
+        {
+          "day": 1767175200000,
+          "key": "year",
+          "label": "Start of the year"
+        }
+      ],
+      "now": 1792971000000,
+      "resumeFrom": 1790976600000,
+      "zone": "Pacific/Kiritimati"
+    },
+    {
+      "expected": [
+        {
+          "day": 1766656800000,
+          "key": "1w",
+          "label": "1 week ago"
+        },
+        {
+          "day": 1764583200000,
+          "key": "1m",
+          "label": "1 month ago"
+        },
+        {
+          "day": 1759312800000,
+          "key": "3m",
+          "label": "3 months ago"
+        },
+        {
+          "day": 1767175200000,
+          "key": "year",
+          "label": "Start of the year"
+        }
+      ],
+      "now": 1767313800000,
+      "resumeFrom": null,
+      "zone": "Pacific/Kiritimati"
+    },
+    {
+      "expected": [
+        {
+          "day": 1766638800000,
+          "key": "1w",
+          "label": "1 week ago"
+        },
+        {
+          "day": 1764565200000,
+          "key": "1m",
+          "label": "1 month ago"
+        },
+        {
+          "day": 1759291200000,
+          "key": "3m",
+          "label": "3 months ago"
+        },
+        {
+          "day": 1767243600000,
+          "key": "year",
+          "label": "Start of the year"
+        }
+      ],
+      "now": 1767313800000,
+      "resumeFrom": null,
+      "zone": "America/New_York"
+    }
+  ],
+  "description": "A first sync's quick days: a week, a month and three months back, and the year's start; after linking again the last sync's day leads instead of the week (key \"last\", \"Last sync\"). now and resumeFrom are epoch ms; zone is the viewer's (IANA); each day is epoch ms.",
+  "rule": "sinceChoices"
+}

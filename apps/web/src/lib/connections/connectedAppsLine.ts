@@ -4,9 +4,9 @@ import {
   type ConnectionStatus,
   type WebhookStatus,
 } from '@tvseri.es/schemas';
+import { APP_NAMES } from '@/components/brand/appNames';
 import { syncStopped } from '@/lib/connections/syncState';
 import { type PlexState, plexStateOf } from './plexState';
-import { connectedService } from './services';
 
 const PLEX_WORD: Readonly<Record<Exclude<PlexState, 'none'>, string>> = {
   broken: 'not working',
@@ -60,7 +60,7 @@ function appLines(
   for (const id of CONNECTION_SERVICES) {
     const status = services[id];
     if (status?.connected) {
-      lines.push(serviceLine(connectedService(id).name, status));
+      lines.push(serviceLine(APP_NAMES[id], status));
     }
   }
   if (plex?.connected) {
@@ -127,10 +127,7 @@ export function connectedAppsText(summary: ConnectedAppsSummary): string {
 
 /** "Netflix, Prime Video and more" past two names, in the page's order */
 export function connectableAppsLine(): string {
-  const names = [
-    ...CONNECTION_SERVICES.map((id) => connectedService(id).name),
-    'Plex',
-  ];
+  const names = [...CONNECTION_SERVICES.map((id) => APP_NAMES[id]), 'Plex'];
   return names.length > 2
     ? `${names.slice(0, 2).join(', ')} and more`
     : new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(names);

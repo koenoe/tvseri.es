@@ -1,5 +1,6 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
+import { SERVICE_COPY } from './serviceCopy';
 import {
   isSyncing,
   pollDelay,
@@ -7,9 +8,6 @@ import {
   syncResultLine,
   syncStopped,
 } from './serviceSync';
-import { BBC_IPLAYER } from './services/bbc';
-import { DISNEY_PLUS } from './services/disney';
-import { NETFLIX } from './services/netflix';
 
 type Sync = NonNullable<ConnectionStatus['sync']>;
 
@@ -57,43 +55,57 @@ describe('pollDelay', () => {
 describe('syncResultLine', () => {
   it('leaves the sign-out to the reconnect block when it is on screen', () => {
     const signedOut: Sync = { ...DONE, error: 'signed-out', state: 'failed' };
-    expect(syncResultLine(NETFLIX, signedOut, true)).toBe('');
-    expect(syncResultLine(NETFLIX, signedOut)).toBe(
+    expect(syncResultLine(SERVICE_COPY.netflix, signedOut, true)).toBe('');
+    expect(syncResultLine(SERVICE_COPY.netflix, signedOut)).toBe(
       'Netflix signed this connection out. Connect again through the extension.',
     );
     // Any other failure is still said
     expect(
-      syncResultLine(NETFLIX, { ...signedOut, error: 'changed' }, true),
+      syncResultLine(
+        SERVICE_COPY.netflix,
+        { ...signedOut, error: 'changed' },
+        true,
+      ),
     ).toMatch(/^Netflix changed its history page/);
   });
 
   it('says nothing has run before the first sync', () => {
-    expect(syncResultLine(NETFLIX, null)).toBe('No sync has run yet.');
+    expect(syncResultLine(SERVICE_COPY.netflix, null)).toBe(
+      'No sync has run yet.',
+    );
   });
 
   it('says a sync is on its way while it waits or runs', () => {
-    expect(syncResultLine(NETFLIX, { ...DONE, state: 'queued' })).toBe(
-      'Sync queued. It starts in a moment.',
-    );
-    expect(syncResultLine(NETFLIX, { ...DONE, state: 'running' })).toBe(
-      'Syncing your Netflix history now…',
-    );
+    expect(
+      syncResultLine(SERVICE_COPY.netflix, { ...DONE, state: 'queued' }),
+    ).toBe('Sync queued. It starts in a moment.');
+    expect(
+      syncResultLine(SERVICE_COPY.netflix, { ...DONE, state: 'running' }),
+    ).toBe('Syncing your Netflix history now…');
   });
 
   it('says a stalled sync stopped, and that the next one carries on', () => {
     const line =
       'The last sync stopped before it finished. The next one picks up where it stopped.';
     expect(
-      syncResultLine(NETFLIX, { ...DONE, stalled: true, state: 'queued' }),
+      syncResultLine(SERVICE_COPY.netflix, {
+        ...DONE,
+        stalled: true,
+        state: 'queued',
+      }),
     ).toBe(line);
     expect(
-      syncResultLine(NETFLIX, { ...DONE, stalled: true, state: 'running' }),
+      syncResultLine(SERVICE_COPY.netflix, {
+        ...DONE,
+        stalled: true,
+        state: 'running',
+      }),
     ).toBe(line);
   });
 
   it('counts what a sync did, leaving out what didn’t happen', () => {
     expect(
-      syncResultLine(NETFLIX, {
+      syncResultLine(SERVICE_COPY.netflix, {
         ...DONE,
         films: 4,
         skipped: 1203,
@@ -103,15 +115,15 @@ describe('syncResultLine', () => {
     ).toBe(
       '37 new episodes · 1,203 already watched · 4 films skipped · 2 to review',
     );
-    expect(syncResultLine(NETFLIX, { ...DONE, written: 1 })).toBe(
+    expect(syncResultLine(SERVICE_COPY.netflix, { ...DONE, written: 1 })).toBe(
       '1 new episode',
     );
-    expect(syncResultLine(NETFLIX, DONE)).toBe('No new episodes');
+    expect(syncResultLine(SERVICE_COPY.netflix, DONE)).toBe('No new episodes');
   });
 
   it('counts the entries past the review list’s cap as to review too', () => {
     expect(
-      syncResultLine(NETFLIX, {
+      syncResultLine(SERVICE_COPY.netflix, {
         ...DONE,
         unresolved: 500,
         unresolvedOverflow: 12,
@@ -121,7 +133,7 @@ describe('syncResultLine', () => {
 
   it('gives a plain reason when a sync failed', () => {
     const failed = (error: Sync['error']) =>
-      syncResultLine(NETFLIX, { ...DONE, error, state: 'failed' });
+      syncResultLine(SERVICE_COPY.netflix, { ...DONE, error, state: 'failed' });
     expect(failed('signed-out')).toBe(
       'Netflix signed this connection out. Connect again through the extension.',
     );
@@ -137,7 +149,7 @@ describe('syncResultLine', () => {
 
   it('never blames a profile switch on a service whose sync has no profile', () => {
     expect(
-      syncResultLine(BBC_IPLAYER, {
+      syncResultLine(SERVICE_COPY.bbc, {
         ...DONE,
         error: 'profile-changed',
         state: 'failed',
@@ -149,10 +161,14 @@ describe('syncResultLine', () => {
 describe('syncResultLine’s not this show', () => {
   it('counts the matches the run skipped because you said Wrong series', () => {
     expect(
-      syncResultLine(NETFLIX, { ...DONE, notThisShow: 1, written: 37 }),
+      syncResultLine(SERVICE_COPY.netflix, {
+        ...DONE,
+        notThisShow: 1,
+        written: 37,
+      }),
     ).toBe('37 new episodes · 1 wrong series');
     expect(
-      syncResultLine(NETFLIX, {
+      syncResultLine(SERVICE_COPY.netflix, {
         ...DONE,
         notThisShow: 3,
         unresolved: 2,
@@ -165,16 +181,20 @@ describe('syncResultLine’s not this show', () => {
 describe('syncResultLine’s to review', () => {
   it('counts the review list as it stands, not as the run left it', () => {
     const sync = { ...DONE, unresolved: 3, written: 2 };
-    expect(syncResultLine(NETFLIX, sync, false, 1)).toBe(
+    expect(syncResultLine(SERVICE_COPY.netflix, sync, false, 1)).toBe(
       '2 new episodes · 1 to review',
     );
-    expect(syncResultLine(NETFLIX, sync, false, 0)).toBe('2 new episodes');
+    expect(syncResultLine(SERVICE_COPY.netflix, sync, false, 0)).toBe(
+      '2 new episodes',
+    );
   });
 });
 
 describe('syncLine', () => {
   it('splits a finished sync into counts the card can roll', () => {
-    expect(syncLine(NETFLIX, { ...DONE, skipped: 1203, written: 37 })).toEqual({
+    expect(
+      syncLine(SERVICE_COPY.netflix, { ...DONE, skipped: 1203, written: 37 }),
+    ).toEqual({
       counts: [
         { count: 37, key: 'written', words: 'new episodes' },
         { count: 1203, key: 'skipped', words: 'already watched' },
@@ -184,27 +204,34 @@ describe('syncLine', () => {
   });
 
   it('says No new episodes without a number', () => {
-    expect(syncLine(NETFLIX, DONE).counts).toEqual([
+    expect(syncLine(SERVICE_COPY.netflix, DONE).counts).toEqual([
       { count: null, key: 'written', words: 'No new episodes' },
     ]);
   });
 
   it('shows a running sync’s counts so far after its line', () => {
     expect(
-      syncLine(NETFLIX, { ...DONE, skipped: 4, state: 'running', written: 1 }),
+      syncLine(SERVICE_COPY.netflix, {
+        ...DONE,
+        skipped: 4,
+        state: 'running',
+        written: 1,
+      }),
     ).toEqual({
       counts: [
         { count: 1, key: 'written', words: 'new episode' },
         { count: 4, key: 'skipped', words: 'already watched' },
       ],
-      lead: NETFLIX.copy.syncRunning,
+      lead: SERVICE_COPY.netflix.copy.syncRunning,
     });
   });
 
   it('shows a running sync’s line alone until it has counted anything', () => {
-    expect(syncLine(NETFLIX, { ...DONE, state: 'running' })).toEqual({
+    expect(
+      syncLine(SERVICE_COPY.netflix, { ...DONE, state: 'running' }),
+    ).toEqual({
       counts: [],
-      lead: NETFLIX.copy.syncRunning,
+      lead: SERVICE_COPY.netflix.copy.syncRunning,
     });
   });
 });
@@ -221,7 +248,7 @@ describe('a run whose token ran out', () => {
   });
 
   it('asks for Sync now, carrying on where it stopped', () => {
-    expect(syncResultLine(DISNEY_PLUS, expired)).toBe(
+    expect(syncResultLine(SERVICE_COPY.disney, expired)).toBe(
       'Disney+’s sign-in ran out before this sync finished. Press Sync now to sync again: it picks up where it stopped.',
     );
   });

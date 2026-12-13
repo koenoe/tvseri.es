@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { viewerRoute } from '@/app/api/handlers';
 import { SESSION_COOKIE_NAME } from '@/auth/cookies';
 
-import { loadConnectionStatuses } from '../_data/connections';
+import { loadConnectionStatuses } from '@/lib/connections/loadStatus';
 import { extensionConnections } from '../_lib/extensionConnections';
 
 const answer = viewerRoute(async (viewer) =>

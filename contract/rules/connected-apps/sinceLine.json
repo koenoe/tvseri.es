@@ -1,0 +1,90 @@
+{
+  "cases": [
+    {
+      "everything": null,
+      "expected": "From July 19, 2026 to today.",
+      "resumeFrom": null,
+      "scope": {
+        "kind": "since",
+        "since": 1784462400000
+      },
+      "total": 2542,
+      "zone": "UTC"
+    },
+    {
+      "everything": "Apple keeps only your recent plays in one list, so older ones are read series by series.",
+      "expected": "From July 19, 2026 to today.",
+      "resumeFrom": null,
+      "scope": {
+        "kind": "since",
+        "since": 1784462400000
+      },
+      "total": null,
+      "zone": "UTC"
+    },
+    {
+      "everything": null,
+      "expected": "Carries on from your last sync. Pick an earlier day to read further back.",
+      "resumeFrom": 1784952000000,
+      "scope": {
+        "kind": "since",
+        "since": 1784952000000
+      },
+      "total": 900,
+      "zone": "America/New_York"
+    },
+    {
+      "everything": null,
+      "expected": "From July 25, 2026 to today.",
+      "resumeFrom": 1784952000000,
+      "scope": {
+        "kind": "since",
+        "since": 1784952000000
+      },
+      "total": 900,
+      "zone": "UTC"
+    },
+    {
+      "everything": null,
+      "expected": "All 2,542 episodes in its history, in one go.",
+      "resumeFrom": null,
+      "scope": {
+        "kind": "everything"
+      },
+      "total": 2542,
+      "zone": "UTC"
+    },
+    {
+      "everything": null,
+      "expected": "Your whole history, in one go.",
+      "resumeFrom": null,
+      "scope": {
+        "kind": "everything"
+      },
+      "total": null,
+      "zone": "UTC"
+    },
+    {
+      "everything": "Apple keeps only your recent plays in one list, so older ones are read series by series.",
+      "expected": "Apple keeps only your recent plays in one list, so older ones are read series by series.",
+      "resumeFrom": null,
+      "scope": {
+        "kind": "everything"
+      },
+      "total": null,
+      "zone": "UTC"
+    },
+    {
+      "everything": null,
+      "expected": "All 1,200 episodes in its history, in one go.",
+      "resumeFrom": 1790976600000,
+      "scope": {
+        "kind": "everything"
+      },
+      "total": 1200,
+      "zone": "Europe/London"
+    }
+  ],
+  "description": "The How far back row's line: \"From August 19, 2026 to today.\", or that it carries on from the last sync (resumeFrom's day, by the viewer's zone); for Everything the service's own words (everything) when its history isn't one list, else \"All 2,542 episodes in its history, in one go.\" or \"Your whole history, in one go.\" scope.since, resumeFrom are epoch ms; total is the history's length or null.",
+  "rule": "sinceLine"
+}

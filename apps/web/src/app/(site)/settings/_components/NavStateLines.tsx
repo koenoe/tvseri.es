@@ -1,15 +1,13 @@
 import { plural, regionName } from '@tvseri.es/utils';
-
-import { importedEpisodes } from '@/lib/import/lastImport';
-
-import { loadConnectionStatuses } from '../_data/connections';
-import { loadPlexStatus } from '../_data/plex';
-import { getSettingsSessionOrNull, getSettingsViewer } from '../_data/session';
 import {
   connectedAppsSummary,
   connectedAppsText,
-} from '../_lib/connectedAppsLine';
-import { plexStateOf } from '../_lib/plexState';
+} from '@/lib/connections/connectedAppsLine';
+import { loadConnectionStatuses } from '@/lib/connections/loadStatus';
+import { plexStateOf } from '@/lib/connections/plexState';
+import { importedEpisodes } from '@/lib/import/lastImport';
+import { loadPlexStatus } from '../_data/plex';
+import { getSettingsSessionOrNull, getSettingsViewer } from '../_data/session';
 import type { SettingsSectionId } from '../_lib/sections';
 import { servicesLine } from '../_lib/servicesLine';
 import { FailedLine } from './LineSkeleton';

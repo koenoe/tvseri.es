@@ -1,7 +1,7 @@
 import { type ConnectionStatus, isManualSync } from '@tvseri.es/schemas';
 import type { ExtensionCheck } from '@/lib/extension/extension';
 import type { AppState } from './appState';
-import type { ConnectedService } from './services/types';
+import type { ServiceCopy } from './serviceCopy';
 
 /**
  * Plex's states plus `pairing` (a link code waits for the extension),
@@ -61,7 +61,7 @@ export const serviceLook = (state: ServiceState): AppState => LOOK[state];
  * line says when it last synced, never that it's syncing.
  */
 export function serviceStatusText(
-  service: ConnectedService,
+  service: ServiceCopy,
   state: ServiceState,
   profile: string | null,
   /** The last run stopped (`syncStopped`): said first, as the pill says it */

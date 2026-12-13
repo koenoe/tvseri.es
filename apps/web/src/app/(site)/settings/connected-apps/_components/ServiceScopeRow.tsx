@@ -9,15 +9,14 @@ import { Segmented, SegmentedItem } from '@/components/ui/button/Segmented';
 import { clampToViewport, type Point } from '@/components/ui/dialog/atPoint';
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import cn from '@/lib/cn';
-import { useLoadedNow } from '@/lib/format/useLoadedNow';
-
-import { MD_BUTTON } from '../../_lib/appButtons';
 import {
   defaultSince,
   formatSinceButton,
   type SyncScopeChoice,
   sinceLine,
-} from '../_lib/syncScope';
+} from '@/lib/connections/syncScope';
+import { useLoadedNow } from '@/lib/format/useLoadedNow';
+import { MD_BUTTON } from '../../_lib/appButtons';
 import { SEGMENT_CLASS, SEGMENTED_CLASS } from './layout';
 import OptionRow from './OptionRow';
 import { useConnectedService } from './ServiceContext';

@@ -1,3 +1,5 @@
+import { zonedParts } from '@tvseri.es/utils';
+
 import { pad2 } from '@/lib/format/pad2';
 import { MONTH_NAMES, SHORT_MONTHS, WEEKDAY_NAMES } from './months';
 
@@ -81,6 +83,23 @@ export function formatLocalDate(
       weekday: date.getDay(),
       year: date.getFullYear(),
     },
+    pattern,
+  );
+}
+
+/** A moment as a viewer in `timeZone` (an IANA zone) reads its calendar */
+export function formatZonedDate(
+  value: Date | number,
+  pattern: DatePattern,
+  timeZone: string,
+): string {
+  const { day, month, weekday, year } = zonedParts(
+    valid(new Date(value)).getTime(),
+    timeZone,
+  );
+  return write(
+    // The pattern's weekday starts the week on Sunday, the zone's on Monday
+    { date: day, month: month - 1, weekday: (weekday + 1) % 7, year },
     pattern,
   );
 }

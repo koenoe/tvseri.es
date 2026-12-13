@@ -1,0 +1,57 @@
+{
+  "watchesOn": [
+    {
+      "logo": "https://assets.test/img/st_prov_netflix.png",
+      "name": "Netflix"
+    },
+    {
+      "logo": "https://assets.test/img/pp_prov_disney.png",
+      "name": "Disney Plus"
+    },
+    {
+      "logo": "https://assets.test/img/st_prov_iplayer.png",
+      "name": "BBC iPlayer"
+    },
+    {
+      "logo": "https://assets.test/img/st_prov_appletv.png",
+      "name": "Apple TV+"
+    },
+    {
+      "logo": "",
+      "name": "Paramount Plus"
+    }
+  ],
+  "watchesOnExtra": 0,
+  "services": [
+    {
+      "connection": "netflix",
+      "id": 8,
+      "logo": "https://assets.test/img/st_prov_netflix.png",
+      "name": "Netflix"
+    },
+    {
+      "connection": "disney",
+      "id": 337,
+      "logo": "https://assets.test/img/pp_prov_disney.png",
+      "name": "Disney Plus"
+    },
+    {
+      "connection": "bbc",
+      "id": 38,
+      "logo": "https://assets.test/img/st_prov_iplayer.png",
+      "name": "BBC iPlayer"
+    },
+    {
+      "connection": "appletv",
+      "id": 350,
+      "logo": "https://assets.test/img/st_prov_appletv.png",
+      "name": "Apple TV+"
+    },
+    {
+      "connection": "paramount",
+      "id": 531,
+      "logo": "",
+      "name": "Paramount Plus"
+    }
+  ]
+}

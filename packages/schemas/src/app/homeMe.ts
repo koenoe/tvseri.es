@@ -45,11 +45,20 @@ const AppSyncNotePartSchema = v.strictObject({
  */
 const AppSyncNoteSchema = v.strictObject({
   /**
+   * The service whose card opens in the app's Connected apps (a review, a
+   * service that needs the viewer; the web page's `app`); null when it leads
+   * to History. A plain string: a service this build may not know still
+   * opens the section
+   */
+  app: v.nullable(v.string()),
+  /**
    * Leads to the viewer's own History instead, filtered by `from` (null for
    * everything); null when it leads to the web
    */
   history: v.nullable(v.strictObject({ from: v.nullable(WatchSourceSchema) })),
-  /** The web page it leads to ("/settings/connected-apps?app=bbc") */
+  /**
+   * The web page it leads to ("/settings/connected-apps?app=bbc")
+   */
   href: v.string(),
   parts: v.array(AppSyncNotePartSchema),
   /** `need`: a service needs the viewer (white, a warning glyph) */

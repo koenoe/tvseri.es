@@ -5,9 +5,8 @@ import { plural } from '@tvseri.es/utils';
 import { useTransition } from 'react';
 
 import { showToast } from '@/components/ui/toast/showToast';
-
+import { appErrorText } from '@/lib/connections/appState';
 import SkipAll from '../../_components/problems/SkipAll';
-import { appErrorText } from '../../_lib/appState';
 import { skipAllEntries } from '../reviewActions';
 import ConfirmRow from './ConfirmRow';
 import { useConnectedService } from './ServiceContext';

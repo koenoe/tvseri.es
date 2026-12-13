@@ -9,7 +9,6 @@ import {
   UserSchema,
   type WatchProvider,
 } from '@tvseri.es/schemas';
-import { CONNECTION_PROVIDERS, connectionServiceOf } from '@tvseri.es/utils';
 import { refresh, revalidatePath } from 'next/cache';
 import * as v from 'valibot';
 
@@ -19,6 +18,7 @@ import { type ActionResult, actionError, okResult } from '@/lib/actions/result';
 import { ApiError, apiFetch } from '@/lib/api/client';
 import getBaseUrl from '@/lib/getBaseUrl';
 import { updateWatchProviders } from '@/lib/watchProviders/actions';
+import { withServiceKept } from '@/lib/watchProviders/keep';
 
 import { webhookUrl } from './_lib/webhookUrl';
 
@@ -236,17 +236,10 @@ export async function keepInServices(
   } catch (error) {
     return apiFailure('settings', error);
   }
-  if (
-    list.some((provider) => connectionServiceOf(provider) === service.output)
-  ) {
+  const back = withServiceKept(list, service.output, place.output);
+  if (back === null) {
     return okResult(undefined);
   }
-  const back = [...list];
-  back.splice(
-    Math.min(place.output, back.length),
-    0,
-    CONNECTION_PROVIDERS[service.output] as WatchProvider,
-  );
-  const saved = await updateWatchProviders({ watchProviders: back });
+  const saved = await updateWatchProviders({ watchProviders: [...back] });
   return saved.ok ? okResult(undefined) : saved;
 }

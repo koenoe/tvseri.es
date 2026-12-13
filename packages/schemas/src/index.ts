@@ -1,5 +1,6 @@
 export * from './app/attest';
 export * from './app/config';
+export * from './app/connections';
 export * from './app/discover';
 export * from './app/episode';
 export * from './app/error';
@@ -29,6 +30,7 @@ export * from './cache';
 export * from './calendar';
 export * from './circle-people';
 export * from './connection-service';
+export * from './connection-sign-in';
 export * from './connection-sync-policy';
 export * from './connections';
 export * from './country-language';

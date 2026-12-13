@@ -2,8 +2,8 @@ import 'server-only';
 
 import type { ConnectionService } from '@tvseri.es/schemas';
 import { headers } from 'next/headers';
+import { loadConnectionStatus } from '@/lib/connections/loadStatus';
 import { browserFactsFrom } from '@/lib/extension/browserSupport';
-import { loadConnectionStatus } from '../../_data/connections';
 import { loadConnectionUnresolved } from '../../_data/connectionUnresolved';
 import { getSettingsViewer } from '../../_data/session';
 import { connectedService } from '../../_lib/services';

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
 import cn from '@/lib/cn';
-import type { AppSurface } from '../../_lib/appState';
-import type { CardPill } from '../../_lib/cardPill';
+import type { AppSurface } from '@/lib/connections/appState';
+import type { CardPill } from '@/lib/connections/cardPill';
 import { type AppBrand, brandOf } from '../../_lib/services';
 
 /** A header pill's box (the placeholder draws the same) */

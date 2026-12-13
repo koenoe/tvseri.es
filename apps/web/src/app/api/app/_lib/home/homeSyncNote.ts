@@ -14,15 +14,24 @@ const historyFromOf = (href: string) => {
   return v.is(WatchSourceSchema, from) ? from : null;
 };
 
+/** The service whose Connected apps card the web's link opens (`?app=`), if any */
+const connectedAppOf = (href: string) => {
+  const [path, query = ''] = href.split('?');
+  return path === '/settings/connected-apps'
+    ? new URLSearchParams(query).get('app')
+    : null;
+};
+
 /**
  * The web's sync note (`planSyncNote`) in the app's words: the same parts
  * the web's link draws, and where it leads: the viewer's History (episodes
- * synced, a quiet sync) or the web's Connected apps (a review, a service
- * that needs them, which the app leaves to the web).
+ * synced, a quiet sync) or Connected apps at a service's card (a review, a
+ * service that needs them).
  */
 export function appSyncNoteOf(note: HomeSyncNote): AppSyncNote {
   const toHistory = note.kind === 'synced' || note.kind === 'nothing-new';
   return {
+    app: toHistory ? null : connectedAppOf(note.href),
     history: toHistory ? { from: historyFromOf(note.href) } : null,
     href: note.href,
     parts: syncNoteParts(note).map((part) =>

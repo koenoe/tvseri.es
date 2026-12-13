@@ -1,0 +1,12 @@
+{
+  "code": "4829",
+  "expiresAt": 1794485100000,
+  "signIn": {
+    "cookieDomain": "netflix.com",
+    "method": "cookies",
+    "sessionCookie": "NetflixId",
+    "storage": null,
+    "url": "https://www.netflix.com/"
+  },
+  "sync": false
+}

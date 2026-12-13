@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "day": 1784462400000,
+      "expected": "Jul 19, 2026",
+      "zone": "UTC"
+    },
+    {
+      "day": 1767261600000,
+      "expected": "Jan 2, 2026",
+      "zone": "Pacific/Kiritimati"
+    },
+    {
+      "day": 1767207600000,
+      "expected": "Jan 1, 2026",
+      "zone": "Asia/Kolkata"
+    },
+    {
+      "day": 1788670800000,
+      "expected": "Sep 6, 2026",
+      "zone": "America/Santiago"
+    }
+  ],
+  "description": "A quick day of the How far back picker under its name: \"Jul 19, 2026\", by the viewer's zone (IANA). day is epoch ms.",
+  "rule": "formatSinceChoice"
+}

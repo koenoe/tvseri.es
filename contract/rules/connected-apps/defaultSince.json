@@ -1,0 +1,90 @@
+{
+  "cases": [
+    {
+      "expected": 1784937600000,
+      "now": 1792971000000,
+      "resumeFrom": null,
+      "zone": "UTC"
+    },
+    {
+      "expected": 1784934000000,
+      "now": 1792971000000,
+      "resumeFrom": null,
+      "zone": "Europe/London"
+    },
+    {
+      "expected": 1784952000000,
+      "now": 1792971000000,
+      "resumeFrom": null,
+      "zone": "America/New_York"
+    },
+    {
+      "expected": 1785004200000,
+      "now": 1792971000000,
+      "resumeFrom": null,
+      "zone": "Asia/Kolkata"
+    },
+    {
+      "expected": 1784973600000,
+      "now": 1792971000000,
+      "resumeFrom": null,
+      "zone": "Pacific/Kiritimati"
+    },
+    {
+      "expected": 1790899200000,
+      "now": 1792971000000,
+      "resumeFrom": 1790976600000,
+      "zone": "UTC"
+    },
+    {
+      "expected": 1790895600000,
+      "now": 1792971000000,
+      "resumeFrom": 1790976600000,
+      "zone": "Europe/London"
+    },
+    {
+      "expected": 1790913600000,
+      "now": 1792971000000,
+      "resumeFrom": 1790976600000,
+      "zone": "America/New_York"
+    },
+    {
+      "expected": 1790965800000,
+      "now": 1792971000000,
+      "resumeFrom": 1790976600000,
+      "zone": "Asia/Kolkata"
+    },
+    {
+      "expected": 1790935200000,
+      "now": 1792971000000,
+      "resumeFrom": 1790976600000,
+      "zone": "Pacific/Kiritimati"
+    },
+    {
+      "expected": 1772236800000,
+      "now": 1780228800000,
+      "resumeFrom": null,
+      "zone": "UTC"
+    },
+    {
+      "expected": 1709164800000,
+      "now": 1717156800000,
+      "resumeFrom": null,
+      "zone": "UTC"
+    },
+    {
+      "expected": 1760486400000,
+      "now": 1768478400000,
+      "resumeFrom": null,
+      "zone": "UTC"
+    },
+    {
+      "expected": 1788667200000,
+      "now": 1788706800000,
+      "resumeFrom": 1788706800000,
+      "zone": "America/Santiago"
+    }
+  ],
+  "description": "Where a first sync reads from: the start of the day three months back (a day the month lacks is its last), or of the day the last connection's sync reached (resumeFrom, null for a first link). now and resumeFrom are epoch ms; zone is the viewer's (IANA); the answer is epoch ms.",
+  "rule": "defaultSince"
+}

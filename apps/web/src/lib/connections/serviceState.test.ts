@@ -1,13 +1,12 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 import { isLive } from './appState';
+import { SERVICE_COPY } from './serviceCopy';
 import {
   serviceLook,
   serviceStateFrom,
   serviceStatusText,
 } from './serviceState';
-import { DISNEY_PLUS } from './services/disney';
-import { NETFLIX } from './services/netflix';
 
 const LINKED: ConnectionStatus = {
   connected: true,
@@ -75,32 +74,34 @@ describe('serviceStateFrom', () => {
 
 describe('serviceStatusText', () => {
   it('names the profile once linked', () => {
-    expect(serviceStatusText(NETFLIX, 'wait', 'Robin')).toBe(
+    expect(serviceStatusText(SERVICE_COPY.netflix, 'wait', 'Robin')).toBe(
       'Waiting for the first sync · Robin',
     );
-    expect(serviceStatusText(NETFLIX, 'on', null)).toBe('Syncing · last sync ');
+    expect(serviceStatusText(SERVICE_COPY.netflix, 'on', null)).toBe(
+      'Syncing · last sync ',
+    );
   });
 
   // It agrees with the Sync stopped pill: the healthy "Syncing" only when
   // the last run finished; "Sync stopped" first, as a phone cuts the end
   it('says a sync stopped, and when it last ran in full', () => {
-    expect(serviceStatusText(NETFLIX, 'on', 'Robin', true)).toBe(
+    expect(serviceStatusText(SERVICE_COPY.netflix, 'on', 'Robin', true)).toBe(
       'Sync stopped · last full sync ',
     );
-    expect(serviceStatusText(NETFLIX, 'wait', 'Robin', true)).toBe(
+    expect(serviceStatusText(SERVICE_COPY.netflix, 'wait', 'Robin', true)).toBe(
       'Sync stopped · never synced in full',
     );
-    expect(serviceStatusText(NETFLIX, 'on', 'Robin', false)).toBe(
+    expect(serviceStatusText(SERVICE_COPY.netflix, 'on', 'Robin', false)).toBe(
       'Syncing · Robin · last sync ',
     );
   });
 
   it('says why it can’t connect, or that it must reconnect', () => {
-    expect(serviceStatusText(NETFLIX, 'unavailable', null)).toBe(
+    expect(serviceStatusText(SERVICE_COPY.netflix, 'unavailable', null)).toBe(
       'Not available in this browser',
     );
     // the key words first: a phone's one line cuts the end
-    expect(serviceStatusText(NETFLIX, 'signed-out', 'Robin')).toBe(
+    expect(serviceStatusText(SERVICE_COPY.netflix, 'signed-out', 'Robin')).toBe(
       'Signed out · reconnect',
     );
   });
@@ -109,20 +110,22 @@ describe('serviceStatusText', () => {
 // A manual-sync service syncs at Sync now, never by itself each night
 describe('serviceStatusText for a manual-sync service', () => {
   it('says when it last synced, not that it syncs', () => {
-    expect(serviceStatusText(DISNEY_PLUS, 'on', 'Robin')).toBe(
+    expect(serviceStatusText(SERVICE_COPY.disney, 'on', 'Robin')).toBe(
       'Robin · last synced ',
     );
-    expect(serviceStatusText(DISNEY_PLUS, 'on', null)).toBe('Last synced ');
+    expect(serviceStatusText(SERVICE_COPY.disney, 'on', null)).toBe(
+      'Last synced ',
+    );
   });
 
   it('says it never synced before its first sync', () => {
-    expect(serviceStatusText(DISNEY_PLUS, 'wait', 'Robin')).toBe(
+    expect(serviceStatusText(SERVICE_COPY.disney, 'wait', 'Robin')).toBe(
       'Never synced · Robin',
     );
   });
 
   it('says a stopped sync as any service does', () => {
-    expect(serviceStatusText(DISNEY_PLUS, 'on', 'Robin', true)).toBe(
+    expect(serviceStatusText(SERVICE_COPY.disney, 'on', 'Robin', true)).toBe(
       'Sync stopped · last full sync ',
     );
   });

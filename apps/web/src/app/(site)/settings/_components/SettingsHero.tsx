@@ -8,18 +8,18 @@ import {
 } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
-import { SHOWS_WATCHED_LABEL } from '@/lib/profile/counts';
-import { memberSince } from '@/lib/profile/memberSince';
-import { loadSettingsCounts } from '@/lib/profile/settingsCounts';
-import { loadConnectionStatuses } from '../_data/connections';
-import { loadPlexStatus } from '../_data/plex';
-import { getSettingsSessionOrNull, getSettingsViewer } from '../_data/session';
 import {
   connectedAppsSummary,
   connectedAppsText,
   plexWord,
-} from '../_lib/connectedAppsLine';
-import { plexStateOf } from '../_lib/plexState';
+} from '@/lib/connections/connectedAppsLine';
+import { loadConnectionStatuses } from '@/lib/connections/loadStatus';
+import { plexStateOf } from '@/lib/connections/plexState';
+import { SHOWS_WATCHED_LABEL } from '@/lib/profile/counts';
+import { memberSince } from '@/lib/profile/memberSince';
+import { loadSettingsCounts } from '@/lib/profile/settingsCounts';
+import { loadPlexStatus } from '../_data/plex';
+import { getSettingsSessionOrNull, getSettingsViewer } from '../_data/session';
 import LineSkeleton, { FailedLine } from './LineSkeleton';
 
 async function Handle() {

@@ -1,9 +1,9 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { isLive } from '@/lib/connections/appState';
+import { type ServiceState, serviceLook } from '@/lib/connections/serviceState';
 import type { ExtensionCheck } from '@/lib/extension/extension';
-import { isLive } from '../../_lib/appState';
-import { type ServiceState, serviceLook } from '../../_lib/serviceState';
 import type { ServiceCardStatus } from '../_lib/serviceCard';
 import ServiceConnectedBody from './ServiceConnectedBody';
 import ServiceIdleBody from './ServiceIdleBody';

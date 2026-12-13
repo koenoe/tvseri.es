@@ -20,7 +20,9 @@ import { StartPage } from '../../src/ui/start';
  * - the site's callback at `/api/auth/callback`, doing what the real one
  *   does with `access_denied` (restart with `?notice=`), else showing what
  *   it got;
- * - `/start` to begin a sign-in like the site's login route.
+ * - `/start` to begin a sign-in like the site's login route;
+ * - `/__test/passkey` to put a passkey on an account, as Settings would
+ *   (`{ userId, id, publicKey }`, the key as base64url COSE).
  * Never deployed: built and served by `serve.ts`.
  */
 export function createHarness(origin: string) {
@@ -127,6 +129,29 @@ export function createHarness(origin: string) {
             state,
           })}${form('Cancel', { error: 'access_denied', state })}`,
         );
+      })
+      .post('/__test/passkey', async (c) => {
+        const body: unknown = await c.req.json();
+        const { id, publicKey, userId } =
+          typeof body === 'object' && body !== null
+            ? (body as Record<string, unknown>)
+            : {};
+        if (
+          typeof id !== 'string' ||
+          typeof publicKey !== 'string' ||
+          typeof userId !== 'string'
+        ) {
+          return c.json({ error: 'bad passkey' }, 400);
+        }
+        test.users.set(`${userId}@example.com`, {
+          createdAt: new Date().toISOString(),
+          id: userId,
+        });
+        test.addPasskey(userId, {
+          id,
+          publicKey: new Uint8Array(Buffer.from(publicKey, 'base64url')),
+        });
+        return c.json({ ok: true });
       })
       .get('/__test/mail', (c) => {
         const to = c.req.query('to') ?? '';

@@ -22,6 +22,7 @@ import { connectionsPk } from '@/lib/db/connections/keys';
 import { revokeLinkCode } from '@/lib/db/connections/linkCode';
 import { followersPk, followingPk } from '@/lib/db/follow/keys';
 import { userPk } from '@/lib/db/list/keys';
+import { deletePasskeys } from '@/lib/db/passkeys';
 import { queryPages } from '@/lib/db/query';
 import { isLiveUser, releaseHandleClaim } from '@/lib/db/user';
 import { WATCHED_SK_PREFIX, watchedPk } from '@/lib/db/watched/keys';
@@ -75,10 +76,10 @@ const deleteClaims = async (userId: string) => {
  *   lists);
  * - `lists` (15 min later, once the stream settled): lists and prefs,
  *   sign-ins, the cache keys, Sign in with Apple (its tokens revoked at
- *   Apple, its Apple ID released), the handle and email claims, then the
- *   Users item;
+ *   Apple, its Apple ID released), the passkeys and their claims, the
+ *   handle and email claims, then the Users item;
  * - `sweep` (15 min later): connections, follows, watched, sign-ins (Apple's
- *   too) and lists once more, for rows written while it ran.
+ *   and passkeys too) and lists once more, for rows written while it ran.
  * Every step deletes final state only, so any of them can run again.
  */
 const DELETE_ACCOUNT_STEPS = ['data', 'lists', 'sweep'] as const;
@@ -296,6 +297,7 @@ export const runDeleteAccountStep = async (
       return signIns;
     }
     await deleteAppleSignIn(userId);
+    await deletePasskeys(userId);
     return deleteLists(userId, hasTime);
   }
 
@@ -309,6 +311,7 @@ export const runDeleteAccountStep = async (
   }
   await deleteExistingCacheItems(userCacheKeys(userId, new Date()));
   await deleteAppleSignIn(userId);
+  await deletePasskeys(userId);
   await deleteClaims(userId);
   await client.send(
     new DeleteItemCommand({

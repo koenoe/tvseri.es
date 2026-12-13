@@ -5,6 +5,11 @@ import { InvalidCursorError } from '@/lib/db/cursor';
 import { ProfileUpdateConflictError } from '@/lib/db/user';
 import { IncompletePoolError } from '@/lib/duration';
 import {
+  PasskeyConflict,
+  PasskeyNotFound,
+  PasskeyRefused,
+} from '@/lib/passkeys/errors';
+import {
   NoSeasonsError,
   SeasonNotAiredError,
   TooManyEpisodesError,
@@ -16,6 +21,9 @@ const STATUSES: ReadonlyArray<readonly [ErrorClass, ContentfulStatusCode]> = [
   [InvalidCursorError, 400],
   [NoSeasonsError, 400],
   [SeasonNotAiredError, 400],
+  [PasskeyRefused, 400],
+  [PasskeyNotFound, 404],
+  [PasskeyConflict, 409],
   [ProfileUpdateConflictError, 409],
   [TooManyEpisodesError, 413],
   [IncompletePoolError, 503],

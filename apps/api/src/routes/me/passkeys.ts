@@ -1,0 +1,117 @@
+import { vValidator } from '@hono/valibot-validator';
+import {
+  AddPasskeySchema,
+  type Passkeys,
+  RenamePasskeySchema,
+} from '@tvseri.es/schemas';
+import {
+  DEFAULT_PASSKEY_NAME,
+  PASSKEY_CHALLENGE_TTL,
+  PASSKEY_LIMIT,
+  passkeySummaries,
+} from '@tvseri.es/utils/passkeys';
+import { Hono } from 'hono';
+
+import {
+  addPasskey,
+  keepPasskeyChallenge,
+  readPasskeys,
+  removePasskey,
+  renamePasskey,
+  usePasskeyChallenge,
+} from '@/lib/db/passkeys';
+import {
+  PasskeyConflict,
+  PasskeyNotFound,
+  PasskeyRefused,
+} from '@/lib/passkeys/errors';
+import {
+  checkPasskeyRegistration,
+  passkeyCreationOptions,
+} from '@/lib/passkeys/registration';
+import { apiRelyingParty } from '@/lib/passkeys/relyingParty';
+import type { SignedInVariables } from '@/middleware/auth';
+
+/**
+ * Settings' passkeys (web and app), behind `/me`'s `requireAuth()`: adding
+ * one checks the session's own account at both steps, so a passkey only
+ * ever lands on the account that's signed in. Every change answers the
+ * whole list, as Settings shows it.
+ */
+const app = new Hono<{ Variables: SignedInVariables }>();
+
+const listOf = async (userId: string): Promise<Passkeys> => ({
+  passkeys: passkeySummaries((await readPasskeys(userId)).passkeys),
+});
+
+app.get('/', async (c) => c.json(await listOf(c.get('auth').user.id)));
+
+// Starts an add: WebAuthn's creation options, its challenge kept for five
+// minutes
+app.post('/options', async (c) => {
+  const { user } = c.get('auth');
+  const { passkeys } = await readPasskeys(user.id);
+  if (passkeys.size >= PASSKEY_LIMIT) {
+    throw new PasskeyConflict('PasskeyLimit');
+  }
+  const options = await passkeyCreationOptions({
+    existing: passkeys,
+    rp: apiRelyingParty(),
+    user,
+  });
+  await keepPasskeyChallenge(user.id, {
+    expiresAt: Date.now() + PASSKEY_CHALLENGE_TTL * 1000,
+    value: options.challenge,
+  });
+  return c.json(options);
+});
+
+// Finishes it: the challenge is used up first, whatever the answer
+app.post('/', vValidator('json', AddPasskeySchema), async (c) => {
+  const { user } = c.get('auth');
+  const { name, response } = c.req.valid('json');
+  const { challenge } = await readPasskeys(user.id);
+  if (
+    !challenge ||
+    !(await usePasskeyChallenge(user.id, challenge.value)) ||
+    challenge.expiresAt <= Date.now()
+  ) {
+    throw new PasskeyRefused('PasskeyChallengeExpired');
+  }
+  const { id, ...checked } = await checkPasskeyRegistration({
+    challenge: challenge.value,
+    response,
+    rp: apiRelyingParty(),
+  });
+  const added = await addPasskey(user.id, id, {
+    ...checked,
+    createdAt: new Date().toISOString(),
+    name: name ?? DEFAULT_PASSKEY_NAME,
+  });
+  if (added !== 'added') {
+    throw new PasskeyConflict(
+      added === 'taken' ? 'PasskeyAlreadyAdded' : 'PasskeyLimit',
+    );
+  }
+  return c.json(await listOf(user.id));
+});
+
+app.patch('/:id', vValidator('json', RenamePasskeySchema), async (c) => {
+  const { user } = c.get('auth');
+  if (
+    !(await renamePasskey(user.id, c.req.param('id'), c.req.valid('json').name))
+  ) {
+    throw new PasskeyNotFound('PasskeyNotFound');
+  }
+  return c.json(await listOf(user.id));
+});
+
+app.delete('/:id', async (c) => {
+  const { user } = c.get('auth');
+  if (!(await removePasskey(user.id, c.req.param('id')))) {
+    throw new PasskeyNotFound('PasskeyNotFound');
+  }
+  return c.json(await listOf(user.id));
+});
+
+export default app;

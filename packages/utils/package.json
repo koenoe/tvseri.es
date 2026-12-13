@@ -18,6 +18,8 @@
     "./apple": "./src/apple/index.ts",
     "./fakeKms": "./src/fakeKms.ts",
     "./overviewFixtures": "./src/overview/fixtures.ts",
+    "./passkeyAuthenticator": "./src/passkeys/testAuthenticator.ts",
+    "./passkeys": "./src/passkeys/index.ts",
     "./pinTestClock": "./src/pinTestClock.ts",
     "./sealedSecret": "./src/sealedSecret.ts",
     "./vitestPools": "./src/vitestPools.ts"

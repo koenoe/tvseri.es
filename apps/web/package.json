@@ -1,6 +1,7 @@
 {
   "dependencies": {
     "@openauthjs/openauth": "0.4.3",
+    "@simplewebauthn/browser": "14.2.0",
     "@tvseri.es/constants": "workspace:*",
     "@tvseri.es/import": "workspace:*",
     "@tvseri.es/schemas": "workspace:*",

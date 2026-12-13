@@ -16,7 +16,12 @@ import toSlug from './toSlug';
  *   shares;
  * - `APPLE_TOKENS#<userId>`: the user's Apple refresh tokens, sealed, per
  *   client they were issued to (`{ pk, sub, tokens }`), revoked when the
- *   account is deleted.
+ *   account is deleted;
+ * - `PASSKEY#<credential id>`: a passkey's claim item (`{ pk, userId }`),
+ *   so a sign-in finds the account from the credential the browser returns;
+ * - `PASSKEYS#<userId>`: the user's passkeys, by credential id
+ *   (`{ pk, userId, credentials }`), plus the challenge of an add in
+ *   progress (`challenge`, `challengeExpiresAt`).
  */
 export const USER_KEY_PREFIX = 'USER#';
 
@@ -46,3 +51,10 @@ export const appleClaimKey = (sub: string) => `APPLE#${sub}`;
 
 /** A user's sealed Apple refresh tokens, revoked on account deletion */
 export const appleTokensKey = (userId: string) => `APPLE_TOKENS#${userId}`;
+
+/** A passkey's claim, by its credential id (base64url, as WebAuthn sends it) */
+export const passkeyClaimKey = (credentialId: string) =>
+  `PASSKEY#${credentialId}`;
+
+/** A user's passkeys, read whole for Settings, a sign-in and deletion */
+export const passkeysKey = (userId: string) => `PASSKEYS#${userId}`;

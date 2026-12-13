@@ -197,6 +197,8 @@ export {
   emailKey,
   handleClaimKey,
   normaliseEmail,
+  passkeyClaimKey,
+  passkeysKey,
   USER_KEY_PREFIX,
   userKey,
   usernameKey,

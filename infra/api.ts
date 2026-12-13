@@ -90,6 +90,9 @@ export const webhookTokensKvs = new sst.Linkable('WebhookTokensKvs', {
  */
 const apiFunctionArgs = {
   environment: {
+    // The passkeys' relying party (apps/api/src/lib/passkeys/relyingParty.ts):
+    // infra/dns.ts is the domain's one owner, as for the auth issuer
+    BASE_DOMAIN: domain,
     CLOUDFRONT_DISTRIBUTION_ID: apiRouter.distributionID,
   },
   handler: 'apps/api/src/index.handler',

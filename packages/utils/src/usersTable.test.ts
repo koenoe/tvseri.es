@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { emailKey, userKey, usernameKey } from './usersTable';
+import {
+  emailKey,
+  passkeyClaimKey,
+  passkeysKey,
+  userKey,
+  usernameKey,
+} from './usersTable';
 
 describe('Users table keys', () => {
   it('gives one address one email key, however it is typed', () => {
@@ -18,5 +24,10 @@ describe('Users table keys', () => {
 
   it('keys a user by id', () => {
     expect(userKey('01J')).toBe('USER#01J');
+  });
+
+  it("keys a passkey by its credential id, and a user's passkeys by the user", () => {
+    expect(passkeyClaimKey('AbC-_9')).toBe('PASSKEY#AbC-_9');
+    expect(passkeysKey('01J')).toBe('PASSKEYS#01J');
   });
 });

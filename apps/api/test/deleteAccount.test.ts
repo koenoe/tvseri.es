@@ -7,6 +7,8 @@ import {
   authRefreshPartition,
   authSubject,
   emailKey,
+  passkeyClaimKey,
+  passkeysKey,
 } from '@tvseri.es/utils';
 import { fakeKms } from '@tvseri.es/utils/fakeKms';
 import { encryptSecret } from '@tvseri.es/utils/sealedSecret';
@@ -724,5 +726,66 @@ describe('Sign in with Apple', () => {
       'APPLE REVOKE FAILED',
       expect.objectContaining({ clientId: 'es.tvseri.app', status: 400 }),
     );
+  });
+});
+
+describe('passkeys', () => {
+  const seedPasskey = (userId: string, id: string) =>
+    db.seed('Users', [
+      { pk: passkeyClaimKey(id), userId },
+      {
+        credentials: {
+          [id]: {
+            backedUp: true,
+            counter: 0,
+            createdAt: '2026-12-01T00:00:00.000Z',
+            deviceType: 'multiDevice',
+            name: 'iPhone',
+            publicKey: new Uint8Array([1, 2, 3]),
+            transports: ['internal'],
+          },
+        },
+        pk: passkeysKey(userId),
+        userId,
+      },
+    ]);
+
+  const passkeyPks = () =>
+    db
+      .dump('Users')
+      .map((item) => String(item.pk))
+      .filter((pk) => pk.startsWith('PASSKEY'))
+      .sort();
+
+  const deleteWren = async () => {
+    await request('/me', {
+      as: USER_ID,
+      body: { confirm: 'wren' },
+      method: 'DELETE',
+    });
+    await runQueue(); // data
+    await runQueue(); // lists
+  };
+
+  it('go with the account, claims and all; another user’s stay', async () => {
+    seedEverything();
+    seedPasskey(USER_ID, 'wren-key');
+    seedPasskey(OTHER_USER_ID, 'other-key');
+
+    await deleteWren();
+
+    expect(passkeyPks()).toEqual(
+      [passkeyClaimKey('other-key'), passkeysKey(OTHER_USER_ID)].sort(),
+    );
+  });
+
+  it('a passkey added during the window goes in the sweep', async () => {
+    seedEverything();
+    await deleteWren();
+    seedPasskey(USER_ID, 'late-key');
+
+    await runQueue(); // sweep
+
+    expect(passkeyPks()).toEqual([]);
   });
 });

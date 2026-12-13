@@ -37,6 +37,7 @@ import home from './home';
 import imports from './imports';
 import ledger from './ledger';
 import member from './member';
+import passkeys from './passkeys';
 import person from './person';
 import series from './series';
 
@@ -214,6 +215,7 @@ app.route('/export', exportRoutes);
 app.route('/home', home);
 app.route('/imports', imports);
 app.route('/member', member);
+app.route('/passkeys', passkeys);
 app.route('/series', series);
 
 export default app;

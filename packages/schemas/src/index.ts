@@ -54,6 +54,7 @@ export * from './network';
 export * from './new-this-week';
 export * from './pagination';
 export * from './pagination-sorting';
+export * from './passkeys';
 export * from './person';
 export * from './person-page';
 export * from './positive-id';

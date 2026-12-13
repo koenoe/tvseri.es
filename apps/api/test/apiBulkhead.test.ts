@@ -24,6 +24,7 @@ const ROUTES: Readonly<Record<string, Target>> = {
   [`DELETE /me/connections/${SERVICE}/not-this-show`]: 'write',
   'DELETE /me/connections/link-code': 'write',
   'DELETE /me/imports/:importId': 'write',
+  'DELETE /me/passkeys/:id': 'write',
   'DELETE /user/:id/list/:list{favorites|in_progress|watchlist}/:itemId{[0-9]+}':
     'write',
   'DELETE /user/:id/unfollow': 'write',
@@ -74,6 +75,7 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /me/library-ids': 'write',
   'GET /me/member': 'catalogue',
   'GET /me/overview': 'catalogue',
+  'GET /me/passkeys': 'write',
   'GET /me/person/:id/watched': 'catalogue',
   // Reads series facts (TMDB on a cold miss), like the overview
   'GET /me/series-states': 'catalogue',
@@ -161,6 +163,7 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /user/by-username/:username': 'catalogue',
   'GET /webhook/type/:type{plex}': 'catalogue',
   'GET /webhook/type/:type{plex}/status': 'catalogue',
+  'PATCH /me/passkeys/:id': 'write',
   'PATCH /me/series/:id/prefs': 'write',
   'PATCH /webhook/type/:type{plex}': 'write',
   // The link call waits on Netflix: keep it off the write function
@@ -179,6 +182,8 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'POST /me/imports': 'write',
   'POST /me/imports/:importId/batch': 'write',
   'POST /me/imports/check': 'write',
+  'POST /me/passkeys': 'write',
+  'POST /me/passkeys/options': 'write',
   // Beacons: a flood of them must not take the write function's capacity
   'POST /metrics/web-vitals': 'catalogue',
   'POST /scrobble/provider/:provider': 'write',

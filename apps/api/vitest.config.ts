@@ -53,7 +53,11 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   test: {
-    env: { SST_RESOURCES_JSON: JSON.stringify(resources) },
+    // The stage's domain (infra/api.ts), for the passkeys' relying party
+    env: {
+      BASE_DOMAIN: 'tvseri.test',
+      SST_RESOURCES_JSON: JSON.stringify(resources),
+    },
     projects: vitestPools(import.meta.dirname, [
       'src/**/*.test.ts',
       'test/**/*.test.ts',

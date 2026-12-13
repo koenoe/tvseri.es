@@ -32,12 +32,12 @@ export const API_WRITE_ROUTES = {
    * write straight away. `/me`, the library ids, a series' status and prefs,
    * the watched history and its counts, list membership and list counts,
    * each connected service card's status, its review list and its Not this
-   * show list.
+   * show list, and the passkeys Settings lists.
    * Not the list pages (`?include=facts` reads series facts) nor anything
    * else under /me (Home rows, overview, ledger, circle, export).
    */
   ownStateReadSource:
-    '^\\/(me(\\/library-ids|\\/series\\/\\d+\\/(status|prefs)|\\/connections(\\/[a-z]+(\\/unresolved|\\/not-this-show)?)?)?|user\\/[\\w-]+\\/(watched(\\/[\\w/-]*)?|list\\/\\w+\\/(count|\\d+)))$',
+    '^\\/(me(\\/library-ids|\\/passkeys|\\/series\\/\\d+\\/(status|prefs)|\\/connections(\\/[a-z]+(\\/unresolved|\\/not-this-show)?)?)?|user\\/[\\w-]+\\/(watched(\\/[\\w/-]*)?|list\\/\\w+\\/(count|\\d+)))$',
   /**
    * Any other method (POST, PUT, PATCH, DELETE) under these is a write of the
    * viewer's own state, or (`app-attest`) the iOS app's App Attest records,

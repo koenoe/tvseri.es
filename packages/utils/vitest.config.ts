@@ -2,6 +2,12 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // Linked SST resources for tests (sst reads SST_RESOURCES_JSON)
+    env: {
+      SST_RESOURCES_JSON: JSON.stringify({
+        ConnectionsKey: { keyId: 'test-connections-key' },
+      }),
+    },
     environment: 'node',
     include: ['src/**/*.test.ts'],
     // Property runs pass 5 s on a machine shared by parallel checks (a

@@ -8,12 +8,15 @@ import { awsHttpOptions } from '@tvseri.es/constants';
 import { Resource } from 'sst';
 
 /**
- * A service's stored sign-in, envelope-encrypted: KMS Encrypt caps plaintext
- * at 4 KB and a cookie jar can be larger, so a fresh data key seals it with
- * AES-256-GCM and KMS wraps the key. User and service are the encryption
- * context and GCM additional data, so one user's secret can't open as
- * another's. Only the sync worker may decrypt; a run re-seals a session the
- * service renewed under the data key it opened (`openSecret`).
+ * A stored sign-in (a streaming service's session, or an Apple refresh
+ * token kept for its revocation), envelope-encrypted: KMS Encrypt caps
+ * plaintext at 4 KB and a cookie jar can be larger, so a fresh data key seals
+ * it with AES-256-GCM and KMS wraps the key. User and service are the
+ * encryption context and GCM additional data, so one user's secret can't
+ * open as another's. Who may decrypt is IAM's call, per service (the sync
+ * worker its sessions, account deletion only `apple`: infra/connections.ts);
+ * a sync run re-seals a session the service renewed under the data key it
+ * opened (`openSecret`).
  *
  * Format: `v1.<wrapped key>.<iv>.<tag>.<ciphertext>` (base64url parts).
  */

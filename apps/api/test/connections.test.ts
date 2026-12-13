@@ -1,14 +1,13 @@
 import { CONNECTION_SERVICES } from '@tvseri.es/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeKms } from '@tvseri.es/utils/fakeKms';
 
-import { decryptSecret, encryptSecret } from '@/lib/connections/crypto';
+import { decryptSecret, encryptSecret } from '@tvseri.es/utils/sealedSecret';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getConnection } from '@/lib/db/connections';
 import { consumeLinkCode, mintLinkCode } from '@/lib/db/connections/linkCode';
-
 import { db } from './db';
 import { ACCESS_TOKEN, fakeDisney } from './fakeDisney';
 import { fakeHbo, hboJar } from './fakeHbo';
-import { fakeKms } from './fakeKms';
 import { fakeParamount, paramountJar } from './fakeParamount';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';

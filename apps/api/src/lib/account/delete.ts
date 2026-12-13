@@ -12,6 +12,7 @@ import {
   userKey,
 } from '@tvseri.es/utils';
 import { Resource } from 'sst';
+import { deleteAppleSignIn } from '@/lib/account/apple';
 import { circleSnapshotKey } from '@/lib/circleSnapshotKey';
 import { batchWrite } from '@/lib/db/batch';
 import { deleteExistingCacheItems } from '@/lib/db/cache';
@@ -73,10 +74,11 @@ const deleteClaims = async (userId: string) => {
  *   users' counts) and the watched history (the watched stream then clears
  *   lists);
  * - `lists` (15 min later, once the stream settled): lists and prefs,
- *   sign-ins, the cache keys, the handle and email claims, then the Users
- *   item;
- * - `sweep` (15 min later): connections, follows, watched, sign-ins and
- *   lists once more, for rows written while it ran.
+ *   sign-ins, the cache keys, Sign in with Apple (its tokens revoked at
+ *   Apple, its Apple ID released), the handle and email claims, then the
+ *   Users item;
+ * - `sweep` (15 min later): connections, follows, watched, sign-ins (Apple's
+ *   too) and lists once more, for rows written while it ran.
  * Every step deletes final state only, so any of them can run again.
  */
 const DELETE_ACCOUNT_STEPS = ['data', 'lists', 'sweep'] as const;
@@ -290,7 +292,11 @@ export const runDeleteAccountStep = async (
     }
     // A sign-in during the window would otherwise be left behind
     const signIns = await deleteSignIns(userId, hasTime);
-    return signIns === 'continue' ? signIns : deleteLists(userId, hasTime);
+    if (signIns === 'continue') {
+      return signIns;
+    }
+    await deleteAppleSignIn(userId);
+    return deleteLists(userId, hasTime);
   }
 
   const lists = await deleteLists(userId, hasTime);
@@ -302,6 +308,7 @@ export const runDeleteAccountStep = async (
     return signIns;
   }
   await deleteExistingCacheItems(userCacheKeys(userId, new Date()));
+  await deleteAppleSignIn(userId);
   await deleteClaims(userId);
   await client.send(
     new DeleteItemCommand({

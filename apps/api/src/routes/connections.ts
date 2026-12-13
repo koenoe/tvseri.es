@@ -4,11 +4,10 @@ import {
   ConnectionLinkRequestSchema,
   isManualSync,
 } from '@tvseri.es/schemas';
+import { encryptSecret } from '@tvseri.es/utils/sealedSecret';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
 import * as v from 'valibot';
-
-import { encryptSecret } from '@/lib/connections/crypto';
 import { asBrowser, readFailure } from '@/lib/connections/http';
 import { READERS } from '@/lib/connections/readers';
 import { queueSync, scopeOf } from '@/lib/connections/request';

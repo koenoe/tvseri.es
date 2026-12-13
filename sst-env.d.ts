@@ -27,6 +27,14 @@ declare module "sst" {
       "type": "sst.sst.Secret"
       "value": string
     }
+    "AppleKeyId": {
+      "type": "sst.sst.Secret"
+      "value": string
+    }
+    "ApplePrivateKeyBase64": {
+      "type": "sst.sst.Secret"
+      "value": string
+    }
     "Auth": {
       "type": "sst.aws.Auth"
       "url": string

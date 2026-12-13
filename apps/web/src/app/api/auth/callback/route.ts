@@ -9,15 +9,16 @@
  *
  * Never answers with JSON or text (where each failure sends the
  * person):
- * - `access_denied` (cancelled at Google, or a Google account without a
- *   verified email) starts a new login with a `notice`, so the sign-in page
- *   says what happened;
+ * - a cancel at Google or Apple, a Google account without a verified
+ *   email, or a Sign in with Apple that couldn't finish (`authNoticeFor`)
+ *   starts a new login with a `notice`, so the sign-in page says what
+ *   happened;
  * - any other error, a missing code, an unreachable auth server or a
  *   refused exchange goes to the “Sign-in broke” page, return path kept;
  * - a state mismatch (a login started in two tabs) goes home.
  */
 import type { Client } from '@openauthjs/openauth/client';
-import { GOOGLE_UNVERIFIED_DESCRIPTION } from '@tvseri.es/constants';
+import { authNoticeFor } from '@tvseri.es/constants';
 import { cookies } from 'next/headers';
 import type { NextRequest } from 'next/server';
 
@@ -39,11 +40,8 @@ export async function GET(req: NextRequest): Promise<Response> {
   // Always clear the login cookie, also when the flow failed.
   const { returnTo, verified } = await consumeLogin(searchParams.get('state'));
 
-  if (error === 'access_denied') {
-    const notice =
-      searchParams.get('error_description') === GOOGLE_UNVERIFIED_DESCRIPTION
-        ? 'google_unverified'
-        : 'google_cancelled';
+  const notice = authNoticeFor(error, searchParams.get('error_description'));
+  if (notice) {
     return redirect(await startLogin(getBaseUrl(), returnTo, notice), 302);
   }
 

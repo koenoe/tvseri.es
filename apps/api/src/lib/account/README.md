@@ -14,8 +14,8 @@
 | Step | When | Deletes |
 |---|---|---|
 | `data` | at once | the streaming connections (stored service sign-ins and the live link code), then follows, both ways (the follow stream fixes other users' counts), then every watched item (the watched stream then clears lists) |
-| `lists` | 15 min later | lists and per-show prefs, the sign-ins (refresh rows in the auth service's storage, one partition per role, `authSubject` in `@tvseri.es/utils`), cached counters, stats and Your circle snapshot, the username and email claims (only if they still name this user), then the Users item |
-| `sweep` | 15 min after that | connections, follows, watched items, sign-ins and lists once more, for anything written meanwhile (a queued scrobble, a list the stream rebuilt, a sign-in, a streaming link already in flight) |
+| `lists` | 15 min later | lists and per-show prefs, the sign-ins (refresh rows in the auth service's storage, one partition per role, `authSubject` in `@tvseri.es/utils`), cached counters, stats and Your circle snapshot, Sign in with Apple (`apple.ts`: every Apple token revoked at Apple, as Apple requires, then the Apple ID's claim), the username and email claims (only if they still name this user), then the Users item |
+| `sweep` | 15 min after that | connections, follows, watched items, sign-ins (Apple's too) and lists once more, for anything written meanwhile (a queued scrobble, a list the stream rebuilt, a sign-in, a streaming link already in flight) |
 
 The 15-minute gaps let the streams reacting to the previous step settle. Otherwise they would write list rows after `lists` deleted them. About 30 minutes end to end. Once the email claim is gone, the same address can sign up again as a new account.
 
@@ -24,6 +24,6 @@ The 15-minute gaps let the streams reacting to the previous step settle. Otherwi
 - A step runs only for a user who asked: the Users item has `deletionRequestedAt`, or it is already gone (a re-run). The final delete of the Users item is conditional on the same thing.
 - Message validation: a known step and a ULID user id.
 - Every step deletes only what's still there, so a retry or a duplicate message is harmless. A step that runs out of Lambda time re-queues itself, so large histories continue across several runs.
-- Failures retry, then go to `DeleteAccountDLQ`, which is alarmed (`infra/alerts.ts`). If `data` dead-letters, the later steps never run: the account stays signed out and hidden until the message is redriven.
+- Failures retry, then go to `DeleteAccountDLQ`, which is alarmed (`infra/alerts.ts`). Apple down (a 5xx or no answer) is such a failure, so its token isn't forgotten; Apple refusing our client, or a stage without Apple's key, is logged (`APPLE REVOKE FAILED`, alarmed) and the deletion goes on. If `data` dead-letters, the later steps never run: the account stays signed out and hidden until the message is redriven.
 - Two rare request windows remain. Stamped, but queueing and the clear both failed: the user is locked out with nothing queued. Plex unlinked, but the queue failed: the account is kept and Plex must be linked again.
 - Production tables have point-in-time recovery (the DynamoDB transform in `sst.config.ts`), so a wrong delete can be recovered.

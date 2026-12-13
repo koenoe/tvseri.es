@@ -2,8 +2,10 @@
 
 /**
  * A viewer's linked streaming services. Sign-ins live encrypted apart from the
- * user record so access stays narrow; the key is for nothing else, and every
- * ciphertext carries the user and the service in its encryption context.
+ * user record so access stays narrow; the key also seals Apple refresh tokens
+ * (service `apple`, kept for account deletion's revoke) and nothing else, and
+ * every ciphertext carries the user and the service in its encryption
+ * context, which scopes who may open what.
  */
 
 export const connections = new sst.aws.Dynamo('Connections', {
@@ -58,19 +60,20 @@ export const connections = new sst.aws.Dynamo('Connections', {
 });
 
 /** This SST has no KMS component yet, so the key is native, wrapped to link. */
-export const connectionsKmsKey = new aws.kms.Key('ConnectionsKey', {
+const connectionsKmsKey = new aws.kms.Key('ConnectionsKey', {
   deletionWindowInDays: 7,
   description:
-    'tvseri.es connections: encrypted streaming-service sign-ins only',
+    'tvseri.es: encrypted streaming-service sign-ins and Apple refresh tokens only',
   // A new key version yearly; KMS keeps the old ones, so stored sessions
   // still open
   enableKeyRotation: true,
 });
 
 /**
- * The API may only wrap a fresh data key per stored sign-in
- * (lib/connections/crypto.ts). It never reads a session back: only the sync
- * worker has kms:Decrypt (infra/connectionSync.ts).
+ * The API and the auth issuer may only wrap a fresh data key per stored
+ * sign-in (packages/utils/src/sealedSecret.ts). Neither reads one back: only
+ * the sync worker may open streaming sessions (infra/connectionSync.ts), and
+ * only account deletion Apple's tokens (infra/deleteAccount.ts).
  */
 export const connectionsKey = new sst.Linkable('ConnectionsKey', {
   include: [
@@ -83,3 +86,23 @@ export const connectionsKey = new sst.Linkable('ConnectionsKey', {
     keyId: connectionsKmsKey.keyId,
   },
 });
+
+/** The encryption-context key a sealed secret's service sits under */
+const SERVICE_CONTEXT = 'kms:EncryptionContext:service';
+
+/** kms:Decrypt for one side of the key: Apple's tokens, or every other service's */
+export const connectionsDecrypt = (
+  side: 'apple' | 'streaming',
+): sst.aws.FunctionArgs['permissions'] => [
+  {
+    actions: ['kms:Decrypt'],
+    conditions: [
+      {
+        test: side === 'apple' ? 'StringEquals' : 'StringNotEquals',
+        values: ['apple'],
+        variable: SERVICE_CONTEXT,
+      },
+    ],
+    resources: [connectionsKmsKey.arn],
+  },
+];

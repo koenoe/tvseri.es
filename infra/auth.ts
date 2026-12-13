@@ -3,6 +3,7 @@
 import { AUTH_EDGE_KEY_HEADER } from '../packages/constants/src/authEdge';
 import { alarmOnLogLine } from './alerts';
 import { productionReserved } from './concurrency';
+import { connectionsKey } from './connections';
 import { domain, zone } from './dns';
 import * as dynamo from './dynamo';
 import { email } from './email';
@@ -75,6 +76,11 @@ export const auth = new sst.aws.Auth('Auth', {
       authEmail,
       authUsers,
       appReviewCode,
+      // Seals an Apple refresh token for account deletion's revoke; it can't
+      // open one (packages/utils/src/sealedSecret.ts)
+      connectionsKey,
+      secrets.appleKeyId,
+      secrets.applePrivateKeyBase64,
       secrets.authEdgeKey,
       secrets.googleClientId,
     ],

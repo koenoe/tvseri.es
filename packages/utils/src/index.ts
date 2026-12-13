@@ -192,6 +192,8 @@ export {
 export { default as toQueryString } from './toQueryString';
 export { default as toSlug } from './toSlug';
 export {
+  appleClaimKey,
+  appleTokensKey,
   emailKey,
   handleClaimKey,
   normaliseEmail,

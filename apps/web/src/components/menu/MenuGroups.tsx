@@ -27,7 +27,7 @@ export type MenuLook = Readonly<{
   wordVariants?: Variants;
 }>;
 
-const NOTE = 'An email code or Google. No password.';
+const NOTE = 'Apple, Google or an email code. No password.';
 
 /**
  * One component for both layouts, so content, order and the current-page mark

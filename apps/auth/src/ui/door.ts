@@ -2,11 +2,10 @@ import { clientOf } from '../lib/allowClient';
 
 /**
  * Which client the sign-in in this browser is for, kept by the pages for
- * drawing only: which providers they offer and where their ways out go.
- * The issuer's own authorization cookie is encrypted, so the pages after
- * `/authorize` can't read it. The server's refusals (`allow`, the issuer's
- * `allowProvider`, the review code) read the authorization itself, so a
- * forged hint changes only what is drawn.
+ * drawing only: where their ways out go. The issuer's own authorization
+ * cookie is encrypted, so the pages after `/authorize` can't read it. The
+ * server's refusals (`allow`, the review code) read the authorization
+ * itself, so a forged hint changes only what is drawn.
  */
 const CLIENT_HINT_COOKIE = 'tvs_client';
 
@@ -31,7 +30,7 @@ export const clientHint = (req: Request): string | undefined => {
   return clientOf(id) ? id : undefined;
 };
 
-/** The pages' ways out and providers for one client */
+/** The pages' ways out for one client */
 export type Door = Readonly<{
   /** Where the logo goes; none in an app's sign-in sheet */
   home: string | undefined;
@@ -41,10 +40,6 @@ export type Door = Readonly<{
   notNow: string;
   /** The lost-state page's Sign in again */
   restart: string;
-  /** The issuer's providers, `{ key: type }`, cut to the ones the client may use */
-  only: (
-    providers: Readonly<Record<string, string>>,
-  ) => Readonly<Record<string, string>>;
 }>;
 
 /**
@@ -61,7 +56,6 @@ export function doorFor(site: string, clientID: string | undefined): Door {
       home: site,
       native: false,
       notNow: site,
-      only: (providers) => providers,
       restart: `${site}/api/auth/login`,
     };
   }
@@ -75,12 +69,6 @@ export function doorFor(site: string, clientID: string | undefined): Door {
     home: undefined,
     native: true,
     notNow: back('access_denied'),
-    only: (providers) =>
-      Object.fromEntries(
-        Object.entries(providers).filter(([key]) =>
-          client.providers.includes(key),
-        ),
-      ),
     restart: back('login_required'),
   };
 }

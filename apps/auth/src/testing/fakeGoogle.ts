@@ -15,6 +15,7 @@ export function fakeGoogleKey(issuer: string, kid = 'k1') {
     ...publicKey.export({ format: 'jwk' }),
     alg: 'RS256',
     kid,
+    kty: 'RSA',
     use: 'sig',
   };
   const b64 = (value: unknown) =>

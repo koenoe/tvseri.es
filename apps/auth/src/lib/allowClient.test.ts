@@ -121,15 +121,15 @@ describe('createAllowClient', () => {
   });
 
   it.each([
-    ['the website', 'website', WEBSITE, 'google', true],
-    ['the website', 'website', WEBSITE, 'code', true],
-    ['the app', 'ios', IOS, 'code', true],
-    ['the app', 'ios', IOS, 'google', false],
-    ['the app', 'ios', IOS, '__proto__', false],
-  ])('for %s, provider=%s is %s', async (_, client, uri, provider, allowed) => {
-    expect(await production(...authorize(client, uri, { provider }))).toBe(
-      allowed,
-    );
+    ['website', WEBSITE],
+    ['dashboard', DASHBOARD],
+    ['ios', IOS],
+  ])('lets %s skip the start page to any provider', async (client, uri) => {
+    for (const provider of ['code', 'google', 'apple']) {
+      expect(await production(...authorize(client, uri, { provider }))).toBe(
+        true,
+      );
+    }
   });
 
   it.each([

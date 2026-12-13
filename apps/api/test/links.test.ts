@@ -236,13 +236,32 @@ const packageRoot = (path: string): string => {
   return existsSync(join(dir, 'package.json')) ? dir : packageRoot(dir);
 };
 
-const WORKSPACE_PACKAGE = /^@tvseri\.es\/([\w-]+)$/;
+const WORKSPACE_PACKAGE = /^@tvseri\.es\/([\w-]+)(?:\/([\w-]+))?$/;
+
+/** The file a workspace package's `exports` names for `.` or `./<subpath>` */
+const workspaceEntry = (
+  from: string,
+  base: string,
+  subpath: string | undefined,
+): string | undefined => {
+  const { exports, main } = JSON.parse(
+    readFileSync(join(base, 'package.json'), 'utf8'),
+  ) as { exports?: Record<string, string>; main?: string };
+  if (!subpath) {
+    return main;
+  }
+  const entry = exports?.[`./${subpath}`];
+  if (!entry) {
+    throw new Error(`${relative(ROOT, from)}: no export ./${subpath}`);
+  }
+  return entry;
+};
 
 /** The repo file an import runs, or null for a dependency or an asset */
 const resolveImport = (from: string, specifier: string) => {
-  const workspacePackage = WORKSPACE_PACKAGE.exec(specifier)?.[1];
+  const [, workspacePackage, subpath] = WORKSPACE_PACKAGE.exec(specifier) ?? [];
   if (specifier.startsWith('@tvseri.es/') && !workspacePackage) {
-    throw new Error(`${relative(ROOT, from)}: subpath import ${specifier}`);
+    throw new Error(`${relative(ROOT, from)}: can't resolve ${specifier}`);
   }
   const base = specifier.startsWith('@/')
     ? join(packageRoot(from), 'src', specifier.slice(2))
@@ -255,11 +274,7 @@ const resolveImport = (from: string, specifier: string) => {
     return null;
   }
   const main = workspacePackage
-    ? (
-        JSON.parse(readFileSync(join(base, 'package.json'), 'utf8')) as {
-          main?: string;
-        }
-      ).main
+    ? workspaceEntry(from, base, subpath)
     : undefined;
   const candidates = main
     ? [join(base, main)]

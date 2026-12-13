@@ -5,9 +5,9 @@ import { browser, ORIGIN } from './testing/browser';
 import { authorizeUrl, createTestApp } from './testing/testApp';
 
 /**
- * The iOS app's sign-in: email code only, enforced on the server; ways out
- * that end the app's sign-in sheet; the App Review code. The website's
- * pages stay as they are.
+ * The iOS app's sign-in sheet: every way in, like every client
+ * (appleSignIn.test.ts); ways out that end the sheet; the App Review code.
+ * The website's pages stay as they are.
  */
 
 const IOS_CALLBACK = `${ORIGIN}/sign-in/ios`;
@@ -38,34 +38,23 @@ const requestCode = (
 ) => b.post('/code/authorize', { action: 'request', email, verify_email: '' });
 
 describe('the iOS app’s start page', () => {
-  it('offers only the email code, with Not now ending the sheet and no logo link', async () => {
+  it('has Not now ending the sheet and no logo link', async () => {
     const { b } = setup();
     const res = await b.get(iosAuthorize());
     const html = await res.text();
 
     expect(res.status).toBe(200);
+    expect(html).toContain('href="/google/authorize"');
     expect(html).toContain('action="/code/authorize"');
-    expect(html).not.toContain('Google');
-    expect(html).not.toContain('href="/google/authorize"');
     expect(html).toContain(`class="a-nn" href="${NOT_NOW}"`);
     expect(html).not.toContain('href="https://www.example.com"');
   });
 
-  it('refuses /authorize with provider=google', async () => {
+  it('goes straight to Google with provider=google, as the app’s Google button asks', async () => {
     const { b } = setup();
     const res = await b.get(iosAuthorize({ provider: 'google' }));
-    expect(res.status).toBe(400);
-  });
-
-  it('refuses Google opened directly: access_denied to the app’s callback, before Google', async () => {
-    const { b } = setup();
-    await b.get(iosAuthorize());
-    const res = await b.get('/google/authorize');
-
     expect(res.status).toBe(302);
-    const location = new URL(res.headers.get('location') ?? '');
-    expect(`${location.origin}${location.pathname}`).toBe(IOS_CALLBACK);
-    expect(location.searchParams.get('error')).toBe('access_denied');
+    expect(res.headers.get('location')).toBe('/google/authorize');
   });
 });
 
@@ -86,17 +75,18 @@ describe('the iOS app’s email code', () => {
     expect(location.searchParams.get('code')).toBeTruthy();
   });
 
-  it('says when email works again, without offering Google, when the email could not be sent', async () => {
+  it('leads with Google when the email could not be sent', async () => {
     const { b } = setup();
     await b.get(iosAuthorize());
     const html = await (await requestCode(b, 'down@example.com')).text();
 
     expect(html).toContain('Email codes are unavailable right now.');
-    expect(html).toContain('Try again later.');
-    expect(html).not.toContain('Google');
+    expect(html).toContain(
+      'Continue with Google to sign in now, or try email again later.',
+    );
   });
 
-  it('“Change” goes back to a start page without Google', async () => {
+  it('“Change” goes back to the start page with the address', async () => {
     const { b } = setup();
     await b.get(iosAuthorize());
     await requestCode(b);
@@ -108,7 +98,7 @@ describe('the iOS app’s email code', () => {
     ).text();
 
     expect(html).toContain('value="ana@example.com"');
-    expect(html).not.toContain('Google');
+    expect(html).toContain('href="/google/authorize"');
     expect(html).toContain(`href="${NOT_NOW}"`);
   });
 
@@ -142,16 +132,6 @@ describe('the website after an app sign-in in the same browser', () => {
 
     const codePage = await (await requestCode(b)).text();
     expect(codePage).toContain('class="a-nn" href="https://www.example.com"');
-  });
-
-  it('keeps Google refused for the app even with a forged website hint', async () => {
-    const { b } = setup();
-    await b.get(iosAuthorize());
-    b.jar.set('tvs_client', 'website');
-    const res = await b.get('/google/authorize');
-    expect(new URL(res.headers.get('location') ?? '').pathname).toBe(
-      '/sign-in/ios',
-    );
   });
 });
 

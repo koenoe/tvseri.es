@@ -2,12 +2,31 @@ import { issuer } from '@openauthjs/openauth';
 import { OauthError } from '@openauthjs/openauth/error';
 import { CodeProvider } from '@openauthjs/openauth/provider/code';
 import type { OidcProvider } from '@openauthjs/openauth/provider/oidc';
+import type { Provider } from '@openauthjs/openauth/provider/provider';
 import type { StorageAdapter } from '@openauthjs/openauth/storage/storage';
-import { GOOGLE_UNVERIFIED_DESCRIPTION } from '@tvseri.es/constants';
+import {
+  APPLE_REFUSED_DESCRIPTION,
+  GOOGLE_UNVERIFIED_DESCRIPTION,
+} from '@tvseri.es/constants';
 import { subjects, type User } from '@tvseri.es/schemas';
 import { Hono } from 'hono';
 import { csrf } from 'hono/csrf';
-import { allowsProvider, clientOf } from './lib/allowClient';
+import type { JWTPayload } from 'jose';
+import { clientOf } from './lib/allowClient';
+import type { AppleCompletion } from './lib/apple/complete';
+import { AppleRefused } from './lib/apple/errors';
+import {
+  APPLE_CALLBACK_PATH,
+  readAppleForm,
+  withAppleForm,
+} from './lib/apple/form';
+import { readAppleIdentity } from './lib/apple/identity';
+import {
+  APPLE_NATIVE,
+  type AppleNativeProvider,
+  type AppleNativeResult,
+  refusalFor,
+} from './lib/apple/nativeProvider';
 import { renderCodeEmail } from './lib/codeEmail';
 import {
   CONNECTION_IP_HEADER,
@@ -26,6 +45,16 @@ import { changeAddressPage, SelectUI } from './ui/select';
  * back” before it leaves.
  */
 export const SCRIPT_HEADER = 'x-tvs-js';
+
+type SignedIn = Pick<User, 'id' | 'role'>;
+
+/** A provider with no routes and no token grant: Apple before it's set up */
+const inert = <Properties>(): Provider<Properties> => ({
+  init: () => {},
+  type: 'apple',
+});
+
+const NO_STORE = { 'Cache-Control': 'no-store' };
 
 type Allow = (
   input: Readonly<{ clientID: string; redirectURI: string }>,
@@ -47,6 +76,23 @@ export type AppConfig = Readonly<{
   issuer: string;
   /** Google's OIDC provider (a local stand-in in the e2e harness) */
   google: ReturnType<typeof OidcProvider>;
+  /**
+   * Sign in with Apple, only once the owner has set its secrets
+   * (infra/auth.ts): until then no page offers it and no route takes it
+   */
+  apple?: Readonly<{
+    /**
+     * The website's flow: OpenAuth's Apple OIDC provider, asking for
+     * `code id_token` by `form_post` (Apple's rule when it shares the
+     * name and email)
+     */
+    web: ReturnType<typeof OidcProvider>;
+    /** The app's own Apple button (`lib/apple/nativeProvider.ts`) */
+    native: ReturnType<typeof AppleNativeProvider>;
+    /** The website's client at Apple (the Services ID) */
+    servicesId: string;
+    complete: AppleCompletion;
+  }>;
   /** How long a sent code works, in seconds (`CODE_TTL`) */
   codeTtl: number;
   /**
@@ -138,21 +184,105 @@ const connectionIp = (env: unknown): string | undefined => {
  * is opened without a sign-in (before a code is sent or Google is opened).
  */
 export function createApp(config: AppConfig) {
-  // The issuer hands `select` the same `{ key: type }` map
-  const providers = { code: 'code', google: 'google' } as const;
+  const { apple } = config;
+  // The ways in the pages draw, `{ key: type }`, for every client: the
+  // app's own Apple button has no page
+  const providers: Readonly<Record<string, string>> = {
+    code: 'code',
+    google: 'google',
+    ...(apple && { apple: 'apple' }),
+  };
   const csp = contentSecurityPolicy(config.formTargets);
   const toIssuer = atOrigin(new URL(config.issuer));
   const checkEdgeKey = edgeKeyCheck(config.edgeKey);
 
+  /**
+   * The website's Apple sign-in, after OpenAuth's provider checked the
+   * identity token: the code Apple posted with it is traded and the account
+   * found or made. A refusal goes to the client's callback as access_denied.
+   */
+  const appleWebUser = async (
+    payload: JWTPayload,
+    req: Request,
+    country: string | null,
+  ): Promise<SignedIn> => {
+    const form = readAppleForm(req);
+    try {
+      if (!apple || !form.code) {
+        throw new AppleRefused('Apple sent no authorization code');
+      }
+      return await apple.complete({
+        clientId: apple.servicesId,
+        code: form.code,
+        country,
+        identity: readAppleIdentity(payload),
+        name: form.name,
+        redirectUri: `${config.issuer}${APPLE_CALLBACK_PATH}`,
+      });
+    } catch (error) {
+      if (error instanceof AppleRefused) {
+        console.error('Apple sign-in refused', error.message);
+        throw new OauthError('access_denied', APPLE_REFUSED_DESCRIPTION);
+      }
+      throw error;
+    }
+  };
+
+  /**
+   * The app's own Apple button, answered as JSON like the code exchange
+   * (with `expires_in`, which OpenAuth's client_credentials answer lacks)
+   */
+  const answerAppleApp = async (
+    result: AppleNativeResult,
+    country: string | null,
+    signIn: (user: SignedIn) => Promise<Response>,
+  ): Promise<Response> => {
+    let done: SignedIn | ReturnType<typeof refusalFor>;
+    if (!result.ok) {
+      done = result;
+    } else {
+      try {
+        if (!apple) {
+          throw new AppleRefused('Sign in with Apple is off');
+        }
+        done = await apple.complete({
+          clientId: result.clientId,
+          code: result.code,
+          country,
+          identity: result.identity,
+          name: result.name,
+        });
+      } catch (error) {
+        done = refusalFor(error);
+      }
+    }
+    if ('ok' in done) {
+      return Response.json(
+        { error: done.error, error_description: done.description },
+        {
+          headers: NO_STORE,
+          status: done.error === 'temporarily_unavailable' ? 503 : 400,
+        },
+      );
+    }
+    const tokens: unknown = await (await signIn(done)).json();
+    return Response.json(
+      {
+        ...(typeof tokens === 'object' && tokens),
+        expires_in: config.ttl.access,
+      },
+      { headers: NO_STORE },
+    );
+  };
+
   const issuerApp = issuer({
     allow: config.allow,
-    // Our patch: on every route of a provider, from the authorization itself
-    allowProvider: ({ clientID, provider }) =>
-      allowsProvider(clientID, provider),
     // UnknownStateError: typed @internal in OpenAuth, but the issuer calls it
     error: async (_error, req) =>
       lostStateResponse(config.site, clientHint(req)),
     providers: {
+      // Off until configured: no routes, no token grant
+      apple: apple?.web ?? inert<Readonly<{ id: JWTPayload }>>(),
       code: CodeProvider({
         ...CodeUI({
           codeTtl: config.codeTtl,
@@ -173,39 +303,44 @@ export function createApp(config: AppConfig) {
         ttl: config.codeTtl,
       }),
       google: config.google,
+      [APPLE_NATIVE]: apple?.native ?? inert<AppleNativeResult>(),
     },
     refresh: config.refresh,
-    select: SelectUI({ site: config.site }),
+    select: SelectUI({ providers, site: config.site }),
     storage: config.storage,
     subjects,
     success: async (ctx, value, req) => {
-      let email: string | undefined;
-      let name: string | undefined;
+      const country = req.headers.get('cloudfront-viewer-country');
+      const signIn = (user: SignedIn) =>
+        ctx.subject('user', { id: user.id, role: user.role });
 
+      if (value.provider === APPLE_NATIVE) {
+        return answerAppleApp(value, country, signIn);
+      }
+
+      let user: SignedIn;
       // Emails are normalised by the user lookup (lib/db/user.ts)
-      if (value.provider === 'google') {
+      if (value.provider === 'apple') {
+        user = await appleWebUser(value.id, req, country);
+      } else if (value.provider === 'google') {
         if (!value.id.email_verified || typeof value.id.email !== 'string') {
           throw new OauthError('access_denied', GOOGLE_UNVERIFIED_DESCRIPTION);
         }
-        email = value.id.email;
-        name = typeof value.id.name === 'string' ? value.id.name : undefined;
-      } else if (value.provider === 'code') {
-        email = value.claims.email;
-      }
-
-      if (!email) {
+        user = await config.findOrCreateUser({
+          country,
+          email: value.id.email,
+          name: typeof value.id.name === 'string' ? value.id.name : undefined,
+        });
+      } else if (value.provider === 'code' && value.claims.email) {
+        user = await config.findOrCreateUser({
+          country,
+          email: value.claims.email,
+        });
+      } else {
         throw new Error('Invalid provider');
       }
 
-      const user = await config.findOrCreateUser({
-        country: req.headers.get('cloudfront-viewer-country'),
-        email,
-        name,
-      });
-      const response = await ctx.subject('user', {
-        id: user.id,
-        role: user.role,
-      });
+      const response = await signIn(user);
       const next = response.headers.get('location');
       // The code page's script: the redirect as data (same origin only; the
       // cookies the issuer cleared are on the context and still go out)
@@ -312,8 +447,8 @@ export function createApp(config: AppConfig) {
         }
       })
       // `mount` (not `route`) keeps the issuer's own error handling
-      .mount('/', (req, ...rest) =>
-        issuerApp.fetch(toIssuer(req, rest[0]), ...rest),
+      .mount('/', async (req, ...rest) =>
+        issuerApp.fetch(toIssuer(await withAppleForm(req), rest[0]), ...rest),
       )
   );
 }

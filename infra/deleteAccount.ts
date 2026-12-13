@@ -1,10 +1,11 @@
 /// <reference path="../.sst/platform/config.d.ts" />
 
-import { alarmOnDeadLetters } from './alerts';
+import { alarmOnDeadLetters, alarmOnLogLine } from './alerts';
 import { auth } from './auth';
 import { productionReserved } from './concurrency';
-import { connections } from './connections';
+import { connections, connectionsDecrypt, connectionsKey } from './connections';
 import * as dynamo from './dynamo';
+import * as secrets from './secrets';
 
 /** Account deletion's queued steps: apps/api/src/lib/account/README.md */
 const deleteAccountDlq = new sst.aws.Queue('DeleteAccountDLQ', {
@@ -41,17 +42,21 @@ const authSignIns = new sst.Linkable('AuthSignIns', {
   },
 });
 
-deleteAccountQueue.subscribe(
+const deleteAccount = deleteAccountQueue.subscribe(
   {
     concurrency: {
       reserved: productionReserved($app.stage, 2),
     },
     handler: 'apps/api/src/lambdas/deleteAccount.handler',
-    // Only the tables it deletes from, and its own queue for the next steps
+    // Only the tables it deletes from, its own queue for the next steps, and
+    // Apple's key, to revoke the user's Apple tokens (Apple requires it)
     link: [
       authSignIns,
       connections,
+      connectionsKey,
       deleteAccountQueue,
+      secrets.appleKeyId,
+      secrets.applePrivateKeyBase64,
       dynamo.cache,
       dynamo.follow,
       dynamo.lists,
@@ -59,6 +64,8 @@ deleteAccountQueue.subscribe(
       dynamo.watched,
     ],
     memory: '512 MB',
+    // Apple's sealed tokens only, never a streaming session
+    permissions: connectionsDecrypt('apple'),
     timeout: '300 seconds',
   },
   {
@@ -76,4 +83,16 @@ deleteAccountQueue.subscribe(
       },
     },
   },
+);
+
+// An Apple token deletion couldn't revoke (Apple refused our client, or the
+// stage has no Apple key): the deletion went on without it, so check the
+// stage's Apple secrets (apps/api/src/lib/account/apple.ts)
+alarmOnLogLine(
+  'AppleRevokeFailed',
+  deleteAccount.nodes.function.apply(
+    (fn) => fn.nodes.function.loggingConfig.logGroup,
+  ),
+  '"APPLE REVOKE FAILED"',
+  'Account deletion could not revoke a Sign in with Apple token',
 );

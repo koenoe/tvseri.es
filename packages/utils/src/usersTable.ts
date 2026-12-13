@@ -10,7 +10,13 @@ import toSlug from './toSlug';
  *   email's claim item (`{ pk, userId }`), written with every new user so
  *   one address can never get two accounts;
  * - `USERNAME#<username>`: the user's `gsi2pk`;
- * - `HANDLE#<username>`: the username's claim item (`{ pk, userId }`).
+ * - `HANDLE#<username>`: the username's claim item (`{ pk, userId }`);
+ * - `APPLE#<sub>`: an Apple Account's claim item (`{ pk, userId }`), so the
+ *   same Apple ID always returns to the same user, whatever address it
+ *   shares;
+ * - `APPLE_TOKENS#<userId>`: the user's Apple refresh tokens, sealed, per
+ *   client they were issued to (`{ pk, sub, tokens }`), revoked when the
+ *   account is deleted.
  */
 export const USER_KEY_PREFIX = 'USER#';
 
@@ -34,3 +40,9 @@ export const usernameKey = (username: string) => `USERNAME#${toSlug(username)}`;
  * rename always claim the same item.
  */
 export const handleClaimKey = (username: string) => `HANDLE#${username}`;
+
+/** An Apple Account's claim, by Apple's stable user id (`sub`) */
+export const appleClaimKey = (sub: string) => `APPLE#${sub}`;
+
+/** A user's sealed Apple refresh tokens, revoked on account deletion */
+export const appleTokensKey = (userId: string) => `APPLE_TOKENS#${userId}`;

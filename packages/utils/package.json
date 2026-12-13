@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@aws-sdk/client-kms": "^3.1189.0",
     "@tvseri.es/constants": "workspace:*",
     "@tvseri.es/schemas": "workspace:*",
     "slugify": "^1.6.9",
@@ -14,8 +15,11 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./apple": "./src/apple/index.ts",
+    "./fakeKms": "./src/fakeKms.ts",
     "./overviewFixtures": "./src/overview/fixtures.ts",
     "./pinTestClock": "./src/pinTestClock.ts",
+    "./sealedSecret": "./src/sealedSecret.ts",
     "./vitestPools": "./src/vitestPools.ts"
   },
   "main": "./src/index.ts",

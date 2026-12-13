@@ -2,7 +2,9 @@ export { API_METRICS_SAMPLE_RATE } from './apiMetrics';
 export { IOS_APP_ID } from './appleApp';
 export { AUTH_EDGE_KEY_HEADER } from './authEdge';
 export {
+  APPLE_REFUSED_DESCRIPTION,
   type AuthNotice,
+  authNoticeFor,
   GOOGLE_UNVERIFIED_DESCRIPTION,
   isAuthNotice,
 } from './authNotice';

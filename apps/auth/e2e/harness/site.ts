@@ -1,3 +1,4 @@
+import { authNoticeFor } from '@tvseri.es/constants';
 import { Hono } from 'hono';
 
 import { fakeGoogleKey } from '../../src/testing/fakeGoogle';
@@ -36,14 +37,13 @@ export function createHarness(origin: string) {
         return c.redirect(authorizeUrl(origin, notice ? { notice } : {}));
       })
       .get('/api/auth/callback', (c) => {
-        const error = c.req.query('error');
-        if (error === 'access_denied') {
-          const unverified = c.req
-            .query('error_description')
-            ?.includes('verified');
-          return c.redirect(
-            `/start?notice=${unverified ? 'google_unverified' : 'google_cancelled'}`,
-          );
+        // As the website's callback does
+        const notice = authNoticeFor(
+          c.req.query('error') ?? null,
+          c.req.query('error_description') ?? null,
+        );
+        if (notice) {
+          return c.redirect(`/start?notice=${notice}`);
         }
         return c.html(
           `<!doctype html><title>Site callback</title><h1>Site callback</h1><pre id="query">${JSON.stringify(c.req.queries())}</pre>`,

@@ -2,8 +2,16 @@ import { OidcProvider } from '@openauthjs/openauth/provider/oidc';
 import { MemoryStorage } from '@openauthjs/openauth/storage/memory';
 import type { StorageAdapter } from '@openauthjs/openauth/storage/storage';
 
+import type { JWTVerifyGetKey } from 'jose';
+
 import { type AppConfig, createApp } from '../app';
-import { allowsProvider, clientOf } from '../lib/allowClient';
+import { clientOf } from '../lib/allowClient';
+import type { AppleAccounts } from '../lib/apple/accounts';
+import { createAppleCompletion } from '../lib/apple/complete';
+import { AppleRefused, AppleUnavailable } from '../lib/apple/errors';
+import type { AppleCodeExchange } from '../lib/apple/exchange';
+import { AppleNativeProvider } from '../lib/apple/nativeProvider';
+import { appleWebOptions } from '../lib/apple/web';
 import { CODE_TTL } from '../lib/codeLifetime';
 import { DAILY_SENDS } from '../lib/sendLimits';
 import { FAKE_GOOGLE_CLIENT_ID } from './fakeGoogle';
@@ -22,21 +30,38 @@ export const TEST_EDGE_KEY = 'test-edge-key';
 
 /**
  * Any local callback on a client's own path, like a non-production stage
- * (the iOS app's too, which a real stage refuses), and only the providers
- * the client may use, as `createAllowClient` checks them
+ * (the iOS app's too, which a real stage refuses)
  */
-const allowLocal: AppConfig['allow'] = async (
-  { clientID, redirectURI },
-  req,
-) => {
+const allowLocal: AppConfig['allow'] = async ({ clientID, redirectURI }) => {
   const url = new URL(redirectURI);
-  const provider = new URL(req.url).searchParams.get('provider');
-  return (
-    LOCAL.has(url.hostname) &&
-    url.pathname === clientOf(clientID)?.path &&
-    (provider === null || allowsProvider(clientID, provider))
-  );
+  return LOCAL.has(url.hostname) && url.pathname === clientOf(clientID)?.path;
 };
+
+/** The website's client at the stand-in Apple */
+export const TEST_SERVICES_ID = 'es.tvseri.test.web';
+
+/**
+ * The stand-in Apple's token endpoint: a code names its owner
+ * (`code:<sub>`); `refused` is a code Apple refuses, `down` an Apple that
+ * doesn't answer
+ */
+const fakeAppleExchange: AppleCodeExchange = async ({ code }) => {
+  if (code === 'refused') {
+    throw new AppleRefused('Apple refused the code: invalid_grant');
+  }
+  if (code === 'down') {
+    throw new AppleUnavailable('Apple’s token endpoint answered 503');
+  }
+  const sub = code.replace(/^code:/, '');
+  return { refreshToken: `apple-refresh:${sub}`, sub };
+};
+
+export type KeptAppleToken = Readonly<{
+  clientId: string;
+  refreshToken: string;
+  sub: string;
+  userId: string;
+}>;
 
 /**
  * The real app (pages, issuer, patched code provider) with stand-ins for
@@ -62,30 +87,82 @@ export function createTestApp(
     site?: string;
     /** The issuer storage (a fresh memory storage otherwise) */
     storage?: StorageAdapter;
+    /**
+     * Sign in with Apple, set up: a stand-in Apple's issuer (discovery and
+     * JWKS, `startFakeOidc`) for the website, and the keys the app's
+     * identity tokens are checked against. Off without it.
+     */
+    apple?: Readonly<{ issuer: string; keys: JWTVerifyGetKey }>;
   }> = {},
 ) {
   const mail: SentMail[] = [];
-  const users = new Map<string, { createdAt: string; id: string }>();
+  const users = new Map<
+    string,
+    { createdAt: string; id: string; name?: string }
+  >();
+  const appleClaims = new Map<string, string>();
+  const appleTokens: KeptAppleToken[] = [];
   const site = options.site ?? 'https://www.example.com';
   const storage = options.storage ?? MemoryStorage();
 
+  const findOrCreateUser: AppConfig['findOrCreateUser'] = async ({
+    email,
+    name,
+  }) => {
+    const key = email.trim().toLowerCase();
+    let user = users.get(key);
+    if (!user) {
+      user = {
+        createdAt: new Date().toISOString(),
+        id: `user-${users.size + 1}`,
+        name,
+      };
+      users.set(key, user);
+    }
+    return { id: user.id, role: 'user' };
+  };
+
+  const appleAccounts: AppleAccounts = {
+    claim: async (sub, userId, replacing) => {
+      const held = appleClaims.get(sub);
+      if (held !== undefined && held !== replacing) {
+        return false;
+      }
+      appleClaims.set(sub, userId);
+      return true;
+    },
+    findClaim: async (sub) => appleClaims.get(sub),
+    findOrCreateUser,
+    findUser: async (userId) =>
+      [...users.values()].some(({ id }) => id === userId)
+        ? { id: userId, role: 'user' }
+        : null,
+  };
+
+  const apple: AppConfig['apple'] = options.apple && {
+    complete: createAppleCompletion({
+      accounts: appleAccounts,
+      exchange: fakeAppleExchange,
+      keepToken: async (kept) => {
+        appleTokens.push(kept);
+      },
+    }),
+    native: AppleNativeProvider({ keys: options.apple.keys }),
+    servicesId: TEST_SERVICES_ID,
+    web: OidcProvider({
+      ...appleWebOptions(TEST_SERVICES_ID),
+      issuer: options.apple.issuer,
+      type: 'apple',
+    }),
+  };
+
   const app = createApp({
     allow: options.allow ?? allowLocal,
+    apple,
     codeTtl: CODE_TTL,
     dailySends: options.dailySends ?? DAILY_SENDS,
     edgeKey: TEST_EDGE_KEY,
-    findOrCreateUser: async ({ email }) => {
-      const key = email.trim().toLowerCase();
-      let user = users.get(key);
-      if (!user) {
-        user = {
-          createdAt: new Date().toISOString(),
-          id: `user-${users.size + 1}`,
-        };
-        users.set(key, user);
-      }
-      return { id: user.id, role: 'user' };
-    },
+    findOrCreateUser,
     fixedCode: options.fixedCode,
     formTargets: ['http://localhost:*', 'http://127.0.0.1:*'],
     google: OidcProvider({
@@ -118,7 +195,7 @@ export function createTestApp(
     return last?.subject.match(/: (\d{6})$/)?.[1];
   };
 
-  return { app, lastCode, mail, storage, users };
+  return { app, appleClaims, appleTokens, lastCode, mail, storage, users };
 }
 
 /** An authorize URL for the website client with PKCE, like the site sends */

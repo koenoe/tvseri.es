@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 import { vitestPools } from '@tvseri.es/utils/vitestPools';
@@ -8,6 +9,17 @@ import { defineConfig } from 'vitest/config';
 const resources = {
   ApiKey: { value: 'test-api-key' },
   App: { name: 'tvseries', stage: 'test' },
+  // Sign in with Apple's key: a throwaway made for each run, in base64 as
+  // CI sets it
+  AppleKeyId: { value: 'TESTKEY000' },
+  ApplePrivateKeyBase64: {
+    value: Buffer.from(
+      generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({
+        format: 'pem',
+        type: 'pkcs8',
+      }),
+    ).toString('base64'),
+  },
   Auth: { url: 'https://auth.test' },
   AuthSignIns: { name: 'AuthSignIns' },
   Cache: { name: 'Cache' },

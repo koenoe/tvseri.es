@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeKms } from '@tvseri.es/utils/fakeKms';
 
-import { encryptSecret } from '@/lib/connections/crypto';
+import { encryptSecret } from '@tvseri.es/utils/sealedSecret';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { secretFromCookies } from '@/lib/connections/jar';
 import {
   type ConnectionSyncMessage,
@@ -9,7 +10,6 @@ import {
 import { getConnection, saveConnection } from '@/lib/db/connections';
 import { db, sqsMessages } from './db';
 import { fakeFetch, onTmdb } from './fakeHttp';
-import { fakeKms } from './fakeKms';
 import {
   type FakeParamount,
   fakeParamount,

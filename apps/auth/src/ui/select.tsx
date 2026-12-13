@@ -7,25 +7,31 @@ import { NOTICE_COPY, StartPage } from './start';
 
 /**
  * The issuer's `select` (its `/authorize` page with more than one
- * provider): the start page. `?notice=` on the authorize URL (the site adds
- * it when it restarts a login after Google) shows one allow-listed note;
- * any other value is ignored, so no text from the URL reaches the page.
- * The client is the request's own `client_id`, which `allow` already
- * accepted.
+ * provider): the start page, with the ways in the pages draw (`providers`,
+ * not the issuer's list, which also holds the app's own Apple button).
+ * `?notice=` on the authorize URL (the site adds it when it restarts a
+ * login after Google or Apple) shows one allow-listed note; any other value
+ * is ignored, so no text from the URL reaches the page. The client is the
+ * request's own `client_id`, which `allow` already accepted.
  */
-export function SelectUI({ site }: Readonly<{ site: string }>) {
-  return async (
-    providers: Record<string, string>,
-    req: Request,
-  ): Promise<Response> => {
+export function SelectUI({
+  providers,
+  site,
+}: Readonly<{ providers: Readonly<Record<string, string>>; site: string }>) {
+  return async (_issuers: unknown, req: Request): Promise<Response> => {
     const params = new URL(req.url).searchParams;
     const notice = params.get('notice');
     const known = isAuthNotice(notice) ? notice : undefined;
     const note = known ? NOTICE_COPY[known] : undefined;
+    // A notice that rules out the provider: the email field takes the focus
+    const focus =
+      known === 'google_unverified' || known === 'apple_refused'
+        ? 'email'
+        : undefined;
     return htmlPage(
       <StartPage
         door={doorFor(site, params.get('client_id') ?? undefined)}
-        focus={known === 'google_unverified' ? 'email' : undefined}
+        focus={focus}
         note={note}
         providers={providers}
       />,

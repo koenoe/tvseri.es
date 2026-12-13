@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeKms } from '@tvseri.es/utils/fakeKms';
 
-import { encryptSecret } from '@/lib/connections/crypto';
+import { encryptSecret } from '@tvseri.es/utils/sealedSecret';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NO_PROFILE } from '@/lib/connections/reader';
 import { READERS } from '@/lib/connections/readers';
 import type { ConnectionSyncMessage } from '@/lib/connections/request';
@@ -17,7 +18,6 @@ import {
   played,
 } from './fakeApple';
 import { fakeFetch, onTmdb } from './fakeHttp';
-import { fakeKms } from './fakeKms';
 import { fakeShow } from './fixtures/tmdb';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';

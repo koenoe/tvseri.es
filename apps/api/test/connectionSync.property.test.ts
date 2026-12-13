@@ -2,11 +2,11 @@ import { GetItemCommand, UpdateItemCommand } from '@aws-sdk/client-dynamodb';
 import { KMSClient } from '@aws-sdk/client-kms';
 import { unmarshall } from '@aws-sdk/util-dynamodb';
 import { type Catalog, MATCHER_VERSION } from '@tvseri.es/import';
+import { fakeKms } from '@tvseri.es/utils/fakeKms';
+import { decryptSecret, encryptSecret } from '@tvseri.es/utils/sealedSecret';
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
 import { readShow } from '@/lib/catalogue';
-import { decryptSecret, encryptSecret } from '@/lib/connections/crypto';
 import type {
   HistoryEntry,
   PageRead,
@@ -26,7 +26,6 @@ import { seasonForMark } from '@/lib/marking/catalog';
 import { searchTvSeries } from '@/lib/tmdb/discover';
 import { db } from './db';
 import { onTmdb } from './fakeHttp';
-import { fakeKms } from './fakeKms';
 import { fakeShow } from './fixtures/tmdb';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';

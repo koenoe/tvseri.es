@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeKms } from '@tvseri.es/utils/fakeKms';
 
-import { encryptSecret } from '@/lib/connections/crypto';
+import { encryptSecret } from '@tvseri.es/utils/sealedSecret';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type ConnectionSyncMessage,
   queueSync,
@@ -9,7 +10,6 @@ import { getConnection, saveConnection } from '@/lib/db/connections';
 import { db, sqsMessages } from './db';
 import { BEARER, type FakeHbo, fakeHbo } from './fakeHbo';
 import { fakeFetch, onTmdb } from './fakeHttp';
-import { fakeKms } from './fakeKms';
 import { fakeShow } from './fixtures/tmdb';
 import { listItem } from './library';
 import { request } from './request';

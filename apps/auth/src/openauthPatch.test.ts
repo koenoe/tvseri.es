@@ -13,13 +13,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { browser, ORIGIN } from './testing/browser';
 import { fakeGoogleKey } from './testing/fakeGoogle';
+import { startFakeOidc } from './testing/fakeOidc';
 import { authorizeUrl, createTestApp } from './testing/testApp';
 
 /**
  * The library behaviour our pnpm patch of OpenAuth adds (one block per
  * hunk of the patch). The code provider's own hunks are covered by
- * app.test.ts; the providers-per-client hunk (`allowProvider`) and the code
- * provider's `fixedCode` by iosClient.test.ts.
+ * app.test.ts; the code provider's `fixedCode` by iosClient.test.ts.
  */
 
 type TestApp = ReturnType<typeof createTestApp>;
@@ -241,44 +241,6 @@ describe('lazy hunk: a failed first load is tried again', () => {
   });
 });
 
-/** A stand-in Google on a local port: discovery and a JWKS we can change */
-async function startGoogle() {
-  let discoveryFailures = 0;
-  let keys: ReturnType<typeof fakeGoogleKey>[] = [];
-  const server: Server = createServer((req, res) => {
-    const send = (status: number, body: unknown) => {
-      res.writeHead(status, { 'content-type': 'application/json' });
-      res.end(JSON.stringify(body));
-    };
-    if (req.url === '/.well-known/openid-configuration') {
-      if (discoveryFailures-- > 0) {
-        return send(503, { error: 'unavailable' });
-      }
-      return send(200, {
-        authorization_endpoint: `${issuer}/authorize`,
-        issuer,
-        jwks_uri: `${issuer}/jwks`,
-      });
-    }
-    if (req.url === '/jwks') {
-      return send(200, { keys: keys.map((key) => key.jwk) });
-    }
-    return send(404, {});
-  });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const issuer = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  return {
-    close: () => new Promise((resolve) => server.close(resolve)),
-    failDiscovery: (times: number) => {
-      discoveryFailures = times;
-    },
-    issuer,
-    useKeys: (next: ReturnType<typeof fakeGoogleKey>[]) => {
-      keys = next;
-    },
-  };
-}
-
 /** A Google sign-in up to the site's callback, signed with `key` */
 async function googleSignIn(
   test: TestApp,
@@ -307,7 +269,7 @@ async function googleSignIn(
 describe('Google provider hunks', () => {
   it('fetches the discovery document again after it failed once', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const google = await startGoogle();
+    const google = await startFakeOidc();
     try {
       const key = fakeGoogleKey(google.issuer);
       google.useKeys([key]);
@@ -329,7 +291,7 @@ describe('Google provider hunks', () => {
   it('takes a signing key Google added after its JWKS was first read', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] });
-    const google = await startGoogle();
+    const google = await startFakeOidc();
     try {
       const oldKey = fakeGoogleKey(google.issuer, 'old');
       const newKey = fakeGoogleKey(google.issuer, 'new');
@@ -434,7 +396,7 @@ describe('DynamoStorage.count hunk (the send and try caps)', () => {
 describe('the code send caps never touch other sign-ins', () => {
   it('a spent daily budget leaves token refreshes and Google sign-in working', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const google = await startGoogle();
+    const google = await startFakeOidc();
     try {
       const key = fakeGoogleKey(google.issuer);
       google.useKeys([key]);

@@ -28,10 +28,44 @@ const NAMES: Readonly<Record<string, string>> = {
 // in a 2-column grid with short names.
 const GRID_FROM = 4;
 
+// Apple first, then Google, then any other in the issuer's order: the
+// iOS app's sign-in screen has the same order
+const ORDER = ['apple', 'google'];
+const rank = (key: string) =>
+  ORDER.includes(key) ? ORDER.indexOf(key) : ORDER.length;
+
+/** The issuer's providers drawn as buttons (all but the email code), in page order */
+const oauthProviders = (
+  providers: Readonly<Record<string, string>>,
+): string[] =>
+  Object.keys(providers)
+    .filter((key) => providers[key] !== 'code')
+    .sort((a, b) => rank(a) - rank(b));
+
+/** “Apple or Google”: the buttons' names, for the notes that point at them */
+export const providerNames = (
+  providers: Readonly<Record<string, string>>,
+): string =>
+  new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(
+    oauthProviders(providers).map((key) => NAMES[key] ?? key),
+  );
+
 const EMAIL_INVALID =
   'That doesn’t look like an email address. Check for a typo.';
 
 export const NOTICE_COPY: Readonly<Record<AuthNotice, NoteCopy>> = {
+  apple_cancelled: {
+    body: 'Try again, or get a code by email.',
+    icon: InfoIcon,
+    title: 'Apple sign-in was cancelled.',
+    tone: 'info',
+  },
+  apple_refused: {
+    body: 'Try again, or get a code by email.',
+    icon: WarnIcon,
+    title: 'Sign in with Apple didn’t work.',
+    tone: 'warn',
+  },
   google_cancelled: {
     body: 'Try again, or get a code by email.',
     icon: InfoIcon,
@@ -64,10 +98,11 @@ export type StartPageProps = Readonly<{
 }>;
 
 /**
- * The start page: both ways in on one page. The provider buttons come from
- * the issuer's list (Google first and white), the email form posts
- * `action=request` straight to the code provider, whose start state renders
- * this same page with its errors.
+ * The start page: every way in on one page, for every client. The provider
+ * buttons come from the issuer's list (Apple, then Google; all white, so
+ * Apple's is never less prominent than another, as Apple's guidelines ask),
+ * the email form posts `action=request` straight to the code provider, whose
+ * start state renders this same page with its errors.
  */
 export function StartPage({
   door,
@@ -75,13 +110,9 @@ export function StartPage({
   emailError = false,
   focus,
   note,
-  providers: all,
+  providers,
 }: StartPageProps) {
-  // Only what this sign-in's client may use: the iOS app gets no Google
-  const providers = door.only(all);
-  const oauth = Object.keys(providers)
-    .filter((key) => providers[key] !== 'code')
-    .sort((a, b) => Number(b === 'google') - Number(a === 'google'));
+  const oauth = oauthProviders(providers);
   const hasEmail = Object.values(providers).includes('code');
   const grid = oauth.length >= GRID_FROM;
   const buttons = oauth.map((key, index) => (
@@ -89,7 +120,6 @@ export function StartPage({
       focus={index === 0 && focus === 'provider'}
       grid={grid}
       name={key}
-      white={index === 0}
     />
   ));
   const title =
@@ -125,14 +155,13 @@ function ProviderButton({
   focus,
   grid,
   name,
-  white,
-}: Readonly<{ focus: boolean; grid: boolean; name: string; white: boolean }>) {
+}: Readonly<{ focus: boolean; grid: boolean; name: string }>) {
   const label = NAMES[name] ?? name;
   const Icon = PROVIDER_ICONS[name];
   return (
     <a
       autofocus={focus}
-      class={white ? 'a-btn w' : 'a-btn'}
+      class="a-btn w"
       data-busy={`Opening ${label}`}
       href={`/${name}/authorize`}
     >

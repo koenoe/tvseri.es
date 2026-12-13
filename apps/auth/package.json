@@ -8,6 +8,7 @@
     "@tvseri.es/schemas": "workspace:*",
     "@tvseri.es/utils": "workspace:*",
     "hono": "^4.13.24",
+    "jose": "5.9.6",
     "sst": "catalog:",
     "ulid": "^3.0.2"
   },

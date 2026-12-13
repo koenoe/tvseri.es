@@ -10,7 +10,7 @@ import { clientHint, doorFor } from './door';
 import { CheckIcon, WarnIcon } from './icons';
 import type { NoteCopy } from './note';
 import { htmlPage } from './page';
-import { StartPage } from './start';
+import { providerNames, StartPage } from './start';
 
 // Server-side sanity check only; the real proof is receiving the code.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -70,41 +70,28 @@ const checkClaims = (
 export function CodeUI(options: CodeUIOptions): CodeProviderOptions {
   // Email refused (a failed send, this address's 5 codes in 15 minutes or
   // its tries today, from this network or in all, the network's or the
-  // day's send cap): say so
-  // plainly and lead with Google, which works now. The Google button,
-  // already first, takes the focus. The send caps say nothing about the
-  // address, so they never tell whether it has an account.
-  const googleNotes: Partial<Record<CodeProviderError['type'], NoteCopy>> = {
+  // day's send cap): say so plainly and lead with the providers, which work
+  // now (“Continue with Apple or Google”). The first button takes the focus.
+  // The send caps say nothing about the address, so they never tell whether
+  // it has an account.
+  const others = providerNames(options.providers);
+  const startNotes: Partial<Record<CodeProviderError['type'], NoteCopy>> = {
     rate_limited: warn(
       'Email codes for this address are paused for 15 minutes.',
-      'Continue with Google to sign in now.',
+      `Continue with ${others} to sign in now.`,
     ),
     send_failed: warn(
       'Email codes are unavailable right now.',
-      'Continue with Google to sign in now, or try email again later.',
+      `Continue with ${others} to sign in now, or try email again later.`,
     ),
     send_limited: warn(
       'Email codes are paused for now.',
-      'Continue with Google to sign in now, or try email again later.',
+      `Continue with ${others} to sign in now, or try email again later.`,
     ),
     too_many_tries: warn(
       'Too many tries.',
-      'Try again tomorrow, or continue with Google to sign in now.',
+      `Try again tomorrow, or continue with ${others} to sign in now.`,
     ),
-  };
-  // The same refusals for a client without Google (the iOS app): only when
-  // email works again
-  const emailOnlyNotes: Partial<Record<CodeProviderError['type'], NoteCopy>> = {
-    rate_limited: warn(
-      'Email codes for this address are paused for 15 minutes.',
-      'Try again after that.',
-    ),
-    send_failed: warn(
-      'Email codes are unavailable right now.',
-      'Try again later.',
-    ),
-    send_limited: warn('Email codes are paused for now.', 'Try again later.'),
-    too_many_tries: warn('Too many tries.', 'Try again tomorrow.'),
   };
   // A failed resend keeps the person on the code page (our patch)
   const codeNotes: Partial<Record<CodeProviderError['type'], NoteCopy>> = {
@@ -143,8 +130,6 @@ export function CodeUI(options: CodeUIOptions): CodeProviderOptions {
 
       if (state.type === 'start') {
         const emailError = error?.type === 'invalid_claim';
-        const hasGoogle = Object.hasOwn(door.only(options.providers), 'google');
-        const startNotes = hasGoogle ? googleNotes : emailOnlyNotes;
         // Every start note is a refusal of email
         const emailRefused = !!error && Object.hasOwn(startNotes, error.type);
         return htmlPage(
@@ -152,7 +137,7 @@ export function CodeUI(options: CodeUIOptions): CodeProviderOptions {
             door={door}
             email={formValue(form, 'email')}
             emailError={emailError}
-            focus={emailRefused && hasGoogle ? 'provider' : undefined}
+            focus={emailRefused ? 'provider' : undefined}
             note={error ? startNotes[error.type] : undefined}
             providers={options.providers}
           />,

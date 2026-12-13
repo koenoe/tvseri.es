@@ -3,8 +3,8 @@ import { KMSClient } from '@aws-sdk/client-kms';
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fakeKms } from '../../../test/fakeKms';
-import { decryptSecret, encryptSecret, openSecret } from './crypto';
+import { fakeKms } from './fakeKms';
+import { decryptSecret, encryptSecret, openSecret } from './sealedSecret';
 
 fc.configureGlobal({ numRuns: 60, seed: 20261130 });
 

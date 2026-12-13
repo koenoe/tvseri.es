@@ -299,9 +299,9 @@ test.describe('start page errors', () => {
     page,
   }) => {
     await page.goto('/__test/start-4');
-    // Google first, then the issuer's order (the fixture's, here)
+    // Apple, Google, then the issuer's order (the fixture's, here)
     const links = page.locator('.a-grid').getByRole('link');
-    await expect(links).toHaveText(['Google', 'Apple', 'Discord', 'GitHub'], {
+    await expect(links).toHaveText(['Apple', 'Google', 'Discord', 'GitHub'], {
       useInnerText: true,
     });
     const tops = await links.evaluateAll((all) =>

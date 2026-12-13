@@ -7,12 +7,12 @@ import { SQSClient } from '@aws-sdk/client-sqs';
 import { NETFLIX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import { MATCHER_VERSION } from '@tvseri.es/import';
 import type { ConnectionCookie } from '@tvseri.es/schemas';
+import { fakeKms } from '@tvseri.es/utils/fakeKms';
+import { decryptSecret, encryptSecret } from '@tvseri.es/utils/sealedSecret';
 import type { Context, SQSEvent } from 'aws-lambda';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-
 import app from '@/app';
 import { handler } from '@/lambdas/connectionSync';
-import { decryptSecret, encryptSecret } from '@/lib/connections/crypto';
 import { cookiesFromSecret, mergeSetCookies } from '@/lib/connections/jar';
 import type {
   HistoryEntry,
@@ -32,10 +32,8 @@ import {
 import { MAX_OPEN } from '@/lib/db/connections/unresolved';
 import { writeWatchedBatch } from '@/lib/imports/write';
 import { MIN_OPEN_MS } from '@/lib/upstream/breaker';
-
 import { db, sqsMessages } from './db';
 import { fakeFetch, onTmdb } from './fakeHttp';
-import { fakeKms } from './fakeKms';
 import { fakeShow } from './fixtures/tmdb';
 import { lambdaContext } from './lambdaContext';
 import { seedLibrary } from './library';

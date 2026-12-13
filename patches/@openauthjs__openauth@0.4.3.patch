@@ -1,27 +1,19 @@
 diff --git a/dist/esm/issuer.js b/dist/esm/issuer.js
-index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..deac276f178395024f03f776e30ff941bb9fd035 100644
+index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..5c6a8df6e0412141734a4b01139133c8355a5eb1 100644
 --- a/dist/esm/issuer.js
 +++ b/dist/esm/issuer.js
-@@ -202,6 +202,18 @@ function issuer(input) {
+@@ -202,6 +202,10 @@ function issuer(input) {
      const route = new Hono;
      route.use(async (c, next) => {
        c.set("provider", name);
-+      // tvseri.es patch: providers per client. Every route of a provider (its
-+      // start, Google's callback) checks the sign-in's client, read from the
-+      // authorization cookie, so a provider opened directly can't sign in a
-+      // client that may not use it; onError sends access_denied to the
-+      // client's callback. The client id is kept for the provider's hooks.
++      // tvseri.es patch: the sign-in's client, read from the authorization
++      // cookie, kept for the provider's hooks (the code provider's fixedCode).
 +      const authorization = await auth.get(c, "authorization");
 +      c.set("clientID", authorization?.client_id);
-+      if (authorization && input.allowProvider && !await input.allowProvider({
-+        clientID: authorization.client_id,
-+        provider: name
-+      }))
-+        throw new OauthError("access_denied", "This sign-in method isn't available here");
        await next();
      });
      value.init(route, {
-@@ -257,13 +269,15 @@ function issuer(input) {
+@@ -257,13 +261,15 @@ function issuer(input) {
          }, 400);
        const key = ["oauth:code", code.toString()];
        const payload = await Storage.get(storage, key);
@@ -39,7 +31,7 @@ index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..deac276f178395024f03f776e30ff941
        if (payload.redirectURI !== form.get("redirect_uri")) {
          return c.json({
            error: "invalid_redirect_uri",
-@@ -328,6 +342,19 @@ function issuer(input) {
+@@ -328,6 +334,19 @@ function issuer(input) {
            error_description: "Refresh token has been used or expired"
          }, 400);
        }
@@ -59,7 +51,7 @@ index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..deac276f178395024f03f776e30ff941
        const tokens = await generateTokens(c, payload, {
          generateRefreshToken
        });
-@@ -381,6 +408,43 @@ function issuer(input) {
+@@ -381,6 +400,43 @@ function issuer(input) {
      }
      throw new Error("Invalid grant_type");
    });
@@ -103,7 +95,7 @@ index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..deac276f178395024f03f776e30ff941
    app.get("/authorize", async (c) => {
      const provider = c.req.query("provider");
      const response_type = c.req.query("response_type");
-@@ -401,25 +465,30 @@ function issuer(input) {
+@@ -401,25 +457,30 @@ function issuer(input) {
          method: code_challenge_method
        } : undefined
      };
@@ -144,7 +136,7 @@ index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..deac276f178395024f03f776e30ff941
      await auth.set(c, "authorization", 60 * 60 * 24, authorization);
      if (provider)
        return c.redirect(`/${provider}/authorize`);
-@@ -438,7 +507,10 @@ function issuer(input) {
+@@ -438,7 +499,10 @@ function issuer(input) {
      }
      const authorization = await getAuthorization(c);
      const url = new URL(authorization.redirect_uri);
@@ -581,10 +573,10 @@ index 4c1fd36915356459bf16732bbb0b2080e558242f..e9123790f0f38c0e7c3f7be1a3c4fdc0
      return value;
    };
 diff --git a/dist/types/issuer.d.ts b/dist/types/issuer.d.ts
-index 904bb5a4c84e7ebd410cdcfd2fb43bb30aa93549..f94b5e99e342ac4e7cc88136179103706ec1268e 100644
+index 904bb5a4c84e7ebd410cdcfd2fb43bb30aa93549..78db474a43f96d0c5eec94457fdf52b41f2dd356 100644
 --- a/dist/types/issuer.d.ts
 +++ b/dist/types/issuer.d.ts
-@@ -369,6 +369,25 @@ export interface IssuerInput<Providers extends Record<string, Provider<any>>, Su
+@@ -369,6 +369,16 @@ export interface IssuerInput<Providers extends Record<string, Provider<any>>, Su
       * ```
       */
      success(response: OnSuccessResponder<SubjectPayload<Subjects>>, input: Result, req: Request): Promise<Response>;
@@ -598,15 +590,6 @@ index 904bb5a4c84e7ebd410cdcfd2fb43bb30aa93549..f94b5e99e342ac4e7cc8813617910370
 +        properties: Record<string, unknown>;
 +        clientID: string;
 +    }): Promise<Record<string, unknown> | undefined>;
-+    /**
-+     * tvseri.es patch: whether a client may sign in with a provider, checked
-+     * on every route of the provider; a refusal sends `access_denied` to the
-+     * client's callback.
-+     */
-+    allowProvider?(input: {
-+        clientID: string;
-+        provider: string;
-+    }): boolean | Promise<boolean>;
      /**
       * @internal
       */

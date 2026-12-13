@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeKms } from '@tvseri.es/utils/fakeKms';
 
-import { decryptSecret, encryptSecret } from '@/lib/connections/crypto';
+import { decryptSecret, encryptSecret } from '@tvseri.es/utils/sealedSecret';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectionSyncMessage } from '@/lib/connections/request';
 import { getConnection, saveConnection } from '@/lib/db/connections';
 import { mintLinkCode } from '@/lib/db/connections/linkCode';
@@ -8,7 +9,6 @@ import { type DisneyAccess, toSecret } from '@/lib/disney/secret';
 import { db, sqsMessages } from './db';
 import { ACCESS_TOKEN, type FakeDisney, fakeDisney } from './fakeDisney';
 import { fakeFetch, onTmdb } from './fakeHttp';
-import { fakeKms } from './fakeKms';
 import { fakeShow } from './fixtures/tmdb';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';

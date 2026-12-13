@@ -1,12 +1,22 @@
 import { CloudFrontClient } from '@aws-sdk/client-cloudfront';
 import { CloudFrontKeyValueStoreClient } from '@aws-sdk/client-cloudfront-keyvaluestore';
 import { WEBHOOK_TOKEN_KV_PREFIX } from '@tvseri.es/constants';
-import { authRefreshPartition, authSubject, emailKey } from '@tvseri.es/utils';
+import {
+  appleClaimKey,
+  appleTokensKey,
+  authRefreshPartition,
+  authSubject,
+  emailKey,
+} from '@tvseri.es/utils';
+import { fakeKms } from '@tvseri.es/utils/fakeKms';
+import { encryptSecret } from '@tvseri.es/utils/sealedSecret';
 import type { SQSEvent } from 'aws-lambda';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { handler as deleteAccount } from '@/lambdas/deleteAccount';
+import { createAppleRevoke } from '@/lib/account/apple';
 import { db, sqsMessages } from './db';
+import { fakeFetch } from './fakeHttp';
 import { lambdaContext } from './lambdaContext';
 import { request } from './request';
 import { OTHER_USER_ID, seedUser, USER_ID } from './seed';
@@ -554,5 +564,165 @@ describe('the streaming connections', () => {
       'CODE#5678|CODE',
       `USER#${OTHER_USER_ID}|SERVICE#netflix`,
     ]);
+  });
+});
+
+describe('Sign in with Apple', () => {
+  type AppleCall = Readonly<Record<string, string>>;
+  let appleCalls: AppleCall[] = [];
+  let appleStatus = 200;
+
+  beforeEach(() => {
+    appleCalls = [];
+    appleStatus = 200;
+    fakeKms();
+    // Apple's revoke endpoint; every other request goes to the usual fakes
+    vi.stubGlobal(
+      'fetch',
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input instanceof Request ? input.url : input);
+        if (!url.startsWith('https://appleid.apple.com/')) {
+          return fakeFetch(input, init);
+        }
+        appleCalls.push({
+          url,
+          ...Object.fromEntries(new URLSearchParams(String(init?.body))),
+        });
+        return new Response(null, { status: appleStatus });
+      },
+    );
+  });
+
+  afterEach(() => {
+    vi.stubGlobal('fetch', fakeFetch);
+  });
+
+  const seedApple = async (
+    userId: string,
+    tokens: Readonly<Record<string, string>>,
+  ) => {
+    const sealed = Object.fromEntries(
+      await Promise.all(
+        Object.entries(tokens).map(async ([clientId, token]) => [
+          clientId,
+          await encryptSecret(userId, 'apple', token),
+        ]),
+      ),
+    );
+    db.seed('Users', [
+      { pk: appleClaimKey(`sub-${userId}`), userId },
+      { pk: appleTokensKey(userId), sub: `sub-${userId}`, tokens: sealed },
+    ]);
+  };
+
+  const deleteWren = async () => {
+    await request('/me', {
+      as: USER_ID,
+      body: { confirm: 'wren' },
+      method: 'DELETE',
+    });
+    await runQueue(); // data
+    await runQueue(); // lists
+  };
+
+  const applePks = () =>
+    db
+      .dump('Users')
+      .map((item) => String(item.pk))
+      .filter((pk) => pk.startsWith('APPLE'));
+
+  it('revokes every Apple token the account holds, with a client secret for each client, and releases the Apple ID', async () => {
+    seedEverything();
+    await seedApple(USER_ID, {
+      'es.tvseri.app': 'app-refresh',
+      'es.tvseri.web': 'web-refresh',
+    });
+    await seedApple(OTHER_USER_ID, { 'es.tvseri.app': 'other-refresh' });
+
+    await deleteWren();
+
+    expect(appleCalls).toHaveLength(2);
+    for (const call of appleCalls) {
+      expect(call).toMatchObject({
+        token_type_hint: 'refresh_token',
+        url: 'https://appleid.apple.com/auth/revoke',
+      });
+      const [, payload = ''] = (call.client_secret ?? '').split('.');
+      expect(
+        JSON.parse(Buffer.from(payload, 'base64url').toString()),
+      ).toMatchObject({
+        iss: 'DKH28E327P',
+        sub: call.client_id,
+      });
+    }
+    expect(
+      appleCalls.map(({ client_id, token }) => [client_id, token]).sort(),
+    ).toEqual([
+      ['es.tvseri.app', 'app-refresh'],
+      ['es.tvseri.web', 'web-refresh'],
+    ]);
+    expect(applePks().sort()).toEqual(
+      [
+        appleClaimKey(`sub-${OTHER_USER_ID}`),
+        appleTokensKey(OTHER_USER_ID),
+      ].sort(),
+    );
+  });
+
+  it('revokes in the sweep a sign-in with Apple made during the window', async () => {
+    seedEverything();
+    await deleteWren();
+    expect(appleCalls).toHaveLength(0);
+
+    await seedApple(USER_ID, { 'es.tvseri.app': 'late-refresh' });
+    await runQueue(); // sweep
+
+    expect(appleCalls.map(({ token }) => token)).toEqual(['late-refresh']);
+    expect(applePks()).toEqual([]);
+  });
+
+  it('tries again later when Apple is down, so the token isn’t forgotten', async () => {
+    seedEverything();
+    await seedApple(USER_ID, { 'es.tvseri.app': 'app-refresh' });
+    appleStatus = 503;
+
+    await request('/me', {
+      as: USER_ID,
+      body: { confirm: 'wren' },
+      method: 'DELETE',
+    });
+    await runQueue(); // data
+    const failed = await runQueue(); // lists
+
+    expect(failed.batchItemFailures).toHaveLength(1);
+    expect(applePks()).toHaveLength(2);
+  });
+
+  it('goes on without Apple’s key on the stage, logged for the owner', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const revoke = createAppleRevoke(undefined);
+
+    expect(await revoke('es.tvseri.app', 'app-refresh')).toBe('done');
+    expect(appleCalls).toHaveLength(0);
+    expect(error).toHaveBeenCalledWith(
+      'APPLE REVOKE FAILED',
+      expect.objectContaining({ clientId: 'es.tvseri.app' }),
+    );
+  });
+
+  it('finishes the deletion when Apple refuses our client (logged for the owner), never stranding it', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    seedEverything();
+    await seedApple(USER_ID, { 'es.tvseri.app': 'app-refresh' });
+    appleStatus = 400;
+
+    await deleteWren();
+
+    expect(applePks()).toEqual([]);
+    expect(db.dump('Users').map((user) => user.id)).toEqual([OTHER_USER_ID]);
+    expect(error).toHaveBeenCalledWith(
+      'APPLE REVOKE FAILED',
+      expect.objectContaining({ clientId: 'es.tvseri.app', status: 400 }),
+    );
   });
 });

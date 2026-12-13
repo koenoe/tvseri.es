@@ -115,7 +115,7 @@ export default function UnauthorizedView(props: Props) {
   return (
     <ErrorState
       actions={actions}
-      body="Your settings live in your account. Sign in with Google or an email code, and you’re straight back here."
+      body="Your settings live in your account. Sign in with Apple, Google or an email code, and you’re straight back here."
       code="S04E01"
       header={props.header}
       kicker="Sign in needed"

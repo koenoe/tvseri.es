@@ -13,8 +13,8 @@ import {
   syncTagPrefix,
 } from '@tvseri.es/schemas';
 import { chunk, sleep } from '@tvseri.es/utils';
+import { type OpenedSecret, openSecret } from '@tvseri.es/utils/sealedSecret';
 import { readShow } from '@/lib/catalogue';
-import { type OpenedSecret, openSecret } from '@/lib/connections/crypto';
 import {
   type Connection,
   getConnection,

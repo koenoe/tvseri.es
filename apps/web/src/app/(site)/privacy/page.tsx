@@ -45,12 +45,20 @@ export default function PrivacyPage() {
         <div className="flex max-w-[808px] flex-col gap-8">
           <PrivacySection icon={inboxGlyph} id="stored" title="What we store">
             <ul>
-              <li>Your email address, and your name if you use Google.</li>
+              <li>
+                Your email address, and your name if you use Apple or Google.
+              </li>
               <li>Your username, and the country you first signed in from.</li>
               <li>Episodes you watch or skip, with dates.</li>
               <li>Your watchlist, favourites and who you follow.</li>
               <li>Per-series choices, like hiding one from In progress.</li>
               <li>Your streaming services.</li>
+              <li>
+                With Apple: Apple’s ID for you, and the sign-in key Apple gave
+                us, encrypted (AES-256-GCM, with a key held in AWS KMS), so
+                deleting your account also disconnects it from your Apple
+                Account.
+              </li>
               <li>
                 With Plex: a private webhook address, the plays it reports, and
                 its account names (to pick whose plays count).
@@ -169,7 +177,7 @@ export default function PrivacyPage() {
             title="Who else sees something"
           >
             <ul>
-              <li>Google, if you sign in with it.</li>
+              <li>Apple or Google, if you sign in with one of them.</li>
               <li>
                 Amazon’s email service, which gets your email address to send
                 sign-in codes.
@@ -198,7 +206,8 @@ export default function PrivacyPage() {
             </p>
             <p>
               Deleting your account there removes your marks, lists, follows,
-              settings, Plex link and streaming sessions, then the account.
+              settings, Plex link and streaming sessions, disconnects Sign in
+              with Apple, then removes the account.
             </p>
           </PrivacySection>
 

@@ -1,11 +1,26 @@
 /// <reference path="../.sst/platform/config.d.ts" />
 
+import { APPLE_UNSET } from '../packages/utils/src/apple/clientSecret';
+
 export const googleClientId = new sst.Secret('GoogleClientId');
 export const mdblistApiKey = new sst.Secret('MdblistApiKey');
 export const omdbApiKey = new sst.Secret('OmdbApiKey');
 export const sessionSecret = new sst.Secret('SessionSecret');
 export const tmdbApiAccessToken = new sst.Secret('TmdbApiAccessToken');
 export const tmdbApiKey = new sst.Secret('TmdbApiKey');
+
+// The Sign in with Apple key (team and Services ID are plain config,
+// packages/utils/src/apple/team.ts). Production's come from the repo's
+// secrets (deploy.yml); each starts as a placeholder, so a stage without
+// them (PR previews) deploys and Apple stays off there
+// (apps/auth/src/index.ts). The issuer signs Apple's client secret with it;
+// account deletion too, to revoke Apple's tokens.
+export const appleKeyId = new sst.Secret('AppleKeyId', APPLE_UNSET);
+/** The .p8 file in base64, one line (decoded by `appleKeyFrom`) */
+export const applePrivateKeyBase64 = new sst.Secret(
+  'ApplePrivateKeyBase64',
+  APPLE_UNSET,
+);
 
 // Shared only between Vercel and the API's edge, so it never rotates on a
 // timer: a rotation 401s every call until the new web build is live. Bump

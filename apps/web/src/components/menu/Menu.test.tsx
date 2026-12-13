@@ -157,7 +157,9 @@ describe('the menu', () => {
     const menu = await open();
 
     expect(words()).toEqual(['Home', 'Discover', 'Sign in']);
-    expect(menu.textContent).toContain('An email code or Google. No password.');
+    expect(menu.textContent).toContain(
+      'Apple, Google or an email code. No password.',
+    );
     expect(menu.textContent).not.toContain('Sign out');
   });
 

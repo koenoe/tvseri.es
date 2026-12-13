@@ -120,6 +120,8 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
           APP_REVIEW_CODE: ${{ secrets.APP_REVIEW_CODE }}
+          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          APPLE_PRIVATE_KEY_BASE64: ${{ secrets.APPLE_PRIVATE_KEY_BASE64 }}
         run: |
           pnpm sst secret set MdblistApiKey "$MDBLIST_API_KEY" --stage production
           pnpm sst secret set OmdbApiKey "$OMDB_API_KEY" --stage production
@@ -133,6 +135,15 @@ jobs:
           # any other shape turns it off again
           if [ -n "$APP_REVIEW_CODE" ]; then
             pnpm sst secret set AppReviewCode "$APP_REVIEW_CODE" --stage production
+          fi
+          # Sign in with Apple's key: its id, and the .p8 in base64 on one
+          # line, so no newline passes through the shell (the issuer decodes
+          # it). Unset, Apple stays off (their placeholder)
+          if [ -n "$APPLE_KEY_ID" ]; then
+            pnpm sst secret set AppleKeyId "$APPLE_KEY_ID" --stage production
+          fi
+          if [ -n "$APPLE_PRIVATE_KEY_BASE64" ]; then
+            pnpm sst secret set ApplePrivateKeyBase64 "$APPLE_PRIVATE_KEY_BASE64" --stage production
           fi
 
       - name: Deploy Production

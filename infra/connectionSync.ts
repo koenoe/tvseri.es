@@ -5,7 +5,7 @@ import {
   alarmOnFunctionErrors,
   alarmOnLogLine,
 } from './alerts';
-import { connections, connectionsKey, connectionsKmsKey } from './connections';
+import { connections, connectionsDecrypt, connectionsKey } from './connections';
 import { dominantColor } from './dominantColor';
 import * as dynamo from './dynamo';
 import * as secrets from './secrets';
@@ -55,12 +55,8 @@ const connectionSync = connectionSyncQueue.subscribe(
       secrets.tmdbApiKey,
     ],
     memory: '512 MB',
-    permissions: [
-      {
-        actions: ['kms:Decrypt'],
-        resources: [connectionsKmsKey.arn],
-      },
-    ],
+    // Streaming sessions only, never Apple's tokens
+    permissions: connectionsDecrypt('streaming'),
     timeout: '900 seconds',
   },
   {

@@ -107,18 +107,31 @@ describe('GET /api/auth/callback', () => {
   });
 
   it.each([
-    ['cancelled at Google', 'Google said no', 'google_cancelled'],
+    [
+      'cancelled at Google',
+      'access_denied',
+      'Google said no',
+      'google_cancelled',
+    ],
     [
       'a Google account without a verified email',
+      'access_denied',
       'Your Google account has no verified email address',
       'google_unverified',
     ],
+    ['cancelled at Apple', 'user_cancelled_authorize', '', 'apple_cancelled'],
+    [
+      'Sign in with Apple could not finish',
+      'access_denied',
+      'Sign in with Apple could not finish',
+      'apple_refused',
+    ],
   ])(
     'restarts the login with a notice when %s, keeping the return path',
-    async (_case, description, notice) => {
+    async (_case, error, description, notice) => {
       // OpenAuth's error redirect carries no state
       const res = await callback(
-        `?error=access_denied&error_description=${encodeURIComponent(description)}`,
+        `?error=${error}&error_description=${encodeURIComponent(description)}`,
       );
 
       expect(res.status).toBe(302);

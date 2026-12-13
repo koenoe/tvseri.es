@@ -18,12 +18,19 @@ const actions = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/passkeys/actions', () => actions);
 const browser = vi.hoisted(() => ({
-  browserSupportsWebAuthn: vi.fn(() => true),
   startRegistration: vi.fn(),
+  supportsWebAuthn: vi.fn(() => true),
 }));
 vi.mock('@simplewebauthn/browser', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@simplewebauthn/browser')>()),
-  ...browser,
+  startRegistration: browser.startRegistration,
+}));
+vi.mock('@/components/passkeys/useWebAuthnSupport', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/components/passkeys/useWebAuthnSupport')
+  >()),
+  supportsWebAuthn: browser.supportsWebAuthn,
+  useWebAuthnSupport: () => browser.supportsWebAuthn(),
 }));
 const { showToast } = vi.hoisted(() => ({ showToast: vi.fn() }));
 vi.mock('@/components/ui/toast/showToast', () => ({ showToast }));
@@ -81,7 +88,7 @@ beforeEach(() => {
     ok: true,
   });
   browser.startRegistration.mockReset().mockResolvedValue({ id: 'cGl4ZWw' });
-  browser.browserSupportsWebAuthn.mockReturnValue(true);
+  browser.supportsWebAuthn.mockReturnValue(true);
   showToast.mockReset();
 });
 
@@ -165,7 +172,7 @@ describe('Add a passkey', () => {
   });
 
   it('explains instead of offering it where the browser can’t make passkeys', () => {
-    browser.browserSupportsWebAuthn.mockReturnValue(false);
+    browser.supportsWebAuthn.mockReturnValue(false);
     render(<PasskeysCard initial={TWO} />);
     expect(screen.queryByRole('button', { name: 'Add a passkey' })).toBeNull();
     expect(
@@ -270,7 +277,7 @@ describe('Remove', () => {
     ['Add a passkey', true],
     ['the card where the browser can’t make passkeys', false],
   ])('hands focus to %s once the row is gone', async (_, supported) => {
-    browser.browserSupportsWebAuthn.mockReturnValue(supported);
+    browser.supportsWebAuthn.mockReturnValue(supported);
     actions.removePasskey.mockResolvedValue({
       data: { ...TWO, passkeys: [IPHONE] },
       ok: true,

@@ -1,4 +1,4 @@
-import { startRegistration } from '@simplewebauthn/browser';
+import type { RegistrationResponseJSON } from '@simplewebauthn/browser';
 import type { Passkeys } from '@tvseri.es/schemas';
 
 import type { PasskeyError } from '@/lib/account/passkeys';
@@ -28,14 +28,17 @@ function ceremonyOutcome(error: unknown): AddOutcome {
 /**
  * Settings' Add a passkey and the offer after sign-up: the server's
  * options, the browser's sheet, the server's check. Never throws.
+ * Loads `@simplewebauthn/browser` on demand so Home and Settings don't ship it
+ * in first-load JS.
  */
 export async function addPasskey(): Promise<AddOutcome> {
   const started = await settled(startPasskeyAdd);
   if (!started.ok) {
     return { error: started.error, kind: 'refused' };
   }
-  let response: Awaited<ReturnType<typeof startRegistration>>;
+  let response: RegistrationResponseJSON;
   try {
+    const { startRegistration } = await import('@simplewebauthn/browser');
     response = await startRegistration({ optionsJSON: started.data });
   } catch (error) {
     return ceremonyOutcome(error);

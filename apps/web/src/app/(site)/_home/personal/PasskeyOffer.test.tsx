@@ -9,12 +9,15 @@ const actions = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/passkeys/actions', () => actions);
 const browser = vi.hoisted(() => ({
-  browserSupportsWebAuthn: vi.fn(() => true),
   startRegistration: vi.fn(),
+  supportsWebAuthn: vi.fn(() => true),
 }));
 vi.mock('@simplewebauthn/browser', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@simplewebauthn/browser')>()),
-  ...browser,
+  startRegistration: browser.startRegistration,
+}));
+vi.mock('@/components/passkeys/useWebAuthnSupport', () => ({
+  supportsWebAuthn: browser.supportsWebAuthn,
 }));
 vi.mock('next/navigation', () => ({
   unstable_isUnrecognizedActionError: () => false,
@@ -46,7 +49,7 @@ beforeEach(() => {
     ok: true,
   });
   browser.startRegistration.mockReset().mockResolvedValue({ id: 'bmV3' });
-  browser.browserSupportsWebAuthn.mockReturnValue(true);
+  browser.supportsWebAuthn.mockReturnValue(true);
 });
 
 const offer = () => screen.queryByRole('region', { name: 'Add a passkey' });
@@ -58,8 +61,9 @@ describe('the passkey offer after sign-up', () => {
     expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
   });
 
-  it('is never in the server’s HTML: only the browser knows it can show it', () => {
-    expect(renderToString(<PasskeyOffer userId="u-nina" />)).toBe('');
+  it('stays hidden in the server’s HTML unless the pre-paint hint matches', () => {
+    const html = renderToString(<PasskeyOffer userId="u-nina" />);
+    expect(html).toContain('hidden [html[data-home-sync]_&amp;]:flex');
   });
 
   it('keeps Not now on this browser for that account only', () => {
@@ -85,7 +89,7 @@ describe('the passkey offer after sign-up', () => {
   });
 
   it('isn’t offered where the browser can’t make passkeys', () => {
-    browser.browserSupportsWebAuthn.mockReturnValue(false);
+    browser.supportsWebAuthn.mockReturnValue(false);
     render(<PasskeyOffer userId="u-nina" />);
     expect(offer()).toBeNull();
   });

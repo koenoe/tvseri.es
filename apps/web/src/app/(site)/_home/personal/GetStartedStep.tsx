@@ -13,7 +13,10 @@ export type Step = Readonly<{
 }>;
 
 /** The steps' surface: the passkey offer under them takes it too */
-export const STEP_SURFACE = 'rounded-16 bg-black/22';
+const STEP_SURFACE = 'rounded-16 bg-black/22';
+
+/** The passkey offer's frame, shared with `GetStartedGhost` */
+export const PASSKEY_OFFER_BOX = `items-center gap-4 px-6 py-4 max-md:flex-wrap ${STEP_SURFACE}`;
 
 /** A step card, shared with the placeholder */
 export const STEP_CARD = `flex flex-col gap-3 ${STEP_SURFACE} p-6`;

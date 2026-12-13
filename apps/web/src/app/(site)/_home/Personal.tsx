@@ -69,7 +69,9 @@ export async function ContinueOrGetStarted() {
           status={status}
           username={viewer.user.username}
         />
-        <HomeHint slot="get-started" syncNote={false} />
+        {offersPasskey ? null : (
+          <HomeHint slot="get-started" syncNote={false} />
+        )}
       </>
     );
   }

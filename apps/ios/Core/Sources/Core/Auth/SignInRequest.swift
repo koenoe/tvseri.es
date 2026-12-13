@@ -55,18 +55,11 @@ public struct SignInRequest: Sendable {
     }
 
     static func challenge(for verifier: String) -> String {
-        base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
+        Data(SHA256.hash(data: Data(verifier.utf8))).base64URLEncodedString()
     }
 
     private static func randomURLSafe(bytes count: Int) -> String {
         var generator = SystemRandomNumberGenerator()
-        return base64URL(Data((0..<count).map { _ in UInt8.random(in: .min ... .max, using: &generator) }))
-    }
-
-    private static func base64URL(_ data: Data) -> String {
-        data.base64EncodedString()
-            .replacing("+", with: "-")
-            .replacing("/", with: "_")
-            .replacing("=", with: "")
+        return Data((0..<count).map { _ in UInt8.random(in: .min ... .max, using: &generator) }).base64URLEncodedString()
     }
 }

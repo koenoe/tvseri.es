@@ -38,6 +38,11 @@ TVS_BUNDLE_ID = es.tvseri.app
 MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1
 
+// Passkeys' relying party: the registrable domain the server names as its
+// `rpId`. The entitlement's `webcredentials:` for it ties the app to the
+// AASA served at https://$(TVS_PASSKEY_DOMAIN)/.well-known/.
+TVS_PASSKEY_DOMAIN = tvseri.es
+
 // The App Store record's Apple ID, for "Update tvseri.es". Empty until the
 // record exists: the update screen then opens TestFlight.
 TVS_APP_STORE_ID =

@@ -15,10 +15,7 @@ public struct AppleNonce: Sendable, Equatable {
     public init() {
         var generator = SystemRandomNumberGenerator()
         let bytes = Data((0..<32).map { _ in UInt8.random(in: .min ... .max, using: &generator) })
-        self.init(raw: bytes.base64EncodedString()
-            .replacing("+", with: "-")
-            .replacing("/", with: "_")
-            .replacing("=", with: ""))
+        self.init(raw: bytes.base64URLEncodedString())
     }
 
     /// A known raw value, for the vector the auth server checks too.

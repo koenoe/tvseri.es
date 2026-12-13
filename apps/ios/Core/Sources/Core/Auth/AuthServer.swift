@@ -56,6 +56,49 @@ public struct AuthServer: TokenRefreshing {
         return try await token(fields)
     }
 
+    /// A passkey sign-in's challenge (`POST /passkey/options`, WebAuthn's
+    /// request options): single use, five minutes. Only `challenge` and
+    /// `rpId` are read; `allowCredentials` is left out, as a passkey sign-in
+    /// names no account first.
+    public func passkeyOptions(timeout: TimeInterval = 10) async throws(RefreshFailure) -> PasskeyChallenge {
+        struct Options: Decodable {
+            let challenge: String
+            let rpId: String
+        }
+        var request = URLRequest(url: base.appending(path: "passkey/options"), timeoutInterval: timeout)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Data("{}".utf8)
+        guard let (data, response) = try? await transport.send(request),
+              (200..<300).contains(response.statusCode),
+              let options = try? JSONDecoder().decode(Options.self, from: data),
+              let challenge = Data(base64URLEncoded: options.challenge), !challenge.isEmpty,
+              !options.rpId.isEmpty
+        else { throw .unavailable }
+        return PasskeyChallenge(challenge: challenge, relyingParty: options.rpId)
+    }
+
+    /// Trades a passkey's assertion for the first pair, through OpenAuth's
+    /// client_credentials grant on the auth server's `passkey_native`
+    /// provider: the signature is the client's credential, checked with the
+    /// passkey's public key over the authenticator data and the client
+    /// data, which carries the challenge `passkeyOptions()` handed out.
+    public func exchangePasskey(_ assertion: PasskeyAssertion) async throws(RefreshFailure) -> TokenGrant {
+        var fields = [
+            "grant_type": "client_credentials",
+            "provider": "passkey_native",
+            "client_id": Self.clientID,
+            "client_secret": assertion.signature.base64URLEncodedString(),
+            "credential_id": assertion.credentialID.base64URLEncodedString(),
+            "client_data_json": assertion.clientDataJSON.base64URLEncodedString(),
+            "authenticator_data": assertion.authenticatorData.base64URLEncodedString(),
+        ]
+        if let userID = assertion.userID, !userID.isEmpty {
+            fields["user_handle"] = userID.base64URLEncodedString()
+        }
+        return try await token(fields)
+    }
+
     /// Revokes a refresh token (the patched issuer's `/revoke`, RFC 7009
     /// style), and with it the pairs it was rotated into. True once the
     /// server has answered for it: a 4xx other than 429 means the token is

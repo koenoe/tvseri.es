@@ -48,6 +48,9 @@ struct ContractTests {
         ("UpgradeRequired", .upgradeRequired),
         ("Unavailable", .unavailable),
         ("Failed", .failed),
+        ("PasskeyNotVerified", .passkeyNotVerified),
+        ("PasskeyAlreadyAdded", .passkeyAlreadyAdded),
+        ("PasskeyLimit", .passkeyLimit),
         ("RateLimited", .unknown),
     ])
     func errorCodesDecodeAndAnUnknownOneIsUnknown(_ raw: String, _ code: AppErrorCode) throws {

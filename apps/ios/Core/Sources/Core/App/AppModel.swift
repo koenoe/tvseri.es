@@ -38,11 +38,11 @@ public final class AppModel {
     /// another account without a relaunch).
     public private(set) var ownerProfile = ProfileSession(username: "")
     public private(set) var notice: Notice?
-    public private(set) var isSigningIn = false
+    public internal(set) var isSigningIn = false
     /// The sign-in that made the account hasn't been welcomed yet (the
     /// web's Welcome toast); `takeWelcome()` reads it once.
     public private(set) var welcomePending = false
-    public private(set) var signInError: SignInError?
+    public internal(set) var signInError: SignInError?
     /// The viewer's series: every screen draws them from here, and every
     /// mark goes through it (`SeriesStore.press`).
     public let seriesStore = SeriesStore()
@@ -186,12 +186,18 @@ public final class AppModel {
         }
         guard startSigningIn() else { return }
         defer { isSigningIn = false }
+        await exchangeApple(credential, nonce: pending.nonce, startedAt: pending.startedAt)
+    }
+
+    /// Trades Apple's credential with the nonce its request carried, then
+    /// starts the session; a refusal becomes the sign-in's error.
+    func exchangeApple(_ credential: AppleCredential, nonce: AppleNonce, startedAt: Date) async {
         do {
-            try await beginSession(startedAt: pending.startedAt) { server throws(RefreshFailure) in
+            try await beginSession(startedAt: startedAt) { server throws(RefreshFailure) in
                 try await server.exchangeApple(
                     identityToken: credential.identityToken,
                     authorizationCode: credential.authorizationCode,
-                    nonce: pending.nonce.raw,
+                    nonce: nonce.raw,
                     name: credential.name
                 )
             }
@@ -253,7 +259,7 @@ public final class AppModel {
     // MARK: Private
 
     /// One sign-in at a time; a new one clears the last one's messages.
-    private func startSigningIn() -> Bool {
+    func startSigningIn() -> Bool {
         guard !isSigningIn else { return false }
         isSigningIn = true
         signInError = nil
@@ -263,7 +269,7 @@ public final class AppModel {
 
     /// The end of every sign-in: the first pair from the auth server, stored
     /// before it is used, then the member.
-    private func beginSession(
+    func beginSession(
         startedAt: Date,
         _ grant: (AuthServer) async throws(RefreshFailure) -> TokenGrant
     ) async throws(SignInError) {

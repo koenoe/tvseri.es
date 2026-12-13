@@ -21,6 +21,9 @@ public enum APIError: Error, Sendable, Equatable {
     /// 502 `Saved`: a write saved, then its answer's read failed. Read
     /// again; never take the write back.
     case savedUnread
+    /// 400 or 409 with a verdict the app words on its own
+    /// (`AppErrorCode.isRefusal`): nothing was saved.
+    case refused(AppErrorCode)
     /// Any other status the client doesn't handle.
     case unexpectedStatus(Int)
     /// The request never got an answer (offline, timeout, TLS).

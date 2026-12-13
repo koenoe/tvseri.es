@@ -4,13 +4,15 @@ import Foundation
 /// (open wide).
 public enum SettingsSection: String, Sendable, Hashable, CaseIterable {
     case profile
+    /// After Profile, as the web's sections: the account's ways in.
+    case passkeys
     case services
     case yourData
     case acknowledgements
 }
 
 /// What Settings lists for the viewer. Everything of the account (Profile,
-/// Streaming services, Your data, On tvseri.es, Sign out) needs a member;
+/// Passkeys, Streaming services, Your data, On tvseri.es, Sign out) needs a member;
 /// signed out it is Sign in and About.
 public struct SettingsRows: Equatable, Sendable {
     public let sections: [SettingsSection]
@@ -19,7 +21,7 @@ public struct SettingsRows: Equatable, Sendable {
     public let showsSignIn: Bool
 
     public init(signedIn: Bool, config: AppConfig) {
-        sections = signedIn ? [.profile, .services, .yourData, .acknowledgements] : [.acknowledgements]
+        sections = signedIn ? [.profile, .passkeys, .services, .yourData, .acknowledgements] : [.acknowledgements]
         webLinks = signedIn ? Self.webLinks(config) : []
         showsSignOut = signedIn
         showsSignIn = !signedIn

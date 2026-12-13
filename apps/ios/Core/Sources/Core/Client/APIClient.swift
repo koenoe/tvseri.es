@@ -82,6 +82,12 @@ public final class APIClient: Sendable {
         return try await send(APIRequest(method: "PUT", path: path, query: items, body: data))
     }
 
+    /// A `PATCH` with a JSON body (a passkey's new name).
+    public func patch<Body: Encodable>(_ path: String, json body: Body) async throws(APIError) -> APIResponse {
+        let data = try Self.encode(body)
+        return try await send(APIRequest(method: "PATCH", path: path, body: data))
+    }
+
     /// A `DELETE` without a body (e.g. unfollowing a member).
     public func delete(_ path: String, query: KeyValuePairs<String, String> = [:]) async throws(APIError) -> APIResponse {
         let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
@@ -238,6 +244,11 @@ public final class APIClient: Sendable {
             throw .serviceUnavailable(retryAfter: RetryAfter.parse(raw.response.value(forHTTPHeaderField: "Retry-After"), now: now()))
         case 502 where (try? JSONDecoder().decode(AppErrorBody.self, from: raw.body))?.error == .saved:
             throw .savedUnread
+        case 400, 409:
+            if let code = (try? JSONDecoder().decode(AppErrorBody.self, from: raw.body))?.error, code.isRefusal {
+                throw .refused(code)
+            }
+            throw .unexpectedStatus(raw.statusCode)
         default:
             throw .unexpectedStatus(raw.statusCode)
         }

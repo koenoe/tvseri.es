@@ -176,6 +176,16 @@ private struct DemoTransport: HTTPTransport {
             return (DemoSettingsData.region(request.httpBody), Self.response(url, 200))
         case ("GET", "/api/app/me/series-states"):
             return (DemoSeriesStates.answer(url), Self.response(url, 200))
+        case ("GET", "/api/app/me/passkeys"):
+            return (DemoPasskeysData.list(), Self.response(url, 200))
+        case ("POST", "/api/app/me/passkeys/options"):
+            return (DemoPasskeysData.creation, Self.response(url, 200))
+        case ("POST", "/api/app/me/passkeys"):
+            return (DemoPasskeysData.added(request.httpBody), Self.response(url, 200))
+        case let ("PATCH", path) where path.hasPrefix("/api/app/me/passkeys/"):
+            return (DemoPasskeysData.renamed(url.lastPathComponent, request.httpBody), Self.response(url, 200))
+        case let ("DELETE", path) where path.hasPrefix("/api/app/me/passkeys/"):
+            return (DemoPasskeysData.removed(url.lastPathComponent), Self.response(url, 200))
         case ("GET", "/api/app/me/counts"):
             return (Data(DemoSettingsData.counts.utf8), Self.response(url, 200))
         case ("DELETE", "/api/app/me"), ("POST", "/revoke"):

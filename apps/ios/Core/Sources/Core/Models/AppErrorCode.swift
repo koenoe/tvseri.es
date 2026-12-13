@@ -25,5 +25,23 @@ public enum AppErrorCode: String, OpenEnum {
     case usernameMismatch = "UsernameMismatch"
     /// 409: Profile's new username is someone else's.
     case usernameTaken = "UsernameTaken"
+    /// 400: a new passkey didn't check out, or its challenge was used or
+    /// expired: start the add again.
+    case passkeyNotVerified = "PasskeyNotVerified"
+    /// 409: the passkey is on an account already.
+    case passkeyAlreadyAdded = "PasskeyAlreadyAdded"
+    /// 409: the account has its ten passkeys.
+    case passkeyLimit = "PasskeyLimit"
     case unknown
+
+    /// A 400 or 409 the client tells apart (`APIError.refused`): its status
+    /// alone is shared with other refusals (`PasskeyLimit` and
+    /// `PasskeyAlreadyAdded` are both 409). Every other 400 and 409 stays a
+    /// status (`unexpectedStatus`), as its callers read it.
+    public var isRefusal: Bool {
+        switch self {
+        case .passkeyNotVerified, .passkeyAlreadyAdded, .passkeyLimit: true
+        default: false
+        }
+    }
 }

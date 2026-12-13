@@ -135,6 +135,8 @@ struct SettingsList: View {
             guard let me = model.me else { return (nil, true) }
             let name = me.name.flatMap { $0.isEmpty ? nil : $0 }
             return (name.map { String(localized: .profileLineNamed(me.username, $0)) } ?? String(localized: .profileLine(me.username)), false)
+        case .passkeys:
+            return (String(localized: .passkeysLine), false)
         case .services:
             guard let page = data.services else { return (nil, !data.servicesFailed) }
             return (ServicesShelf.line(region: page.region.name, services: page.selected), false)
@@ -168,6 +170,7 @@ extension SettingsSection {
     var title: String {
         switch self {
         case .profile: String(localized: .profile)
+        case .passkeys: String(localized: .passkeys)
         case .services: String(localized: .streamingServices)
         case .yourData: String(localized: .yourData)
         case .acknowledgements: String(localized: .acknowledgements)
@@ -177,6 +180,8 @@ extension SettingsSection {
     var glyph: Glyph {
         switch self {
         case .profile: .userRound18
+        // The set has no key yet: the lock, as the email field's.
+        case .passkeys: .lock16
         case .services: .tv18
         case .yourData: .database18
         case .acknowledgements: .info18

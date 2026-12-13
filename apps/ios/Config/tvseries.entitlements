@@ -9,6 +9,7 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>webcredentials:$(TVS_API_HOST)</string>
+		<string>webcredentials:$(TVS_PASSKEY_DOMAIN)</string>
 	</array>
 	<key>com.apple.developer.devicecheck.appattest-environment</key>
 	<string>$(TVS_APP_ATTEST_ENV)</string>

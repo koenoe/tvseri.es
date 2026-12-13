@@ -30,18 +30,26 @@ public enum RelativeDate {
 
     /// `formatWhen`: "Today", "Yesterday", the weekday within the last week,
     /// "Jan 8" this year, "Jan 8, 2025" before. Lower case with `capital`
-    /// false, for "Watched yesterday".
-    public static func when(_ date: Date, now: Date, capital: Bool = true) -> String {
-        let days = day(now) - day(date)
-        let parts = utc.dateComponents([.year, .month, .day, .weekday], from: date)
+    /// false, for "Watched yesterday". Days are the API's UTC days; a line
+    /// the web words in the viewer's own zone (`zone` on `formatWhen`, as
+    /// Settings' passkey dates) passes theirs.
+    public static func when(_ date: Date, now: Date, capital: Bool = true, timeZone: TimeZone = .gmt) -> String {
+        var calendar = utc
+        calendar.timeZone = timeZone
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        let today = calendar.dateComponents([.year, .month, .day], from: now)
+        // The two days as UTC midnights, so their difference is whole days
+        // whatever the zone's daylight saving.
+        let day = utc.date(from: parts) ?? date
+        let days = Self.day(utc.date(from: today) ?? now) - Self.day(day)
         let words: String
         switch days {
         case 0: words = "Today"
         case 1: words = "Yesterday"
-        case 2...6: words = weekdays[(parts.weekday ?? 1) - 1]
+        case 2...6: words = weekdays[utc.component(.weekday, from: day) - 1]
         default:
             let monthDay = "\(months[(parts.month ?? 1) - 1]) \(parts.day ?? 1)"
-            let sameYear = parts.year == utc.component(.year, from: now)
+            let sameYear = parts.year == today.year
             words = sameYear ? monthDay : "\(monthDay), \(parts.year ?? 0)"
         }
         guard !capital, days == 0 || days == 1 else { return words }
@@ -94,7 +102,7 @@ public enum RelativeDate {
     /// `memberSince`: `"today"` on the UTC day of joining, else `"Nov 2024"`;
     /// `nil` when `createdAt` is not a readable ISO-8601 timestamp.
     public static func memberSince(from createdAt: String, now: Date) -> String? {
-        guard let joined = parseISO(createdAt) else { return nil }
+        guard let joined = instant(createdAt) else { return nil }
         if day(joined) == day(now) { return "today" }
         let parts = utc.dateComponents([.year, .month], from: joined)
         guard let month = parts.month, let year = parts.year, (1...12).contains(month) else {
@@ -108,14 +116,15 @@ public enum RelativeDate {
         day(one) == day(other)
     }
 
-    // MARK: Private
-
-    private static func parseISO(_ text: String) -> Date? {
+    /// An ISO instant as the API writes it, with or without milliseconds.
+    static func instant(_ text: String) -> Date? {
         if let parsed = try? Date.ISO8601FormatStyle(includingFractionalSeconds: true, timeZone: .gmt).parse(text) {
             return parsed
         }
         return try? Date.ISO8601FormatStyle(includingFractionalSeconds: false, timeZone: .gmt).parse(text)
     }
+
+    // MARK: Private
 
     /// Whole UTC days since the epoch.
     private static func day(_ date: Date) -> Int {

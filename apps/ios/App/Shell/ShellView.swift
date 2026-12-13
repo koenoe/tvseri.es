@@ -213,6 +213,7 @@ struct ShellView: View {
                 overlays.close()
             }
             if phase != .signedIn {
+                shellToast.dropNext()
                 overlays.close()
                 library.popToRoot()
                 signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
@@ -227,6 +228,14 @@ struct ShellView: View {
                 undoLabel: "Pick a username",
                 undo: { openSettings(at: .profile) }
             )
+            // Then, once per account, the quiet passkey offer: a toast after
+            // Welcome's, never a wall (`AppModel.takePasskeyOffer`).
+            Task {
+                guard await model.takePasskeyOffer() else { return }
+                shellToast.showNext(String(localized: .passkeyOffer), undoLabel: String(localized: .addPasskey)) {
+                    openSettings(at: .passkeys)
+                }
+            }
         }
         .onChange(of: homePath.count) { _, depth in
             search.handleStackChange(tab: .home, depth: depth, model: model)

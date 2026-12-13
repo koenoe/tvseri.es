@@ -46,6 +46,12 @@ actor FakeServer: HTTPTransport {
     /// Runs as the API receives a request, before it answers.
     private var onAPIRequest: (@Sendable () async -> Void)?
     private var onAPIPathHook: (@Sendable (String) async -> Void)?
+    /// Passkey sign-in challenges handed out and not yet used.
+    private var passkeyChallenges: Set<String> = []
+    private var passkeyOptionsFail = false
+
+    /// The passkey the auth server knows, as the platform names it.
+    static let passkeyID = Data("tvseri.es passkey".utf8)
 
     // MARK: Setup
 
@@ -88,6 +94,11 @@ actor FakeServer: HTTPTransport {
         revokeFails = fails
     }
 
+    /// `/passkey/options` answers 503 from now on.
+    func failPasskeyOptions() {
+        passkeyOptionsFail = true
+    }
+
     func answerToken(with answer: TokenAnswer) {
         tokenAnswer = answer
     }
@@ -126,6 +137,9 @@ actor FakeServer: HTTPTransport {
         if url.host() == Self.authHost, url.path() == "/token" {
             return try await token(request)
         }
+        if url.host() == Self.authHost, url.path() == "/passkey/options" {
+            return passkeyOptions(url: url)
+        }
         if url.host() == Self.authHost, url.path() == "/revoke" {
             revoked.append(Self.form(request.httpBody)["token"] ?? "")
             return Self.raw("", status: revokeFails ? 503 : 200, url: url)
@@ -144,7 +158,7 @@ actor FakeServer: HTTPTransport {
             return exchange(form, url: url)
         }
         if form["grant_type"] == "client_credentials", tokenAnswer == .issue {
-            return exchangeApple(form, url: url)
+            return form["provider"] == "passkey_native" ? exchangePasskey(form, url: url) : exchangeApple(form, url: url)
         }
         switch tokenAnswer {
         case .issue:
@@ -200,6 +214,37 @@ actor FakeServer: HTTPTransport {
               let token = form["client_secret"], let nonce = form["nonce"],
               token == Self.appleIdentityToken(nonce: Self.hex(SHA256.hash(data: Data(nonce.utf8)))),
               form["code"]?.isEmpty == false
+        else {
+            return Self.json(["error": "invalid_grant"], status: 400, url: url)
+        }
+        return Self.grant(issuePair(), url: url)
+    }
+
+    /// The auth server's passkey sign-in options: WebAuthn's request options,
+    /// a fresh single-use challenge, and no `allowCredentials` (a passkey
+    /// sign-in names no account first).
+    private func passkeyOptions(url: URL) -> (Data, HTTPURLResponse) {
+        guard !passkeyOptionsFail else { return Self.json(["error": "temporarily_unavailable"], status: 503, url: url) }
+        serial += 1
+        let challenge = Data(SHA256.hash(data: Data("challenge-\(serial)".utf8))).base64URLEncodedString()
+        passkeyChallenges.insert(challenge)
+        let body = #"{"challenge":"\#(challenge)","rpId":"tvseri.es","timeout":300000,"userVerification":"required"}"#
+        return Self.raw(body, status: 200, url: url)
+    }
+
+    /// The auth server's native passkey exchange: the app's client, the
+    /// signature as its secret, a passkey it knows, and client data signing
+    /// a challenge it handed out and hasn't seen back yet.
+    private func exchangePasskey(_ form: [String: String], url: URL) -> (Data, HTTPURLResponse) {
+        struct ClientData: Decodable { let type: String; let challenge: String }
+        guard form["client_id"] == "ios",
+              form["credential_id"] == Self.passkeyID.base64URLEncodedString(),
+              form["client_secret"]?.isEmpty == false,
+              form["authenticator_data"]?.isEmpty == false,
+              let json = form["client_data_json"].flatMap({ Data(base64URLEncoded: $0) }),
+              let client = try? JSONDecoder().decode(ClientData.self, from: json),
+              client.type == "webauthn.get",
+              passkeyChallenges.remove(client.challenge) != nil
         else {
             return Self.json(["error": "invalid_grant"], status: 400, url: url)
         }

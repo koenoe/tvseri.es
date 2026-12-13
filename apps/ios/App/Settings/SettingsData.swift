@@ -2,7 +2,8 @@ import Core
 import Observation
 
 /// What Settings reads besides the member: the Streaming services page
-/// (its row's line too) and Your data's numbers. Painted from the last
+/// (its row's line too), Your data's numbers, and the Passkeys page (read
+/// as it opens: its row's line is static). Painted from the last
 /// answer kept on the device, then read again; a failed read keeps what was
 /// painted, and fails visibly only when there is nothing to paint. A
 /// failure stands until an answer replaces it, so its card stays, busy,
@@ -12,6 +13,9 @@ import Observation
 final class SettingsData {
     var services: SettingsServices?
     private(set) var servicesFailed = false
+    /// The member's passkeys; a write's answer replaces them.
+    var passkeys: Passkeys?
+    private(set) var passkeysFailed = false
     private(set) var counts: SettingsCounts?
     private(set) var countsFailed = false
     /// The member (`/me`) didn't load and none is kept: the profile says so
@@ -24,6 +28,7 @@ final class SettingsData {
     func paint(_ model: AppModel) {
         if services == nil { services = model.cached(.settingsServices()) }
         if counts == nil { counts = model.cached(.settingsCounts) }
+        if passkeys == nil { passkeys = model.cached(.passkeys) }
     }
 
     func load(_ model: AppModel) async {
@@ -60,6 +65,17 @@ final class SettingsData {
     private func show(_ next: SettingsServices) async {
         if next != services { await logos?(next) }
         services = next
+    }
+
+    func loadPasskeys(_ model: AppModel) async {
+        guard model.phase == .signedIn else { return }
+        if passkeys == nil { passkeys = await model.restore(.passkeys) }
+        do {
+            passkeys = try await model.load(.passkeys)
+            passkeysFailed = false
+        } catch {
+            passkeysFailed = passkeys == nil
+        }
     }
 
     func loadCounts(_ model: AppModel) async {

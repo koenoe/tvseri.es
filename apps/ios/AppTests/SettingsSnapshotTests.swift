@@ -15,13 +15,14 @@ extension WindowSuites {
         private nonisolated static let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
 
         private enum State: String, CaseIterable {
-            case list, profile, services, yourData = "your-data", signedOut = "signed-out", loading
+            case list, profile, passkeys, services, yourData = "your-data", signedOut = "signed-out", loading
             /// The member has loaded; the page's own answer hasn't.
-            case servicesLoading = "services-loading", yourDataLoading = "your-data-loading"
+            case passkeysLoading = "passkeys-loading", servicesLoading = "services-loading", yourDataLoading = "your-data-loading"
 
             var section: SettingsSection? {
                 switch self {
                 case .profile: .profile
+                case .passkeys, .passkeysLoading: .passkeys
                 case .services, .servicesLoading: .services
                 case .yourData, .yourDataLoading: .yourData
                 case .list, .signedOut, .loading: nil
@@ -60,12 +61,12 @@ extension WindowSuites {
             }
         }
 
-        /// A page's skeleton holds its loaded boxes: the region card and
-        /// Your data's numbers land where their ghosts were.
+        /// A page's skeleton holds its loaded boxes: the passkeys, the region
+        /// card and Your data's numbers land where their ghosts were.
         @Test(arguments: ["closed", "tall", "wide"])
         func thePagesSkeletonsHoldTheirBoxes(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            for (loadedState, loadingState, key) in [(State.services, State.servicesLoading, "settings-region"), (.yourData, .yourDataLoading, "settings-stats")] {
+            for (loadedState, loadingState, key) in [(State.passkeys, State.passkeysLoading, "settings-passkeys"), (.services, .servicesLoading, "settings-region"), (.yourData, .yourDataLoading, "settings-stats")] {
                 let loaded = try await FrameParity.frames(of: try await Self.host(loadedState, pose: pose), in: pose)
                 let loading = try await FrameParity.frames(of: try await Self.host(loadingState, pose: pose), in: pose)
                 let real = try #require(loaded[key], "\(poseName): the page drew no \(key)")
@@ -82,9 +83,10 @@ extension WindowSuites {
             let model: AppModel = switch state {
             case .signedOut: DemoServices.model(.signedOut)
             case .loading: DemoServices.model(.signedIn, latency: .seconds(600))
+            case .passkeysLoading: DemoServices.model(.signedIn, hanging: ["/api/app/me/passkeys"])
             case .servicesLoading: DemoServices.model(.signedIn, hanging: ["/api/app/me/watch-providers"])
             case .yourDataLoading: DemoServices.model(.signedIn, hanging: ["/api/app/me/counts"])
-            case .list, .profile, .services, .yourData: DemoServices.model(.signedIn)
+            case .list, .profile, .passkeys, .services, .yourData: DemoServices.model(.signedIn)
             }
             if state != .signedOut, state != .loading {
                 await model.refresh()

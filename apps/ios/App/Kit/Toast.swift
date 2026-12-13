@@ -48,6 +48,8 @@ final class ToastCenter {
     /// over it. nil when there's none.
     var pinnedBarTop: CGFloat?
     @ObservationIgnored private var dismissTask: Task<Void, Never>?
+    /// A toast waiting for the one on screen to leave (`showNext`).
+    @ObservationIgnored private var queued: ToastItem?
 
     func show(
         _ message: String,
@@ -74,6 +76,23 @@ final class ToastCenter {
         scheduleDismiss(for: item.id)
     }
 
+    /// Shows a toast once the one on screen has left, so it never replaces
+    /// it (the passkey offer after the Welcome toast); at once when none is.
+    /// Only the latest waits.
+    func showNext(_ message: String, undoLabel: String? = nil, undo: (@MainActor () async -> Void)? = nil) {
+        let item = ToastItem(message: message, undoLabel: undoLabel, undo: undo)
+        guard current != nil else {
+            show(item.message, isError: false, undoLabel: item.undoLabel, undo: item.undo)
+            return
+        }
+        queued = item
+    }
+
+    /// Drops the toast waiting to show (the session it was for ended).
+    func dropNext() {
+        queued = nil
+    }
+
     /// A write met an ended session (the web's `promptSignIn`): the toast
     /// asks to sign in, its action opening where sign-in starts.
     func showSignIn() {
@@ -97,6 +116,10 @@ final class ToastCenter {
         dismissTask = nil
         withAnimation(.snappy(duration: 0.22)) {
             current = nil
+        }
+        if let next = queued {
+            queued = nil
+            show(next.message, isError: false, undoLabel: next.undoLabel, undo: next.undo)
         }
     }
 

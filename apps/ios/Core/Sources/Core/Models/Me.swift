@@ -29,10 +29,7 @@ extension Me {
     /// it. False without a start or for a date it can't read.
     public static func isFirstSignIn(createdAt: String?, startedAt: Date?) -> Bool {
         guard let startedAt, let createdAt else { return false }
-        let format = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
-        guard let created = (try? format.parse(createdAt)) ?? (try? Date.ISO8601FormatStyle().parse(createdAt)) else {
-            return false
-        }
+        guard let created = RelativeDate.instant(createdAt) else { return false }
         return created >= startedAt.addingTimeInterval(-60)
     }
 }

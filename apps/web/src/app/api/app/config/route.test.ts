@@ -38,8 +38,44 @@ describe('GET /api/app/config', () => {
     );
     expect(response.headers.get('etag')).toMatch(/^W\/"[\w-]+"$/);
     const body = await response.json();
-    expect(body).toEqual({ settings: APP_CONFIG_DEFAULTS.settings });
+    expect(body).toEqual({
+      settings: APP_CONFIG_DEFAULTS.settings,
+      signIn: APP_CONFIG_DEFAULTS.signIn,
+    });
     await expectContract('config', 'default', body);
+  });
+
+  it('answers the ways in, Apple first, each line only where it has one', async () => {
+    const { signIn } = await (await config()).json();
+
+    expect(signIn).toEqual({
+      others: 'Other ways to sign in',
+      title: 'Sign in',
+      ways: [
+        { id: 'apple', label: 'Continue with Apple' },
+        { id: 'google', label: 'Continue with Google' },
+        {
+          detail: 'We email you a code',
+          id: 'code',
+          label: 'Continue with email',
+        },
+      ],
+    });
+  });
+
+  it('answers the record’s own ways in, in its order, once they are edited', async () => {
+    const ways = [
+      { id: 'code', label: 'Use an email code' },
+      { id: 'apple', label: 'Continue with Apple' },
+    ];
+    stored.value = {
+      builds: BUILDS,
+      signIn: { others: 'More ways in', title: 'Sign in', ways },
+    };
+
+    const { signIn } = await (await config()).json();
+
+    expect(signIn).toEqual({ others: 'More ways in', title: 'Sign in', ways });
   });
 
   it('answers the record’s own copy once it is edited, never its build gate', async () => {
@@ -57,7 +93,10 @@ describe('GET /api/app/config', () => {
 
     const body = await (await config()).json();
 
-    expect(body).toEqual({ settings: edited });
+    expect(body).toEqual({
+      settings: edited,
+      signIn: APP_CONFIG_DEFAULTS.signIn,
+    });
     expect(body).not.toHaveProperty('builds');
   });
 

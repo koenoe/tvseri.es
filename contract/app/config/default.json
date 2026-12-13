@@ -20,5 +20,24 @@
         "title": "Export your history"
       }
     ]
+  },
+  "signIn": {
+    "others": "Other ways to sign in",
+    "title": "Sign in",
+    "ways": [
+      {
+        "id": "apple",
+        "label": "Continue with Apple"
+      },
+      {
+        "id": "google",
+        "label": "Continue with Google"
+      },
+      {
+        "detail": "We email you a code",
+        "id": "code",
+        "label": "Continue with email"
+      }
+    ]
   }
 }

@@ -21,11 +21,12 @@ const store = createAppConfigStore({
  * build gate): its code defaults until the record is edited via IAM
  */
 
-/** A record as read back: a builds-only one gets the default settings and integrity mode */
+/** A record as read back: a builds-only one gets the default settings, integrity mode and ways in */
 const read = (builds: unknown) => ({
   builds,
   integrity: APP_CONFIG_DEFAULTS.integrity,
   settings: APP_CONFIG_DEFAULTS.settings,
+  signIn: APP_CONFIG_DEFAULTS.signIn,
 });
 
 const EDITED_LINK = {
@@ -69,6 +70,7 @@ describe('GET /config', () => {
     expect(await (await request('/config')).json()).toEqual({
       ...edited,
       integrity: APP_CONFIG_DEFAULTS.integrity,
+      signIn: APP_CONFIG_DEFAULTS.signIn,
     });
   });
 

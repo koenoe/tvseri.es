@@ -77,6 +77,53 @@ const SETTINGS_DEFAULTS: v.InferOutput<typeof SettingsSchema> = {
 };
 
 /**
+ * A way in: the auth server's provider id, which the app opens with
+ * `provider=<id>` on `/authorize`. Lowercase, so it is safe in that URL.
+ * `apple` is the app's native button and `passkey` is kept for the native
+ * passkey sign-in; any other id goes through the web sheet.
+ */
+const SignInWayIdSchema = v.pipe(
+  v.string(),
+  v.regex(/^[a-z][a-z0-9_-]{0,31}$/, 'Not a provider id'),
+);
+
+/** A way in's fields, in the order the contract writes them */
+const signInWayEntries = {
+  /** A second line under the label (“We email you a code”) */
+  detail: v.optional(v.pipe(v.string(), v.nonEmpty())),
+  id: SignInWayIdSchema,
+  label: v.pipe(v.string(), v.nonEmpty()),
+};
+
+/** The sign-in's copy, in the order the contract writes it */
+const signInEntries = {
+  /** The line under the Apple button, and the title of the sheet it opens */
+  others: v.pipe(v.string(), v.nonEmpty()),
+  /** The card's title where sign-in starts without the scene (a mark, Settings) */
+  title: v.pipe(v.string(), v.nonEmpty()),
+};
+
+const SignInSchema = v.object({
+  ...signInEntries,
+  ways: v.pipe(v.array(v.object(signInWayEntries)), v.minLength(1)),
+});
+
+/**
+ * The ways in until the record is edited, in the order the app offers them:
+ * Apple (the app pins it first whatever the order, as the HIG wants it
+ * prominent), then Google and the email code, as the auth server has them
+ */
+const SIGN_IN_DEFAULTS: v.InferOutput<typeof SignInSchema> = {
+  others: 'Other ways to sign in',
+  title: 'Sign in',
+  ways: [
+    { id: 'apple', label: 'Continue with Apple' },
+    { id: 'google', label: 'Continue with Google' },
+    { detail: 'We email you a code', id: 'code', label: 'Continue with email' },
+  ],
+};
+
+/**
  * What the `/api/app/*` door does with the app token App Attest earns
  * (`x-app-token`): `off` ignores it, `report` logs a request without a good
  * one and serves it, `enforce` refuses it (401 `IntegrityRequired`). The
@@ -94,7 +141,7 @@ const INTEGRITY_DEFAULTS: v.InferOutput<typeof IntegritySchema> = {
 /**
  * The config record the server reads for the native apps. Not strict: it is
  * stored, so a field a newer writer saves must not break an older server
- * reading it. `settings` and `integrity` are optional with their defaults because a record
+ * reading it. `settings`, `integrity` and `signIn` are optional with their defaults because a record
  * that fails the schema is read as the code defaults: a required field
  * would reset a stored build gate saved before it existed.
  */
@@ -102,6 +149,7 @@ export const AppConfigSchema = v.object({
   builds: v.object({ ios: BuildRangeSchema }),
   integrity: v.optional(IntegritySchema, INTEGRITY_DEFAULTS),
   settings: v.optional(SettingsSchema, SETTINGS_DEFAULTS),
+  signIn: v.optional(SignInSchema, SIGN_IN_DEFAULTS),
 });
 
 export type AppConfig = v.InferOutput<typeof AppConfigSchema>;
@@ -111,6 +159,7 @@ export const APP_CONFIG_DEFAULTS: AppConfig = {
   builds: { ios: { minimum: 1, recommended: 1 } },
   integrity: INTEGRITY_DEFAULTS,
   settings: SETTINGS_DEFAULTS,
+  signIn: SIGN_IN_DEFAULTS,
 };
 
 /**
@@ -121,6 +170,10 @@ export const APP_CONFIG_DEFAULTS: AppConfig = {
 export const AppConfigAnswerSchema = v.strictObject({
   settings: v.strictObject({
     webLinks: v.array(v.strictObject(webLinkEntries)),
+  }),
+  signIn: v.strictObject({
+    ...signInEntries,
+    ways: v.array(v.strictObject(signInWayEntries)),
   }),
 });
 

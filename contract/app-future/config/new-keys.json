@@ -17,5 +17,35 @@
       }
     ]
   },
+  "signIn": {
+    "footnote": "We use your email only to sign you in.",
+    "others": "Other ways to sign in",
+    "title": "Sign in",
+    "ways": [
+      {
+        "id": "apple",
+        "label": "Continue with Apple"
+      },
+      {
+        "id": "passkey",
+        "label": "Use a passkey"
+      },
+      {
+        "id": "google",
+        "label": "Continue with Google",
+        "mark": "google"
+      },
+      {
+        "id": "microsoft",
+        "label": "Continue with Microsoft",
+        "mark": "microsoft"
+      },
+      {
+        "detail": "We email you a code",
+        "id": "code",
+        "label": "Continue with email"
+      }
+    ]
+  },
   "switches": {}
 }

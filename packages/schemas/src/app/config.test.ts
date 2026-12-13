@@ -54,11 +54,12 @@ describe('AppConfigSchema', () => {
     ]);
   });
 
-  it('keeps a builds-only record’s builds and gives it the default settings', () => {
+  it('keeps a builds-only record’s builds and gives it the default settings and ways in', () => {
     expect(v.parse(AppConfigSchema, { builds: BUILDS })).toEqual({
       builds: BUILDS,
       integrity: { mode: 'report' },
       settings: APP_CONFIG_DEFAULTS.settings,
+      signIn: APP_CONFIG_DEFAULTS.signIn,
     });
   });
 
@@ -66,6 +67,7 @@ describe('AppConfigSchema', () => {
     expect(v.parse(AppConfigSchema, withLinkPath('/import'))).toEqual({
       ...withLinkPath('/import'),
       integrity: { mode: 'report' },
+      signIn: APP_CONFIG_DEFAULTS.signIn,
     });
   });
 
@@ -106,8 +108,11 @@ describe('AppConfigSchema', () => {
 });
 
 describe('AppConfigAnswerSchema', () => {
-  it('accepts the default settings as the app answer', () => {
-    const answer = { settings: APP_CONFIG_DEFAULTS.settings };
+  it('accepts the default settings and ways in as the app answer', () => {
+    const answer = {
+      settings: APP_CONFIG_DEFAULTS.settings,
+      signIn: APP_CONFIG_DEFAULTS.signIn,
+    };
     expect(v.parse(AppConfigAnswerSchema, answer)).toEqual(answer);
   });
 
@@ -151,5 +156,41 @@ describe('AppConfigSchema integrity', () => {
         settings: APP_CONFIG_DEFAULTS.settings,
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('AppConfigSchema signIn', () => {
+  const withWays = (ways: unknown) => ({
+    builds: BUILDS,
+    signIn: { others: 'Other ways to sign in', title: 'Sign in', ways },
+  });
+
+  it('gives a record saved before the ways in the default ones: Apple, Google, email', () => {
+    expect(
+      v
+        .parse(AppConfigSchema, { builds: BUILDS })
+        .signIn.ways.map(({ id }) => id),
+    ).toEqual(['apple', 'google', 'code']);
+  });
+
+  it('keeps an edited list in its own order, with a new provider and the passkey hook', () => {
+    const ways = [
+      { id: 'passkey', label: 'Use a passkey' },
+      { id: 'microsoft', label: 'Continue with Microsoft' },
+      { id: 'apple', label: 'Continue with Apple' },
+    ];
+    expect(v.parse(AppConfigSchema, withWays(ways)).signIn.ways).toEqual(ways);
+  });
+
+  it.each([
+    ['no ways at all', []],
+    [
+      'an id that isn’t safe in the authorize URL',
+      [{ id: 'Google/x', label: 'G' }],
+    ],
+    ['an empty label', [{ id: 'google', label: '' }]],
+    ['an empty line', [{ detail: '', id: 'code', label: 'Email' }]],
+  ])('refuses %s, so an edit can’t save it', (_, ways) => {
+    expect(v.safeParse(AppConfigSchema, withWays(ways)).success).toBe(false);
   });
 });

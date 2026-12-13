@@ -21,7 +21,7 @@ beforeEach(() => {
 
 describe('readAppConfig', () => {
   // CloudFront keeps the API's builds-only answer until the record is purged
-  it('reads the config record from the API, kept for its own life, with the default settings and integrity when it has none', async () => {
+  it('reads the config record from the API, kept for its own life, with the default settings, integrity and ways in when it has none', async () => {
     const edited = { builds: { ios: { minimum: 3, recommended: 5 } } };
     apiFetch.mockImplementation(async (_path, { schema }) =>
       (await import('valibot')).parse(schema, edited),
@@ -31,6 +31,7 @@ describe('readAppConfig', () => {
       ...edited,
       integrity: { mode: 'report' },
       settings: APP_CONFIG_DEFAULTS.settings,
+      signIn: APP_CONFIG_DEFAULTS.signIn,
     });
     expect(apiFetch).toHaveBeenCalledWith(
       '/config',

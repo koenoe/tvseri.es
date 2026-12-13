@@ -11,13 +11,19 @@ import * as secrets from './secrets';
 
 /**
  * The public issuer's share of the Users table: reading users and creating
- * one (a transaction of conditional puts, authorised per put), not the
+ * one (a transaction of conditional puts, authorised per put), and moving a
+ * passkey's counter and last use on sign-in (a conditional update), not the
  * whole table
  */
 const authUsers = new sst.Linkable('AuthUsers', {
   include: [
     sst.aws.permission({
-      actions: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query'],
+      actions: [
+        'dynamodb:GetItem',
+        'dynamodb:PutItem',
+        'dynamodb:Query',
+        'dynamodb:UpdateItem',
+      ],
       resources: [dynamo.users.arn, $interpolate`${dynamo.users.arn}/index/*`],
     }),
   ],

@@ -2,6 +2,7 @@ import { OidcProvider } from '@openauthjs/openauth/provider/oidc';
 import { MemoryStorage } from '@openauthjs/openauth/storage/memory';
 import type { StorageAdapter } from '@openauthjs/openauth/storage/storage';
 
+import type { StoredPasskey } from '@tvseri.es/utils/passkeys';
 import type { JWTVerifyGetKey } from 'jose';
 
 import { type AppConfig, createApp } from '../app';
@@ -13,6 +14,10 @@ import type { AppleCodeExchange } from '../lib/apple/exchange';
 import { AppleNativeProvider } from '../lib/apple/nativeProvider';
 import { appleWebOptions } from '../lib/apple/web';
 import { CODE_TTL } from '../lib/codeLifetime';
+import {
+  createPasskeySignIn,
+  type PasskeyAccounts,
+} from '../lib/passkeys/signIn';
 import { DAILY_SENDS } from '../lib/sendLimits';
 import { FAKE_GOOGLE_CLIENT_ID } from './fakeGoogle';
 
@@ -156,6 +161,32 @@ export function createTestApp(
     }),
   };
 
+  // Passkeys by id, as the API keeps them (claim and entry in one here)
+  const passkeys = new Map<
+    string,
+    { passkey: StoredPasskey; userId: string }
+  >();
+  const userById = (userId: string) =>
+    [...users.values()].some(({ id }) => id === userId)
+      ? { id: userId, role: 'user' as const }
+      : null;
+  const passkeyAccounts: PasskeyAccounts = {
+    find: async (id) => passkeys.get(id),
+    findUser: async (userId) => userById(userId),
+    recordUse: async (userId, id, { at, from, to }) => {
+      const held = passkeys.get(id);
+      if (held?.userId !== userId || held.passkey.counter !== from) {
+        return false;
+      }
+      passkeys.set(id, {
+        passkey: { ...held.passkey, counter: to, lastUsedAt: at },
+        userId,
+      });
+      return true;
+    },
+  };
+  const issuerOrigin = new URL(options.issuer ?? 'http://localhost');
+
   const app = createApp({
     allow: options.allow ?? allowLocal,
     apple,
@@ -172,6 +203,14 @@ export function createTestApp(
       type: 'google',
     }),
     issuer: options.issuer ?? 'http://localhost',
+    passkeys: createPasskeySignIn({
+      accounts: passkeyAccounts,
+      // The pages' origin, and the app's (`https://<rp id>`)
+      rp: {
+        id: issuerOrigin.hostname,
+        origins: [issuerOrigin.origin, `https://${issuerOrigin.hostname}`],
+      },
+    }),
     refresh: options.refresh,
     sendEmail: async (message) => {
       if (options.failFor?.(message.recipient)) {
@@ -195,7 +234,38 @@ export function createTestApp(
     return last?.subject.match(/: (\d{6})$/)?.[1];
   };
 
-  return { app, appleClaims, appleTokens, lastCode, mail, storage, users };
+  /** A passkey on a user's account, as Settings adds it */
+  const addPasskey = (
+    userId: string,
+    passkey: Readonly<{ id: string; publicKey: Uint8Array }>,
+    extra: Partial<StoredPasskey> = {},
+  ) => {
+    passkeys.set(passkey.id, {
+      passkey: {
+        backedUp: true,
+        counter: 0,
+        createdAt: new Date().toISOString(),
+        deviceType: 'multiDevice',
+        name: 'iPhone',
+        publicKey: passkey.publicKey,
+        transports: ['internal', 'hybrid'],
+        ...extra,
+      },
+      userId,
+    });
+  };
+
+  return {
+    addPasskey,
+    app,
+    appleClaims,
+    appleTokens,
+    lastCode,
+    mail,
+    passkeys,
+    storage,
+    users,
+  };
 }
 
 /** An authorize URL for the website client with PKCE, like the site sends */

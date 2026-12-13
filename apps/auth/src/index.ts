@@ -20,12 +20,15 @@ import {
   allowClient,
   CLIENT_ORIGINS,
   ISSUER_ORIGIN,
+  PASSKEY_RELYING_PARTY,
   SITE_URL,
 } from './lib/clients';
 import { CODE_TTL } from './lib/codeLifetime';
 import { claimApple, findAppleClaim, keepAppleToken } from './lib/db/apple';
+import { passkeyAccounts } from './lib/db/passkeys';
 import { createUser, findUser } from './lib/db/user';
 import { sendEmail } from './lib/email';
+import { createPasskeySignIn } from './lib/passkeys/signIn';
 import { createRefreshProperties } from './lib/refresh';
 import { createReviewCode } from './lib/reviewCode';
 import { DAILY_SENDS } from './lib/sendLimits';
@@ -119,6 +122,10 @@ const app = createApp({
     scopes: ['openid', 'email', 'profile'],
   }),
   issuer: ISSUER_ORIGIN,
+  passkeys: createPasskeySignIn({
+    accounts: passkeyAccounts,
+    rp: PASSKEY_RELYING_PARTY,
+  }),
   // A role changed in the database reaches the next refreshed token
   refresh: createRefreshProperties((userId) => findUser({ userId })),
   sendEmail: ({ html, recipient, subject, text }) =>

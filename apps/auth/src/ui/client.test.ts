@@ -344,3 +344,141 @@ describe('the email form', () => {
     expect(google.textContent).toContain('Opening Google…');
   });
 });
+
+describe('passkeys on the start page', () => {
+  type Get = ReturnType<typeof vi.fn>;
+
+  const OPTIONS = { challenge: 'Y2hhbGxlbmdl', rpId: 'localhost' };
+  const CREDENTIAL = {
+    id: 'cred-1',
+    toJSON: () => ({ id: 'cred-1', type: 'public-key' }),
+  };
+
+  /** The start page in a browser with WebAuthn (or without, `webauthn: false`) */
+  async function openStart(
+    opts: Readonly<{
+      autofill?: boolean;
+      get?: Get;
+      verify?: () => Response;
+      webauthn?: boolean;
+    }> = {},
+  ) {
+    const { start } = await renderPages();
+    const get: Get = opts.get ?? vi.fn(async () => CREDENTIAL);
+    const signal = vi.fn(async () => {});
+    const fetch = vi.fn(async (url: string) =>
+      url === '/passkey/options'
+        ? Response.json(OPTIONS)
+        : (opts.verify?.() ??
+          Response.json({ next: 'http://localhost/api/auth/callback?code=c' })),
+    );
+    const dom = new JSDOM(start, {
+      beforeParse(window) {
+        Object.assign(window, { fetch });
+        if (opts.webauthn === false) return;
+        Object.assign(window, {
+          PublicKeyCredential: {
+            isConditionalMediationAvailable: async () => opts.autofill ?? false,
+            parseRequestOptionsFromJSON: (json: unknown) => ({ parsed: json }),
+            signalUnknownCredential: signal,
+          },
+        });
+        Object.defineProperty(window.navigator, 'credentials', {
+          value: { get },
+        });
+      },
+      pretendToBeVisual: true,
+      runScripts: 'dangerously',
+      url: `${ORIGIN}/authorize`,
+    });
+    dom.virtualConsole?.removeAllListeners('jsdomError');
+    const { document } = dom.window;
+    if (document.readyState !== 'complete') {
+      await new Promise((resolve) =>
+        dom.window.addEventListener('load', resolve),
+      );
+    }
+    const $ = (selector: string) => {
+      const el = document.querySelector<HTMLElement>(selector);
+      if (!el) throw new Error(`${selector} not found`);
+      return el;
+    };
+    return { $, document, fetch, get, signal };
+  }
+
+  const verifyCalls = (fetch: ReturnType<typeof vi.fn>) =>
+    fetch.mock.calls.filter(([url]) => url === '/passkey/verify');
+
+  it('offers the email field to the browser’s passkey autofill', async () => {
+    const { start } = await renderPages();
+    expect(start).toContain('autocomplete="username webauthn"');
+    expect(start).toContain('Sign in with a passkey');
+  });
+
+  it('shows the button only where the browser can use a passkey', async () => {
+    const without = await openStart({ webauthn: false });
+    expect(without.document.documentElement.classList.contains('pk')).toBe(
+      false,
+    );
+    const withIt = await openStart();
+    expect(withIt.document.documentElement.classList.contains('pk')).toBe(true);
+  });
+
+  it('signs in with the button: options, the browser’s sheet, the answer, then back to the client', async () => {
+    const { $, fetch, get } = await openStart();
+    $('#pk').click();
+    for (let i = 0; i < 6; i++) await settle();
+
+    expect(get).toHaveBeenCalledTimes(1);
+    const [request] = get.mock.calls[0] ?? [];
+    expect(request.publicKey).toEqual({ parsed: OPTIONS });
+    expect(request.mediation).toBeUndefined();
+    const [, init] = verifyCalls(fetch)[0] ?? [];
+    expect(init.headers['x-tvs-js']).toBe('1');
+    expect(JSON.parse(init.body)).toEqual({ id: 'cred-1', type: 'public-key' });
+    expect($('#pk').getAttribute('data-v')).toBe('ok');
+  });
+
+  it('says so when the passkey didn’t work, and has the browser forget one on no account', async () => {
+    const { $, signal } = await openStart({
+      verify: () =>
+        Response.json(
+          { error: 'invalid_grant', unknown_passkey: true },
+          { status: 400 },
+        ),
+    });
+    $('#pk').click();
+    for (let i = 0; i < 6; i++) await settle();
+
+    expect(signal).toHaveBeenCalledWith({
+      credentialId: 'cred-1',
+      rpId: 'localhost',
+    });
+    expect($('#pk-m').hidden).toBe(false);
+    expect($('#pk-m').textContent).toContain('isn’t on your account any more');
+    expect($('#pk').getAttribute('data-v')).toBeNull();
+  });
+
+  it('stays quiet when the member closes the sheet', async () => {
+    const get = vi.fn(async () => {
+      throw Object.assign(new Error('cancelled'), { name: 'NotAllowedError' });
+    });
+    const { $, fetch } = await openStart({ get });
+    $('#pk').click();
+    for (let i = 0; i < 6; i++) await settle();
+
+    expect(verifyCalls(fetch)).toHaveLength(0);
+    expect($('#pk-m').hidden).toBe(true);
+    expect($('#pk').getAttribute('data-v')).toBeNull();
+  });
+
+  it('starts the autofill on load where the browser offers it', async () => {
+    const get: Get = vi.fn(() => new Promise(() => {}));
+    await openStart({ autofill: true, get });
+    for (let i = 0; i < 4; i++) await settle();
+
+    expect(get).toHaveBeenCalledTimes(1);
+    const [request] = get.mock.calls[0] ?? [];
+    expect(request.mediation).toBe('conditional');
+  });
+});

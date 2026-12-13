@@ -12,3 +12,5 @@
 .a-in input{flex:1;min-width:0;height:100%;padding:0;font-size:16px;line-height:24px;color:#fff;outline:none;background:transparent;border:0;}
 .a-in input::placeholder{color:var(--w40);}
 .a-in input[readonly]{color:var(--w60);}
+.a-pk{display:none;flex-direction:column;}
+.pk .a-pk{display:flex;}

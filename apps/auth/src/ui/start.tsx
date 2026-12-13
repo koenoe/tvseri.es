@@ -5,6 +5,7 @@ import type { Door } from './door';
 import {
   InboxIcon,
   InfoIcon,
+  KeyIcon,
   PROVIDER_ICONS,
   Spinner,
   WarnIcon,
@@ -52,6 +53,13 @@ export const providerNames = (
 
 const EMAIL_INVALID =
   'That doesn’t look like an email address. Check for a typo.';
+
+/** What the passkey's line says when it didn't sign in (the script shows it) */
+export const PASSKEY_COPY = {
+  failed: 'That passkey didn’t work. Try again, or get a code by email.',
+  unknown:
+    'That passkey isn’t on your account any more. Get a code by email instead.',
+} as const;
 
 export const NOTICE_COPY: Readonly<Record<AuthNotice, NoteCopy>> = {
   apple_cancelled: {
@@ -136,6 +144,7 @@ export function StartPage({
           {note ? <Note copy={note} /> : null}
           <div class="a-acts">
             {grid ? <div class="a-grid">{buttons}</div> : buttons}
+            <PasskeyButton />
             {hasEmail && oauth.length > 0 ? <div class="a-or">or</div> : null}
             {hasEmail ? (
               <EmailForm
@@ -177,6 +186,46 @@ function ProviderButton({
   );
 }
 
+/**
+ * Sign in with a passkey, for every client. Drawn only where the browser
+ * can (the script marks the page `pk` before the first paint, so nothing
+ * shifts), and only ever started by the script: without one it stays
+ * hidden and email codes are the way in. The browser's passkey autofill on
+ * the email field does the same without a click.
+ */
+function PasskeyButton() {
+  return (
+    <div class="a-pk">
+      <button
+        class="a-btn w"
+        data-busy="Waiting for your passkey"
+        id="pk"
+        type="button"
+      >
+        <span class="v-id">
+          <KeyIcon />
+          <span>Sign in with a passkey</span>
+        </span>
+        <span class="v-bz">
+          <Spinner />
+          <span>Waiting for your passkey…</span>
+        </span>
+      </button>
+      <p
+        class="a-msg"
+        data-failed={PASSKEY_COPY.failed}
+        data-unknown={PASSKEY_COPY.unknown}
+        hidden
+        id="pk-m"
+        role="alert"
+      >
+        <WarnIcon />
+        <span />
+      </p>
+    </div>
+  );
+}
+
 function EmailForm({
   email,
   error,
@@ -208,7 +257,9 @@ function EmailForm({
           aria-describedby="em-m"
           aria-invalid={error ? 'true' : 'false'}
           autocapitalize="none"
-          autocomplete="email"
+          // `webauthn` last: the browser offers passkeys here too
+          // (conditional UI); `username`, as the browsers document it
+          autocomplete="username webauthn"
           autofocus={focus}
           id="em"
           inputmode="email"

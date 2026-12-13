@@ -1,3 +1,4 @@
+import { passkeyOrigins } from '@tvseri.es/utils/passkeys';
 import { Resource } from 'sst';
 
 import { clientsFor, createAllowClient } from './allowClient';
@@ -42,3 +43,15 @@ export const allowClient = createAllowClient({
   domain: DOMAIN,
   production: IS_PRODUCTION,
 });
+
+const PASSKEY_ORIGINS = passkeyOrigins(DOMAIN);
+
+/**
+ * Passkey sign-in on this stage: the registrable domain is the relying
+ * party, so a passkey added on www (Settings) signs in here and in the app;
+ * assertions come from these pages and from the app (`https://<domain>`).
+ */
+export const PASSKEY_RELYING_PARTY = {
+  id: DOMAIN,
+  origins: [PASSKEY_ORIGINS.auth, PASSKEY_ORIGINS.app],
+} as const;

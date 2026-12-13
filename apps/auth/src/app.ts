@@ -29,6 +29,13 @@ import {
 } from './lib/apple/nativeProvider';
 import { renderCodeEmail } from './lib/codeEmail';
 import {
+  PASSKEY,
+  PASSKEY_NATIVE,
+  PasskeyNativeProvider,
+  PasskeyProvider,
+} from './lib/passkeys/provider';
+import type { PasskeySignIn } from './lib/passkeys/signIn';
+import {
   CONNECTION_IP_HEADER,
   edgeKeyCheck,
   sendSourceFor,
@@ -47,6 +54,13 @@ import { changeAddressPage, SelectUI } from './ui/select';
 export const SCRIPT_HEADER = 'x-tvs-js';
 
 type SignedIn = Pick<User, 'id' | 'role'>;
+
+/** A native sign-in that didn't go through, answered as `/token`'s JSON */
+type NativeRefusal = Readonly<{
+  ok: false;
+  error: string;
+  description: string;
+}>;
 
 /** A provider with no routes and no token grant: Apple before it's set up */
 const inert = <Properties>(): Provider<Properties> => ({
@@ -93,6 +107,11 @@ export type AppConfig = Readonly<{
     servicesId: string;
     complete: AppleCompletion;
   }>;
+  /**
+   * Passkey sign-in (`lib/passkeys`): the sign-in pages' button and
+   * autofill, and the app's own passkey on `/token`
+   */
+  passkeys: PasskeySignIn;
   /** How long a sent code works, in seconds (`CODE_TTL`) */
   codeTtl: number;
   /**
@@ -229,33 +248,14 @@ export function createApp(config: AppConfig) {
   };
 
   /**
-   * The app's own Apple button, answered as JSON like the code exchange
-   * (with `expires_in`, which OpenAuth's client_credentials answer lacks)
+   * A native sign-in (the app's Apple button, its passkey) answered as JSON
+   * like the code exchange, with `expires_in`, which OpenAuth's
+   * client_credentials answer lacks
    */
-  const answerAppleApp = async (
-    result: AppleNativeResult,
-    country: string | null,
+  const answerApp = async (
+    done: SignedIn | NativeRefusal,
     signIn: (user: SignedIn) => Promise<Response>,
   ): Promise<Response> => {
-    let done: SignedIn | ReturnType<typeof refusalFor>;
-    if (!result.ok) {
-      done = result;
-    } else {
-      try {
-        if (!apple) {
-          throw new AppleRefused('Sign in with Apple is off');
-        }
-        done = await apple.complete({
-          clientId: result.clientId,
-          code: result.code,
-          country,
-          identity: result.identity,
-          name: result.name,
-        });
-      } catch (error) {
-        done = refusalFor(error);
-      }
-    }
     if ('ok' in done) {
       return Response.json(
         { error: done.error, error_description: done.description },
@@ -273,6 +273,30 @@ export function createApp(config: AppConfig) {
       },
       { headers: NO_STORE },
     );
+  };
+
+  /** The app's own Apple button: Apple's code traded, the account found or made */
+  const appleAppUser = async (
+    result: AppleNativeResult,
+    country: string | null,
+  ): Promise<SignedIn | NativeRefusal> => {
+    if (!result.ok) {
+      return result;
+    }
+    try {
+      if (!apple) {
+        throw new AppleRefused('Sign in with Apple is off');
+      }
+      return await apple.complete({
+        clientId: result.clientId,
+        code: result.code,
+        country,
+        identity: result.identity,
+        name: result.name,
+      });
+    } catch (error) {
+      return refusalFor(error);
+    }
   };
 
   const issuerApp = issuer({
@@ -304,6 +328,8 @@ export function createApp(config: AppConfig) {
       }),
       google: config.google,
       [APPLE_NATIVE]: apple?.native ?? inert<AppleNativeResult>(),
+      [PASSKEY]: PasskeyProvider(config.passkeys),
+      [PASSKEY_NATIVE]: PasskeyNativeProvider(config.passkeys),
     },
     refresh: config.refresh,
     select: SelectUI({ providers, site: config.site }),
@@ -315,13 +341,18 @@ export function createApp(config: AppConfig) {
         ctx.subject('user', { id: user.id, role: user.role });
 
       if (value.provider === APPLE_NATIVE) {
-        return answerAppleApp(value, country, signIn);
+        return answerApp(await appleAppUser(value, country), signIn);
+      }
+      if (value.provider === PASSKEY_NATIVE) {
+        return answerApp(value.ok ? value.user : value, signIn);
       }
 
       let user: SignedIn;
       // Emails are normalised by the user lookup (lib/db/user.ts)
       if (value.provider === 'apple') {
         user = await appleWebUser(value.id, req, country);
+      } else if (value.provider === PASSKEY) {
+        user = value.user;
       } else if (value.provider === 'google') {
         if (!value.id.email_verified || typeof value.id.email !== 'string') {
           throw new OauthError('access_denied', GOOGLE_UNVERIFIED_DESCRIPTION);
@@ -342,7 +373,7 @@ export function createApp(config: AppConfig) {
 
       const response = await signIn(user);
       const next = response.headers.get('location');
-      // The code page's script: the redirect as data (same origin only; the
+      // The pages' script (the code page, a passkey): the redirect as data (same origin only; the
       // cookies the issuer cleared are on the context and still go out)
       if (req.headers.get(SCRIPT_HEADER) === '1' && next) {
         return Response.json(
@@ -413,6 +444,7 @@ export function createApp(config: AppConfig) {
       // Origin, or Sec-Fetch-Site same-origin. /token and /revoke are called
       // by servers without an Origin and stay outside.
       .use('/code/*', csrf({ origin: config.issuer }))
+      .use(`/${PASSKEY}/*`, csrf({ origin: config.issuer }))
       // “Change” on the code page: the start page with the address put back.
       // The issuer's GET would forget it, and a URL would put it in a log.
       .post('/code/authorize', async (c, next) => {

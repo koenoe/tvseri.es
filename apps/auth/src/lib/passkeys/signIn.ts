@@ -188,7 +188,11 @@ export async function checkPasskeyAssertion({
     expectedChallenge: challenge,
     expectedOrigin: [...rp.origins],
     expectedRPID: rp.id,
-    requireUserVerification: true,
+    // `preferred` rather than `required`: third-party passkey providers (e.g.
+    // 1Password on iOS when unlocked) and clamshell Macs can return UV=0 even
+    // after authenticating the user to the vault; possession + challenge +
+    // origin + RP ID + UP still hold.
+    requireUserVerification: false,
     response,
   });
   if (!verification.verified) {
@@ -212,7 +216,7 @@ export function createPasskeySignIn({
       const options = await generateAuthenticationOptions({
         rpID: rp.id,
         timeout: PASSKEY_CHALLENGE_TTL * 1000,
-        userVerification: 'required',
+        userVerification: 'preferred',
       });
       await Storage.set(
         storage,

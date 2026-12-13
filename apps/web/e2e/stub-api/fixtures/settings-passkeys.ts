@@ -87,7 +87,7 @@ export const routes: readonly StubRoute[] = [
         attestation: 'none',
         authenticatorSelection: {
           residentKey: 'required',
-          userVerification: 'required',
+          userVerification: 'preferred',
         },
         challenge: openChallenge(viewer.id),
         excludeCredentials: passkeys.map(({ id, transports }) => ({

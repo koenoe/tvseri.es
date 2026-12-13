@@ -17,6 +17,10 @@ enum PasskeySheets {
             name: creation.userName,
             userID: creation.userID
         )
+        // Matches the server's `userVerification: 'preferred'`: prompts for
+        // Face ID / vault unlock when available without breaking third-party
+        // providers (like unlocked 1Password) that return UV=0.
+        request.userVerificationPreference = .preferred
         // The device says it already holds one of the account's passkeys,
         // rather than making a second.
         request.excludedCredentials = creation.excludedIDs.map(ASAuthorizationPlatformPublicKeyCredentialDescriptor.init(credentialID:))
@@ -64,8 +68,10 @@ enum PasskeySheets {
     }
 
     private static func assertionRequest(_ challenge: PasskeyChallenge) -> ASAuthorizationPlatformPublicKeyCredentialAssertionRequest {
-        ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: challenge.relyingParty)
+        let request = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: challenge.relyingParty)
             .createCredentialAssertionRequest(challenge: challenge.challenge)
+        request.userVerificationPreference = .preferred
+        return request
     }
 }
 

@@ -79,14 +79,14 @@ describe('the sign-in pages’ passkey', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
-  it('asks for any passkey on the stage domain, verified', async () => {
+  it('asks for any passkey on the stage domain, preferring verification', async () => {
     const { app } = setup();
     const options = await optionsFor(app);
     // No account named: passkeys are discoverable
     expect(options.allowCredentials ?? []).toEqual([]);
     expect(options).toMatchObject({
       rpId: 'localhost',
-      userVerification: 'required',
+      userVerification: 'preferred',
     });
     expect(options.challenge).toMatch(/^[\w-]{20,}$/);
   });
@@ -203,7 +203,7 @@ describe('the sign-in pages’ passkey', () => {
     }
   });
 
-  it('refuses a passkey without user verification', async () => {
+  it('accepts a passkey whose provider returned UV=0 (e.g. unlocked 1Password on iOS)', async () => {
     const { addPasskey, app, b } = setup();
     const unverified = createTestAuthenticator({ unverified: true });
     addPasskey('user-1', unverified);
@@ -214,7 +214,7 @@ describe('the sign-in pages’ passkey', () => {
       '/passkey/verify',
       unverified.assert(await optionsFor(app), { origin: ORIGIN }),
     );
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(200);
   });
 
   it('says when the passkey is on no account, so the page can have it forgotten', async () => {
@@ -380,10 +380,9 @@ describe('checkPasskeyAssertion against SimpleWebAuthn’s fixture', () => {
     origins: ['https://dev.dontneeda.pw'],
   };
 
-  // The fixture's authenticator only tested presence (flags: UP), so our
-  // rule (the passkey is the only factor: user verification required)
-  // refuses what SimpleWebAuthn's own test accepts without that rule
-  it('refuses it for skipping user verification', async () => {
+  // The fixture's authenticator only tested presence (flags: UP), which we
+  // accept under `userVerification: 'preferred'` (returning its new counter)
+  it('verifies it and returns its new counter even with UP-only flags', async () => {
     await expect(
       checkPasskeyAssertion({
         challenge,
@@ -392,7 +391,7 @@ describe('checkPasskeyAssertion against SimpleWebAuthn’s fixture', () => {
         response,
         rp,
       }),
-    ).rejects.toThrow(/User verification required/);
+    ).resolves.toBe(144);
   });
 
   it('refuses it for another origin or RP ID first', async () => {

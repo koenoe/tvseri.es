@@ -46,7 +46,7 @@ export function passkeyCreationOptions({
     attestationType: 'none',
     authenticatorSelection: {
       residentKey: 'required',
-      userVerification: 'required',
+      userVerification: 'preferred',
     },
     excludeCredentials: [...existing].map(([id, passkey]) => ({
       id,
@@ -100,7 +100,7 @@ export async function checkPasskeyRegistration({
       expectedChallenge: challenge,
       expectedOrigin: [...rp.origins],
       expectedRPID: rp.id,
-      requireUserVerification: true,
+      requireUserVerification: false,
       response: toRegistrationJson(response),
       supportedAlgorithmIDs: [...PASSKEY_ALGORITHMS],
     });

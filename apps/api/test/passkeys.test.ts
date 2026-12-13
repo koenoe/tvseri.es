@@ -79,7 +79,7 @@ describe('passkeys need a session', () => {
 });
 
 describe('adding a passkey', () => {
-  it('asks for a discoverable, verified passkey on the stage domain, for this account', async () => {
+  it('asks for a discoverable passkey on the stage domain, for this account', async () => {
     seedUser({ name: 'Rae Rivers' });
     const options = await startAdd();
     expect(options.rp).toEqual({ id: 'tvseri.test', name: 'tvseri.es' });
@@ -90,7 +90,7 @@ describe('adding a passkey', () => {
     });
     expect(options.authenticatorSelection).toMatchObject({
       residentKey: 'required',
-      userVerification: 'required',
+      userVerification: 'preferred',
     });
   });
 
@@ -184,14 +184,14 @@ describe('adding a passkey', () => {
     expect((await finishAdd({ response })).status).toBe(400);
   });
 
-  it('refuses a passkey that skipped user verification', async () => {
+  it('accepts a passkey whose provider returned UV=0 (e.g. unlocked 1Password on iOS)', async () => {
     seedUser();
     const options = await startAdd();
     const response = createTestAuthenticator({ unverified: true }).register(
       options,
       { origin: SITE },
     );
-    expect((await finishAdd({ response })).status).toBe(400);
+    expect((await finishAdd({ response })).status).toBe(200);
   });
 
   it('tells the browser which passkeys the account already has', async () => {

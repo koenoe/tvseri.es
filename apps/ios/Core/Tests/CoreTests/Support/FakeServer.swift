@@ -228,7 +228,7 @@ actor FakeServer: HTTPTransport {
         serial += 1
         let challenge = Data(SHA256.hash(data: Data("challenge-\(serial)".utf8))).base64URLEncodedString()
         passkeyChallenges.insert(challenge)
-        let body = #"{"challenge":"\#(challenge)","rpId":"tvseri.es","timeout":300000,"userVerification":"required"}"#
+        let body = #"{"challenge":"\#(challenge)","rpId":"tvseri.es","timeout":300000,"userVerification":"preferred"}"#
         return Self.raw(body, status: 200, url: url)
     }
 

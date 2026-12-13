@@ -1,0 +1,160 @@
+import Core
+import Foundation
+import Testing
+
+/// The welcome's run: its words and grids from the server, Show more
+/// appending pages, and the picks following the tiles' states after a mark.
+@MainActor
+struct WelcomeSessionTests {
+    private func signedIn(_ answer: @escaping @Sendable (URLRequest) -> (Int, [String: String], Data)) async throws -> (Harness, AppModel) {
+        let h = Harness()
+        try await h.signIn()
+        await h.server.answerAPI(answer)
+        return (h, h.model())
+    }
+
+    private static func page(_ list: String, _ page: Int) throws -> Data {
+        var json = try #require(JSONSerialization.jsonObject(with: Contract.data("app/welcome-suggestions/\(list).json")) as? [String: Any])
+        guard page > 1 else { return try JSONSerialization.data(withJSONObject: json) }
+        var items = try #require(json["items"] as? [[String: Any]])
+        // The next page: other series, and one the page before showed.
+        items = items.enumerated().map { index, item in
+            var copy = item
+            if index > 0 { copy["seriesId"] = 900_000 + index }
+            return copy
+        }
+        json["items"] = items
+        json["nextPage"] = NSNull()
+        json["top"] = NSNull()
+        return try JSONSerialization.data(withJSONObject: json)
+    }
+
+    @Test func itLoadsTheWordsAndTheWatchingGridSideBySide() async throws {
+        let welcome = try Contract.data("app/welcome/new-member.json")
+        let watching = try Self.page("watching", 1)
+        let (_, model) = try await signedIn { request in
+            switch request.url?.path() {
+            case "/api/app/welcome": (200, [:], welcome)
+            case "/api/app/welcome/suggestions": (200, [:], watching)
+            default: (404, [:], Data())
+            }
+        }
+        let session = WelcomeSession()
+
+        await session.load(model: model)
+
+        #expect(session.welcome?.intro.title == "Welcome to tvseri.es")
+        #expect(session.flow.isOpening)
+        #expect(session.grid(.watching).tiles.count == 12)
+        #expect(session.grid(.watching).nextPage == 2)
+        #expect(session.top?.title == "Pluribus")
+        #expect(session.watchedList == .topRated)
+    }
+
+    @Test func showMoreAppendsTheNextPageWithoutRepeatingATile() async throws {
+        let first = try Self.page("top-rated", 1)
+        let second = try Self.page("top-rated", 2)
+        let (_, model) = try await signedIn { request in
+            let page = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "page" }?.value
+            return (200, [:], page == "2" ? second : first)
+        }
+        let session = WelcomeSession()
+
+        await session.loadPage(.topRated, model: model)
+        await session.loadPage(.topRated, model: model)
+        await session.loadPage(.topRated, model: model)
+
+        let grid = session.grid(.topRated)
+        #expect(grid.tiles.count == 23)
+        #expect(Set(grid.tiles.map(\.seriesId)).count == 23)
+        #expect(grid.nextPage == nil)
+    }
+
+    @Test func aMarkCountsOnlyWhileItsStateSaysSo() throws {
+        let page = try JSONDecoder().decode(WelcomeSuggestions.self, from: Contract.data("app/welcome-suggestions/top-rated.json"))
+        let session = WelcomeSession()
+        session.receive(page, list: .topRated, page: 1)
+        let id = try #require(page.items.first?.seriesId)
+
+        session.apply(WelcomeState(kind: .watching, label: "Up to S01E03"), to: id, in: .watched)
+        #expect(session.count(.watched) == 0)
+        #expect(session.grid(.topRated).tiles.first?.state?.label == "Up to S01E03")
+
+        session.apply(WelcomeState(kind: .finished, label: "Seen it all"), to: id, in: .watched)
+        #expect(session.count(.watched) == 1)
+
+        session.apply(nil, to: id, in: .watched)
+        #expect(session.count(.watched) == 0)
+        #expect(session.grid(.topRated).tiles.first?.state == nil)
+    }
+
+    @Test func theWatchingChipsFollowThePicksInOrder() throws {
+        let page = try JSONDecoder().decode(WelcomeSuggestions.self, from: Contract.data("app/welcome-suggestions/watching.json"))
+        let session = WelcomeSession()
+        session.receive(page, list: .watching, page: 1)
+        let ids = page.items.prefix(3).map(\.seriesId)
+
+        session.apply(WelcomeState(kind: .watching, label: "Just started"), to: ids[2], in: .watching)
+        session.apply(WelcomeState(kind: .watchlist, label: "Watchlist"), to: ids[0], in: .watching)
+        session.apply(WelcomeState(kind: .watching, label: "Up to S02E05"), to: ids[1], in: .watching)
+        session.apply(nil, to: ids[0], in: .watching)
+
+        #expect(session.watchingTiles.map(\.seriesId) == [ids[2], ids[1]])
+        #expect(session.count(.watching) == 2)
+        #expect(session.isWatching(ids[1]))
+        #expect(!session.isWatching(ids[0]))
+    }
+
+    /// "Seen it all" in the watching step is no Watching chip; it counts
+    /// as seen, and the watched step offers it again rather than locking it.
+    @Test func seenItAllInTheWatchingStepCountsAsSeen() throws {
+        let page = try JSONDecoder().decode(WelcomeSuggestions.self, from: Contract.data("app/welcome-suggestions/watching.json"))
+        let session = WelcomeSession()
+        session.receive(page, list: .watching, page: 1)
+        let ids = page.items.prefix(2).map(\.seriesId)
+
+        session.apply(WelcomeState(kind: .finished, label: "Seen it all"), to: ids[0], in: .watching)
+        session.apply(WelcomeState(kind: .upToDate, label: "Up to date"), to: ids[1], in: .watching)
+
+        #expect(session.watchingTiles.map(\.seriesId) == [ids[1]])
+        #expect(session.count(.watched) == 2)
+        #expect(!session.isWatching(ids[0]))
+        #expect(!session.isWatching(ids[1]))
+    }
+
+    @Test func statesAfterAMarkComeFromTheServer() async throws {
+        let states = try Contract.data("app/welcome-states/member.json")
+        let (h, model) = try await signedIn { _ in (200, [:], states) }
+        let session = WelcomeSession()
+        let shown = WelcomeSuggestions(
+            items: [WelcomeTile(seriesId: 136_315, slug: "the-bear", title: "The Bear"), WelcomeTile(seriesId: 1399, slug: "got", title: "Game of Thrones")],
+            nextPage: nil,
+            top: nil
+        )
+        session.receive(shown, list: .watching, page: 1)
+
+        await session.refreshStates([136_315, 1399], in: .watching, model: model)
+
+        #expect(session.count(.watching) == 1)
+        let request = try #require(await h.server.requests.last)
+        let ids = URLComponents(url: try #require(request.url), resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "ids" }?.value
+        #expect(ids == "136315,1399")
+    }
+
+    @Test func aSearchShowsOnlyItsOwnLatestResults() async throws {
+        let results = try Contract.data("app/welcome-suggestions/search.json")
+        let (_, model) = try await signedIn { _ in (200, [:], results) }
+        let session = WelcomeSession()
+
+        await session.search("  pluri ", for: .watching, model: model)
+        guard case let .results(q, tiles) = session.searchState(.watching) else {
+            Issue.record("no results")
+            return
+        }
+        #expect(q == "pluri")
+        #expect(tiles.count == 7)
+
+        await session.search("", for: .watching, model: model)
+        #expect(session.searchState(.watching) == .idle)
+    }
+}

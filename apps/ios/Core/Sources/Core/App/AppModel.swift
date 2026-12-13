@@ -39,9 +39,9 @@ public final class AppModel {
     public private(set) var ownerProfile = ProfileSession(username: "")
     public private(set) var notice: Notice?
     public internal(set) var isSigningIn = false
-    /// The sign-in that made the account hasn't been welcomed yet (the
-    /// web's Welcome toast); `takeWelcome()` reads it once.
-    public private(set) var welcomePending = false
+    /// The sign-in that made the account hasn't opened the welcome yet
+    /// (`welcomeDue`, `welcomeOpened()`).
+    public internal(set) var welcomePending = false
     public internal(set) var signInError: SignInError?
     /// The viewer's series: every screen draws them from here, and every
     /// mark goes through it (`SeriesStore.press`).
@@ -169,12 +169,6 @@ public final class AppModel {
         } catch {
             signInError = error
         }
-    }
-
-    /// True once after the sign-in that made the account.
-    public func takeWelcome() -> Bool {
-        defer { welcomePending = false }
-        return welcomePending
     }
 
     /// Signs out on this device at once, then revokes the refresh token on

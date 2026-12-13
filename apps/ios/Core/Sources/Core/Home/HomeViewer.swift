@@ -385,8 +385,6 @@ public final class HomeViewer {
         // failed card holds that space, and the next launch's ghost too.
         let topSlot: HomeSlotHint.TopSlot = if me.continueWatchingFailed {
             slotHint.topSlot
-        } else if me.getStarted != nil {
-            .getStarted
         } else if me.continueWatching != nil {
             .continueWatching
         } else {
@@ -396,6 +394,7 @@ public final class HomeViewer {
         let suppressed = baseWatched.union(baseInProgress).union(baseStarted).union(promptAnsweredIds).sorted()
         let nextHint = HomeSlotHint(
             topSlot: topSlot,
+            hasSetup: me.setup != nil,
             continueCount: me.continueWatchingFailed ? slotHint.continueCount : min(me.continueWatching?.items.count ?? 0, 4),
             hasSyncNote: me.syncNote != nil,
             // 4 stands for "4 and more" (the web's `data-home-week="4+"`): a

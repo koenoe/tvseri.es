@@ -139,6 +139,36 @@ struct HomeViewerTests {
         #expect(!hint.hasSyncNote)
     }
 
+    /// Finish setting up's row and empty states hold their place on the next
+    /// launch's first frame; a hint from the Get started build reads as no
+    /// slot rather than failing the whole hint.
+    @Test func theSlotHintRemembersFinishSettingUp() async throws {
+        let h = Harness()
+        try await h.signIn()
+        var member = try #require(JSONSerialization.jsonObject(with: Contract.data("app/home-me/member.json")) as? [String: Any])
+        let welcome = try #require(JSONSerialization.jsonObject(with: Contract.data("app/welcome/new-member.json")) as? [String: Any])
+        member["setup"] = welcome["setup"]
+        let body = try JSONSerialization.data(withJSONObject: member)
+        await h.server.answerAPI { request in
+            request.url?.path() == "/api/app/home/me" ? (200, [:], body) : (404, [:], Data())
+        }
+        let model = h.model()
+
+        await model.homeViewer.load(model: model, region: "GB")
+
+        #expect(model.homeViewer.answer?.setup?.next == .services)
+        #expect(model.homeViewer.slotHint.hasSetup)
+        #expect(HomeViewer(defaults: h.defaults).slotHint.hasSetup)
+        #expect(model.homeViewer.slotHint.hasTopPersonal)
+    }
+
+    @Test func aHintFromTheGetStartedBuildReadsAsNoSlot() throws {
+        let saved = Data(#"{"topSlot":"getStarted","continueCount":2,"thisWeekCount":0,"hasBecauseYouWatched":false,"hasMoreGenre":false,"hasIfYouLiked":false,"trackedIds":[]}"#.utf8)
+        let hint = try JSONDecoder().decode(HomeSlotHint.self, from: saved)
+        #expect(hint.topSlot == .none)
+        #expect(!hint.hasSetup)
+    }
+
     @Test func homeDrawsTheViewersPlannedSectionsAndSharedOnlyWhereTheirsFailed() throws {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/signed-out.json"))
         let shared = try #require(home.sections.first { $0.kind == .topPicks })

@@ -7,10 +7,13 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     public enum TopSlot: String, Codable, Sendable {
         case none
         case continueWatching
-        case getStarted
     }
 
     public var topSlot: TopSlot
+    /// The last answer had Finish setting up: the row's ghost above the
+    /// slot, and the empty states' ghosts where nothing is in progress or
+    /// coming up.
+    public var hasSetup: Bool
     /// Continue watching's series, up to 4 (the card and the widest lane's
     /// three rows), so its ghost draws the lane the answer will.
     public var continueCount: Int
@@ -37,6 +40,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
 
     public init(
         topSlot: TopSlot = .none,
+        hasSetup: Bool = false,
         continueCount: Int = 0,
         hasSyncNote: Bool = false,
         thisWeekCount: Int = 0,
@@ -50,6 +54,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         hasPromptLibrary: Bool = false
     ) {
         self.topSlot = topSlot
+        self.hasSetup = hasSetup
         self.continueCount = continueCount
         self.hasSyncNote = hasSyncNote
         self.thisWeekCount = thisWeekCount
@@ -64,13 +69,15 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case topSlot, continueCount, hasSyncNote, thisWeekCount, hasBecauseYouWatched, hasMoreGenre, hasIfYouLiked
+        case topSlot, hasSetup, continueCount, hasSyncNote, thisWeekCount, hasBecauseYouWatched, hasMoreGenre, hasIfYouLiked
         case trackedIds, hasLibrary, promptAnsweredIds, promptSuppressedIds, hasPromptLibrary
     }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        topSlot = try c.decode(TopSlot.self, forKey: .topSlot)
+        // A slot from an older build (Get started's) reads as none.
+        topSlot = (try? c.decode(TopSlot.self, forKey: .topSlot)) ?? .none
+        hasSetup = try c.decodeIfPresent(Bool.self, forKey: .hasSetup) ?? false
         // A hint saved before the count: the full lane, as the ghost drew it then.
         continueCount = try c.decodeIfPresent(Int.self, forKey: .continueCount) ?? 4
         hasSyncNote = try c.decodeIfPresent(Bool.self, forKey: .hasSyncNote) ?? false
@@ -104,6 +111,6 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     }
 
     public var hasTopPersonal: Bool {
-        topSlot != .none || thisWeekCount > 0
+        topSlot != .none || hasSetup || thisWeekCount > 0
     }
 }

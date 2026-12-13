@@ -72,12 +72,48 @@ struct AppModelTests {
         #expect(h.background.events.first == "begin Finish signing in")
     }
 
-    /// The sign-in that made the account welcomes once (the web's Welcome
-    /// toast, "Pick a username"); a returning member's doesn't.
-    @Test func onlyTheSignInThatMadeTheAccountWelcomes() async throws {
+    /// The welcome opens by itself once: after the sign-in that made the
+    /// account, while no client has shown it. Opening it stamps it seen on
+    /// the server, so it never opens by itself again, here or on the web.
+    @Test func onlyTheSignInThatMadeTheAccountOpensTheWelcome() async throws {
         let h = Harness()
         var member = try JSONSerialization.jsonObject(with: Contract.data("app/me/member.json")) as! [String: Any]
         member["createdAt"] = "2026-12-04T12:00:05.000Z" // 5 s after the test clock's now
+        let fresh = try JSONSerialization.data(withJSONObject: member)
+        let stamped = try Contract.data("app/welcome-stamped/seen.json")
+        await h.server.answerAPI { request in
+            request.url?.path() == "/api/app/me/welcome" ? (200, [:], stamped) : (200, [:], fresh)
+        }
+        let model = h.model()
+
+        await model.signIn(through: browser(h))
+
+        #expect(model.phase == .signedIn)
+        #expect(model.welcomeDue)
+
+        await model.welcomeOpened()
+
+        #expect(!model.welcomeDue)
+        #expect(model.me?.welcomeSeen == true)
+        let stamp = try #require(await h.server.requests.first { $0.httpMethod == "PUT" })
+        #expect(stamp.url?.path() == "/api/app/me/welcome")
+        #expect(try JSONDecoder().decode([String: Bool].self, from: stamp.httpBody ?? Data()) == ["seen": true])
+
+        let returning = Harness()
+        try await returning.answerMe()
+        let back = returning.model()
+        await back.signIn(through: browser(returning))
+        #expect(back.phase == .signedIn)
+        #expect(!back.welcomeDue)
+    }
+
+    /// A new account that saw the welcome on the web first never gets it
+    /// again in the app.
+    @Test func aWelcomeSeenOnTheWebDoesntOpenAgain() async throws {
+        let h = Harness()
+        var member = try JSONSerialization.jsonObject(with: Contract.data("app/me/member.json")) as! [String: Any]
+        member["createdAt"] = "2026-12-04T12:00:05.000Z"
+        member["welcomeSeen"] = true
         let fresh = try JSONSerialization.data(withJSONObject: member)
         await h.server.answerAPI { _ in (200, [:], fresh) }
         let model = h.model()
@@ -85,15 +121,27 @@ struct AppModelTests {
         await model.signIn(through: browser(h))
 
         #expect(model.phase == .signedIn)
-        #expect(model.takeWelcome())
-        #expect(!model.takeWelcome())
+        #expect(!model.welcomeDue)
+    }
 
-        let returning = Harness()
-        try await returning.answerMe()
-        let back = returning.model()
-        await back.signIn(through: browser(returning))
-        #expect(back.phase == .signedIn)
-        #expect(!back.takeWelcome())
+    /// Keeping the generated username stamps it chosen, so the row's
+    /// username part is done.
+    @Test func keepingTheUsernameStampsItChosen() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let stamped = try Contract.data("app/welcome-stamped/seen.json")
+        let me = try Contract.data("app/me/member.json")
+        await h.server.answerAPI { request in
+            request.url?.path() == "/api/app/me/welcome" ? (200, [:], stamped) : (200, [:], me)
+        }
+        let model = h.model()
+        await model.refresh()
+
+        await model.keepUsername()
+
+        let stamp = try #require(await h.server.requests.first { $0.httpMethod == "PUT" })
+        #expect(stamp.url?.path() == "/api/app/me/welcome")
+        #expect(try JSONDecoder().decode([String: Bool].self, from: stamp.httpBody ?? Data()) == ["usernameChosen": true])
     }
 
     @Test func theSignInOpensTheAuthServerForTheAppsClientAndHttpsCallback() async throws {

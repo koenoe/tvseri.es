@@ -12,14 +12,43 @@ public struct Me: Codable, Sendable, Equatable {
     /// When the account was made (ISO 8601); nil in answers from before
     /// the field. Only the first sign-in's welcome reads it.
     public var createdAt: String?
+    /// The welcome after sign-up was shown, here or on the web
+    /// (`welcomeSeenAt`): after a first sign-in it opens only while this is
+    /// false. True in an answer from before the field, so it never opens by
+    /// itself for a member a server can't vouch for.
+    public var welcomeSeen: Bool
 
-    public init(id: String, username: String, name: String?, email: String?, region: String, createdAt: String? = nil) {
+    public init(
+        id: String,
+        username: String,
+        name: String?,
+        email: String?,
+        region: String,
+        createdAt: String? = nil,
+        welcomeSeen: Bool = true
+    ) {
         self.id = id
         self.username = username
         self.name = name
         self.email = email
         self.region = region
         self.createdAt = createdAt
+        self.welcomeSeen = welcomeSeen
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, username, name, email, region, createdAt, welcomeSeen
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        username = try c.decode(String.self, forKey: .username)
+        name = try c.decodeIfPresent(String.self, forKey: .name)
+        email = try c.decodeIfPresent(String.self, forKey: .email)
+        region = try c.decode(String.self, forKey: .region)
+        createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt)
+        welcomeSeen = try c.decodeIfPresent(Bool.self, forKey: .welcomeSeen) ?? true
     }
 }
 

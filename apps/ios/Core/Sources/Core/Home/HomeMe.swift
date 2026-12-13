@@ -2,25 +2,6 @@ import Foundation
 
 /// `GET /api/app/home/me`: the signed-in viewer's personal Home overlay.
 public struct HomeMe: Decodable, Sendable, Equatable {
-    public struct GetStarted: Decodable, Sendable, Equatable {
-        public struct Step: Decodable, Sendable, Equatable, Identifiable {
-            public enum Kind: String, OpenEnum {
-                case services, alreadySeen, history, unknown
-            }
-
-            public var id: Int { number }
-            public var body: String
-            public var done: Bool
-            public var kind: Kind
-            public var number: Int
-            public var title: String
-        }
-
-        public var count: String
-        public var doneCount: Int
-        public var steps: [Step]
-    }
-
     public struct ContinueItem: Decodable, Sendable, Equatable, Identifiable {
         public var id: Int { seriesId }
         public var airedCount: Int
@@ -295,7 +276,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     /// place, never "nothing in progress". False before the field.
     public var continueWatchingFailed: Bool
     public var day: String
-    public var getStarted: GetStarted?
     public var hiddenIds: [Int]
     public var ifYouLiked: IfYouLiked?
     public var inProgressIds: [Int]
@@ -304,10 +284,14 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     /// order (`Home.Section`s, the same lenient read as `/home`'s); nil when
     /// they didn't decode, and Home draws `/home`'s.
     public var sections: [Home.Section]?
+    /// Finish setting up, above Continue watching, and the empty states
+    /// that lead back into the welcome; nil once done, 30 days after
+    /// sign-up, or when this build can't read it.
+    public var setup: AppSetup?
     public var spotlightLines: [String: String]
     public var startedIds: [Int]?
     /// Continue watching's line about the viewer's streaming syncs; nil
-    /// with nothing to say (or under Get started).
+    /// with nothing to say.
     public var syncNote: SyncNote?
     public var thisWeek: [ThisWeekItem]
     /// This week's read failed: its failed card, never an empty week.
@@ -319,8 +303,8 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     public var watchlistIds: [Int]
 
     private enum CodingKeys: String, CodingKey {
-        case becauseYouWatched, continueWatching, continueWatchingFailed, day, getStarted, hiddenIds
-        case ifYouLiked, inProgressIds, moreGenre, sections, spotlightLines, startedIds, syncNote, thisWeek
+        case becauseYouWatched, continueWatching, continueWatchingFailed, day, hiddenIds
+        case ifYouLiked, inProgressIds, moreGenre, sections, setup, spotlightLines, startedIds, syncNote, thisWeek
         case thisWeekFailed, upToDateIds, watchedIds, watchlistIds
     }
 
@@ -337,10 +321,10 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         startedIds = c.section([Int].self, forKey: .startedIds)
         becauseYouWatched = c.section(BecauseYouWatched.self, forKey: .becauseYouWatched)
         continueWatching = c.section(ContinueWatching.self, forKey: .continueWatching)
-        getStarted = c.section(GetStarted.self, forKey: .getStarted)
         ifYouLiked = c.section(IfYouLiked.self, forKey: .ifYouLiked)
         moreGenre = c.section(MoreGenre.self, forKey: .moreGenre)
         sections = c.section(Home.Sections.self, forKey: .sections)?.drawable
+        setup = c.section(AppSetup.self, forKey: .setup)
         spotlightLines = c.section([String: String].self, forKey: .spotlightLines) ?? [:]
         syncNote = c.section(SyncNote.self, forKey: .syncNote)
         thisWeek = c.lossySection([ThisWeekItem].self, forKey: .thisWeek) ?? []

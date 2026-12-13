@@ -1,0 +1,67 @@
+import Foundation
+
+/// What a welcome card answers for one series: the watching step's ("I'm
+/// up to…" with the episode tapped, Just started, Seen it all, Remove, or
+/// Watchlist for a series not out yet) and the watched step's season stops
+/// (Up to season n; the last aired season is all of it). The web's
+/// `WelcomeAnswer` (`lib/welcome/answers.ts`).
+public enum WelcomeAnswer: Sendable, Equatable {
+    case started
+    case upTo(Episode.Ref)
+    case seenAll
+    case season(Int)
+    case remove
+    case watchlist
+}
+
+extension SeriesHistory {
+    /// The watched step's season stops: every regular season with an aired episode.
+    public var seasonsToOffer: [Int] {
+        regularSeasons
+            .filter { season in season.episodes.contains(where: \.isAired) }
+            .map(\.seasonNumber)
+            .sorted()
+    }
+
+    /// An answer as the existing marking path writes it, by the series'
+    /// marks now: nil when it changes nothing. Every mark is undated ("I
+    /// don't remember"). Just started marks the first aired episode alone
+    /// (the one write that puts a series on Watching); a season stop marks
+    /// up to that season's last aired episode, all of it for the last aired
+    /// season; Remove unmarks the regular episodes, or takes a series with
+    /// none watched off the watchlist (the web's `writeFor`).
+    public func welcomePlan(_ answer: WelcomeAnswer, watchlisted: Bool) -> MarkPlan? {
+        switch answer {
+        case .started:
+            guard let first = airedRegular.first else { return nil }
+            return upToPress(target: first, when: .unknown)
+        case let .upTo(ref):
+            return upToPress(target: ref, when: .unknown)
+        case .seenAll:
+            return seenAll
+        case let .season(number):
+            guard let last = airedRegular.last(where: { $0.seasonNumber == number }),
+                  number < (seasonsToOffer.last ?? 0)
+            else { return seenAll }
+            return upToPress(target: last, when: .unknown)
+        case .remove:
+            if regularSeasons.contains(where: { $0.episodes.contains(where: \.isWatched) }) {
+                return MarkPlan(commands: [.unmarkScope(seasonNumber: nil)])
+            }
+            return watchlisted ? MarkPlan(commands: [.setInList(list: .watchlist, value: false)]) : nil
+        case .watchlist:
+            return watchlisted ? nil : MarkPlan(commands: [.setInList(list: .watchlist, value: true)])
+        }
+    }
+
+    private var seenAll: MarkPlan? {
+        guard case let .run(plan) = scopePlan(season: nil, when: .unknown, intent: .mark, via: .markSeen) else { return nil }
+        return plan
+    }
+
+    private var airedRegular: [Episode.Ref] {
+        regularSeasons.flatMap { season in
+            season.episodes.filter(\.isAired).map { Episode.Ref(seasonNumber: season.seasonNumber, episodeNumber: $0.episodeNumber) }
+        }
+    }
+}

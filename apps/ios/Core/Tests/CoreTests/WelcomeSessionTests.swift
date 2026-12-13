@@ -70,15 +70,18 @@ struct WelcomeSessionTests {
         #expect(grid.nextPage == nil)
     }
 
+    /// A season stop made in the watched step counts there (the web's
+    /// `isSeenState` with `markedHereToo`); a Watching pick doesn't.
     @Test func aMarkCountsOnlyWhileItsStateSaysSo() throws {
         let page = try JSONDecoder().decode(WelcomeSuggestions.self, from: Contract.data("app/welcome-suggestions/top-rated.json"))
         let session = WelcomeSession()
         session.receive(page, list: .topRated, page: 1)
         let id = try #require(page.items.first?.seriesId)
 
-        session.apply(WelcomeState(kind: .watching, label: "Up to S01E03"), to: id, in: .watched)
-        #expect(session.count(.watched) == 0)
-        #expect(session.grid(.topRated).tiles.first?.state?.label == "Up to S01E03")
+        session.apply(WelcomeState(kind: .watching, label: "Up to S1"), to: id, in: .watched)
+        #expect(session.count(.watched) == 1)
+        #expect(session.count(.watching) == 0)
+        #expect(session.grid(.topRated).tiles.first?.state?.label == "Up to S1")
 
         session.apply(WelcomeState(kind: .finished, label: "Seen it all"), to: id, in: .watched)
         #expect(session.count(.watched) == 1)

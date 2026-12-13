@@ -172,16 +172,26 @@ public final class WelcomeSession {
         tilesByID[id]?.state
     }
 
-    /// The step's button counts: the watching step the series answered
-    /// there that are on Watching, Up to date or the Watchlist; the watched
-    /// step every series seen all of (Finished, or Up to date), wherever it
-    /// was answered (the prototype's `mainLabel`).
+    /// The step's button counts (the web's `isWatchingState` and
+    /// `isSeenState`): the watching step the series answered there that are
+    /// on Watching, Up to date or the Watchlist; the watched step every
+    /// series seen all of (Finished, or Up to date) wherever it was
+    /// answered, and the season stops made there.
     public func count(_ part: SetupPart) -> Int {
         switch part {
         case .watching: watchingTiles.count
-        case .watched: answered.count(where: { tilesByID[$0]?.state?.isSeen == true })
+        case .watched:
+            answered.count { id in
+                guard let state = tilesByID[id]?.state else { return false }
+                return state.isSeen || answeredIn[id] == .watched
+            }
         default: 0
         }
+    }
+
+    /// Where `id` was answered, nil when it isn't picked.
+    public func answeredStep(_ id: Int) -> SetupPart? {
+        answeredIn[id]
     }
 
     /// The watching step's picks, in the order answered: the Watching chips.
@@ -249,6 +259,58 @@ public final class WelcomeSession {
             var copy = tiles
             change(&copy[index])
             search[part] = .results(q, copy)
+        }
+    }
+}
+
+// MARK: Answers
+
+extension WelcomeSession {
+    /// Writes a card's answer for `page`'s series through the series store
+    /// (undated, `SeriesHistory.welcomePlan`), then reads its tile's state
+    /// again in `part`. Started, Seen it all, Watchlist and Remove show at
+    /// once in the server's own words; the rest once the state is read.
+    /// Nil when there was nothing to write or the history didn't load.
+    @discardableResult
+    public func answer(_ answer: WelcomeAnswer, page: SeriesPage, in part: SetupPart, model: AppModel) async -> SeriesStore.PressResult? {
+        let id = page.id
+        lastTapped = id
+        guard let history = try? await page.loadHistory() else { return nil }
+        let watchlisted = page.me?.lists.watchlist ?? (state(id)?.kind == .watchlist)
+        guard let plan = history.welcomePlan(answer, watchlisted: watchlisted) else {
+            await refreshStates([id], in: part, model: model)
+            return nil
+        }
+        let before = state(id)
+        if let shown = provisional(answer) { apply(shown, to: id, in: part) }
+        let result = await page.press(plan)
+        switch result.outcome {
+        case .saved, .savedUnread:
+            await refreshStates([id], in: part, model: model)
+        case .refused, .failed, .signedOut:
+            apply(before, to: id, in: part)
+        }
+        return result
+    }
+
+    /// Puts back what an answer wrote (the toast's Undo), then reads the
+    /// tile's state again.
+    public func undo(_ result: SeriesStore.PressResult, page: SeriesPage, in part: SetupPart, model: AppModel) async {
+        guard !result.undo.isEmpty else { return }
+        await page.undo(result.undo)
+        await refreshStates([page.id], in: part, model: model)
+    }
+
+    /// The state an answer stands for while it saves, in the server's own
+    /// words where it has them.
+    private func provisional(_ answer: WelcomeAnswer) -> WelcomeState?? {
+        guard let words = welcome?.watching.answers else { return nil }
+        return switch answer {
+        case .started: .some(WelcomeState(kind: .watching, label: words.started))
+        case .seenAll: .some(WelcomeState(kind: .finished, label: words.seenAll))
+        case .watchlist: .some(WelcomeState(kind: .watchlist, label: words.watchlist))
+        case .remove: .some(nil)
+        case .upTo, .season: nil
         }
     }
 }

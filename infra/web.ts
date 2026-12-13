@@ -3,6 +3,8 @@
 import { execSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { IOS_APP_ID } from '../packages/constants/src/appleApp';
+import { buildApexFunction } from './apexFunction';
 import { apiRouter, apiWriteOrigin } from './api';
 import { waitForApiKey } from './apiProbe';
 import { auth } from './auth';
@@ -251,18 +253,16 @@ export const web = $dev
           zoneId: zone,
         });
 
-        // The apex redirects to www. An SST Cdn rather than a bare
-        // distribution, so SST owns the certificate's lifecycle.
+        // The apex redirects to www, but answers Apple's association file
+        // itself (passkeys: infra/apexFunction.ts). An SST Cdn rather than a
+        // bare distribution, so SST owns the certificate's lifecycle.
         const redirectFunction = new aws.cloudfront.Function(
           'ApexRedirectFunction',
           {
-            code: `function handler(event) {
-  return {
-    statusCode: 301,
-    statusDescription: 'Moved Permanently',
-    headers: { location: { value: 'https://www.tvseri.es' + event.request.uri } }
-  };
-}`,
+            code: buildApexFunction({
+              appId: IOS_APP_ID,
+              site: 'https://www.tvseri.es',
+            }),
             name: 'tvseries-apex-redirect-to-www',
             runtime: 'cloudfront-js-2.0',
           },

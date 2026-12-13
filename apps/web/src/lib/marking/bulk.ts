@@ -5,7 +5,7 @@ import type {
   LibraryList,
 } from '@tvseri.es/schemas';
 import type { ActionResult } from '@/lib/actions/result';
-import { settled } from './chain';
+import { settled } from '@/lib/actions/settled';
 import { bulkAlreadyMessage, bulkDoneMessage, bulkFailedMessage } from './copy';
 import { withMembership } from './state';
 import type { MarkingStoreApi } from './store';

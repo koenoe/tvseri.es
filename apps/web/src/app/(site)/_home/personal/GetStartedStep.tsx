@@ -12,8 +12,11 @@ export type Step = Readonly<{
   title: string;
 }>;
 
+/** The steps' surface: the passkey offer under them takes it too */
+export const STEP_SURFACE = 'rounded-16 bg-black/22';
+
 /** A step card, shared with the placeholder */
-export const STEP_CARD = 'flex flex-col gap-3 rounded-16 bg-black/22 p-6';
+export const STEP_CARD = `flex flex-col gap-3 ${STEP_SURFACE} p-6`;
 
 /** The card as a link: darker on hover, the shared 0.96 press */
 const STEP_LINK = `${STEP_CARD} transition-[background-color,scale] duration-150 ease-out hover:bg-black/30 active:scale-96`;

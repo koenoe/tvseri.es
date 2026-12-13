@@ -36,6 +36,8 @@ const SIZES = [
 
 const SECTIONS = [
   ['/settings/profile', 'alex', ['settings-profile']],
+  // rae has none: the empty row is as tall as the skeleton's one passkey
+  ['/settings/passkeys', 'rae', ['passkeys']],
   ['/settings/streaming-services', 'alex', ['services']],
   [
     '/settings/connected-apps',

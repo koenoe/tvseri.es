@@ -1,6 +1,7 @@
 import { plural, regionName } from '@tvseri.es/utils';
 
 import { importedEpisodes } from '@/lib/import/lastImport';
+import { PASSKEYS_NAV_LINE } from '@/lib/passkeys/passkeyCopy';
 
 import { loadConnectionStatuses } from '../_data/connections';
 import { loadPlexStatus } from '../_data/plex';
@@ -88,6 +89,8 @@ export default function NavStateLine({
   switch (id) {
     case 'profile':
       return <ProfileLine />;
+    case 'passkeys':
+      return PASSKEYS_NAV_LINE;
     case 'services':
       return <ServicesLine />;
     case 'import':

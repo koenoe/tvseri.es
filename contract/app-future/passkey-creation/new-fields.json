@@ -1,0 +1,9 @@
+{
+  "challenge": "c3R1Yi1wYXNza2V5LWNoYWxsZW5nZQ",
+  "excludeCredentialIds": [],
+  "rpId": "localhost",
+  "timeoutSeconds": 300,
+  "userDisplayName": "Alex Example",
+  "userId": "MDFTVFVCQUxFWDAwMDAwMDAwMDAwMDAwMDA",
+  "userName": "alex@example.com"
+}

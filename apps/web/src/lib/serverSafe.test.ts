@@ -96,6 +96,7 @@ const MODULES = {
   'lib/marking/upTo': () => import('@/lib/marking/upTo'),
   'lib/marking/wait': () => import('@/lib/marking/wait'),
   'lib/marking/when': () => import('@/lib/marking/when'),
+  'lib/passkeys/passkeyCopy': () => import('@/lib/passkeys/passkeyCopy'),
   'lib/profile/almostDoneCopy': () => import('@/lib/profile/almostDoneCopy'),
   'lib/profile/borrowable': () => import('@/lib/profile/borrowable'),
   'lib/profile/bothCopy': () => import('@/lib/profile/bothCopy'),
@@ -228,11 +229,14 @@ function clientReasons(entry: string): ReadonlyArray<string> {
 }
 
 describe('clientReasons', () => {
-  // bulk.ts imports ./chain (next/navigation) and ./store (zustand) as a type only
+  // bulk.ts imports ./chain (which imports lib/actions/settled: next/navigation)
+  // and ./store (zustand) as a type only
   const reasons = clientReasons('lib/marking/bulk');
 
   it('finds a client import behind a relative import', () => {
-    expect(reasons).toContain('lib/marking/chain.ts: imports next/navigation');
+    expect(reasons).toContain(
+      'lib/actions/settled.ts: imports next/navigation',
+    );
   });
 
   it("finds a 'use client' module", () => {

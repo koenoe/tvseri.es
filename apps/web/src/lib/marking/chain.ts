@@ -3,9 +3,9 @@ import {
   MAX_EPISODES_PER_MARK_ACTION,
 } from '@tvseri.es/schemas';
 import { chunk } from '@tvseri.es/utils';
-import { unstable_isUnrecognizedActionError } from 'next/navigation';
 
 import type { ActionResult } from '@/lib/actions/result';
+import { settled } from '@/lib/actions/settled';
 
 import type * as Actions from './actions';
 import type * as NotThisShowActions from './notThisShowActions';
@@ -209,31 +209,6 @@ export function callsFor(
   }
   return calls;
 }
-
-const THREW = { error: 'failed', ok: false } as const;
-const OUTDATED = { error: 'outdated', ok: false } as const;
-
-/**
- * A server action's result, with a throw as a failed result: every caller
- * rolls back and says so instead of leaving its optimistic change in place.
- * A tab older than the site (a deployment since it loaded, past Skew
- * Protection's window) is `outdated`: trying again can't help, a reload can.
- */
-export const settled = <R extends Result>(
-  send: () => Promise<R>,
-): Promise<R | typeof THREW | typeof OUTDATED> => {
-  let sent: Promise<R>;
-  // A send that throws before its first await counts too: a sync throw would
-  // otherwise reject the show's chain and every later send would never run
-  try {
-    sent = send();
-  } catch (error) {
-    sent = Promise.reject(error);
-  }
-  return sent.catch((error: unknown) =>
-    unstable_isUnrecognizedActionError(error) ? OUTDATED : THREW,
-  );
-};
 
 /**
  * One chain per show: a run's requests never interleave with another run's

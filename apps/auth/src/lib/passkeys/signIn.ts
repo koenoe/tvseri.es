@@ -129,9 +129,7 @@ const optionalString = (value: unknown) =>
   typeof value === 'string' ? value : undefined;
 
 /** A browser's or the app's assertion, read from what was posted */
-export function readAssertion(
-  value: unknown,
-): AuthenticationResponseJSON | undefined {
+function readAssertion(value: unknown): AuthenticationResponseJSON | undefined {
   if (!isRecord(value) || !isRecord(value.response)) {
     return undefined;
   }

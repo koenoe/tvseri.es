@@ -1,0 +1,18 @@
+{
+  "canAdd": true,
+  "offer": false,
+  "passkeys": [
+    {
+      "createdAt": "2026-11-03T09:00:00.000Z",
+      "id": "c3R1Yi1wYXNza2V5LWFsZXgtbWFj",
+      "lastUsedAt": null,
+      "name": "Mac"
+    },
+    {
+      "createdAt": "2026-10-03T18:20:00.000Z",
+      "id": "c3R1Yi1wYXNza2V5LWFsZXgtaXBob25l",
+      "lastUsedAt": "2026-11-11T08:15:00.000Z",
+      "name": "iPhone"
+    }
+  ]
+}

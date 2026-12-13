@@ -85,6 +85,7 @@ test.describe('settings signed in (desktop)', () => {
   });
 
   for (const [url, title] of [
+    ['/settings/passkeys', 'Passkeys'],
     ['/settings/streaming-services', 'Streaming services'],
     ['/settings/import', 'Import'],
     ['/settings/connected-apps', 'Connected apps'],

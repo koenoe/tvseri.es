@@ -25,6 +25,7 @@ export const ROUTE_TEMPLATES = [
   '/settings/data',
   '/settings/import',
   '/settings/connected-apps',
+  '/settings/passkeys',
   '/settings/profile',
   '/settings/streaming-services',
   '/sign-in/error',

@@ -4,8 +4,13 @@ import { ApiError } from '@/lib/api/client';
 
 import { type ActionError, actionError } from './result';
 
-/** An API status's error word, or one only for a given API error `code` */
-type Override<E extends string> = E | Readonly<{ code: string; error: E }>;
+type ByCode<E extends string> = Readonly<{ code: string; error: E }>;
+
+/**
+ * An API status's error word, or words only for given API error `code`s
+ * (one status can carry several: a 409 is a taken passkey or a full list)
+ */
+type Override<E extends string> = E | ByCode<E> | ReadonlyArray<ByCode<E>>;
 
 type StatusMap<E extends string> = Readonly<
   Partial<Record<number, Override<E>>>
@@ -24,8 +29,10 @@ function mapped<E extends string>(
   if (typeof override === 'string') {
     return override;
   }
-  if (override && override.code === error.code) {
-    return override.error;
+  const byCode = override ? [override].flat() : [];
+  const found = byCode.find((entry) => entry.code === error.code);
+  if (found) {
+    return found.error;
   }
   const base = BASE[error.status];
   return typeof base === 'string' ? base : null;

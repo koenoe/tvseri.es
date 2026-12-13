@@ -14,7 +14,8 @@ function NewBadge() {
 }
 
 /**
- * `isNew` puts the "New" badge on a card that offers something new (Export);
+ * A settings card: a dot, a title and its rows (`DataRow`): Your data's
+ * Export and Delete account, Passkeys' list. `isNew` puts the "New" badge on a card that offers something new (Export);
  * off by default, so a card never claims it by inheriting it.
  */
 export function DataCard({
@@ -54,7 +55,12 @@ export function DataRow({
   action,
   children,
   title,
-}: Readonly<{ action: ReactNode; children: ReactNode; title: string }>) {
+}: Readonly<{
+  action: ReactNode;
+  children: ReactNode;
+  /** A ghost line in a skeleton */
+  title: ReactNode;
+}>) {
   return (
     <div className="flex items-center gap-4 max-md:flex-wrap max-md:gap-y-3">
       <span className="flex min-w-0 flex-1 flex-col gap-2 max-md:basis-full">

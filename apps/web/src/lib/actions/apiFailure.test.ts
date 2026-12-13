@@ -20,6 +20,12 @@ const { apiFailure } = await import('./apiFailure');
 const SITES = {
   deleteAccount: { 400: 'mismatch', 404: 'failed' },
   marking: {},
+  passkeys: {
+    409: [
+      { code: 'PasskeyAlreadyAdded', error: 'already-added' },
+      { code: 'PasskeyLimit', error: 'limit' },
+    ],
+  },
   plex: { 400: 'invalid' },
   settings: { 409: { code: 'UsernameAlreadyTaken', error: 'taken' } },
 } as const;
@@ -40,6 +46,9 @@ describe('apiFailure: the error word per action and status', () => {
     ['plex', 409, undefined, 'failed'],
     ['settings', 409, 'UsernameAlreadyTaken', 'taken'],
     ['settings', 409, 'Other', 'failed'],
+    ['passkeys', 409, 'PasskeyAlreadyAdded', 'already-added'],
+    ['passkeys', 409, 'PasskeyLimit', 'limit'],
+    ['passkeys', 409, 'Other', 'failed'],
   ] as const)('%s: %i %s → %s', (site, status, code, expected) => {
     expect(apiFailure(site, new ApiError(status, code), SITES[site])).toEqual({
       error: expected,

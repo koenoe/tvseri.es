@@ -78,7 +78,8 @@ app.post('/options', async (c) => {
   return c.json(options);
 });
 
-// Finishes it: the challenge is used up first, whatever the answer
+// Finishes it: the challenge is used up first, whatever the answer; an
+// expired or used one is refused like any answer that doesn't check out
 app.post('/', vValidator('json', AddPasskeySchema), async (c) => {
   const { user } = c.get('auth');
   const { name, response } = c.req.valid('json');
@@ -88,7 +89,7 @@ app.post('/', vValidator('json', AddPasskeySchema), async (c) => {
     !(await usePasskeyChallenge(user.id, challenge.value)) ||
     challenge.expiresAt <= Date.now()
   ) {
-    throw new PasskeyRefused('PasskeyChallengeExpired');
+    throw new PasskeyRefused('PasskeyNotVerified');
   }
   const { id, ...checked } = await checkPasskeyRegistration({
     challenge: challenge.value,

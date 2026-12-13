@@ -7,7 +7,7 @@ import * as v from 'valibot';
  */
 
 /** The longest name a passkey can have */
-export const PASSKEY_NAME_MAX = 50;
+const PASSKEY_NAME_MAX = 50;
 
 /** A passkey's name: the device it was added on, renamed by the member */
 export const PasskeyNameSchema = v.pipe(
@@ -54,12 +54,17 @@ const Base64UrlSchema = v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]+$/));
 /**
  * `POST /me/passkeys/options`' answer: WebAuthn's creation options as JSON
  * (`PublicKeyCredentialCreationOptionsJSON`), checked for what a client
- * reads; the rest passes through to the browser
+ * reads and the browser's `create()` needs; the rest passes through
  */
 export const PasskeyCreationOptionsSchema = v.looseObject({
   challenge: Base64UrlSchema,
   excludeCredentials: v.optional(
-    v.array(v.looseObject({ id: Base64UrlSchema })),
+    v.array(
+      v.looseObject({ id: Base64UrlSchema, type: v.literal('public-key') }),
+    ),
+  ),
+  pubKeyCredParams: v.array(
+    v.looseObject({ alg: v.number(), type: v.literal('public-key') }),
   ),
   rp: v.looseObject({ id: v.optional(v.string()), name: v.string() }),
   user: v.looseObject({

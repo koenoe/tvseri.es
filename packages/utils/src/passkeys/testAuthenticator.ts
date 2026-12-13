@@ -75,8 +75,6 @@ type Options = Readonly<{
   rpId?: string;
 }>;
 
-export type TestAuthenticator = ReturnType<typeof createTestAuthenticator>;
-
 /**
  * One passkey. `register` answers creation options; `assert` answers
  * request options (both as the JSON our servers send), signing with a

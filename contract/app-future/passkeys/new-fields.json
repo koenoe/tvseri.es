@@ -1,0 +1,14 @@
+{
+  "canAdd": true,
+  "limit": 10,
+  "offer": false,
+  "passkeys": [
+    {
+      "createdAt": "2026-11-03T09:00:00.000Z",
+      "id": "c3R1Yi1wYXNza2V5LWFsZXgtbWFj",
+      "lastUsedAt": null,
+      "name": "Mac",
+      "synced": true
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import {
   databaseGlyph,
   downloadLineGlyph,
+  lockGlyph,
   tvGlyph,
   userRoundGlyph,
   wifiGlyph,
@@ -9,6 +10,7 @@ import type { Glyph } from '@/components/ui/icon/types';
 
 export type SettingsSectionId =
   | 'profile'
+  | 'passkeys'
   | 'services'
   | 'import'
   | 'connected-apps'
@@ -21,13 +23,19 @@ export type SettingsSection = Readonly<{
   glyph: Glyph;
 }>;
 
-/** The five rows of the sidebar and the phone's list, in order. */
+/** The rows of the sidebar and the phone's list, in order. */
 export const SETTINGS_SECTIONS: ReadonlyArray<SettingsSection> = [
   {
     glyph: userRoundGlyph,
     href: '/settings/profile',
     id: 'profile',
     label: 'Profile',
+  },
+  {
+    glyph: lockGlyph,
+    href: '/settings/passkeys',
+    id: 'passkeys',
+    label: 'Passkeys',
   },
   {
     glyph: tvGlyph,

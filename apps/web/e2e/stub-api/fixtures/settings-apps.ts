@@ -2,12 +2,8 @@ import { randomBytes } from 'node:crypto';
 
 import type { TvSeries } from '@tvseri.es/schemas';
 
-import type { StubRequest, StubResponse, StubRoute } from '../types.ts';
-import {
-  isSettingsViewer,
-  requireSettingsViewer,
-  type SettingsViewer,
-} from './settings/http.ts';
+import type { StubRoute } from '../types.ts';
+import { settingsRoute as me, type SettingsViewer } from './settings/http.ts';
 import { plexMarks, stubPlexUrlWorks } from './settings/store.ts';
 import { img, imgPath } from './show/catalog.ts';
 import { fail, isRecord, ok } from './show/http.ts';
@@ -16,13 +12,6 @@ import { fail, isRecord, ok } from './show/http.ts';
  * Connected apps and Your data on the settings store (`settings/store.ts`).
  * Reads `state.plex`; writes use `rae`.
  */
-
-const me =
-  (handle: (request: StubRequest, viewer: SettingsViewer) => StubResponse) =>
-  (request: StubRequest): StubResponse => {
-    const viewer = requireSettingsViewer(request.headers);
-    return isSettingsViewer(viewer) ? handle(request, viewer) : viewer;
-  };
 
 const isPlex = (params: Readonly<Record<string, string>>) =>
   params.type === 'plex';

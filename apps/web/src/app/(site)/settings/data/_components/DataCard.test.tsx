@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { DataCard } from './DataCard';
+import { DataCard } from '../../_components/DataCard';
 import { DeleteSkeleton } from './DataSkeletons';
 
 afterEach(cleanup);

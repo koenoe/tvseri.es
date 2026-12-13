@@ -1,6 +1,6 @@
 import { episodeCode } from '@tvseri.es/schemas';
 
-import { settled } from '../chain';
+import { settled } from '@/lib/actions/settled';
 import { markedMessage, WATCHING_AGAIN } from '../copy';
 import { isWatched, nextEpisode } from '../progress';
 import { libraryAfter, withMembership } from '../state';

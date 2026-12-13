@@ -1,4 +1,5 @@
 import { cookieViewer } from '@/auth/viewerContext';
+import { passkeyOfferFor } from '@/lib/account/passkeys';
 import { resolveRegion } from '@/lib/geo';
 import { getHomeConnections } from '@/lib/home/homeConnections';
 import { planSyncNote } from '@/lib/home/syncNote';
@@ -20,6 +21,7 @@ import {
 import GetStarted from './personal/GetStarted';
 import HomeHint from './personal/HomeHint';
 import MoreGenreRow from './personal/MoreGenreRow';
+import PasskeyOffer from './personal/PasskeyOffer';
 import SyncNoteLink from './personal/SyncNoteLink';
 import ThisWeekRow from './personal/ThisWeekRow';
 
@@ -34,9 +36,10 @@ import ThisWeekRow from './personal/ThisWeekRow';
  * Get started for a new user, else Continue watching, else (an empty Up next)
  * nothing. The row's reads start at once from the token, side by side with the
  * profile (`GET /me`), instead of one after the other; a new user's Get started
- * check follows the profile (it needs the account's age). What it drew is the
- * next visit's placeholder (`HomeHint`; Continue watching keeps its own, as
- * marks can empty it).
+ * check follows the profile (it needs the account's age), and so does the
+ * passkey offer under it (read only on the account's first day). What it
+ * drew is the next visit's placeholder (`HomeHint`; Continue watching keeps
+ * its own, as marks can empty it).
  */
 export async function ContinueOrGetStarted() {
   const ctx = await cookieViewer();
@@ -51,11 +54,21 @@ export async function ContinueOrGetStarted() {
   if (!viewer) {
     return null;
   }
-  const status = await getGetStarted(viewer);
+  const [status, offersPasskey] = await Promise.all([
+    getGetStarted(viewer),
+    passkeyOfferFor(viewer, viewer.user.createdAt),
+  ]);
   if (status) {
+    const offer = offersPasskey ? (
+      <PasskeyOffer userId={viewer.user.id} />
+    ) : null;
     return (
       <>
-        <GetStarted status={status} username={viewer.user.username} />
+        <GetStarted
+          offer={offer}
+          status={status}
+          username={viewer.user.username}
+        />
         <HomeHint slot="get-started" syncNote={false} />
       </>
     );

@@ -68,6 +68,7 @@ const OWN_SUBPATHS: Readonly<Record<string, ReadonlyArray<string> | 'slug'>> = {
   privacy: [],
   settings: [
     'profile',
+    'passkeys',
     'streaming-services',
     'connected-apps',
     'connections',

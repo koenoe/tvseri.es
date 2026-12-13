@@ -1,4 +1,4 @@
-import { settled } from '../chain';
+import { settled } from '@/lib/actions/settled';
 import { listMessage, SEEN_MESSAGE, STARTED_MESSAGE } from '../copy';
 import { isStarted } from '../progress';
 import { withMembership } from '../state';

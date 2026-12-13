@@ -185,7 +185,7 @@ export function passkeyDeviceName(
 }
 
 /** How long after sign-up a new account is offered a passkey */
-export const PASSKEY_OFFER_WINDOW_MS = 24 * 60 * 60 * 1000;
+const PASSKEY_OFFER_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
  * The quiet "Add a passkey" offer after sign-up: an account made in the

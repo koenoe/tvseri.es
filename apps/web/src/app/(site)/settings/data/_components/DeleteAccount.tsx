@@ -9,7 +9,7 @@ import { DANGER_BUTTON, MD_BUTTON } from '../../_lib/appButtons';
 
 const CLASSES = `${DANGER_BUTTON} ${MD_BUTTON}`;
 
-import { DataCard, DataRow } from './DataCard';
+import { DataCard, DataRow } from '../../_components/DataCard';
 import DeleteDialog from './DeleteDialog';
 import DeletedNotice from './DeletedNotice';
 

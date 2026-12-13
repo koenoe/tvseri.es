@@ -13,6 +13,8 @@ import { PAGE_COLUMN } from '../frame';
 import GetStartedStep, { type Step } from './GetStartedStep';
 
 type Props = Readonly<{
+  /** Under the steps: the passkey offer, on an account's first day */
+  offer?: ReactNode;
   status: GetStartedStatus;
   /** the viewer's profile, where "Shows you've seen" is marked */
   username?: string;
@@ -72,7 +74,7 @@ export function GetStartedHead({ count }: Readonly<{ count: ReactNode }>) {
  * With all three done it is not drawn: the slot is Continue watching's again
  * (`getGetStarted`).
  */
-export default function GetStarted({ status, username }: Props) {
+export default function GetStarted({ offer, status, username }: Props) {
   const count = `${status.doneCount} of 3`;
   const items = steps(status, username);
   return (
@@ -87,6 +89,7 @@ export default function GetStarted({ status, username }: Props) {
           <GetStartedStep key={step.number} step={step} />
         ))}
       </div>
+      {offer}
     </section>
   );
 }

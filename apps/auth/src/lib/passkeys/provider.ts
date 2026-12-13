@@ -13,7 +13,7 @@ export const PASSKEY_NATIVE = 'passkey_native';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /** A refusal as JSON (RFC 6749 §5.2's shape), for the page and the app */
-export const passkeyRefusalResponse = (refusal: PasskeyRefusal) =>
+const passkeyRefusalResponse = (refusal: PasskeyRefusal) =>
   Response.json(
     {
       error: refusal.error,

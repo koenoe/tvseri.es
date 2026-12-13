@@ -6,12 +6,8 @@ import {
   MIN_WATCHED_AT,
 } from '@tvseri.es/schemas';
 
-import type { StubRequest, StubResponse, StubRoute } from '../types.ts';
-import {
-  isSettingsViewer,
-  requireSettingsViewer,
-  type SettingsViewer,
-} from './settings/http.ts';
+import type { StubRoute } from '../types.ts';
+import { settingsRoute as me, type SettingsViewer } from './settings/http.ts';
 import {
   searchCatalogue,
   specById,
@@ -37,13 +33,6 @@ const keyOf = (item: ImportBatch[number]) =>
   `${item.tvSeries.id}-S${String(item.episode.seasonNumber).padStart(2, '0')}E${String(item.episode.episodeNumber).padStart(2, '0')}`;
 
 const codeOf = (key: string) => key.slice(key.indexOf('-') + 1);
-
-const me =
-  (handle: (request: StubRequest, viewer: SettingsViewer) => StubResponse) =>
-  (request: StubRequest): StubResponse => {
-    const viewer = requireSettingsViewer(request.headers);
-    return isSettingsViewer(viewer) ? handle(request, viewer) : viewer;
-  };
 
 /** The API's `ImportBatchSchema`, as far as the stub needs it. */
 const readBatch = (body: unknown): ImportBatch | null => {

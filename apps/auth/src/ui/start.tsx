@@ -55,7 +55,7 @@ const EMAIL_INVALID =
   'That doesn’t look like an email address. Check for a typo.';
 
 /** What the passkey's line says when it didn't sign in (the script shows it) */
-export const PASSKEY_COPY = {
+const PASSKEY_COPY = {
   failed: 'That passkey didn’t work. Try again, or get a code by email.',
   unknown:
     'That passkey isn’t on your account any more. Get a code by email instead.',

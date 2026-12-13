@@ -1,0 +1,10 @@
+{
+  "challenge": "c3R1Yi1wYXNza2V5LWNoYWxsZW5nZS0wMVNUVUJBTEVYMDAwMDAwMDAwMDAwMDAwMA",
+  "excludeCredentialIds": [
+    "c3R1Yi1wYXNza2V5LWFsZXgtbWFj",
+    "c3R1Yi1wYXNza2V5LWFsZXgtaXBob25l"
+  ],
+  "rpId": "localhost",
+  "userId": "MDFTVFVCQUxFWDAwMDAwMDAwMDAwMDAwMDA",
+  "userName": "alex@example.com"
+}

@@ -1,6 +1,6 @@
 import type { IncomingHttpHeaders } from 'node:http';
 
-import type { StubResponse } from '../../types.ts';
+import type { StubRequest, StubResponse } from '../../types.ts';
 import { fail, isResponse, requireViewer } from '../show/http.ts';
 import { type SettingsState, settingsOf } from './store.ts';
 
@@ -31,6 +31,17 @@ export const requireSettingsViewer = (
 export const isSettingsViewer = (
   value: SettingsViewer | StubResponse,
 ): value is SettingsViewer => 'state' in value;
+
+/**
+ * A settings route behind `requireAuth`: the handler gets the viewer and
+ * their settings state; anyone else gets the API's 401
+ */
+export const settingsRoute =
+  (handle: (request: StubRequest, viewer: SettingsViewer) => StubResponse) =>
+  (request: StubRequest): StubResponse => {
+    const viewer = requireSettingsViewer(request.headers);
+    return isSettingsViewer(viewer) ? handle(request, viewer) : viewer;
+  };
 
 /**
  * The API's auth middleware for every route: a token whose viewer asked for

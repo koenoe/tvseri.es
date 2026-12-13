@@ -6,13 +6,9 @@ vi.mock('next/navigation', () => ({
     error instanceof Error && error.name === 'UnrecognizedActionError',
 }));
 
-import {
-  createChains,
-  type Result,
-  type Send,
-  sequence,
-  settled,
-} from './chain';
+import { settled } from '@/lib/actions/settled';
+
+import { createChains, type Result, type Send, sequence } from './chain';
 
 fc.configureGlobal({ numRuns: 200, seed: 20261130 });
 

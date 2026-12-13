@@ -10,7 +10,7 @@ import { PasskeyNameSchema } from '../passkeys';
 
 const Base64UrlSchema = v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]+$/));
 
-export const AppPasskeySchema = v.strictObject({
+const AppPasskeySchema = v.strictObject({
   /** ISO instant */
   createdAt: v.string(),
   /** The credential id, base64url: the path of its rename and remove */
@@ -20,8 +20,6 @@ export const AppPasskeySchema = v.strictObject({
   /** "iPhone": the device it was added on, or the member's own name */
   name: v.string(),
 });
-
-export type AppPasskey = v.InferOutput<typeof AppPasskeySchema>;
 
 /**
  * `GET /api/app/me/passkeys`, and the answer of every add, rename and

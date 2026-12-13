@@ -1,9 +1,8 @@
 import Button from '@/components/ui/button/Button';
 import { trashGlyph } from '@/components/ui/icon/glyphs';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
-
+import { DataCard, DataRow } from '../../_components/DataCard';
 import { DANGER_BUTTON, MD_BUTTON } from '../../_lib/appButtons';
-import { DataCard, DataRow } from './DataCard';
 import { STATS_GRID, STATS_LABELS, Tile } from './DataStats';
 
 const VALUE_BAR = `block w-20 animate-ghost rounded-4 text-transparent ${GHOST_FILL}`;

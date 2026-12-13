@@ -5,7 +5,6 @@ import { REFRESH_CLAIM_SECONDS } from '@/lib/person/lifetime';
 import { breakerFor } from '@/lib/upstream/breaker';
 import { budgetFor } from '@/lib/upstream/budget';
 import { logWarn } from '@/utils/logWarn';
-import { within } from '@/utils/within';
 
 import {
   buildPersonQuery,
@@ -15,20 +14,19 @@ import {
 
 /**
  * A cold person query takes 0.5-7 s on Wikidata's query service (its own
- * cache answers a repeat in ~0.1 s). One try that long is stored when it
- * lands, so a slow answer isn't cut off on every visit; the visitor who
- * started it doesn't wait for it (`ANSWER_WITHIN`).
+ * cache answers a repeat in ~0.1 s). A visit with no stored copy waits for
+ * it, up to this: Lambda freezes an instance once it has answered, so a
+ * query left running for "the next visit" can't be relied on to land, and a
+ * wait of 800 ms failed about four first visits in ten. It fits the web's
+ * 10 s timeout.
  */
 const WIKIDATA_TIMEOUT = 8000;
 
 /**
- * How long a request waits for Wikidata. Family and awards are a side panel:
- * a slow query (p95 6 s) held the web's function and this Lambda for seconds.
- * Past this the answer is the stored copy (a stale one is served at once) or
- * `ok: false`, which the web shows as unavailable and asks again 30 s later;
- * the query keeps running and stores its answer for that visit.
+ * With a stored copy past its freshness, how long the refresh may take before
+ * the copy is served instead
  */
-const ANSWER_WITHIN = 800;
+const STALE_WITHIN = 400;
 
 /**
  * An instance serves one request at a time and a request asks Wikidata once,
@@ -81,11 +79,10 @@ export const fetchPersonFamilyAndAwards = async (
   }
 
   try {
-    const outcome = await within(lookup(imdbId), ANSWER_WITHIN);
-    if (outcome.timedOut) {
-      return { ok: false, value: EMPTY_FAMILY_AND_AWARDS };
-    }
-    return { ok: true, value: outcome.value ?? EMPTY_FAMILY_AND_AWARDS };
+    return {
+      ok: true,
+      value: (await lookup(imdbId)) ?? EMPTY_FAMILY_AND_AWARDS,
+    };
   } catch (error) {
     logWarn('Wikidata lookup failed, showing no family or awards', error);
     return { ok: false, value: EMPTY_FAMILY_AND_AWARDS };
@@ -93,9 +90,8 @@ export const fetchPersonFamilyAndAwards = async (
 };
 
 /**
- * One lookup per person on an instance at a time: a visitor who gave up on a
- * slow query and a second one asking meanwhile share it, not each ask
- * Wikidata (whose budget is two at once).
+ * One lookup per person on an instance at a time: two visitors asking at
+ * once share it, not each ask Wikidata (whose budget is two at once).
  */
 const lookups = new Map<string, Promise<PersonFamilyAndAwards | null>>();
 
@@ -117,8 +113,7 @@ const lookup = (imdbId: string) => {
       }
       return toPersonFamilyAndAwards(data ?? {});
     },
-    // A stale copy is served once the refresh has had half the budget
-    { singleFlightSeconds: REFRESH_CLAIM_SECONDS, waitMs: ANSWER_WITHIN / 2 },
+    { singleFlightSeconds: REFRESH_CLAIM_SECONDS, waitMs: STALE_WITHIN },
   ).finally(() => lookups.delete(imdbId));
   // Nobody may be waiting any more when it fails
   started.catch(() => undefined);

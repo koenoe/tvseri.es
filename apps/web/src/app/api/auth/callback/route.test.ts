@@ -20,6 +20,9 @@ vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
 const me = vi.hoisted(() => ({ checkUser: vi.fn() }));
 vi.mock('@/auth/me', () => me);
 
+const welcome = vi.hoisted(() => ({ stampWelcomeFor: vi.fn() }));
+vi.mock('@/lib/welcome/account', () => welcome);
+
 const STARTED_AT = Date.parse('2026-11-13T10:00:00Z');
 const LOGIN = JSON.stringify({
   returnTo: '/u/avery',
@@ -28,9 +31,15 @@ const LOGIN = JSON.stringify({
   verifier: 'verifier-1',
 });
 
-const signedIn = (createdAt: string) => ({
+const signedIn = (createdAt: string, welcomeSeenAt?: number) => ({
   kind: 'user' as const,
-  user: { createdAt, id: 'user-1', role: 'user', username: 'avery' },
+  user: {
+    createdAt,
+    id: 'user-1',
+    role: 'user',
+    username: 'avery',
+    welcomeSeenAt,
+  },
 });
 
 const callback = (query: string) =>
@@ -53,6 +62,7 @@ describe('GET /api/auth/callback', () => {
     });
     // A returning person: the account is a year older than this login
     me.checkUser.mockResolvedValue(signedIn('2025-11-13T10:00:00Z'));
+    welcome.stampWelcomeFor.mockResolvedValue({ data: {}, ok: true });
   });
 
   it('creates the session and returns to where the login started', async () => {
@@ -83,15 +93,39 @@ describe('GET /api/auth/callback', () => {
     expect(lastWrite('__tvseries_welcome')).toBeUndefined();
   });
 
-  it('marks a sign-in that created the account for the one-time welcome toast', async () => {
+  it('sends a sign-in that created the account to the welcome, once: it is stamped seen there', async () => {
     me.checkUser.mockResolvedValue(signedIn('2026-11-13T10:00:42Z'));
 
     const res = await callback('?code=code-1&state=state-1');
 
+    // the page the login started on waits until Done or Set up later
+    expect(res.headers.get('location')).toBe('/welcome?next=%2Fu%2Favery');
+    expect(welcome.stampWelcomeFor).toHaveBeenCalledWith(
+      { accessToken: 'access-1' },
+      { seen: true },
+    );
+    // the pre-paint hint that this browser's viewer has nothing yet
+    const hint = lastWrite('__tvseries_welcome');
+    expect(hint?.value).toBe('1');
+    expect(hint?.options).toMatchObject({ httpOnly: false, path: '/' });
+  });
+
+  it('never sends a new account to the welcome again once a client showed it', async () => {
+    me.checkUser.mockResolvedValue(
+      signedIn('2026-11-13T10:00:42Z', Date.parse('2026-11-13T10:00:50Z')),
+    );
+
+    const res = await callback('?code=code-1&state=state-1');
+
     expect(res.headers.get('location')).toBe('/u/avery');
-    const welcome = lastWrite('__tvseries_welcome');
-    expect(welcome?.value).toBe('1');
-    expect(welcome?.options).toMatchObject({ httpOnly: false, path: '/' });
+    expect(welcome.stampWelcomeFor).not.toHaveBeenCalled();
+  });
+
+  it('a returning member goes back where the login started, no welcome', async () => {
+    const res = await callback('?code=code-1&state=state-1');
+
+    expect(res.headers.get('location')).toBe('/u/avery');
+    expect(welcome.stampWelcomeFor).not.toHaveBeenCalled();
   });
 
   it('still signs in when /me fails: no welcome, the proxy fills the header in later', async () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  offersPasskey,
   passkeyDeviceName,
   passkeyOrigins,
   passkeySummaries,
@@ -95,5 +96,25 @@ describe('stored passkeys', () => {
         name: 'iPhone',
       },
     ]);
+  });
+});
+
+describe('offersPasskey', () => {
+  const now = Date.parse('2026-12-13T12:00:00.000Z');
+
+  it('offers one to an account made in the last day that has none', () => {
+    expect(
+      offersPasskey({ count: 0, createdAt: '2026-12-13T11:00:00.000Z', now }),
+    ).toBe(true);
+  });
+
+  it('never to an older account, one with a passkey, or one without a date', () => {
+    expect(
+      offersPasskey({ count: 0, createdAt: '2026-12-12T12:00:00.000Z', now }),
+    ).toBe(false);
+    expect(
+      offersPasskey({ count: 1, createdAt: '2026-12-13T11:00:00.000Z', now }),
+    ).toBe(false);
+    expect(offersPasskey({ count: 0, createdAt: undefined, now })).toBe(false);
   });
 });

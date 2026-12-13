@@ -22,7 +22,11 @@ import * as v from 'valibot';
  * - 400 `UsernameMismatch`: Delete account's typed username isn't the
  *   member's ("That isn't your username"), nothing was deleted;
  * - 409 `UsernameTaken`: a profile save's new username is someone else's,
- *   nothing was saved.
+ *   nothing was saved;
+ * - 400 `PasskeyNotVerified`: the new passkey didn't check out, or its
+ *   challenge was used or expired: start the add again;
+ * - 409 `PasskeyAlreadyAdded`: the passkey is on an account already;
+ * - 409 `PasskeyLimit`: the account has its ten passkeys.
  */
 export const AppErrorSchema = v.strictObject({
   error: v.picklist([
@@ -32,6 +36,9 @@ export const AppErrorSchema = v.strictObject({
     'IntegrityRequired',
     'InvalidRequest',
     'NotFound',
+    'PasskeyAlreadyAdded',
+    'PasskeyLimit',
+    'PasskeyNotVerified',
     'Saved',
     'Unauthorized',
     'Unavailable',

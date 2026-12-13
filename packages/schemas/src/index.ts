@@ -8,6 +8,7 @@ export * from './app/homeMe';
 export * from './app/marks';
 export * from './app/me';
 export type { AppIcon } from './app/parts';
+export * from './app/passkeys';
 export * from './app/person';
 export * from './app/profileCalendar';
 export * from './app/profileCircle';

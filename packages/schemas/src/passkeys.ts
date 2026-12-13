@@ -34,6 +34,13 @@ export type Passkey = v.InferOutput<typeof PasskeySchema>;
 
 /** `GET /me/passkeys`, and the answer of every change: newest first */
 export const PasskeysSchema = v.object({
+  /** Below the account's limit: Add a passkey is offered */
+  canAdd: v.boolean(),
+  /**
+   * A new account (the last day) with none yet: the quiet offer after
+   * sign-up, shown once per device (`offersPasskey`)
+   */
+  offer: v.boolean(),
   passkeys: v.array(PasskeySchema),
 });
 

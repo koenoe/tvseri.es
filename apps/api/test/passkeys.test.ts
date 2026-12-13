@@ -222,6 +222,9 @@ describe('adding a passkey', () => {
       method: 'POST',
     });
     expect(res.status).toBe(409);
+    expect(await list()).toHaveLength(10);
+    const listed = await request('/me/passkeys', { as: USER_ID });
+    expect(await listed.json()).toMatchObject({ canAdd: false });
   });
 
   it('refuses a name past 50 characters', async () => {
@@ -233,6 +236,29 @@ describe('adding a passkey', () => {
     expect((await finishAdd({ name: 'x'.repeat(51), response })).status).toBe(
       400,
     );
+  });
+});
+
+describe('the offer after sign-up', () => {
+  it('offers a new account without a passkey one, until it has one', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-13T10:00:00.000Z') });
+    seedUser({ createdAt: '2026-12-13T09:00:00.000Z' });
+    const before = await request('/me/passkeys', { as: USER_ID });
+    expect(await before.json()).toEqual({
+      canAdd: true,
+      offer: true,
+      passkeys: [],
+    });
+    await addPasskey('iPhone');
+    const after = await request('/me/passkeys', { as: USER_ID });
+    expect(await after.json()).toMatchObject({ canAdd: true, offer: false });
+  });
+
+  it('never offers an account older than a day', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-13T10:00:00.000Z') });
+    seedUser({ createdAt: '2026-12-11T09:00:00.000Z' });
+    const res = await request('/me/passkeys', { as: USER_ID });
+    expect(await res.json()).toMatchObject({ offer: false });
   });
 });
 

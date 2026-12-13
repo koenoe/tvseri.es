@@ -6,6 +6,7 @@ import {
 } from '@tvseri.es/schemas';
 import {
   DEFAULT_PASSKEY_NAME,
+  offersPasskey,
   PASSKEY_CHALLENGE_TTL,
   PASSKEY_LIMIT,
   passkeySummaries,
@@ -40,11 +41,22 @@ import type { SignedInVariables } from '@/middleware/auth';
  */
 const app = new Hono<{ Variables: SignedInVariables }>();
 
-const listOf = async (userId: string): Promise<Passkeys> => ({
-  passkeys: passkeySummaries((await readPasskeys(userId)).passkeys),
-});
+const listOf = async (
+  user: Readonly<{ createdAt?: string; id: string }>,
+): Promise<Passkeys> => {
+  const { passkeys } = await readPasskeys(user.id);
+  return {
+    canAdd: passkeys.size < PASSKEY_LIMIT,
+    offer: offersPasskey({
+      count: passkeys.size,
+      createdAt: user.createdAt,
+      now: Date.now(),
+    }),
+    passkeys: passkeySummaries(passkeys),
+  };
+};
 
-app.get('/', async (c) => c.json(await listOf(c.get('auth').user.id)));
+app.get('/', async (c) => c.json(await listOf(c.get('auth').user)));
 
 // Starts an add: WebAuthn's creation options, its challenge kept for five
 // minutes
@@ -93,7 +105,7 @@ app.post('/', vValidator('json', AddPasskeySchema), async (c) => {
       added === 'taken' ? 'PasskeyAlreadyAdded' : 'PasskeyLimit',
     );
   }
-  return c.json(await listOf(user.id));
+  return c.json(await listOf(user));
 });
 
 app.patch('/:id', vValidator('json', RenamePasskeySchema), async (c) => {
@@ -103,7 +115,7 @@ app.patch('/:id', vValidator('json', RenamePasskeySchema), async (c) => {
   ) {
     throw new PasskeyNotFound('PasskeyNotFound');
   }
-  return c.json(await listOf(user.id));
+  return c.json(await listOf(user));
 });
 
 app.delete('/:id', async (c) => {
@@ -111,7 +123,7 @@ app.delete('/:id', async (c) => {
   if (!(await removePasskey(user.id, c.req.param('id')))) {
     throw new PasskeyNotFound('PasskeyNotFound');
   }
-  return c.json(await listOf(user.id));
+  return c.json(await listOf(user));
 });
 
 export default app;

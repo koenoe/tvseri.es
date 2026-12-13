@@ -183,3 +183,26 @@ export function passkeyDeviceName(
     DEFAULT_PASSKEY_NAME
   );
 }
+
+/** How long after sign-up a new account is offered a passkey */
+export const PASSKEY_OFFER_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The quiet "Add a passkey" offer after sign-up: an account made in the
+ * last day that has none yet. Each client shows it once per device (the
+ * member's Not now is kept there).
+ */
+export const offersPasskey = (
+  input: Readonly<{
+    createdAt: string | undefined;
+    count: number;
+    now: number;
+  }>,
+): boolean => {
+  const created = input.createdAt ? Date.parse(input.createdAt) : Number.NaN;
+  return (
+    input.count === 0 &&
+    Number.isFinite(created) &&
+    input.now - created < PASSKEY_OFFER_WINDOW_MS
+  );
+};

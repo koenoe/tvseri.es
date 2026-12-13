@@ -95,6 +95,30 @@ extension WindowSuites {
             }
         }
 
+        /// Every way in, in every pose and on another iPhone: Apple first,
+        /// then Google, then email, one column of equal capsules (HIG: Apple's
+        /// no smaller than the others, at least 140 × 30, and never below the
+        /// fold), all on screen without scrolling, inside the safe area.
+        @Test func everyWayInShowsAppleFirstWithoutScrolling() async throws {
+            for pose in SnapshotWindow.all + [Self.iPhone] {
+                let you = try await draw(LibraryRoot(navigation: LibraryNavigation(), signInSceneIndex: 0), in: pose, name: "ways-in")
+                let apple = try #require(you.frames["sign-in-apple"], "\(pose.name): no Apple button")
+                let google = try #require(you.frames["sign-in-google"], "\(pose.name): no Google button")
+                let email = try #require(you.frames["sign-in-email"], "\(pose.name): no email button")
+
+                #expect(apple.maxY <= google.minY, "\(pose.name): Apple \(apple) not above Google \(google)")
+                #expect(google.maxY <= email.minY, "\(pose.name): Google \(google) not above email \(email)")
+                for (name, frame) in [("Google", google), ("email", email)] {
+                    #expect(abs(apple.height - frame.height) < 0.5, "\(pose.name): Apple \(apple.height) tall, \(name) \(frame.height)")
+                    #expect(abs(apple.width - frame.width) < 0.5, "\(pose.name): Apple \(apple.width) wide, \(name) \(frame.width)")
+                    #expect(abs(apple.minX - frame.minX) < 0.5, "\(pose.name): Apple starts at \(apple.minX), \(name) at \(frame.minX)")
+                }
+                #expect(apple.width >= 140 && apple.height >= 44, "\(pose.name): Apple is \(apple.size)")
+                #expect(apple.minY >= you.top && email.maxY <= you.bottom, "\(pose.name): the ways in run past the safe area")
+                #expect(apple.minX >= 0 && apple.maxX <= pose.size.width, "\(pose.name): Apple runs off the window")
+            }
+        }
+
         /// Where the wordmark's centre belongs in each pose, from the screen's
         /// top (DESIGN.md, Spotlight stage).
         private static let lines: [String: CGFloat] = ["closed": 48, "wide": 46, "tall": 47.04, "iphone": 84]

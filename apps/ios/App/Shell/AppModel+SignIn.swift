@@ -5,10 +5,11 @@ import SwiftUI
 extension AppModel {
     /// Signs in through the auth server's pages in the system browser sheet,
     /// in a private session, coming back through the https callback
-    /// (`/sign-in/ios`). The shell updates in place once it succeeds.
-    func signIn(with session: WebAuthenticationSession) async {
+    /// (`/sign-in/ios`): its start page, or with `method` that way in
+    /// directly. The shell updates in place once it succeeds.
+    func signIn(with session: WebAuthenticationSession, via method: SignInMethod? = nil) async {
         let host = callbackHost
-        await signIn { url in
+        await signIn(via: method) { url in
             do {
                 return try await session.authenticate(
                     using: url,

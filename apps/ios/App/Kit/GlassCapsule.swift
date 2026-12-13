@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// Liquid Glass companion capsule to `PrimaryCapsule`, sharing `CapsuleSize`
 /// metrics 1:1 so paired primary + glass buttons always match height,
@@ -14,9 +13,7 @@ struct GlassCapsule: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-        let minHeight = UIFontMetrics(forTextStyle: size.textStyle.uiKit)
-            .scaledValue(for: size.height, compatibleWith: traits)
+        let minHeight = size.scaledHeight(at: typeSize)
         let reach = max(0, (44 - minHeight) / 2)
         configuration.label
             .kitFont(size.font, weight: .medium)

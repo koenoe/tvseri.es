@@ -64,6 +64,9 @@ public final class AppModel {
     /// The member's `CircleRowHint`, read from the defaults once.
     @ObservationIgnored var circleHint: CircleRowHint?
 
+    /// The native Apple sign-in in Apple's sheet: its nonce and when it began.
+    @ObservationIgnored private var pendingApple: (nonce: AppleNonce, startedAt: Date)?
+
     /// The host the sign-in's https callback comes back to.
     public var callbackHost: String { services.callbackHost }
 
@@ -127,15 +130,13 @@ public final class AppModel {
     }
 
     /// Signs in through the browser. `open` shows the URL and hands back the
-    /// callback URL, or `nil` when the member cancelled.
-    public func signIn(through open: (URL) async throws -> URL?) async {
-        guard !isSigningIn else { return }
-        isSigningIn = true
-        signInError = nil
-        notice = nil
+    /// callback URL, or `nil` when the member cancelled. `method` opens that
+    /// way in directly; none, the auth server's start page with every way in.
+    public func signIn(via method: SignInMethod? = nil, through open: (URL) async throws -> URL?) async {
+        guard startSigningIn() else { return }
         defer { isSigningIn = false }
 
-        let request = SignInRequest(server: services.authServer, callbackHost: services.callbackHost)
+        let request = SignInRequest(server: services.authServer, callbackHost: services.callbackHost, method: method)
         let startedAt = services.now()
         let callback: URL?
         do {
@@ -146,15 +147,53 @@ public final class AppModel {
         }
         guard let callback else { return }
         do {
-            let code = try request.code(from: callback)
-            let grant = try await exchange(code, for: request)
-            guard await services.session.begin(grant) else {
-                signInError = .unavailable
-                return
+            guard let code = try request.code(from: callback) else { return }
+            try await beginSession(startedAt: startedAt) { server throws(RefreshFailure) in
+                try await server.exchange(code: code, verifier: request.verifier, redirectURI: request.redirectURI)
             }
-            phase = .signedIn
-            await refresh()
-            welcomePending = Me.isFirstSignIn(createdAt: me?.createdAt, startedAt: startedAt)
+        } catch {
+            signInError = error
+        }
+    }
+
+    /// A native Sign in with Apple is starting: the hashed nonce for Apple's
+    /// request. Each request gets a new one, and only the latest finishes.
+    public func startAppleSignIn() -> String {
+        let nonce = AppleNonce()
+        pendingApple = (nonce, services.now())
+        return nonce.hashed
+    }
+
+    /// Apple's sheet ended: trades its credential with the latest nonce, once,
+    /// then starts the session as the browser's sign-in does.
+    public func finishAppleSignIn(_ outcome: AppleSignInOutcome) async {
+        let pending = pendingApple
+        pendingApple = nil
+        let credential: AppleCredential
+        switch outcome {
+        case .cancelled:
+            return
+        case .failed:
+            signInError = .refused
+            return
+        case let .authorized(authorized):
+            credential = authorized
+        }
+        guard let pending else {
+            signInError = .refused
+            return
+        }
+        guard startSigningIn() else { return }
+        defer { isSigningIn = false }
+        do {
+            try await beginSession(startedAt: pending.startedAt) { server throws(RefreshFailure) in
+                try await server.exchangeApple(
+                    identityToken: credential.identityToken,
+                    authorizationCode: credential.authorizationCode,
+                    nonce: pending.nonce.raw,
+                    name: credential.name
+                )
+            }
         } catch {
             signInError = error
         }
@@ -212,20 +251,39 @@ public final class AppModel {
 
     // MARK: Private
 
-    private func exchange(_ code: String, for request: SignInRequest) async throws(SignInError) -> TokenGrant {
+    /// One sign-in at a time; a new one clears the last one's messages.
+    private func startSigningIn() -> Bool {
+        guard !isSigningIn else { return false }
+        isSigningIn = true
+        signInError = nil
+        notice = nil
+        return true
+    }
+
+    /// The end of every sign-in: the first pair from the auth server, stored
+    /// before it is used, then the member.
+    private func beginSession(
+        startedAt: Date,
+        _ grant: (AuthServer) async throws(RefreshFailure) -> TokenGrant
+    ) async throws(SignInError) {
         let server = services.authServer
         let result: Result<TokenGrant, RefreshFailure> = await services.withBackgroundTime("Finish signing in") {
             do throws(RefreshFailure) {
-                return .success(try await server.exchange(code: code, verifier: request.verifier, redirectURI: request.redirectURI))
+                return .success(try await grant(server))
             } catch {
                 return .failure(error)
             }
         }
+        let tokens: TokenGrant
         switch result {
-        case let .success(grant): return grant
+        case let .success(grant): tokens = grant
         case .failure(.invalidGrant): throw .refused
         case .failure(.unavailable): throw .unavailable
         }
+        guard await services.session.begin(tokens) else { throw .unavailable }
+        phase = .signedIn
+        await refresh()
+        welcomePending = Me.isFirstSignIn(createdAt: me?.createdAt, startedAt: startedAt)
     }
 
     private func revoke(_ refreshToken: String?) async {

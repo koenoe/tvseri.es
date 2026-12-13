@@ -35,6 +35,27 @@ public struct AuthServer: TokenRefreshing {
         ])
     }
 
+    /// Trades a native Sign in with Apple for the first pair, through
+    /// OpenAuth's client_credentials grant on the auth server's `apple_native`
+    /// provider: Apple's identity token is the client's credential, checked
+    /// against Apple's keys for this app, with the raw nonce whose hash it
+    /// carries; the server trades the single-use code at Apple. `name` is
+    /// Apple's first-sign-in name, sent only when there is one.
+    public func exchangeApple(identityToken: String, authorizationCode: String, nonce: String, name: String?) async throws(RefreshFailure) -> TokenGrant {
+        var fields = [
+            "grant_type": "client_credentials",
+            "provider": "apple_native",
+            "client_id": Self.clientID,
+            "client_secret": identityToken,
+            "code": authorizationCode,
+            "nonce": nonce,
+        ]
+        if let name, !name.isEmpty {
+            fields["name"] = name
+        }
+        return try await token(fields)
+    }
+
     /// Revokes a refresh token (the patched issuer's `/revoke`, RFC 7009
     /// style), and with it the pairs it was rotated into. True once the
     /// server has answered for it: a 4xx other than 429 means the token is
@@ -45,9 +66,10 @@ public struct AuthServer: TokenRefreshing {
         return (200..<300).contains(status) || ((400..<500).contains(status) && status != 429)
     }
 
-    /// The URL that starts a sign-in in the browser (OpenAuth's `/authorize`).
-    public func authorizeURL(redirectURI: URL, state: String, challenge: String) -> URL {
-        base.appending(path: "authorize").appending(queryItems: [
+    /// The URL that starts a sign-in in the browser (OpenAuth's `/authorize`):
+    /// its start page, or with a `provider` that way in directly.
+    public func authorizeURL(redirectURI: URL, state: String, challenge: String, provider: String? = nil) -> URL {
+        let url = base.appending(path: "authorize").appending(queryItems: [
             URLQueryItem(name: "client_id", value: Self.clientID),
             URLQueryItem(name: "redirect_uri", value: redirectURI.absoluteString),
             URLQueryItem(name: "response_type", value: "code"),
@@ -55,6 +77,8 @@ public struct AuthServer: TokenRefreshing {
             URLQueryItem(name: "code_challenge_method", value: "S256"),
             URLQueryItem(name: "code_challenge", value: challenge),
         ])
+        guard let provider else { return url }
+        return url.appending(queryItems: [URLQueryItem(name: "provider", value: provider)])
     }
 
     // MARK: Private

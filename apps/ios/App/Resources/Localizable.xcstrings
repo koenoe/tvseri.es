@@ -169,6 +169,30 @@
         }
       }
     },
+    "continueWithEmail": {
+      "comment": "Signed-out screen: sign in with an emailed code in the browser sheet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue with email"
+          }
+        }
+      }
+    },
+    "continueWithGoogle": {
+      "comment": "Signed-out screen: sign in with Google in the browser sheet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue with Google"
+          }
+        }
+      }
+    },
     "countdownDay": {
       "comment": "A premiere ticket's stub under 1.",
       "extractionState": "manual",

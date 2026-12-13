@@ -15,7 +15,8 @@ public struct SignInRequest: Sendable {
     let state: String
     let verifier: String
 
-    public init(server: AuthServer, callbackHost: String) {
+    /// `method` opens that way in directly; none, the start page.
+    public init(server: AuthServer, callbackHost: String, method: SignInMethod? = nil) {
         guard let redirectURI = URL(string: "https://\(callbackHost)\(Self.callbackPath)") else {
             preconditionFailure("Not a host: \(callbackHost)")
         }
@@ -23,11 +24,19 @@ public struct SignInRequest: Sendable {
         self.redirectURI = redirectURI
         state = Self.randomURLSafe(bytes: 16)
         verifier = Self.randomURLSafe(bytes: 32)
-        url = server.authorizeURL(redirectURI: redirectURI, state: state, challenge: Self.challenge(for: verifier))
+        url = server.authorizeURL(
+            redirectURI: redirectURI,
+            state: state,
+            challenge: Self.challenge(for: verifier),
+            provider: method?.provider
+        )
     }
 
-    /// The code the callback carries, when it answers this request.
-    func code(from callback: URL) throws(SignInError) -> String {
+    /// The code the callback carries, when it answers this request; `nil`
+    /// when the member cancelled at Apple inside the sheet (Apple's
+    /// `user_cancelled_authorize`, passed on by the auth server), which is
+    /// no error, as a closed sheet isn't.
+    func code(from callback: URL) throws(SignInError) -> String? {
         guard let components = URLComponents(url: callback, resolvingAgainstBaseURL: false),
               components.scheme == "https",
               components.host == callbackHost,
@@ -35,6 +44,9 @@ public struct SignInRequest: Sendable {
         else { throw .refused }
         let items = components.queryItems ?? []
         func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
+        // The auth server's error redirect carries no state; a cancel only
+        // ends this sign-in quietly, so it needs none.
+        if value("error") == "user_cancelled_authorize" { return nil }
         // Another sign-in's answer, or none at all: never exchanged.
         guard value("state") == state else { throw .refused }
         guard value("error") == nil, let code = value("code"), !code.isEmpty else { throw .refused }

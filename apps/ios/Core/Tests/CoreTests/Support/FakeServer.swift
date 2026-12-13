@@ -143,6 +143,9 @@ actor FakeServer: HTTPTransport {
         if form["grant_type"] == "authorization_code", tokenAnswer == .issue {
             return exchange(form, url: url)
         }
+        if form["grant_type"] == "client_credentials", tokenAnswer == .issue {
+            return exchangeApple(form, url: url)
+        }
         switch tokenAnswer {
         case .issue:
             return rotate(form["refresh_token"] ?? "", url: url)
@@ -181,6 +184,30 @@ actor FakeServer: HTTPTransport {
             return Self.json(["error": "invalid_grant"], status: 400, url: url)
         }
         return Self.grant(issuePair(), url: url)
+    }
+
+    /// The identity token Apple hands the app in these tests: it carries the
+    /// hashed nonce the app gave Apple, as a real one's `nonce` claim does.
+    static func appleIdentityToken(nonce hashed: String) -> String {
+        "apple-identity.\(hashed)"
+    }
+
+    /// The auth server's native Apple exchange (OpenAuth's client_credentials
+    /// grant): the app's client, Apple's identity token as its secret, and the
+    /// raw nonce whose SHA-256 the token carries.
+    private func exchangeApple(_ form: [String: String], url: URL) -> (Data, HTTPURLResponse) {
+        guard form["provider"] == "apple_native", form["client_id"] == "ios",
+              let token = form["client_secret"], let nonce = form["nonce"],
+              token == Self.appleIdentityToken(nonce: Self.hex(SHA256.hash(data: Data(nonce.utf8)))),
+              form["code"]?.isEmpty == false
+        else {
+            return Self.json(["error": "invalid_grant"], status: 400, url: url)
+        }
+        return Self.grant(issuePair(), url: url)
+    }
+
+    private static func hex(_ digest: SHA256.Digest) -> String {
+        digest.map { String(format: "%02x", $0) }.joined()
     }
 
     private static func s256(_ verifier: String) -> String {

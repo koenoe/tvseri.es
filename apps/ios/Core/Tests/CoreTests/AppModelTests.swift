@@ -117,7 +117,28 @@ struct AppModelTests {
         #expect(query["code_challenge_method"] == "S256")
         #expect(query["code_challenge"]?.count == 43)
         #expect((query["state"]?.count ?? 0) >= 22)
-        #expect(query["provider"] == nil) // the ios client offers the email code only
+        #expect(query["provider"] == nil) // the start page: every way in
+    }
+
+    /// Continue with Google and Continue with email skip the start page:
+    /// OpenAuth's `provider` goes straight to that way in.
+    @Test(arguments: [(SignInMethod.google, "google"), (.email, "code")])
+    func aChosenWayInOpensItsProviderDirectly(_ method: SignInMethod, _ provider: String) async throws {
+        let h = Harness()
+        try await h.answerMe()
+        let model = h.model()
+        var opened: URL?
+
+        await model.signIn(via: method) { url in
+            opened = url
+            return try await h.server.authorize(url)
+        }
+
+        let url = try #require(opened)
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        #expect(items.first { $0.name == "provider" }?.value == provider)
+        #expect(items.first { $0.name == "client_id" }?.value == "ios")
+        #expect(model.phase == .signedIn)
     }
 
     @Test func aFailedSignInsMessageCanBeDismissed() async {
@@ -153,6 +174,34 @@ struct AppModelTests {
         }
 
         #expect(model.phase == .signedOut)
+        #expect(model.signInError == .refused)
+        #expect(await h.server.tokenCalls == 0)
+    }
+
+    /// Cancelling at Apple inside the sheet (the start page's Continue with
+    /// Apple) comes back as Apple's own error: the member closed it, as a
+    /// closed sheet, so no message.
+    @Test func cancellingAtAppleInTheSheetIsNoError() async {
+        let h = Harness()
+        let model = h.model()
+
+        // OpenAuth's error redirect carries no state.
+        await model.signIn { _ in URL(string: "https://\(FakeServer.apiHost)/sign-in/ios?error=user_cancelled_authorize") }
+
+        #expect(model.phase == .signedOut)
+        #expect(model.signInError == nil)
+        #expect(await h.server.tokenCalls == 0)
+    }
+
+    /// Apple's sign-in that couldn't finish (`access_denied`) is a refusal.
+    @Test func anAppleSignInThatCouldNotFinishIsRefused() async {
+        let h = Harness()
+        let model = h.model()
+
+        await model.signIn { _ in
+            URL(string: "https://\(FakeServer.apiHost)/sign-in/ios?error=access_denied&error_description=Sign%20in%20with%20Apple%20could%20not%20finish")
+        }
+
         #expect(model.signInError == .refused)
         #expect(await h.server.tokenCalls == 0)
     }

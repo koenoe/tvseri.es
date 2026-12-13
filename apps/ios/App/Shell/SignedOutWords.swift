@@ -1,19 +1,17 @@
-import AuthenticationServices
 import Core
 import SwiftUI
 
 /// The words for Option A's signed-out You screen: `S04E01 · SIGN IN NEEDED`,
-/// scene headline, body, size-matched primary white `Sign in` capsule + Liquid
-/// Glass `Keep browsing` capsule, and inline credit when not open wide.
+/// scene headline, body, every way in (`SignInChoices`: Apple, Google, email)
+/// over the Liquid Glass `Keep browsing` capsule, and inline credit when not
+/// open wide.
 struct SignedOutWords: View {
     let signIn: AppScenes.SignIn
     let scene: AppScenes.SignInScene
     let showsCredit: Bool
     let onKeepBrowsing: () -> Void
 
-    @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
     var body: some View {
         let headlineSize: CGFloat = pose == .closed ? 28 : 32
@@ -48,13 +46,15 @@ struct SignedOutWords: View {
                     .foregroundStyle(.white.opacity(0.8))
             }
 
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
-                    actionButtons(fullWidth: false)
+            VStack(alignment: .leading, spacing: Spacing.s16) {
+                // One column of equal ways in, no wider than a phone's, so
+                // the capsules never stretch across a wide pane.
+                SignInChoices()
+                    .frame(maxWidth: Self.choicesWidth)
+                Button(action: onKeepBrowsing) {
+                    CapsuleLabel(verbatim: signIn.secondaryAction, glyph: .home22, size: .md)
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    actionButtons(fullWidth: true)
-                }
+                .buttonStyle(.glassCapsule(.md, leadingIcon: true))
             }
             .padding(.top, 22)
 
@@ -65,28 +65,6 @@ struct SignedOutWords: View {
         }
     }
 
-    @ViewBuilder
-    private func actionButtons(fullWidth: Bool) -> some View {
-        Button {
-            Task { await model.signIn(with: webAuthenticationSession) }
-        } label: {
-            if model.isSigningIn {
-                HStack(spacing: Spacing.s8) {
-                    ProgressView().tint(Color(.ink))
-                    Text(signIn.primaryAction)
-                }
-                .lineLimit(1)
-            } else {
-                CapsuleLabel(verbatim: signIn.primaryAction, glyph: .userRound22, size: .md)
-            }
-        }
-        .buttonStyle(.primaryCapsule(.md, leadingIcon: true, fullWidth: fullWidth))
-        .disabled(model.isSigningIn)
-        .accessibilityLabel(Text(signIn.primaryAction))
-
-        Button(action: onKeepBrowsing) {
-            CapsuleLabel(verbatim: signIn.secondaryAction, glyph: .home22, size: .md)
-        }
-        .buttonStyle(.glassCapsule(.md, leadingIcon: true, fullWidth: fullWidth))
-    }
+    /// The ways in's column: the closed display's, 360 pt.
+    private static let choicesWidth: CGFloat = 360
 }

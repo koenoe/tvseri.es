@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// The bordered capsule inside content (web's `pill-outline`, Guide · Buttons):
 /// subtle frosted tint (`white/5` at rest, `white/11` active, `white/14` pressed
@@ -31,9 +30,7 @@ struct BorderedCapsule: ButtonStyle {
     @Environment(\.redactionReasons) private var redaction
 
     func makeBody(configuration: Configuration) -> some View {
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-        let minHeight = UIFontMetrics(forTextStyle: size.textStyle.uiKit)
-            .scaledValue(for: size.height, compatibleWith: traits)
+        let minHeight = size.scaledHeight(at: typeSize)
         let reach = max(0, (44 - minHeight) / 2)
         // On a placeholder answer it's a flat ghost (the web's `FLAT`): the
         // label sizes the box unseen, on white/5 with no border.

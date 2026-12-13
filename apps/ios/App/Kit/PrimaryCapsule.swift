@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// The one solid white capsule a screen may have (TOKENS.md §5): an ink label
 /// on white, white/88 pressed, white/20 with a white/60 label when disabled.
@@ -17,9 +16,7 @@ struct PrimaryCapsule: ButtonStyle {
     @Environment(\.redactionReasons) private var redaction
 
     func makeBody(configuration: Configuration) -> some View {
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-        let minHeight = UIFontMetrics(forTextStyle: size.textStyle.uiKit)
-            .scaledValue(for: size.height, compatibleWith: traits)
+        let minHeight = size.scaledHeight(at: typeSize)
         let reach = max(0, (44 - minHeight) / 2)
         // On a placeholder answer it's a flat ghost (the web's `FLAT`).
         let ghost = redaction.isGhost

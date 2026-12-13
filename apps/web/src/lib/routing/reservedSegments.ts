@@ -29,6 +29,8 @@ export const RESERVED_SEGMENTS = [
   'sign-in',
   'theme',
   'u',
+  // the welcome after sign-up
+  'welcome',
 ] as const;
 
 const reserved = RESERVED_SEGMENTS.join('|');

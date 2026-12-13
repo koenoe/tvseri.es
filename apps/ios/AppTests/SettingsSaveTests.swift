@@ -75,13 +75,7 @@ extension WindowSuites {
                 // move-and-fade) counts until it has gone, so one leaving as
                 // another arrives is two.
                 #expect(await SnapshotWindow.frames(until: { (SnapshotFrames.mounted["toast"] ?? 0) == 0 }, limit: 120), "\(label): the toast never left")
-                // Known (12 Dec): for about 15 frames after Save a second
-                // toast is mounted 8 pt under the first, in every pose, then
-                // leaves; only one reaches VoiceOver and pictures show one.
-                // Left to the owner; this check holds it until it's fixed.
-                withKnownIssue("a second toast mounts for ~15 frames after Save") {
-                    #expect(SnapshotFrames.peak["toast"] == 1, "\(label): \(SnapshotFrames.peak["toast"] ?? 0) toasts at once")
-                }
+                #expect(SnapshotFrames.peak["toast"] == 1, "\(label): \(SnapshotFrames.peak["toast"] ?? 0) toasts at once")
             }
         }
 

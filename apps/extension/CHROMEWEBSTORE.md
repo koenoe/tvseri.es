@@ -6,6 +6,13 @@ every `.md` file out.
 
 ## Version history
 
+### 0.5.7 (13 Dec 2026)
+
+- When no streaming service is connected, the toolbar icon now shows a muted, off-white disabled mark; when connected, it lights up white with a cyan dot to match tvseri.es.
+- No new permissions.
+
+**Dashboard changes:** none. CI uploads the updated icons with the package.
+
 ### 0.5.6 (5 Dec 2026)
 
 - The popup and the toolbar icon show the services connected to your

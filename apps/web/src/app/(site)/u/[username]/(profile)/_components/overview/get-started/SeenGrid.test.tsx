@@ -139,4 +139,21 @@ describe('unseenShows', () => {
       { id: 1, posterImage: '', title: 'Show 1' },
     ]);
   });
+
+  it('reads past the first 20 candidates when earlier ones are already known', () => {
+    const pool = Array.from({ length: 24 }, (_, index) => ({
+      id: index + 1,
+      posterImage: '',
+      title: `Show ${index + 1}`,
+    }));
+    const library = {
+      favorites: [],
+      inProgress: [],
+      watched: Array.from({ length: 16 }, (_, index) => index + 1),
+      watchlist: [],
+    };
+    expect(unseenShows(pool, library).map((item) => item.id)).toEqual([
+      17, 18, 19, 20, 21, 22, 23, 24,
+    ]);
+  });
 });

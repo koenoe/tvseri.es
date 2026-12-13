@@ -2,8 +2,6 @@ import type { LibraryIds, TvSeries } from '@tvseri.es/schemas';
 
 /** Posters in Already seen: eight, a row on desktop */
 const SHOWS = 8;
-/** Trending shows read, so eight remain after leaving out the viewer's own */
-const CANDIDATES = 20;
 
 export type SeenShow = Pick<TvSeries, 'id' | 'posterImage' | 'title'>;
 
@@ -28,7 +26,6 @@ export function unseenShows(
     ...taken,
   ]);
   return shows
-    .slice(0, CANDIDATES)
     .filter((show) => !known.has(show.id))
     .slice(0, SHOWS)
     .map(({ id, posterImage, title }) => ({ id, posterImage, title }));

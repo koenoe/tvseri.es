@@ -34,7 +34,11 @@ struct LeadTile: View {
             }
             .buttonStyle(TileButton())
             .seriesZoomSource(route)
-            .seriesContextMenu(for: route.id, in: .rect(cornerRadius: 12))
+            .seriesContextMenu(
+                SeriesMenuTile(id: tile.id, title: tile.title, color: tile.color, hasAired: route.hasAired),
+                on: .leadTile,
+                in: .rect(cornerRadius: 12)
+            )
             .accessibilityLabel(tile.title)
             MetaRow(items: facts)
                 .frame(width: size.width, alignment: .leading)

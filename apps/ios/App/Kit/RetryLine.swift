@@ -147,14 +147,13 @@ struct RetryLine: View {
 
     private var line: some View {
         HStack(spacing: Spacing.s8) {
-            GlyphIcon(glyph: .warning20, size: 14)
-                .foregroundStyle(.white.opacity(0.6))
-                .accessibilityHidden(true)
-            Text(message)
-                .kitFont(.caption)
-                .foregroundStyle(.white.opacity(0.8))
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            IconLine(.warning20, size: 14, font: .caption, gap: Spacing.s8, iconStyle: AnyShapeStyle(.white.opacity(0.6))) {
+                Text(message)
+                    .kitFont(.caption)
+                    .foregroundStyle(.white.opacity(0.8))
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             tryAgain(.wordFilling)
                 .kitFont(.caption, weight: .medium)
                 .foregroundStyle(.white)

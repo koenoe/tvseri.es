@@ -10,8 +10,6 @@ struct InProgressLane: View {
     let count: Int
     let rows: [HomeMe.ContinueItem]
     var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
-    var onOpenRemoteFromMenu: ((HomeMe.ContinueItem) -> Void)? = nil
-    var onOpenHistory: (HomeMe.ContinueItem) -> Void = { _ in }
     /// TWEAKED (the Library's hub): its lane links to the whole Watching
     /// shelf with the profile's own head link (`HeadLink`); Home's
     /// passes nil and draws as before.
@@ -110,9 +108,7 @@ struct InProgressLane: View {
                                     .foregroundStyle(.white.opacity(0.6))
                                     .lineLimit(1)
                             } else if let drip = item.dripFact, !drip.isEmpty {
-                                HStack(spacing: Spacing.s4) {
-                                    GlyphIcon(glyph: .binge13, size: 12)
-                                        .foregroundStyle(.white.opacity(0.6))
+                                IconLine(.binge13, size: 12, gap: Spacing.s4, iconStyle: AnyShapeStyle(.white.opacity(0.6))) {
                                     Text(drip)
                                         .kitFont(.meta)
                                         .monospacedDigit()
@@ -120,9 +116,7 @@ struct InProgressLane: View {
                                         .lineLimit(1)
                                 }
                             } else if let finishMinutes = item.timeLeftMinutes, finishMinutes > 0 {
-                                HStack(spacing: Spacing.s4) {
-                                    GlyphIcon(glyph: .clock13, size: 12)
-                                        .foregroundStyle(.white.opacity(0.6))
+                                IconLine(.clock13, size: 12, gap: Spacing.s4, iconStyle: AnyShapeStyle(.white.opacity(0.6))) {
                                     let suffix = kitWide ? " to finish the season" : " to finish"
                                     Text("\(DurationFormat.minutes(finishMinutes))\(suffix)")
                                         .kitFont(.meta)
@@ -145,23 +139,7 @@ struct InProgressLane: View {
             }
             .buttonStyle(.plain)
             .seriesZoomSource(route)
-            .seriesContextMenu(
-                for: route.id,
-                context: .continueWatching(
-                    title: item.title,
-                    nextCode: item.code,
-                    nextTitle: item.episodeTitle,
-                    onOpenRemote: {
-                        if let onOpenRemoteFromMenu {
-                            onOpenRemoteFromMenu(item)
-                        } else {
-                            onOpenRemote(item, .zero)
-                        }
-                    },
-                    onOpenHistory: { onOpenHistory(item) }
-                ),
-                in: RoundedRectangle(cornerRadius: 8)
-            )
+            .seriesContextMenu(SeriesMenuTile(item), on: .inProgressLane, in: RoundedRectangle(cornerRadius: 8))
 
             MoreCircleButton(accessibilityLabel: "More actions for \(item.title)") { frame in
                 onOpenRemote(item, frame)

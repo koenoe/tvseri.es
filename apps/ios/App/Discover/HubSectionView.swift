@@ -38,9 +38,7 @@ struct HubSectionView: View {
             }
         case let .genre(genre) where pose == .wide:
             HubSectionHead(section: section) {
-                HStack(spacing: Spacing.iconGap) {
-                    GlyphIcon(glyph: .ruler13, size: 13, textStyle: .footnote)
-                        .accessibilityHidden(true)
+                IconLine(.ruler13) {
                     Text(verbatim: genre.note)
                         .kitFont(.meta)
                         .lineLimit(1)

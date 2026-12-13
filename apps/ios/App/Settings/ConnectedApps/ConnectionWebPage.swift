@@ -90,7 +90,7 @@ final class ConnectionWebPage: ConnectionPageReading {
         ))
     }
 
-    nonisolated private static func store(for service: String) -> WKWebsiteDataStore {
+    private static func store(for service: String) -> WKWebsiteDataStore {
         WKWebsiteDataStore(forIdentifier: storeID(for: service))
     }
 

@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
 import {
   appRequest,
   failApiReads,
   useStubApi,
   verifyStubToken,
 } from '../../_lib/testing/appCall';
+
 import { expectContract } from '../../_lib/testing/contract';
 
 const [{ FIXTURE_TODAY }, { settingsOf }, { VIEWERS }] = await Promise.all([
@@ -332,6 +332,13 @@ describe('GET /api/app/home/me', () => {
     expect(body.continueWatching).not.toBeNull();
     expect(body.continueWatchingFailed).toBe(false);
     expect(body.thisWeekFailed).toBe(false);
+  });
+
+  it('sends the In progress badge as the web’s lane draws it: every series in progress after the Up next one', async () => {
+    const body = await (await GET(appRequest('/home/me'), undefined)).json();
+    const { count, laneCount } = body.continueWatching;
+    expect(count).toBe(10);
+    expect(laneCount).toBe(9);
   });
 
   it('fails Continue watching and This week in place when their read fails, never an empty row', async () => {

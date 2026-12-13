@@ -26,6 +26,7 @@ struct LibraryClosedMenu: View {
                     LibrarySettingsItem()
                 }
                 .containerBackground(.clear, for: .navigation)
+                .libraryTopBar()
         }
         .environment(navigation)
         .environment(\.libraryIsOwner, true)

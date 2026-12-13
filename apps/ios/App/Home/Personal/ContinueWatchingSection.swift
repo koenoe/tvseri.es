@@ -24,8 +24,6 @@ struct ContinueWatchingSection: View {
     var onOpenLibrary: (LibraryDestination) -> Void = { _ in }
     var onOpenSyncNote: (HomeMe.SyncNote.Destination) -> Void = { _ in }
     var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
-    var onOpenRemoteFromMenu: ((HomeMe.ContinueItem) -> Void)? = nil
-    var onOpenHistory: (HomeMe.ContinueItem) -> Void = { _ in }
     var onOpenConnectedApps: () -> Void = {}
 
     @Environment(\.kitWide) private var kitWide
@@ -144,17 +142,13 @@ struct ContinueWatchingSection: View {
                     UpNextCardView(
                         item: head,
                         stretchToRow: sideBySide,
-                        onOpenRemote: onOpenRemote,
-                        onOpenRemoteFromMenu: onOpenRemoteFromMenu,
-                        onOpenHistory: onOpenHistory
+                        onOpenRemote: onOpenRemote
                     )
                 },
                 lane: rest.isEmpty ? nil : InProgressLane(
                     count: data.laneCount,
                     rows: rest,
                     onOpenRemote: onOpenRemote,
-                    onOpenRemoteFromMenu: onOpenRemoteFromMenu,
-                    onOpenHistory: onOpenHistory,
                     showsRecentSync: true
                 )
             )
@@ -345,15 +339,6 @@ extension HomeMe.ContinueWatching {
     /// section and its ghost both read it.
     func laneRows(wide: Bool) -> [HomeMe.ContinueItem] {
         Array(items.dropFirst().prefix(wide ? 3 : 1))
-    }
-
-    /// The lane's badge: the series it is about, every one in progress after
-    /// the Up next card's (`count`, the App API's total, less that one: the
-    /// web's `liveContinue` `laneCount`), however
-    /// few rows the pose draws (owner, 12 Dec: "In progress 3" over one row
-    /// held tall, with three in progress).
-    var laneCount: Int {
-        max(0, count - 1)
     }
 }
 

@@ -18,14 +18,11 @@ struct PosterCaption: View {
                 .kitFont(wide ? .tileTitle : .meta, weight: .semibold)
                 .foregroundStyle(.white)
                 .lineLimit(1)
-            HStack(spacing: Spacing.iconGap) {
-                if !fact.isEmpty {
-                    GlyphIcon(glyph: glyph, size: 13, textStyle: .footnote)
-                        .accessibilityHidden(true)
-                    Text(verbatim: fact)
-                        .kitFont(wide ? .meta : .caption)
-                        .monospacedDigit()
-                }
+            // Without a fact (a placeholder) the line keeps its 20.
+            IconLine(fact.isEmpty ? nil : glyph, font: wide ? .meta : .caption) {
+                Text(verbatim: fact)
+                    .kitFont(wide ? .meta : .caption)
+                    .monospacedDigit()
             }
             .foregroundStyle(.white.opacity(0.6))
             .frame(height: 20)

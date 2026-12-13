@@ -99,13 +99,14 @@ export const LIST_SIZES = {
   /**
    * Home's daily pick deck rotates through the whole list; Discover's
    * numbered All-time favourites draws its first 20 with a poster (4 spare
-   * for shows without one)
+   * for shows without one); Get started's Already seen draws 8 from the same
+   * 24
    */
   topRated: 24,
   /**
    * Home's spotlight draws 10 and drops shows without a backdrop; the
-   * profile's start deck draws 12; the 404, Up next (3) and Get started (8
-   * of what the viewer hasn't listed) take from the same 12
+   * profile's start deck draws 12; the 404 and Up next (3) take from the
+   * same 12
    */
   trending: 12,
 } as const;

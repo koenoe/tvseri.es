@@ -10,23 +10,19 @@ struct EpisodeRating: View {
 
 
     var body: some View {
-        HStack(spacing: Spacing.iconGap) {
-            star
-                .accessibilityHidden(true)
-            Text(rating.text)
-                .kitFont(.meta)
-                .lineLimit(1)
-                .foregroundStyle(.white.opacity(rating.rated ? 0.8 : 0.6))
+        Group {
+            if rating.rated {
+                IconLine(.star13, iconStyle: AnyShapeStyle(.ghostless(.star))) { words }
+            } else {
+                IconLine(systemName: "star", iconStyle: AnyShapeStyle(.white.opacity(0.4))) { words }
+            }
         }
     }
 
-    @ViewBuilder private var star: some View {
-        if rating.rated {
-            GlyphIcon(glyph: .star13, textStyle: .footnote)
-                .foregroundStyle(.ghostless(.star))
-        } else {
-            GlyphIcon(systemName: "star", size: 13, textStyle: .footnote)
-                .foregroundStyle(.white.opacity(0.4))
-        }
+    private var words: some View {
+        Text(rating.text)
+            .kitFont(.meta)
+            .lineLimit(1)
+            .foregroundStyle(.white.opacity(rating.rated ? 0.8 : 0.6))
     }
 }

@@ -6,9 +6,9 @@ import { HOME_LANE } from '@/components/ui/lane/laneLooks';
 
 import {
   LANE_BODY,
+  LANE_HEIGHT,
   LANE_ROW_PHONE_HIDDEN,
   LANE_ROWS,
-  LANE_SHORT,
   LANE_TITLE_TEXT,
 } from './continueLayout';
 import InProgressRow from './InProgressRow';
@@ -18,8 +18,7 @@ const DOT = <Dot tone="cyan" />;
 /**
  * The In progress lane beside the Up next tile: the shows after the first (none
  * when marks here left only the first drawn: the count still says how many
- * remain, and the next load draws them). With fewer rows than fit it is only
- * as tall as they are.
+ * remain, and the next load draws them). It is only as tall as its rows.
  */
 export default function InProgressLane({
   count,
@@ -32,12 +31,11 @@ export default function InProgressLane({
   now?: number;
 }>) {
   const rows = items.slice(1, 1 + LANE_ROWS);
-  const short = rows.length < LANE_ROWS ? LANE_SHORT : undefined;
   // it rolls as marks here move it, as the profile's counts do
   const pill = <RollingCount value={count} />;
   return (
     <Lane
-      className={short}
+      className={LANE_HEIGHT}
       count={pill}
       dot={DOT}
       id="in-progress-title"

@@ -234,7 +234,11 @@ struct MoreGenreSection: View {
                     }
                     .buttonStyle(TileButton())
                     .seriesZoomSource(route)
-                    .seriesContextMenu(for: route.id, in: RoundedRectangle(cornerRadius: 12))
+                    .seriesContextMenu(
+                        SeriesMenuTile(id: tile.id, title: tile.title, color: tile.color, hasAired: route.hasAired),
+                        on: .moreGenre,
+                        in: RoundedRectangle(cornerRadius: 12)
+                    )
                 }
             }
         }
@@ -280,7 +284,11 @@ struct IfYouLikedCard: View {
                         }
                         .buttonStyle(TileButton())
                         .seriesZoomSource(sourceRoute)
-                        .seriesContextMenu(for: sourceRoute.id, in: RoundedRectangle(cornerRadius: 10))
+                        .seriesContextMenu(
+                            SeriesMenuTile(id: data.source.id, title: data.source.title, poster: data.source.poster),
+                            on: .ifYouLiked,
+                            in: RoundedRectangle(cornerRadius: 10)
+                        )
                         .accessibilityLabel(Text(verbatim: data.source.title))
 
                         if !data.source.meta.isEmpty {
@@ -315,25 +323,17 @@ struct IfYouLikedCard: View {
                             }
                             .buttonStyle(TileButton())
                             .seriesZoomSource(pickRoute)
-                            .seriesContextMenu(for: pick.id, in: RoundedRectangle(cornerRadius: 10))
+                            .seriesContextMenu(
+                                SeriesMenuTile(id: pick.id, title: pick.title, poster: pick.poster),
+                                on: .ifYouLiked,
+                                in: RoundedRectangle(cornerRadius: 10)
+                            )
                             .accessibilityLabel(Text(verbatim: pick.title))
 
                             if !pick.reason.isEmpty {
-                                HStack(alignment: .firstTextBaseline, spacing: Spacing.s4) {
-                                    if let symbol = reasonSymbol(for: pick.reasonKind) {
-                                        // The web's 13 pt glyph, the line's /60.
-                                        GlyphIcon(systemName: symbol, size: 13, textStyle: .footnote)
-                                            .foregroundStyle(.white.opacity(0.6))
-                                            .accessibilityHidden(true)
-                                    }
-                                    // `text-caption md:text-meta` (`LikedPick`).
-                                    Text(pick.reason)
-                                        .kitFont(kitWide ? .meta : .caption)
-                                        .foregroundStyle(.white.opacity(0.6))
-                                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                                .frame(width: posterWidth, alignment: .leading)
+                                // The web's 13 pt glyph, `text-caption md:text-meta` (`LikedPick`).
+                                reasonLine(pick)
+                                    .frame(width: posterWidth, alignment: .leading)
                             }
                         }
                     }
@@ -346,6 +346,23 @@ struct IfYouLikedCard: View {
         .padding(kitWide ? Spacing.s24 : Spacing.s16)
         .background(.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 16))
         .padding(.horizontal, Spacing.page)
+    }
+
+    /// Why it's picked, its symbol on the first line; the line's /60.
+    @ViewBuilder
+    private func reasonLine(_ pick: HomeMe.IfYouLiked.Pick) -> some View {
+        let font: KitFont = kitWide ? .meta : .caption
+        let words = Text(pick.reason)
+            .kitFont(font)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+            .fixedSize(horizontal: false, vertical: true)
+        if let symbol = reasonSymbol(for: pick.reasonKind) {
+            IconLine(systemName: symbol, font: font, gap: Spacing.s4) { words }
+                .foregroundStyle(.white.opacity(0.6))
+        } else {
+            words
+                .foregroundStyle(.white.opacity(0.6))
+        }
     }
 
     private func reasonSymbol(for kind: HomeMe.IfYouLiked.Pick.ReasonKind?) -> String? {

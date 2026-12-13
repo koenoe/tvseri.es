@@ -22,6 +22,7 @@ extension EnvironmentValues {
 /// - Unaired or signed out or locked: **no menu** (dead/disabled clutter stays off).
 /// - Unwatched: Mark watched, Mark up to here, Add a date…, Skip episode.
 /// - Watched: Unmark (destructive), Change date…, Skip episode (unmarks first), See full history.
+/// The episode's code is a key's second line, never its title.
 /// - Skipped: Mark watched, Unskip episode.
 private struct EpisodeTileContextMenu: ViewModifier {
     let episode: EpisodeTile
@@ -39,11 +40,11 @@ private struct EpisodeTileContextMenu: ViewModifier {
                 .contextMenu {
                     switch episode.mark {
                     case .open, .next, .unknown:
-                        Button("Mark \(episode.code) watched", systemImage: "eye") {
-                            toggle(actions: actions)
-                        }
-                        Button("Mark up to \(episode.code)", systemImage: "text.line.first.and.arrowtriangle.forward") {
+                        markKey(actions: actions)
+                        Button {
                             actions.onOpenUpTo(episode.ref)
+                        } label: {
+                            coded("Mark up to here", systemImage: "text.line.first.and.arrowtriangle.forward")
                         }
                         Button("Add a date…", systemImage: "calendar") {
                             actions.onOpenEpisode(episode.ref, true)
@@ -52,8 +53,10 @@ private struct EpisodeTileContextMenu: ViewModifier {
                             toggleSkip(actions: actions)
                         }
                     case .watched, .undated:
-                        Button("Unmark \(episode.code)", systemImage: "eye.slash", role: .destructive) {
+                        Button(role: .destructive) {
                             toggle(actions: actions)
+                        } label: {
+                            coded("Unmark", systemImage: "eye.slash")
                         }
                         Button("Change date…", systemImage: "calendar") {
                             actions.onOpenEpisode(episode.ref, true)
@@ -65,9 +68,7 @@ private struct EpisodeTileContextMenu: ViewModifier {
                             actions.onOpenHistory(episode.seasonNumber)
                         }
                     case .skipped:
-                        Button("Mark \(episode.code) watched", systemImage: "eye") {
-                            toggle(actions: actions)
-                        }
+                        markKey(actions: actions)
                         Button("Unskip episode", systemImage: "arrow.uturn.backward") {
                             toggleSkip(actions: actions)
                         }
@@ -77,6 +78,22 @@ private struct EpisodeTileContextMenu: ViewModifier {
                 }
         } else {
             content
+        }
+    }
+
+    /// A key whose title stays short (owner, 12 Dec): the episode's code is
+    /// its second line, iOS menus' place for detail.
+    @ViewBuilder
+    private func coded(_ title: String, systemImage: String) -> some View {
+        Label(title, systemImage: systemImage)
+        Text(verbatim: episode.code)
+    }
+
+    private func markKey(actions: EpisodeMenuActions) -> some View {
+        Button {
+            toggle(actions: actions)
+        } label: {
+            coded("Mark watched", systemImage: "eye")
         }
     }
 

@@ -126,6 +126,11 @@ enum SignInPrompt {
 /// fold, and Held Tall tab bar. Swiping down dismisses immediately.
 struct ToastOverlay: View {
     let center: ToastCenter
+    /// A sheet or modal over this overlay draws the toast itself: this one
+    /// draws none, but stays mounted. Taken out instead, it still drew the
+    /// next toast for a quarter second beside the modal's (12 Dec: two
+    /// toasts mounted after a Settings save, in every pose).
+    var isCovered = false
 
     @Environment(\.pose) private var pose
     @Environment(\.windowSafeTop) private var windowSafeTop
@@ -147,7 +152,7 @@ struct ToastOverlay: View {
     var body: some View {
         VStack {
             Spacer(minLength: 0)
-            if let item = center.current {
+            if !isCovered, let item = center.current {
                 let hasMultipleLines = (item.undo != nil && item.extra != nil) || (typeSize.isAccessibilitySize && (item.undo != nil || item.extra != nil))
                 let shape = hasMultipleLines ? AnyShape(RoundedRectangle(cornerRadius: 20)) : AnyShape(Capsule())
                 toastSurface(toastBody(item, stackActions: hasMultipleLines)
@@ -201,10 +206,13 @@ struct ToastOverlay: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // A toast handed over to or back from a modal pops, as when this
+        // overlay came and went whole: only a toast's own arrival moves.
+        .animation(nil, value: isCovered)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { hostBottom = $0 }
-        .allowsHitTesting(center.current != nil)
+        .allowsHitTesting(!isCovered && center.current != nil)
         .sensoryFeedback(.error, trigger: center.current?.id) { _, _ in
-            center.current?.isError == true
+            !isCovered && center.current?.isError == true
         }
     }
 

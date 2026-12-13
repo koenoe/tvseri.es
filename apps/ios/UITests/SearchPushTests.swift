@@ -72,15 +72,4 @@ final class SearchPushTests: XCTestCase {
         XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Search stayed up (\(label))")
         XCTAssertTrue(app.buttons["More actions for The Bear"].waitForExistence(timeout: 10), "the series page didn't open (\(label))")
     }
-
-    @MainActor
-    private func openSearch(in app: XCUIApplication, label: String) -> XCUIElement {
-        // The tab bar's circle, not ShellView's invisible ⌘K / ⌘F buttons.
-        let circle = app.buttons.matching(identifier: "Search").allElementsBoundByIndex.first { $0.frame.height >= 40 }
-        XCTAssertNotNil(circle, "no Search circle in the tab bar (\(label))")
-        circle?.tap()
-        let field = app.textFields["Search series and people"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "Search didn't open (\(label))")
-        return field
-    }
 }

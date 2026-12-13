@@ -47,9 +47,7 @@ struct EssentialsCard: View {
     private func head(wide: Bool) -> some View {
         HStack(alignment: .bottom, spacing: Spacing.s24) {
             VStack(alignment: .leading, spacing: Spacing.s8) {
-                HStack(spacing: Spacing.iconGap) {
-                    GlyphIcon(glyph: .calendar13, size: 12, textStyle: .caption)
-                        .accessibilityHidden(true)
+                IconLine(.calendar13, size: 12) {
                     Text(verbatim: essentials.kicker)
                         .kitFont(.meta)
                         .lineLimit(1)

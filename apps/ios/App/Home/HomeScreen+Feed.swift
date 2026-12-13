@@ -214,12 +214,8 @@ extension HomeScreen {
                         onOpenLibrary: onOpenLibrary,
                         onOpenSyncNote: { openSyncNote($0) },
                         onOpenRemote: { item, anchor in
-                            openContinueRemote(item, anchor: anchor)
+                            openRemote(SeriesMenuTile(item), anchor: anchor)
                         },
-                        onOpenRemoteFromMenu: { item in
-                            openContinueRemote(item, anchor: .zero)
-                        },
-                        onOpenHistory: { openContinueHistory($0) },
                         // Get started's "Your history" step: Connected apps.
                         onOpenConnectedApps: {
                             openSettings(.connectedApps)

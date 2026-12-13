@@ -23,9 +23,7 @@ struct ProfileHeaderView: View {
     }
 
     private var counts: some View {
-        HStack(spacing: Spacing.s8) {
-            GlyphIcon(glyph: .eye13, size: 13, textStyle: .footnote)
-                .foregroundStyle(.white.opacity(0.6))
+        IconLine(.eye13, gap: Spacing.s8, iconStyle: AnyShapeStyle(.white.opacity(0.6))) {
             // Drawn whole, as the web's (`CompactIdentityMeta`): which parts
             // show never follows the width, which a push's frames change (the
             // owner's Duo, 10 Dec: "· 134 finished" popped in mid-push); only

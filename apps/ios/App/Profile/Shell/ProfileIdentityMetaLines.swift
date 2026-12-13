@@ -13,12 +13,13 @@ struct ProfileIdentityMetaLines: View {
 
     /// `BadgePill`'s relation height.
     private static let pillHeight: CGFloat = 22
+    /// Inter's own line at 14 (`leading-[normal]`).
+    private static let lineHeight: CGFloat = 17
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
             if let since = RelativeDate.memberSince(from: identity.createdAt, now: today) {
-                HStack(spacing: 10) {
-                    GlyphIcon(glyph: .calendar13, size: 15, textStyle: .subheadline)
+                IconLine(.calendar13, size: 15, font: .bodySm, lineHeight: Self.lineHeight, gap: 10) {
                     Text("Member since \(since)")
                         .lineLimit(1)
                 }
@@ -27,7 +28,7 @@ struct ProfileIdentityMetaLines: View {
             circle
         }
         // `text-[14px] leading-[normal]` (`IdentityLines`): bodySm on Inter's own line.
-        .kitFont(.bodySm, lineHeight: 17)
+        .kitFont(.bodySm, lineHeight: Self.lineHeight)
         .foregroundStyle(.white.opacity(0.7))
     }
 
@@ -39,8 +40,7 @@ struct ProfileIdentityMetaLines: View {
             .fontWeight(.semibold)
             .foregroundStyle(.white)
         return FlowLayout(spacing: 10, lineSpacing: Spacing.s8) {
-            HStack(spacing: 10) {
-                GlyphIcon(glyph: .users15, size: 15, textStyle: .subheadline)
+            IconLine(.users15, size: 15, font: .bodySm, lineHeight: Self.lineHeight, gap: 10) {
                 if identity.countsFailed {
                     Text("Followers and following")
                 } else {

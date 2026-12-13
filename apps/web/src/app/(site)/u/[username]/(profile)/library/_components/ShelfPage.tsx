@@ -31,7 +31,7 @@ async function Body({ params, searchParams, shelf }: Props) {
   const owner = profile.viewer === 'owner';
   const view: ReactNode =
     first.total === 0 && !filtered ? (
-      <ShelfEmpty profile={profile} shelf={shown} />
+      <ShelfEmpty profile={profile} read={read} shelf={shown} />
     ) : (
       <>
         <LibraryView

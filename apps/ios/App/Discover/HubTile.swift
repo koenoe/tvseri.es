@@ -111,11 +111,7 @@ struct HubTileFace: View {
             name(wide: wide)
             if !tile.line.isEmpty {
                 // A phone's line has no icon (`max-md:[&_svg]:hidden`).
-                HStack(spacing: Spacing.iconGap) {
-                    if wide, let glyph = tile.lineIcon.glyph {
-                        GlyphIcon(glyph: glyph, size: 12, textStyle: .caption)
-                            .accessibilityHidden(true)
-                    }
+                IconLine(wide ? tile.lineIcon.glyph : nil, size: 12, font: .caption) {
                     Text(verbatim: tile.line)
                         .kitFont(.caption)
                         .lineLimit(1)

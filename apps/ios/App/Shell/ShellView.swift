@@ -36,6 +36,14 @@ struct ShellView: View {
     @State private var discoverMembers = MemberLibraries()
     @State private var libraryMembers = MemberLibraries()
     @State private var tabInsets = ShellTabInsets()
+    /// Bumped after each tap on the Search circle. The tap moves the
+    /// system's tab controller onto Search's empty tab while `tab` stays
+    /// put, and only a `TabView` update after the tap has ended sends the
+    /// controller back: in the setter's own turn it was undone. Nothing else
+    /// in the body reads Search (`SearchOpenTests`), so since 2426ecec0 the
+    /// window was black under Search and after it closed (owner, 12 Dec, on
+    /// the Duo closed; `SearchCloseKeepsPageTests`).
+    @State private var searchTabTaps = 0
 
     init(
         initialTab: AppTab = .home,
@@ -54,6 +62,7 @@ struct ShellView: View {
         #if DEBUG
         let _ = LayoutProbe.hit(.shellBody)
         #endif
+        let _ = searchTabTaps
         ZStack {
             TabView(selection: tabSelection) {
                 Tab(value: AppTab.home) {
@@ -278,9 +287,6 @@ struct ShellView: View {
             openFromSearch(id: id, title: title, poster: poster, year: year, hasAired: hasAired)
         }
         .environment(\.toastCenter, shellToast)
-        .environment(\.openSeriesHistory, { seriesID in
-            openHistoryFromSearch(seriesID: seriesID)
-        })
     }
 
     private var settingsForms: SettingsForms {
@@ -299,12 +305,14 @@ struct ShellView: View {
     }
 
     /// Selecting `.search` toggles the Search overlay while keeping the active
-    /// tab untouched; selecting any other tab drops Search.
+    /// tab untouched (`searchTabTaps` sends the tab controller back to it);
+    /// selecting any other tab drops Search.
     private var tabSelection: Binding<AppTab> {
         Binding {
             tab
         } set: { next in
             if next == .search {
+                Task { searchTabTaps &+= 1 }
                 toggleSearch()
             } else {
                 selectTab(next)
@@ -499,19 +507,6 @@ struct ShellView: View {
         if next != tabInsets {
             tabInsets = next
         }
-    }
-
-    private func openHistoryFromSearch(seriesID: Int) {
-        let region = Locale.appRegion
-        let page = SeriesPage(id: seriesID, region: region, model: model)
-        let resolved = model.stored(.series(seriesID, region: region)) ?? Series.untitled(id: seriesID)
-        Task { await page.load() }
-        // Search is a layer of this window, so the history can come as
-        // Search fades: nothing waits for a window to go.
-        withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
-            search.close()
-        }
-        overlays.open(.series(.history(SeriesOverlayTarget(page: page, fallbackSeries: resolved))))
     }
 
     private func openFromSearch(id: Int, title: String, poster: String, year: String, hasAired: Bool = true) {

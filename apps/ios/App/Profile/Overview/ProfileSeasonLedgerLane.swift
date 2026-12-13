@@ -164,8 +164,7 @@ struct ProfileSeasonLedgerLane: View {
 
             if let decision {
                 HStack(spacing: Spacing.s12) {
-                    HStack(spacing: Spacing.s4) {
-                        GlyphIcon(glyph: decision == .watched ? .eye13 : .skipped13, size: 13)
+                    IconLine(decision == .watched ? .eye13 : .skipped13, font: .caption, gap: Spacing.s4) {
                         Text(decision == .watched ? "Watched" : "Skipped")
                             .kitFont(.caption)
                     }

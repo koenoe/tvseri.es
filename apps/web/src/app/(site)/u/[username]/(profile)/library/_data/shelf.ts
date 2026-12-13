@@ -16,13 +16,13 @@ import {
   type ShelfQuery,
 } from '@/lib/profile/shelfQuery';
 import type { ProfileViewer } from '@/lib/profile/user';
+import { loadLibrarySummary } from '../../_data/library';
 import { libraryRead, settleGuess } from '../../_data/libraryRead';
 import {
   getProfile,
   type Profile,
   type ProfileParams,
 } from '../../_data/profile';
-import { loadLibrarySummary } from './library';
 
 /** The shelf the page shows: its own, or `/library`'s default */
 export async function resolveShelf(

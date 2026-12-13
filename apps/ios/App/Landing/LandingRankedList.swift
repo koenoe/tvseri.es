@@ -61,11 +61,7 @@ struct LandingRankedList: View {
                 .accessibilityAddTraits(.isHeader)
                 .layoutPriority(1)
             if wide, !section.subtitle.isEmpty {
-                HStack(spacing: Spacing.iconGap) {
-                    if let glyph = section.icon?.glyph {
-                        GlyphIcon(glyph: glyph, size: 14, textStyle: .footnote)
-                            .accessibilityHidden(true)
-                    }
+                IconLine(section.icon?.glyph, size: 14, font: .bodySm) {
                     Text(verbatim: section.subtitle)
                         .kitFont(.bodySm)
                         .lineLimit(1)

@@ -1245,7 +1245,10 @@ describe('family and awards (Wikidata)', () => {
     expect(wikidataCalls()).toBe(1);
   });
 
-  it('does not hold the answer for a slow Wikidata on a miss: unavailable in under a second, the next visit has it', async () => {
+  // A cold Wikidata query takes 0.5-7 s. Lambda freezes once it has
+  // answered, so a query left running for "the next visit" never lands: the
+  // visit that has no stored copy must wait for it
+  it('waits for a slow Wikidata on a miss: the first visit to a person gets the awards', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     withPerson();
     withRows([award('won', 'Tony Award for Best Actor in a Play')]);
@@ -1253,23 +1256,31 @@ describe('family and awards (Wikidata)', () => {
       latencyMs: (url) => (url.host === 'query.wikidata.org' ? 6500 : 0),
     });
 
+    const { value: response } = await timeToSettle(
+      () => request('/person/17419/family-and-awards'),
+      15_000,
+    );
+
+    expect(response.headers.get('cache-control')).toContain('public');
+    expect(
+      v.parse(PersonFamilyAndAwardsSchema, await response.json()),
+    ).toMatchObject({ awards: { total: 1, wins: 1 } });
+    expect(wikidataCalls()).toBe(1);
+  });
+
+  it('gives up on a hanging Wikidata on a miss after its 8 s attempt: unavailable, not pinned', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    withPerson();
+    onGet(SPARQL, { results: { bindings: [] } }, { stallFirst: 1 });
+
     const { ms, value: response } = await timeToSettle(
       () => request('/person/17419/family-and-awards'),
       15_000,
     );
 
-    expect(ms).toBeLessThanOrEqual(1000);
+    expect(ms).toBeLessThanOrEqual(8500);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(
-      v.parse(PersonFamilyAndAwardsSchema, await response.json()),
-    ).toMatchObject({ degraded: true });
-
-    // The query went on and stored its answer
-    await vi.advanceTimersByTimeAsync(7000);
-    const next = await request('/person/17419/family-and-awards');
-    expect(next.headers.get('cache-control')).toContain('public');
-    expect(await next.json()).toMatchObject({ awards: { total: 1, wins: 1 } });
-    expect(wikidataCalls()).toBe(1);
+    expect(await response.json()).toMatchObject({ degraded: true });
   });
 
   it('asks Wikidata once for a person who is asked about again while the first query runs', async () => {
@@ -1280,11 +1291,19 @@ describe('family and awards (Wikidata)', () => {
       latencyMs: (url) => (url.host === 'query.wikidata.org' ? 6500 : 0),
     });
 
-    await timeToSettle(() => request('/person/17419/family-and-awards'), 1000);
-    await timeToSettle(() => request('/person/17419/family-and-awards'), 1000);
+    const { value: responses } = await timeToSettle(
+      () =>
+        Promise.all([
+          request('/person/17419/family-and-awards'),
+          request('/person/17419/family-and-awards'),
+        ]),
+      15_000,
+    );
 
     expect(wikidataCalls()).toBe(1);
-    await vi.advanceTimersByTimeAsync(7000);
+    for (const response of responses) {
+      expect(await response.json()).toMatchObject({ awards: { total: 1 } });
+    }
   });
 
   it('serves a stale copy at once when its refresh is slow, and the refresh still lands', async () => {

@@ -164,21 +164,18 @@ struct ConnectedAppsView: View {
 
     /// Why the cards are in this order; its last words open Streaming services.
     private var hint: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
-            GlyphIcon(systemName: "list.bullet.indent", size: 14, weight: .semibold)
-                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
-                .accessibilityHidden(true)
+        IconLine(systemName: "list.bullet.indent", size: 14, font: .meta, iconWeight: .semibold) {
             Text(hintText)
+                .kitFont(.meta)
+                .foregroundStyle(.white.opacity(0.6))
         }
-        .kitFont(.meta)
-            .foregroundStyle(.white.opacity(0.6))
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .environment(\.openURL, OpenURLAction { url in
-                guard url.scheme == Self.settingsScheme else { return .discarded }
-                openSettings(.services)
-                return .handled
-            })
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .environment(\.openURL, OpenURLAction { url in
+            guard url.scheme == Self.settingsScheme else { return .discarded }
+            openSettings(.services)
+            return .handled
+        })
     }
 
     private var hintText: AttributedString {

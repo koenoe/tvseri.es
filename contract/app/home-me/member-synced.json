@@ -488,7 +488,8 @@
         "toWatch": 6,
         "watchedCount": 4
       }
-    ]
+    ],
+    "laneCount": 9
   },
   "continueWatchingFailed": false,
   "day": "2026-11-11",

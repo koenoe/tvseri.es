@@ -355,6 +355,12 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         slug.isEmpty ? "/\(id)" : "/\(id)/\(slug)"
     }
 
+    /// The website's page for series `id`: the answer's own path once it's
+    /// in hand, else `/id`, which the website sends on to the named page.
+    public static func webPath(_ id: Int, series: Series?) -> String {
+        series?.webPath ?? "/\(id)"
+    }
+
     /// The season the wall opens on signed out: the first numbered one
     /// (specials come last), as the web.
     public var firstSeason: Int? {

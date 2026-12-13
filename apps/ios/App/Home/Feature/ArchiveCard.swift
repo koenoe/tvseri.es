@@ -51,9 +51,7 @@ struct ArchiveCard: View {
                 .foregroundStyle(.white.opacity(0.8))
             MetaRow(items: archive.show.metaItems)
             // The why line: body-sm white/80 with a 14 pt icon, wrapping (`FromTheArchive`).
-            HStack(spacing: Spacing.s8) {
-                GlyphIcon(glyph: .trending13, size: 14, textStyle: .subheadline)
-                    .accessibilityHidden(true)
+            IconLine(.trending13, size: 14, font: .bodySm, gap: Spacing.s8) {
                 Text(verbatim: archive.why)
                     .kitFont(.bodySm)
                     .fixedSize(horizontal: false, vertical: true)

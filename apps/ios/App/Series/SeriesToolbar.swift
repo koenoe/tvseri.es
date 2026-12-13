@@ -16,7 +16,7 @@ struct SeriesToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         let title = series?.title ?? ""
-        ShareToolbarItem(url: model.webURL(series?.webPath ?? "/\(seriesID)"), subject: title)
+        ShareToolbarItem(url: model.webURL(Series.webPath(seriesID, series: series)), subject: title)
         ToolbarItem(placement: .topBarTrailing) {
             Button(action: openRemote) {
                 Label(

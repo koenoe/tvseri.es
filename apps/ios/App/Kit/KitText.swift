@@ -32,6 +32,14 @@ extension View {
 }
 
 extension KitFont {
+    /// One line's box as `kitFont` lays it out: the token's line height
+    /// (or the place's own) at this width, scaled by Dynamic Type.
+    func lineBox(wide: Bool, lineHeight: CGFloat? = nil, typeSize: DynamicTypeSize) -> CGFloat {
+        let spec = spec(wide: wide)
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
+        return UIFontMetrics(forTextStyle: spec.textStyle.uiKit).scaledValue(for: lineHeight ?? spec.lineHeight, compatibleWith: traits)
+    }
+
     /// Builds a real variable-axis `UIFont` for Inter (`wght` + `opsz`) or the
     /// static Plus Jakarta Sans display face, scaled for Dynamic Type. Driving
     /// `kCTFontVariationAttribute` directly ensures SwiftUI never drops custom
@@ -194,7 +202,7 @@ private struct KitText: ViewModifier {
             // Jakarta's display face is taller than its 48 line: as in CSS, the
             // box is the line height and the glyphs overhang it (a negative
             // half-leading; line spacing can't go below 0).
-            let targetLineHeight = metrics.scaledValue(for: key.lineHeight ?? spec.lineHeight, compatibleWith: traits)
+            let targetLineHeight = key.token.lineBox(wide: key.wide, lineHeight: key.lineHeight, typeSize: key.typeSize)
             return Style(
                 font: Font(resolvedFont),
                 tracking: (key.tracking ?? spec.tracking) * metrics.scaledValue(for: size, compatibleWith: traits),

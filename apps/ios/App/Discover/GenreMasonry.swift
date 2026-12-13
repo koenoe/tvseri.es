@@ -39,11 +39,7 @@ private struct GenreTile: View {
                         .foregroundStyle(.white)
                         .lineLimit(2)
                     if !tile.line.isEmpty {
-                        HStack(spacing: Spacing.iconGap) {
-                            if wide {
-                                GlyphIcon(glyph: .season13, size: 12, textStyle: .caption)
-                                    .accessibilityHidden(true)
-                            }
+                        IconLine(wide ? .season13 : nil, size: 12, font: .caption) {
                             Text(verbatim: tile.line)
                                 .kitFont(.caption)
                                 .lineLimit(1)

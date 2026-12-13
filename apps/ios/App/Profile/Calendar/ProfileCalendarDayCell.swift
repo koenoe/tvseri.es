@@ -112,16 +112,19 @@ struct ProfileCalendarDayCell: View, Equatable {
         shape: RoundedRectangle,
         showPosters: Bool
     ) -> some View {
-        if model.pose == .closed {
-            closedDotsCell(cellHeight: cellHeight)
-        } else {
-            posterCardCell(
-                radius: radius,
-                cellHeight: cellHeight,
-                shape: shape,
-                showPosters: showPosters
-            )
+        Group {
+            if model.pose == .closed {
+                closedDotsCell(cellHeight: cellHeight)
+            } else {
+                posterCardCell(
+                    radius: radius,
+                    cellHeight: cellHeight,
+                    shape: shape,
+                    showPosters: showPosters
+                )
+            }
         }
+        .recordsSnapshotFrame("calendar-day-cell")
     }
 
     /// Closed phone cell matching web `CellDots.tsx`: centred `24×24` date disc
@@ -151,6 +154,7 @@ struct ProfileCalendarDayCell: View, Equatable {
                 .monospacedDigit()
                 .foregroundStyle(numberColor)
                 .frame(width: 24, height: 24)
+                .recordsSnapshotFrame("calendar-day-number")
                 .background {
                     if model.isToday {
                         Circle().fill(.white)
@@ -243,6 +247,7 @@ struct ProfileCalendarDayCell: View, Equatable {
                 .kitFont(.meta, weight: model.isToday ? .bold : .semibold)
                 .monospacedDigit()
                 .foregroundStyle(.white.opacity(numeralOpacity))
+                .recordsSnapshotFrame("calendar-day-number")
                 .padding(.top, Spacing.s8)
                 .padding(.leading, 10)
 
@@ -252,7 +257,10 @@ struct ProfileCalendarDayCell: View, Equatable {
                     .padding(.bottom, Spacing.s8)
             }
         }
-        .frame(maxWidth: .infinity)
+        // Top-leading, or a day with no posters (the number alone) sat
+        // centred in its card (12 Dec; the web's number is top-left on
+        // every day).
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .frame(height: cellHeight)
         .background(.white.opacity(fillOpacity), in: shape)
         .overlay {

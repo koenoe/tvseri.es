@@ -28,9 +28,11 @@ struct ScheduleTicketView: View {
     let dateTextOverride: String?
     let compactLayout: Bool
     let source: String
+    /// Where its long press happens: This week, Coming up or the Calendar.
+    let menuSurface: SeriesMenu.Surface
     var onBeforeNavigate: (() -> Void)? = nil
 
-    init(item: HomeMe.ThisWeekItem, source: String = "this-week") {
+    init(item: HomeMe.ThisWeekItem, source: String = "this-week", menuSurface: SeriesMenu.Surface = .thisWeek) {
         self.seriesID = item.seriesId
         self.title = item.title
         self.poster = item.poster
@@ -51,6 +53,7 @@ struct ScheduleTicketView: View {
         self.dateTextOverride = item.facts.first
         self.compactLayout = false
         self.source = source
+        self.menuSurface = menuSurface
         self.onBeforeNavigate = nil
     }
 
@@ -80,6 +83,7 @@ struct ScheduleTicketView: View {
         self.dateTextOverride = ticket.dateText
         self.compactLayout = true
         self.source = source
+        self.menuSurface = .calendar
         self.onBeforeNavigate = onBeforeNavigate
     }
 
@@ -206,10 +210,27 @@ struct ScheduleTicketView: View {
         .accessibilityLabel(spokenLabel)
         .accessibilityIdentifier("schedule-ticket")
         .seriesContextMenu(
-            for: route.id,
-            context: .thisWeek(nextAired: nextAired),
+            SeriesMenuTile(id: seriesID, title: title, poster: poster, color: color, hasAired: nextAired),
+            on: menuSurface,
             in: TicketShape(stub: 78)
         )
+    }
+
+    /// The ticket's state at the date row's end: its 12 pt glyph, with its
+    /// word where there's room (`MetaItem`: meta, `Ticket`).
+    @ViewBuilder
+    private func stateMark(_ glyph: Glyph, _ word: LocalizedStringKey) -> some View {
+        if pose != .closed && !compactLayout {
+            IconLine(glyph, size: 12, gap: Spacing.s4) {
+                Text(word)
+                    .kitFont(.meta)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(.white.opacity(0.6))
+        } else {
+            GlyphIcon(glyph: glyph, size: 12)
+                .foregroundStyle(.white.opacity(0.6))
+        }
     }
 
     private func dateRow(_ dateText: String, wholeDate: Bool, badge: Bool) -> some View {
@@ -219,28 +240,9 @@ struct ScheduleTicketView: View {
             if badge {
                 Spacer(minLength: Spacing.s4)
                 if waiting {
-                    HStack(spacing: Spacing.s4) {
-                        GlyphIcon(glyph: .binge13, size: 12)
-                            .foregroundStyle(.white.opacity(0.6))
-                        if pose != .closed && !compactLayout {
-                            // `MetaItem`: meta (`Ticket`).
-                            Text("Waiting to binge")
-                                .kitFont(.meta)
-                                .foregroundStyle(.white.opacity(0.6))
-                                .lineLimit(1)
-                        }
-                    }
+                    stateMark(.binge13, "Waiting to binge")
                 } else if onWatchlist {
-                    HStack(spacing: Spacing.s4) {
-                        GlyphIcon(glyph: .bookmark13, size: 12)
-                            .foregroundStyle(.white.opacity(0.6))
-                        if pose != .closed && !compactLayout {
-                            Text("Watchlist")
-                                .kitFont(.meta)
-                                .foregroundStyle(.white.opacity(0.6))
-                                .lineLimit(1)
-                        }
-                    }
+                    stateMark(.bookmark13, "Watchlist")
                 }
             }
         }

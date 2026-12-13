@@ -41,9 +41,9 @@ struct HomeScreen: View {
         let forms = overlayForms
         content
             .environment(\.toastCenter, toast)
-            .environment(\.openSeriesHistory, { seriesID in
-                openHistoryByID(seriesID)
-            })
+            .environment(\.openSeriesRemote) { tile in
+                openRemote(tile)
+            }
             .duoOverlays(
                 overlays,
                 toast: toast,
@@ -125,10 +125,12 @@ struct HomeScreen: View {
         nonmutating set { measuredScreenHeight = newValue }
     }
 
-    func openContinueRemote(_ item: HomeMe.ContinueItem, anchor: CGRect) {
-        let page = SeriesPage(id: item.seriesId, region: Locale.appRegion, model: model)
+    /// A series' Remote from a Continue watching ⋯ (anchored on it) or a
+    /// long-press menu's Open Remote.
+    func openRemote(_ tile: SeriesMenuTile, anchor: CGRect = .zero) {
+        let page = SeriesPage(id: tile.id, region: Locale.appRegion, model: model)
         Task { await page.load() }
-        let target = SeriesOverlayTarget(page: page, fallbackSeries: stub(for: item), anchorFrame: anchor)
+        let target = SeriesOverlayTarget(page: page, fallbackSeries: stub(for: tile), anchorFrame: anchor)
         overlays.open(.remote(target))
     }
 
@@ -147,24 +149,10 @@ struct HomeScreen: View {
         }
     }
 
-    func openContinueHistory(_ item: HomeMe.ContinueItem) {
-        let region = Locale.appRegion
-        let page = SeriesPage(id: item.seriesId, region: region, model: model)
-        Task { await page.load() }
-        openHistory(page: page, series: model.stored(.series(item.seriesId, region: region)) ?? stub(for: item))
-    }
-
-    private func openHistoryByID(_ seriesID: Int) {
-        let region = Locale.appRegion
-        let page = SeriesPage(id: seriesID, region: region, model: model)
-        Task { await page.load() }
-        openHistory(page: page, series: model.stored(.series(seriesID, region: region)) ?? Series.untitled(id: seriesID))
-    }
-
-    /// The row's series until its page answers: its title on its colour.
-    private func stub(for item: HomeMe.ContinueItem) -> Series {
-        var stub = Series.placeholder(ground: item.backdropColor, id: item.seriesId)
-        stub.title = item.title
+    /// The tile's series until its page answers: its title on its colour.
+    private func stub(for tile: SeriesMenuTile) -> Series {
+        var stub = Series.placeholder(ground: tile.color, id: tile.id)
+        stub.title = tile.title
         return stub
     }
 

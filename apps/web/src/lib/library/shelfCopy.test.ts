@@ -1,20 +1,30 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  hasSeriesUnderway,
+  hasStartedSeries,
   OWNER_EMPTY_COPY,
   watchlistEmptyCopy,
 } from './shelfCopy';
 
-describe('hasSeriesUnderway', () => {
-  it('is false with nothing watching or up to date', () => {
-    expect(hasSeriesUnderway({ watching: 0 })).toBe(false);
-    expect(hasSeriesUnderway({ upToDate: 0, watching: 0 })).toBe(false);
+const NONE = { finished: 0, stopped: 0, 'up-to-date': 0, watching: 0 };
+
+describe('hasStartedSeries', () => {
+  it('is false with nothing started on any shelf', () => {
+    expect(hasStartedSeries(NONE)).toBe(false);
+    // an API from before Up to date
+    expect(hasStartedSeries({ finished: 0, stopped: 0, watching: 0 })).toBe(
+      false,
+    );
   });
 
   it('is true with a series watching or caught up', () => {
-    expect(hasSeriesUnderway({ watching: 1 })).toBe(true);
-    expect(hasSeriesUnderway({ upToDate: 3, watching: 0 })).toBe(true);
+    expect(hasStartedSeries({ ...NONE, watching: 1 })).toBe(true);
+    expect(hasStartedSeries({ ...NONE, 'up-to-date': 3 })).toBe(true);
+  });
+
+  it('is true when everything started is stopped or finished', () => {
+    expect(hasStartedSeries({ ...NONE, stopped: 1 })).toBe(true);
+    expect(hasStartedSeries({ ...NONE, finished: 2 })).toBe(true);
   });
 });
 

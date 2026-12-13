@@ -303,10 +303,7 @@ struct ProfileRecentlyWatchedSection: View {
             .scrollIndicators(.hidden)
             .padding(.horizontal, -Spacing.page)
 
-            HStack(alignment: .top, spacing: Spacing.s8) {
-                GlyphIcon(glyph: .history13, size: 13)
-                    .foregroundStyle(.white.opacity(0.6))
-                    .padding(.top, Spacing.s4)
+            IconLine(.history13, font: .bodySm, gap: Spacing.s8, iconStyle: AnyShapeStyle(.white.opacity(0.6))) {
                 Text(subtitle)
                     .kitFont(.bodySm)
                     .foregroundStyle(.white.opacity(0.6))

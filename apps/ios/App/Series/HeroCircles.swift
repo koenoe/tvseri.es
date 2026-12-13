@@ -191,7 +191,11 @@ private struct WholeSeriesEyeContextMenu: ViewModifier {
         if enabled, onMarkUndated != nil || onEditHistory != nil {
             content.contextMenu {
                 if let onMarkUndated {
-                    Button("Mark whole series · I don’t remember when", systemImage: "eye.circle", action: onMarkUndated)
+                    // One line at the default size: the when is the second.
+                    Button(action: onMarkUndated) {
+                        Label("Mark whole series", systemImage: "eye.circle")
+                        Text(verbatim: "I don’t remember when")
+                    }
                 }
                 if let onEditHistory {
                     Button("Edit watch history", systemImage: "clock.arrow.circlepath", action: onEditHistory)

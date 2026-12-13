@@ -153,7 +153,7 @@ struct ProfileLibraryView: View {
                     onOpenRemote: { frame in
                         onOpenRemote(tile, frame)
                     },
-                    onWatchingShelf: library.shelf == .watching
+                    shelf: library.shelf
                 )
                 .recordsSnapshotFrame(tile.id == library.items.first?.id ? "library-tile" : "")
             }

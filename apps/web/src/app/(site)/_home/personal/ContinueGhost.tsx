@@ -25,7 +25,7 @@ import {
   IN_PROGRESS_ROW_GHOST,
   LANE_BODY,
   LANE_GHOST_ROW_BY_HINT,
-  LANE_GHOST_SHORT,
+  LANE_HEIGHT,
   LANE_POSTER_EMPTY,
   LANE_REMOTE,
   LANE_ROW_PHONE_HIDDEN,
@@ -67,7 +67,7 @@ const ROW_REMOTE = <span className={ROW_REMOTE_CIRCLE} />;
 function LaneGhost() {
   return (
     <BaseLaneGhost
-      className={LANE_GHOST_SHORT}
+      className={LANE_HEIGHT}
       count={COUNT}
       dot={DOT}
       look={HOME_LANE}

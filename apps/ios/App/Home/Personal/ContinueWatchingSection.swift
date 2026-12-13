@@ -346,15 +346,6 @@ extension HomeMe.ContinueWatching {
     func laneRows(wide: Bool) -> [HomeMe.ContinueItem] {
         Array(items.dropFirst().prefix(wide ? 3 : 1))
     }
-
-    /// The lane's badge: the series it is about, every one in progress after
-    /// the Up next card's (`count`, the App API's total, less that one: the
-    /// web's `liveContinue` `laneCount`), however
-    /// few rows the pose draws (owner, 12 Dec: "In progress 3" over one row
-    /// held tall, with three in progress).
-    var laneCount: Int {
-        max(0, count - 1)
-    }
 }
 
 extension HomeMe.GetStarted.Step.Kind {

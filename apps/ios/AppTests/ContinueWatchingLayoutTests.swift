@@ -40,17 +40,20 @@ extension WindowSuites {
             }
         }
 
-        /// The badge counts every series after the Up next one, the App
-        /// API's count less one, however few rows the pose has room for
-        /// (owner, 12 Dec: "In progress 3" over one row, three in progress).
+        /// The badge counts every series after the Up next one (the App
+        /// API's `laneCount`, `ContinueLaneCountTests`), however few rows the
+        /// pose has room for (owner, 12 Dec: "In progress 3" over one row,
+        /// three in progress): never fewer than the rows drawn.
         @Test func theLanesBadgeCountsTheSeriesAfterUpNext() throws {
             let full = try #require(HomeMe.placeholderFull.continueWatching)
+            #expect(full.laneCount == full.count - 1, "the placeholder's badge \(full.laneCount) for \(full.count)")
             for series in 1...full.items.count {
                 for total in [series, series + 4] {
                     var data = full
                     data.items = Array(full.items.prefix(series))
                     data.count = total
-                    #expect(data.laneCount == total - 1, "\(total) in progress: badge \(data.laneCount)")
+                    // as the server sends it (`laneCount` on the web)
+                    data.laneCount = total - 1
                     #expect(data.laneRows(wide: false).count == min(series - 1, 1), "\(series) sent: \(data.laneRows(wide: false).count) rows held tall or closed")
                     #expect(data.laneRows(wide: true).count == min(series - 1, 3), "\(series) sent: \(data.laneRows(wide: true).count) rows open wide")
                     #expect(data.laneRows(wide: true).count <= data.laneCount)

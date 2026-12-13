@@ -46,8 +46,7 @@ struct LibraryStructureTests {
     /// visitor); only the year takes the web's tab name. Signed out the web
     /// serves a profile's Stats alone, so that's the one row and the page.
     @Test func aMembersRowsAreYoursWithTheirYearAsStats() {
-        // Up to date waits for an answer that counts it.
-        #expect(LibraryDestination.menu(signedIn: true) == LibraryDestination.menu.filter { $0 != .upToDate })
+        #expect(LibraryDestination.menu(signedIn: true) == LibraryDestination.menu)
         #expect(LibraryDestination.menu.map { $0.title(isOwner: false) } == [
             "Calendar", "Watching", "Up to date", "Watchlist", "Stopped", "Finished", "Favourites",
             "History", "Circle", "Stats",

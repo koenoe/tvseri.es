@@ -3,8 +3,8 @@ import SwiftUI
 extension View {
     /// Floats the `tvseri.es` wordmark top-left over full-bleed art, in one
     /// spot on every screen that shows it (Home's Spotlight, the signed-out
-    /// You screen): aligned with the system clock/signal cluster in every Duo
-    /// pose (`FloatingWordmark.top`). Measured from the screen's top by the
+    /// You screen): on each pose's line (`FloatingWordmark.top`): closed the
+    /// outer camera, open wide and held tall the clock and signal. Measured from the screen's top by the
     /// window's safe area, never the screen's: Home's and You's differ.
     func floatingWordmark() -> some View {
         overlay(alignment: .topLeading) {

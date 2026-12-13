@@ -2,21 +2,22 @@ import type { LibraryShelf } from '@tvseri.es/schemas';
 import type { ReactNode } from 'react';
 
 import SectionHead from '@/components/ui/section/SectionHead';
-import { hasSeriesUnderway } from '@/lib/library/shelfCopy';
+import { isUnavailable } from '@/lib/cache/unavailable';
+import { hasStartedSeries } from '@/lib/library/shelfCopy';
 import {
   OWNER_EMPTY as OWNER,
   visitorEmptyTitle,
   watchlistEmpty,
 } from '@/lib/library/shelfEmpty';
 import { SHELVES } from '@/lib/library/shelves';
-import { readCount } from '@/lib/profile/counts';
-import { loadShelfPage } from '@/lib/profile/shelfPage';
+import { type LibraryRead, loadShelfPage } from '@/lib/profile/shelfPage';
 import EmptyState from '../../_components/blocks/EmptyState';
 import { loadPicks } from '../../_components/overview/up-next/loadUpNext';
 import PickHero from '../../_components/overview/up-next/PickHero';
 import PickSwitcher from '../../_components/overview/up-next/PickSwitcher';
 import PickUnavailable from '../../_components/overview/up-next/PickUnavailable';
 import { loadTrendingCards } from '../../_components/sidebar/start/trending';
+import { loadLibrarySummary } from '../../_data/library';
 import { type Profile, withToken } from '../../_data/profile';
 import { loadSeenChoices } from '../_data/library';
 import { FavouritePicks, PopularPicks, SeenPicks } from './EmptyPicks';
@@ -35,15 +36,13 @@ function Suggestions({
   );
 }
 
-async function ownerEmpty(profile: Profile, shelf: LibraryShelf) {
+async function ownerEmpty(read: LibraryRead, shelf: LibraryShelf) {
   if (shelf !== 'watchlist') {
     return OWNER[shelf];
   }
-  const [watching, upToDate] = await Promise.all([
-    readCount(profile.user.id, 'watching'),
-    readCount(profile.user.id, 'upToDate'),
-  ]);
-  return watchlistEmpty(hasSeriesUnderway({ upToDate, watching }));
+  // the page's own counts read (the nav's and the header's), deduped
+  const counts = await loadLibrarySummary(read);
+  return watchlistEmpty(!isUnavailable(counts) && hasStartedSeries(counts));
 }
 
 /**
@@ -52,13 +51,14 @@ async function ownerEmpty(profile: Profile, shelf: LibraryShelf) {
  */
 export default async function ShelfEmpty({
   profile,
+  read,
   shelf,
-}: Readonly<{ profile: Profile; shelf: LibraryShelf }>) {
+}: Readonly<{ profile: Profile; read: LibraryRead; shelf: LibraryShelf }>) {
   if (profile.viewer === 'visitor') {
     const visitorTitle = visitorEmptyTitle(shelf, profile.user.username);
     return <EmptyState glyph={SHELVES[shelf].glyph} title={visitorTitle} />;
   }
-  const empty = await ownerEmpty(profile, shelf);
+  const empty = await ownerEmpty(read, shelf);
   const state = (
     <EmptyState glyph={empty.glyph} sub={empty.sub} title={empty.title} />
   );

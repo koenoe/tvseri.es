@@ -54,16 +54,23 @@ extension WindowSuites {
             return UIEdgeInsets(top: top, left: 0, bottom: 0, right: 0)
         }
 
-        /// The wordmark in the same spot on Home and You, aligned with the
-        /// native clock/signal cluster in every Duo pose (closed: 98 pt,
-        /// open wide: 46 pt, held tall: 0.56 × `windowSafeTop` ≈ 47 pt) and
-        /// `Spacing.s12` under the top safe area on an upright iPhone with a
-        /// Dynamic Island / top-left clock (owner, 12 Dec). The words stay
-        /// anchored to the foot, a fixed distance above the bottom safe area,
-        /// in every pose. Writes `you-<pose>.png` beside `home-<pose>.png` to
-        /// `SNAPSHOT_DIR`, and `*-guide.png` with the alignment line drawn.
-        @Test func wordmarkAlignsWithStatusClusterAndWordsAtTheFoot() async throws {
+        /// The wordmark in the same spot on Home and You, centred on the
+        /// line DESIGN.md gives each pose (owner, 12 Dec), written out here as
+        /// measured numbers, never the view's own constants: closed on the
+        /// outer camera, 48 pt (a snapshot window reports no camera, so the
+        /// measured fallback; the camera path is in `WindowLayoutTests`),
+        /// level with the Library top bar's menu button; open wide 46 pt;
+        /// held tall 47.04 pt (0.56 of the Duo's 84 pt top inset); on another
+        /// iPhone 12 pt under its 62 pt top inset, so a 20 pt mark centres at
+        /// 84 pt. The words stay anchored to the foot, a fixed distance above
+        /// the bottom safe area, in every pose. Writes `you-<pose>.png` beside
+        /// `home-<pose>.png` to `SNAPSHOT_DIR`, and `*-guide.png` with the
+        /// line drawn.
+        @Test func wordmarkSitsOnEachPosesMeasuredLineAndWordsAtTheFoot() async throws {
             let feet: [String: CGFloat] = ["closed": 30, "tall": 32, "wide": 42, "iphone": 30]
+            // The window's top inset, so a miss says whether the line or the
+            // inset moved.
+            let insets: [String: CGFloat] = ["closed": 0, "wide": 0, "tall": 84, "iphone": 62]
             for pose in SnapshotWindow.all + [Self.iPhone] {
                 let home = try await draw(HomeRoot(), in: pose, name: "home")
                 let homeMark = try #require(home.frames["wordmark"], "Home drew no wordmark \(pose.name)")
@@ -71,6 +78,8 @@ extension WindowSuites {
                 let youMark = try #require(you.frames["wordmark"], "You drew no wordmark \(pose.name)")
                 let words = try #require(you.frames["signed-out-words"])
                 let foot = try #require(feet[pose.name])
+                let inset = try #require(insets[pose.name])
+                #expect(abs(home.top - inset) < 0.5, "\(pose.name): top inset \(home.top), expected \(inset)")
 
                 #expect(abs(youMark.minX - homeMark.minX) < 0.5, "\(pose.name): x \(youMark.minX) vs Home \(homeMark.minX)")
                 #expect(abs(youMark.minY - homeMark.minY) < 0.5, "\(pose.name): y \(youMark.minY) vs Home \(homeMark.minY)")
@@ -84,6 +93,34 @@ extension WindowSuites {
                 }
                 #expect(abs(words.maxY - (you.bottom - foot)) < 1, "\(pose.name): words end at \(words.maxY), the safe area at \(you.bottom)")
             }
+        }
+
+        /// Where the wordmark's centre belongs in each pose, from the screen's
+        /// top (DESIGN.md, Spotlight stage).
+        private static let lines: [String: CGFloat] = ["closed": 48, "wide": 46, "tall": 47.04, "iphone": 84]
+
+        /// Closed, the wordmark and the Library top bar's menu button share
+        /// one line (DESIGN.md): the bar's real item, not a number.
+        @Test func closedTheWordmarkIsLevelWithTheLibraryMenuButton() async throws {
+            let pose = SnapshotWindow.closed
+            let home = try await draw(HomeRoot(), in: pose, name: "home")
+            let mark = try #require(home.frames["wordmark"], "Home drew no wordmark")
+
+            AccessibilityTree.enable()
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: LibraryNavigation(selection: .overview)).environment(model), in: pose, systemInsets: Self.deviceInsets(pose))
+            defer { window.isHidden = true }
+            _ = await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-page-top", in: window.bounds) }, limit: 600)
+            await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-page-top"] })
+            let button = try #require(
+                ["Show menu", "Hide menu"].compactMap { AccessibilityTree.element(labelled: $0, in: window) }.first,
+                "the Library drew no menu button"
+            )
+            let buttonLine = AccessibilityTree.frame(of: button, in: window).midY
+            #expect(abs(mark.midY - buttonLine) < 0.5, "wordmark centre \(mark.midY), the menu button's \(buttonLine)")
         }
 
         private struct Drawn {
@@ -105,16 +142,7 @@ extension WindowSuites {
             await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames }, quiet: 10, limit: 300)
             let frames = SnapshotFrames.frames
             let topInset = window.rootViewController?.view.safeAreaInsets.top ?? 0
-            let cameraMidY = window.rootViewController?.view
-                .reservedRegions(kind: .occlusion)
-                .first { $0.isActive && $0.frame.height > 0 && $0.frame.midY < pose.size.height / 2 }
-                .map { $0.frame.midY + topInset }
-            let line: CGFloat = switch pose.name {
-            case "closed": cameraMidY ?? FloatingWordmark.closedCameraLine
-            case "wide": FloatingWordmark.wideClockLine
-            case "tall": topInset * FloatingWordmark.tallStatusFactor
-            default: topInset + Spacing.s12 + 20 / 2
-            }
+            let line = try #require(Self.lines[pose.name], "no line for \(pose.name)")
             if let folderPath = Self.snapshotDir {
                 let folder = URL(filePath: folderPath)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

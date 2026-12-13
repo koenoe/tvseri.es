@@ -1,5 +1,6 @@
 import {
   type BulkLibraryOp,
+  type LibraryCounts,
   type LibraryShelf,
   type LibrarySort,
   librarySortsOf,
@@ -173,19 +174,29 @@ export const OWNER_EMPTY_COPY: Readonly<
 };
 
 /**
- * An empty Watchlist says "All clear" only for someone with series under way
- * (Watching or Up to date): they can have started what they saved. Without
- * any the list can't have been emptied by starting series, so the plain line
- * fits. Day zero and a history that was only imported land there.
+ * An empty Watchlist says "All clear" for someone who has started a series on
+ * any shelf: Watching, Up to date, Stopped (always a deliberate start) or
+ * Finished (owner, 12 Dec: saved, then finished or stopped them all). Only
+ * with none can't the list have been emptied by starting series, so the
+ * plain line fits: day zero. A Finished shelf filled only by an import or a
+ * sync counts too: the counts can't tell where a series came from, and
+ * reading every watch's source for one empty line costs too much.
  */
-export const hasSeriesUnderway = (
-  counts: Readonly<{ upToDate?: number; watching: number }>,
-): boolean => counts.watching + (counts.upToDate ?? 0) > 0;
+export const hasStartedSeries = (
+  counts: Readonly<
+    Pick<LibraryCounts, 'finished' | 'stopped' | 'up-to-date' | 'watching'>
+  >,
+): boolean =>
+  counts.watching +
+    (counts['up-to-date'] ?? 0) +
+    counts.stopped +
+    counts.finished >
+  0;
 
 export const watchlistEmptyCopy = (
-  underway: boolean,
+  started: boolean,
 ): Readonly<{ sub?: string; title: string }> =>
-  underway
+  started
     ? OWNER_EMPTY_COPY.watchlist
     : { sub: 'Series you save land here.', title: 'Nothing saved yet' };
 

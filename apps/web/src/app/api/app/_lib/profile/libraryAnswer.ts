@@ -21,7 +21,7 @@ import { isNoProfile } from '@/lib/actions/noProfile';
 import { ApiError, apiFetch } from '@/lib/api/client';
 import { earlierLabel } from '@/lib/library/earlierLabel';
 import {
-  hasSeriesUnderway,
+  hasStartedSeries,
   OWNER_EMPTY_COPY,
   SHELVES_COPY,
   seenOnlyLine,
@@ -212,12 +212,7 @@ export async function answerProfileLibrary(
     } else {
       const ownerEmpty =
         shelf === 'watchlist'
-          ? watchlistEmptyCopy(
-              hasSeriesUnderway({
-                upToDate: rawCounts['up-to-date'],
-                watching: rawCounts.watching,
-              }),
-            )
+          ? watchlistEmptyCopy(hasStartedSeries(rawCounts))
           : OWNER_EMPTY_COPY[shelf];
       let suggestionsKind: NonNullable<
         AppProfileLibrary['empty']

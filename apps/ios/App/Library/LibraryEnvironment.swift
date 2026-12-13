@@ -34,15 +34,23 @@ struct LibraryShownPage: View {
             .ignoresSafeArea(.keyboard)
             .environment(\.librarySidebarBeside, sidebarBeside)
             .environment(\.libraryPageLevelWithBar, sidebarBeside)
-            // Transparent top bar with Slack-style soft progressive blur while
-            // the identity pill is visible (!sidebarBeside): no hard cutoff or
-            // bar backdrop. Hidden beside the sidebar so the page's first line
-            // sitting level with the bar stays crisp (owner, 12 Dec).
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .scrollEdgeEffectHidden(sidebarBeside, for: .top)
-            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            // No edge beside the sidebar: the page's first line sits level
+            // with the bar and stays crisp (owner, 12 Dec).
+            .libraryTopBar(edgeHidden: sidebarBeside)
             // The bar's menu button and identity pill stay while the page
             // scrolls (owner, 11 Dec): a minimized bar took them away.
             .toolbarMinimizationBehavior(.never, for: .navigationBar)
+    }
+}
+
+extension View {
+    /// The Library's top bar, over a page or your closed menu: no backdrop,
+    /// and a Slack-style soft progressive blur at its edge as the rows
+    /// scroll under it, no hard cutoff (owner, 12 Dec). `edgeHidden` drops
+    /// the edge too.
+    func libraryTopBar(edgeHidden: Bool = false) -> some View {
+        scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollEdgeEffectHidden(edgeHidden, for: .top)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
     }
 }

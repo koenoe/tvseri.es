@@ -64,12 +64,14 @@ describe('GET /api/app/u/[username]/library', () => {
   });
 
   describe('an empty watchlist', () => {
-    const emptyWatchlist = async (watching: number) => {
+    const emptyWatchlist = async (
+      counts: Readonly<Partial<Record<string, number>>>,
+    ) => {
       const { PEOPLE } = await import(
         '../../../../../../../e2e/stub-api/fixtures/user-profile/people.ts'
       );
       const stub = vi.mocked(fetch).getMockImplementation();
-      // The stub's day-zero member, with this many series under way
+      // The stub's day-zero member, with these shelf counts
       vi.mocked(fetch).mockImplementation(async (input, init) => {
         const res = await stub?.(input, init);
         const url = new URL(input instanceof Request ? input.url : `${input}`);
@@ -77,7 +79,7 @@ describe('GET /api/app/u/[username]/library', () => {
           return res as Response;
         }
         const json = await res.json();
-        json.counts = { ...json.counts, watching };
+        json.counts = { ...json.counts, ...counts };
         return Response.json(json);
       });
       const res = await GET(
@@ -89,17 +91,35 @@ describe('GET /api/app/u/[username]/library', () => {
       return (await res.json()).empty;
     };
 
-    it('is plain when nothing is under way: they never saved', async () => {
-      const empty = await emptyWatchlist(0);
+    it('is plain when nothing is started: they never saved', async () => {
+      const empty = await emptyWatchlist({
+        finished: 0,
+        stopped: 0,
+        'up-to-date': 0,
+        watching: 0,
+      });
       expect(empty.title).toBe('Nothing saved yet');
       expect(empty.body).toBe('Series you save land here.');
     });
 
     it('says all clear once series they saved are under way', async () => {
-      const empty = await emptyWatchlist(2);
+      const empty = await emptyWatchlist({ watching: 2 });
       expect(empty.title).toBe(
         'All clear. Everything you saved, you’ve started.',
       );
+    });
+
+    it('says all clear when everything they started is finished or stopped', async () => {
+      for (const counts of [{ finished: 3 }, { stopped: 1 }]) {
+        const empty = await emptyWatchlist({
+          'up-to-date': 0,
+          watching: 0,
+          ...counts,
+        });
+        expect(empty.title).toBe(
+          'All clear. Everything you saved, you’ve started.',
+        );
+      }
     });
   });
 

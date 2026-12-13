@@ -13,6 +13,7 @@ extension WindowSuites {
     @MainActor
     @Suite struct MemberLandingLoadingTests {
         private static let overviewPath = "/api/app/u/mara/overview"
+        private static let shelfPath = "/api/app/u/mara/library"
         /// The menu's detail rows (`LibraryIdentityDetails`) and the pill.
         private static let lines = ["identity-since", "identity-circle", "identity-watches-on", "identity-pill"]
 
@@ -22,8 +23,12 @@ extension WindowSuites {
             for pose in [SnapshotWindow.closed, SnapshotWindow.tall, SnapshotWindow.wide] {
                 SnapshotFrames.clearMounted()
                 SnapshotFrames.frames = [:]
+                // Both held, so the first frame is always before either
+                // answer: the shelf's racing the first frame made this
+                // pass or fail by timing (2 runs in 3 failed, 12 Dec).
                 let gate = DemoGate([Self.overviewPath])
-                let model = DemoServices.model(.signedIn, gates: [gate])
+                let shelfGate = DemoGate([Self.shelfPath])
+                let model = DemoServices.model(.signedIn, gates: [gate, shelfGate])
                 await model.refresh()
                 let session = ProfileSession(username: "mara", region: "GB")
                 let window = try SnapshotWindow.show(
@@ -43,11 +48,14 @@ extension WindowSuites {
                 }
                 guard await SnapshotWindow.frames(until: ghostDrawn) else {
                     misses.append("\(pose.name): the identity's ghost never drew (\(SnapshotFrames.mounted))")
+                    await shelfGate.open()
                     await gate.open()
                     continue
                 }
                 let first = Self.frames(prefix: "placeholder-")
                 try Self.save(window, "after-\(pose.name)-1-first")
+                #expect(session.library == nil, "\(pose.name): the shelf answered before the first frame was read")
+                await shelfGate.open()
 
                 // The shelf has answered, the profile hasn't: the gate's
                 // state, or this test proves nothing.

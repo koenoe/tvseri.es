@@ -66,21 +66,15 @@ export const continueGrid = (hasLane: boolean) =>
 /** The lane shows three compact rows under its head; the phone one */
 export const LANE_ROWS = 3;
 
-/**
- * The rows under the lane's head: beside the tile (lg) the lane takes the
- * tile's height and the rows share it, each centred in its part, the
- * hairlines midway between them
- */
-export const LANE_BODY = 'flex flex-1 flex-col';
+/** The rows under the lane's head */
+export const LANE_BODY = 'flex flex-col';
 
 /**
- * With fewer rows than fit beside the tile the lane ends after its last one,
- * at the top of the row, instead of stretching to the tile's height
+ * Beside the tile (lg) the lane is only as tall as its rows, at any count: it
+ * ends after its last one, at the top of the row, never stretched to the
+ * tile's height (owner, 12 Dec, as the iOS lane). Its placeholder too.
  */
-export const LANE_SHORT = 'lg:self-start';
-
-/** The placeholder's lane: short by the `data-home-lane` hint (`htmlHints.ts`) */
-export const LANE_GHOST_SHORT = 'lg:[html[data-home-lane]_&]:self-start';
+export const LANE_HEIGHT = 'lg:self-start';
 
 /** The placeholder's rows past the hint's: the second goes for one, the third for one or two */
 export const LANE_GHOST_ROW_BY_HINT = [
@@ -108,7 +102,7 @@ export const LANE_POSTER_EMPTY = cn(LANE_POSTER_BOX, 'bg-white/8');
  * after the first (a top border, so the phone's one row has none under it)
  */
 const LANE_ROW =
-  'relative flex flex-1 items-center gap-4 border-white/8 border-t py-3 first:border-t-0 md:py-3.5';
+  'relative flex items-center gap-4 border-white/8 border-t py-3 first:border-t-0 md:py-3.5';
 
 export const IN_PROGRESS_ROW: LaneRowLayout = {
   code: 'home',

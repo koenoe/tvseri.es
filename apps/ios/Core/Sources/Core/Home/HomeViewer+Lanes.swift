@@ -15,9 +15,7 @@ extension HomeViewer {
             }
         }
         guard items != lane.items else { return answer }
-        me.continueWatching = items.isEmpty
-            ? nil
-            : HomeMe.ContinueWatching(count: max(0, lane.count - (lane.items.count - items.count)), items: items)
+        me.continueWatching = lane.keeping(items)
         return me
     }
 

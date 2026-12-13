@@ -1,11 +1,5 @@
 import 'server-only';
 
-import type { LibraryCounts, LibrarySummary } from '@tvseri.es/schemas';
-
-import { apiFetch } from '@/lib/api/client';
-import { tryApi, type Unavailable } from '@/lib/cache/unavailable';
-import type { LibraryRead } from '@/lib/profile/shelfPage';
-
 import {
   type SeenShow,
   unseenShows,
@@ -13,24 +7,6 @@ import {
 import { loadViewerLibrary } from '../../_data/library';
 import type { Profile } from '../../_data/profile';
 import { loadTopRated } from '../../_data/trending';
-
-/**
- * The shelf counts (`GET /user/:id/library`, one partition read). The nav,
- * the chips and the header share it: `apiFetch` dedupes it per render. An
- * outage is `Unavailable`: the counts then stay ghosts.
- */
-export function loadLibrarySummary({
-  accessToken,
-  userId,
-}: LibraryRead): Promise<LibraryCounts | Unavailable> {
-  return tryApi(async () => {
-    const summary = await apiFetch<LibrarySummary>('/user/:id/library', {
-      accessToken,
-      params: { id: userId },
-    });
-    return summary.counts;
-  });
-}
 
 /**
  * Day 0's "Seen any of these?": All-time favourites minus every show already

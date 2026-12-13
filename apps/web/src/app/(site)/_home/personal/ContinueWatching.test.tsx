@@ -117,13 +117,13 @@ describe('Continue watching’s In progress lane', () => {
     }
   });
 
-  it('is only as tall as its rows below three, and shares the tile’s height at three', () => {
+  it('is only as tall as its rows at any count, never the tile’s height', () => {
     live.mockImplementation((items) => items);
     const { rerender } = render(row([bear, dark, silo]));
     expect(lane().className).toContain('lg:self-start');
 
     rerender(row([bear, dark, silo, show(4, 'Ozark'), show(5, 'Fargo')]));
-    expect(lane().className).not.toContain('lg:self-start');
+    expect(lane().className).toContain('lg:self-start');
   });
 
   it('draws no lane with one show: the phone’s profile link alone', () => {

@@ -1,5 +1,7 @@
 import profilePath from '@/lib/routing/profilePath';
 import statsPath from '@/lib/routing/statsPath';
+import { welcomePath } from '@/lib/welcome/link';
+import type { SetupHint } from '@/lib/welcome/setupHint';
 
 type MenuId =
   | 'calendar'
@@ -9,6 +11,7 @@ type MenuId =
   | 'library'
   | 'overview'
   | 'settings'
+  | 'setup'
   | 'signIn'
   | 'signOut'
   | 'stats';
@@ -66,10 +69,13 @@ function ownProfileSegment(pathname: string, handle: string): string | null {
 export function menuModel({
   handle,
   pathname,
+  setup = null,
   year,
 }: Readonly<{
   handle: string | null;
   pathname: string;
+  /** Finish setting up as this browser last saw it open (`readSetupHint`) */
+  setup?: SetupHint | null;
   year: number;
 }>): MenuModel {
   const watch: ReadonlyArray<MenuItem> = [
@@ -117,7 +123,18 @@ export function menuModel({
     label,
   });
 
-  const account: MenuItem[] = [
+  const account: MenuItem[] = [];
+  // the way back into a skipped welcome from any page, while it is open
+  if (setup) {
+    account.push({
+      current: false,
+      href: welcomePath({ next: pathname, step: setup.next }),
+      id: 'setup',
+      kind: 'link',
+      label: `${setup.title} · ${setup.count}`,
+    });
+  }
+  account.push(
     {
       current: within(pathname, '/settings'),
       href: '/settings',
@@ -125,13 +142,13 @@ export function menuModel({
       kind: 'link',
       label: 'Settings',
     },
-  ];
-  account.push({
-    current: false,
-    id: 'signOut',
-    kind: 'signOut',
-    label: 'Sign out',
-  });
+    {
+      current: false,
+      id: 'signOut',
+      kind: 'signOut',
+      label: 'Sign out',
+    },
+  );
 
   return {
     account,

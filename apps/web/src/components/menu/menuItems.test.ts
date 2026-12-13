@@ -134,3 +134,36 @@ describe('menuModel: the current page', () => {
     expect(model.watch.map((item) => item.current)).toEqual([true, false]);
   });
 });
+
+describe('menuModel: Finish setting up', () => {
+  const setup = {
+    count: '2 of 5',
+    next: 'watched',
+    title: 'Finish setting up',
+  } as const;
+
+  it('leads the account line while setup is open, into its next step, back here after', () => {
+    const model = menuModel({
+      handle: 'avery',
+      pathname: '/discover',
+      setup,
+      year: 2026,
+    });
+    expect(model.account[0]).toEqual({
+      current: false,
+      href: '/welcome?step=watched&next=%2Fdiscover',
+      id: 'setup',
+      kind: 'link',
+      label: 'Finish setting up · 2 of 5',
+    });
+    expect(labels(model.account)).toEqual([
+      'Finish setting up · 2 of 5',
+      'Settings',
+      'Sign out',
+    ]);
+  });
+
+  it('is gone once setup is done or unknown', () => {
+    expect(labels(viewer('/').account)).toEqual(['Settings', 'Sign out']);
+  });
+});

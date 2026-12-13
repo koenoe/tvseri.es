@@ -8,7 +8,7 @@ Every mark, unmark, skip and list change goes through one path: a control → `u
 
 - `core.ts`: the sign-in guard; `command` (a press's toast, the end of a merge run, its culmination); `run` (optimistic ops → the show's write chain → settle, or keep what saved and roll back the rest with Try again); `savePrefs`.
 - `undo.ts` and `notThisShow.ts`: Undo and the toasts that carry it.
-- `marks.ts` (the eye, painted runs, picker dates and the mark toast), `picker.ts` (`setWhen`), `scope.ts` (a season or the whole series, Seen it, first tracking), `markUpTo.ts`, `markNext.ts`.
+- `marks.ts` (the eye, painted runs, picker dates and the mark toast), `picker.ts` (`setWhen`), `scope.ts` (a season or the whole series, Seen it, first tracking, the welcome's Remove: `unmarkScope`), `markUpTo.ts`, `markNext.ts`.
 - `pause.ts` (stop, snooze, resume; `stopFor.ts` moves the lists), `prefs.ts` (wait, Never for this show), `lists.ts` (heart and bookmark).
 - `refuseUnavailable.ts`: every command refuses a show whose marks failed to load.
 

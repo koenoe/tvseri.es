@@ -43,6 +43,7 @@ export function createMarkingCommands(deps: MarkingDeps) {
     toggleEpisode: marks.toggleEpisode,
     toggleList: createToggleList(core),
     toggleScope: scope.toggleScope,
+    unmarkScope: scope.unmarkScope,
   };
   return refuseUnavailable(commands, deps);
 }

@@ -97,6 +97,61 @@ export function createScope(
     });
   }
 
+  /**
+   * Unmarks every watched episode of a season or the whole show (its
+   * specials kept, the API's rule), whatever is still open; the skips stay.
+   * Nothing to unmark: nothing happens (every aired one skipped says so).
+   */
+  function unmarkWatched(seriesId: number, seasonNumber?: number): Started {
+    return command(seriesId, (prior) => {
+      const aired =
+        seasonNumber === undefined
+          ? airedRegularEpisodes(prior)
+          : airedInSeason(prior, seasonNumber);
+      // The whole show keeps its specials (the API's rule)
+      const watchedIn = (series: SeriesBase) =>
+        seasonNumber === undefined
+          ? Object.keys(series.watched).flatMap((code) => {
+              const ref = parseCode(code);
+              return ref && ref.seasonNumber > 0 ? [ref] : [];
+            })
+          : watchedInSeason(series, seasonNumber);
+      const watched = watchedIn(prior);
+      if (aired.length === 0) {
+        return null;
+      }
+      if (watched.length === 0) {
+        // Nothing watched: from the eye (nothing open either) every aired
+        // episode is skipped, and skipped stays skipped
+        deps.toast({
+          title: allSkippedMessage(
+            seasonNumber === undefined ? undefined : scopeName(seasonNumber),
+          ),
+        });
+        return null;
+      }
+      return {
+        send: () =>
+          run(seriesId, [{ codes: watched.map(codeOf), kind: 'unmark' }], () =>
+            actions.unmarkScope({ seasonNumber, seriesId }).then((result) => {
+              // The API unmarked the scope as it has it: the base
+              // (server truth) now, not the view at the press
+              const base = store.getState().series[seriesId]?.base;
+              return result.ok && base
+                ? { ...result, data: { unmarked: watchedIn(base) } }
+                : result;
+            }),
+          ),
+        toast: unmarkToast(
+          seriesId,
+          prior,
+          watched,
+          unmarkedMessage(scopeName(seasonNumber)),
+        ),
+      };
+    });
+  }
+
   return {
     /**
      * The first-tracking prompt: Just starting / Not now save the answer;
@@ -188,62 +243,16 @@ export function createScope(
         return settledOf(opened);
       }
       // markOpenScope found the view and a signed-in viewer
-      return settledOf(
-        command(seriesId, (prior) => {
-          const aired =
-            seasonNumber === undefined
-              ? airedRegularEpisodes(prior)
-              : airedInSeason(prior, seasonNumber);
-          // The whole show keeps its specials (the API's rule)
-          const watchedIn = (series: SeriesBase) =>
-            seasonNumber === undefined
-              ? Object.keys(series.watched).flatMap((code) => {
-                  const ref = parseCode(code);
-                  return ref && ref.seasonNumber > 0 ? [ref] : [];
-                })
-              : watchedInSeason(series, seasonNumber);
-          const watched = watchedIn(prior);
-          if (aired.length === 0) {
-            return null;
-          }
-          if (watched.length === 0) {
-            // Nothing open (markOpenScope found none) and nothing watched:
-            // every aired episode is skipped, and skipped stays skipped
-            deps.toast({
-              title: allSkippedMessage(
-                seasonNumber === undefined
-                  ? undefined
-                  : scopeName(seasonNumber),
-              ),
-            });
-            return null;
-          }
-          return {
-            send: () =>
-              run(
-                seriesId,
-                [{ codes: watched.map(codeOf), kind: 'unmark' }],
-                () =>
-                  actions
-                    .unmarkScope({ seasonNumber, seriesId })
-                    .then((result) => {
-                      // The API unmarked the scope as it has it: the base
-                      // (server truth) now, not the view at the press
-                      const base = store.getState().series[seriesId]?.base;
-                      return result.ok && base
-                        ? { ...result, data: { unmarked: watchedIn(base) } }
-                        : result;
-                    }),
-              ),
-            toast: unmarkToast(
-              seriesId,
-              prior,
-              watched,
-              unmarkedMessage(scopeName(seasonNumber)),
-            ),
-          };
-        }),
-      );
+      return settledOf(unmarkWatched(seriesId, seasonNumber));
+    },
+
+    /**
+     * The welcome's Remove: every watched episode of a season or the whole
+     * show unmarked, with Undo, where the eye (`toggleScope`) would mark what
+     * is still open
+     */
+    unmarkScope(seriesId: number, seasonNumber?: number): Promise<unknown> {
+      return settledOf(unmarkWatched(seriesId, seasonNumber));
     },
   };
 }

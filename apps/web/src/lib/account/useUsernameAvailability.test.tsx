@@ -87,4 +87,22 @@ describe('useUsernameAvailability', () => {
     await debounce();
     expect(hook.result.current.forDraft('rae-fox')).toBe('unknown');
   });
+
+  it('says which draft it is still checking, until its answer or its failure', async () => {
+    const hook = renderHook(() => useUsernameAvailability('rae'));
+    act(() => hook.result.current.onDraft('rae-fox'));
+    expect(hook.result.current.isChecking('rae-fox')).toBe(true);
+    await debounce();
+    expect(hook.result.current.isChecking('rae-fox')).toBe(true);
+    await act(async () => pending[0]?.resolve('available'));
+    expect(hook.result.current.isChecking('rae-fox')).toBe(false);
+
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ error: 'Failed' }, { status: 502 }),
+    );
+    act(() => hook.result.current.onDraft('rae-fox-2'));
+    await debounce();
+    expect(hook.result.current.isChecking('rae-fox-2')).toBe(false);
+    expect(hook.result.current.isChecking('rae')).toBe(false);
+  });
 });

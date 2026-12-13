@@ -222,22 +222,24 @@ test.describe('start page errors', () => {
     await expect(page).toHaveURL(/\/authorize/);
   });
 
-  test('when email can’t be sent, leads with Google, which signs in', async ({
+  test('when email can’t be sent, leads with Apple and Google, and Google signs in', async ({
     page,
   }) => {
     await page.goto('/start');
     await page.getByLabel('Email', { exact: true }).fill('down@example.com');
     await page.getByRole('button', { name: 'Email me a code' }).click();
     await expect(page.getByRole('status')).toHaveText(
-      'Email codes are unavailable right now. Continue with Google to sign in now, or try email again later.',
+      'Email codes are unavailable right now. Continue with Apple or Google to sign in now, or try email again later.',
     );
-    const google = page.getByRole('link', { name: 'Continue with Google' });
-    await expect(google).toBeFocused();
+    // The first way in takes the focus
+    await expect(
+      page.getByRole('link', { name: 'Continue with Apple' }),
+    ).toBeFocused();
     await expect(page.getByLabel('Email', { exact: true })).toHaveValue(
       'down@example.com',
     );
 
-    await page.keyboard.press('Enter');
+    await page.getByRole('link', { name: 'Continue with Google' }).click();
     await page.getByRole('button', { name: 'Continue as Ana' }).click();
     await expect(
       page.getByRole('heading', { name: 'Site callback' }),
@@ -259,10 +261,10 @@ test.describe('start page errors', () => {
     await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByRole('button', { name: 'Email me a code' }).click();
     await expect(page.getByRole('status')).toHaveText(
-      'Email codes for this address are paused for 15 minutes. Continue with Google to sign in now.',
+      'Email codes for this address are paused for 15 minutes. Continue with Apple or Google to sign in now.',
     );
     await expect(
-      page.getByRole('link', { name: 'Continue with Google' }),
+      page.getByRole('link', { name: 'Continue with Apple' }),
     ).toBeFocused();
   });
 
@@ -286,7 +288,7 @@ test.describe('start page errors', () => {
     const code = await requestCode(page, email);
     await page.getByLabel('6-digit code').pressSequentially(wrongOf(code));
     await expect(page.getByRole('status')).toHaveText(
-      'Too many tries. Try again tomorrow, or continue with Google to sign in now.',
+      'Too many tries. Try again tomorrow, or continue with Apple or Google to sign in now.',
     );
     await expect(
       page.getByRole('link', { name: 'Continue with Google' }),
@@ -483,6 +485,7 @@ test.describe('the page itself', () => {
     expect(order).toEqual([
       'tvseri.es home',
       'Not now',
+      'Continue with Apple',
       'Continue with Google',
       'em',
       'Email me a code',

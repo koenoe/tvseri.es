@@ -1,5 +1,7 @@
 import { authNoticeFor } from '@tvseri.es/constants';
+import { APPLE_ISSUER } from '@tvseri.es/utils/apple';
 import { Hono } from 'hono';
+import { createLocalJWKSet } from 'jose';
 
 import { fakeGoogleKey } from '../../src/testing/fakeGoogle';
 import { authorizeUrl, createTestApp } from '../../src/testing/testApp';
@@ -13,6 +15,8 @@ import { StartPage } from '../../src/ui/start';
  * - a mailbox instead of SES (`/__test/mail`), `down@…` addresses fail;
  * - a Google at `/fake-google` (discovery, JWKS, a chooser that posts an
  *   id_token, an unverified one, or a cancel back);
+ * - an Apple at `/fake-apple` (discovery and JWKS only), so the pages draw
+ *   Apple as a configured stage does;
  * - the site's callback at `/api/auth/callback`, doing what the real one
  *   does with `access_denied` (restart with `?notice=`), else showing what
  *   it got;
@@ -21,7 +25,14 @@ import { StartPage } from '../../src/ui/start';
  */
 export function createHarness(origin: string) {
   const googleIssuer = `${origin}/fake-google`;
+  const appleIssuer = `${origin}/fake-apple`;
+  // Apple's tokens name Apple, whichever server hands out the keys
+  const apple = fakeGoogleKey(APPLE_ISSUER, 'apple');
   const test = createTestApp({
+    apple: {
+      issuer: appleIssuer,
+      keys: createLocalJWKSet({ keys: [apple.jwk] }),
+    },
     failFor: (email) => email.startsWith('down@'),
     googleIssuer,
     issuer: origin,
@@ -76,6 +87,14 @@ export function createHarness(origin: string) {
         }),
       )
       .get('/fake-google/jwks', (c) => c.json({ keys: [jwk] }))
+      .get('/fake-apple/.well-known/openid-configuration', (c) =>
+        c.json({
+          authorization_endpoint: `${appleIssuer}/authorize`,
+          issuer: APPLE_ISSUER,
+          jwks_uri: `${appleIssuer}/jwks`,
+        }),
+      )
+      .get('/fake-apple/jwks', (c) => c.json({ keys: [apple.jwk] }))
       .get('/fake-google/authorize', (c) => {
         const redirect = c.req.query('redirect_uri') ?? '';
         const nonce = c.req.query('nonce') ?? '';

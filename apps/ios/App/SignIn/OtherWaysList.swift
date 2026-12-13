@@ -2,10 +2,10 @@ import AuthenticationServices
 import Core
 import SwiftUI
 
-/// The other ways to sign in, as menu rows in the server's order: each opens
-/// its own flow in the browser sheet (`provider=<id>`), so each ends with
-/// the external mark. Never Apple: its button is right above, wherever the
-/// list opens from.
+/// The other ways to sign in, as menu rows in the server's order: a passkey
+/// runs the platform's passkey sheet; every other way opens its own flow in
+/// the browser sheet (`provider=<id>`), so it ends with the external mark.
+/// Never Apple: its button is right above, wherever the list opens from.
 struct OtherWaysList: View {
     let ways: [SignInWay]
     /// After a way's sheet has ended: the overlay goes.
@@ -21,7 +21,7 @@ struct OtherWaysList: View {
                     // The overlay stays under the browser sheet until it
                     // ends: a sheet still leaving would refuse it.
                     Task {
-                        await model.signIn(with: session, via: way.provider)
+                        await model.signIn(way, with: session)
                         onDone()
                     }
                 } label: {
@@ -32,9 +32,9 @@ struct OtherWaysList: View {
                         titleLineLimit: nil,
                         subtitle: way.detail,
                         subtitleLineLimit: nil,
-                        accessibilityHint: Text(.opensOnTheWebsite)
+                        accessibilityHint: way.kind == .web ? Text(.opensOnTheWebsite) : nil
                     ) {
-                        MenuRowAccessoryMark(accessory: .external)
+                        MenuRowAccessoryMark(accessory: way.kind == .web ? .external : .none)
                     }
                 }
                 .buttonStyle(.menuRow)
@@ -44,9 +44,12 @@ struct OtherWaysList: View {
         }
     }
 
-    /// The emailed code's inbox; any way this build has no mark for, the
-    /// web's globe.
+    /// The emailed code's inbox, a passkey's lock (the web's Passkeys
+    /// glyph); any way this build has no mark for, the web's globe.
     private static func glyph(for way: SignInWay) -> Glyph {
-        way.id == "code" ? .inbox16 : .globe18
+        switch way.kind {
+        case .passkey: .lock16
+        case .apple, .web: way.id == "code" ? .inbox16 : .globe18
+        }
     }
 }

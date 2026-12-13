@@ -30,6 +30,10 @@
         "label": "Continue with Apple"
       },
       {
+        "id": "passkey",
+        "label": "Use a passkey"
+      },
+      {
         "id": "google",
         "label": "Continue with Google"
       },

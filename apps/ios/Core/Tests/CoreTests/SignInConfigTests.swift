@@ -4,7 +4,7 @@ import Testing
 
 /// The ways in from `GET /api/app/config`'s `signIn`, in the server's order:
 /// Apple is the app's own button, never in the list of other ways; a passkey
-/// is the passkeys branch's to draw; every other id opens its web flow.
+/// runs the platform's passkey sheet; every other id opens its web flow.
 struct SignInConfigTests {
     private func decode(_ json: String) throws -> AppConfig {
         try JSONDecoder().decode(AppConfig.self, from: Data(json.utf8))
@@ -20,7 +20,7 @@ struct SignInConfigTests {
         #expect(config.signIn == SignInConfig.bundled)
         #expect(config.signIn.title == "Sign in")
         #expect(config.signIn.others == "Other ways to sign in")
-        #expect(config.signIn.ways.map(\.id) == ["apple", "google", "code"])
+        #expect(config.signIn.ways.map(\.id) == ["apple", "passkey", "google", "code"])
         #expect(config.signIn.ways.last?.detail == "We email you a code")
     }
 
@@ -28,18 +28,18 @@ struct SignInConfigTests {
         let config = SignInConfig.bundled
 
         #expect(config.offersApple)
-        #expect(config.otherWays.map(\.id) == ["google", "code"])
-        #expect(config.otherWays.map(\.provider) == ["google", "code"])
+        #expect(config.otherWays.map(\.id) == ["passkey", "google", "code"])
+        #expect(config.otherWays.map(\.kind) == [.passkey, .web, .web])
         #expect(config.otherLine == .list(config.otherWays))
     }
 
-    /// A later server's answer: unknown keys are ignored, a passkey is left
-    /// to the passkeys branch, an unknown id opens its web flow.
+    /// A later server's answer: unknown keys are ignored, a passkey is one of
+    /// the other ways, an unknown id opens its web flow.
     @Test func aLaterServersWaysDecode() throws {
         let config = try JSONDecoder().decode(AppConfig.self, from: Contract.data("app-future/config/new-keys.json"))
 
         #expect(config.signIn.ways.map(\.id) == ["apple", "passkey", "google", "microsoft", "code"])
-        #expect(config.signIn.otherWays.map(\.id) == ["google", "microsoft", "code"])
+        #expect(config.signIn.otherWays.map(\.id) == ["passkey", "google", "microsoft", "code"])
         #expect(config.signIn.otherWays.first { $0.id == "microsoft" }?.provider == "microsoft")
         #expect(config.signIn.ways.first { $0.id == "passkey" }?.kind == .passkey)
     }
@@ -50,8 +50,15 @@ struct SignInConfigTests {
         #expect(config.otherLine == .one(SignInWay(id: "code", label: "Continue with email", detail: "We email you a code")))
     }
 
-    @Test func noOtherWayDrawsNoLine() throws {
+    /// A passkey alone beside Apple is the line's one way, as any other.
+    @Test func aPasskeyAloneIsTheLinesOneWay() throws {
         let config = try signIn(#"[{"id":"apple","label":"Continue with Apple"},{"id":"passkey","label":"Use a passkey"}]"#)
+
+        #expect(config.otherLine == .one(SignInWay(id: "passkey", label: "Use a passkey")))
+    }
+
+    @Test func noOtherWayDrawsNoLine() throws {
+        let config = try signIn(#"[{"id":"apple","label":"Continue with Apple"}]"#)
 
         #expect(config.otherLine == .none)
         #expect(config.offersApple)

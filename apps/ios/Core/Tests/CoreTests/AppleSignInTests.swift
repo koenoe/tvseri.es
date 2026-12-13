@@ -2,10 +2,11 @@ import Core
 import Foundation
 import Testing
 
-/// Sign in with Apple, native: the app asks Apple with a hashed nonce, then
-/// trades Apple's identity token and code, with the raw nonce, for the auth
-/// server's own pair (OpenAuth's client_credentials grant), and starts the
-/// session as the browser sign-in does.
+/// Sign in with Apple, native (the Apple pill's sheet, `signInNatively`):
+/// the app asks Apple with a hashed nonce, then trades Apple's identity token
+/// and code, with the raw nonce, for the auth server's own pair (OpenAuth's
+/// client_credentials grant), and starts the session as the browser sign-in
+/// does.
 @MainActor
 struct AppleSignInTests {
     /// What Apple hands back for the nonce the model gave it.
@@ -15,6 +16,11 @@ struct AppleSignInTests {
             authorizationCode: "apple-code",
             name: name
         )
+    }
+
+    /// Apple's answer in the pill's sheet, for the nonce that sheet carried.
+    private func apple(name: String? = nil) -> (NativeSignInRequest) -> NativeSignInAnswer? {
+        { .apple(self.credential(for: $0.appleNonce, name: name)) }
     }
 
     private func form(of request: URLRequest?) -> [String: String] {
@@ -28,9 +34,12 @@ struct AppleSignInTests {
         let h = Harness()
         try await h.answerMe()
         let model = h.model()
+        var hashed = ""
 
-        let hashed = model.startAppleSignIn()
-        await model.finishAppleSignIn(.authorized(credential(for: hashed, name: "Ana Lima")))
+        await model.signInNatively { request in
+            hashed = request.appleNonce
+            return self.apple(name: "Ana Lima")(request)
+        }
 
         #expect(model.phase == .signedIn)
         #expect(model.signInError == nil)
@@ -57,33 +66,33 @@ struct AppleSignInTests {
         try await h.answerMe()
         let model = h.model()
 
-        await model.finishAppleSignIn(.authorized(credential(for: model.startAppleSignIn())))
+        await model.signInNatively(through: apple())
 
         #expect(model.phase == .signedIn)
         let sent = await h.server.requests.first { $0.url?.path() == "/token" }
         #expect(form(of: sent)["name"] == nil)
     }
 
-    @Test func cancellingAtAppleIsNoError() async {
+    @Test func closingTheSheetIsNoError() async {
         let h = Harness()
         let model = h.model()
 
-        _ = model.startAppleSignIn()
-        await model.finishAppleSignIn(.cancelled)
+        await model.signInNatively { _ in nil }
 
         #expect(model.phase == .signedOut)
         #expect(model.signInError == nil)
+        #expect(!model.isSigningIn)
         #expect(await h.server.tokenCalls == 0)
     }
 
-    @Test func appleFailingIsARefusedSignIn() async {
+    @Test func theSheetFailingIsARefusedSignIn() async {
         let h = Harness()
         let model = h.model()
 
-        _ = model.startAppleSignIn()
-        await model.finishAppleSignIn(.failed)
+        await model.signInNatively { _ in throw URLError(.cancelled) }
 
         #expect(model.signInError == .refused)
+        #expect(!model.isSigningIn)
         #expect(await h.server.tokenCalls == 0)
     }
 
@@ -92,41 +101,54 @@ struct AppleSignInTests {
         let h = Harness()
         let model = h.model()
 
-        _ = model.startAppleSignIn()
-        await model.finishAppleSignIn(.authorized(credential(for: AppleNonce().hashed)))
+        await model.signInNatively { _ in .apple(self.credential(for: AppleNonce().hashed)) }
 
         #expect(model.phase == .signedOut)
         #expect(model.signInError == .refused)
         #expect(try h.store.read() == nil)
     }
 
-    /// Each Apple request gets its own nonce, used once.
-    @Test func theNonceIsUsedOnce() async throws {
+    /// Each sheet carries its own nonce, so an earlier sheet's answer never
+    /// signs in again.
+    @Test func eachSheetHasItsOwnNonce() async throws {
         let h = Harness()
         try await h.answerMe()
         let model = h.model()
-        let first = model.startAppleSignIn()
-        let second = model.startAppleSignIn()
-        #expect(first != second)
+        var first: NativeSignInAnswer?
 
-        await model.finishAppleSignIn(.authorized(credential(for: second)))
+        await model.signInNatively { request in
+            first = self.apple()(request)
+            return first
+        }
         #expect(model.phase == .signedIn)
         await model.endSession()
 
-        await model.finishAppleSignIn(.authorized(credential(for: second)))
+        // The auth server checks the token's nonce against the one sent.
+        await model.signInNatively { _ in first }
         #expect(model.phase == .signedOut)
         #expect(model.signInError == .refused)
-        #expect(await h.server.tokenCalls == 1)
+        #expect(try h.store.read() == nil)
     }
 
-    @Test func aFinishWithoutAStartIsRefusedWithoutAsking() async {
+    /// Only one sign-in at a time: a second press while the sheet is up asks
+    /// nothing.
+    @Test func aSecondPressWhileTheSheetIsUpDoesNothing() async throws {
         let h = Harness()
+        try await h.answerMe()
         let model = h.model()
+        var inner = false
 
-        await model.finishAppleSignIn(.authorized(credential(for: AppleNonce().hashed)))
+        await model.signInNatively { request in
+            await model.signInNatively { _ in
+                inner = true
+                return nil
+            }
+            return self.apple()(request)
+        }
 
-        #expect(model.signInError == .refused)
-        #expect(await h.server.tokenCalls == 0)
+        #expect(!inner)
+        #expect(model.phase == .signedIn)
+        #expect(await h.server.tokenCalls == 1)
     }
 
     @Test(arguments: [
@@ -142,7 +164,7 @@ struct AppleSignInTests {
         let model = h.model()
         await h.server.answerToken(with: answer)
 
-        await model.finishAppleSignIn(.authorized(credential(for: model.startAppleSignIn())))
+        await model.signInNatively(through: apple())
 
         #expect(model.phase == .signedOut)
         #expect(model.signInError == error)
@@ -158,7 +180,7 @@ struct AppleSignInTests {
         await h.server.answerAPI { _ in (200, [:], fresh) }
         let model = h.model()
 
-        await model.finishAppleSignIn(.authorized(credential(for: model.startAppleSignIn())))
+        await model.signInNatively(through: apple())
 
         #expect(model.takeWelcome())
     }

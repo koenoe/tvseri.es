@@ -64,9 +64,6 @@ public final class AppModel {
     /// The member's `CircleRowHint`, read from the defaults once.
     @ObservationIgnored var circleHint: CircleRowHint?
 
-    /// The native Apple sign-in in Apple's sheet: its nonce and when it began.
-    @ObservationIgnored private var pendingApple: (nonce: AppleNonce, startedAt: Date)?
-
     /// The host the sign-in's https callback comes back to.
     public var callbackHost: String { services.callbackHost }
 
@@ -155,38 +152,6 @@ public final class AppModel {
         } catch {
             signInError = error
         }
-    }
-
-    /// A native Sign in with Apple is starting: the hashed nonce for Apple's
-    /// request. Each request gets a new one, and only the latest finishes.
-    public func startAppleSignIn() -> String {
-        let nonce = AppleNonce()
-        pendingApple = (nonce, services.now())
-        return nonce.hashed
-    }
-
-    /// Apple's sheet ended: trades its credential with the latest nonce, once,
-    /// then starts the session as the browser's sign-in does.
-    public func finishAppleSignIn(_ outcome: AppleSignInOutcome) async {
-        let pending = pendingApple
-        pendingApple = nil
-        let credential: AppleCredential
-        switch outcome {
-        case .cancelled:
-            return
-        case .failed:
-            signInError = .refused
-            return
-        case let .authorized(authorized):
-            credential = authorized
-        }
-        guard let pending else {
-            signInError = .refused
-            return
-        }
-        guard startSigningIn() else { return }
-        defer { isSigningIn = false }
-        await exchangeApple(credential, nonce: pending.nonce, startedAt: pending.startedAt)
     }
 
     /// Trades Apple's credential with the nonce its request carried, then

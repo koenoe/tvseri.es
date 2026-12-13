@@ -25,11 +25,20 @@ extension AppModel {
         }
     }
 
-    /// Sign in with Apple, natively: Apple's own sheet (Face ID) with a fresh
-    /// nonce, then the auth server's exchange.
+    /// Apple's pill: one system sheet with Sign in with Apple and the
+    /// passkeys saved for tvseri.es (Face ID), then the auth server's
+    /// exchange for whichever was picked.
     func signInWithApple() async {
-        let nonce = startAppleSignIn()
-        let outcome = await AppleAuthorization.run(nonce: nonce)
-        await finishAppleSignIn(outcome)
+        await signInNatively(through: PasskeySheets.signIn)
+    }
+
+    /// One of the other ways: a passkey in the platform's sheet, any other
+    /// in the browser sheet, opened straight on its provider.
+    func signIn(_ way: SignInWay, with session: WebAuthenticationSession) async {
+        switch way.kind {
+        case .apple: await signInWithApple()
+        case .passkey: await signInWithPasskey(through: PasskeySheets.assert)
+        case .web: await signIn(with: session, via: way.provider)
+        }
     }
 }

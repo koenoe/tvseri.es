@@ -33,10 +33,10 @@ public struct SignInConfig: Decodable, Sendable, Equatable {
         ways.contains { $0.kind == .apple }
     }
 
-    /// Every way but Apple (its own button) and a passkey (the passkeys
-    /// branch's), in the server's order: the sheet's rows.
+    /// Every way but Apple (its own button), in the server's order: the
+    /// sheet's rows.
     public var otherWays: [SignInWay] {
-        ways.filter { $0.kind == .web }
+        ways.filter { $0.kind != .apple }
     }
 
     /// What the line under Apple does.
@@ -56,6 +56,7 @@ public struct SignInConfig: Decodable, Sendable, Equatable {
         others: "Other ways to sign in",
         ways: [
             SignInWay(id: "apple", label: SignInWay.appleLabel),
+            SignInWay(id: "passkey", label: "Use a passkey"),
             SignInWay(id: "google", label: "Continue with Google"),
             SignInWay(id: "code", label: "Continue with email", detail: "We email you a code"),
         ]

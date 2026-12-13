@@ -165,12 +165,12 @@ describe('AppConfigSchema signIn', () => {
     signIn: { others: 'Other ways to sign in', title: 'Sign in', ways },
   });
 
-  it('gives a record saved before the ways in the default ones: Apple, Google, email', () => {
+  it('gives a record saved before the ways in the default ones: Apple, a passkey, Google, email', () => {
     expect(
       v
         .parse(AppConfigSchema, { builds: BUILDS })
         .signIn.ways.map(({ id }) => id),
-    ).toEqual(['apple', 'google', 'code']);
+    ).toEqual(['apple', 'passkey', 'google', 'code']);
   });
 
   it('keeps an edited list in its own order, with a new provider and the passkey hook', () => {

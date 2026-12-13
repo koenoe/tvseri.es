@@ -57,12 +57,14 @@ extension WindowSuites {
                 if pose.name != "wide" {
                     #expect(await SnapshotWindow.frames(until: { overlays.activeTarget == .signIn(.otherWays) }, limit: 120), "\(pose.name): no sheet")
                 }
-                let rows = try await settled(["sign-in-way-google", "sign-in-way-code"], in: window, pose: pose)
-                #expect(rows[0].maxY <= rows[1].minY, "\(pose.name): Google \(rows[0]) not above email \(rows[1])")
+                let rows = try await settled(["sign-in-way-passkey", "sign-in-way-google", "sign-in-way-code"], in: window, pose: pose)
+                #expect(rows[0].maxY <= rows[1].minY, "\(pose.name): the passkey \(rows[0]) not above Google \(rows[1])")
+                #expect(rows[1].maxY <= rows[2].minY, "\(pose.name): Google \(rows[1]) not above email \(rows[2])")
                 for row in rows {
                     #expect(window.bounds.contains(row), "\(pose.name): a row at \(row) runs out of the window")
                 }
                 #expect(AccessibilityTree.element(labelled: "Continue with Google", in: window) != nil, "\(pose.name): no Google row")
+                #expect(AccessibilityTree.element(labelled: "Use a passkey", in: window) != nil, "\(pose.name): no passkey row")
                 try save(window, "other-ways-\(pose.name)")
             }
         }

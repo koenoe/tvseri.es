@@ -19,8 +19,8 @@ struct OtherWaysLine: View {
         case .none:
             EmptyView()
         case let .one(way):
-            line(way.label, symbol: "chevron.right", hint: Text(.opensOnTheWebsite)) {
-                Task { await model.signIn(with: session, via: way.provider) }
+            line(way.label, symbol: "chevron.right", hint: way.kind == .web ? Text(.opensOnTheWebsite) : nil) {
+                Task { await model.signIn(way, with: session) }
             }
         case let .list(ways):
             line(config.others, symbol: "chevron.down", hint: Text(.opensAList)) {
@@ -40,7 +40,7 @@ struct OtherWaysLine: View {
         }
     }
 
-    private func line(_ label: String, symbol: String, hint: Text, action: @escaping () -> Void) -> some View {
+    private func line(_ label: String, symbol: String, hint: Text?, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: Spacing.s4) {
                 Text(label)
@@ -52,7 +52,7 @@ struct OtherWaysLine: View {
         }
         .buttonStyle(.inlineLink)
         .disabled(model.isSigningIn)
-        .accessibilityHint(hint)
+        .accessibilityHint(hint ?? Text(verbatim: ""))
         .recordsSnapshotFrame("sign-in-line")
     }
 }

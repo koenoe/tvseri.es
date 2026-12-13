@@ -6,7 +6,8 @@ import SwiftUI
 /// other, `bodySm` 500, 16 pt logo, 8 apart), white with a black logo and
 /// title (HIG custom buttons). The title keeps the kit's 14 pt, not the
 /// HIG's 43% of the height (DESIGN.md, Sign in). Underneath it is the native
-/// flow: Apple's sheet, Face ID, the auth server's exchange.
+/// flow: one system sheet with Apple and the saved passkeys, Face ID, the
+/// auth server's exchange.
 struct ApplePill: View {
     var fullWidth = false
 

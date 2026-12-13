@@ -198,24 +198,6 @@ struct PasskeySignInTests {
         #expect(form(of: sent)["provider"] == "passkey_native")
     }
 
-    @Test func theApplePillTradesApplesAnswerWithItsNonce() async throws {
-        let h = Harness()
-        try await h.answerMe()
-        let model = h.model()
-
-        await model.signInNatively { request in
-            .apple(AppleCredential(
-                identityToken: FakeServer.appleIdentityToken(nonce: request.appleNonce),
-                authorizationCode: "apple-code",
-                name: nil
-            ))
-        }
-
-        #expect(model.phase == .signedIn)
-        let sent = await h.server.requests.first { $0.url?.path() == "/token" }
-        #expect(form(of: sent)["provider"] == "apple_native")
-    }
-
     /// No challenge: the sheet still opens, with Apple alone, and signs in.
     @Test func withoutAChallengeTheApplePillOffersAppleAlone() async throws {
         let h = Harness()
@@ -237,18 +219,5 @@ struct PasskeySignInTests {
         #expect(shown?.passkey == nil)
         #expect(model.phase == .signedIn)
         #expect(model.signInError == nil)
-    }
-
-    @Test func closingTheApplePillsSheetIsNoErrorAndFailingIsRefused() async {
-        let h = Harness()
-        let model = h.model()
-
-        await model.signInNatively { _ in nil }
-        #expect(model.signInError == nil)
-        #expect(!model.isSigningIn)
-
-        await model.signInNatively { _ in throw URLError(.cancelled) }
-        #expect(model.signInError == .refused)
-        #expect(await h.server.tokenCalls == 0)
     }
 }

@@ -79,8 +79,8 @@ const SETTINGS_DEFAULTS: v.InferOutput<typeof SettingsSchema> = {
 /**
  * A way in: the auth server's provider id, which the app opens with
  * `provider=<id>` on `/authorize`. Lowercase, so it is safe in that URL.
- * `apple` is the app's native button and `passkey` is kept for the native
- * passkey sign-in; any other id goes through the web sheet.
+ * `apple` is the app's native button and `passkey` the native passkey
+ * sheet; any other id goes through the web sheet.
  */
 const SignInWayIdSchema = v.pipe(
   v.string(),
@@ -111,13 +111,15 @@ const SignInSchema = v.object({
 /**
  * The ways in until the record is edited, in the order the app offers them:
  * Apple (the app pins it first whatever the order, as the HIG wants it
- * prominent), then Google and the email code, as the auth server has them
+ * prominent), a saved passkey, then Google and the email code, as the auth
+ * server has them
  */
 const SIGN_IN_DEFAULTS: v.InferOutput<typeof SignInSchema> = {
   others: 'Other ways to sign in',
   title: 'Sign in',
   ways: [
     { id: 'apple', label: 'Continue with Apple' },
+    { id: 'passkey', label: 'Use a passkey' },
     { id: 'google', label: 'Continue with Google' },
     { detail: 'We email you a code', id: 'code', label: 'Continue with email' },
   ],

@@ -2,9 +2,9 @@ import Foundation
 
 extension AppModel {
     /// How long the Apple pill waits for a passkey challenge before its
-    /// sheet opens with Apple alone: a slow auth server never holds Apple
-    /// back.
-    static let passkeyChallengeWait: TimeInterval = 3
+    /// sheet opens with Apple alone: a slow auth server (a cold start) never
+    /// holds Apple back for long, and the passkey row still has its own.
+    static let passkeyChallengeWait: TimeInterval = 1.5
 
     /// Signs in with a saved passkey ("Use a passkey"): a challenge from the
     /// auth server, signed by the platform in `assert`, which hands back

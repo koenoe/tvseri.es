@@ -4,8 +4,7 @@ public struct SignInWay: Decodable, Sendable, Equatable, Identifiable {
     public enum Kind: Sendable, Equatable {
         /// Sign in with Apple, natively: the app's own button.
         case apple
-        /// A passkey: the passkeys branch draws and runs it natively, so the
-        /// lists here leave it out.
+        /// A saved passkey, in the platform's own passkey sheet.
         case passkey
         /// Any other id: the auth server's flow in the browser sheet, opened
         /// straight on it (`provider=<id>` on `/authorize`).

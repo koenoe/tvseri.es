@@ -180,7 +180,7 @@ extension SettingsSection {
     var glyph: Glyph {
         switch self {
         case .profile: .userRound18
-        // The set has no key yet: the lock, as the email field's.
+        // The lock, as the web's Passkeys section.
         case .passkeys: .lock16
         case .services: .tv18
         case .yourData: .database18

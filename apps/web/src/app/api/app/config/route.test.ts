@@ -53,6 +53,7 @@ describe('GET /api/app/config', () => {
       title: 'Sign in',
       ways: [
         { id: 'apple', label: 'Continue with Apple' },
+        { id: 'passkey', label: 'Use a passkey' },
         { id: 'google', label: 'Continue with Google' },
         {
           detail: 'We email you a code',

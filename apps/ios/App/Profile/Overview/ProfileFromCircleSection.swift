@@ -16,6 +16,9 @@ struct ProfileFromCircleSection: View {
     @Environment(\.leadingPane) private var leadingPane
     @Environment(\.openSearchWithQuery) private var openSearchWithQuery
     @Environment(\.memberNavigator) private var members
+    /// The row's own width, the page's room: what a wide card is sized from.
+    /// Nothing until measured, so the first frame draws the fold's pane's card.
+    @State private var rowWidth: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s20) {
@@ -36,11 +39,15 @@ struct ProfileFromCircleSection: View {
                     ForEach(circle.picks) { pick in
                         pickCard(pick)
                             .frame(width: cardWidth)
+                            .recordsSnapshotFrame("overview-circle-pick-\(pick.seriesId)")
                     }
                 }
                 .padding(.horizontal, -Spacing.page)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded() } action: { rowWidth = $0 }
+        .recordsSnapshotFrame("overview-circle")
     }
 
     @ViewBuilder
@@ -68,9 +75,17 @@ struct ProfileFromCircleSection: View {
         }
     }
 
+    /// A card beside others. Open wide it is the width the row can show less
+    /// a gap and the next card's peek (the web's `PICK_WIDTH`: one card in
+    /// view and 64 of the next), measured on the row's own width as every
+    /// row's tiles are: the page's room, or the Library's column beside its
+    /// sidebar. A column narrower than the fold's leading pane (the Library's)
+    /// keeps the pane's card, so the words keep theirs; that pane's width
+    /// alone was every card's, whatever room the page had (13 Dec).
+    /// Closed and held tall, the web's phone card: a 10 gap and 30 of the next.
     private var carouselCardWidth: CGFloat {
         if kitWide, let leadingPane {
-            return max(260, leadingPane - 80)
+            return max(260, max(leadingPane, rowWidth) - 80)
         }
         let contentWidth = max(280, windowSafeWidth - Spacing.page * 2)
         return max(260, contentWidth - 8)

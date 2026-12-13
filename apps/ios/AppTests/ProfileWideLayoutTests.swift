@@ -90,6 +90,72 @@ extension WindowSuites {
             #expect(abs(also.minY - both.minY) < 1)
         }
 
+        /// From your circle across the whole window (the Library's sidebar
+        /// away): a card is the width its row can show less a gap and the
+        /// next card's peek (the web's `pickRow.ts`: one card in view and 64
+        /// of the next), measured on the row's own width as every row's
+        /// tiles are. It was the fold's leading pane less the same, whatever
+        /// room the page had, so the whole page showed two narrow cards and
+        /// a third peeking (13 Dec).
+        @Test func circlePicksTakeTheWholePagesRoom() async throws {
+            let shown = try await circlePicks(in: Self.pose)
+            let first = try #require(shown.cards.first)
+            let second = try #require(shown.cards.dropFirst().first)
+            // The page's edge is the row's: the simulator keeps its own room beside the bar.
+            #expect(abs(first.minX - shown.row.minX) < 1, "the first card starts at \(first.minX), the page at \(shown.row.minX)")
+            #expect(abs(first.width - (shown.row.width - 80)) < 1, "the first card is \(first.width) pt wide in a \(shown.row.width) pt row")
+            #expect(abs(second.minX - first.maxX - Spacing.s16) < 1, "the gutter is \(second.minX - first.maxX)")
+            #expect(abs((shown.row.maxX - second.minX) - 64) < 1, "\(shown.row.maxX - second.minX) of the next card shows")
+        }
+
+        /// The same row in the Library's column beside its sidebar (390):
+        /// narrower than the fold's leading pane, so a card keeps the pane's
+        /// width and its words their room.
+        @Test func circlePicksKeepTheirWidthInTheLibrarysColumn() async throws {
+            let shown = try await circlePicks(in: Self.pose, column: 390)
+            let first = try #require(shown.cards.first)
+            let pane = Self.pose.size.width / 2 - Spacing.foldGap / 2 - Spacing.page
+            #expect(abs(shown.row.width - 390) < 1, "the row is \(shown.row.width) pt wide")
+            #expect(abs(first.width - (pane - 80)) < 1, "the first card is \(first.width) pt wide, the pane's less the peek")
+        }
+
+        /// Closed and held tall the card is the web's phone one: the page's
+        /// width less a 10 gap and 30 of the next, as it was.
+        @Test func circlePicksKeepThePhonesWidth() async throws {
+            for pose in [SnapshotWindow.closed, SnapshotWindow.tall] {
+                let shown = try await circlePicks(in: pose)
+                let first = try #require(shown.cards.first)
+                let page = pose.size.width - pose.bar - Spacing.page * 2
+                #expect(abs(first.width - (page - 8)) < 1, "\(pose.name): the first card is \(first.width) pt wide")
+            }
+        }
+
+        /// From your circle with three picks, hosted as a page gives it
+        /// (`column`: the Library's, narrower than the window): the row's
+        /// frame and the cards it drew, first to last.
+        private func circlePicks(in pose: SnapshotWindow.Pose, column: CGFloat? = nil) async throws -> (row: CGRect, cards: [CGRect]) {
+            let circle: ProfileOverview.Circle = ProfilePlaceholders.decode(#"""
+            {"followingCount": 8, "picks": [
+              {"backdrop": "", "backdropColor": "", "logo": "", "logoRatio": null, "people": [], "reason": "A favourite of both your closest matches.", "seasonsEpisodes": "5 seasons, 84 episodes", "seriesId": 9101, "slug": "", "title": "Arrested Development", "year": "2003–2019"},
+              {"backdrop": "", "backdropColor": "", "logo": "", "logoRatio": null, "people": [], "reason": "Both your closest matches finished it.", "seasonsEpisodes": "1 season, 7 episodes", "seriesId": 9102, "slug": "", "title": "Midnight Mass", "year": "2021"},
+              {"backdrop": "", "backdropColor": "", "logo": "", "logoRatio": null, "people": [], "reason": "A favourite of someone you follow.", "seasonsEpisodes": "3 seasons, 14 episodes", "seriesId": 9103, "slug": "", "title": "Squid Game", "year": "2021–2025"}
+            ]}
+            """#)
+            let section = ProfileFromCircleSection(circle: circle, isDayZero: false)
+                .padding(.vertical, Spacing.s32)
+            // The page's margin outside the column, as a page gives it
+            let page = ScrollView { section.frame(width: column).padding(.horizontal, Spacing.page) }
+                .background(Color(.ground))
+            SnapshotFrames.frames = [:]
+            let window = try SnapshotWindow.show(NavigationStack { page }, in: pose)
+            defer { window.isHidden = true }
+            await SnapshotWindow.frames(30)
+            try save(window, name: "circle-picks-\(pose.name)\(column == nil ? "" : "-column")")
+            let row = try #require(SnapshotFrames.frames["overview-circle"], "the row never drew")
+            let cards = [9101, 9102, 9103].compactMap { SnapshotFrames.frames["overview-circle-pick-\($0)"] }
+            return (row, cards)
+        }
+
         /// Shows `root` open wide, scrolls through the page (saving a PNG per
         /// screen), and checks every lane that drew: at least its minimum
         /// wide and inside the page's right edge. Returns the lanes' frames.

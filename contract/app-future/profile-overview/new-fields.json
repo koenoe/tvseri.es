@@ -4,7 +4,12 @@
       {
         "backdrop": "https://assets.test/img/ds_breakingbad_bd.jpg",
         "backdropColor": "#1c2223",
-        "facts": ["Miniseries", "Ended", "4h", "Finished Nov 3"],
+        "facts": [
+          "Miniseries",
+          "Ended",
+          "4h",
+          "Finished Nov 3"
+        ],
         "inFavourites": true,
         "logo": "",
         "logoRatio": null,
@@ -16,7 +21,11 @@
       {
         "backdrop": "https://assets.test/img/ds_dark_bd.jpg",
         "backdropColor": "#1c2223",
-        "facts": ["3 seasons", "Ended", "21h 40m"],
+        "facts": [
+          "3 seasons",
+          "Ended",
+          "21h 40m"
+        ],
         "inFavourites": true,
         "logo": "https://assets.test/img/ds_dark_logo.png",
         "logoRatio": null,
@@ -28,7 +37,12 @@
       {
         "backdrop": "https://assets.test/img/ds_office_bd.jpg",
         "backdropColor": "#1c2223",
-        "facts": ["2 seasons", "Returning", "15h 50m", "Finished Nov 3"],
+        "facts": [
+          "2 seasons",
+          "Returning",
+          "15h 50m",
+          "Finished Nov 3"
+        ],
         "inFavourites": true,
         "logo": "",
         "logoRatio": null,
@@ -40,7 +54,12 @@
       {
         "backdrop": "https://assets.test/img/ds_boys_bd.jpg",
         "backdropColor": "#1c2223",
-        "facts": ["1 season", "Returning", "9h 40m", "Watching S01"],
+        "facts": [
+          "1 season",
+          "Returning",
+          "9h 40m",
+          "Watching S01"
+        ],
         "inFavourites": true,
         "logo": "",
         "logoRatio": null,
@@ -52,7 +71,12 @@
       {
         "backdrop": "https://assets.test/img/ds_mare_bd.jpg",
         "backdropColor": "#1c2223",
-        "facts": ["2 seasons", "Returning", "25h", "Finished Nov 3"],
+        "facts": [
+          "2 seasons",
+          "Returning",
+          "25h",
+          "Finished Nov 3"
+        ],
         "inFavourites": true,
         "logo": "",
         "logoRatio": null,
@@ -316,7 +340,10 @@
           "code": null,
           "color": "",
           "episode": 1,
-          "facts": ["Sat Nov 14", "Weekly"],
+          "facts": [
+            "Sat Nov 14",
+            "Weekly"
+          ],
           "isFinale": false,
           "kind": "premiere",
           "label": "Season 3 premiere",
@@ -352,7 +379,10 @@
           "code": null,
           "color": "",
           "episode": 1,
-          "facts": ["Wed Nov 18", "Full season"],
+          "facts": [
+            "Wed Nov 18",
+            "Full season"
+          ],
           "isFinale": false,
           "kind": "premiere",
           "label": "Season 6 premiere",
@@ -388,7 +418,10 @@
           "code": "S02E03",
           "color": "",
           "episode": 3,
-          "facts": ["Wed Nov 18", "Weekly until Dec 9"],
+          "facts": [
+            "Wed Nov 18",
+            "Weekly until Dec 9"
+          ],
           "isFinale": false,
           "kind": "episode",
           "label": "",
@@ -424,7 +457,9 @@
           "code": "S02E10",
           "color": "",
           "episode": 10,
-          "facts": ["Thu Nov 26"],
+          "facts": [
+            "Thu Nov 26"
+          ],
           "isFinale": true,
           "kind": "finale",
           "label": "Season finale",
@@ -452,7 +487,10 @@
           "code": "S04E05",
           "color": "",
           "episode": 5,
-          "facts": ["Wed Dec 2", "Season finale"],
+          "facts": [
+            "Wed Dec 2",
+            "Season finale"
+          ],
           "isFinale": true,
           "kind": "finale",
           "label": "All 5 out",
@@ -484,7 +522,6 @@
         }
       ]
     },
-    "getStarted": null,
     "outNow": {
       "items": [
         {
@@ -1537,7 +1574,8 @@
           "watchedCount": 6
         }
       ]
-    }
+    },
+    "setup": null
   },
   "recentlyWatched": [
     {
@@ -1663,8 +1701,52 @@
     "hasEpisodes": true,
     "sentence": "137 episodes of 0 series so far, 5d 1h of TV. Mostly Crime and Drama, mostly on Netflix.",
     "weeks": [
-      2, 4, 6, 3, 0, 5, 8, 2, 1, 3, 6, 9, 4, 2, 0, 1, 3, 5, 2, 4, 7, 3, 1, 0, 2,
-      3, 5, 6, 2, 1, 4, 3, 2, 6, 8, 3, 2, 1, 4, 2, 3, 5, 2, 4, 3, 6
+      2,
+      4,
+      6,
+      3,
+      0,
+      5,
+      8,
+      2,
+      1,
+      3,
+      6,
+      9,
+      4,
+      2,
+      0,
+      1,
+      3,
+      5,
+      2,
+      4,
+      7,
+      3,
+      1,
+      0,
+      2,
+      3,
+      5,
+      6,
+      2,
+      1,
+      4,
+      3,
+      2,
+      6,
+      8,
+      3,
+      2,
+      1,
+      4,
+      2,
+      3,
+      5,
+      2,
+      4,
+      3,
+      6
     ],
     "year": 2026
   }

@@ -1,8 +1,8 @@
 import type {
   BecauseYouWatched,
-  GetStartedStatus,
   MoreGenre,
   Overview,
+  SetupStatus,
   TvSeries,
   UpNextItem,
 } from '@tvseri.es/schemas';
@@ -158,27 +158,41 @@ const overview = (items: ReadonlyArray<UpNextItem>): Overview => ({
   upNext: items,
 });
 
-/** A new user's Get started, nothing done yet ("0 of 3") */
-export const GET_STARTED_NEW: GetStartedStatus = {
-  doneAt: null,
+const NO_PARTS = {
+  history: false,
+  services: false,
+  username: false,
+  watched: false,
+  watching: false,
+};
+
+/** A new user's Finish setting up, nothing done yet ("0 of 5") */
+export const SETUP_NEW: SetupStatus = {
   doneCount: 0,
   hidden: false,
-  steps: { alreadySeen: false, history: false, services: false },
+  parts: NO_PARTS,
+  welcomeSeen: true,
 };
 
 /** Partly done: the services picked */
-export const GET_STARTED_PARTLY: GetStartedStatus = {
-  doneAt: null,
+export const SETUP_PARTLY: SetupStatus = {
   doneCount: 1,
   hidden: false,
-  steps: { alreadySeen: false, history: false, services: true },
+  parts: { ...NO_PARTS, services: true },
+  welcomeSeen: true,
 };
 
-const GET_STARTED_HIDDEN: GetStartedStatus = {
-  doneAt: null,
-  doneCount: 3,
+const SETUP_HIDDEN: SetupStatus = {
+  doneCount: 5,
   hidden: true,
-  steps: { alreadySeen: true, history: true, services: true },
+  parts: {
+    history: true,
+    services: true,
+    username: true,
+    watched: true,
+    watching: true,
+  },
+  welcomeSeen: true,
 };
 
 /** "Because you watched Severance", reasons as the API builds them */
@@ -326,10 +340,8 @@ export const MORE_GENRE: MoreGenre = {
   share: { matching: 4, sampled: 8 },
 };
 
-/** Stub routes: the member gets the personal home, the new user Get started */
+/** Stub routes: the member gets the personal home, the new user Finish setting up */
 export const PERSONAL_ROUTES: Readonly<Record<string, StubRoute>> = {
-  '/me/get-started': (_url, _state, viewer) =>
-    ok(viewer === 'new' ? GET_STARTED_NEW : GET_STARTED_HIDDEN),
   '/me/home/because-you-watched': (_url, _state, viewer) =>
     ok(viewer === 'member' ? BECAUSE_YOU_WATCHED : { items: [], source: null }),
   '/me/home/more-genre': (_url, _state, viewer) =>
@@ -340,5 +352,7 @@ export const PERSONAL_ROUTES: Readonly<Record<string, StubRoute>> = {
     ),
   '/me/overview': (_url, _state, viewer) =>
     ok(overview(viewer === 'member' ? upNext(Date.now()) : [])),
+  '/me/setup': (_url, _state, viewer) =>
+    ok(viewer === 'new' ? SETUP_NEW : SETUP_HIDDEN),
   [`/series/${DEXTER_RESURRECTION.id}`]: () => ok(DEXTER_RESURRECTION),
 };

@@ -352,7 +352,7 @@ describe('GET /api/app/home/me', () => {
     await expectContract('home-me', 'continue-failed', body);
   });
 
-  it('leaves a Continue watching failure out while Get started has the slot', async () => {
+  it('answers Finish setting up beside Continue watching, whose failure stays its own', async () => {
     const { PEOPLE } = await import(
       '../../../../../../e2e/stub-api/fixtures/user-profile/people.ts'
     );
@@ -367,8 +367,9 @@ describe('GET /api/app/home/me', () => {
           undefined,
         )
       ).json();
-      expect(body.getStarted).not.toBeNull();
-      expect(body.continueWatchingFailed).toBe(false);
+      expect(body.setup).toMatchObject({ title: 'Finish setting up' });
+      expect(body.setup.empty.continueWatching.part).toBe('watching');
+      expect(body.continueWatchingFailed).toBe(true);
       expect(body.thisWeekFailed).toBe(true);
     } finally {
       nina.createdAt = createdAt;

@@ -3,8 +3,6 @@ import 'server-only';
 import {
   type AppHomeMe,
   type BecauseYouWatched,
-  type GetStartedStatus,
-  GetStartedStatusSchema,
   type MoreGenre,
   type Overview,
   SetupStatusSchema,
@@ -18,10 +16,7 @@ import { apiFetch } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { getOwnPaths } from '@/lib/home/connectedByData';
 import { apiDate } from '@/lib/home/day';
-import { STEP_ORDER, stepCopyFor } from '@/lib/home/getStartedCopy';
 import { getHomeConnections } from '@/lib/home/homeConnections';
-
-const IOS_STEP_COPY = stepCopyFor('ios');
 
 import {
   becauseYouWatchedTitle,
@@ -49,7 +44,6 @@ import { thisWeekOf } from '@/lib/home/thisWeek';
 import { VERSUS_LINE } from '@/lib/home/versusCopy';
 import { startOf } from '@/lib/home/viewerPaths';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
-import { isGetStartedDone } from '@/lib/profile/getStartedDone';
 import { isNewAccount } from '@/lib/profile/isNewAccount';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 import {
@@ -68,23 +62,6 @@ import { continueItemOf, thisWeekItemOf } from './itemMappers';
 
 const CONTINUE_LIMIT = 8;
 
-function getStartedOf(
-  status: GetStartedStatus | null,
-): AppHomeMe['getStarted'] {
-  if (!status || isGetStartedDone(status)) {
-    return null;
-  }
-  return {
-    count: `${status.doneCount} of 3`,
-    doneCount: status.doneCount,
-    steps: STEP_ORDER.map((kind) => ({
-      ...IOS_STEP_COPY[kind],
-      done: status.steps[kind],
-      kind,
-    })),
-  };
-}
-
 /**
  * Signed-in Home overlay (`GET /api/app/home/me`): runs the web's personal
  * Home reads in parallel and answers with words and IDs ready to weave into
@@ -99,11 +76,10 @@ export async function answerHomeMe(
   const now = Date.now();
   const user = await viewer.user();
   const region = user?.country || fallbackRegion;
-  const checkGetStarted =
-    user !== null && isNewAccount(user.createdAt, Date.now());
+  // Finish setting up is only for a new account (the API hides it after 30 days)
+  const checkSetup = user !== null && isNewAccount(user.createdAt, now);
 
   const [
-    getStartedRaw,
     setupRaw,
     overviewRaw,
     becauseRaw,
@@ -113,11 +89,11 @@ export async function answerHomeMe(
     spotlightRaw,
     connections,
   ] = await Promise.all([
-    checkGetStarted
+    checkSetup
       ? optionalProfileRead(
-          apiFetch('/me/get-started', {
+          apiFetch('/me/setup', {
             accessToken: viewer.accessToken,
-            schema: GetStartedStatusSchema,
+            schema: SetupStatusSchema,
           }),
         )
       : Promise.resolve(null),
@@ -162,13 +138,12 @@ export async function answerHomeMe(
     getHomeConnections(viewer.accessToken),
   ]);
 
-  const getStarted = getStartedOf(getStartedRaw);
   const setup = setupRaw ? setupAnswer(setupRaw) : null;
 
   let continueWatching: AppHomeMe['continueWatching'] = null;
   const upNextAll = overviewRaw?.upNext ?? [];
   const upNextItems = upNextAll.slice(0, CONTINUE_LIMIT);
-  if (!getStarted && upNextItems.length > 0) {
+  if (upNextItems.length > 0) {
     const headId = upNextItems[0]?.seriesId;
     const secondId = upNextItems[1]?.seriesId;
     const [firstArt, secondArt, firstSeries] = await Promise.all([
@@ -193,9 +168,8 @@ export async function answerHomeMe(
     };
   }
 
-  // as the web's Continue watching row: none under Get started
   const syncNote =
-    !getStarted && connections && user
+    connections && user
       ? planSyncNote({
           connections,
           now,
@@ -205,10 +179,9 @@ export async function answerHomeMe(
       : null;
 
   const thisWeek = thisWeekOf(overviewRaw?.comingUp ?? []).map(thisWeekItemOf);
-  // a failed read fails its row in place, as the web's slots do; when Get
-  // started has the slot, a Continue watching failure is nobody's
+  // a failed read fails its row in place, as the web's slots do
   const thisWeekFailed = overviewRaw === null;
-  const continueWatchingFailed = thisWeekFailed && getStarted === null;
+  const continueWatchingFailed = thisWeekFailed;
 
   const shared = homeSources(day);
   const ownPaths = optionalProfileRead(
@@ -227,9 +200,7 @@ export async function answerHomeMe(
     becauseYouWatched: Promise.resolve(
       becauseRaw ?? { items: [], source: null },
     ),
-    continueWatching: Promise.resolve(
-      !getStarted ? upNextItems.map((item) => item.seriesId) : [],
-    ),
+    continueWatching: Promise.resolve(upNextItems.map((item) => item.seriesId)),
     ifYouLiked: isIfYouLikedDay(day) ? Promise.resolve(ifYouLikedRaw) : null,
     library: Promise.resolve(library),
     moreGenre: Promise.resolve(
@@ -401,7 +372,6 @@ export async function answerHomeMe(
     continueWatching,
     continueWatchingFailed,
     day,
-    getStarted,
     hiddenIds: [...hiddenSet],
     ifYouLiked,
     inProgressIds,

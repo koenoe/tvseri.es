@@ -130,20 +130,12 @@ describe('GET /api/app/u/[username]/overview', () => {
       expect(body.owner.upNext).toEqual(expect.objectContaining({ items: [] }));
       expect(body.favourites).toEqual(expect.objectContaining({ items: [] }));
       expect(body.recentlyWatched).toEqual([]);
-      // Step 2 (Already seen) must still offer posters even when Up next and Pick one borrow trending
-      expect(body.owner.getStarted.seenSuggestions).toHaveLength(8);
-      const borrowed = new Set<number>([
-        ...body.owner.upNext.borrowedPicks.map(
-          (p: Readonly<{ seriesId: number }>) => p.seriesId,
-        ),
-        ...body.owner.pickOne.cards.map(
-          (c: Readonly<{ seriesId: number }>) => c.seriesId,
-        ),
-      ]);
-      for (const item of body.owner.getStarted.seenSuggestions) {
-        expect(item.poster).toBeTruthy();
-        expect(borrowed.has(item.seriesId)).toBe(false);
-      }
+      // day one: Finish setting up leads back into the welcome
+      expect(body.owner.setup).toMatchObject({
+        doneCount: expect.any(Number),
+        title: 'Finish setting up',
+        total: 5,
+      });
       await expectContract('profile-overview', 'day-zero', body);
     } finally {
       ninaUser.createdAt = previousCreatedAt;

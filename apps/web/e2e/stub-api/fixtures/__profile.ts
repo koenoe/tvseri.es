@@ -34,9 +34,7 @@ import {
   alexLedgerDetail,
   alexOverview,
   alexWaitingFor,
-  doneGetStarted,
   emptyOverview,
-  newGetStarted,
   samOverview,
 } from './user-profile/overview.ts';
 import {
@@ -429,13 +427,6 @@ export const routes: readonly StubRoute[] = [
         return detail ? ok(detail) : fail(404, 'Not found');
       }),
     path: '/me/ledger/:id',
-  },
-  {
-    handle: (request) =>
-      withViewer(request, (viewer) =>
-        ok(viewer === 'nina' ? newGetStarted() : doneGetStarted()),
-      ),
-    path: '/me/get-started',
   },
   {
     handle: (request) =>

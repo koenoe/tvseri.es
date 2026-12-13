@@ -5,8 +5,9 @@
   "continueWatchingFailed": false,
   "day": "2026-12-07",
   "extraFutureField": true,
-  "getStarted": null,
-  "hiddenIds": [136315],
+  "hiddenIds": [
+    136315
+  ],
   "ifYouLiked": null,
   "inProgressIds": [],
   "moreGenre": null,
@@ -51,7 +52,9 @@
   "spotlightLines": {
     "136315": "Like Succession, which you favourited"
   },
-  "startedIds": [136315],
+  "startedIds": [
+    136315
+  ],
   "syncNote": {
     "history": {
       "from": "bbc-sync"
@@ -90,6 +93,11 @@
   "thisWeekFailed": false,
   "upToDateIds": [],
   "versusLine": "Both new to you. Which first?",
-  "watchedIds": [136315],
-  "watchlistIds": [76331]
+  "watchedIds": [
+    136315
+  ],
+  "watchlistIds": [
+    76331
+  ],
+  "setup": null
 }

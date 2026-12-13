@@ -2,7 +2,6 @@
   "items": [
     {
       "backdropColor": "#212628",
-      "badge": "New season",
       "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/ds_pluribus_p.jpg",
       "premiere": null,
       "seasons": 1,
@@ -13,7 +12,8 @@
         "label": "Stopped"
       },
       "subline": null,
-      "title": "Pluribus"
+      "title": "Pluribus",
+      "badge": "New season"
     },
     {
       "backdropColor": "#282616",

@@ -26,7 +26,6 @@ import {
 } from '@/lib/db/user';
 import { keptOnSave } from '@/lib/db/user/linkedServices';
 import { deleteWebhookToken } from '@/lib/db/webhooks';
-import { getGetStartedStatus } from '@/lib/getStarted';
 import { getOverview } from '@/lib/overview';
 import { readStartedIds } from '@/lib/rollups';
 import { getSeriesStates } from '@/lib/seriesStates';
@@ -137,10 +136,20 @@ app.get('/circle-ids', async (c) => {
   return c.json({ ids });
 });
 
-// The Get started card's steps; stamps getStartedDoneAt once all done
-app.get('/get-started', async (c) => {
+// Finish setting up: the five parts and whether the welcome was shown
+app.get('/setup', async (c) => {
   const { user } = c.get('auth');
-  return c.json(await getGetStartedStatus(user, Date.now()));
+  return c.json(await getSetupStatus(user, Date.now()));
+});
+
+// What the member just did in the welcome; the server stamps the time, once
+app.put('/welcome', vValidator('json', WelcomeUpdateSchema), async (c) => {
+  const { user } = c.get('auth');
+  const stamps = await stampWelcome(user.id, c.req.valid('json'), Date.now());
+  if (!stamps) {
+    throw new HTTPException(404, { message: 'User not found' });
+  }
+  return c.json(stamps);
 });
 
 // Finish setting up: the five parts and whether the welcome was shown

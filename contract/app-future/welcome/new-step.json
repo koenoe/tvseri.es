@@ -28,10 +28,6 @@
     "start": "Start",
     "title": "Welcome"
   },
-  "rate": {
-    "body": "A later step this app doesn’t know yet.",
-    "title": "Rate what you’ve seen"
-  },
   "services": {
     "body": "Pick yours. The suggestions in the next steps start from them.",
     "none": "None picked",
@@ -83,7 +79,14 @@
     "title": "Finish setting up",
     "total": 5
   },
-  "steps": ["services", "watching", "watched", "username", "rate", "history"],
+  "steps": [
+    "services",
+    "watching",
+    "watched",
+    "username",
+    "rate",
+    "history"
+  ],
   "top": {
     "backdrop": "https://image.tmdb.org/t/p/w1920_and_h1080_multi_faces/ds_pluribus_bd.jpg",
     "backdropColor": "#212628",
@@ -92,7 +95,11 @@
     "title": "Pluribus"
   },
   "username": {
-    "alternatives": ["calm-otter-412", "brave-heron-118", "quiet-wren-903"],
+    "alternatives": [
+      "calm-otter-412",
+      "brave-heron-118",
+      "quiet-wren-903"
+    ],
     "another": "Another one",
     "body": "It’s your profile’s address. You can change it later in Settings.",
     "current": "nina",
@@ -136,5 +143,9 @@
       "body": "Marks it and everything before it.",
       "title": "Which episode did you watch last?"
     }
+  },
+  "rate": {
+    "title": "Rate what you’ve seen",
+    "body": "A later step this app doesn’t know yet."
   }
 }

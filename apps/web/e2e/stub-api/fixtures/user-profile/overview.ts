@@ -1,6 +1,5 @@
 import type {
   ComingUpItem,
-  GetStartedStatus,
   HeldLaterItem,
   Ledger,
   LedgerDetail,
@@ -435,22 +434,6 @@ export const alexLedgerDetail = (
   }
   return null;
 };
-
-/** alex is past the 30 days: hidden */
-export const doneGetStarted = (): GetStartedStatus => ({
-  doneAt: daysAgo(300),
-  doneCount: 3,
-  hidden: true,
-  steps: { alreadySeen: true, history: true, services: true },
-});
-
-/** nina, day one: nothing done yet */
-export const newGetStarted = (): GetStartedStatus => ({
-  doneAt: null,
-  doneCount: 0,
-  hidden: false,
-  steps: { alreadySeen: false, history: false, services: false },
-});
 
 export const emptyOverview = (): Overview => ({
   almostDone: { closest: null, items: [] },

@@ -9,14 +9,6 @@ import { AppFactSchema } from './parts';
 import { AppContinueItemSchema, AppThisWeekItemSchema } from './profileParts';
 import { AppSetupSchema } from './welcome';
 
-const AppGetStartedStepSchema = v.strictObject({
-  body: v.string(),
-  done: v.boolean(),
-  kind: v.picklist(['alreadySeen', 'history', 'services']),
-  number: v.number(),
-  title: v.string(),
-});
-
 const AppIfYouLikedItemSchema = v.strictObject({
   id: v.number(),
   poster: v.string(),
@@ -59,7 +51,7 @@ const AppSyncNoteSchema = v.strictObject({
 
 /**
  * `GET /api/app/home/me`: the signed-in viewer's personal Home overlay:
- * Get started / Continue watching, This week for you, Because you watched,
+ * Finish setting up, Continue watching, This week for you, Because you watched,
  * More {genre}, If you liked X, personalised Spotlight lines, Home's sections
  * as the viewer's plan draws them, and library ids for live Watchlist buttons
  * and Watched poster badges.
@@ -74,7 +66,7 @@ export const AppHomeMeSchema = v.strictObject({
     }),
   ),
   connectedBy: v.nullable(AppConnectedBySchema),
-  /** null: nothing to continue, or Get started has the slot */
+  /** null: nothing to continue */
   continueWatching: v.nullable(
     v.strictObject({
       count: v.number(),
@@ -88,18 +80,10 @@ export const AppHomeMeSchema = v.strictObject({
   ),
   /**
    * Continue watching's read failed: the web's failed row in its place
-   * (`Slots`), not an absent row. Never with Get started, which then has
-   * the slot
+   * (`Slots`), not an absent row
    */
   continueWatchingFailed: v.boolean(),
   day: v.string(),
-  getStarted: v.nullable(
-    v.strictObject({
-      count: v.string(),
-      doneCount: v.number(),
-      steps: v.array(AppGetStartedStepSchema),
-    }),
-  ),
   /**
    * Series ids in any of the viewer's lists. The current app filters the
    * shared rows by them; kept until it draws `sections` instead
@@ -149,7 +133,7 @@ export const AppHomeMeSchema = v.strictObject({
   spotlightLines: v.record(v.string(), v.string()),
   /** Series ids whose "Seen it before?" prompt is done (watched, in progress, stopped, skipped, or answered; excludes watchlist-only) */
   startedIds: v.array(v.number()),
-  /** Null under Get started, with nothing linked, or nothing to say */
+  /** Null with nothing linked, or nothing to say */
   syncNote: v.nullable(AppSyncNoteSchema),
   /** [] when nothing airs this week */
   thisWeek: v.array(AppThisWeekItemSchema),

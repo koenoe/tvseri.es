@@ -65,7 +65,6 @@ const ROUTES: Readonly<Record<string, Target>> = {
   [`GET /me/connections/${SERVICE}/unresolved`]: 'write',
   'GET /me/export/everything.json': 'catalogue',
   'GET /me/export/history.csv': 'catalogue',
-  'GET /me/get-started': 'catalogue',
   'GET /me/home/because-you-watched': 'catalogue',
   'GET /me/home/if-you-liked': 'catalogue',
   'GET /me/home/more-genre': 'catalogue',

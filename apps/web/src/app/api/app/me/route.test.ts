@@ -57,6 +57,7 @@ describe('GET /api/app/me', () => {
       name: 'Alex Example',
       region: 'GB',
       username: 'alex',
+      // a member from before the welcome: it never opens for them
       welcomeSeen: false,
     });
     await expectContract('me', 'member', body);

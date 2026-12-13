@@ -18,8 +18,6 @@ export const WELCOME_COPY = {
     /** Web phones: the top bar's room */
     laterShort: 'Later',
     skip: 'Skip this step',
-    /** Web: the indicator, for assistive tech */
-    step: 'Step {n} of {total}',
   },
   grid: {
     end: 'That’s all we suggest here. Search for anything else.',
@@ -40,9 +38,6 @@ export const WELCOME_COPY = {
       title: 'Bring in your history on a computer',
       waits: 'It waits for you in Finish setting up.',
     },
-    /** Web, a computer with Chrome: each card opens Connected apps on it */
-    connect: 'Connect',
-    connectLabel: 'Connect {service} in Connected apps',
     fewer: 'Fewer services',
     /** Phones and the app: connecting needs a computer */
     laterBody:
@@ -61,23 +56,6 @@ export const WELCOME_COPY = {
     body: 'A few steps, about a minute: your services, what you’re watching, what you’ve seen and a username.',
     start: 'Start',
     title: 'Welcome',
-  },
-  /** Web: the services step's region line */
-  region: {
-    change: 'Change',
-  },
-  /** Web: a grid's search, as it goes (the app words its own) */
-  search: {
-    clear: 'Clear search',
-    error: 'Search isn’t working right now',
-    errorBody: 'Nothing you picked is lost. Try again in a moment.',
-    offline: 'Search needs a connection',
-    offlineBody:
-      'You’re offline. The suggestions still work; search comes back with the connection.',
-    results: '{n} results',
-    retry: 'Try again',
-    searching: 'Searching…',
-    suggestionsFailed: 'The suggestions didn’t load.',
   },
   services: {
     body: 'Pick yours. The suggestions in the next steps start from them.',
@@ -98,12 +76,8 @@ export const WELCOME_COPY = {
   watched: {
     allOfIt: 'All of it',
     body: 'Tap every series you’ve seen all of. Pick a season for the ones you stopped.',
-    /** Web: a series picked in the step before, held: "Watching · Up to S02E05" */
-    onWatching: 'Watching · {label}',
     question: 'How far did you get?',
     seasonNote: 'Marks every episode up to the end of that season as seen.',
-    /** Web: the layers button on a tile */
-    seasons: '{title}: seen up to a season',
     seen: '{n} seen',
     tabs: {
       'on-your-services': 'On your services',
@@ -126,8 +100,6 @@ export const WELCOME_COPY = {
     notOut: 'Not out yet: {premiere}. It goes on your calendar.',
     picked: 'Watching · {n}',
     question: 'Are you watching this?',
-    /** Web: the Watching pill's list, for assistive tech */
-    remove: 'Remove {title}',
     title: 'What are you watching?',
     upTo: {
       body: 'Marks it and everything before it.',

@@ -3,7 +3,6 @@ import 'server-only';
 import {
   type AppProfileOverview,
   type Circle,
-  GetStartedStatusSchema,
   type Ledger,
   type LibraryIds,
   type ListItemWithFacts,
@@ -29,10 +28,6 @@ import { LEVELS } from '@/lib/circle/levels';
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import { statusLabel } from '@/lib/format/status';
 import { resolveRegionFromParam } from '@/lib/geo';
-import { STEP_ORDER, stepCopyFor } from '@/lib/home/getStartedCopy';
-import { setupAnswer } from '@/lib/welcome/setup';
-
-const IOS_STEP_COPY = stepCopyFor('ios');
 
 import { showYears } from '@/lib/home/showFacts';
 import { logoRatioOf } from '@/lib/home/slide';
@@ -53,7 +48,6 @@ import { cardOfSeries } from '@/lib/profile/cardOfSeries';
 import { pickReason, seasonsAndEpisodes } from '@/lib/profile/circleCopy';
 import { readCount } from '@/lib/profile/counts';
 import { favouriteFacts, suggestionFacts } from '@/lib/profile/favouriteFacts';
-import { isGetStartedDone } from '@/lib/profile/getStartedDone';
 import {
   circleLine,
   seasonsLabel as heroSeasonsLabel,
@@ -74,13 +68,11 @@ import { theirRow, yourRow } from '@/lib/profile/splitCopy';
 import { stackWatched } from '@/lib/profile/stackWatched';
 import { seasonsLabel as deckSeasonsLabel } from '@/lib/profile/startCards';
 import { nothingAhead } from '@/lib/profile/tickets';
-import { unseenShows } from '@/lib/profile/unseenShows';
 import { loadSeasonForWrite } from '@/lib/series/forWrite';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 import { sentenceText, yearSentence } from '@/lib/stats/sentence';
 import { loadYearSoFar } from '@/lib/stats/yearSoFar';
-import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
-import { streamingServices } from '@/lib/watchProviders/streamingServices';
+import { setupAnswer } from '@/lib/welcome/setup';
 
 import { continueItemOf, thisWeekItemOf } from '../home/itemMappers';
 import { buildLedgerAnswer } from './ledgerAnswer';
@@ -88,7 +80,6 @@ import {
   buildProfileIdentity,
   optionalProfileRead,
   readFollowValues,
-  readTopRatedOrNull,
   readTrendingOrNull,
   requireAppProfile,
 } from './profileUser';
@@ -335,7 +326,6 @@ export async function answerProfileOverview(
     ownerBlock = await buildOwnerOverview(
       viewer,
       user.createdAt,
-      region,
       overviewRaw,
       now,
       today,
@@ -363,29 +353,27 @@ export async function answerProfileOverview(
 async function buildOwnerOverview(
   viewer: ViewerContext,
   createdAt: string,
-  region: string,
   overview: Overview | null,
   now: number,
   today: string,
 ): Promise<OwnerOverview> {
   const token = viewer.accessToken;
-  const checkGetStarted = isNewAccount(createdAt, now);
+  // Finish setting up is only for a new account (the API hides it after 30 days)
+  const checkSetup = isNewAccount(createdAt, now);
 
   const [
-    getStartedRaw,
     setupRaw,
     circleRaw,
     ledgerRaw,
     watchlistRaw,
     ownerLibrary,
     trendingRaw,
-    topRatedRaw,
   ] = await Promise.all([
-    checkGetStarted
+    checkSetup
       ? optionalProfileRead(
-          apiFetch('/me/get-started', {
+          apiFetch('/me/setup', {
             accessToken: token,
-            schema: GetStartedStatusSchema,
+            schema: SetupStatusSchema,
           }),
         )
       : Promise.resolve(null),
@@ -406,7 +394,6 @@ async function buildOwnerOverview(
     ),
     optionalProfileRead(fetchLibraryIds(token)),
     readTrendingOrNull(),
-    checkGetStarted ? readTopRatedOrNull() : Promise.resolve(null),
   ]);
 
   // Up next (or borrowed picks when empty); nothing when the overview failed
@@ -779,53 +766,7 @@ async function buildOwnerOverview(
     }
   }
 
-  // Get started (new account < 30d & < 3 steps done)
-  let getStarted: OwnerOverview['getStarted'] = null;
-  if (getStartedRaw && !isGetStartedDone(getStartedRaw)) {
-    const [meUser, regionProviders] = await Promise.all([
-      viewer.user(),
-      // The save's own list, so every service shown can be saved
-      optionalProfileRead(loadRegionProviders(region)),
-    ]);
-    const myProviderIds = new Set(
-      (meUser?.watchProviders ?? []).map((p) => p.id),
-    );
-    const takenForSeen = new Set<number>([
-      ...borrowedIds,
-      ...(pickOne.source === 'watchlist'
-        ? []
-        : pickOne.cards.map((c) => c.seriesId)),
-    ]);
-    const seenShows = unseenShows(
-      topRatedRaw ?? [],
-      ownerLibrary,
-      takenForSeen,
-    );
-    getStarted = {
-      doneCount: getStartedRaw.doneCount,
-      regionServices: streamingServices(regionProviders ?? [])
-        .slice(0, 6)
-        .map((p) => ({
-          id: p.id,
-          logo: p.logo,
-          name: p.name,
-          selected: myProviderIds.has(p.id),
-        })),
-      seenSuggestions: seenShows.map((s) => ({
-        backdropColor: '',
-        poster: s.posterImage,
-        seriesId: s.id,
-        slug: '',
-        title: s.title,
-      })),
-      steps: STEP_ORDER.map((kind) => ({
-        body: IOS_STEP_COPY[kind].body,
-        done: getStartedRaw.steps[kind],
-        kind,
-        title: IOS_STEP_COPY[kind].title,
-      })),
-    };
-  }
+  const setup = setupRaw ? setupAnswer(setupRaw) : null;
 
   const setup = setupRaw ? setupAnswer(setupRaw) : null;
 
@@ -847,7 +788,6 @@ async function buildOwnerOverview(
       nothingAhead: nothingAhead(overview, waitingFor, heldLater),
       tickets: overview.comingUp.map(thisWeekItemOf),
     },
-    getStarted,
     outNow: overview && {
       items: outNowItems,
       nextComingUpText,

@@ -15,7 +15,7 @@ type SignInScene = Readonly<{
 const SIGN_IN_SCENES = [
   {
     backdrop: null,
-    body: 'Your library, watch history and schedule live here. Joining is free — sign in with an email code.',
+    body: 'Your library, watch history and schedule live here. Joining is free.',
     credit: 'Severance · S01E01 · Good News About Hell',
     ground: '#0f2129',
     id: 'severance',
@@ -41,7 +41,7 @@ const SIGN_IN_SCENES = [
   {
     backdrop:
       'https://image.tmdb.org/t/p/w1280/aJtG4txtmiRHwAAqENQHZvBs6kY.jpg',
-    body: 'Keep your watchlist, watching progress and finished series in order. Sign in with an email code.',
+    body: 'Keep your watchlist, watching progress and finished series in order. Joining is free.',
     credit: 'The Bear · S02E07 · Forks',
     ground: '#14181b',
     id: 'the-bear',
@@ -93,7 +93,7 @@ const SIGN_IN_SCENES = [
   {
     backdrop:
       'https://image.tmdb.org/t/p/w1280/bcdUYUFk8GdpZJPiSAas9UeocLH.jpg',
-    body: 'Your shelves, calendar, history and stats live in your account. Joining is free — just an email code.',
+    body: 'Your shelves, calendar, history and stats live in your account. Joining is free.',
     credit: 'Succession · Logan Roy, S04E02',
     ground: '#12141e',
     id: 'succession',
@@ -119,7 +119,7 @@ const SIGN_IN_SCENES = [
   {
     backdrop:
       'https://image.tmdb.org/t/p/w1280/t15KHp3iNfHVQBNIaqUGW12xQA4.jpg',
-    body: 'Your watchlist, history and weekly airings live in your account. Joining is free — just an email code.',
+    body: 'Your watchlist, history and weekly airings live in your account. Joining is free.',
     credit: 'Better Call Saul · Jimmy McGill, S01E01',
     ground: '#16120e',
     id: 'better-call-saul',
@@ -132,7 +132,7 @@ const SIGN_IN_SCENES = [
   {
     backdrop:
       'https://image.tmdb.org/t/p/w1280/ajztm40qDPqMONaSJhQ2PaNe2Xd.jpg',
-    body: 'Sign in with an email code to track your series, keep a watchlist and follow friends’ profiles.',
+    body: 'Sign in to track your series, keep a watchlist and follow friends’ profiles.',
     credit: 'Andor · Kino Loy, S01E10',
     ground: '#161010',
     id: 'andor',
@@ -158,7 +158,7 @@ const SIGN_IN_SCENES = [
   {
     backdrop:
       'https://image.tmdb.org/t/p/w1280/gPQppUnLx9vqPDLz3WwZ2HJsNbt.jpg',
-    body: 'Log what you’ve seen, snooze series for later and check your year in review. Sign in with an email code.',
+    body: 'Log what you’ve seen, snooze series for later and check your year in review. Joining is free.',
     credit: 'Slow Horses · S01E01 · Failure’s Contagious',
     ground: '#0e1620',
     id: 'slow-horses',

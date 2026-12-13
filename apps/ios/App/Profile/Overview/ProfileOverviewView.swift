@@ -126,11 +126,12 @@ struct ProfileOverviewView: View {
         isDayZero: Bool,
         sectionGap: CGFloat
     ) -> some View {
-        // One block, as the web's one hole: a new member's Get started
-        // arrives with Up next, so it never pushes the page down later.
+        // One block, as the web's one hole: Finish setting up arrives with
+        // Up next, so it never pushes the page down later.
         VStack(alignment: .leading, spacing: Spacing.s48) {
-            if let getStarted = owner.getStarted {
-                ProfileGetStartedCard(session: session, getStarted: getStarted, toast: toast)
+            if let setup = owner.setup {
+                FinishSettingUpRow(setup: setup)
+                    .recordsSnapshotFrame("overview-setup")
             }
 
             // The hero alone, as the web's `UpNext` (`LiveOwnerHero`): the

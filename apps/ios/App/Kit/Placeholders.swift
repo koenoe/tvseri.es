@@ -59,15 +59,8 @@ extension HomeMe {
 
     static func placeholder(for hint: HomeSlotHint) -> HomeMe {
         var copy = placeholderFull
-        switch hint.topSlot {
-        case .getStarted:
-            copy.continueWatching = nil
-        case .continueWatching:
-            copy.getStarted = nil
-        case .none:
-            copy.getStarted = nil
-            copy.continueWatching = nil
-        }
+        if hint.topSlot == .none { copy.continueWatching = nil }
+        if !hint.hasSetup { copy.setup = nil }
         if let items = copy.continueWatching?.items {
             copy.continueWatching?.items = Array(items.prefix(max(1, hint.continueCount)))
         }

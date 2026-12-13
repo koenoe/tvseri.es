@@ -1,0 +1,122 @@
+import Core
+import SwiftUI
+
+/// What the username field shows under it (Settings' Profile and the
+/// welcome's username step).
+enum UsernameHint: Equatable {
+    /// The saved username's hint is still to come.
+    case pending
+    /// A new username, while the server checks it.
+    case checking(String)
+    case checked(UsernameCheck)
+}
+
+/// The server's word on a typed username, 300 ms after typing stops (the
+/// web form's wait), and the names a save found taken: Settings' Profile
+/// and the welcome's username step check the same way.
+@MainActor
+@Observable
+final class UsernameChecker {
+    private(set) var check: (draft: String, hint: UsernameCheck)?
+    /// Usernames a save found taken (409): "taken" even when the recheck fails.
+    private(set) var taken: Set<String> = []
+
+    func hint(for draft: ProfileDraft?) -> UsernameHint {
+        guard let draft else { return .pending }
+        if let local = draft.localHint(taken: taken) { return .checked(local) }
+        if let check, check.draft == draft.username { return .checked(check.hint) }
+        return .checking(draft.username)
+    }
+
+    /// The hint `draft` can be saved on: the local rule's, else the server's
+    /// for this very username; nil while it checks.
+    func current(_ draft: ProfileDraft) -> UsernameCheck? {
+        draft.localHint(taken: taken) ?? check.flatMap { $0.draft == draft.username ? $0.hint : nil }
+    }
+
+    /// Asks the server about what is typed; the saved username at once.
+    func checkDraft(_ draft: ProfileDraft?, model: AppModel) async {
+        guard let draft, check?.draft != draft.username else { return }
+        if draft.username != draft.savedUsername {
+            do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+        }
+        await recheck(draft.username, model: model)
+    }
+
+    func recheck(_ username: String, model: AppModel) async {
+        guard let hint = try? await model.checkUsername(username) else { return }
+        check = (username, hint)
+    }
+
+    /// A save found `username` taken: say so, and ask the server again.
+    func markTaken(_ username: String, model: AppModel) async {
+        taken.insert(username)
+        await recheck(username, model: model)
+    }
+}
+
+/// The username field under its link, with the server's hint below it.
+struct UsernameField: View {
+    @Binding var username: String
+    let hint: UsernameHint
+    var focus: FocusState<Bool>.Binding
+    var submitLabel: SubmitLabel = .done
+    let onSubmit: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s8) {
+            SettingsTextField(label: String(localized: .fieldUsername), invalid: isRefused, focused: focus.wrappedValue) {
+                Text(verbatim: "tvseri.es/u/")
+                    .foregroundStyle(.white.opacity(0.6))
+                    .accessibilityHidden(true)
+                TextField(String(localized: .fieldUsername), text: $username)
+                    .textContentType(.username)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .focused(focus)
+                    .submitLabel(submitLabel)
+                    .onSubmit(onSubmit)
+                    .accessibilityHint(Text(verbatim: hintText ?? ""))
+            }
+            hintLine
+        }
+        // The API's limit (`ProfileInputSchema`).
+        .onChange(of: username) { _, value in
+            if value.count > 128 { username = String(value.prefix(128)) }
+        }
+    }
+
+    @ViewBuilder
+    private var hintLine: some View {
+        switch hint {
+        case .pending:
+            GhostLine(.caption, width: .points(200))
+                .ghostPulse()
+        case .checking, .checked:
+            SettingsFieldNote(text: hintText ?? "", tone: tone)
+                .accessibilityAddTraits(.updatesFrequently)
+        }
+    }
+
+    private var hintText: String? {
+        switch hint {
+        case .pending: nil
+        case let .checking(username): String(localized: .checkingUsername(username))
+        case let .checked(check): check.message
+        }
+    }
+
+    private var tone: SettingsFieldNote.UsernameTone {
+        guard case let .checked(check) = hint else { return .neutral }
+        return switch check.tone {
+        case .bad: .bad
+        case .ok: .ok
+        case .neutral, .unknown: .neutral
+        }
+    }
+
+    private var isRefused: Bool {
+        if case let .checked(check) = hint { return !check.canSave }
+        return false
+    }
+}

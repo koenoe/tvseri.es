@@ -114,7 +114,7 @@ extension WindowSuites {
                     data.items = Array(full.items.prefix(count))
                     let note = withNote ? ContinueWatchingLayoutTests.note : nil
                     let loaded = try await FrameParity.frames(
-                        of: Self.section(ContinueWatchingSection(getStarted: nil, continueWatching: data, syncNote: note)),
+                        of: Self.section(ContinueWatchingSection(continueWatching: data, syncNote: note)),
                         in: pose
                     )
                     let hint = HomeSlotHint(topSlot: .continueWatching, continueCount: count, hasSyncNote: withNote)

@@ -18,6 +18,8 @@ export const WELCOME_COPY = {
     /** Web phones: the top bar's room */
     laterShort: 'Later',
     skip: 'Skip this step',
+    /** Web: the indicator, for assistive tech */
+    step: 'Step {n} of {total}',
   },
   grid: {
     end: 'That’s all we suggest here. Search for anything else.',
@@ -25,6 +27,23 @@ export const WELCOME_COPY = {
     noResultsBody: 'Check the spelling, or try fewer words.',
     search: 'Search series',
     showMore: 'Show more',
+  },
+  /** Web: the services step's region line */
+  region: {
+    change: 'Change',
+  },
+  /** Web: a grid's search, as it goes (the app words its own) */
+  search: {
+    clear: 'Clear search',
+    error: 'Search isn’t working right now',
+    errorBody: 'Nothing you picked is lost. Try again in a moment.',
+    offline: 'Search needs a connection',
+    offlineBody:
+      'You’re offline. The suggestions still work; search comes back with the connection.',
+    results: '{n} results',
+    retry: 'Try again',
+    searching: 'Searching…',
+    suggestionsFailed: 'The suggestions didn’t load.',
   },
   history: {
     body: 'Connect a service and every episode you’ve watched there comes in, with its date, and keeps coming in. Optional: you can do it any time in Settings.',
@@ -38,6 +57,9 @@ export const WELCOME_COPY = {
       title: 'Bring in your history on a computer',
       waits: 'It waits for you in Finish setting up.',
     },
+    /** Web, a computer with Chrome: each card opens Connected apps on it */
+    connect: 'Connect',
+    connectLabel: 'Connect {service} in Connected apps',
     fewer: 'Fewer services',
     /** Phones and the app: connecting needs a computer */
     laterBody:
@@ -86,6 +108,10 @@ export const WELCOME_COPY = {
     },
     title: 'What have you watched?',
     upToSeason: 'Up to season {n}',
+    /** Web: a series picked in the step before, held: "Watching · Up to S02E05" */
+    onWatching: 'Watching · {label}',
+    /** Web: the layers button on a tile */
+    seasons: '{title}: seen up to a season',
   },
   watching: {
     answers: {
@@ -100,6 +126,8 @@ export const WELCOME_COPY = {
     notOut: 'Not out yet: {premiere}. It goes on your calendar.',
     picked: 'Watching · {n}',
     question: 'Are you watching this?',
+    /** Web: the Watching pill's list, for assistive tech */
+    remove: 'Remove {title}',
     title: 'What are you watching?',
     upTo: {
       body: 'Marks it and everything before it.',

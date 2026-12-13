@@ -1,0 +1,45 @@
+import type { Metadata } from 'next';
+
+import StreamedSlot from '@/components/ui/StreamedSlot';
+
+import Welcome from './_components/Welcome';
+import WelcomeSkeleton from './_components/WelcomeSkeleton';
+import { loadWelcome } from './_data/loadWelcome';
+
+export const metadata: Metadata = {
+  robots: { follow: false, index: false },
+  title: 'Welcome',
+};
+
+/** The member's own: read per request, after the static shell */
+async function Loaded() {
+  const { detected, device, providers, region, user, welcome } =
+    await loadWelcome();
+  const saved = { name: user.name ?? '', username: user.username };
+  return (
+    <Welcome
+      detected={detected}
+      device={device}
+      picked={user.watchProviders ?? []}
+      providers={providers}
+      region={region}
+      saved={saved}
+      welcome={welcome}
+    />
+  );
+}
+
+/**
+ * The welcome after sign-up, outside the site's frame (no header, no
+ * footer): one task at a time. The shell is the top bar and the step's
+ * head as placeholders; the member's part streams in.
+ */
+export default function Page() {
+  return (
+    <div className="relative isolate min-h-dvh" data-testid="route-welcome">
+      <StreamedSlot fallback={<WelcomeSkeleton />} name="welcome">
+        <Loaded />
+      </StreamedSlot>
+    </div>
+  );
+}

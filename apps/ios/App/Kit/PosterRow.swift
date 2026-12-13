@@ -88,10 +88,6 @@ struct PosterTile: View {
     var radius: CGFloat?
 
     @Environment(\.pose) private var pose
-    @Environment(\.redactionReasons) private var redactionReasons
-    /// The poster or its placeholder art is drawn (opaque), so the shadow
-    /// shows; over the loading frame the live shadow fell on almost nothing.
-    @State private var artDrawn = false
 
     var body: some View {
         if film {
@@ -117,6 +113,27 @@ struct PosterTile: View {
     }
 
     private var art: some View {
+        PosterArt(poster: poster, title: title, isWatched: isWatched, width: width, radius: radius)
+    }
+}
+
+/// A poster tile's art without its link: the poster at the tile's width
+/// and corner, its Watched badge and soft shadow. `PosterTile` wraps it in
+/// the series link; the welcome's grids in their own answer.
+struct PosterArt: View {
+    let poster: String
+    let title: String
+    var isWatched = false
+    var width: CGFloat?
+    var radius: CGFloat?
+
+    @Environment(\.pose) private var pose
+    @Environment(\.redactionReasons) private var redactionReasons
+    /// The poster or its placeholder art is drawn (opaque), so the shadow
+    /// shows; over the loading frame the live shadow fell on almost nothing.
+    @State private var artDrawn = false
+
+    var body: some View {
         let tileWidth = width ?? pose.posterWidth
         let corner = radius ?? pose.posterRadius
         let size = TileShadow.posterSize(width: tileWidth)

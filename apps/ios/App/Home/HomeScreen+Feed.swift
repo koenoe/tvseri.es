@@ -95,7 +95,7 @@ extension HomeScreen {
 
     private func hasTopPersonal(signedIn: Bool, me: HomeMe?) -> Bool {
         guard signedIn else { return false }
-        return me?.getStarted != nil || me?.continueWatching != nil || standaloneSyncNote(me)
+        return me?.setup != nil || me?.continueWatching != nil || standaloneSyncNote(me)
             || !(me?.thisWeek.isEmpty ?? true)
             || me?.continueWatchingFailed == true || me?.thisWeekFailed == true
             // The whole read failed: its rows' failed cards (`page`).
@@ -105,7 +105,7 @@ extension HomeScreen {
     /// Nothing in progress but a sync note: the note alone in the slot, open
     /// wide only (the web's `STANDALONE_SYNC_FRAME`, from `md`).
     private func standaloneSyncNote(_ me: HomeMe?) -> Bool {
-        kitWide && me?.getStarted == nil && me?.continueWatching == nil && me?.syncNote != nil
+        kitWide && me?.continueWatching == nil && me?.syncNote != nil
     }
 
     @ViewBuilder
@@ -187,8 +187,19 @@ extension HomeScreen {
             let wholeFailed = model.homeViewer.personalFailed && me == nil && !personalLoading
             let continueFailed = (me?.continueWatchingFailed == true && !personalLoading) || wholeFailed
             let weekFailed = (me?.thisWeekFailed == true && !personalLoading) || wholeFailed
-            let hasTopHeroCard = me?.getStarted != nil || me?.continueWatching != nil || continueFailed
+            let setup = me?.setup
+            let hasTopHeroCard = setup != nil || me?.continueWatching != nil || continueFailed
                 || standaloneSyncNote(me)
+            // Finish setting up above the slot while any part is open (the
+            // web's `SetupRow` in `ContinueWatchingSlot`).
+            if let setup {
+                FinishSettingUpRow(setup: setup)
+                    .placeholderState(personalLoading && !placeholder)
+                    .padding(.horizontal, Spacing.page)
+                    .padding(.top, personalTop)
+                    .zIndex(1)
+            }
+            let continueTop = setup != nil ? pose.sectionGap : personalTop
             if continueFailed {
                 // The web's failed row in Continue watching's own space:
                 // the ghost of the rows the device last saw, the card over it.
@@ -199,40 +210,49 @@ extension HomeScreen {
                         Color.clear.frame(height: 164)
                     }
                 }
-                .padding(.top, personalTop)
+                .padding(.top, continueTop)
                 .zIndex(1)
             } else if let me, hasTopHeroCard {
                 if personalLoading && !placeholder, let continueWatching = me.continueWatching {
                     ContinueWatchingGhost(data: continueWatching, syncNote: me.syncNote != nil)
-                        .padding(.top, personalTop)
+                        .padding(.top, continueTop)
                         .zIndex(1)
-                } else if personalLoading && !placeholder, me.getStarted == nil {
+                } else if personalLoading && !placeholder, me.continueWatching == nil, me.syncNote != nil {
                     // The note alone, still to come (`SyncNoteStandaloneGhost`).
                     ContinueSyncNoteSlot { ContinueSyncNoteGhost() }
                         .ghostPulse()
-                        .padding(.top, personalTop)
+                        .padding(.top, continueTop)
                         .zIndex(1)
+                } else if me.continueWatching == nil, let setup {
+                    // Nothing in progress while setup is open: the note
+                    // (open wide) and the empty state with its step's
+                    // button (the web's `ContinueEmpty`).
+                    VStack(alignment: .leading, spacing: Spacing.s24) {
+                        if standaloneSyncNote(me), let syncNote = me.syncNote {
+                            ContinueSyncNoteSlot {
+                                ContinueSyncNote(note: syncNote) { openSyncNote(syncNote.destination) }
+                            }
+                        }
+                        SetupEmptyCard(empty: setup.empty.continueWatching, glyph: .play16)
+                            .padding(.horizontal, Spacing.page)
+                    }
+                    .placeholderState(personalLoading && !placeholder)
+                    .recordsSnapshotFrame("continue-empty")
+                    .padding(.top, continueTop)
+                    .zIndex(1)
                 } else {
                     ContinueWatchingSection(
-                        getStarted: me.getStarted,
                         continueWatching: me.continueWatching,
                         syncNote: me.syncNote,
                         onOpenLibrary: onOpenLibrary,
                         onOpenSyncNote: { openSyncNote($0) },
                         onOpenRemote: { item, anchor in
                             openRemote(SeriesMenuTile(item), anchor: anchor)
-                        },
-                        // Get started's "Your history" step: the web's
-                        // Connected apps, through Settings' own link.
-                        onOpenConnectedApps: {
-                            if let url = model.config.webLink(.connectedApps)?.url(host: model.callbackHost) {
-                                openURL(url)
-                            }
                         }
                     )
                     .placeholderState(personalLoading && !placeholder)
                     .recordsSnapshotFrame("continue-watching")
-                    .padding(.top, personalTop)
+                    .padding(.top, continueTop)
                     .zIndex(1)
                 }
             }
@@ -256,6 +276,14 @@ extension HomeScreen {
                     .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
                     .zIndex(1)
                 }
+            } else if let me, let setup = me.setup {
+                // Nothing coming up while setup is open (the web's `ThisWeekEmpty`).
+                SetupEmptyCard(empty: setup.empty.thisWeek, glyph: .calendar18)
+                    .placeholderState(personalLoading && !placeholder)
+                    .padding(.horizontal, Spacing.page)
+                    .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
+                    .recordsSnapshotFrame("this-week-empty")
+                    .zIndex(1)
             }
         }
     }

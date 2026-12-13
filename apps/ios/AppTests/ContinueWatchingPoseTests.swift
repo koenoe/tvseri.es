@@ -86,9 +86,9 @@ extension WindowSuites {
             for pose in poses {
                 let tall = SnapshotWindow.Pose(name: pose.name, size: CGSize(width: pose.size.width, height: 1100), bar: pose.bar)
                 let scenes: [(String, AnyView)] = [
-                    ("continue", AnyView(ContinueWatchingSection(getStarted: nil, continueWatching: full))),
-                    ("continue-synced", AnyView(ContinueWatchingSection(getStarted: nil, continueWatching: ContinueWatchingLayoutTests.synced(full), syncNote: ContinueWatchingLayoutTests.note))),
-                    ("continue-single", AnyView(ContinueWatchingSection(getStarted: nil, continueWatching: single))),
+                    ("continue", AnyView(ContinueWatchingSection(continueWatching: full))),
+                    ("continue-synced", AnyView(ContinueWatchingSection(continueWatching: ContinueWatchingLayoutTests.synced(full), syncNote: ContinueWatchingLayoutTests.note))),
+                    ("continue-single", AnyView(ContinueWatchingSection(continueWatching: single))),
                     ("continue-ghost", AnyView(ContinueWatchingGhost(data: full))),
                     ("continue-single-ghost", AnyView(ContinueWatchingGhost(data: single))),
                 ]

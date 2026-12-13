@@ -48,19 +48,7 @@ struct PopularServicesSection: View {
 
     private func tile(_ service: StreamingService) -> some View {
         Button { onAdd(service) } label: {
-            VStack(spacing: Spacing.s6) {
-                ServiceLogo(service: service, size: 56)
-                // `ServiceTile`'s label: `text-caption font-medium text-white/80`.
-                Text(verbatim: service.name)
-                    .kitFont(.caption, weight: .medium)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .lineLimit(1)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, Spacing.s8)
-            .padding(.horizontal, Spacing.s2)
-            .contentShape(.rect(cornerRadius: 12))
+            ServiceTileFace(service: service)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(.addService(service.name)))
@@ -76,5 +64,56 @@ struct PopularServicesSection: View {
         case .showFewer:
             FoldPill(label: "", expanded: $showAll)
         }
+    }
+}
+
+/// A service's tile: its 56 pt logo over its name (the web's `ServiceTile`),
+/// in Settings' Popular grid and the welcome's services step, where a
+/// corner badge says whether it's picked.
+struct ServiceTileFace: View {
+    let service: StreamingService
+    /// The welcome's toggle: + while not picked, a check once picked; nil in
+    /// Settings, whose tiles only add.
+    var picked: Bool?
+    /// Up to two lines in the welcome's grid (names stay whole); one in Settings.
+    var nameLines = 1
+
+    var body: some View {
+        VStack(spacing: Spacing.s6) {
+            ServiceLogo(service: service, size: 56)
+                .overlay(alignment: .topTrailing) {
+                    if let picked {
+                        PickBadge(picked: picked)
+                            .offset(x: Spacing.s6, y: -Spacing.s6)
+                    }
+                }
+            // `ServiceTile`'s label: `text-caption font-medium text-white/80`.
+            Text(verbatim: service.name)
+                .kitFont(.caption, weight: .medium)
+                .foregroundStyle(.white.opacity(0.8))
+                .lineLimit(nameLines, reservesSpace: nameLines > 1)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Spacing.s8)
+        .padding(.horizontal, Spacing.s2)
+        .contentShape(.rect(cornerRadius: 12))
+    }
+}
+
+/// The corner badge of a toggling tile: + on glass, then a white check.
+private struct PickBadge: View {
+    let picked: Bool
+
+    var body: some View {
+        ZStack {
+            Circle().fill(picked ? Color.white : Color.black.opacity(0.6))
+            Circle().strokeBorder(.white.opacity(picked ? 0 : 0.3), lineWidth: 1)
+            GlyphIcon(glyph: picked ? .check13 : .plus12, size: 12)
+                .foregroundStyle(picked ? Color(.ink) : .white)
+        }
+        .frame(width: 22, height: 22)
+        .animation(.snappy(duration: 0.2), value: picked)
+        .accessibilityHidden(true)
     }
 }

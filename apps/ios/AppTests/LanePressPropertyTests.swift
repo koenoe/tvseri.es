@@ -44,17 +44,6 @@ struct LanePressPropertyTests {
             }
         }
     }
-
-    /// 572f4709b: Get started's "Series you've seen" opened the Library,
-    /// which can't mark them. Every step opens where it can be done.
-    @Test func everyGetStartedStepOpensWhereItCanBeDone() {
-        let expected: [(HomeMe.GetStarted.Step.Kind, HomeMe.GetStarted.Step.Kind.Destination)] = [
-            (.services, .overview), (.alreadySeen, .overview), (.history, .connectedApps), (.unknown, .overview),
-        ]
-        for (kind, place) in expected {
-            #expect(kind.destination == place, "\(kind) opens \(kind.destination)")
-        }
-    }
 }
 
 /// The Spotlight with Reduce Motion (a71b247ab: tapping its dots still

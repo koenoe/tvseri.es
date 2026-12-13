@@ -270,14 +270,16 @@ struct HistoricalBugPropertyTests {
         #expect(size.height >= 100)
     }
 
-    // MARK: - bdddd53ab & 8b1c038bd: Day zero's Get started copy
+    // MARK: - bdddd53ab & 8b1c038bd: Day zero's setup copy
 
+    /// Finish setting up (Get started's successor) never offers a CSV or
+    /// Trakt import, in its row or its empty states.
     @Test func demoDayZeroNeverOffersCsvOrTrakt() throws {
         let dayZero = try JSONDecoder().decode(ProfileOverview.self, from: Data(DemoProfileData.overviewDayZero.utf8))
-        let steps = try #require(dayZero.owner?.getStarted?.steps.filter { $0.kind != .history })
-        #expect(steps.count == 2)
-        for step in steps {
-            let haystack = "\(step.title) \(step.body)"
+        let setup = try #require(dayZero.owner?.setup)
+        let empties = [setup.empty.continueWatching, setup.empty.thisWeek]
+        let words = [setup.title, setup.line, setup.action] + empties.flatMap { [$0.title, $0.body, $0.action] }
+        for haystack in words {
             #expect(!haystack.localizedStandardContains("csv"))
             #expect(!haystack.localizedStandardContains("trakt"))
         }

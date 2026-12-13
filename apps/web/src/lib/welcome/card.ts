@@ -1,4 +1,5 @@
 import type { SeriesDetails } from '@tvseri.es/schemas';
+import * as v from 'valibot';
 
 import { seriesSeasons } from '@/lib/format/status';
 import type { Where } from '@/lib/watchProviders/pickWhere';
@@ -10,23 +11,26 @@ const OVERVIEW_LENGTH = 210;
  * The welcome card's series, as the series page's hero has it: the title
  * treatment, the meta row (year, seasons, genres, the age rating, where it
  * streams), the overview in whole sentences and the IMDb rating.
- * `GET /api/me/welcome/series/:id`, from the series page's cached loaders.
+ * `GET /api/me/welcome/series/:id`, from the series page's cached loaders;
+ * the page reads it back with this schema.
  */
-export type WelcomeCard = Readonly<{
-  ageRating: string | null;
-  backdrop: string | null;
-  backdropColor: string | null;
-  genres: string;
-  id: number;
-  imdbId: string | null;
-  logo: string | null;
-  overview: string;
-  rating: Readonly<{ value: number; votes: number }> | null;
-  seasons: number;
-  service: Readonly<{ logo: string; name: string }> | null;
-  title: string;
-  year: string;
-}>;
+export const WelcomeCardSchema = v.object({
+  ageRating: v.nullable(v.string()),
+  backdrop: v.nullable(v.string()),
+  backdropColor: v.nullable(v.string()),
+  genres: v.string(),
+  id: v.number(),
+  imdbId: v.nullable(v.string()),
+  logo: v.nullable(v.string()),
+  overview: v.string(),
+  rating: v.nullable(v.object({ value: v.number(), votes: v.number() })),
+  seasons: v.number(),
+  service: v.nullable(v.object({ logo: v.string(), name: v.string() })),
+  title: v.string(),
+  year: v.string(),
+});
+
+export type WelcomeCard = Readonly<v.InferOutput<typeof WelcomeCardSchema>>;
 
 /**
  * The overview cut after a whole sentence once it passes `max` characters

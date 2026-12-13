@@ -5,7 +5,6 @@ import SwiftUI
 /// Signed-in top slot right under the Spotlight: matches web's `ContinueWatching.tsx`,
 /// `UpNextCard.tsx`, `UpNextBar.tsx`, `UpNextArt.tsx`, `InProgressLane.tsx`, and
 /// `InProgressRow.tsx`:
-/// - **Get started** (new accounts with < 3 steps done), or
 /// - **Continue watching**:
 ///   - Full-bleed `UpNextCard` (`360 pt` phone / `>= 420 pt` wide, rounded-12, `1 pt white/10` rim)
 ///     with backdrop filling the whole card, `rgb(22 27 29)` web shades, floating top-left
@@ -17,21 +16,17 @@ import SwiftUI
 ///     fact on row 3, trailing `⋯` menu circle
 ///   - `→ Your profile` (`HeaderLinkButton`) at the title's end where the line has room, else none
 struct ContinueWatchingSection: View {
-    let getStarted: HomeMe.GetStarted?
     let continueWatching: HomeMe.ContinueWatching?
     /// The title row's sync note: open wide only (the web's from `md`).
     var syncNote: HomeMe.SyncNote? = nil
     var onOpenLibrary: (LibraryDestination) -> Void = { _ in }
     var onOpenSyncNote: (HomeMe.SyncNote.Destination) -> Void = { _ in }
     var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
-    var onOpenConnectedApps: () -> Void = {}
 
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
-        if let getStarted {
-            getStartedSection(getStarted)
-        } else if let continueWatching, let head = continueWatching.items.first {
+        if let continueWatching, let head = continueWatching.items.first {
             continueSection(head: head, data: continueWatching)
         } else if kitWide, let syncNote {
             // Nothing in progress: the note alone in the slot, its glyph
@@ -40,84 +35,6 @@ struct ContinueWatchingSection: View {
                 ContinueSyncNote(note: syncNote) { onOpenSyncNote(syncNote.destination) }
             }
         }
-    }
-
-    // MARK: - Get started (web `GetStarted.tsx` + `GetStartedStep.tsx`)
-
-    private func getStartedSection(_ data: HomeMe.GetStarted) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.headGap) {
-            HStack(spacing: Spacing.s12) {
-                Circle()
-                    .fill(Color.cyan)
-                    .frame(width: 8, height: 8)
-                Text("Get started")
-                    .kitFont(kitWide ? .title1 : .title2)
-                    .foregroundStyle(.white)
-                    .accessibilityAddTraits(.isHeader)
-                // The web's `Badge` `count` (`GetStarted`).
-                BadgePill(text: data.count, variant: .count)
-                Rectangle()
-                    .fill(.white.opacity(0.1))
-                    .frame(height: 1)
-            }
-
-            let columns = kitWide
-                ? Array(repeating: GridItem(.flexible(), spacing: Spacing.s16, alignment: .top), count: 3)
-                : [GridItem(.flexible())]
-            LazyVGrid(columns: columns, spacing: Spacing.s12) {
-                ForEach(data.steps) { step in
-                    Button {
-                        // The web's `GetStarted.tsx` routes: Services to the
-                        // streaming services settings, Seen to the Get started
-                        // card, History to Connected apps. Services opens that
-                        // card too (it holds the services picker; it leads the
-                        // Library's Overview); History opens the web's
-                        // Connected apps, as Settings' "On tvseri.es" link.
-                        switch step.kind.destination {
-                        case .overview: onOpenLibrary(.overview)
-                        case .connectedApps: onOpenConnectedApps()
-                        }
-                    } label: {
-                        VStack(alignment: .leading, spacing: Spacing.s12) {
-                            ZStack {
-                                Circle()
-                                    .fill(step.done ? Color.white : Color.white.opacity(0.1))
-                                if step.done {
-                                    Image(systemName: "checkmark")
-                                        .font(.system(size: 13, weight: .bold))
-                                        .foregroundStyle(Color.ink)
-                                } else {
-                                    Text("\(step.number)")
-                                        .kitFont(.bodySm, weight: .semibold)
-                                        .monospacedDigit()
-                                        .foregroundStyle(.white)
-                                }
-                            }
-                            .frame(width: 32, height: 32)
-
-                            VStack(alignment: .leading, spacing: Spacing.s6) {
-                                Text(step.title)
-                                    .kitFont(.title3)
-                                    .foregroundStyle(.white)
-                                Text(step.body)
-                                    .kitFont(.bodySm)
-                                    .foregroundStyle(.white.opacity(step.done ? 0.6 : 0.8))
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        .padding(Spacing.s20)
-                        .background(.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 16))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 16)
-                                .strokeBorder(.white.opacity(step.done ? 0.05 : 0.1), lineWidth: 1)
-                        }
-                    }
-                    .buttonStyle(TileButton())
-                }
-            }
-        }
-        .padding(.horizontal, Spacing.page)
     }
 
     // MARK: - Continue watching (Up next + In progress lane)
@@ -345,24 +262,5 @@ extension HomeMe.ContinueWatching {
     /// section and its ghost both read it.
     func laneRows(wide: Bool) -> [HomeMe.ContinueItem] {
         Array(items.dropFirst().prefix(wide ? 3 : 1))
-    }
-}
-
-extension HomeMe.GetStarted.Step.Kind {
-    /// Where a Get started step can be done (572f4709b: "Series you've
-    /// seen" opened the Library, which can't mark them).
-    enum Destination: Equatable {
-        /// The Library's Overview, whose Get started card holds the
-        /// services picker and the series to mark.
-        case overview
-        /// Connected apps on the web.
-        case connectedApps
-    }
-
-    var destination: Destination {
-        switch self {
-        case .services, .alreadySeen, .unknown: .overview
-        case .history: .connectedApps
-        }
     }
 }

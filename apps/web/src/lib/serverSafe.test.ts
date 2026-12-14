@@ -160,6 +160,7 @@ const MODULES = {
   'lib/welcome/answer': () => import('@/lib/welcome/answer'),
   'lib/welcome/copy': () => import('@/lib/welcome/copy'),
   'lib/welcome/merge': () => import('@/lib/welcome/merge'),
+  'lib/welcome/rank': () => import('@/lib/welcome/rank'),
   'lib/welcome/setup': () => import('@/lib/welcome/setup'),
   'lib/welcome/state': () => import('@/lib/welcome/state'),
 } as const;

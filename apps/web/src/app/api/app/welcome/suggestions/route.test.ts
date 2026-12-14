@@ -66,7 +66,9 @@ describe('GET /api/app/welcome/suggestions', () => {
     }
     const body = await (await suggestions('list=watching')).json();
     expect(body.items[0]?.subline).toBe('Netflix');
-    expect(body.top?.label).toBe('Today’s top on your services');
+    // The stub's synthetic /discover catalogue has no overlap with trending;
+    // top stays on today's trending hit rather than a raw discover #1.
+    expect(body.top?.label).toBe('Today’s top series');
   });
 
   it('answers the watched step’s tabs, no top', async () => {

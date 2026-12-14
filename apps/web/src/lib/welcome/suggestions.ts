@@ -28,6 +28,7 @@ import { serviceName } from '@/lib/watchProviders/serviceName';
 
 import { WELCOME_COPY } from './copy';
 import { mergeLists, pageOf } from './merge';
+import { orderWatchingCandidates, pickWelcomeTop } from './rank';
 import { welcomeStateOf } from './state';
 
 /** A suggestion before the viewer's state: what a tile and the top pill draw */
@@ -52,6 +53,12 @@ const CATALOGUE_PAGES = 2;
 
 /** At least this many votes before a series counts as top rated on a service */
 const RATED_FLOOR = '500';
+
+/** Minimum votes for popular service suggestions (keeps out obscure/daily filler) */
+const POPULAR_VOTE_FLOOR = '100';
+
+/** News, Reality, Soap, Talk — kept out of scripted onboarding suggestions */
+const IGNORED_GENRES = '10763,10764,10766,10767';
 
 const toCandidate = (
   series: TvSeries,
@@ -87,10 +94,15 @@ async function loadServicePage(
     apiFetch<DiscoverAnswer>('/discover', {
       query: {
         page: page > 1 ? page : undefined,
-        ...(order === 'rated' && {
-          sort_by: 'vote_average.desc',
-          'vote_count.gte': RATED_FLOOR,
-        }),
+        ...(order === 'rated'
+          ? {
+              sort_by: 'vote_average.desc',
+              'vote_count.gte': RATED_FLOOR,
+            }
+          : {
+              'vote_count.gte': POPULAR_VOTE_FLOOR,
+              without_genres: IGNORED_GENRES,
+            }),
         watch_region: region,
         with_watch_providers: String(providerId),
       },
@@ -140,6 +152,19 @@ async function servicesCatalogue(
 const aired = (list: ReadonlyArray<Candidate>) =>
   list.filter((candidate) => candidate.hasAired && candidate.poster);
 
+/** Currently trending (this week) then most popular (this month), deduplicated */
+async function loadHotCandidates(): Promise<ReadonlyArray<Candidate>> {
+  const [trending, popular] = await Promise.all([
+    loadTrendingShows(),
+    loadPopularShows(),
+  ]);
+  return mergeLists([
+    [...orEmpty(trending), ...orEmpty(popular)].map((series) =>
+      toCandidate(series),
+    ),
+  ]);
+}
+
 /** A list's whole order; a page is cut from it */
 async function candidatesOf(
   list: WelcomeList,
@@ -148,65 +173,48 @@ async function candidatesOf(
 ): Promise<ReadonlyArray<Candidate>> {
   switch (list) {
     case 'watching': {
-      const [mine, trending, popular] = await Promise.all([
+      const [mine, hot] = await Promise.all([
         servicesCatalogue(providers, region, 'popular'),
-        loadTrendingShows(),
-        loadPopularShows(),
+        loadHotCandidates(),
       ]);
-      const rest = [...orEmpty(trending), ...orEmpty(popular)].map((series) =>
-        toCandidate(series),
-      );
-      return aired(mergeLists([[...mine, ...rest]]));
+      return aired(orderWatchingCandidates({ hot, mine }));
     }
     case 'top-rated':
       return aired(
         orEmpty(await loadTopRatedShows()).map((series) => toCandidate(series)),
       );
-    case 'trending': {
-      const [trending, popular] = await Promise.all([
-        loadTrendingShows(),
-        loadPopularShows(),
-      ]);
-      return aired(
-        mergeLists([
-          [...orEmpty(trending), ...orEmpty(popular)].map((series) =>
-            toCandidate(series),
-          ),
-        ]),
-      );
-    }
+    case 'trending':
+      return aired(await loadHotCandidates());
     case 'on-your-services':
       return aired(await servicesCatalogue(providers, region, 'rated'));
   }
 }
 
 /**
- * Today's top series: Home's Spotlight pick (trending's first) where the
- * member hasn't picked a service, else the top one on their services
+ * Today's top series: always chosen from currently trending & popular-this-month
+ * shows (so it stays relevant and changes often), preferring the first one
+ * available on the member's picked services when they have any.
  */
 async function topOf(
   providers: ReadonlyArray<WatchProvider>,
   region: string,
 ): Promise<AppWelcomeTop | null> {
-  const mine = providers.length
-    ? (await servicesCatalogue(providers, region, 'popular')).find(
-        (candidate) => candidate.backdrop && candidate.hasAired,
-      )
-    : undefined;
-  const pick =
-    mine ??
-    orEmpty(await loadTrendingShows())
-      .map((series) => toCandidate(series))
-      .find((candidate) => candidate.backdrop);
-  if (!pick?.backdrop) {
+  const [hot, mine] = await Promise.all([
+    loadHotCandidates(),
+    providers.length
+      ? servicesCatalogue(providers, region, 'popular')
+      : Promise.resolve<ReadonlyArray<Candidate>>([]),
+  ]);
+  const pick = pickWelcomeTop({ hot, mine });
+  if (!pick?.candidate.backdrop) {
     return null;
   }
   return {
-    backdrop: pick.backdrop,
-    backdropColor: pick.backdropColor,
-    label: mine ? WELCOME_COPY.top.mine : WELCOME_COPY.top.region,
-    seriesId: pick.id,
-    title: pick.title,
+    backdrop: pick.candidate.backdrop,
+    backdropColor: pick.candidate.backdropColor,
+    label: pick.onServices ? WELCOME_COPY.top.mine : WELCOME_COPY.top.region,
+    seriesId: pick.candidate.id,
+    title: pick.candidate.title,
   };
 }
 

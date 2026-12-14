@@ -49,7 +49,6 @@ struct DidYouKnowCard: View {
             )
             .frame(maxWidth: .infinity)
             .background { pictures(activeIndex: activeIndex) }
-            .background(.black.opacity(0.22))
             .clipShape(.rect(cornerRadius: 16))
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.5), value: activeIndex)
             .sensoryFeedback(.selection, trigger: shown)
@@ -62,26 +61,72 @@ struct DidYouKnowCard: View {
 
     private static let wideHeight: CGFloat = 340
 
-    /// The shown fact's backdrop with directional gradient fade so text reads
-    /// crisply on the leading side while the still emerges on the right.
+    /// Each fact's backdrop shaded in its own `backdropColor` (matching web's
+    /// `pictureShade` = `color` mixed 50% with black): full-opacity still shaded
+    /// from the bottom on narrow poses (plus a subtle top band behind the label
+    /// and dots) and from the leading side open wide, so Home's Spotlight ground
+    /// never bleeds through.
     private func pictures(activeIndex: Int) -> some View {
         ZStack {
             ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
+                let shade = factShade(fact.show.color)
                 Picture(fact.show.backdrop, .hero, slot: .card)
-                    .opacity(index == activeIndex ? 0.35 : 0)
+                    .background(shade)
+                    .overlay {
+                        ZStack {
+                            if pose == .wide {
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: shade.opacity(0.96), location: 0),
+                                        .init(color: shade.opacity(0.86), location: 0.42),
+                                        .init(color: shade.opacity(0.45), location: 0.72),
+                                        .init(color: shade.opacity(0.18), location: 1),
+                                    ],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                                RadialGradient(
+                                    stops: [
+                                        .init(color: shade.opacity(0.84), location: 0),
+                                        .init(color: shade.opacity(0.55), location: 0.5),
+                                        .init(color: .clear, location: 1),
+                                    ],
+                                    center: .topTrailing,
+                                    startRadius: 0,
+                                    endRadius: 220
+                                )
+                            } else {
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: shade.opacity(0.97), location: 0),
+                                        .init(color: shade.opacity(0.86), location: 0.7),
+                                        .init(color: shade.opacity(0.45), location: 1),
+                                    ],
+                                    startPoint: .bottom,
+                                    endPoint: .top
+                                )
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: shade.opacity(0.75), location: 0),
+                                        .init(color: shade.opacity(0.7), location: 0.16),
+                                        .init(color: .clear, location: 0.36),
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            }
+                        }
+                    }
+                    .opacity(index == activeIndex ? 1 : 0)
             }
         }
-        .mask {
-            LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0.18), location: 0),
-                    .init(color: .black.opacity(0.55), location: 0.55),
-                    .init(color: .black, location: 1),
-                ],
-                startPoint: pose == .wide ? .leading : .bottom,
-                endPoint: pose == .wide ? .trailing : .top
-            )
+    }
+
+    private func factShade(_ hex: String) -> Color {
+        guard !hex.isEmpty else {
+            return Color(red: 14 / 255, green: 16 / 255, blue: 17 / 255)
         }
+        return Color(ink: hex).mix(with: .black, by: 0.5)
     }
 
     private var page: Binding<Int> {

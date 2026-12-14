@@ -76,6 +76,7 @@ struct WelcomeCover: View {
             ToastOverlay(center: toast)
         }
         .environment(\.toastCenter, toast)
+        .environment(\.pageGroundSource, PageGroundSource(pageInk))
         .preferredColorScheme(.dark)
         .task {
             async let opened: Void = model.welcomeOpened()

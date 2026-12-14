@@ -18,6 +18,9 @@ struct InProgressLane: View {
     /// fact ("S02E06 · BBC iPlayer, Mon", the web's `InProgressRow`); the
     /// profile's lane rows don't.
     var showsRecentSync = false
+    /// When true (3 rows beside the Up next card open wide), fills the row's
+    /// height and distributes the 3 rows evenly across it.
+    var stretchToFill = false
 
     @Environment(\.kitWide) private var kitWide
     @Environment(\.redactionReasons) private var redactionReasons
@@ -52,11 +55,12 @@ struct InProgressLane: View {
                     }
                     inProgressRow(item)
                         .padding(.vertical, kitWide ? 14 : 12)
+                        .frame(maxHeight: stretchToFill ? .infinity : nil, alignment: .center)
                 }
             }
         }
         .padding(kitWide ? 18 : Spacing.s16)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: stretchToFill ? .infinity : nil, alignment: .topLeading)
         .background {
             // Web `HOME_LANE` (`BAR_GLASS` surface: `bg-white/[0.03]` + top sheen + top-lit specular hairline)
             WebGlassChrome(shape: shape, tintOpacity: WebGlass.barTintOpacity, includeDropShadow: true)

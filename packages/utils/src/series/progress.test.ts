@@ -143,6 +143,46 @@ describe('showProgress', () => {
     expect(listStateOf(progress)).toBe('none');
   });
 
+  it('advances from the latest/highest watched season instead of suggesting untouched Season 1', () => {
+    const multiSeason = [
+      { airedCount: 6, seasonNumber: 1 },
+      { airedCount: 10, seasonNumber: 7 },
+      { airedCount: 4, seasonNumber: 8 },
+    ];
+    // Watching S07E09 without having watched S01–S06: next up is S07E10, never S01E01
+    const midS7 = showProgress({
+      seasons: multiSeason,
+      skipped: [],
+      watched: ['S07E09'],
+    });
+    expect(midS7.nextUp).toEqual({ episodeNumber: 10, seasonNumber: 7 });
+
+    // Finished S07E10: moves on to S08E01, never S01E01
+    const afterS7 = showProgress({
+      seasons: multiSeason,
+      skipped: [],
+      watched: ['S07E09', 'S07E10'],
+    });
+    expect(afterS7.nextUp).toEqual({ episodeNumber: 1, seasonNumber: 8 });
+
+    // Finished all of S7 and S8 without touching S1: no S01E01 suggestion
+    const allLate = showProgress({
+      seasons: multiSeason,
+      skipped: [],
+      watched: [
+        ...Array.from(
+          { length: 10 },
+          (_, i) => `S07E${String(i + 1).padStart(2, '0')}`,
+        ),
+        ...Array.from(
+          { length: 4 },
+          (_, i) => `S08E${String(i + 1).padStart(2, '0')}`,
+        ),
+      ],
+    });
+    expect(allLate.nextUp).toBeNull();
+  });
+
   it('breaks the counts down per season', () => {
     const progress = showProgress({
       seasons: numberedOn,

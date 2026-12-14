@@ -486,11 +486,21 @@ describe('the match and the circle', () => {
     });
   });
 
-  it('is watching their latest show they have not stopped', () => {
+  it('is watching their latest show they have not stopped, snoozed or set to wait to binge', () => {
     expect(watchingNow(LIBRARY)).toEqual({
       seriesId: 3,
       slug: 'the-white-lotus',
       title: 'The White Lotus',
+    });
+    expect(
+      watchingNow([
+        entry(10, 'Tonnano', { activeAt: 20, waitingAt: 15 }),
+        entry(11, 'Dexter: Resurrection', { activeAt: 10 }),
+      ]),
+    ).toEqual({
+      seriesId: 11,
+      slug: 'dexter-resurrection',
+      title: 'Dexter: Resurrection',
     });
     expect(
       watchingNow([entry(4, 'Severance', { activeAt: 9, stoppedAt: 9 })]),

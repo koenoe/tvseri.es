@@ -125,6 +125,7 @@ struct ContinueWatchingSection: View {
     private func continueSection(head: HomeMe.ContinueItem, data: HomeMe.ContinueWatching) -> some View {
         let rest = data.laneRows(wide: kitWide)
         let sideBySide = kitWide && !rest.isEmpty
+        let stretchLane = sideBySide && rest.count >= 3
         return VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
             ContinueWatchingHeader {
                 if kitWide, let syncNote {
@@ -138,6 +139,7 @@ struct ContinueWatchingSection: View {
 
             ContinueWatchingPanes(
                 sideBySide: sideBySide,
+                stretchLane: stretchLane,
                 card: {
                     UpNextCardView(
                         item: head,
@@ -149,7 +151,8 @@ struct ContinueWatchingSection: View {
                     count: data.laneCount,
                     rows: rest,
                     onOpenRemote: onOpenRemote,
-                    showsRecentSync: true
+                    showsRecentSync: true,
+                    stretchToFill: stretchLane
                 )
             )
         }
@@ -174,6 +177,7 @@ struct ContinueWatchingGhost: View {
     var body: some View {
         let rows = data.laneRows(wide: kitWide).count
         let sideBySide = kitWide && rows > 0
+        let stretchLane = sideBySide && rows >= 3
         VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
             ContinueWatchingHeader {
                 if kitWide, syncNote {
@@ -187,8 +191,9 @@ struct ContinueWatchingGhost: View {
 
             ContinueWatchingPanes(
                 sideBySide: sideBySide,
+                stretchLane: stretchLane,
                 card: { upNextCardGhost(stretchToRow: sideBySide) },
-                lane: rows > 0 ? inProgressLaneGhost(rows: rows) : nil
+                lane: rows > 0 ? inProgressLaneGhost(rows: rows, stretch: stretchLane) : nil
             )
             .ghostPulse()
             .accessibilityHidden(true)
@@ -261,8 +266,8 @@ struct ContinueWatchingGhost: View {
         .background { Ghost(shape: barShape) }
     }
 
-    /// As the lane: its rows' height, beside the card or under it.
-    private func inProgressLaneGhost(rows: Int) -> some View {
+    /// Equal height to the card at 3 rows beside it, else its rows' height.
+    private func inProgressLaneGhost(rows: Int, stretch: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12)
         return VStack(alignment: .leading, spacing: Spacing.s8) {
             HStack(spacing: 10) {
@@ -287,11 +292,12 @@ struct ContinueWatchingGhost: View {
                     }
                     inProgressRowGhost
                         .padding(.vertical, kitWide ? 14 : 12)
+                        .frame(maxHeight: stretch ? .infinity : nil, alignment: .center)
                 }
             }
         }
         .padding(kitWide ? 18 : Spacing.s16)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: stretch ? .infinity : nil, alignment: .topLeading)
         // The lane's glass as a flat ghost (`FLAT`).
         .background { Ghost(shape: shape) }
     }

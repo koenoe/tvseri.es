@@ -1,14 +1,15 @@
 import SwiftUI
 
 /// Continue watching's Up next card and In progress lane: side by side open
-/// wide, the card in the leading pane, the lane beside it its rows' height
-/// (owner, 12 Dec: never stretched); stacked closed and held tall. One
-/// `AnyLayout` whose children never change with the pose, so a fold re-lays
-/// out the same card: its state and its glass bake (`BakedGlassImage.last`)
-/// carry through, where an `if` would build a new card with bare glass
-/// (DESIGN.md, One view tree across poses).
+/// wide, the card in the leading pane, the lane beside it equal height to the
+/// card at 3 rows (`stretchLane`) and its rows' height when fewer than 3;
+/// stacked closed and held tall. One `AnyLayout` whose children never change
+/// with the pose, so a fold re-lays out the same card: its state and its glass
+/// bake (`BakedGlassImage.last`) carry through, where an `if` would build a
+/// new card with bare glass (DESIGN.md, One view tree across poses).
 struct ContinueWatchingPanes<Card: View, Lane: View>: View {
     let sideBySide: Bool
+    let stretchLane: Bool
     let card: Card
     let lane: Lane?
 
@@ -16,10 +17,12 @@ struct ContinueWatchingPanes<Card: View, Lane: View>: View {
 
     init(
         sideBySide: Bool,
+        stretchLane: Bool = false,
         @ViewBuilder card: () -> Card,
         lane: Lane?
     ) {
         self.sideBySide = sideBySide
+        self.stretchLane = stretchLane
         self.card = card()
         self.lane = lane
     }
@@ -30,6 +33,7 @@ struct ContinueWatchingPanes<Card: View, Lane: View>: View {
             : AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s12))
         // Stacked, every frame below is nil: it sizes as its content.
         let fill: CGFloat? = sideBySide ? .infinity : nil
+        let laneMaxHeight: CGFloat? = sideBySide && stretchLane ? .infinity : nil
         layout {
             // Named for the loading-parity test: the section and its ghost
             // share these panes.
@@ -38,10 +42,9 @@ struct ContinueWatchingPanes<Card: View, Lane: View>: View {
                 .frame(maxHeight: fill, alignment: .top)
                 .recordsSnapshotFrame("continue-card")
             if let lane {
-                // Its rows' height beside the card too, never stretched to
-                // the card's (owner, 12 Dec).
-                lane.recordsSnapshotFrame("continue-lane")
-                    .frame(maxWidth: fill, alignment: .top)
+                lane
+                    .frame(maxWidth: fill, maxHeight: laneMaxHeight, alignment: .top)
+                    .recordsSnapshotFrame("continue-lane")
             }
         }
         .fixedSize(horizontal: false, vertical: sideBySide)

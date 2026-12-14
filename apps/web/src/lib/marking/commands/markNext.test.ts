@@ -12,10 +12,10 @@ describe('markNext on a seeded show', () => {
   it('marks Next up at once and answers with it', async () => {
     const t = setup();
     await expect(t.commands.markNext(SERIES)).resolves.toEqual({
-      episodeNumber: 1,
-      seasonNumber: 1,
+      episodeNumber: 3,
+      seasonNumber: 3,
     });
-    expect(t.view().watched.S01E01).toBeDefined();
+    expect(t.view().watched.S03E03).toBeDefined();
     expect(t.actions.markNextEpisode).not.toHaveBeenCalled();
   });
 

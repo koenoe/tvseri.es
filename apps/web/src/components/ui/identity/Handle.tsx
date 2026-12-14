@@ -20,10 +20,10 @@ const SIZES: Readonly<Record<Size, SizeStyle>> = {
     // contrast-exempt: the @ mark
     mark: 'mr-0.5 text-[0.75em] leading-none tracking-normal text-white/40',
   },
-  /** 20 to 48px; the padding gives the descenders room inside the clip */
+  /** 20 to 48px; asymmetric padding gives descenders (g, y, p, q, j) room inside the clip without shifting layout height */
   full: {
     fit: { max: 48, min: 20 },
-    line: '-my-[0.1em] overflow-hidden py-[0.1em] font-display font-extrabold leading-[0.95] tracking-[-0.03em] text-ellipsis whitespace-nowrap',
+    line: '-mt-[0.12em] pt-[0.12em] -mb-[0.24em] pb-[0.24em] overflow-hidden font-display font-extrabold leading-[0.95] tracking-[-0.03em] text-ellipsis whitespace-nowrap',
     // contrast-exempt: the @ mark
     mark: 'mr-0.5 align-[0.214em] text-[0.6em] font-semibold tracking-normal text-white/40',
   },

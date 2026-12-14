@@ -14,9 +14,11 @@ import { type BrowserContext, test } from './test';
 export type StubViewer =
   | 'alex'
   | 'kit'
+  | 'lena'
   | 'marathonwatcher-2026'
   | 'mira'
   | 'nina'
+  | 'out-500-art'
   | 'rae'
   | 'sam'
   | 'seenit';

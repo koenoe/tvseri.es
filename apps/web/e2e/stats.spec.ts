@@ -189,16 +189,38 @@ test.describe('stats', () => {
     });
   }
 
-  // Share opens the year's card: the phone's sheet (the desktop's dialog has
-  // an overline the sheet has none of), and the card route draws it (its
-  // query and year rules are unit-tested); a year in progress has Share only
-  // in December (`hasShareCard`, on the rig's real clock)
-  test('Share opens the year’s card; a year in progress has it in December', async ({
+  // Share is only shown and served for your own profile: signed out or
+  // visiting another member hides the Share button and blocks /card (401/403).
+  // Signed in as the owner opens the card sheet and serves the JPEG.
+  test('Share opens the year’s card for the owner only; blocked for visitors', async ({
+    context,
     page,
     request,
   }) => {
     await page.setViewportSize({ height: 900, width: 390 });
     await phoneScrollbars(page, 390);
+
+    // Signed out: no Share button and /card returns 401
+    await page.goto(PAGE);
+    await hydrated(page);
+    await expect(page.getByRole('button', { name: /^Share / })).toHaveCount(0);
+    const anonCard = await request.get(
+      `${PAGE}/card?format=story&theme=colour`,
+    );
+    expect(anonCard.status()).toBe(401);
+
+    // Signed in as another user: no Share button and /card returns 403
+    await signInAs(context, 'alex');
+    await page.goto(PAGE);
+    await hydrated(page);
+    await expect(page.getByRole('button', { name: /^Share / })).toHaveCount(0);
+    const otherCard = await context.request.get(
+      `${PAGE}/card?format=story&theme=colour`,
+    );
+    expect(otherCard.status()).toBe(403);
+
+    // Signed in as owner (lena): Share opens the card and /card serves JPEG
+    await signInAs(context, 'lena');
     await page.goto(PAGE);
     await hydrated(page);
     const share = page.getByRole('button', { name: `Share ${LAST_YEAR}` });
@@ -209,7 +231,9 @@ test.describe('stats', () => {
     });
     await expect(panel).toBeVisible();
     await expect(panel.getByText('Share', { exact: true })).toHaveCount(0);
-    const card = await request.get(`${PAGE}/card?format=story&theme=colour`);
+    const card = await context.request.get(
+      `${PAGE}/card?format=story&theme=colour`,
+    );
     expect(card.status()).toBe(200);
     expect(card.headers()['content-type']).toBe('image/jpeg');
 
@@ -221,7 +245,7 @@ test.describe('stats', () => {
     await expect(page.getByRole('button', { name: /^Share / })).toHaveCount(
       sharesNow ? 1 : 0,
     );
-    const current = await request.get(
+    const current = await context.request.get(
       `/u/lena/stats/${THIS_YEAR}/card?format=square&theme=dark`,
     );
     expect(current.status()).toBe(sharesNow ? 200 : 404);

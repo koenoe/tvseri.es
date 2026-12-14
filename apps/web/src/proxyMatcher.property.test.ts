@@ -200,9 +200,8 @@ describe('proxy matcher: properties', () => {
       );
     });
 
-    it('skips the public Stats card and og:image, hashed or not, but runs on the Stats page', () => {
+    it('skips the public Stats og:image, hashed or not, but runs on the Stats page and owner-only card', () => {
       const image = fc.oneof(
-        fc.constant('card'),
         fc.constant('opengraph-image'),
         fc
           .stringMatching(/^[0-9a-z]{1,12}$/)
@@ -214,6 +213,9 @@ describe('proxy matcher: properties', () => {
           expect(
             doesProxyMatch({ config, cookies: jar, url: `${page}/${file}` }),
           ).toBe(false);
+          expect(
+            doesProxyMatch({ config, cookies: jar, url: `${page}/card` }),
+          ).toBe(true);
           expect(doesProxyMatch({ config, cookies: jar, url: page })).toBe(
             true,
           );

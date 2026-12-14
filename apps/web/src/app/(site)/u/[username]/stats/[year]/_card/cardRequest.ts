@@ -142,3 +142,13 @@ export function cardCacheControl(degraded: boolean): string {
     ? cacheControlHeader('unavailable', { scope: 'cdn' })
     : cacheControlHeader('statsCard');
 }
+
+/**
+ * Private browser caching for the owner-only `/card` endpoint so a CDN never
+ * serves one member's authenticated response to another caller.
+ */
+export function privateCardCacheControl(degraded: boolean): string {
+  return degraded
+    ? 'private, no-store'
+    : cacheControlHeader('statsCard', { scope: 'private' });
+}

@@ -32,8 +32,7 @@ struct ProfileVisitorWatchingNowSection: View {
                 ProfileEmptyState(
                     glyph: .play16,
                     title: "Nothing in progress",
-                    subtitle: "Nothing in progress on their side right now.",
-                    minHeight: heroHeight
+                    subtitle: "Nothing in progress on their side right now."
                 )
             }
         }

@@ -52,10 +52,11 @@ test.describe('a failing read in Stats', () => {
   // The show art is a cached read inside the Stats' own cached reads: only
   // a production build (`next start`) carries its failure across `use cache`
   test('a show read that fails leaves Finished and Biggest night without art, and the card says unavailable', async ({
+    context,
     page,
-    request,
   }) => {
     test.setTimeout(90_000);
+    await signInAs(context, 'out-500-art');
     await page.goto('/u/out-500-art/stats/2025');
     await expect(
       page.getByRole('heading', { name: 'Finished in 2025' }),
@@ -65,7 +66,7 @@ test.describe('a failing read in Stats', () => {
     ).toBeVisible();
     await expect(page.getByText(/didn’t load/)).toHaveCount(0);
     await expectNoDataDownPage(page);
-    const card = await request.get('/u/out-500-art/stats/2025/card');
+    const card = await context.request.get('/u/out-500-art/stats/2025/card');
     expect(card.status()).toBe(503);
   });
 });

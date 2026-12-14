@@ -37,7 +37,11 @@ export type ShowProgress = Readonly<{
   done: number;
   /** Aired, neither watched nor skipped, in order: what's left */
   open: ReadonlyArray<EpisodeRef>;
-  /** The first open episode: what you haven't seen comes first */
+  /**
+   * The next episode to watch: after the latest/highest watched episode when
+   * started (never suggesting an untouched earlier season like S01E01 while
+   * watching S07), else the first open episode.
+   */
   nextUp: EpisodeRef | null;
   /** Any regular episode watched, aired or not (specials and skips aside) */
   started: boolean;
@@ -59,6 +63,7 @@ type SeasonMarks = Readonly<{
 function readSeason(season: ProgressSeason, marks: SeasonMarks) {
   const aired: EpisodeRef[] = [];
   const open: EpisodeRef[] = [];
+  let highestWatched: EpisodeRef | null = null;
   let watched = 0;
   let skipped = 0;
   for (const episodeNumber of episodeNumbersOf(season, season.airedCount)) {
@@ -67,6 +72,7 @@ function readSeason(season: ProgressSeason, marks: SeasonMarks) {
     aired.push(ref);
     if (marks.watched.has(code)) {
       watched += 1;
+      highestWatched = ref;
     } else if (marks.skipped.has(code)) {
       skipped += 1;
     } else {
@@ -81,7 +87,45 @@ function readSeason(season: ProgressSeason, marks: SeasonMarks) {
     skipped,
     watched,
   };
-  return { aired, counts, open };
+  return { aired, counts, highestWatched, open };
+}
+
+const isAfterEpisode = (a: EpisodeRef, b: EpisodeRef): boolean =>
+  a.seasonNumber > b.seasonNumber ||
+  (a.seasonNumber === b.seasonNumber && a.episodeNumber > b.episodeNumber);
+
+/**
+ * Next episode to suggest:
+ * - Unstarted, or started from Season 1 (including unmarking an earlier
+ *   episode or season once Season 1 has been watched): the first open episode.
+ * - Started at a later season (`firstWatchedSeason > 1`, e.g. jumped straight
+ *   into Season 7 on Netflix without touching Seasons 1–6): advance from the
+ *   highest watched episode first (`S07E09` -> `S07E10` / `S08E01`), then any
+ *   remaining open episode from `firstWatchedSeason` onward, and never fall
+ *   back to untouched earlier seasons like `S01E01`.
+ */
+function pickNextUp(
+  open: ReadonlyArray<EpisodeRef>,
+  seasons: ReadonlyArray<SeasonCounts>,
+  highestWatched: EpisodeRef | null,
+): EpisodeRef | null {
+  if (open.length === 0) {
+    return null;
+  }
+  const firstWatchedSeason =
+    seasons.find((season) => season.watched > 0)?.seasonNumber ?? null;
+  if (
+    firstWatchedSeason === null ||
+    firstWatchedSeason <= 1 ||
+    !highestWatched
+  ) {
+    return open[0] ?? null;
+  }
+  return (
+    open.find((ref) => isAfterEpisode(ref, highestWatched)) ??
+    open.find((ref) => ref.seasonNumber >= firstWatchedSeason) ??
+    null
+  );
 }
 
 /**
@@ -127,6 +171,7 @@ export function showProgress(
   const aired: EpisodeRef[] = [];
   const open: EpisodeRef[] = [];
   const seasons: SeasonCounts[] = [];
+  let highestWatched: EpisodeRef | null = null;
   let watchedCount = 0;
   let skippedCount = 0;
 
@@ -137,6 +182,9 @@ export function showProgress(
     const read = readSeason(season, marks);
     aired.push(...read.aired);
     open.push(...read.open);
+    if (read.highestWatched) {
+      highestWatched = read.highestWatched;
+    }
     watchedCount += read.counts.watched;
     skippedCount += read.counts.skipped;
     seasons.push(read.counts);
@@ -149,7 +197,7 @@ export function showProgress(
     done: watchedCount + skippedCount,
     isComplete: somethingAired && watchedCount === aired.length,
     isFinished: started && somethingAired && open.length === 0,
-    nextUp: open[0] ?? null,
+    nextUp: pickNextUp(open, seasons, highestWatched),
     open,
     seasons,
     skipped: skippedCount,

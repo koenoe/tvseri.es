@@ -23,9 +23,9 @@ import {
   continueGrid,
   IN_PROGRESS_ROW,
   IN_PROGRESS_ROW_GHOST,
-  LANE_BODY,
+  LANE_GHOST_BODY,
+  LANE_GHOST_HEIGHT,
   LANE_GHOST_ROW_BY_HINT,
-  LANE_HEIGHT,
   LANE_POSTER_EMPTY,
   LANE_REMOTE,
   LANE_ROW_PHONE_HIDDEN,
@@ -67,14 +67,14 @@ const ROW_REMOTE = <span className={ROW_REMOTE_CIRCLE} />;
 function LaneGhost() {
   return (
     <BaseLaneGhost
-      className={LANE_HEIGHT}
+      className={LANE_GHOST_HEIGHT}
       count={COUNT}
       dot={DOT}
       look={HOME_LANE}
       placeholder="continue-lane"
       title={LANE_TITLE_TEXT}
     >
-      <div className={LANE_BODY}>
+      <div className={LANE_GHOST_BODY}>
         {LANE_GHOST_ROWS.map((n) => {
           const hidden = cn(
             n > 0 && LANE_ROW_PHONE_HIDDEN,

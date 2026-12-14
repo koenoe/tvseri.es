@@ -67,14 +67,28 @@ export const continueGrid = (hasLane: boolean) =>
 export const LANE_ROWS = 3;
 
 /** The rows under the lane's head */
-export const LANE_BODY = 'flex flex-col';
+const LANE_BODY = 'flex flex-col';
+
+/** When the lane stretches beside the tile (3 rows), distribute rows evenly across its height */
+export const laneBody = (stretch: boolean) =>
+  cn(LANE_BODY, stretch && 'lg:flex-1 lg:justify-between');
+
+/** Placeholder body: stretched for 3 rows, content-height for 1 or 2 */
+export const LANE_GHOST_BODY = cn(
+  LANE_BODY,
+  "lg:flex-1 lg:justify-between [html[data-home-lane='1']_&]:lg:flex-none [html[data-home-lane='2']_&]:lg:flex-none",
+);
 
 /**
- * Beside the tile (lg) the lane is only as tall as its rows, at any count: it
- * ends after its last one, at the top of the row, never stretched to the
- * tile's height (owner, 12 Dec, as the iOS lane). Its placeholder too.
+ * Beside the tile (lg): equal height to the Up next tile when 3 rows are shown
+ * (`LANE_ROWS`), and only as tall as its rows when fewer than 3.
  */
-export const LANE_HEIGHT = 'lg:self-start';
+export const laneHeight = (rows: number) =>
+  rows >= LANE_ROWS ? 'lg:flex lg:flex-col lg:self-stretch' : 'lg:self-start';
+
+/** Placeholder height matching `laneHeight`: stretched unless hinted to 1 or 2 rows */
+export const LANE_GHOST_HEIGHT =
+  "lg:flex lg:flex-col lg:self-stretch [html[data-home-lane='1']_&]:lg:self-start [html[data-home-lane='2']_&]:lg:self-start";
 
 /** The placeholder's rows past the hint's: the second goes for one, the third for one or two */
 export const LANE_GHOST_ROW_BY_HINT = [

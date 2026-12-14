@@ -98,9 +98,14 @@ struct ProfileStatsView: View {
         return stats
     }
 
-    /// The year's share card on the web, where the year has one.
+    /// The year's public Stats page on the web (with its OG preview card),
+    /// where the year has a share card. Never links to `/card` directly because
+    /// `/card` is owner-authenticated.
     static func shareURL(_ stats: ProfileStats, model: AppModel) -> URL? {
-        stats.hasShareCard ? stats.shareCardPath.flatMap { model.webURL($0) } : nil
+        guard stats.hasShareCard else { return nil }
+        guard let rawPath = stats.shareCardPath else { return nil }
+        let pagePath = rawPath.hasSuffix("/card") ? String(rawPath.dropLast("/card".count)) : rawPath
+        return model.webURL(pagePath)
     }
 
     private var retry: some View {

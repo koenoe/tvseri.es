@@ -1,20 +1,25 @@
 import type { NextRequest } from 'next/server';
+import { getViewer } from '@/auth/viewer';
 import { getStatsClock } from '@/lib/stats/clock';
+import { getStatsUser, isUnavailable } from '@/lib/stats/loaders';
 import {
   CARD_CONTENT_TYPE,
-  cardCacheControl,
   cardYearMessage,
   parseCardRequest,
+  privateCardCacheControl,
 } from '../_card/cardRequest';
-import { isCardUsername } from '../_card/cardUser';
+import { exactUser, isCardUsername } from '../_card/cardUser';
 import { renderCardImage } from '../_card/renderCard';
 
 /**
  * `GET /u/{username}/stats/{year}/card?format=story|square&theme=dark|colour`:
- * the share card as a JPEG, 1080 × 1080 (default) or 1080 × 1920. The bytes
- * are cached per user + year + variant (`renderCardImage`); the CDN keeps them a day
- * (`cardCacheControl`), a card with a failed poster only minutes.
+ * the share card as a JPEG, 1080 × 1080 (default) or 1080 × 1920. Protected:
+ * only the signed-in profile owner can render or download their own share
+ * cards (image generation is compute-heavy). The bytes are still cached per
+ * user + year + variant on the server (`renderCardImage`).
  *
+ * - 401: signed out (never renders).
+ * - 403: signed in as another user (never renders).
  * - 400: an unknown `format` or `theme`, any other query key, or a
  *   repeated key (a missing one is the default).
  * - 404: a param that isn't a user's exact username, an unknown user, a year
@@ -27,9 +32,24 @@ export async function GET(
   request: NextRequest,
   { params }: Readonly<{ params: Promise<{ username: string; year: string }> }>,
 ) {
+  const viewer = await getViewer(request);
+  if (!viewer) {
+    return text('Unauthorized', 401);
+  }
   const { username, year: yearParam } = await params;
   if (!isCardUsername(username)) {
     return text('Not found', 404);
+  }
+  const rawUser = await getStatsUser(username);
+  if (isUnavailable(rawUser)) {
+    return text('Stats are unavailable right now', 503);
+  }
+  const owner = exactUser(username, rawUser);
+  if (!owner) {
+    return text('Not found', 404);
+  }
+  if (owner.id !== viewer.id) {
+    return text('Forbidden', 403);
   }
   const parsed = parseCardRequest(yearParam, request.nextUrl.searchParams);
   if (!parsed.ok) {
@@ -49,7 +69,7 @@ export async function GET(
   }
   return new Response(result.image, {
     headers: {
-      'Cache-Control': cardCacheControl(result.degraded),
+      'Cache-Control': privateCardCacheControl(result.degraded),
       'Content-Type': CARD_CONTENT_TYPE,
     },
   });

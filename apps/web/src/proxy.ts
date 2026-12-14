@@ -56,7 +56,7 @@ export const config = {
         { key: 'purpose', type: 'header', value: 'prefetch' },
       ],
       source:
-        '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|sitemap.xml|robots.txt|u/[^/]+/stats/[^/]+/(?:card|opengraph-image(?:-[0-9a-z]+)?)$|settings/connections$).*)',
+        '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|sitemap.xml|robots.txt|u/[^/]+/stats/[^/]+/opengraph-image(?:-[0-9a-z]+)?$|settings/connections$).*)',
     },
     // A display cookie without a session cookie (e.g. one deleted by hand)
     // would show a logged-in header; this lets the proxy drop it. Rare, so
@@ -71,7 +71,7 @@ export const config = {
         { key: 'purpose', type: 'header', value: 'prefetch' },
       ],
       source:
-        '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|sitemap.xml|robots.txt|u/[^/]+/stats/[^/]+/(?:card|opengraph-image(?:-[0-9a-z]+)?)$|settings/connections$).*)',
+        '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|sitemap.xml|robots.txt|u/[^/]+/stats/[^/]+/opengraph-image(?:-[0-9a-z]+)?$|settings/connections$).*)',
     },
     // A show or a person by id alone, for everyone, prefetches too: a 308 to
     // the canonical URL before the page renders (`idAloneRedirect`). The id

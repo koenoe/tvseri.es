@@ -13,9 +13,12 @@ import { getShareCard } from './shareInfo';
 
 /**
  * The button is only the press target: each width draws its own look in it
- * (the look fills it, so its hover and press are the button's)
+ * (the look fills it, so its hover and press are the button's). Hidden until
+ * the pre-paint owner hint (`data-stats-share`) marks this as the viewer's own
+ * Stats page, so visitors never see it even before hydration.
  */
-const TRIGGER = 'flex shrink-0 cursor-pointer rounded-full';
+const TRIGGER =
+  'hidden shrink-0 cursor-pointer rounded-full [html[data-stats-share]_&]:flex';
 
 /** The phone's 40px icon circle, the show page's hero circles' size */
 const CIRCLE = circleButtonStyles({ className: 'md:hidden', size: 40 });

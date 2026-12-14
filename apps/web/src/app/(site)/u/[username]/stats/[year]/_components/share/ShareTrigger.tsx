@@ -1,7 +1,13 @@
 'use client';
 
-import { type MouseEvent, type ReactNode, useState } from 'react';
+import {
+  type MouseEvent,
+  type ReactNode,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
+import { readDisplayUsername } from '@/auth/displayUsername';
 import { createLoader } from '@/lib/lazy/createLoader';
 import { useLoader } from '@/lib/lazy/useLoader';
 import { PHONE } from '@/lib/media/breakpoints';
@@ -28,12 +34,16 @@ type ShareChunk =
   | NonNullable<ReturnType<typeof dialog.get>>
   | NonNullable<ReturnType<typeof sheet.get>>;
 
+const subscribeNoop = () => () => {};
+const getServerOwner = () => true;
+
 /**
  * The phone sheet below `md`, the dialog from it, chosen when it is pressed
  * (one button for every width). The server renders the button's look
- * (`className`, `children`); this owns only the open state. The dialog opens
- * with the year's glance lifting into its card (`liftIntoCard`) once its code
- * is in (a hover or focus loads it).
+ * (`className`, `children`); this owns only the open state and drops the
+ * button on the client whenever the viewer is not the profile owner. The
+ * dialog opens with the year's glance lifting into its card (`liftIntoCard`)
+ * once its code is in (a hover or focus loads it).
  */
 export default function ShareTrigger({
   card,
@@ -46,6 +56,13 @@ export default function ShareTrigger({
   className: string;
   label: string;
 }>) {
+  const isOwner = useSyncExternalStore(
+    subscribeNoop,
+    () =>
+      readDisplayUsername(document.cookie)?.toLowerCase() ===
+      card.username.toLowerCase(),
+    getServerOwner,
+  );
   const [open, setOpen] = useState(false);
   // Each opening starts fresh (format, theme, "Link copied")
   const [session, setSession] = useState(0);
@@ -81,6 +98,9 @@ export default function ShareTrigger({
     }
   };
   const Panel = chunk?.Panel;
+  if (!isOwner) {
+    return null;
+  }
   return (
     <>
       <button

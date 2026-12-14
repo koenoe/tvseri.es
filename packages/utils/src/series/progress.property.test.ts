@@ -101,7 +101,31 @@ describe('showProgress (marking-23, marking-24)', () => {
           progress.aired.length,
         );
         expect(progress.done).toBe(progress.watched + progress.skipped);
-        expect(progress.nextUp).toEqual(progress.open[0] ?? null);
+        const watchedSet = new Set(input.watched);
+        const airedWatched = progress.aired.filter((ref) =>
+          watchedSet.has(episodeCode(ref)),
+        );
+        const highestWatched = airedWatched.at(-1) ?? null;
+        const firstWatchedSeason =
+          progress.seasons.find((s) => s.watched > 0)?.seasonNumber ?? null;
+        const expectedNext =
+          progress.open.length === 0
+            ? null
+            : firstWatchedSeason === null ||
+                firstWatchedSeason <= 1 ||
+                !highestWatched
+              ? (progress.open[0] ?? null)
+              : (progress.open.find(
+                  (ref) =>
+                    ref.seasonNumber > highestWatched.seasonNumber ||
+                    (ref.seasonNumber === highestWatched.seasonNumber &&
+                      ref.episodeNumber > highestWatched.episodeNumber),
+                ) ??
+                progress.open.find(
+                  (ref) => ref.seasonNumber >= firstWatchedSeason,
+                ) ??
+                null);
+        expect(progress.nextUp).toEqual(expectedNext);
 
         const watched = new Set(input.watched);
         const skipped = new Set(input.skipped);

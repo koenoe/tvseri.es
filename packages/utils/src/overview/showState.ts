@@ -108,7 +108,12 @@ export const analyzeShow = (input: ShowInput, now: number): ShowState => {
   }));
 
   const lastWatch = lastWatchOf(input.watched);
-  const nextUp = unwatched[0] ?? null;
+  const nextUp = progress.nextUp
+    ? {
+        episode: progress.nextUp.episodeNumber,
+        season: progress.nextUp.seasonNumber,
+      }
+    : null;
 
   const watchedPerSeason = new Map(
     progress.seasons.map((season) => [season.seasonNumber, season.watched]),

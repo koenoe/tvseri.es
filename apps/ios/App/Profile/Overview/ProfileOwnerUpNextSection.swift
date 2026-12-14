@@ -56,8 +56,7 @@ struct ProfileOwnerUpNextSection: View {
                 ProfileEmptyState(
                     glyph: .play16,
                     title: "Nothing in progress",
-                    subtitle: "Start a series and it opens here.",
-                    minHeight: heroHeight
+                    subtitle: "Start a series and it opens here."
                 )
             }
         }

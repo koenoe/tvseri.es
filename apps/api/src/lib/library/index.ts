@@ -125,6 +125,29 @@ type Draft = {
   -readonly [K in keyof LibraryEntry]: LibraryEntry[K];
 };
 
+const WAIT_DAY_MS = 86_400_000;
+
+/**
+ * Whether a stored wait-to-binge still holds at `now` without a TMDB read:
+ * undated waits hold until cleared by watching; dated ones hold through the
+ * end of their UTC binge day.
+ */
+const activeWaitAt = (
+  wait: SeriesPrefs['waitSeason'] | undefined,
+  now: number,
+): number | null => {
+  if (!wait) {
+    return null;
+  }
+  if (!wait.until) {
+    return wait.at;
+  }
+  const dayStart = Date.parse(wait.until);
+  return Number.isNaN(dayStart) || dayStart + WAIT_DAY_MS - 1 >= now
+    ? wait.at
+    : null;
+};
+
 /**
  * Parked watchlist copies (`PARKED#`) sit between `LIST#` and `PREF#` and are
  * never read. Custom lists and RESUMING_SOON (a subset of Up to date) are left
@@ -186,6 +209,7 @@ export const readLibrary = async (
       stoppedAt: null,
       title: '',
       upToDateAt: null,
+      waitingAt: null,
       watchlistAt: null,
     };
   for (const item of listItems) {
@@ -224,6 +248,7 @@ export const readLibrary = async (
       stoppedAt: isStopped(showPrefs)
         ? (showPrefs?.stoppedAt?.at ?? showPrefs?.pausedAt ?? 0)
         : null,
+      waitingAt: activeWaitAt(showPrefs?.waitSeason, now),
     };
   });
   return { entries, prefs };

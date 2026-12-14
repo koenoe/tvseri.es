@@ -63,12 +63,12 @@ struct LibraryYearPage: View {
     /// year has landed.
     @ToolbarContentBuilder private var actions: some ToolbarContent {
         let shown = session.stats ?? ProfileStatsView.placeholder(year: session.selectedStatsYear, currentYear: session.currentYear)
-        let url = ProfileStatsView.shareURL(shown, model: model)
+        let url = isOwner ? ProfileStatsView.shareURL(shown, model: model) : nil
         let year = String(shown.year)
         ShareToolbarItem(
             url: session.stats == nil ? nil : url,
-            accessibilityLabel: isOwner ? "Share your \(year)" : "Share @\(session.username)’s \(year)",
-            isHidden: url == nil
+            accessibilityLabel: "Share your \(year)",
+            isHidden: !isOwner || url == nil
         )
         LibraryFilterToolbarItem(isEnabled: !(session.anyStats?.years.isEmpty ?? true)) {
             presenter.open(.statsYears)

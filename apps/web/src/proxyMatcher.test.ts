@@ -139,17 +139,22 @@ describe('proxy matcher', () => {
     expect(urls.filter((url) => url.startsWith('/api/app'))).toEqual([]);
   });
 
-  // Vercel runs the proxy before its CDN cache: an image that reads no
-  // session would cost a function run per signed-in view for nothing. The
-  // og:image's URL carries the hash Next gives a dynamic route's image
+  // Vercel runs the proxy before its CDN cache: the public og:image reads no
+  // session, so the proxy skips it. The owner-only `/card` endpoint reads the
+  // session (`getViewer(req)`), so the proxy runs before it when signed in.
   it.each([
-    '/u/juno/stats/2025/card',
     '/u/juno/stats/2025/opengraph-image',
     '/u/juno/stats/2025/opengraph-image-1lgw4m',
-  ])('skips the public Stats image %s, signed in too', (url) => {
+  ])('skips the public Stats og:image %s, signed in too', (url) => {
     expect(doesProxyMatch({ config, cookies: withSession, url })).toBe(false);
     const display = { __tvseries_user: 'juno' };
     expect(doesProxyMatch({ config, cookies: display, url })).toBe(false);
+  });
+
+  it('refreshes on the owner-only Stats /card route when signed in, skips when signed out', () => {
+    const url = '/u/juno/stats/2025/card';
+    expect(doesProxyMatch({ config, cookies: withSession, url })).toBe(true);
+    expect(doesProxyMatch({ config, cookies: {}, url })).toBe(false);
   });
 
   it.each([

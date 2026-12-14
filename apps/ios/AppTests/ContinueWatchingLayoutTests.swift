@@ -30,10 +30,12 @@ extension WindowSuites {
                     let card = try #require(frames["continue-card"], "\(label): no card")
                     let lane = try #require(frames["continue-lane"], "\(label): no lane")
                     let rows = data.laneRows(wide: true).count
-                    // A row is 101 tall open wide; the head and the padding under 100.
-                    #expect(lane.height <= CGFloat(rows) * 101 + 100, "\(label): the lane is \(lane.height) tall for \(rows) rows")
                     #expect(abs(card.minY - lane.minY) <= 0.5, "\(label): the lane starts \(lane.minY - card.minY) below the card")
-                    if rows < 3 {
+                    if rows >= 3 {
+                        #expect(abs(lane.height - card.height) <= 1.0, "\(label): 3-row lane \(lane.height) should equal card height \(card.height)")
+                    } else {
+                        // A row is 101 tall open wide; the head and the padding under 100.
+                        #expect(lane.height <= CGFloat(rows) * 101 + 100, "\(label): the lane is \(lane.height) tall for \(rows) rows")
                         #expect(lane.height < card.height - 40, "\(label): the lane \(lane.height) stretched to the card's \(card.height)")
                     }
                 }

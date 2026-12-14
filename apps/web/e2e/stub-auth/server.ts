@@ -24,6 +24,7 @@ import { SESSION_COOKIE_NAME } from '../../src/auth/cookies.ts';
 import { encryptToken } from '../../src/auth/crypto.ts';
 import { serveOnLoopback } from '../helpers/loopback.ts';
 import { VIEWERS } from '../stub-api/fixtures/show/store.ts';
+import { outageId } from '../stub-api/fixtures/user-profile/outage.ts';
 import { createRotation } from './rotation.ts';
 
 const port = Number(process.env.STUB_AUTH_PORT ?? 4216);
@@ -42,10 +43,19 @@ const jwk = {
   use: 'sig',
 };
 
-type ViewerName = keyof typeof VIEWERS;
+const AUTH_VIEWERS = {
+  ...VIEWERS,
+  lena: { id: 'stub-user-lena', user: { role: 'user' as const } },
+  'out-500-art': {
+    id: outageId('out-500-art'),
+    user: { role: 'user' as const },
+  },
+};
+
+type ViewerName = keyof typeof AUTH_VIEWERS;
 
 const isViewerName = (name: string | null): name is ViewerName =>
-  name !== null && name in VIEWERS;
+  name !== null && name in AUTH_VIEWERS;
 
 /**
  * A test's isolated state namespace (see `stub-api/server.ts`): carried as an
@@ -60,7 +70,7 @@ const signAccess = (
   /** Absolute expiry (epoch seconds); default: `ACCESS_SECONDS` from now. */
   expiresAt?: number,
 ): Promise<string> => {
-  const { id, user } = VIEWERS[name];
+  const { id, user } = AUTH_VIEWERS[name];
   return new SignJWT({
     ...(ns && { ns }),
     mode: 'access',
@@ -247,7 +257,7 @@ await serveOnLoopback(port, async (request, response) => {
       return send(
         json({
           name: SESSION_COOKIE_NAME,
-          userId: VIEWERS[name].id,
+          userId: AUTH_VIEWERS[name].id,
           value: await rotatingSession(name, ns, url.searchParams),
         }),
       );
@@ -259,7 +269,11 @@ await serveOnLoopback(port, async (request, response) => {
     });
     if (url.searchParams.get('format') === 'json') {
       return send(
-        json({ name: SESSION_COOKIE_NAME, userId: VIEWERS[name].id, value }),
+        json({
+          name: SESSION_COOKIE_NAME,
+          userId: AUTH_VIEWERS[name].id,
+          value,
+        }),
       );
     }
     return send({

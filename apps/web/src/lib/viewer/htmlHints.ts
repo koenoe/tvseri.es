@@ -198,14 +198,17 @@ export function applyHtmlHints({
     ]) {
       root.removeAttribute(`data-${name}`);
     }
-    const stats = /^\/u\/[^/]+\/stats\/(\d{4})(?:\/|$)/.exec(path);
+    const stats = /^\/u\/([^/]+)\/stats\/(\d{4})(?:\/|$)/.exec(path);
     if (stats) {
-      const shown = Number(stats[1]);
+      const shown = Number(stats[2]);
       root.setAttribute(
         'data-stats-year',
         shown < year ? 'finished' : shown === year ? 'current' : 'future',
       );
-      shown <= cardYear && root.setAttribute('data-stats-share', '');
+      user &&
+        stats[1]?.toLowerCase() === user.toLowerCase() &&
+        shown <= cardYear &&
+        root.setAttribute('data-stats-share', '');
     }
     // a stored hint of this version for this viewer ('' signed out), or null
     const read = ([name, v]: HintKey, owner: string) => {

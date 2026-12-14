@@ -3,13 +3,12 @@ import SwiftUI
 
 /// Spotlight opening of `Final · D · Stage`, structured identically to
 /// `SignedOutScreen` / `SignedOutWords`: bottom-pinned scrollable words +
-/// primary `Start` / Liquid Glass `Set up later` action pair over
-/// `WelcomeCover`'s full-bleed backdrop and scrims.
+/// primary `Start` capsule over `WelcomeCover`'s full-bleed backdrop and
+/// scrims (dismissing / "Set up later" lives in the native toolbar `×`).
 struct WelcomeIntroView: View {
     let welcome: Welcome
     let top: WelcomeTop?
     let onStart: () -> Void
-    let onLater: () -> Void
 
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
@@ -38,8 +37,15 @@ struct WelcomeIntroView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                actionsBlock
-                    .padding(.top, 22)
+                Button(action: onStart) {
+                    HStack(spacing: Spacing.s8) {
+                        Text(verbatim: welcome.intro.start)
+                        GlyphIcon(glyph: .arrowRight16, size: 15)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .buttonStyle(.primaryCapsule(.lg, fullWidth: pose == .closed))
+                .padding(.top, 22)
             }
             .frame(maxWidth: wordsWidth, alignment: .leading)
             .padding(.horizontal, horizontalPadding)
@@ -51,41 +57,6 @@ struct WelcomeIntroView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
             visibleHeight = max(0, height)
         }
-    }
-
-    @ViewBuilder
-    private var actionsBlock: some View {
-        if pose == .closed {
-            VStack(alignment: .leading, spacing: 10) {
-                actions(fullWidth: true)
-            }
-        } else {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
-                    actions(fullWidth: false)
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    actions(fullWidth: true)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func actions(fullWidth: Bool) -> some View {
-        Button(action: onStart) {
-            HStack(spacing: Spacing.s8) {
-                Text(verbatim: welcome.intro.start)
-                GlyphIcon(glyph: .arrowRight16, size: 15)
-                    .accessibilityHidden(true)
-            }
-        }
-        .buttonStyle(.primaryCapsule(.lg, fullWidth: fullWidth))
-
-        Button(action: onLater) {
-            Text(verbatim: welcome.actions.later)
-        }
-        .buttonStyle(.glassCapsule(.lg, fullWidth: fullWidth))
     }
 
     private var horizontalPadding: CGFloat {

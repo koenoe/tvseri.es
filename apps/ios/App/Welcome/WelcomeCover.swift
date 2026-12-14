@@ -183,8 +183,7 @@ struct WelcomeCover: View {
                     withAnimation(stepAnimation) {
                         _ = session.flow.advance()
                     }
-                },
-                onLater: onClose
+                }
             )
         } else {
             switch session.flow.part {

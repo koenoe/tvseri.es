@@ -1,9 +1,11 @@
 'use client';
 
 import type { AppWelcomeTile } from '@tvseri.es/schemas';
+import { AnimatePresence } from 'motion/react';
 import Image from 'next/image';
 import { useState } from 'react';
 
+import FoldPresence from '@/components/motion/FoldPresence';
 import { HIT_ALL } from '@/components/ui/button/hitArea';
 import ExpandChevron from '@/components/ui/icon/ExpandChevron';
 import { closeGlyph } from '@/components/ui/icon/glyphs';
@@ -81,44 +83,50 @@ export default function PicksBar({
         <span>{label}</span>
         <ExpandChevron open={open} size={13} />
       </button>
-      {open ? (
-        <ul className="flex flex-wrap justify-center gap-2">
-          {items.map(({ label: answer, tile }) => {
-            const removeLabel = fill(WELCOME_COPY.watching.remove, {
-              title: tile.title,
-            });
-            const handleOpen = onOpen ? () => onOpen(tile) : undefined;
-            const handleRemove = () => onRemove(tile);
-            return (
-              <li
-                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 pl-3 pr-1 text-caption text-white"
-                key={tile.seriesId}
-              >
-                {handleOpen ? (
-                  <button
-                    className="cursor-pointer truncate max-w-[180px] hover:underline"
-                    onClick={handleOpen}
-                    type="button"
+      <AnimatePresence initial={false}>
+        {open ? (
+          <FoldPresence key="chips">
+            <ul className="flex flex-wrap justify-center gap-2 pt-0.5">
+              {items.map(({ label: answer, tile }) => {
+                const removeLabel = fill(WELCOME_COPY.watching.remove, {
+                  title: tile.title,
+                });
+                const handleOpen = onOpen ? () => onOpen(tile) : undefined;
+                const handleRemove = () => onRemove(tile);
+                return (
+                  <li
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 pl-3 pr-1 text-caption text-white"
+                    key={tile.seriesId}
                   >
-                    {tile.title}
-                  </button>
-                ) : (
-                  <span className="truncate max-w-[180px]">{tile.title}</span>
-                )}
-                <span className="text-white/60">{answer}</span>
-                <button
-                  aria-label={removeLabel}
-                  className={REMOVE_BUTTON}
-                  onClick={handleRemove}
-                  type="button"
-                >
-                  <Icon glyph={closeGlyph} size={12} />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
+                    {handleOpen ? (
+                      <button
+                        className="max-w-[180px] cursor-pointer truncate hover:underline"
+                        onClick={handleOpen}
+                        type="button"
+                      >
+                        {tile.title}
+                      </button>
+                    ) : (
+                      <span className="max-w-[180px] truncate">
+                        {tile.title}
+                      </span>
+                    )}
+                    <span className="text-white/60">{answer}</span>
+                    <button
+                      aria-label={removeLabel}
+                      className={REMOVE_BUTTON}
+                      onClick={handleRemove}
+                      type="button"
+                    >
+                      <Icon glyph={closeGlyph} size={12} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </FoldPresence>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

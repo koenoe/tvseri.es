@@ -18,6 +18,7 @@ struct WelcomeGridStep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var picksExpanded = false
     @State private var focusedTile: WelcomeTile?
+    @Namespace private var posterZoom
 
     private var activeList: WelcomeList {
         part == .watching ? .watching : session.watchedList
@@ -112,6 +113,7 @@ struct WelcomeGridStep: View {
                 }
             )
             .environment(\.toastCenter, toast)
+            .navigationTransition(.zoom(sourceID: tile.seriesId, in: posterZoom))
         }
     }
 
@@ -223,7 +225,11 @@ struct WelcomeGridStep: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .transition(.opacity)
+            .transition(
+                reduceMotion
+                    ? .opacity
+                    : .opacity.combined(with: .scale(scale: 0.96, anchor: .top))
+            )
         }
     }
 
@@ -304,6 +310,7 @@ struct WelcomeGridStep: View {
                     state: liveState,
                     mode: part,
                     heldOnWatching: part == .watched && session.isWatching(tile.seriesId),
+                    zoom: posterZoom,
                     onTap: { handleTap(tile) },
                     onSeasons: { focusedTile = tile }
                 )
@@ -417,8 +424,11 @@ private struct WelcomePosterTile: View {
     let state: WelcomeState?
     let mode: SetupPart
     let heldOnWatching: Bool
+    let zoom: Namespace.ID
     let onTap: () -> Void
     let onSeasons: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isSeen: Bool {
         state?.isSeen == true
@@ -445,6 +455,7 @@ private struct WelcomePosterTile: View {
                                 .padding(.vertical, 3)
                                 .background(.black.opacity(0.78), in: .capsule)
                                 .padding(Spacing.s6)
+                                .transition(.opacity.combined(with: .scale(scale: 0.9)))
                         }
                     }
                     .overlay(alignment: .topTrailing) {
@@ -456,10 +467,13 @@ private struct WelcomePosterTile: View {
                             }
                             .frame(width: 22, height: 22)
                             .padding(Spacing.s6)
+                            .transition(.scale(scale: 0.7).combined(with: .opacity))
                         }
                     }
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: state?.label)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TileButton())
+            .matchedTransitionSource(id: tile.seriesId, in: zoom)
             .overlay(alignment: .topLeading) {
                 if mode == .watched && !heldOnWatching && tile.premiere == nil {
                     Button(action: onSeasons) {

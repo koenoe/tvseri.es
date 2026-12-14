@@ -19,6 +19,7 @@ struct WelcomeCover: View {
     @State private var toast = ToastCenter()
     @State private var usernameAction = WelcomeUsernameAction()
     @State private var focusArt: (backdrop: String, color: String?)?
+    @State private var stepDirection = 1
     @State private var gridQuery = ""
     @FocusState private var gridSearchFocused: Bool
 
@@ -64,8 +65,14 @@ struct WelcomeCover: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if !session.flow.isOpening, let welcome = session.welcome {
                         bottomActionBar(welcome)
+                            .transition(
+                                reduceMotion
+                                    ? .opacity
+                                    : .move(edge: .bottom).combined(with: .opacity)
+                            )
                     }
                 }
+                .animation(stepAnimation, value: session.flow.isOpening)
         }
         .overlay(alignment: .top) {
             if pose != .closed, !session.flow.isOpening, let index = session.flow.index {
@@ -76,13 +83,16 @@ struct WelcomeCover: View {
                 )
                 .padding(.top, 14)
                 .allowsHitTesting(false)
+                .transition(.opacity)
             }
         }
+        .animation(stepAnimation, value: session.flow.isOpening)
         .overlay(alignment: .topLeading) {
             if session.flow.isOpening {
                 FloatingWordmark()
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .ignoresSafeArea(.container, edges: .top)
+                    .transition(.opacity)
             }
         }
         .overlay {
@@ -136,9 +146,7 @@ struct WelcomeCover: View {
         if session.flow.canGoBack {
             ToolbarItem(placement: .topBarLeading) {
                 Button {
-                    withAnimation(stepAnimation) {
-                        session.flow.back()
-                    }
+                    goBack()
                 } label: {
                     Label(welcome.actions.back, systemImage: "chevron.left")
                 }
@@ -164,7 +172,7 @@ struct WelcomeCover: View {
         if let welcome = session.welcome {
             stepBody(welcome)
                 .id(session.flow.index ?? -1)
-                .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
+                .transition(stepTransition)
                 .animation(stepAnimation, value: session.flow.index)
         } else if session.failed {
             VStack(spacing: Spacing.s16) {
@@ -189,6 +197,7 @@ struct WelcomeCover: View {
                 welcome: welcome,
                 top: session.top,
                 onStart: {
+                    stepDirection = 1
                     withAnimation(stepAnimation) {
                         _ = session.flow.advance()
                     }
@@ -254,6 +263,11 @@ struct WelcomeCover: View {
         return HStack(spacing: Spacing.s8) {
             if withSearch {
                 bottomSearchPill(prompt: welcome.grid.search)
+                    .transition(
+                        reduceMotion
+                            ? .opacity
+                            : .opacity.combined(with: .move(edge: .leading))
+                    )
             } else {
                 Spacer(minLength: 0)
             }
@@ -274,16 +288,19 @@ struct WelcomeCover: View {
                         }
                         Text(verbatim: label)
                             .monospacedDigit()
+                            .contentTransition(.numericText())
                     }
                     .frame(minWidth: withSearch ? 124 : 136)
                 }
                 .buttonStyle(.primaryCapsule(.lg, fullWidth: false))
                 .disabled(disabled || busy)
                 .shadow(color: .black.opacity(0.55), radius: 14, y: 8)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: label)
                 .transition(.opacity.combined(with: .scale(scale: 0.94)))
             }
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: gridSearchFocused)
+        .animation(stepAnimation, value: withSearch)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, Spacing.page)
         .padding(.top, Spacing.s8)
@@ -349,11 +366,34 @@ struct WelcomeCover: View {
         }
     }
 
+    /// Prototype `320ms var(--ease-sheet)` (`cubic-bezier(0.32, 0.72, 0, 1)`).
     private var stepAnimation: Animation? {
-        reduceMotion ? nil : .snappy(duration: 0.28)
+        reduceMotion ? nil : .timingCurve(0.32, 0.72, 0, 1, duration: 0.32)
+    }
+
+    /// Directional horizontal step transition matching prototype `.fx-step` /
+    /// `.fx-step-back` and web `PageSlide`; falls back to pure fade with
+    /// Reduce Motion.
+    private var stepTransition: AnyTransition {
+        if reduceMotion {
+            return .opacity
+        }
+        let dx: CGFloat = stepDirection >= 0 ? 28 : -28
+        return .asymmetric(
+            insertion: .opacity.combined(with: .offset(x: dx)),
+            removal: .opacity.combined(with: .offset(x: -dx * 0.65))
+        )
+    }
+
+    private func goBack() {
+        stepDirection = -1
+        withAnimation(stepAnimation) {
+            session.flow.back()
+        }
     }
 
     private func advanceOrClose() {
+        stepDirection = 1
         withAnimation(stepAnimation) {
             if !session.flow.advance() {
                 onClose()
@@ -462,6 +502,8 @@ struct WelcomeStepIndicator: View {
     let total: Int
     let label: String
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         HStack(spacing: Spacing.s6) {
             ForEach(0..<max(total, 1), id: \.self) { step in
@@ -476,6 +518,10 @@ struct WelcomeStepIndicator: View {
                     .frame(width: isCurrent ? 16 : 6, height: 6)
             }
         }
+        .animation(
+            reduceMotion ? nil : .timingCurve(0.32, 0.72, 0, 1, duration: 0.32),
+            value: index
+        )
         .padding(.horizontal, 10)
         .frame(height: 24)
         .background(.white.opacity(0.05), in: .capsule)

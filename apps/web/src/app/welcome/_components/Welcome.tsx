@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { type CSSProperties, useCallback, useState } from 'react';
 
 import { toPageColor } from '@/components/background/pageColor';
-import SwapIn from '@/components/motion/SwapIn';
+import PageSlide from '@/components/motion/PageSlide';
 import { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 
@@ -54,6 +54,17 @@ export default function Welcome(view: WelcomeView) {
   }, []);
 
   const index = step === 'intro' ? -1 : steps.indexOf(step);
+  // Derive travel direction (1 forward, -1 back) during render without an effect
+  const [travel, setTravel] = useState({ direction: 1, index });
+  if (travel.index !== index) {
+    setTravel({ direction: index >= travel.index ? 1 : -1, index });
+  }
+  const direction =
+    travel.index !== index
+      ? index >= travel.index
+        ? 1
+        : -1
+      : travel.direction;
   const last = index === steps.length - 1;
   const nav: StepNav = {
     back: index > 0 ? () => go(steps[index - 1] as SetupPart) : null,
@@ -122,7 +133,11 @@ export default function Welcome(view: WelcomeView) {
       >
         <Ground art={art} sharp={isIntro} />
         <TopBar indicator={indicator} onLater={last ? null : leave} />
-        <SwapIn swapKey={step}>{body}</SwapIn>
+        <div className="relative overflow-x-clip">
+          <PageSlide direction={direction} pageKey={step}>
+            {body}
+          </PageSlide>
+        </div>
       </div>
     </TilesProvider>
   );

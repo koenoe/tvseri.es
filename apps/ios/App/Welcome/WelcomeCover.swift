@@ -255,6 +255,7 @@ struct WelcomeCover: View {
                     onClose()
                 } label: {
                     Text(verbatim: welcome.actions.later)
+                        .kitFont(.bodySm, weight: .medium)
                 }
             }
             .visibilityPriority(.high)

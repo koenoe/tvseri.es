@@ -47,15 +47,14 @@ struct WelcomeSeriesCard: View {
         let wide = pose == .wide
         let backdrop = EpisodeBackdrop(
             still: backdropPath,
-            ink: groundColor,
-            bandHeight: pickingUpTo ? 180 : 300
+            ink: groundColor
         )
 
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if !wide {
-                        Spacer(minLength: pickingUpTo ? Spacing.s20 : 148)
+                        Spacer(minLength: pickingUpTo ? Spacing.s64 : 148)
                             .animation(swapAnimation, value: pickingUpTo)
                     } else {
                         Spacer(minLength: Spacing.s32)

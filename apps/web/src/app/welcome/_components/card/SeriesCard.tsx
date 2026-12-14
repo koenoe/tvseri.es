@@ -30,7 +30,6 @@ import {
   trashGlyph,
 } from '@/components/ui/icon/glyphs';
 import { ArtPlaceholder } from '@/components/ui/tile/PosterArt';
-import cn from '@/lib/cn';
 import { ensureSeries } from '@/lib/marking/ensureSeries';
 import {
   useMarkingStore,
@@ -114,15 +113,6 @@ export default function SeriesCard({
       : [];
 
   const stageKey = pickingUpTo ? `picker-${seriesId}` : `rich-${seriesId}`;
-  const stillLayerClass = cn(
-    STILL_LAYER,
-    'max-[56rem]:transition-[height] max-[56rem]:duration-300 max-[56rem]:ease-out',
-    pickingUpTo && 'max-[56rem]:h-[180px]',
-  );
-  const wordsWrapClass = cn(
-    'relative mt-auto mb-8 ml-10 flex max-w-[680px] flex-col items-start gap-5 lg:mb-12 lg:ml-16 max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:px-5',
-    pickingUpTo ? 'max-[56rem]:mt-[-48px]' : 'max-[56rem]:mt-[-88px]',
-  );
 
   return (
     <LargeDialog
@@ -137,7 +127,7 @@ export default function SeriesCard({
           className="relative flex min-h-full flex-col bg-(--color-page) max-[56rem]:pb-8"
           style={surfaceStyle}
         >
-          <div className={stillLayerClass}>
+          <div className={STILL_LAYER}>
             {card?.backdrop ? (
               <Image
                 alt=""
@@ -165,7 +155,7 @@ export default function SeriesCard({
             className="relative flex flex-1 flex-col pt-12 lg:pt-16 max-[56rem]:static max-[56rem]:pt-0"
             {...WORDS_FADE_IN}
           >
-            <div className={wordsWrapClass}>
+            <div className="relative mt-auto mb-8 ml-10 flex max-w-[680px] flex-col items-start gap-5 lg:mb-12 lg:ml-16 max-[56rem]:mt-[-88px] max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:px-5">
               <SwapIn
                 className="flex w-full flex-col items-start gap-5"
                 swapKey={stageKey}

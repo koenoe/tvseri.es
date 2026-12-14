@@ -13,19 +13,14 @@ import SwiftUI
 struct EpisodeBackdrop: View {
     let still: String
     let ink: Color
-    /// Portrait / closed still band height (300 pt on `EpisodeSheet`; folds to
-    /// 180 pt in `WelcomeSeriesCard` while the inline Up-to picker is open).
-    var bandHeight: CGFloat = 300
 
     @Environment(\.pose) private var pose
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let wide = pose == .wide
         let sheetGround = ground(wide: wide)
         // CSS color-mix in srgb: a straight mix of the device values.
         let dim = ink.mix(with: .black, by: 0.4, in: .device)
-        let fadeHeight = min(180, bandHeight * 0.6)
 
         ZStack(alignment: .top) {
             sheetGround
@@ -39,7 +34,7 @@ struct EpisodeBackdrop: View {
                             .transition(.opacity)
                     }
                 }
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.28), value: still)
+                .animation(.easeOut(duration: 0.28), value: still)
                 LinearGradient(
                     stops: [.init(color: dim.opacity(0.9), location: 0), .init(color: dim.opacity(0), location: 0.45)],
                     startPoint: .bottom,
@@ -51,20 +46,20 @@ struct EpisodeBackdrop: View {
                     endPoint: .trailing
                 )
             } else {
-                // Portrait / closed: web's top still band + bottom fade into
-                // the solid sheet ground (`EpisodeView.tsx` STILL_LAYER / PHONE_FADE).
+                // Portrait / closed: web's 300 pt top still band + 180 pt bottom
+                // fade into the solid sheet ground (`EpisodeView.tsx` STILL_LAYER / PHONE_FADE).
                 ZStack(alignment: .bottom) {
                     ZStack {
                         if !still.isEmpty {
                             Picture(still, .hero)
                                 .frame(maxWidth: .infinity)
-                                .frame(height: bandHeight)
+                                .frame(height: 300)
                                 .clipped()
                                 .id(still)
                                 .transition(.opacity)
                         }
                     }
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.28), value: still)
+                    .animation(.easeOut(duration: 0.28), value: still)
 
                     // Gentle top scrim so the glass Close / ‹ › buttons stay crisp
                     // over bright stills.
@@ -81,7 +76,7 @@ struct EpisodeBackdrop: View {
                         Spacer(minLength: 0)
                     }
 
-                    // Web `PHONE_FADE`: smooth fade at the foot of the still band.
+                    // Web `PHONE_FADE`: 180 pt fade at the foot of the 300 pt band.
                     LinearGradient(
                         stops: [
                             .init(color: sheetGround, location: 0),
@@ -90,12 +85,11 @@ struct EpisodeBackdrop: View {
                         startPoint: .bottom,
                         endPoint: .top
                     )
-                    .frame(height: fadeHeight)
+                    .frame(height: 180)
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: bandHeight)
+                .frame(height: 300)
                 .clipped()
-                .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: bandHeight)
             }
         }
         .ignoresSafeArea()

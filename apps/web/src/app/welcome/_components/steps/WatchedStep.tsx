@@ -5,7 +5,7 @@ import type {
   AppWelcomeTile,
   WelcomeList,
 } from '@tvseri.es/schemas';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { Segmented, SegmentedItem } from '@/components/ui/button/Segmented';
 import type { WelcomeAnswer } from '@/lib/welcome/answers';
@@ -49,16 +49,24 @@ export default function WatchedStep({ nav, onArt, welcome }: Props) {
   const search = useWelcomeSearch(query, remember);
   const runAnswer = useAnswer();
 
-  const openCard = useCallback(
-    (tile: AppWelcomeTile) => {
-      setFocused(tile);
-      void preloadSeriesCard(tile.seriesId).then((card) => {
-        if (card?.backdrop) {
+  const latestArtId = useRef<number | null>(null);
+  const updateArt = useCallback(
+    (seriesId: number) => {
+      latestArtId.current = seriesId;
+      void preloadSeriesCard(seriesId).then((card) => {
+        if (latestArtId.current === seriesId && card?.backdrop) {
           onArt({ color: card.backdropColor, image: card.backdrop });
         }
       });
     },
     [onArt],
+  );
+  const openCard = useCallback(
+    (tile: AppWelcomeTile) => {
+      setFocused(tile);
+      updateArt(tile.seriesId);
+    },
+    [updateArt],
   );
   const closeCard = useCallback(() => setFocused(null), []);
   const handleAnswer = useCallback(
@@ -82,13 +90,16 @@ export default function WatchedStep({ nav, onArt, welcome }: Props) {
       }
       const alreadySeen =
         current?.kind === 'finished' || current?.kind === 'up-to-date';
+      if (!alreadySeen) {
+        updateArt(tile.seriesId);
+      }
       void runAnswer(
         tile,
         alreadySeen ? { kind: 'remove' } : { kind: 'seenAll' },
         'watched',
       );
     },
-    [openCard, runAnswer, seenHere, states],
+    [openCard, runAnswer, seenHere, states, updateArt],
   );
   const handleRemove = useCallback(
     (tile: AppWelcomeTile) => {

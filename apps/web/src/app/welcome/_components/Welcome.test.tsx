@@ -10,6 +10,7 @@ import { WELCOME_COPY } from '@/lib/welcome/copy';
 import Welcome from './Welcome';
 
 const pushMock = vi.fn();
+const refreshMock = vi.fn();
 const replaceMock = vi.fn();
 const listeners = new Set<() => void>();
 const notify = () => {
@@ -34,7 +35,11 @@ const paramsFor = (search: string) => {
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/welcome',
-  useRouter: () => ({ push: pushMock, replace: replaceMock }),
+  useRouter: () => ({
+    push: pushMock,
+    refresh: refreshMock,
+    replace: replaceMock,
+  }),
   useSearchParams: () => {
     const search = useSyncExternalStore(
       subscribe,
@@ -183,6 +188,7 @@ function renderWelcome(
   overrides: Readonly<{
     device?: 'chromium' | 'computer' | 'phone';
     picked?: ReadonlyArray<WatchProvider>;
+    providers?: ReadonlyArray<WatchProvider>;
   }> = {},
 ) {
   return render(
@@ -190,7 +196,7 @@ function renderWelcome(
       detected="NL"
       device={overrides.device ?? 'chromium'}
       picked={overrides.picked ?? []}
-      providers={PROVIDERS}
+      providers={overrides.providers ?? PROVIDERS}
       region="NL"
       saved={{ name: 'Nina', username: 'nina' }}
       welcome={WELCOME}
@@ -202,6 +208,7 @@ const origPushState = window.history.pushState.bind(window.history);
 
 beforeEach(() => {
   pushMock.mockReset();
+  refreshMock.mockReset();
   replaceMock.mockReset();
   window.scrollTo = vi.fn();
   window.history.pushState = (data, unused, url) => {
@@ -307,5 +314,17 @@ describe('Welcome flow', () => {
     renderWelcome();
     fireEvent.click(screen.getByRole('button', { name: /Set up later/ }));
     expect(pushMock).toHaveBeenCalledWith('/u/nina');
+  });
+
+  it('shows a retry bar when region services failed to load', () => {
+    setSearch('step=services');
+    renderWelcome({ providers: [] });
+    expect(screen.getByRole('alert').textContent).toContain(
+      WELCOME_COPY.region.failed,
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: WELCOME_COPY.search.retry }),
+    );
+    expect(refreshMock).toHaveBeenCalledTimes(1);
   });
 });

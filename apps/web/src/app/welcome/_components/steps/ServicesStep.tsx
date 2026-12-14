@@ -22,6 +22,7 @@ import { searchGlyph } from '@/components/ui/icon/glyphs';
 import { readAs } from '@/lib/api/readAs';
 import { createLoader } from '@/lib/lazy/createLoader';
 import { useLoader } from '@/lib/lazy/useLoader';
+import useRouteRefresh from '@/lib/navigation/useRouteRefresh';
 import { useSavedRegion } from '@/lib/region/useSavedRegion';
 import { popularLabel } from '@/lib/watchProviders/popular';
 import type { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
@@ -70,6 +71,7 @@ export default function ServicesStep({
   const changeButton = useRef<HTMLButtonElement>(null);
   const comboboxId = useId();
   const [CountryCombobox] = useLoader(combobox, open);
+  const [retrying, retry] = useRouteRefresh();
 
   const pickedIds = useMemo(
     () => new Set(services.selected.map((provider) => provider.id)),
@@ -138,6 +140,18 @@ export default function ServicesStep({
     <ComboboxSkeleton />
   );
 
+  const empty = (
+    <div
+      className="flex flex-wrap items-center justify-between gap-4 rounded-14 bg-white/4 px-4 py-3.5"
+      role="alert"
+    >
+      <p className="text-body-sm text-white/80">{WELCOME_COPY.region.failed}</p>
+      <Button onClick={retry} pending={retrying} size="sm" variant="tonal">
+        {WELCOME_COPY.search.retry}
+      </Button>
+    </div>
+  );
+
   return (
     <main className={WIDE_COLUMN}>
       <StepHead body={welcome.services.body} title={welcome.services.title}>
@@ -147,6 +161,7 @@ export default function ServicesStep({
       </StepHead>
       <ServicePicker
         count={count}
+        empty={empty}
         onToggle={services.toggle}
         picked={pickedIds}
         providers={view.providers}

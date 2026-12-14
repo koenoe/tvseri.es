@@ -65,6 +65,7 @@ export const WELCOME_COPY = {
   /** Web: the services step's region line */
   region: {
     change: 'Change',
+    failed: 'The services for your region didn’t load.',
   },
   /** Web: a grid's search, as it goes (the app words its own) */
   search: {

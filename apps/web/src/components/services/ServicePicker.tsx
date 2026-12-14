@@ -42,6 +42,7 @@ const pickedFirst = (
 export default function ServicePicker({
   children,
   count,
+  empty,
   onToggle,
   picked,
   providers,
@@ -50,6 +51,8 @@ export default function ServicePicker({
   children?: ReactNode;
   /** "2 picked", "None picked" */
   count: string;
+  /** Shown instead of the grid when the region's services didn't load */
+  empty?: ReactNode;
   onToggle: (provider: WatchProvider) => void;
   picked: ReadonlySet<number>;
   providers: ReadonlyArray<WatchProvider>;
@@ -87,16 +90,20 @@ export default function ServicePicker({
         </div>
         {children}
       </div>
-      <div className={POPULAR_GRID_CLASS}>
-        {shown.map((provider) => (
-          <ServiceTile
-            key={provider.id}
-            onToggle={onToggle}
-            pressed={picked.has(provider.id)}
-            provider={provider}
-          />
-        ))}
-      </div>
+      {order.list.length === 0 && empty ? (
+        empty
+      ) : (
+        <div className={POPULAR_GRID_CLASS}>
+          {shown.map((provider) => (
+            <ServiceTile
+              key={provider.id}
+              onToggle={onToggle}
+              pressed={picked.has(provider.id)}
+              provider={provider}
+            />
+          ))}
+        </div>
+      )}
       {order.list.length > resting + 3 ? (
         <ExpandButton
           label={moreLabel}

@@ -40,11 +40,12 @@ export function clearToastOver(
     );
   };
   update();
-  const observer = new ResizeObserver(update);
-  observer.observe(node);
+  const observer =
+    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+  observer?.observe(node);
   window.addEventListener('resize', update);
   return () => {
-    observer.disconnect();
+    observer?.disconnect();
     window.removeEventListener('resize', update);
     root.style.removeProperty(TOAST_CLEAR);
   };

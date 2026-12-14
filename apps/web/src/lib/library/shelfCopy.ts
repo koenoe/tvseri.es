@@ -210,5 +210,5 @@ const NUMBER_WORDS = ['', 'one', 'two', 'three', 'four', 'five'];
 export function seenOnlyLine(count: number): string {
   const these =
     count === 1 ? 'this one' : `these ${NUMBER_WORDS[count] ?? count}`;
-  return `Series you’ve watched to the end. You marked ${these} as seen in Get started.`;
+  return `Series you’ve watched to the end. You marked ${these} as seen during setup.`;
 }

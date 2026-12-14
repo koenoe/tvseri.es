@@ -65,7 +65,7 @@ struct WelcomeHistoryStep: View {
                     }
                 }
                 .padding(.horizontal, pose == .closed ? Spacing.s24 : Spacing.page)
-                .padding(.top, pose == .closed ? 76 : 52)
+                .padding(.top, pose == .closed ? 88 : 52)
                 .padding(.bottom, 96)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)

@@ -78,7 +78,11 @@ struct WelcomeCover: View {
             }
         }
         .overlay {
-            ToastOverlay(center: toast)
+            ToastOverlay(
+                center: toast,
+                horizontalPadding: pose == .closed ? Spacing.s24 : nil
+            )
+            .ignoresSafeArea(.container, edges: pose == .closed ? .horizontal : [])
         }
         .environment(\.toastCenter, toast)
         .environment(\.pageGroundSource, PageGroundSource(pageInk))
@@ -156,13 +160,13 @@ struct WelcomeCover: View {
     private var scrollEdgeMask: some View {
         VStack(spacing: 0) {
             Color.clear
-                .frame(height: pose == .closed ? closedTopControlTop + 12 : 16)
+                .frame(height: pose == .closed ? closedTopControlTop + SheetClose.diameter + 4 : 44)
             LinearGradient(
                 colors: [.clear, .white],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .frame(height: 36)
+            .frame(height: 28)
             Color.white
             LinearGradient(
                 colors: [.white, .clear],
@@ -427,7 +431,13 @@ struct WelcomeCover: View {
                 Spacer(minLength: 0)
             }
 
-            if !(withSearch && gridSearchFocused) {
+            if withSearch && gridSearchFocused {
+                CloseCircleButton(accessibilityLabel: .cancel) {
+                    gridQuery = ""
+                    gridSearchFocused = false
+                }
+                .transition(.opacity.combined(with: .scale(scale: 0.9)))
+            } else {
                 Button {
                     if isUsername {
                         usernameAction.triggerSubmit()
@@ -487,9 +497,10 @@ struct WelcomeCover: View {
                 Button {
                     gridQuery = ""
                 } label: {
-                    GlyphIcon(glyph: .close16, size: 14)
-                        .foregroundStyle(.white.opacity(0.7))
-                        .frame(width: 28, height: 28)
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 17))
+                        .foregroundStyle(.white.opacity(0.6))
+                        .frame(width: 44, height: 44)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -497,7 +508,7 @@ struct WelcomeCover: View {
             }
         }
         .padding(.leading, Spacing.s16)
-        .padding(.trailing, gridQuery.isEmpty ? Spacing.s16 : Spacing.s8)
+        .padding(.trailing, gridQuery.isEmpty ? Spacing.s16 : Spacing.s2)
         .frame(height: 48)
         .frame(maxWidth: .infinity)
         .background(.ultraThinMaterial, in: .capsule)

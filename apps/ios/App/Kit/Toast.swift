@@ -146,6 +146,9 @@ struct ToastOverlay: View {
     /// next toast for a quarter second beside the modal's (12 Dec: two
     /// toasts mounted after a Settings save, in every pose).
     var isCovered = false
+    /// Overrides the default `Spacing.page` side margin when a full-width
+    /// cover (Welcome on Duo Closed) ignores the vertical bar's safe area.
+    var horizontalPadding: CGFloat? = nil
 
     @Environment(\.pose) private var pose
     @Environment(\.windowSafeTop) private var windowSafeTop
@@ -201,7 +204,7 @@ struct ToastOverlay: View {
                     )
                     .padding(.leading, kitWide ? (leadingPane ?? 0) + Spacing.foldGap : 0)
                     .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.horizontal, Spacing.page)
+                    .padding(.horizontal, horizontalPadding ?? Spacing.page)
                     .padding(.bottom, (pose.tabBarAtFoot(windowSafeTop: windowSafeTop) ? Spacing.s24 : Spacing.s16) + barClearance)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                     .accessibilityElement(children: .contain)

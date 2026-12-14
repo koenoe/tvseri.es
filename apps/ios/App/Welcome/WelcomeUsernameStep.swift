@@ -86,7 +86,7 @@ struct WelcomeUsernameStep: View {
                     profilePreview
                 }
                 .padding(.horizontal, pose == .closed ? Spacing.s24 : Spacing.page)
-                .padding(.top, pose == .closed ? 76 : (pose == .tall ? 52 : 46))
+                .padding(.top, pose == .closed ? 88 : (pose == .tall ? 52 : 46))
                 .padding(.bottom, 88)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)

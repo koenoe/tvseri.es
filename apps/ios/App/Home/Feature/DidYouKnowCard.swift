@@ -61,55 +61,45 @@ struct DidYouKnowCard: View {
 
     private static let wideHeight: CGFloat = 340
 
-    /// Each fact's backdrop shaded in its own `backdropColor` (matching web's
-    /// `pictureShade` = `color` mixed 50% with black): full-opacity still shaded
-    /// from the bottom on narrow poses (plus a subtle top band behind the label
-    /// and dots) and from the leading side open wide, so Home's Spotlight ground
-    /// never bleeds through.
+    /// Each fact's backdrop shaded in its own `backdropColor` (`Color(ink:)`):
+    /// opens up over the faces/artwork while gently grounding the label, dots
+    /// and copy in the show's own hue (matching `WhatsOnScreen`).
     private func pictures(activeIndex: Int) -> some View {
         ZStack {
             ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
-                let shade = factShade(fact.show.color)
+                let ink = factInk(fact.show.color)
                 Picture(fact.show.backdrop, .hero, slot: .card)
-                    .background(shade)
+                    .background(ink)
                     .overlay {
                         ZStack {
                             if pose == .wide {
                                 LinearGradient(
                                     stops: [
-                                        .init(color: shade.opacity(0.96), location: 0),
-                                        .init(color: shade.opacity(0.86), location: 0.42),
-                                        .init(color: shade.opacity(0.45), location: 0.72),
-                                        .init(color: shade.opacity(0.18), location: 1),
+                                        .init(color: ink.opacity(0.94), location: 0),
+                                        .init(color: ink.opacity(0.76), location: 0.36),
+                                        .init(color: ink.opacity(0.18), location: 0.68),
+                                        .init(color: .clear, location: 0.92),
                                     ],
                                     startPoint: .leading,
                                     endPoint: .trailing
                                 )
                                 RadialGradient(
                                     stops: [
-                                        .init(color: shade.opacity(0.84), location: 0),
-                                        .init(color: shade.opacity(0.55), location: 0.5),
+                                        .init(color: ink.opacity(0.5), location: 0),
                                         .init(color: .clear, location: 1),
                                     ],
                                     center: .topTrailing,
                                     startRadius: 0,
-                                    endRadius: 220
+                                    endRadius: 180
                                 )
                             } else {
                                 LinearGradient(
                                     stops: [
-                                        .init(color: shade.opacity(0.97), location: 0),
-                                        .init(color: shade.opacity(0.86), location: 0.7),
-                                        .init(color: shade.opacity(0.45), location: 1),
-                                    ],
-                                    startPoint: .bottom,
-                                    endPoint: .top
-                                )
-                                LinearGradient(
-                                    stops: [
-                                        .init(color: shade.opacity(0.75), location: 0),
-                                        .init(color: shade.opacity(0.7), location: 0.16),
-                                        .init(color: .clear, location: 0.36),
+                                        .init(color: ink.opacity(0.52), location: 0),
+                                        .init(color: ink.opacity(0.12), location: 0.28),
+                                        .init(color: ink.opacity(0.32), location: 0.48),
+                                        .init(color: ink.opacity(0.84), location: 0.78),
+                                        .init(color: ink.opacity(0.94), location: 1),
                                     ],
                                     startPoint: .top,
                                     endPoint: .bottom
@@ -122,11 +112,11 @@ struct DidYouKnowCard: View {
         }
     }
 
-    private func factShade(_ hex: String) -> Color {
+    private func factInk(_ hex: String) -> Color {
         guard !hex.isEmpty else {
             return Color(red: 14 / 255, green: 16 / 255, blue: 17 / 255)
         }
-        return Color(ink: hex).mix(with: .black, by: 0.5)
+        return Color(ink: hex)
     }
 
     private var page: Binding<Int> {

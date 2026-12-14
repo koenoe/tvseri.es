@@ -109,9 +109,6 @@ export default function WatchedStep({ nav, onArt, welcome }: Props) {
   }, [known, seenHere, states]);
 
   const seenLabel = fill(welcome.watched.seen, { n: seenItems.length });
-  const focusedState = focused
-    ? (states.get(focused.seriesId) ?? focused.state)
-    : null;
   const actionLabel = primaryAction({
     count: seenItems.length,
     last: nav.last,
@@ -169,7 +166,6 @@ export default function WatchedStep({ nav, onArt, welcome }: Props) {
         mode="watched"
         onAnswer={handleAnswer}
         onClose={closeCard}
-        state={focusedState}
         tile={focused}
         welcome={welcome}
       />

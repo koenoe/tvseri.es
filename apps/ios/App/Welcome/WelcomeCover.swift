@@ -251,6 +251,8 @@ struct WelcomeCover: View {
             .buttonStyle(.primaryCapsule(.lg, fullWidth: true))
             .disabled(disabled || busy)
             .frame(maxWidth: pose == .closed ? .infinity : 320)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toast.pinnedBarTop = $0 }
+            .onDisappear { toast.pinnedBarTop = nil }
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, Spacing.page)

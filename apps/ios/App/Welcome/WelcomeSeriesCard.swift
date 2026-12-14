@@ -13,7 +13,6 @@ import SwiftUI
 struct WelcomeSeriesCard: View {
     let part: SetupPart
     let tile: WelcomeTile
-    let state: WelcomeState?
     let welcome: Welcome
     let onBackdrop: (String, String?) -> Void
     let onAnswer: (WelcomeAnswer, SeriesPage) async -> Void
@@ -234,11 +233,6 @@ struct WelcomeSeriesCard: View {
                         answerButton(welcome.watching.answers.watchlist, glyph: .bookmark13, primary: true) {
                             await submit(.watchlist)
                         }
-                        if state != nil {
-                            answerButton(welcome.watching.answers.remove, glyph: .trash16, primary: false) {
-                                await submit(.remove)
-                            }
-                        }
                     }
                 }
             } else {
@@ -261,11 +255,6 @@ struct WelcomeSeriesCard: View {
                         answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false) {
                             await submit(.seenAll)
                         }
-                        if state != nil {
-                            answerButton(welcome.watching.answers.remove, glyph: .trash16, primary: false) {
-                                await submit(.remove)
-                            }
-                        }
                     }
                 }
             }
@@ -283,11 +272,6 @@ struct WelcomeSeriesCard: View {
                         let label = Welcome.fill(welcome.watched.upToSeason, ["n": String(season)])
                         answerButton(label, glyph: nil, primary: false) {
                             await submit(.season(season))
-                        }
-                    }
-                    if state != nil {
-                        answerButton(welcome.watching.answers.remove, glyph: .trash16, primary: false) {
-                            await submit(.remove)
                         }
                     }
                 }

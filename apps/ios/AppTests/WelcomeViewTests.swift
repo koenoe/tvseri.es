@@ -95,7 +95,6 @@ extension WindowSuites {
                 WelcomeSeriesCard(
                     part: .watching,
                     tile: tile,
-                    state: nil,
                     welcome: welcome,
                     onBackdrop: { _, _ in },
                     onAnswer: { _, _ in }

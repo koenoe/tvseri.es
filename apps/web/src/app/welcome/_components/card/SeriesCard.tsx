@@ -2,7 +2,6 @@
 
 import type {
   AppWelcome,
-  AppWelcomeState,
   AppWelcomeTile,
   EpisodeRef,
 } from '@tvseri.es/schemas';
@@ -27,7 +26,6 @@ import {
   checkGlyph,
   playGlyph,
   seasonGlyph,
-  trashGlyph,
 } from '@/components/ui/icon/glyphs';
 import { ArtPlaceholder } from '@/components/ui/tile/PosterArt';
 import { ensureSeries } from '@/lib/marking/ensureSeries';
@@ -49,7 +47,6 @@ type Props = Readonly<{
   mode: 'watched' | 'watching';
   onAnswer: (tile: AppWelcomeTile, answer: WelcomeAnswer) => void;
   onClose: () => void;
-  state: AppWelcomeState;
   tile: AppWelcomeTile | null;
   welcome: AppWelcome;
 }>;
@@ -62,7 +59,6 @@ export default function SeriesCard({
   mode,
   onAnswer,
   onClose,
-  state,
   tile,
   welcome,
 }: Props) {
@@ -102,7 +98,6 @@ export default function SeriesCard({
   const chooseWatchlist = () => choose({ kind: 'watchlist' });
   const chooseStarted = () => choose({ kind: 'started' });
   const chooseSeenAll = () => choose({ kind: 'seenAll' });
-  const chooseRemove = () => choose({ kind: 'remove' });
   const openUpTo = () => setPickingUpToFor(seriesId);
   const backFromUpTo = () => setPickingUpToFor(null);
 
@@ -202,16 +197,6 @@ export default function SeriesCard({
                             >
                               {welcome.watching.answers.watchlist}
                             </Button>
-                            {state ? (
-                              <Button
-                                icon={trashGlyph}
-                                onClick={chooseRemove}
-                                size="lg"
-                                variant="glass"
-                              >
-                                {welcome.watching.answers.remove}
-                              </Button>
-                            ) : null}
                           </div>
                         </div>
                       ) : (
@@ -244,16 +229,6 @@ export default function SeriesCard({
                             >
                               {welcome.watching.answers.seenAll}
                             </Button>
-                            {state ? (
-                              <Button
-                                icon={trashGlyph}
-                                onClick={chooseRemove}
-                                size="lg"
-                                variant="quiet"
-                              >
-                                {welcome.watching.answers.remove}
-                              </Button>
-                            ) : null}
                           </div>
                         </div>
                       )
@@ -288,16 +263,6 @@ export default function SeriesCard({
                               </Button>
                             );
                           })}
-                          {state ? (
-                            <Button
-                              icon={trashGlyph}
-                              onClick={chooseRemove}
-                              size="lg"
-                              variant="quiet"
-                            >
-                              {welcome.watching.answers.remove}
-                            </Button>
-                          ) : null}
                         </div>
                         <p className="text-caption text-white/60">
                           {welcome.watched.seasonNote}

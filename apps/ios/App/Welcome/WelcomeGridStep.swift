@@ -101,7 +101,6 @@ struct WelcomeGridStep: View {
             WelcomeSeriesCard(
                 part: part,
                 tile: tile,
-                state: session.state(tile.seriesId) ?? tile.state,
                 welcome: welcome,
                 onBackdrop: { backdrop, color in
                     onFocusArt(backdrop, color)

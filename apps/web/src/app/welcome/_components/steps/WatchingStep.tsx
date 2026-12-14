@@ -81,9 +81,6 @@ export default function WatchingStep({ nav, onArt, welcome }: Props) {
   }, [known, seenHere, states]);
 
   const picksLabel = fill(welcome.watching.picked, { n: picks.length });
-  const focusedState = focused
-    ? (states.get(focused.seriesId) ?? focused.state)
-    : null;
   const actionLabel = primaryAction({
     count: picks.length,
     last: nav.last,
@@ -124,7 +121,6 @@ export default function WatchingStep({ nav, onArt, welcome }: Props) {
         mode="watching"
         onAnswer={handleAnswer}
         onClose={closeCard}
-        state={focusedState}
         tile={focused}
         welcome={welcome}
       />

@@ -196,6 +196,7 @@ export default function UsernameStep({ nav, saved, welcome }: Props) {
             autoComplete="off"
             autoCorrect="off"
             className={INPUT_CLASS}
+            data-1p-ignore=""
             id={inputId}
             onChange={handleChange}
             spellCheck={false}

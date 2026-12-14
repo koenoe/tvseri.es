@@ -15,9 +15,7 @@ import LargeDialog from '@/components/ui/dialog/LargeDialog';
 import {
   STILL_DIM,
   STILL_DIM_STYLE,
-  STILL_FADE,
   STILL_LAYER,
-  STILL_PHONE_FADE,
   WORDS_FADE_IN,
 } from '@/components/ui/dialog/stillLayer';
 import {
@@ -28,6 +26,7 @@ import {
   seasonGlyph,
 } from '@/components/ui/icon/glyphs';
 import { ArtPlaceholder } from '@/components/ui/tile/PosterArt';
+import cn from '@/lib/cn';
 import { ensureSeries } from '@/lib/marking/ensureSeries';
 import {
   useMarkingStore,
@@ -108,6 +107,10 @@ export default function SeriesCard({
       : [];
 
   const stageKey = pickingUpTo ? `picker-${seriesId}` : `rich-${seriesId}`;
+  const stillLayerClass = cn(
+    STILL_LAYER,
+    'max-[56rem]:absolute max-[56rem]:inset-x-0 max-[56rem]:top-0 max-[56rem]:h-[62dvh]',
+  );
 
   return (
     <LargeDialog
@@ -120,14 +123,14 @@ export default function SeriesCard({
     >
       {current ? (
         <div
-          className="relative flex min-h-full flex-col bg-(--color-page) max-[56rem]:pb-8"
+          className="relative flex min-h-full flex-col bg-(--color-page)"
           style={surfaceStyle}
         >
-          <div className={STILL_LAYER}>
+          <div className={stillLayerClass}>
             {card?.backdrop ? (
               <Image
                 alt=""
-                className="object-cover"
+                className="object-cover object-top"
                 fill
                 loading="eager"
                 sizes="(max-width: 639px) 100vw, 1320px"
@@ -143,15 +146,14 @@ export default function SeriesCard({
             />
             <span
               aria-hidden="true"
-              className={STILL_FADE}
-              style={STILL_PHONE_FADE}
+              className="absolute inset-x-0 bottom-0 h-[65%] bg-[linear-gradient(0deg,var(--color-page),color-mix(in_srgb,var(--color-page)_82%,transparent)_42%,transparent)] min-[56rem]:hidden"
             />
           </div>
           <m.div
-            className="relative flex flex-1 flex-col pt-12 lg:pt-16 max-[56rem]:static max-[56rem]:pt-0"
+            className="relative flex flex-1 flex-col pt-12 lg:pt-16 max-[56rem]:pt-16"
             {...WORDS_FADE_IN}
           >
-            <div className="relative mt-auto mb-8 ml-8 flex max-w-[600px] flex-col items-start gap-5 lg:mb-10 lg:ml-12 max-[56rem]:mt-[-88px] max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:px-5">
+            <div className="relative mt-auto mb-8 ml-8 flex max-w-[600px] flex-col items-start gap-5 lg:mb-10 lg:ml-12 max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:px-5 max-[56rem]:pb-[max(24px,env(safe-area-inset-bottom))]">
               <SwapIn
                 className="flex w-full flex-col items-start gap-5"
                 swapKey={stageKey}

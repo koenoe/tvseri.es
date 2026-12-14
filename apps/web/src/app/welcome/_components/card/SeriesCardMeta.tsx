@@ -47,7 +47,7 @@ export default function SeriesCardMeta({
       {card?.logo ? (
         <Image
           alt={title}
-          className="max-h-[60px] w-auto max-w-[240px] object-contain object-left md:max-h-[74px] md:max-w-[300px]"
+          className="h-auto max-h-[60px] w-auto max-w-[240px] object-contain object-left md:max-h-[74px] md:max-w-[300px]"
           height={74}
           src={card.logo}
           width={300}

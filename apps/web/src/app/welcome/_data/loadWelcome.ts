@@ -4,6 +4,7 @@ import type { AppWelcome, User, WatchProvider } from '@tvseri.es/schemas';
 import { generateUsername } from '@tvseri.es/utils';
 import { headers } from 'next/headers';
 import { unauthorized } from 'next/navigation';
+import { connection } from 'next/server';
 
 import auth from '@/auth';
 import { missingUser } from '@/auth/missingUser';
@@ -50,6 +51,7 @@ export type WelcomeData = Readonly<{
  * connect a service. Signed out: the sign-in page (`unauthorized()`).
  */
 export async function loadWelcome(): Promise<WelcomeData> {
+  await connection();
   const [{ accessToken, user }, headerStore] = await Promise.all([
     auth(),
     headers(),

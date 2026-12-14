@@ -118,6 +118,70 @@ extension WindowSuites {
             }
         }
 
+        @Test(arguments: ["closed", "tall", "wide"])
+        func finishSettingUpRowRendersCleanlyAcrossDuoPoses(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let setup = AppSetup(
+                action: "Continue",
+                bars: [
+                    .init(done: true, part: .services),
+                    .init(done: true, part: .watching),
+                    .init(done: true, part: .watched),
+                    .init(done: true, part: .username),
+                    .init(done: false, part: .history),
+                ],
+                count: "4 of 5",
+                doneCount: 4,
+                empty: .init(
+                    continueWatching: .init(
+                        action: "Pick what you’re watching",
+                        body: "Say where you’re up to and your next episodes show here.",
+                        part: .watching,
+                        title: "Nothing on Watching yet"
+                    ),
+                    thisWeek: .init(
+                        action: "Add series you follow",
+                        body: "Follow a series and its next episodes and premieres land on your calendar.",
+                        part: .watching,
+                        title: "Nothing coming up yet"
+                    )
+                ),
+                line: "Bring in your history next · 4 of 5 done",
+                next: .history,
+                title: "Finish setting up",
+                total: 5
+            )
+            let sample = VStack(alignment: .leading, spacing: Spacing.s32) {
+                FinishSettingUpRow(setup: setup)
+                VStack(alignment: .leading, spacing: Spacing.headGap) {
+                    SectionHeader(
+                        verbatim: "This week for you",
+                        subtitle: "From the series you follow",
+                        subtitleGlyph: .calendar13,
+                        style: .row
+                    )
+                    SetupEmptyCard(empty: setup.empty.thisWeek, glyph: .calendar18)
+                }
+            }
+            .padding(Spacing.page)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color(.ground))
+
+            let window = try SnapshotWindow.show(sample, in: pose)
+            defer { window.isHidden = true }
+            AccessibilityTree.enable()
+
+            let button = await element(in: window) { $0 == setup.action }
+            #expect(button != nil, "\(poseName): missing Finish setting up Continue button")
+
+            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
+                SnapshotPNG.write(
+                    SnapshotWindow.draw(window),
+                    to: URL(filePath: folder).appending(path: "welcome-setup-row-\(poseName).png")
+                )
+            }
+        }
+
         private func element(in window: UIWindow, where matches: @escaping (String) -> Bool) async -> NSObject? {
             var found: NSObject?
             await SnapshotWindow.frames(until: {

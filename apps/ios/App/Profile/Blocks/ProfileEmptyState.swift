@@ -2,16 +2,20 @@ import SwiftUI
 
 /// Web `EmptyState` + `IconDisc` (`blocks/EmptyState.tsx`): `minHeight: 88`,
 /// `r12`, `.white.opacity(0.03)` card with `36 × 36` icon disc, `bodySm`
-/// semibold title, optional `caption` subtitle, and responsive trailing action.
-struct ProfileEmptyState<Action: View>: View {
+/// semibold title, optional `caption` subtitle, optional `extra` content under
+/// the subtitle (e.g. Finish setting up's progress bars), and responsive trailing
+/// action.
+struct ProfileEmptyState<Extra: View, Action: View>: View {
     let glyph: Glyph
     let title: String
     var subtitle: String? = nil
     var minHeight: CGFloat = 88
     var cornerRadius: CGFloat = 12
+    @ViewBuilder let extra: () -> Extra
     @ViewBuilder let action: () -> Action
 
-    @Environment(\.kitWide) private var kitWide
+    @Environment(\.pose) private var pose
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(
         glyph: Glyph,
@@ -19,6 +23,7 @@ struct ProfileEmptyState<Action: View>: View {
         subtitle: String? = nil,
         minHeight: CGFloat = 88,
         cornerRadius: CGFloat = 12,
+        @ViewBuilder extra: @escaping () -> Extra,
         @ViewBuilder action: @escaping () -> Action
     ) {
         self.glyph = glyph
@@ -26,11 +31,13 @@ struct ProfileEmptyState<Action: View>: View {
         self.subtitle = subtitle
         self.minHeight = minHeight
         self.cornerRadius = cornerRadius
+        self.extra = extra
         self.action = action
     }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        let inline = pose != .closed && !dynamicTypeSize.isAccessibilitySize
 
         Group {
             if Action.self == EmptyView.self {
@@ -39,7 +46,7 @@ struct ProfileEmptyState<Action: View>: View {
                     copyStack
                     Spacer(minLength: 0)
                 }
-            } else if kitWide {
+            } else if inline {
                 HStack(alignment: .center, spacing: 14) {
                     iconDisc
                     copyStack
@@ -47,7 +54,7 @@ struct ProfileEmptyState<Action: View>: View {
                     action()
                 }
             } else {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .center, spacing: 14) {
                         iconDisc
                         copyStack
@@ -89,11 +96,35 @@ struct ProfileEmptyState<Action: View>: View {
                     .foregroundStyle(.white.opacity(0.6))
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if Extra.self != EmptyView.self {
+                extra()
+            }
         }
     }
 }
 
-extension ProfileEmptyState where Action == EmptyView {
+extension ProfileEmptyState where Extra == EmptyView {
+    init(
+        glyph: Glyph,
+        title: String,
+        subtitle: String? = nil,
+        minHeight: CGFloat = 88,
+        cornerRadius: CGFloat = 12,
+        @ViewBuilder action: @escaping () -> Action
+    ) {
+        self.init(
+            glyph: glyph,
+            title: title,
+            subtitle: subtitle,
+            minHeight: minHeight,
+            cornerRadius: cornerRadius,
+            extra: { EmptyView() },
+            action: action
+        )
+    }
+}
+
+extension ProfileEmptyState where Extra == EmptyView, Action == EmptyView {
     init(
         glyph: Glyph,
         title: String,
@@ -107,6 +138,7 @@ extension ProfileEmptyState where Action == EmptyView {
             subtitle: subtitle,
             minHeight: minHeight,
             cornerRadius: cornerRadius,
+            extra: { EmptyView() },
             action: { EmptyView() }
         )
     }

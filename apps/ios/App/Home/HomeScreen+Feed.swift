@@ -224,18 +224,20 @@ extension HomeScreen {
                         .padding(.top, continueTop)
                         .zIndex(1)
                 } else if me.continueWatching == nil, let setup {
-                    // Nothing in progress while setup is open: the note
-                    // (open wide) and the empty state with its step's
-                    // button (the web's `ContinueEmpty`).
-                    VStack(alignment: .leading, spacing: Spacing.s24) {
-                        if standaloneSyncNote(me), let syncNote = me.syncNote {
-                            ContinueSyncNoteSlot {
+                    // Nothing in progress while setup is open: the section's
+                    // own head (with sync note open wide) and the calm empty
+                    // state (the web's `ContinueEmpty`).
+                    VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
+                        ContinueWatchingHeader {
+                            if standaloneSyncNote(me), let syncNote = me.syncNote {
                                 ContinueSyncNote(note: syncNote) { openSyncNote(syncNote.destination) }
                             }
+                        } link: {
+                            EmptyView()
                         }
                         SetupEmptyCard(empty: setup.empty.continueWatching, glyph: .play16)
-                            .padding(.horizontal, Spacing.page)
                     }
+                    .padding(.horizontal, Spacing.page)
                     .placeholderState(personalLoading && !placeholder)
                     .recordsSnapshotFrame("continue-empty")
                     .padding(.top, continueTop)
@@ -277,13 +279,22 @@ extension HomeScreen {
                     .zIndex(1)
                 }
             } else if let me, let setup = me.setup {
-                // Nothing coming up while setup is open (the web's `ThisWeekEmpty`).
-                SetupEmptyCard(empty: setup.empty.thisWeek, glyph: .calendar18)
-                    .placeholderState(personalLoading && !placeholder)
-                    .padding(.horizontal, Spacing.page)
-                    .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
-                    .recordsSnapshotFrame("this-week-empty")
-                    .zIndex(1)
+                // Nothing coming up while setup is open: the section's own
+                // head and the calm empty state (the web's `ThisWeekEmpty`).
+                VStack(alignment: .leading, spacing: Spacing.headGap) {
+                    SectionHeader(
+                        verbatim: "This week for you",
+                        subtitle: "From the series you follow",
+                        subtitleGlyph: .calendar13,
+                        style: .row
+                    )
+                    SetupEmptyCard(empty: setup.empty.thisWeek, glyph: .calendar18)
+                }
+                .padding(.horizontal, Spacing.page)
+                .placeholderState(personalLoading && !placeholder)
+                .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
+                .recordsSnapshotFrame("this-week-empty")
+                .zIndex(1)
             }
         }
     }

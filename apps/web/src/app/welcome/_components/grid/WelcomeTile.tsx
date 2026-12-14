@@ -5,7 +5,12 @@ import Image from 'next/image';
 import { memo } from 'react';
 
 import { HIT_ALL } from '@/components/ui/button/hitArea';
-import { checkGlyph, eyeGlyph, seasonGlyph } from '@/components/ui/icon/glyphs';
+import {
+  calendarGlyph,
+  checkGlyph,
+  eyeGlyph,
+  seasonGlyph,
+} from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import MarkSwap from '@/components/ui/icon/MarkSwap';
 import { ArtPlaceholder } from '@/components/ui/tile/PosterArt';
@@ -25,6 +30,8 @@ import { preloadSeriesCard } from '../../_lib/useSeriesCard';
 const TILE_SIZES =
   '(min-width: 1024px) 168px, (min-width: 768px) 22vw, (min-width: 640px) 30vw, 45vw';
 const LAYERS_BUTTON = `${HIT_ALL[6]} absolute top-2 right-2 z-10 flex size-8 cursor-pointer items-center justify-center rounded-full bg-[rgb(15_20_20/0.72)] text-white/85 backdrop-blur-md transition-colors hover:bg-[rgb(15_20_20/0.9)] hover:text-white`;
+const PREMIERE_BADGE =
+  'absolute top-2 left-2 z-10 inline-flex h-[22px] items-center gap-1 rounded-full bg-[rgb(23_23_23/0.6)] px-2 text-caption font-medium text-white backdrop-blur-md shadow-[inset_0_0.5px_0.5px_0_rgb(255_255_255/0.06)]';
 
 type Props = Readonly<{
   eager?: boolean;
@@ -95,6 +102,12 @@ const WelcomeTile = memo(function WelcomeTile({
           ) : (
             <ArtPlaceholder title={tile.title} />
           )}
+          {!answered && tile.premiere ? (
+            <span className={PREMIERE_BADGE}>
+              <Icon glyph={calendarGlyph} size={11} />
+              <span>{tile.premiere}</span>
+            </span>
+          ) : null}
           {answered ? (
             <MarkSwap className={SEEN_MARK} swapKey={answerLabel}>
               <span className={SEEN_DISC}>
@@ -124,11 +137,11 @@ const WelcomeTile = memo(function WelcomeTile({
         ) : null}
       </div>
       <div className="flex min-w-0 flex-col gap-0.5 px-0.5">
-        <span className="truncate text-body-sm font-medium text-white">
+        <span className="truncate text-tile-title text-white">
           {tile.title}
         </span>
         {tile.subline ? (
-          <span className="truncate text-caption text-white/60">
+          <span className="truncate text-meta text-white/60">
             {tile.subline}
           </span>
         ) : null}

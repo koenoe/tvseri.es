@@ -12,6 +12,8 @@ struct WelcomeCover: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.windowSafeTop) private var windowSafeTop
+    @Environment(\.windowCameraLine) private var windowCameraLine
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var session: WelcomeSession
     @State private var settingsData = SettingsData()
@@ -20,6 +22,7 @@ struct WelcomeCover: View {
     @State private var usernameAction = WelcomeUsernameAction()
     @State private var focusArt: (backdrop: String, color: String?)?
     @State private var stepDirection = 1
+    @State private var hasNavigated = false
     @State private var gridQuery = ""
     @FocusState private var gridSearchFocused: Bool
 
@@ -48,45 +51,24 @@ struct WelcomeCover: View {
     }
 
     var body: some View {
-        NavigationStack {
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background { coverBackground }
-                .containerBackground(.clear, for: .navigation)
-                .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
-                .toolbarTitleDisplayMode(.inline)
-                .toolbar(removing: .title)
-                .toolbarMinimizationBehavior(.never, for: .navigationBar)
-                .toolbar {
-                    if let welcome = session.welcome {
-                        coverToolbar(welcome)
-                    }
+        Group {
+            if pose == .closed {
+                closedShell
+            } else {
+                NavigationStack {
+                    stageContent
+                        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+                        .toolbarTitleDisplayMode(.inline)
+                        .toolbar(removing: .title)
+                        .toolbarMinimizationBehavior(.never, for: .navigationBar)
+                        .toolbar {
+                            if let welcome = session.welcome {
+                                coverToolbar(welcome)
+                            }
+                        }
                 }
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if !session.flow.isOpening, let welcome = session.welcome {
-                        bottomActionBar(welcome)
-                            .transition(
-                                reduceMotion
-                                    ? .opacity
-                                    : .move(edge: .bottom).combined(with: .opacity)
-                            )
-                    }
-                }
-                .animation(stepAnimation, value: session.flow.isOpening)
-        }
-        .overlay(alignment: .top) {
-            if pose != .closed, !session.flow.isOpening, let index = session.flow.index {
-                WelcomeStepIndicator(
-                    index: index,
-                    total: session.flow.steps.count,
-                    label: session.flow.stepLabel ?? ""
-                )
-                .padding(.top, 14)
-                .allowsHitTesting(false)
-                .transition(.opacity)
             }
         }
-        .animation(stepAnimation, value: session.flow.isOpening)
         .overlay(alignment: .topLeading) {
             if session.flow.isOpening {
                 FloatingWordmark()
@@ -111,6 +93,102 @@ struct WelcomeCover: View {
             async let services: Void = settingsData.loadServices(model)
             _ = await (opened, loaded, services)
         }
+    }
+
+    /// Duo Closed has no tab bar inside Welcome's full-screen cover: ignore the
+    /// horizontal safe area reserved for the vertical tab rail so cards, grids
+    /// and the floating bottom bar use the full 466 pt display width, while
+    /// keeping Back / Close and the step pill clear of the top-right camera and
+    /// vertical status bar.
+    private var closedShell: some View {
+        stageContent
+            .ignoresSafeArea(.container, edges: .horizontal)
+            .overlay(alignment: .topTrailing) {
+                if session.flow.isOpening, session.welcome != nil {
+                    CloseCircleButton(action: onClose)
+                        .padding(.top, closedTopControlTop)
+                        .padding(.trailing, closedCameraClearance)
+                        .ignoresSafeArea(.container, edges: [.top, .horizontal])
+                        .transition(.opacity)
+                }
+            }
+    }
+
+    private var stageContent: some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .mask {
+                if session.flow.isOpening {
+                    Color.white.ignoresSafeArea()
+                } else {
+                    scrollEdgeMask
+                }
+            }
+            .overlay(alignment: .top) {
+                if !session.flow.isOpening, let index = session.flow.index {
+                    topChrome(
+                        index: index,
+                        total: session.flow.steps.count,
+                        label: session.flow.stepLabel ?? ""
+                    )
+                    .transition(.opacity)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if !session.flow.isOpening, let welcome = session.welcome {
+                    bottomChrome(welcome)
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .move(edge: .bottom).combined(with: .opacity)
+                        )
+                }
+            }
+            .background { coverBackground }
+            .containerBackground(.clear, for: .navigation)
+            .animation(stepAnimation, value: session.flow.isOpening)
+    }
+
+    /// Prototype `mask-image` for scrolling steps: scrolling content fades to
+    /// transparent behind the top bar and behind the floating bottom pills all
+    /// the way to the bottom bezel, letting the blurred atmosphere breathe
+    /// cleanly with nothing peeking underneath the pills.
+    private var scrollEdgeMask: some View {
+        VStack(spacing: 0) {
+            Color.clear
+                .frame(height: pose == .closed ? closedTopControlTop + 12 : 16)
+            LinearGradient(
+                colors: [.clear, .white],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 36)
+            Color.white
+            LinearGradient(
+                colors: [.white, .clear],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 52)
+            Color.clear
+                .frame(height: 54)
+        }
+        .ignoresSafeArea()
+    }
+
+    /// Top inset aligning 44 pt glass controls with Duo Closed's camera line
+    /// (or below the status bar on standard upright iPhones).
+    private var closedTopControlTop: CGFloat {
+        if windowSafeTop > 0 {
+            return windowSafeTop + Spacing.s6
+        }
+        return max(Spacing.s16, (windowCameraLine ?? FloatingWordmark.closedCameraLine) - SheetClose.diameter / 2)
+    }
+
+    /// Clears the outer camera hole and vertical status bar on Duo Closed; on
+    /// upright iPhones with a top status bar (`windowSafeTop > 0`), standard edge inset.
+    private var closedCameraClearance: CGFloat {
+        windowSafeTop > 0 ? Spacing.s16 : 80
     }
 
     // MARK: Full-bleed Background
@@ -169,25 +247,27 @@ struct WelcomeCover: View {
 
     @ViewBuilder
     private var content: some View {
-        if let welcome = session.welcome {
-            stepBody(welcome)
-                .id(session.flow.index ?? -1)
-                .transition(stepTransition)
-                .animation(stepAnimation, value: session.flow.index)
-        } else if session.failed {
-            VStack(spacing: Spacing.s16) {
-                RetryLine(message: "Welcome didn’t load.") {
-                    await session.load(model: model)
+        ZStack {
+            if let welcome = session.welcome {
+                stepBody(welcome)
+                    .id(session.flow.index ?? -1)
+                    .transition(hasNavigated ? stepTransition : .identity)
+            } else if session.failed {
+                VStack(spacing: Spacing.s16) {
+                    RetryLine(message: "Welcome didn’t load.") {
+                        await session.load(model: model)
+                    }
+                    Button("Close") { onClose() }
+                        .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
                 }
-                Button("Close") { onClose() }
-                    .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
+                .padding(Spacing.page)
+            } else {
+                ProgressView()
+                    .tint(.white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .padding(Spacing.page)
-        } else {
-            ProgressView()
-                .tint(.white)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .animation(hasNavigated ? stepAnimation : nil, value: session.flow.index)
     }
 
     @ViewBuilder
@@ -197,6 +277,7 @@ struct WelcomeCover: View {
                 welcome: welcome,
                 top: session.top,
                 onStart: {
+                    hasNavigated = true
                     stepDirection = 1
                     withAnimation(stepAnimation) {
                         _ = session.flow.advance()
@@ -247,7 +328,81 @@ struct WelcomeCover: View {
         }
     }
 
-    // MARK: Bottom Floating Bar (Search Pill + Primary Capsule)
+    // MARK: Pinned Top & Bottom Chrome (Fixed Step Pill + Floating Bottom Bar)
+
+    private static let chromeVeil = Color(red: 10 / 255, green: 13 / 255, blue: 14 / 255)
+
+    /// Fixed top step indicator over a soft edge fade (prototype `.edgeblur` +
+    /// `.stepind.dots`). On Duo Closed (full width without the vertical rail),
+    /// carries the 44 pt glass Back and Close circles at top-leading, aligned
+    /// with the camera line and clear of the top-right status bar.
+    private func topChrome(index: Int, total: Int, label: String) -> some View {
+        ZStack(alignment: .top) {
+            LinearGradient(
+                stops: [
+                    .init(color: Self.chromeVeil.opacity(0.92), location: 0),
+                    .init(color: Self.chromeVeil.opacity(0.56), location: 0.52),
+                    .init(color: .clear, location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: pose == .closed ? 88 : 68)
+            .ignoresSafeArea(.container, edges: [.top, .horizontal])
+            .allowsHitTesting(false)
+
+            if pose == .closed {
+                ZStack {
+                    WelcomeStepIndicator(
+                        index: index,
+                        total: total,
+                        label: label
+                    )
+                    .allowsHitTesting(false)
+
+                    HStack(spacing: Spacing.s8) {
+                        if session.flow.canGoBack, let welcome = session.welcome {
+                            Button {
+                                goBack()
+                            } label: {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
+                                    .foregroundStyle(.primary)
+                            }
+                            .buttonStyle(.glassCircle(SheetClose.diameter))
+                            .accessibilityLabel(Text(verbatim: welcome.actions.back))
+                        }
+
+                        if !session.flow.isLast {
+                            CloseCircleButton(action: onClose)
+                        }
+
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, Spacing.s20)
+                }
+                .frame(height: SheetClose.diameter)
+                .padding(.top, closedTopControlTop)
+                .ignoresSafeArea(.container, edges: .top)
+            } else {
+                WelcomeStepIndicator(
+                    index: index,
+                    total: total,
+                    label: label
+                )
+                .padding(.top, 14)
+                .allowsHitTesting(false)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .top)
+    }
+
+    /// Floating bottom bar (prototype `.iosbar`), laid out inside `stageContent`
+    /// over `scrollEdgeMask` so scrolled content dissolves cleanly into the
+    /// blurred ground instead of peeking beneath the pills.
+    private func bottomChrome(_ welcome: Welcome) -> some View {
+        bottomActionBar(welcome)
+    }
 
     private var hasGridSearch: Bool {
         session.flow.part == .watching || session.flow.part == .watched
@@ -302,7 +457,7 @@ struct WelcomeCover: View {
         .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: gridSearchFocused)
         .animation(stepAnimation, value: withSearch)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, Spacing.page)
+        .padding(.horizontal, pose == .closed ? Spacing.s24 : Spacing.page)
         .padding(.top, Spacing.s8)
         .padding(.bottom, Spacing.s12)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toast.pinnedBarTop = $0 }
@@ -386,6 +541,7 @@ struct WelcomeCover: View {
     }
 
     private func goBack() {
+        hasNavigated = true
         stepDirection = -1
         withAnimation(stepAnimation) {
             session.flow.back()
@@ -393,6 +549,7 @@ struct WelcomeCover: View {
     }
 
     private func advanceOrClose() {
+        hasNavigated = true
         stepDirection = 1
         withAnimation(stepAnimation) {
             if !session.flow.advance() {
@@ -524,9 +681,10 @@ struct WelcomeStepIndicator: View {
         )
         .padding(.horizontal, 10)
         .frame(height: 24)
+        .background(.ultraThinMaterial, in: .capsule)
         .background(.white.opacity(0.05), in: .capsule)
         .overlay {
-            Capsule().strokeBorder(.white.opacity(0.08), lineWidth: 1)
+            Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 1)
         }
         .accessibilityElement()
         .accessibilityLabel(Text(verbatim: label))
@@ -534,39 +692,27 @@ struct WelcomeStepIndicator: View {
 }
 
 /// Centred step heading (display title + body line) shared by all five steps.
-/// On Duo Closed (where the toolbar omits `.principal`), renders the glass pill
-/// indicator inline above the title; on Tall & Wide it sits in the top bar.
 struct WelcomeStepHead: View {
     let title: String
     let bodyText: String
-    var stepIndex: Int? = nil
-    var stepTotal: Int = 5
-    var stepLabel: String = ""
 
     @Environment(\.pose) private var pose
 
     var body: some View {
         VStack(spacing: Spacing.s8) {
-            if pose == .closed, let stepIndex {
-                WelcomeStepIndicator(
-                    index: stepIndex,
-                    total: stepTotal,
-                    label: stepLabel
-                )
-                .padding(.bottom, Spacing.s4)
-            }
             Text(verbatim: title)
                 .kitFont(.display)
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.8)
+                .frame(maxWidth: pose == .closed ? 320 : .infinity)
                 .accessibilityAddTraits(.isHeader)
             Text(verbatim: bodyText)
                 .kitFont(.bodySm)
                 .foregroundStyle(.white.opacity(0.78))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 520)
+                .frame(maxWidth: pose == .closed ? 320 : 520)
         }
         .frame(maxWidth: .infinity)
     }

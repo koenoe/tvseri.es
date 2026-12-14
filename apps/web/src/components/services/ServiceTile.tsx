@@ -62,10 +62,12 @@ function ServiceTile({ onToggle, pressed, provider }: Props) {
   );
   const imageClasses = cn(
     'aspect-square shrink-0',
+    toggle && 'max-md:size-11',
     toggle ? TOGGLE_LOOK.image : look.imageClass,
   );
   const badgeClasses = cn(
     'absolute top-2 right-2 flex size-5 items-center justify-center rounded-full transition-colors duration-150',
+    toggle && 'max-md:top-1.5 max-md:right-1.5 max-md:size-[18px]',
     toggle ? TOGGLE_LOOK.badge : look.badge,
   );
   const labelClasses = cn('max-w-full truncate', look.label);

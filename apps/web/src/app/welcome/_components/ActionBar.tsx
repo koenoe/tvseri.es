@@ -32,7 +32,7 @@ export default function ActionBar({
   const trailing = last ? undefined : arrowRightGlyph;
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-between px-4 pb-[max(16px,env(safe-area-inset-bottom))] md:justify-end md:px-8 md:pb-6"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-between bg-[linear-gradient(180deg,transparent,rgb(10_13_14/0.55)_45%,rgb(10_13_14/0.9))] px-4 pt-8 pb-[max(16px,env(safe-area-inset-bottom))] md:justify-end md:px-8 md:pb-6"
       ref={clearToastOver}
     >
       <div className="pointer-events-auto flex w-full items-center justify-between gap-2 md:w-auto md:justify-end">

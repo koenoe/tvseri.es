@@ -13,6 +13,7 @@ import SwiftUI
 struct WelcomeSeriesCard: View {
     let part: SetupPart
     let tile: WelcomeTile
+    var currentState: WelcomeState? = nil
     let welcome: Welcome
     let onBackdrop: (String, String?) -> Void
     let onAnswer: (WelcomeAnswer, SeriesPage) async -> Void
@@ -144,6 +145,33 @@ struct WelcomeSeriesCard: View {
 
             answersSection
                 .padding(.top, Spacing.s24)
+
+            if let activeState = currentState ?? tile.state {
+                currentStatePill(activeState)
+                    .padding(.top, Spacing.s16)
+            }
+        }
+    }
+
+    private func currentStatePill(_ state: WelcomeState) -> some View {
+        let glyph: Glyph = switch state.kind {
+        case .watching: .play16
+        case .watchlist: .bookmark13
+        case .finished, .upToDate: .check13
+        case .unknown: .check13
+        }
+        return HStack(spacing: Spacing.s6) {
+            GlyphIcon(glyph: glyph, size: 12)
+                .foregroundStyle(.white.opacity(0.75))
+            Text(verbatim: state.label)
+                .kitFont(.caption, weight: .medium)
+                .foregroundStyle(.white.opacity(0.85))
+        }
+        .padding(.horizontal, Spacing.s12)
+        .frame(height: 30)
+        .background(.white.opacity(0.08), in: .capsule)
+        .overlay {
+            Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 1)
         }
     }
 
@@ -251,6 +279,7 @@ struct WelcomeSeriesCard: View {
                                 await submit(.seenAll)
                             }
                         }
+                        .fixedSize(horizontal: false, vertical: true)
                     } else {
                         VStack(spacing: Spacing.s8) {
                             HStack(spacing: Spacing.s8) {
@@ -259,9 +288,11 @@ struct WelcomeSeriesCard: View {
                                     await submit(.started)
                                 }
                             }
+                            .fixedSize(horizontal: false, vertical: true)
                             answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false, fullWidth: true) {
                                 await submit(.seenAll)
                             }
+                            .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }

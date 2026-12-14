@@ -15,7 +15,7 @@ import type { SearchState } from '../../_lib/useWelcomeSearch';
 import WelcomeTile from './WelcomeTile';
 
 const GRID_CLASS =
-  'grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 md:gap-4 lg:grid-cols-6';
+  'grid grid-cols-3 gap-3 md:grid-cols-4 md:gap-4 lg:grid-cols-6';
 const GHOST_KEYS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
 
 function GhostGrid() {

@@ -37,10 +37,7 @@ struct WelcomeGridStep: View {
             VStack(spacing: Spacing.s20) {
                 WelcomeStepHead(
                     title: part == .watching ? welcome.watching.title : welcome.watched.title,
-                    bodyText: part == .watching ? welcome.watching.body : welcome.watched.body,
-                    stepIndex: session.flow.index,
-                    stepTotal: session.flow.steps.count,
-                    stepLabel: session.flow.stepLabel ?? ""
+                    bodyText: part == .watching ? welcome.watching.body : welcome.watched.body
                 )
 
                 if part == .watched, welcome.watched.tabs.count > 1 {
@@ -72,9 +69,9 @@ struct WelcomeGridStep: View {
 
                 gridContent
             }
-            .padding(.horizontal, Spacing.page)
-            .padding(.top, pose == .closed ? Spacing.s8 : 52)
-            .padding(.bottom, Spacing.s32)
+            .padding(.horizontal, pose == .closed ? Spacing.s24 : Spacing.page)
+            .padding(.top, pose == .closed ? 76 : 52)
+            .padding(.bottom, 96)
             .frame(maxWidth: pose == .wide ? 960 : 720)
             .frame(maxWidth: .infinity)
         }
@@ -104,6 +101,7 @@ struct WelcomeGridStep: View {
             WelcomeSeriesCard(
                 part: part,
                 tile: tile,
+                currentState: session.state(tile.seriesId) ?? tile.state,
                 welcome: welcome,
                 onBackdrop: { backdrop, color in
                     onFocusArt(backdrop, color)
@@ -338,7 +336,7 @@ struct WelcomeGridStep: View {
         case .tall: 4
         case .wide: 5
         }
-        return Array(repeating: GridItem(.flexible(), spacing: pose.gutter), count: count)
+        return Array(repeating: GridItem(.flexible(), spacing: pose.gutter, alignment: .top), count: count)
     }
 
     private func emptyMessage(title: String, body: String) -> some View {
@@ -418,7 +416,10 @@ struct WelcomeGridStep: View {
     }
 }
 
-/// One poster in the Watching or Watched grid.
+/// One poster in the Watching or Watched grid, matching prototype `watchTile` /
+/// `seenTile` and web `WelcomeTile`: any answered poster dims (`brightness(.35)
+/// saturate(.5)`) with a centred white check disc + answer label so labels
+/// never clash with poster art.
 private struct WelcomePosterTile: View {
     let tile: WelcomeTile
     let state: WelcomeState?
@@ -428,59 +429,98 @@ private struct WelcomePosterTile: View {
     let onTap: () -> Void
     let onSeasons: () -> Void
 
+    @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var isSeen: Bool {
-        state?.isSeen == true
+    private var answered: Bool {
+        state != nil
+    }
+
+    private var answerLabel: String {
+        guard let state else { return "" }
+        if heldOnWatching {
+            return "On Watching · \(state.label)"
+        }
+        return state.label
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s6) {
+        let corner: CGFloat = 10
+        let shape = RoundedRectangle(cornerRadius: corner)
+
+        VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s8 : 10) {
             Button(action: onTap) {
-                Picture(tile.poster ?? "", .poster, radius: 10, title: tile.title)
+                Picture(tile.poster ?? "", .poster, radius: corner, title: answered ? "" : tile.title)
+                    .saturation(answered ? 0.5 : 1)
                     .overlay {
-                        if isSeen {
-                            Color.black.opacity(0.32)
-                                .clipShape(.rect(cornerRadius: 10))
+                        if answered {
+                            shape.fill(.black.opacity(0.62))
+                                .transition(.opacity)
                         }
                     }
-                    .overlay(alignment: .bottomLeading) {
-                        if let label = state?.label {
-                            Text(verbatim: label)
-                                .kitFont(.caption, weight: .semibold)
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
-                                .padding(.horizontal, Spacing.s6)
-                                .padding(.vertical, 3)
-                                .background(.black.opacity(0.78), in: .capsule)
-                                .padding(Spacing.s6)
-                                .transition(.opacity.combined(with: .scale(scale: 0.9)))
-                        }
-                    }
-                    .overlay(alignment: .topTrailing) {
-                        if isSeen {
-                            ZStack {
-                                Circle().fill(.white)
-                                GlyphIcon(glyph: .check13, size: 12)
-                                    .foregroundStyle(Color(.ink))
+                    .overlay {
+                        if answered {
+                            VStack(spacing: Spacing.s6) {
+                                ZStack {
+                                    Circle().fill(Color.white)
+                                    GlyphIcon(glyph: .check13, size: 13)
+                                        .foregroundStyle(Color(.ink))
+                                }
+                                .frame(width: 28, height: 28)
+
+                                Text(verbatim: answerLabel)
+                                    .kitFont(.caption, weight: .semibold)
+                                    .foregroundStyle(.white)
+                                    .multilineTextAlignment(.center)
+                                    .lineLimit(2)
+                                    .minimumScaleFactor(0.85)
+                                    .padding(.horizontal, Spacing.s6)
                             }
-                            .frame(width: 22, height: 22)
-                            .padding(Spacing.s6)
-                            .transition(.scale(scale: 0.7).combined(with: .opacity))
+                            .transition(.opacity.combined(with: .scale(scale: 0.92)))
                         }
                     }
-                    .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: state?.label)
+                    .overlay(alignment: .topLeading) {
+                        if !answered, let premiere = tile.premiere, !premiere.isEmpty {
+                            HStack(spacing: Spacing.s4) {
+                                GlyphIcon(glyph: .calendar13, size: 11)
+                                    .foregroundStyle(.white.opacity(0.85))
+                                Text(verbatim: premiere)
+                                    .kitFont(.caption, weight: .medium)
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                            }
+                            .padding(.horizontal, Spacing.s8)
+                            .frame(height: 22)
+                            .background(.ultraThinMaterial, in: .capsule)
+                            .background(Color(.ink).opacity(0.55), in: .capsule)
+                            .padding(Spacing.s6)
+                        }
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        if !answered && mode == .watched && !heldOnWatching {
+                            ZStack {
+                                Circle()
+                                    .fill(Color(red: 15 / 255, green: 20 / 255, blue: 20 / 255).opacity(0.55))
+                                    .overlay(Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1.5))
+                                GlyphIcon(glyph: .eye13, size: 13)
+                                    .foregroundStyle(.white.opacity(0.9))
+                            }
+                            .frame(width: 28, height: 28)
+                            .padding(Spacing.s6)
+                            .accessibilityHidden(true)
+                        }
+                    }
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: answerLabel)
             }
             .buttonStyle(TileButton())
             .matchedTransitionSource(id: tile.seriesId, in: zoom)
-            .overlay(alignment: .topLeading) {
+            .overlay(alignment: .topTrailing) {
                 if mode == .watched && !heldOnWatching && tile.premiere == nil {
                     Button(action: onSeasons) {
                         ZStack {
                             Circle()
-                                .fill(.black.opacity(0.68))
-                                .overlay(Circle().strokeBorder(.white.opacity(0.24), lineWidth: 1))
+                                .fill(Color(red: 15 / 255, green: 20 / 255, blue: 20 / 255).opacity(0.72))
+                                .overlay(Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1))
                             GlyphIcon(glyph: .season13, size: 12)
                                 .foregroundStyle(.white)
                         }
@@ -495,12 +535,12 @@ private struct WelcomePosterTile: View {
 
             VStack(alignment: .leading, spacing: Spacing.s2) {
                 Text(verbatim: tile.title)
-                    .kitFont(.caption, weight: .medium)
+                    .kitFont(.tileTitle)
                     .foregroundStyle(.white)
                     .lineLimit(1)
                 if let subline = tile.subline, !subline.isEmpty {
                     Text(verbatim: subline)
-                        .kitFont(.caption)
+                        .kitFont(.meta)
                         .foregroundStyle(.white.opacity(0.6))
                         .lineLimit(1)
                 }

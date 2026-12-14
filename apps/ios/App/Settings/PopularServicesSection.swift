@@ -79,13 +79,18 @@ struct ServiceTileFace: View {
     /// Up to two lines in the welcome's grid (names stay whole); one in Settings.
     var nameLines = 1
 
+    @Environment(\.pose) private var pose
+
     var body: some View {
         let isToggle = picked != nil
         let isPicked = picked == true
+        let compactToggle = isToggle && pose == .closed
+        let wideToggle = isToggle && pose == .wide
+        let logoSize: CGFloat = compactToggle ? 52 : (wideToggle ? 48 : 56)
         let shape = RoundedRectangle(cornerRadius: 16)
 
-        VStack(spacing: Spacing.s8) {
-            ServiceLogo(service: service, size: 56)
+        VStack(spacing: (compactToggle || wideToggle) ? Spacing.s6 : Spacing.s8) {
+            ServiceLogo(service: service, size: logoSize)
                 .opacity(isToggle && !isPicked ? 0.78 : 1)
             // `ServiceTile`'s label: `text-caption font-medium`.
             Text(verbatim: service.name)
@@ -95,8 +100,8 @@ struct ServiceTileFace: View {
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, isToggle ? Spacing.s16 : Spacing.s8)
-        .padding(.bottom, isToggle ? Spacing.s12 : Spacing.s8)
+        .padding(.top, compactToggle ? 14 : (wideToggle ? 12 : (isToggle ? Spacing.s16 : Spacing.s8)))
+        .padding(.bottom, (compactToggle || wideToggle) ? 10 : (isToggle ? Spacing.s12 : Spacing.s8))
         .padding(.horizontal, isToggle ? Spacing.s8 : Spacing.s2)
         .background {
             if isToggle {
@@ -113,8 +118,8 @@ struct ServiceTileFace: View {
         }
         .overlay(alignment: .topTrailing) {
             if isPicked {
-                PickCheckBadge()
-                    .padding(Spacing.s8)
+                PickCheckBadge(compact: false)
+                    .padding(compactToggle ? Spacing.s6 : Spacing.s8)
                     .transition(.scale(scale: 0.7).combined(with: .opacity))
             }
         }
@@ -125,13 +130,16 @@ struct ServiceTileFace: View {
 
 /// Top-right white checkmark circle on a picked service tile (prototype `.stile.on .splus`).
 private struct PickCheckBadge: View {
+    var compact = false
+
     var body: some View {
+        let size: CGFloat = compact ? 18 : 20
         ZStack {
             Circle().fill(Color.white)
-            GlyphIcon(glyph: .check13, size: 11)
+            GlyphIcon(glyph: .check13, size: compact ? 10 : 11)
                 .foregroundStyle(Color(.ink))
         }
-        .frame(width: 20, height: 20)
+        .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 }

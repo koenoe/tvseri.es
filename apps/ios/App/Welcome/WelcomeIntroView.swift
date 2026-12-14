@@ -61,7 +61,7 @@ struct WelcomeIntroView: View {
 
     private var horizontalPadding: CGFloat {
         switch pose {
-        case .closed: Spacing.page
+        case .closed: Spacing.s24
         case .tall: 36
         case .wide: 40
         }

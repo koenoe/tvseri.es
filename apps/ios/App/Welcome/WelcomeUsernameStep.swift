@@ -50,13 +50,10 @@ struct WelcomeUsernameStep: View {
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                VStack(spacing: Spacing.s24) {
+                VStack(spacing: pose == .tall ? Spacing.s24 : Spacing.s16) {
                     WelcomeStepHead(
                         title: welcome.username.title,
-                        bodyText: welcome.username.body,
-                        stepIndex: session.flow.index,
-                        stepTotal: session.flow.steps.count,
-                        stepLabel: session.flow.stepLabel ?? ""
+                        bodyText: welcome.username.body
                     )
 
                     VStack(alignment: .leading, spacing: Spacing.s16) {
@@ -88,9 +85,9 @@ struct WelcomeUsernameStep: View {
 
                     profilePreview
                 }
-                .padding(.horizontal, Spacing.page)
-                .padding(.top, pose == .closed ? Spacing.s16 : 52)
-                .padding(.bottom, Spacing.s16)
+                .padding(.horizontal, pose == .closed ? Spacing.s24 : Spacing.page)
+                .padding(.top, pose == .closed ? 76 : (pose == .tall ? 52 : 46))
+                .padding(.bottom, 88)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)
             }

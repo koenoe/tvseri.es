@@ -17,10 +17,7 @@ struct WelcomeHistoryStep: View {
                 VStack(spacing: Spacing.s24) {
                     WelcomeStepHead(
                         title: welcome.history.title,
-                        bodyText: welcome.history.body,
-                        stepIndex: session.flow.index,
-                        stepTotal: session.flow.steps.count,
-                        stepLabel: session.flow.stepLabel ?? ""
+                        bodyText: welcome.history.body
                     )
 
                     Button {
@@ -67,9 +64,9 @@ struct WelcomeHistoryStep: View {
                         .padding(.top, Spacing.s8)
                     }
                 }
-                .padding(.horizontal, Spacing.page)
-                .padding(.top, pose == .closed ? Spacing.s16 : 52)
-                .padding(.bottom, Spacing.s16)
+                .padding(.horizontal, pose == .closed ? Spacing.s24 : Spacing.page)
+                .padding(.top, pose == .closed ? 76 : 52)
+                .padding(.bottom, 96)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)
             }

@@ -23,14 +23,11 @@ struct WelcomeServicesStep: View {
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                VStack(spacing: Spacing.s24) {
+                VStack(spacing: pose == .tall ? Spacing.s24 : Spacing.s16) {
                     VStack(spacing: Spacing.s12) {
                         WelcomeStepHead(
                             title: welcome.services.title,
-                            bodyText: welcome.services.body,
-                            stepIndex: session.flow.index,
-                            stepTotal: session.flow.steps.count,
-                            stepLabel: session.flow.stepLabel ?? ""
+                            bodyText: welcome.services.body
                         )
                         if let top = session.top {
                             RankPill(text: "\(top.label) · \(top.title)")
@@ -48,9 +45,9 @@ struct WelcomeServicesStep: View {
                             .placeholderState()
                     }
                 }
-                .padding(.horizontal, Spacing.page)
-                .padding(.top, pose == .closed ? Spacing.s16 : 52)
-                .padding(.bottom, Spacing.s16)
+                .padding(.horizontal, pose == .closed ? Spacing.s24 : Spacing.page)
+                .padding(.top, pose == .closed ? 76 : (pose == .tall ? 52 : 44))
+                .padding(.bottom, 84)
                 .frame(maxWidth: pose == .wide ? 860 : 640)
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)
             }
@@ -81,7 +78,9 @@ struct WelcomeServicesStep: View {
             ? welcome.services.none
             : Welcome.fill(welcome.services.picked, ["n": String(selectedIDs.count)])
 
-        VStack(alignment: .leading, spacing: Spacing.s20) {
+        let gridGap: CGFloat = Spacing.s12
+
+        VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s16 : Spacing.s20) {
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
                     Text(verbatim: String(localized: .popularIn(page.region.inSentence)))
@@ -132,7 +131,7 @@ struct WelcomeServicesStep: View {
                 }
             }
 
-            LazyVGrid(columns: gridColumns, spacing: Spacing.s12) {
+            LazyVGrid(columns: gridColumns(gap: gridGap), spacing: gridGap) {
                 ForEach(shown) { service in
                     let isPicked = selectedIDs.contains(service.id)
                     Button {
@@ -166,7 +165,7 @@ struct WelcomeServicesStep: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(pose == .closed ? Spacing.s16 : Spacing.s24)
+        .padding(pose == .closed ? Spacing.s16 : Spacing.s20)
         .settingsCard()
     }
 
@@ -178,8 +177,8 @@ struct WelcomeServicesStep: View {
         }
     }
 
-    private var gridColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: Spacing.s12), count: columnCount)
+    private func gridColumns(gap: CGFloat) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: gap), count: columnCount)
     }
 
     private func syncOrder() {

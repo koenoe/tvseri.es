@@ -27,14 +27,14 @@ struct WelcomeCover: View {
     }
 
     private var activeBackdrop: String {
-        if session.flow.isOpening {
+        if session.flow.isOpening || session.flow.part == .services {
             return session.top?.backdrop ?? ""
         }
         return focusArt?.backdrop ?? session.top?.backdrop ?? ""
     }
 
     private var activeColorHex: String {
-        if session.flow.isOpening {
+        if session.flow.isOpening || session.flow.part == .services {
             return session.top?.backdropColor ?? ""
         }
         return focusArt?.color ?? session.top?.backdropColor ?? ""
@@ -98,13 +98,13 @@ struct WelcomeCover: View {
                     backdrop: activeBackdrop,
                     ground: pageInk
                 )
+                .transition(.opacity)
             } else {
-                WelcomeGround(
-                    backdrop: activeBackdrop,
-                    color: activeColorHex
-                )
+                WelcomeGround(backdrop: activeBackdrop)
+                    .transition(.opacity)
             }
         }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.5), value: session.flow.isOpening)
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -342,40 +342,40 @@ private struct WelcomeIntroBackdrop: View {
     }
 }
 
-/// Blurred ambient backdrop dissolving seamlessly into `Color(ink:)` for steps
-/// 1–5 (matching `HeroShade` on Home and Series).
+/// Full-screen blurred atmosphere for steps 1–5 matching the prototype's
+/// `.atmo` + `.atmo-fade`: pre-blurred `DecodeSlot.ambient` art scaled to fill
+/// the entire viewport (never cut off at 640 pt or double-dimmed) under a
+/// gentle vertical dark veil (`0.15 → 0.55 → 0.80`) so colour breathes top to
+/// bottom and crossfades smoothly when the focused series changes.
 private struct WelcomeGround: View {
     let backdrop: String
-    let color: String
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private static let veilInk = Color(red: 10 / 255, green: 13 / 255, blue: 14 / 255)
+
     var body: some View {
         GeometryReader { proxy in
-            let height = min(proxy.size.height, 640)
-            let ink = color.isEmpty ? Color(.ground) : Color(ink: color)
-            ZStack(alignment: .top) {
+            ZStack {
                 if !backdrop.isEmpty {
                     Picture(HeroShade.ambientSource(backdrop), .ambient)
                         .id(backdrop)
-                        .modifier(AmbientPlacement(box: height))
-                        .frame(width: proxy.size.width, height: height)
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .scaleEffect(1.22)
                         .clipped()
-                        .opacity(0.65)
                         .transition(.opacity)
                 }
                 LinearGradient(
                     stops: [
-                        .init(color: ink.opacity(0.28), location: 0),
-                        .init(color: ink.opacity(0.74), location: 0.62),
-                        .init(color: ink, location: 1),
+                        .init(color: Self.veilInk.opacity(0.15), location: 0),
+                        .init(color: Self.veilInk.opacity(0.55), location: 0.7),
+                        .init(color: Self.veilInk.opacity(0.8), location: 1),
                     ],
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(height: height)
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.5), value: backdrop)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: backdrop)
         }
     }
 }

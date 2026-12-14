@@ -84,6 +84,12 @@ extension HomeScreen {
             screenHeight = $0
         }
         .environment(\.spotlightScreenHeight, hostScreenHeight > 0 ? hostScreenHeight : screenHeight)
+        .environment(
+            \.pageGroundSource,
+            PageGroundSource(owner: spotlightGround, signature: spotlightSlides.map(\.color).hashValue) { [spotlightGround, spotlightSlides] in
+                spotlightGround.color(for: spotlightSlides)
+            }
+        )
         .background(SpotlightGroundFill(slides: spotlightSlides, ground: spotlightGround))
     }
 

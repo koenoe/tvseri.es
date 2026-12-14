@@ -165,11 +165,57 @@ struct RetryLine: View {
 
     /// The room from which a row's card lies in a line (`@min-[560px]`).
     static let lineRoom: CGFloat = 560
-    /// The web's `bg-[#232a2b]`.
-    static let card = Color(red: 0x23 / 255, green: 0x2a / 255, blue: 0x2b / 255)
+    /// Lifts the current page's ground 4% toward white, matching the web's
+    /// `bg-[color-mix(in_srgb,var(--color-page)_96%,white)]`.
+    static func cardColor(for ground: Color) -> Color {
+        ground.mix(with: .white, by: 0.04, in: .device)
+    }
 }
 
-/// The card every look draws on: #232a2b, 16 corners (a line 10), the white/8 rim; a row's
+/// Dynamic page ground colour for failed cards (`RetryLine`). Stored as a
+/// comparable value so `@Entry` never invalidates dependents on re-render, and
+/// read inside the leaf `FailedCardFill` so 120 Hz Spotlight drags never re-run
+/// parent bodies.
+struct PageGroundSource: Equatable {
+    private enum Storage {
+        case fixed(Color)
+        case live(id: ObjectIdentifier, signature: Int, read: @MainActor () -> Color)
+    }
+
+    private let storage: Storage
+
+    static let `default` = PageGroundSource(Color(.ground))
+
+    init(_ color: Color) {
+        storage = .fixed(color)
+    }
+
+    init(owner: AnyObject, signature: Int, read: @escaping @MainActor () -> Color) {
+        storage = .live(id: ObjectIdentifier(owner), signature: signature, read: read)
+    }
+
+    @MainActor func color() -> Color {
+        switch storage {
+        case let .fixed(color): color
+        case let .live(_, _, read): read()
+        }
+    }
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        switch (lhs.storage, rhs.storage) {
+        case let (.fixed(a), .fixed(b)): a == b
+        case let (.live(aID, aSig, _), .live(bID, bSig, _)): aID == bID && aSig == bSig
+        default: false
+        }
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var pageGroundSource = PageGroundSource.default
+}
+
+/// The card every look draws on: the active page ground lifted 4% toward white
+/// (`RetryLine.cardColor`), 16 corners (a line 10), the white/8 rim; a row's
 /// card lies over its ghost with the web's `0 16px 32px -12px` black/50 drop.
 private struct FailedCardSurface: ViewModifier {
     var raised = false
@@ -178,8 +224,19 @@ private struct FailedCardSurface: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius)
         content
-            .background(RetryLine.card, in: shape)
+            .background { FailedCardFill(shape: shape) }
             .overlay { shape.strokeBorder(.white.opacity(0.08), lineWidth: 1) }
             .shadow(color: .black.opacity(raised ? 0.35 : 0), radius: 10, y: 12)
+    }
+}
+
+/// Leaf fill observing `pageGroundSource` without re-evaluating parent views.
+private struct FailedCardFill: View {
+    let shape: RoundedRectangle
+
+    @Environment(\.pageGroundSource) private var pageGroundSource
+
+    var body: some View {
+        shape.fill(RetryLine.cardColor(for: pageGroundSource.color()))
     }
 }

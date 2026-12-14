@@ -45,7 +45,7 @@ const LOOKS: Readonly<
     body: REST_IS_FINE,
     card: {
       body: 'm-0 text-caption text-white/60',
-      box: 'visible absolute inset-0 flex min-w-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-16 bg-[#232a2b] p-4 text-center shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]',
+      box: 'visible absolute inset-0 flex min-w-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-16 bg-[color-mix(in_srgb,var(--color-page)_96%,white)] p-4 text-center shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]',
       title: 'm-0 text-body-sm font-semibold text-white',
     },
     mark: <Icon className="text-white/60" glyph={warningGlyph} size={20} />,
@@ -53,7 +53,7 @@ const LOOKS: Readonly<
   },
   line: {
     card: {
-      box: 'visible absolute inset-0 flex min-w-0 items-center gap-2 overflow-hidden rounded-10 bg-[#232a2b] px-3 text-caption text-white/80 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]',
+      box: 'visible absolute inset-0 flex min-w-0 items-center gap-2 overflow-hidden rounded-10 bg-[color-mix(in_srgb,var(--color-page)_96%,white)] px-3 text-caption text-white/80 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]',
       title: 'min-w-0 flex-1 truncate',
     },
     mark: (

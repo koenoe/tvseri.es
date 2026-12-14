@@ -165,6 +165,7 @@ struct SeriesBody: View {
         }
         .scrollIndicators(.hidden)
         .scrollDisabled(scrollDisabled)
+        .environment(\.pageGroundSource, PageGroundSource(ink))
         .background(ink.ignoresSafeArea())
     }
 }

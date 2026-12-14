@@ -5,11 +5,11 @@ import SwiftUI
 /// "Seen it all", or "Watchlist" for upcoming) and Watched ("All of it",
 /// "Up to season n").
 ///
-/// Uses `EpisodeSheet`'s exact full-bleed `EpisodeBackdrop` inside
-/// `.presentationBackground` so the backdrop fills the entire modal behind the
-/// grabber and floating `SheetClose` button with zero nav-bar clipping or seams.
-/// Opening "I'm up to…" smoothly swaps out the rich hero/synopsis block and
-/// collapses the portrait still band so the episode picker fills the card.
+/// Uses `SeriesHero`'s `HeroShade` (sharp backdrop dissolving into the
+/// saturated ambient blur and `groundColor`) inside `.presentationBackground`
+/// so the card matches the rest of the app with zero seams. The rich stage is
+/// non-scrollable and anchored to the foot; opening "I'm up to…" swaps in the
+/// compact Back header + episode picker.
 struct WelcomeSeriesCard: View {
     let part: SetupPart
     let tile: WelcomeTile
@@ -26,7 +26,6 @@ struct WelcomeSeriesCard: View {
     @State private var pickingUpTo = false
     @State private var selectedSeason = 1
     @State private var saving = false
-    @State private var visibleHeight: CGFloat = 0
 
     private var resolvedSeries: Series? {
         if let series = page?.series { return series }
@@ -34,9 +33,12 @@ struct WelcomeSeriesCard: View {
         return model.cached(.series(tile.seriesId, region: region))
     }
 
+    private var colorHex: String {
+        resolvedSeries?.art.backdropColor ?? tile.backdropColor ?? ""
+    }
+
     private var groundColor: Color {
-        let hex = resolvedSeries?.art.backdropColor ?? tile.backdropColor ?? ""
-        return Color(ink: hex)
+        Color(ink: colorHex)
     }
 
     private var backdropPath: String {
@@ -45,50 +47,38 @@ struct WelcomeSeriesCard: View {
 
     var body: some View {
         let wide = pose == .wide
-        let backdrop = EpisodeBackdrop(
-            still: backdropPath,
-            ink: groundColor
-        )
 
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if !wide {
-                        Spacer(minLength: pickingUpTo ? Spacing.s64 : 148)
-                            .animation(swapAnimation, value: pickingUpTo)
-                    } else {
-                        Spacer(minLength: Spacing.s32)
-                    }
-
-                    cardStage
-                        .frame(maxWidth: wide ? 560 : .infinity, alignment: .leading)
-                }
+            cardStage
+                .frame(maxWidth: wide ? 560 : .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 .padding(.horizontal, wide ? Spacing.s32 : Spacing.s20)
-                .padding(.bottom, Spacing.s32)
-                .frame(
-                    maxWidth: .infinity,
-                    minHeight: visibleHeight,
-                    alignment: wide ? .bottomLeading : .topLeading
-                )
-            }
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                visibleHeight = max(0, height)
-            }
-            .containerBackground(.clear, for: .navigation)
-            .toolbar(removing: .title)
-            .sheetChrome()
-            .toolbar {
-                SheetClose { dismiss() }
-            }
+                .padding(.bottom, Spacing.s24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .containerBackground(.clear, for: .navigation)
+                .toolbar(removing: .title)
+                .sheetChrome()
+                .toolbar {
+                    SheetClose { dismiss() }
+                }
         }
         .presentationDetents([.large])
         .presentationSizing(.page)
         .presentationDragIndicator(.visible)
-        .presentationContentInteraction(.scrolls)
-        .presentationBackground { backdrop }
+        .presentationContentInteraction(pickingUpTo ? .scrolls : .automatic)
+        .presentationBackground {
+            GeometryReader { proxy in
+                ZStack(alignment: .top) {
+                    groundColor
+                    HeroShade(
+                        kind: .show,
+                        backdrop: backdropPath,
+                        color: colorHex,
+                        height: wide ? max(proxy.size.height, 480) : min(proxy.size.height * 0.62, 420)
+                    )
+                }
+                .ignoresSafeArea()
+            }
+        }
         .task(id: tile.seriesId) {
             let region = model.me?.region ?? Locale.appRegion
             let created = SeriesPage(id: tile.seriesId, region: region, model: model)
@@ -111,11 +101,16 @@ struct WelcomeSeriesCard: View {
     /// pills) folds away and the compact Back header + glass episode picker
     /// takes its place with a smooth rise/crossfade (`fmswap` in the design).
     private var cardStage: some View {
-        ZStack(alignment: .topLeading) {
+        ZStack(alignment: .bottomLeading) {
             if pickingUpTo {
-                upToStage
-                    .id("picker")
-                    .transition(swapTransition)
+                ScrollView {
+                    upToStage
+                        .padding(.top, Spacing.s16)
+                }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+                .id("picker")
+                .transition(swapTransition)
             } else {
                 richStage
                     .id("rich")
@@ -127,9 +122,9 @@ struct WelcomeSeriesCard: View {
 
     private var richStage: some View {
         let compact = pose == .closed
-        let titleBox = compact ? CGSize(width: 240, height: 60) : CGSize(width: 300, height: 74)
-        let metaTop = compact ? Spacing.s16 : Spacing.s24
-        let blockTop = Spacing.s20
+        let titleBox = compact ? CGSize(width: 220, height: 54) : CGSize(width: 300, height: 74)
+        let metaTop = compact ? Spacing.s12 : Spacing.s20
+        let blockTop = compact ? Spacing.s12 : Spacing.s16
 
         return VStack(alignment: .leading, spacing: 0) {
             TitleArt(
@@ -144,11 +139,11 @@ struct WelcomeSeriesCard: View {
             metadataSection(metaTop: metaTop, blockTop: blockTop)
 
             answersSection
-                .padding(.top, Spacing.s24)
+                .padding(.top, compact ? Spacing.s16 : Spacing.s24)
 
             if let activeState = currentState ?? tile.state {
                 currentStatePill(activeState)
-                    .padding(.top, Spacing.s16)
+                    .padding(.top, Spacing.s12)
             }
         }
     }

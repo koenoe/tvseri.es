@@ -20,7 +20,12 @@ export default function WelcomeSkeleton() {
     <>
       <div className={TOP_BAR}>
         <Logo className="max-md:h-5 max-md:w-[103.4px]" size={24} />
-        <div className={cn(INDICATOR, 'flex gap-1')}>
+        <div
+          className={cn(
+            INDICATOR,
+            'inline-flex h-6 items-center justify-center justify-self-center gap-1.5 rounded-full bg-white/5 px-2.5 md:h-7 md:gap-1 md:px-3',
+          )}
+        >
           {BARS.map((bar) => (
             <span className={BAR} key={bar} />
           ))}

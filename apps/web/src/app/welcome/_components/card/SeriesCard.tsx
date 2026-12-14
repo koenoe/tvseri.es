@@ -111,6 +111,7 @@ export default function SeriesCard({
 
   return (
     <LargeDialog
+      className="sm:h-[min(560px,calc(100dvh-96px))] sm:w-[min(880px,calc(100vw-96px))]"
       motion={motion}
       onOpenChange={close}
       open={isOpen}
@@ -150,7 +151,7 @@ export default function SeriesCard({
             className="relative flex flex-1 flex-col pt-12 lg:pt-16 max-[56rem]:static max-[56rem]:pt-0"
             {...WORDS_FADE_IN}
           >
-            <div className="relative mt-auto mb-8 ml-10 flex max-w-[680px] flex-col items-start gap-5 lg:mb-12 lg:ml-16 max-[56rem]:mt-[-88px] max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:px-5">
+            <div className="relative mt-auto mb-8 ml-8 flex max-w-[600px] flex-col items-start gap-5 lg:mb-10 lg:ml-12 max-[56rem]:mt-[-88px] max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:px-5">
               <SwapIn
                 className="flex w-full flex-col items-start gap-5"
                 swapKey={stageKey}

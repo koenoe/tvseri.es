@@ -23,7 +23,7 @@ export default function Intro({
   welcome: AppWelcome;
 }>) {
   return (
-    <main className="relative z-1 mx-auto flex min-h-[calc(100dvh-64px)] w-full max-w-[1088px] flex-col justify-end px-4 pb-16 md:min-h-[calc(100dvh-80px)] md:px-8 md:pb-24">
+    <main className="relative z-1 flex min-h-[calc(100dvh-64px)] w-full flex-col justify-end px-4 pb-16 md:min-h-[calc(100dvh-80px)] md:px-8 md:pb-24">
       <div className="flex max-w-[600px] flex-col items-start gap-4">
         <TopPill top={top} />
         <h1 className={HEAD_TITLE}>{welcome.intro.title}</h1>

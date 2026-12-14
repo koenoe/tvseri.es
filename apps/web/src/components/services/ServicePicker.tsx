@@ -77,7 +77,10 @@ export default function ServicePicker({
         <div className={cn(POPULAR_HEAD_CLASS, 'mb-0 justify-between')}>
           <span className={POPULAR_TITLE_CLASS}>
             <Dot colour="bg-white/35" />
-            <h2 className="text-body" id="welcome-services">
+            <h2
+              className="text-body font-semibold text-white"
+              id="welcome-services"
+            >
               {title}
             </h2>
           </span>

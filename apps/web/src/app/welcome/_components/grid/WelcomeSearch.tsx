@@ -35,20 +35,22 @@ export default function WelcomeSearch({
         : '';
 
   return (
-    <div className="mx-auto flex w-full max-w-[440px] flex-col gap-2">
-      <InputShell className="h-11 px-3.5">
+    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2">
+      <InputShell className="h-12 gap-2.5 rounded-full px-4">
         <Icon
           className="shrink-0 text-white/60"
           glyph={searchGlyph}
-          size={16}
+          size={18}
         />
         <input
           aria-label={label}
           autoComplete="off"
           className={INPUT_CLASS}
+          enterKeyHint="search"
+          inputMode="search"
           onChange={handleInput}
           placeholder={label}
-          type="search"
+          type="text"
           value={query}
         />
         {query ? (

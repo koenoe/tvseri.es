@@ -33,9 +33,10 @@ final class SearchCloseKeepsPageTests: XCTestCase {
 
             for round in 1...2 {
                 field = openSearch(in: app, label: label)
-                XCTAssertTrue(app.buttons["Home"].isSelected, "round \(round): under Search the tab bar shows Search's tab, not Home (\(label))")
+                let homeTab = app.tabBars.firstMatch.exists ? app.tabBars.buttons["Home"].firstMatch : app.buttons["Home"].firstMatch
+                XCTAssertTrue(homeTab.isSelected, "round \(round): under Search the tab bar shows Search's tab, not Home (\(label))")
                 closeIfOpen(field, in: app)
-                XCTAssertTrue(app.buttons["Home"].isSelected, "round \(round): after Search the tab bar shows Search's tab, not Home (\(label))")
+                XCTAssertTrue(homeTab.isSelected, "round \(round): after Search the tab bar shows Search's tab, not Home (\(label))")
                 XCTAssertTrue(actions.waitForExistence(timeout: 3), "round \(round): the series page is gone after Search closed (\(label))")
                 XCTAssertTrue(actions.isHittable, "round \(round): the series page isn't on screen after Search closed (\(label))")
             }

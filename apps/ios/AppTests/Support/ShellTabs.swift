@@ -18,15 +18,16 @@ enum ShellTabs {
         controller(in: window)?.selectedTab?.title
     }
 
-    /// Picks the tab titled `title` as a tap on it does. A tap that moves
-    /// the controller reaches SwiftUI through the move alone: its
-    /// coordinator implements no `shouldSelectTab`, and it hears the
-    /// `selectedTab` change, so a delegate call after it made a second
-    /// selection, which toggled Search shut again (12 Dec). A tap on the tab
-    /// already on show moves nothing and reaches it through `didSelectTab`.
+    /// Picks the tab titled `title` as a real UIKit tap does: checks
+    /// `shouldSelectTab` first (which `SearchTabInterceptor` denies for Search
+    /// so the tab controller never switches onto Search's empty tab), then
+    /// moves `selectedTab` or delivers `didSelectTab` for the active tab.
     static func select(_ title: String, in window: UIWindow) {
         guard let tabs = controller(in: window),
               let tab = tabs.tabs.first(where: { $0.title == title }) else { return }
+        if let allow = tabs.delegate?.tabBarController?(tabs, shouldSelectTab: tab), !allow {
+            return
+        }
         if let previous = tabs.selectedTab, previous === tab {
             tabs.delegate?.tabBarController?(tabs, didSelectTab: tab, previousTab: previous)
         } else {

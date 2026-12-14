@@ -188,8 +188,8 @@ extension HomeScreen {
             let continueFailed = (me?.continueWatchingFailed == true && !personalLoading) || wholeFailed
             let weekFailed = (me?.thisWeekFailed == true && !personalLoading) || wholeFailed
             let setup = me?.setup
-            let hasTopHeroCard = setup != nil || me?.continueWatching != nil || continueFailed
-                || standaloneSyncNote(me)
+            let hasContinueSlot = me?.continueWatching != nil || continueFailed || standaloneSyncNote(me)
+            let hasTopHeroCard = setup != nil || hasContinueSlot
             // Finish setting up above the slot while any part is open (the
             // web's `SetupRow` in `ContinueWatchingSlot`).
             if let setup {
@@ -212,7 +212,7 @@ extension HomeScreen {
                 }
                 .padding(.top, continueTop)
                 .zIndex(1)
-            } else if let me, hasTopHeroCard {
+            } else if let me, hasContinueSlot {
                 if personalLoading && !placeholder, let continueWatching = me.continueWatching {
                     ContinueWatchingGhost(data: continueWatching, syncNote: me.syncNote != nil)
                         .padding(.top, continueTop)
@@ -223,25 +223,6 @@ extension HomeScreen {
                         .ghostPulse()
                         .padding(.top, continueTop)
                         .zIndex(1)
-                } else if me.continueWatching == nil, let setup {
-                    // Nothing in progress while setup is open: the section's
-                    // own head (with sync note open wide) and the calm empty
-                    // state (the web's `ContinueEmpty`).
-                    VStack(alignment: .leading, spacing: kitWide ? Spacing.s24 : 22) {
-                        ContinueWatchingHeader {
-                            if standaloneSyncNote(me), let syncNote = me.syncNote {
-                                ContinueSyncNote(note: syncNote) { openSyncNote(syncNote.destination) }
-                            }
-                        } link: {
-                            EmptyView()
-                        }
-                        SetupEmptyCard(empty: setup.empty.continueWatching, glyph: .play16)
-                    }
-                    .padding(.horizontal, Spacing.page)
-                    .placeholderState(personalLoading && !placeholder)
-                    .recordsSnapshotFrame("continue-empty")
-                    .padding(.top, continueTop)
-                    .zIndex(1)
                 } else {
                     ContinueWatchingSection(
                         continueWatching: me.continueWatching,

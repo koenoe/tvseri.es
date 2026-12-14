@@ -98,7 +98,7 @@ for (const viewport of VIEWPORTS) {
           expect(page.locator('[data-placeholder="setup"]')).toBeVisible(),
       });
       console.log(parityTable(parity, 'home finish setting up'));
-      expectParity(parity, { names: ['setup', 'continue-empty'] });
+      expectParity(parity, { names: ['setup'] });
     });
 
     // Continue watching's 454px were held for a member whose Up next is
@@ -127,7 +127,7 @@ for (const viewport of VIEWPORTS) {
         async () => {
           await page.goto('/');
           await expect(topPicks(page)).toBeVisible();
-          for (const name of ['continue', 'setup', 'continue-empty']) {
+          for (const name of ['continue', 'setup']) {
             await expect(
               page.locator(`[data-placeholder="${name}"]`),
             ).toBeHidden();

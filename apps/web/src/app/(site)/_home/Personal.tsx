@@ -25,7 +25,7 @@ import {
 import HomeHint from './personal/HomeHint';
 import MoreGenreRow from './personal/MoreGenreRow';
 import PasskeyOffer from './personal/PasskeyOffer';
-import { ContinueEmpty, ThisWeekEmpty } from './personal/SetupEmpty';
+import { ThisWeekEmpty } from './personal/SetupEmpty';
 import SyncNoteLink from './personal/SyncNoteLink';
 import ThisWeekRow from './personal/ThisWeekRow';
 
@@ -95,7 +95,6 @@ export async function ContinueWatchingSlot() {
             <SyncNoteLink className={STANDALONE_SYNC_NOTE} note={syncNote} />
           </div>
         ) : null}
-        {setup ? <ContinueEmpty empty={setup.empty.continueWatching} /> : null}
         <HomeHint slot="none" syncNote={hasSyncNote} />
         <SetupHint setup={hint} />
       </>

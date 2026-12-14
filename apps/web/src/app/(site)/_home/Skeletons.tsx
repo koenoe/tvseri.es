@@ -15,7 +15,7 @@ import { PAGE_COLUMN } from './frame';
 import ContinueGhost, {
   SyncNoteStandaloneGhost,
 } from './personal/ContinueGhost';
-import { ContinueEmptyGhost, ThisWeekEmptyGhost } from './personal/SetupEmpty';
+import { ThisWeekEmptyGhost } from './personal/SetupEmpty';
 import ThisWeekGhost from './personal/ThisWeekGhost';
 import PickGhost from './pick/PickGhost';
 import CountdownGhost from './premieres/CountdownGhost';
@@ -189,9 +189,6 @@ export function ContinueSkeleton() {
       </div>
       <div className="hidden [html[data-home-slot=none][data-home-sync]_&]:md:block">
         <SyncNoteStandaloneGhost />
-      </div>
-      <div className="hidden [html[data-home-slot=none][data-setup]_&]:block">
-        <ContinueEmptyGhost />
       </div>
     </>
   );

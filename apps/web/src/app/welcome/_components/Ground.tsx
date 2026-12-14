@@ -66,7 +66,11 @@ export default function Ground({
     <>
       <div aria-hidden="true" className={ATMO_BOX}>
         <div className={ATMO_STICKY}>
-          <CrossFade className="relative size-full" swapKey={art.image}>
+          <CrossFade
+            className="relative size-full"
+            frame="size-full"
+            swapKey={art.image}
+          >
             {/* biome-ignore lint/performance/noImgElement: one fixed 300px TMDB file, no srcset to pick from */}
             <img
               alt=""
@@ -83,7 +87,11 @@ export default function Ground({
       </div>
       {showHero ? (
         <div aria-hidden="true" className={heroClass}>
-          <CrossFade className="relative size-full" swapKey={art.image}>
+          <CrossFade
+            className="relative size-full"
+            frame="size-full"
+            swapKey={art.image}
+          >
             <HeroArt color={color} image={art.image} kind="show">
               {heroImage}
             </HeroArt>

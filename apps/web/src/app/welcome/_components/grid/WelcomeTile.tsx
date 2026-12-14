@@ -8,14 +8,12 @@ import { HIT_ALL } from '@/components/ui/button/hitArea';
 import {
   calendarGlyph,
   checkGlyph,
-  eyeGlyph,
   seasonGlyph,
 } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import MarkSwap from '@/components/ui/icon/MarkSwap';
 import { ArtPlaceholder } from '@/components/ui/tile/PosterArt';
 import {
-  EYE_MARK,
   SEEN_DISC,
   SEEN_IMAGE,
   SEEN_MARK,
@@ -117,10 +115,6 @@ const WelcomeTile = memo(function WelcomeTile({
                 {answerLabel}
               </span>
             </MarkSwap>
-          ) : mode === 'watched' ? (
-            <span className={EYE_MARK}>
-              <Icon glyph={eyeGlyph} size={13} />
-            </span>
           ) : null}
         </button>
         {mode === 'watched' && !heldWatching ? (

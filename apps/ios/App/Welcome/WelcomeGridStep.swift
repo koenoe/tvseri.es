@@ -496,20 +496,6 @@ private struct WelcomePosterTile: View {
                             .padding(Spacing.s6)
                         }
                     }
-                    .overlay(alignment: .bottomTrailing) {
-                        if !answered && mode == .watched && !heldOnWatching {
-                            ZStack {
-                                Circle()
-                                    .fill(Color(red: 15 / 255, green: 20 / 255, blue: 20 / 255).opacity(0.55))
-                                    .overlay(Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1.5))
-                                GlyphIcon(glyph: .eye13, size: 13)
-                                    .foregroundStyle(.white.opacity(0.9))
-                            }
-                            .frame(width: 28, height: 28)
-                            .padding(Spacing.s6)
-                            .accessibilityHidden(true)
-                        }
-                    }
                     .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: answerLabel)
             }
             .buttonStyle(TileButton())

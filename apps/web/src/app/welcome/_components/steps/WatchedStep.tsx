@@ -130,35 +130,37 @@ export default function WatchedStep({ nav, onArt, welcome }: Props) {
     <main className={WIDE_COLUMN}>
       <StepHead body={welcome.watched.body} title={welcome.watched.title} />
       <div className="flex flex-col items-center gap-4">
-        {tabs.length > 1 ? (
-          <Segmented label={welcome.watched.title}>
-            {tabs.map((tab) => {
-              const pressed = tab.list === list;
-              const select = () => setList(tab.list);
-              return (
-                <SegmentedItem
-                  key={tab.list}
-                  onClick={select}
-                  pressed={pressed}
-                >
-                  {tab.label}
-                </SegmentedItem>
-              );
-            })}
-          </Segmented>
-        ) : null}
         <WelcomeSearch
           label={welcome.grid.search}
           onChange={setQuery}
           query={query}
           state={search.state}
         />
-        <PicksBar
-          items={seenItems}
-          label={seenLabel}
-          onOpen={openCard}
-          onRemove={handleRemove}
-        />
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {tabs.length > 1 ? (
+            <Segmented label={welcome.watched.title}>
+              {tabs.map((tab) => {
+                const pressed = tab.list === list;
+                const select = () => setList(tab.list);
+                return (
+                  <SegmentedItem
+                    key={tab.list}
+                    onClick={select}
+                    pressed={pressed}
+                  >
+                    {tab.label}
+                  </SegmentedItem>
+                );
+              })}
+            </Segmented>
+          ) : null}
+          <PicksBar
+            items={seenItems}
+            label={seenLabel}
+            onOpen={openCard}
+            onRemove={handleRemove}
+          />
+        </div>
       </div>
       <WelcomeGrid
         grid={grid}

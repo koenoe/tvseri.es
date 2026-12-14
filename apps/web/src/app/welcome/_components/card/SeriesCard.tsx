@@ -200,12 +200,13 @@ export default function SeriesCard({
                           </div>
                         </div>
                       ) : (
-                        <div className="flex flex-col items-start gap-3">
+                        <div className="flex w-full flex-col items-start gap-3">
                           <p className="text-body-sm font-medium text-white/75">
                             {welcome.watching.question}
                           </p>
-                          <div className="flex flex-wrap gap-2.5">
+                          <div className="grid w-full grid-cols-2 gap-2.5 md:grid-cols-3">
                             <Button
+                              className="w-full justify-center"
                               icon={seasonGlyph}
                               onClick={openUpTo}
                               size="lg"
@@ -214,6 +215,7 @@ export default function SeriesCard({
                               {welcome.watching.answers.upTo}
                             </Button>
                             <Button
+                              className="w-full justify-center"
                               icon={playGlyph}
                               onClick={chooseStarted}
                               size="lg"
@@ -222,6 +224,7 @@ export default function SeriesCard({
                               {welcome.watching.answers.started}
                             </Button>
                             <Button
+                              className="w-full justify-center max-md:col-span-2"
                               icon={checkGlyph}
                               onClick={chooseSeenAll}
                               size="lg"

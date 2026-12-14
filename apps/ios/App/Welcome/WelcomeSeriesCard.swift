@@ -240,20 +240,28 @@ struct WelcomeSeriesCard: View {
                     Text(verbatim: welcome.watching.question)
                         .kitFont(.bodySm, weight: .semibold)
                         .foregroundStyle(.white.opacity(0.8))
-                    FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
-                        Button {
-                            withAnimation(swapAnimation) { pickingUpTo = true }
-                        } label: {
-                            CapsuleLabel(verbatim: welcome.watching.answers.upTo, glyph: .season13, size: .md)
+                    // Prototype `.fmans.n3`: 3 even pills on Wide; 2 + 1 spanning on Closed & Tall.
+                    if pose == .wide {
+                        HStack(spacing: Spacing.s8) {
+                            upToAnswerButton
+                            answerButton(welcome.watching.answers.started, glyph: .play16, primary: false, fullWidth: true) {
+                                await submit(.started)
+                            }
+                            answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false, fullWidth: true) {
+                                await submit(.seenAll)
+                            }
                         }
-                        .buttonStyle(.primaryCapsule(.md, leadingIcon: true))
-                        .disabled(saving)
-
-                        answerButton(welcome.watching.answers.started, glyph: .play16, primary: false) {
-                            await submit(.started)
-                        }
-                        answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false) {
-                            await submit(.seenAll)
+                    } else {
+                        VStack(spacing: Spacing.s8) {
+                            HStack(spacing: Spacing.s8) {
+                                upToAnswerButton
+                                answerButton(welcome.watching.answers.started, glyph: .play16, primary: false, fullWidth: true) {
+                                    await submit(.started)
+                                }
+                            }
+                            answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false, fullWidth: true) {
+                                await submit(.seenAll)
+                            }
                         }
                     }
                 }
@@ -406,11 +414,22 @@ struct WelcomeSeriesCard: View {
         return resolvedSeries?.seasons.filter { $0.number > 0 }.map(\.number).sorted() ?? []
     }
 
+    private var upToAnswerButton: some View {
+        Button {
+            withAnimation(swapAnimation) { pickingUpTo = true }
+        } label: {
+            CapsuleLabel(verbatim: welcome.watching.answers.upTo, glyph: .season13, size: .md)
+        }
+        .buttonStyle(.primaryCapsule(.md, leadingIcon: true, fullWidth: true))
+        .disabled(saving)
+    }
+
     @ViewBuilder
     private func answerButton(
         _ title: String,
         glyph: Glyph?,
         primary: Bool,
+        fullWidth: Bool = false,
         action: @escaping () async -> Void
     ) -> some View {
         let button = Button {
@@ -425,9 +444,9 @@ struct WelcomeSeriesCard: View {
         .disabled(saving)
 
         if primary {
-            button.buttonStyle(.primaryCapsule(.md, leadingIcon: glyph != nil))
+            button.buttonStyle(.primaryCapsule(.md, leadingIcon: glyph != nil, fullWidth: fullWidth))
         } else {
-            button.buttonStyle(.borderedCapsule(.md, leadingIcon: glyph != nil))
+            button.buttonStyle(.borderedCapsule(.md, leadingIcon: glyph != nil, fullWidth: fullWidth))
         }
     }
 

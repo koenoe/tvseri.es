@@ -28,10 +28,10 @@ export const TILE_LOOK = {
  */
 const TOGGLE_LOOK = {
   badge:
-    'bg-white/10 text-white/80 group-aria-pressed:bg-white group-aria-pressed:text-ink',
+    'bg-white/10 text-white/80 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-aria-pressed:opacity-100 group-aria-pressed:bg-white group-aria-pressed:text-ink',
   image:
     'image-outline rounded-14 opacity-75 transition-opacity group-hover:opacity-100 group-aria-pressed:opacity-100',
-  tile: 'aria-pressed:bg-white/10 aria-pressed:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.5)]',
+  tile: 'aria-pressed:bg-white/8 aria-pressed:shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.55)]',
 } as const;
 
 type Props = Readonly<{

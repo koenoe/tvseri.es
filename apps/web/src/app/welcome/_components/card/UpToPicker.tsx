@@ -93,7 +93,9 @@ export default function UpToPicker({
       </div>
       {tabs.length > 0 ? (
         <>
-          <UpToTabs onPick={setSelectedTab} seasons={tabs} tab={tab} />
+          {tabs.length > 1 ? (
+            <UpToTabs onPick={setSelectedTab} seasons={tabs} tab={tab} />
+          ) : null}
           <SwapIn swapKey={tab}>
             <UpToChips
               chips={chips}

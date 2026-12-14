@@ -31,39 +31,36 @@ export default function ActionBar({
   const blocked = disabled || undefined;
   const trailing = last ? undefined : arrowRightGlyph;
   return (
-    <>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-32 bg-linear-to-t from-[rgb(10_13_14/0.92)] from-30% to-transparent"
-      />
-      <div
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-4 pb-[max(16px,env(safe-area-inset-bottom))] md:pb-8"
-        ref={clearToastOver}
-      >
-        <div className="pointer-events-auto flex items-center gap-3">
-          {onBack ? (
-            <Button
-              icon={arrowLeftGlyph}
-              onClick={onBack}
-              size="lg"
-              variant="glass"
-            >
-              {WELCOME_COPY.actions.back}
-            </Button>
-          ) : null}
+    <div
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-between px-4 pb-[max(16px,env(safe-area-inset-bottom))] md:justify-end md:px-8 md:pb-6"
+      ref={clearToastOver}
+    >
+      <div className="pointer-events-auto flex w-full items-center justify-between gap-2 md:w-auto md:justify-end">
+        {onBack ? (
           <Button
-            aria-disabled={blocked}
-            className="w-[220px] justify-center"
-            onClick={blocked ? undefined : onPrimary}
-            pending={pending}
+            className="shadow-[0_10px_24px_-8px_rgb(0_0_0/0.6)]"
+            icon={arrowLeftGlyph}
+            onClick={onBack}
             size="lg"
-            trailingIcon={trailing}
-            variant="primary"
+            variant="glass"
           >
-            <span className="truncate tabular-nums">{label}</span>
+            {WELCOME_COPY.actions.back}
           </Button>
-        </div>
+        ) : (
+          <span className="md:hidden" />
+        )}
+        <Button
+          aria-disabled={blocked}
+          className="min-w-[176px] justify-center shadow-[0_10px_24px_-8px_rgb(0_0_0/0.6)]"
+          onClick={blocked ? undefined : onPrimary}
+          pending={pending}
+          size="lg"
+          trailingIcon={trailing}
+          variant="primary"
+        >
+          <span className="truncate tabular-nums">{label}</span>
+        </Button>
       </div>
-    </>
+    </div>
   );
 }

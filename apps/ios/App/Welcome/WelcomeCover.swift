@@ -12,6 +12,7 @@ struct WelcomeCover: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.windowSize) private var windowSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var session: WelcomeSession
     @State private var settingsData = SettingsData()
@@ -26,13 +27,52 @@ struct WelcomeCover: View {
         _session = State(initialValue: WelcomeSession(at: startPart))
     }
 
+    private var activeBackdrop: String {
+        if session.flow.isOpening {
+            return session.top?.backdrop ?? ""
+        }
+        return focusArt?.backdrop ?? session.top?.backdrop ?? ""
+    }
+
+    private var activeColorHex: String {
+        if session.flow.isOpening {
+            return session.top?.backdropColor ?? ""
+        }
+        return focusArt?.color ?? session.top?.backdropColor ?? ""
+    }
+
+    private var pageInk: Color {
+        activeColorHex.isEmpty ? Color(.ground) : Color(ink: activeColorHex)
+    }
+
     var body: some View {
         ZStack {
-            Color(.ground).ignoresSafeArea()
-            if !session.flow.isOpening {
+            // Full-screen page colour matching Home's `SpotlightGroundFill` and
+            // `SeriesBody` (`Color(ink:)`), so `HeroShade` and the ambient glow
+            // dissolve into it with zero horizontal seam.
+            pageInk
+                .ignoresSafeArea()
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.45), value: activeColorHex)
+
+            if session.flow.isOpening {
+                if !activeBackdrop.isEmpty {
+                    VStack(spacing: 0) {
+                        HeroShade(
+                            kind: .spotlight,
+                            backdrop: activeBackdrop,
+                            color: activeColorHex,
+                            includeReachInFrame: true,
+                            height: pose.spotlightHeight(screen: windowSize.height)
+                        )
+                        Spacer(minLength: 0)
+                    }
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                }
+            } else {
                 WelcomeGround(
-                    backdrop: focusArt?.backdrop ?? session.top?.backdrop,
-                    color: focusArt?.color ?? session.top?.backdropColor
+                    backdrop: activeBackdrop,
+                    color: activeColorHex
                 )
             }
             content
@@ -256,21 +296,23 @@ struct WelcomeCover: View {
     }
 }
 
-/// Blurred ambient backdrop cross-fading smoothly into `Color(.ground)`.
+/// Blurred ambient backdrop dissolving seamlessly into `Color(ink:)` (matching
+/// `HeroShade` on Home and Series).
 private struct WelcomeGround: View {
-    let backdrop: String?
-    let color: String?
+    let backdrop: String
+    let color: String
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
             let height = min(proxy.size.height, 640)
-            let tint = color.map { Color(ink: $0) } ?? Color(.ground)
+            let ink = color.isEmpty ? Color(.ground) : Color(ink: color)
             ZStack(alignment: .top) {
-                if let backdrop, !backdrop.isEmpty {
+                if !backdrop.isEmpty {
                     Picture(HeroShade.ambientSource(backdrop), .ambient)
                         .id(backdrop)
+                        .modifier(AmbientPlacement(box: height))
                         .frame(width: proxy.size.width, height: height)
                         .clipped()
                         .opacity(0.65)
@@ -278,9 +320,9 @@ private struct WelcomeGround: View {
                 }
                 LinearGradient(
                     stops: [
-                        .init(color: tint.opacity(0.35), location: 0),
-                        .init(color: Color(.ground).opacity(0.75), location: 0.62),
-                        .init(color: Color(.ground), location: 1),
+                        .init(color: ink.opacity(0.28), location: 0),
+                        .init(color: ink.opacity(0.74), location: 0.62),
+                        .init(color: ink, location: 1),
                     ],
                     startPoint: .top,
                     endPoint: .bottom

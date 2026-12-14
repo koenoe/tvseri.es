@@ -2,8 +2,9 @@
 
 import type { AppWelcomeTop, SetupPart } from '@tvseri.es/schemas';
 import { useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { type CSSProperties, useCallback, useState } from 'react';
 
+import { toPageColor } from '@/components/background/pageColor';
 import SwapIn from '@/components/motion/SwapIn';
 import { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
@@ -107,11 +108,21 @@ export default function Welcome(view: WelcomeView) {
   }
 
   const isIntro = step === 'intro';
+  const pageColor = toPageColor(art?.color ?? undefined);
+  const pageStyle = {
+    '--color-page': pageColor,
+    backgroundColor: pageColor,
+  } as CSSProperties;
   return (
     <TilesProvider>
-      <Ground art={art} sharp={isIntro} />
-      <TopBar indicator={indicator} onLater={last ? null : leave} />
-      <SwapIn swapKey={step}>{body}</SwapIn>
+      <div
+        className="relative isolate min-h-dvh transition-colors duration-500"
+        style={pageStyle}
+      >
+        <Ground art={art} sharp={isIntro} />
+        <TopBar indicator={indicator} onLater={last ? null : leave} />
+        <SwapIn swapKey={step}>{body}</SwapIn>
+      </div>
     </TilesProvider>
   );
 }

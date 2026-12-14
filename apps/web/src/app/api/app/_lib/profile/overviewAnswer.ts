@@ -768,8 +768,6 @@ async function buildOwnerOverview(
 
   const setup = setupRaw ? setupAnswer(setupRaw) : null;
 
-  const setup = setupRaw ? setupAnswer(setupRaw) : null;
-
   // a lane whose read failed is null: its failed block, never an empty lane
   return {
     almostDone: overview && {

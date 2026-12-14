@@ -267,9 +267,6 @@ export default function SeriesCard({
                             );
                           })}
                         </div>
-                        <p className="text-caption text-white/60">
-                          {welcome.watched.seasonNote}
-                        </p>
                       </div>
                     )}
                   </>

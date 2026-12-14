@@ -8,7 +8,7 @@ import cn from '@/lib/cn';
  */
 
 /** The five bars under the line: the progress segments' look, at a fixed width */
-export const SETUP_BARS = 'flex w-32 gap-1 pt-1';
+export const SETUP_BARS = 'flex w-32 gap-1 md:pt-1';
 export const SETUP_BAR = SEGMENT_CLASS;
 
 /** The row as a `data-slot`/`data-placeholder` name (`e2e` parity) */

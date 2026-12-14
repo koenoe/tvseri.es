@@ -10,11 +10,7 @@ import { SETUP_COPY } from '@/lib/welcome/copy';
 import { SETUP_BAR, SETUP_BARS, SETUP_SLOT } from './setupLayout';
 
 const LINE = <TextLine className="text-caption" width="w-56" />;
-const ACTION = (
-  <ButtonFace size="sm" variant="primary">
-    {SETUP_COPY.action}
-  </ButtonFace>
-);
+const ACTION = <ButtonFace size="sm">{SETUP_COPY.action}</ButtonFace>;
 const BAR = cn(SETUP_BAR, GHOST_FILL);
 
 /**

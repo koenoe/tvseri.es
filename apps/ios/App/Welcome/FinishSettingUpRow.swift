@@ -18,11 +18,10 @@ struct FinishSettingUpRow: View {
             subtitle: setup.line,
             extra: {
                 SetupBars(bars: setup.bars)
-                    .padding(.top, Spacing.s4)
             },
             action: {
                 Button(setup.action) { openWelcome(at: setup.next) }
-                    .buttonStyle(.primaryCapsule(.sm))
+                    .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
                     .accessibilityHint(Text(verbatim: setup.line))
             }
         )

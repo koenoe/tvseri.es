@@ -26,7 +26,7 @@ export default function SetupRow({
 }>) {
   const href = welcomePath({ next, step: setup.next });
   const action = (
-    <ButtonLink href={href} size="sm" variant="primary">
+    <ButtonLink href={href} size="sm">
       {setup.action}
     </ButtonLink>
   );

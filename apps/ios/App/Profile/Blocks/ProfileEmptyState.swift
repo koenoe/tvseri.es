@@ -43,13 +43,13 @@ struct ProfileEmptyState<Extra: View, Action: View>: View {
             if Action.self == EmptyView.self {
                 HStack(alignment: .center, spacing: 14) {
                     iconDisc
-                    copyStack
+                    copyStack(includeExtra: true)
                     Spacer(minLength: 0)
                 }
             } else if inline {
                 HStack(alignment: .center, spacing: 14) {
                     iconDisc
-                    copyStack
+                    copyStack(includeExtra: true)
                     Spacer(minLength: Spacing.s8)
                     action()
                 }
@@ -57,11 +57,26 @@ struct ProfileEmptyState<Extra: View, Action: View>: View {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .center, spacing: 14) {
                         iconDisc
-                        copyStack
+                        copyStack(includeExtra: false)
                         Spacer(minLength: 0)
                     }
-                    action()
+                    if Extra.self != EmptyView.self {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .center, spacing: Spacing.s12) {
+                                extra()
+                                Spacer(minLength: 0)
+                                action()
+                            }
+                            VStack(alignment: .leading, spacing: 10) {
+                                extra()
+                                action()
+                            }
+                        }
                         .padding(.leading, 50)
+                    } else {
+                        action()
+                            .padding(.leading, 50)
+                    }
                 }
             }
         }
@@ -85,7 +100,7 @@ struct ProfileEmptyState<Extra: View, Action: View>: View {
         .accessibilityHidden(true)
     }
 
-    private var copyStack: some View {
+    private func copyStack(includeExtra: Bool) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
             Text(title)
                 .kitFont(.bodySm, weight: .semibold)
@@ -96,8 +111,9 @@ struct ProfileEmptyState<Extra: View, Action: View>: View {
                     .foregroundStyle(.white.opacity(0.6))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if Extra.self != EmptyView.self {
+            if includeExtra, Extra.self != EmptyView.self {
                 extra()
+                    .padding(.top, Spacing.s4)
             }
         }
     }

@@ -1,6 +1,7 @@
 import {
   type Box,
   expectParity,
+  expectSameBox,
   type Parity,
   parityTable,
 } from './helpers/parity';
@@ -210,8 +211,9 @@ for (const viewport of SIZES) {
       expectParity(measured, { names: ['your-match'], sizeOnly: true });
     });
 
-    // nina has nothing in progress and no services: her empty Watching now
-    // is the card's size, and the identity keeps Watches on's row (blank)
+    // nina has nothing in progress and no services: her identity keeps Watches
+    // on's row (blank), while empty Watching now collapses to its compact
+    // EmptyState height (#1021) instead of holding the full hero card height
     test('someone else’s overview with nothing in progress and no services', async ({
       browser,
     }) => {
@@ -224,7 +226,19 @@ for (const viewport of SIZES) {
         visitor: true,
       });
       console.log(parityTable(measured, '/u/nina as a visitor'));
-      expectParity(measured, { maxShift: 0.02, names });
+      expectParity(measured, {
+        ignoreShift: true,
+        names: ['profile-identity'],
+      });
+      const ph = measured.placeholders['watching-now'];
+      const slot = measured.slots['watching-now'];
+      expect(ph).toBeDefined();
+      expect(slot).toBeDefined();
+      if (ph && slot) {
+        expectSameBox('watching-now', ph, slot, { positionOnly: true });
+        expect(Math.abs(slot.width - ph.width)).toBeLessThanOrEqual(2);
+        expect(slot.height).toBeLessThan(ph.height);
+      }
     });
 
     // The Library: a full first page (24 shows) is exact, and its parts each

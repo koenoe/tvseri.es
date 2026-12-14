@@ -68,52 +68,70 @@ struct PopularServicesSection: View {
 }
 
 /// A service's tile: its 56 pt logo over its name (the web's `ServiceTile`),
-/// in Settings' Popular grid and the welcome's services step, where a
-/// corner badge says whether it's picked.
+/// in Settings' Popular grid and the welcome's services step. When `picked` is
+/// non-nil (Welcome), draws the rounded-16 card surface (`white/3` + `white/7`
+/// rim, brightening to `white/8` + `1.5 pt white/55` rim with a top-right white
+/// checkmark circle when picked), matching prototype `.stile` / `.stile.on`.
 struct ServiceTileFace: View {
     let service: StreamingService
-    /// The welcome's toggle: + while not picked, a check once picked; nil in
-    /// Settings, whose tiles only add.
+    /// Welcome's toggle: `false` unpicked, `true` picked; `nil` in Settings.
     var picked: Bool?
     /// Up to two lines in the welcome's grid (names stay whole); one in Settings.
     var nameLines = 1
 
     var body: some View {
-        VStack(spacing: Spacing.s6) {
+        let isToggle = picked != nil
+        let isPicked = picked == true
+        let shape = RoundedRectangle(cornerRadius: 16)
+
+        VStack(spacing: Spacing.s8) {
             ServiceLogo(service: service, size: 56)
-                .overlay(alignment: .topTrailing) {
-                    if let picked {
-                        PickBadge(picked: picked)
-                            .offset(x: Spacing.s6, y: -Spacing.s6)
-                    }
-                }
-            // `ServiceTile`'s label: `text-caption font-medium text-white/80`.
+                .opacity(isToggle && !isPicked ? 0.78 : 1)
+            // `ServiceTile`'s label: `text-caption font-medium`.
             Text(verbatim: service.name)
                 .kitFont(.caption, weight: .medium)
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(isPicked ? Color.white : .white.opacity(0.8))
                 .lineLimit(nameLines, reservesSpace: nameLines > 1)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, Spacing.s8)
-        .padding(.horizontal, Spacing.s2)
-        .contentShape(.rect(cornerRadius: 12))
+        .padding(.top, isToggle ? Spacing.s16 : Spacing.s8)
+        .padding(.bottom, isToggle ? Spacing.s12 : Spacing.s8)
+        .padding(.horizontal, isToggle ? Spacing.s8 : Spacing.s2)
+        .background {
+            if isToggle {
+                shape.fill(.white.opacity(isPicked ? 0.08 : 0.03))
+            }
+        }
+        .overlay {
+            if isToggle {
+                shape.strokeBorder(
+                    .white.opacity(isPicked ? 0.55 : 0.07),
+                    lineWidth: isPicked ? 1.5 : 1
+                )
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if isPicked {
+                PickCheckBadge()
+                    .padding(Spacing.s8)
+                    .transition(.scale(scale: 0.7).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy(duration: 0.18), value: isPicked)
+        .contentShape(.rect(cornerRadius: isToggle ? 16 : 12))
     }
 }
 
-/// The corner badge of a toggling tile: + on glass, then a white check.
-private struct PickBadge: View {
-    let picked: Bool
-
+/// Top-right white checkmark circle on a picked service tile (prototype `.stile.on .splus`).
+private struct PickCheckBadge: View {
     var body: some View {
         ZStack {
-            Circle().fill(picked ? Color.white : Color.black.opacity(0.6))
-            Circle().strokeBorder(.white.opacity(picked ? 0 : 0.3), lineWidth: 1)
-            GlyphIcon(glyph: picked ? .check13 : .plus12, size: 12)
-                .foregroundStyle(picked ? Color(.ink) : .white)
+            Circle().fill(Color.white)
+            GlyphIcon(glyph: .check13, size: 11)
+                .foregroundStyle(Color(.ink))
         }
-        .frame(width: 22, height: 22)
-        .animation(.snappy(duration: 0.2), value: picked)
+        .frame(width: 20, height: 20)
         .accessibilityHidden(true)
     }
 }

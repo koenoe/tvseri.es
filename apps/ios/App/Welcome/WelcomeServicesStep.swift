@@ -1,10 +1,10 @@
 import Core
 import SwiftUI
 
-/// Step 1 (Services): Settings' Popular card (`ServiceTileFace`) as one grid
-/// with a compact inline region row (`CountryFlag` + country name + `Change`
-/// expanding `CountryPicker` in place). Picked services lead on initial load or
-/// region change, and hold their positions while tapping so nothing shifts.
+/// Step 1 (Services): matches prototype `D · Stage` (`servicesPickerSettings`):
+/// vertically centred block, display title + TopPill, Popular card with quiet
+/// inline region line (`Services in … · Change`), rounded-16 toggle tiles folded
+/// cleanly to 2 full rows per pose, and a quiet left-aligned `Show all N ⌄` link.
 struct WelcomeServicesStep: View {
     let welcome: Welcome
     let session: WelcomeSession
@@ -20,44 +20,44 @@ struct WelcomeServicesStep: View {
     @State private var orderedIDs: [Int] = []
     @State private var orderedRegion: String = ""
 
-    private let restingCount = 14
-
     var body: some View {
-        ScrollView {
-            VStack(spacing: Spacing.s20) {
-                VStack(spacing: Spacing.s12) {
-                    WelcomeStepHead(
-                        title: welcome.services.title,
-                        bodyText: welcome.services.body,
-                        stepIndex: session.flow.index,
-                        stepTotal: session.flow.steps.count,
-                        stepLabel: session.flow.stepLabel ?? ""
-                    )
-                    if let top = session.top {
-                        RankPill(text: "\(top.label) · \(top.title)")
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: Spacing.s24) {
+                    VStack(spacing: Spacing.s12) {
+                        WelcomeStepHead(
+                            title: welcome.services.title,
+                            bodyText: welcome.services.body,
+                            stepIndex: session.flow.index,
+                            stepTotal: session.flow.steps.count,
+                            stepLabel: session.flow.stepLabel ?? ""
+                        )
+                        if let top = session.top {
+                            RankPill(text: "\(top.label) · \(top.title)")
+                        }
                     }
-                }
 
-                if let page = settingsData.services {
-                    servicesContent(page)
-                } else if settingsData.servicesFailed {
-                    RetryLine(message: "\(String(localized: .streamingServices)) didn’t load.") {
-                        await settingsData.loadServices(model)
+                    if let page = settingsData.services {
+                        servicesContent(page)
+                    } else if settingsData.servicesFailed {
+                        RetryLine(message: "\(String(localized: .streamingServices)) didn’t load.") {
+                            await settingsData.loadServices(model)
+                        }
+                    } else {
+                        servicesContent(.placeholder)
+                            .placeholderState()
                     }
-                } else {
-                    servicesContent(.placeholder)
-                        .placeholderState()
                 }
+                .padding(.horizontal, Spacing.page)
+                .padding(.top, pose == .closed ? Spacing.s16 : 52)
+                .padding(.bottom, Spacing.s16)
+                .frame(maxWidth: pose == .wide ? 860 : 640)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)
             }
-            .padding(.horizontal, Spacing.page)
-            .padding(.top, Spacing.s8)
-            .padding(.bottom, Spacing.s32)
-            .frame(maxWidth: pose == .wide ? 860 : 640)
-            .frame(maxWidth: .infinity)
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollEdgeEffectStyle(.soft, for: .bottom)
+            .scrollIndicators(.hidden)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .scrollIndicators(.hidden)
         .onChange(of: settingsData.services?.region.code, initial: true) { _, _ in
             syncOrder()
         }
@@ -70,20 +70,25 @@ struct WelcomeServicesStep: View {
     private func servicesContent(_ page: SettingsServices) -> some View {
         let selectedIDs = Set(page.selected.map(\.id))
         let ordered = resolvedOrder(page)
-        let resting = max(restingCount, selectedIDs.count)
-        let canFold = ordered.count > resting + 3
+        let cols = columnCount
+        // Prototype line 2979: two full rows (6 closed, 8 tall, 12 wide),
+        // growing in full rows only if more are already picked.
+        let pickedRows = (selectedIDs.count + cols - 1) / cols
+        let resting = max(cols * 2, pickedRows * cols)
+        let canFold = ordered.count > resting
         let shown = canFold && !showAll ? Array(ordered.prefix(resting)) : ordered
         let countText = selectedIDs.isEmpty
             ? welcome.services.none
             : Welcome.fill(welcome.services.picked, ["n": String(selectedIDs.count)])
 
-        VStack(alignment: .leading, spacing: Spacing.s16) {
+        VStack(alignment: .leading, spacing: Spacing.s20) {
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
                     Text(verbatim: String(localized: .popularIn(page.region.inSentence)))
-                        .kitFont(.body, weight: .semibold)
+                        .kitFont(pose == .closed ? .tileTitle : .body, weight: .semibold)
                         .foregroundStyle(.white)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.9)
                     Spacer(minLength: Spacing.s8)
                     Text(verbatim: countText)
                         .kitFont(.meta)
@@ -91,23 +96,29 @@ struct WelcomeServicesStep: View {
                         .foregroundStyle(.white.opacity(0.6))
                 }
 
-                HStack(spacing: Spacing.s8) {
+                // Quiet inline region line matching prototype `.regionLine` + `.tlink`.
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
                     Text(verbatim: CountryFlag.emoji(page.region.code))
-                        .font(.system(size: 16))
+                        .font(.system(size: 14))
                         .accessibilityHidden(true)
-                    Text(verbatim: page.region.name)
+                    Text(verbatim: "Services in \(page.region.inSentence)")
                         .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.75))
+                        .foregroundStyle(.white.opacity(0.6))
                         .lineLimit(1)
-                    Spacer(minLength: Spacing.s8)
                     Button {
                         withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
                             pickingRegion.toggle()
                         }
                     } label: {
-                        CapsuleLabel(title: .regionChange, glyph: .search16, size: .xs)
+                        Text(.regionChange)
+                            .kitFont(.meta, weight: .medium)
+                            .foregroundStyle(.white.opacity(0.8))
+                            .underline(true, color: .white.opacity(0.3))
                     }
-                    .buttonStyle(.borderedCapsule(.xs, active: pickingRegion))
+                    .buttonStyle(.plain)
+                    .padding(.vertical, Spacing.s4)
+                    .contentShape(.rect)
+                    Spacer(minLength: 0)
                 }
 
                 if pickingRegion {
@@ -136,23 +147,39 @@ struct WelcomeServicesStep: View {
             }
 
             if canFold {
-                FoldPill(
-                    label: showAll ? "" : String(localized: .showAllCount(ordered.count)),
-                    expanded: $showAll
-                )
+                Button {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
+                        showAll.toggle()
+                    }
+                } label: {
+                    HStack(spacing: Spacing.s4) {
+                        Text(verbatim: showAll ? String(localized: .showFewer) : String(localized: .showAllCount(ordered.count)))
+                            .kitFont(.bodySm, weight: .medium)
+                        GlyphIcon(glyph: .chevronDown15, size: 13)
+                            .rotationEffect(.degrees(showAll ? 180 : 0))
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(.white.opacity(0.8))
+                    .padding(.vertical, Spacing.s4)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
             }
         }
-        .padding(Spacing.cardPad)
+        .padding(pose == .closed ? Spacing.s16 : Spacing.s24)
         .settingsCard()
     }
 
-    private var gridColumns: [GridItem] {
-        let count = switch pose {
+    private var columnCount: Int {
+        switch pose {
         case .closed: 3
         case .tall: 4
         case .wide: 6
         }
-        return Array(repeating: GridItem(.flexible(), spacing: Spacing.s8), count: count)
+    }
+
+    private var gridColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: Spacing.s12), count: columnCount)
     }
 
     private func syncOrder() {

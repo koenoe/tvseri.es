@@ -9,16 +9,15 @@ struct WelcomeGridStep: View {
     let part: SetupPart
     let welcome: Welcome
     let session: WelcomeSession
+    let query: String
     let onFocusArt: (String, String?) -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.toastCenter) private var toast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var query = ""
     @State private var picksExpanded = false
     @State private var focusedTile: WelcomeTile?
-    @FocusState private var searchFocus: Bool
 
     private var activeList: WelcomeList {
         part == .watching ? .watching : session.watchedList
@@ -44,7 +43,7 @@ struct WelcomeGridStep: View {
                 )
 
                 if part == .watched, welcome.watched.tabs.count > 1 {
-                    SegmentedSwitch(
+                    let tabs = SegmentedSwitch(
                         items: welcome.watched.tabs.map { .init(id: $0.list.rawValue, label: $0.label) },
                         selection: session.watchedList.rawValue,
                         label: welcome.watched.title
@@ -52,25 +51,28 @@ struct WelcomeGridStep: View {
                         guard let next = WelcomeList(rawValue: raw) else { return }
                         session.watchedList = next
                     }
-                }
-
-                ProfileLibraryFindField(
-                    title: "",
-                    prompt: welcome.grid.search,
-                    query: $query,
-                    findFocus: $searchFocus,
-                    onSubmitQuery: { value in
-                        Task { await session.search(value, for: part, model: model) }
+                    if pose == .closed {
+                        VStack(spacing: Spacing.s12) {
+                            tabs
+                            picksBar
+                        }
+                    } else {
+                        VStack(spacing: Spacing.s12) {
+                            HStack(spacing: Spacing.s12) {
+                                tabs
+                                picksPill
+                            }
+                            picksChips
+                        }
                     }
-                )
-                .frame(maxWidth: 440)
-
-                picksBar
+                } else {
+                    picksBar
+                }
 
                 gridContent
             }
             .padding(.horizontal, Spacing.page)
-            .padding(.top, Spacing.s8)
+            .padding(.top, pose == .closed ? Spacing.s8 : 52)
             .padding(.bottom, Spacing.s32)
             .frame(maxWidth: pose == .wide ? 960 : 720)
             .frame(maxWidth: .infinity)
@@ -117,69 +119,111 @@ struct WelcomeGridStep: View {
 
     @ViewBuilder
     private var picksBar: some View {
+        if !pickedTiles.isEmpty {
+            VStack(spacing: Spacing.s8) {
+                picksPill
+                picksChips
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var picksPill: some View {
         let items = pickedTiles
         if !items.isEmpty {
             let pillTitle = part == .watching
                 ? Welcome.fill(welcome.watching.picked, ["n": String(items.count)])
                 : Welcome.fill(welcome.watched.seen, ["n": String(items.count)])
 
-            VStack(spacing: Spacing.s8) {
-                Button {
-                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
-                        picksExpanded.toggle()
-                    }
-                } label: {
-                    HStack(spacing: Spacing.s6) {
-                        Text(verbatim: pillTitle)
-                            .monospacedDigit()
-                        GlyphIcon(glyph: .chevronDown15, size: 13)
-                            .rotationEffect(.degrees(picksExpanded ? 180 : 0))
-                    }
+            let posters = items.compactMap { tile -> String? in
+                guard let poster = tile.poster, !poster.isEmpty else { return nil }
+                return poster
+            }.prefix(3)
+
+            Button {
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
+                    picksExpanded.toggle()
                 }
-                .buttonStyle(.borderedCapsule(.xs, leadingIcon: false, active: picksExpanded))
-
-                if picksExpanded {
-                    FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
-                        ForEach(items) { tile in
-                            HStack(spacing: Spacing.s6) {
-                                Button {
-                                    focusedTile = tile
-                                } label: {
-                                    HStack(spacing: Spacing.s4) {
-                                        Text(verbatim: tile.title)
-                                            .kitFont(.caption, weight: .medium)
-                                            .foregroundStyle(.white)
-                                            .lineLimit(1)
-                                        if let label = (session.state(tile.seriesId) ?? tile.state)?.label {
-                                            Text(verbatim: label)
-                                                .kitFont(.caption)
-                                                .foregroundStyle(.white.opacity(0.6))
-                                                .lineLimit(1)
-                                        }
+            } label: {
+                HStack(spacing: Spacing.s8) {
+                    if !posters.isEmpty {
+                        // Prototype `.pfaces`: up to 3 overlapping mini posters.
+                        HStack(spacing: -8) {
+                            ForEach(Array(posters.enumerated()), id: \.offset) { _, poster in
+                                Picture(poster, .poster, radius: 5)
+                                    .frame(width: 20, height: 30)
+                                    .clipShape(.rect(cornerRadius: 5))
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 5)
+                                            .strokeBorder(Color(.ground), lineWidth: 1.5)
                                     }
-                                }
-                                .buttonStyle(.plain)
-
-                                Button {
-                                    Task { await removeTile(tile) }
-                                } label: {
-                                    GlyphIcon(glyph: .close16, size: 12)
-                                        .foregroundStyle(.white.opacity(0.7))
-                                        .frame(width: 24, height: 24)
-                                        .contentShape(.rect)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(Text(verbatim: "Remove \(tile.title)"))
                             }
-                            .padding(.leading, Spacing.s12)
-                            .padding(.trailing, Spacing.s4)
-                            .frame(height: 32)
-                            .background(.white.opacity(0.1), in: .capsule)
                         }
                     }
-                    .frame(maxWidth: .infinity)
+                    Text(verbatim: pillTitle)
+                        .kitFont(.bodySm, weight: .medium)
+                        .monospacedDigit()
+                        .foregroundStyle(.white)
+                    GlyphIcon(glyph: .chevronDown15, size: 13)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .rotationEffect(.degrees(picksExpanded ? 180 : 0))
+                }
+                .padding(.leading, posters.isEmpty ? 14 : 6)
+                .padding(.trailing, 14)
+                .frame(height: 40)
+                .background(.white.opacity(picksExpanded ? 0.12 : 0.06), in: .capsule)
+                .overlay {
+                    Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 1)
                 }
             }
+            .buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder
+    private var picksChips: some View {
+        let items = pickedTiles
+        if picksExpanded, !items.isEmpty {
+            FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
+                ForEach(items) { tile in
+                    HStack(spacing: Spacing.s6) {
+                        Button {
+                            focusedTile = tile
+                        } label: {
+                            HStack(spacing: Spacing.s4) {
+                                Text(verbatim: tile.title)
+                                    .kitFont(.caption, weight: .medium)
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                                if let label = (session.state(tile.seriesId) ?? tile.state)?.label {
+                                    Text(verbatim: label)
+                                        .kitFont(.caption)
+                                        .foregroundStyle(.white.opacity(0.6))
+                                        .lineLimit(1)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            Task { await removeTile(tile) }
+                        } label: {
+                            GlyphIcon(glyph: .close16, size: 12)
+                                .foregroundStyle(.white.opacity(0.7))
+                                .frame(width: 24, height: 24)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(verbatim: "Remove \(tile.title)"))
+                    }
+                    .padding(.leading, Spacing.s12)
+                    .padding(.trailing, Spacing.s4)
+                    .frame(height: 32)
+                    .background(.white.opacity(0.1), in: .capsule)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .transition(.opacity)
         }
     }
 
@@ -396,9 +440,10 @@ private struct WelcomePosterTile: View {
                                 .kitFont(.caption, weight: .semibold)
                                 .foregroundStyle(.white)
                                 .lineLimit(1)
-                                .padding(.horizontal, Spacing.s8)
-                                .padding(.vertical, Spacing.s4)
-                                .background(.black.opacity(0.75), in: .capsule)
+                                .minimumScaleFactor(0.85)
+                                .padding(.horizontal, Spacing.s6)
+                                .padding(.vertical, 3)
+                                .background(.black.opacity(0.78), in: .capsule)
                                 .padding(Spacing.s6)
                         }
                     }

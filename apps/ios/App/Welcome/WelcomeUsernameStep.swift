@@ -26,6 +26,7 @@ struct WelcomeUsernameStep: View {
     let onSaved: () -> Void
 
     @Environment(AppModel.self) private var model
+    @Environment(\.pose) private var pose
     @Environment(\.toastCenter) private var toast
     @State private var draft: ProfileDraft
     @State private var checker = UsernameChecker()
@@ -47,55 +48,57 @@ struct WelcomeUsernameStep: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: Spacing.s24) {
-                WelcomeStepHead(
-                    title: welcome.username.title,
-                    bodyText: welcome.username.body,
-                    stepIndex: session.flow.index,
-                    stepTotal: session.flow.steps.count,
-                    stepLabel: session.flow.stepLabel ?? ""
-                )
-
-                VStack(alignment: .leading, spacing: Spacing.s16) {
-                    UsernameField(
-                        username: $draft.username,
-                        hint: hint,
-                        focus: $fieldFocused,
-                        submitLabel: .continue,
-                        onSubmit: submit
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: Spacing.s24) {
+                    WelcomeStepHead(
+                        title: welcome.username.title,
+                        bodyText: welcome.username.body,
+                        stepIndex: session.flow.index,
+                        stepTotal: session.flow.steps.count,
+                        stepLabel: session.flow.stepLabel ?? ""
                     )
 
-                    VStack(alignment: .leading, spacing: Spacing.s12) {
-                        if !welcome.username.alternatives.isEmpty {
-                            Button {
-                                pickAnother()
-                            } label: {
-                                CapsuleLabel(verbatim: welcome.username.another, glyph: .shuffle16, size: .sm)
-                            }
-                            .buttonStyle(.borderedCapsule(.sm))
-                        }
-                        Text(verbatim: welcome.username.rules)
-                            .kitFont(.caption)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .padding(Spacing.cardPad)
-                .settingsCard()
+                    VStack(alignment: .leading, spacing: Spacing.s16) {
+                        UsernameField(
+                            username: $draft.username,
+                            hint: hint,
+                            focus: $fieldFocused,
+                            submitLabel: .continue,
+                            onSubmit: submit
+                        )
 
-                profilePreview
+                        VStack(alignment: .leading, spacing: Spacing.s12) {
+                            if !welcome.username.alternatives.isEmpty {
+                                Button {
+                                    pickAnother()
+                                } label: {
+                                    CapsuleLabel(verbatim: welcome.username.another, glyph: .shuffle16, size: .sm)
+                                }
+                                .buttonStyle(.borderedCapsule(.sm))
+                            }
+                            Text(verbatim: welcome.username.rules)
+                                .kitFont(.caption)
+                                .foregroundStyle(.white.opacity(0.6))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(Spacing.cardPad)
+                    .settingsCard()
+
+                    profilePreview
+                }
+                .padding(.horizontal, Spacing.page)
+                .padding(.top, pose == .closed ? Spacing.s16 : 52)
+                .padding(.bottom, Spacing.s16)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)
             }
-            .padding(.horizontal, Spacing.page)
-            .padding(.top, Spacing.s8)
-            .padding(.bottom, Spacing.s32)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollEdgeEffectStyle(.soft, for: .bottom)
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .scrollIndicators(.hidden)
-        .scrollDismissesKeyboard(.interactively)
         .onAppear {
             if let me = model.me, draft.savedUsername == welcome.username.current {
                 draft = ProfileDraft(name: me.name ?? "", username: me.username)

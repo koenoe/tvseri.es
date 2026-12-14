@@ -19,6 +19,8 @@ struct WelcomeCover: View {
     @State private var toast = ToastCenter()
     @State private var usernameAction = WelcomeUsernameAction()
     @State private var focusArt: (backdrop: String, color: String?)?
+    @State private var gridQuery = ""
+    @FocusState private var gridSearchFocused: Bool
 
     init(startPart: SetupPart?, onClose: @escaping () -> Void) {
         self.startPart = startPart
@@ -65,6 +67,17 @@ struct WelcomeCover: View {
                     }
                 }
         }
+        .overlay(alignment: .top) {
+            if pose != .closed, !session.flow.isOpening, let index = session.flow.index {
+                WelcomeStepIndicator(
+                    index: index,
+                    total: session.flow.steps.count,
+                    label: session.flow.stepLabel ?? ""
+                )
+                .padding(.top, 14)
+                .allowsHitTesting(false)
+            }
+        }
         .overlay(alignment: .topLeading) {
             if session.flow.isOpening {
                 FloatingWordmark()
@@ -78,6 +91,10 @@ struct WelcomeCover: View {
         .environment(\.toastCenter, toast)
         .environment(\.pageGroundSource, PageGroundSource(pageInk))
         .preferredColorScheme(.dark)
+        .onChange(of: session.flow.part) { _, _ in
+            gridQuery = ""
+            gridSearchFocused = false
+        }
         .task {
             async let opened: Void = model.welcomeOpened()
             async let loaded: Void = session.load(model: model)
@@ -191,6 +208,7 @@ struct WelcomeCover: View {
                     part: .watching,
                     welcome: welcome,
                     session: session,
+                    query: gridQuery,
                     onFocusArt: { backdrop, color in
                         focusArt = (backdrop, color)
                     }
@@ -200,6 +218,7 @@ struct WelcomeCover: View {
                     part: .watched,
                     welcome: welcome,
                     session: session,
+                    query: gridQuery,
                     onFocusArt: { backdrop, color in
                         focusArt = (backdrop, color)
                     }
@@ -219,46 +238,102 @@ struct WelcomeCover: View {
         }
     }
 
-    // MARK: Bottom Primary Capsule
+    // MARK: Bottom Floating Bar (Search Pill + Primary Capsule)
+
+    private var hasGridSearch: Bool {
+        session.flow.part == .watching || session.flow.part == .watched
+    }
 
     private func bottomActionBar(_ welcome: Welcome) -> some View {
         let isUsername = session.flow.part == .username
         let label = session.flow.primaryLabel(picked: currentPickedCount, actions: welcome.actions)
         let disabled = isUsername && usernameAction.disabled
         let busy = isUsername && usernameAction.saving
+        let withSearch = hasGridSearch
 
-        return HStack {
-            Button {
-                if isUsername {
-                    usernameAction.triggerSubmit()
-                } else {
-                    advanceOrClose()
-                }
-            } label: {
-                HStack(spacing: Spacing.s8) {
-                    if busy {
-                        ProgressView()
-                            .tint(Color(.ink))
-                            .controlSize(.small)
-                    }
-                    Text(verbatim: label)
-                        .monospacedDigit()
-                    if !session.flow.isLast && !busy {
-                        GlyphIcon(glyph: .arrowRight16, size: 15)
-                            .accessibilityHidden(true)
-                    }
-                }
+        return HStack(spacing: Spacing.s8) {
+            if withSearch {
+                bottomSearchPill(prompt: welcome.grid.search)
+            } else {
+                Spacer(minLength: 0)
             }
-            .buttonStyle(.primaryCapsule(.lg, fullWidth: true))
-            .disabled(disabled || busy)
-            .frame(maxWidth: pose == .closed ? .infinity : 320)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toast.pinnedBarTop = $0 }
-            .onDisappear { toast.pinnedBarTop = nil }
+
+            if !(withSearch && gridSearchFocused) {
+                Button {
+                    if isUsername {
+                        usernameAction.triggerSubmit()
+                    } else {
+                        advanceOrClose()
+                    }
+                } label: {
+                    HStack(spacing: Spacing.s8) {
+                        if busy {
+                            ProgressView()
+                                .tint(Color(.ink))
+                                .controlSize(.small)
+                        }
+                        Text(verbatim: label)
+                            .monospacedDigit()
+                    }
+                    .frame(minWidth: withSearch ? 124 : 136)
+                }
+                .buttonStyle(.primaryCapsule(.lg, fullWidth: false))
+                .disabled(disabled || busy)
+                .shadow(color: .black.opacity(0.55), radius: 14, y: 8)
+                .transition(.opacity.combined(with: .scale(scale: 0.94)))
+            }
         }
+        .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: gridSearchFocused)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, Spacing.page)
-        .padding(.top, Spacing.s12)
+        .padding(.top, Spacing.s8)
         .padding(.bottom, Spacing.s12)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toast.pinnedBarTop = $0 }
+        .onDisappear { toast.pinnedBarTop = nil }
+    }
+
+    /// Floating glass search pill beside the step's white capsule on Steps 2 & 3
+    /// (prototype `.iosbar > .ios-search`). Expands full width when focused.
+    private func bottomSearchPill(prompt: String) -> some View {
+        HStack(spacing: Spacing.s8) {
+            GlyphIcon(glyph: .search16, size: 16)
+                .foregroundStyle(.white.opacity(0.6))
+                .accessibilityHidden(true)
+            TextField(
+                "",
+                text: $gridQuery,
+                prompt: Text(verbatim: prompt).foregroundStyle(.white.opacity(0.55))
+            )
+            .kitFont(.bodySm)
+            .foregroundStyle(.white)
+            .tint(.white)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .submitLabel(.search)
+            .focused($gridSearchFocused)
+            if !gridQuery.isEmpty {
+                Button {
+                    gridQuery = ""
+                } label: {
+                    GlyphIcon(glyph: .close16, size: 14)
+                        .foregroundStyle(.white.opacity(0.7))
+                        .frame(width: 28, height: 28)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.leading, Spacing.s16)
+        .padding(.trailing, gridQuery.isEmpty ? Spacing.s16 : Spacing.s8)
+        .frame(height: 48)
+        .frame(maxWidth: .infinity)
+        .background(.ultraThinMaterial, in: .capsule)
+        .background(Color(red: 28 / 255, green: 34 / 255, blue: 35 / 255).opacity(0.55), in: .capsule)
+        .overlay {
+            Capsule().strokeBorder(.white.opacity(gridSearchFocused ? 0.35 : 0.14), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.55), radius: 14, y: 8)
     }
 
     private var currentPickedCount: Int {
@@ -351,19 +426,24 @@ private struct WelcomeGround: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
+                Self.veilInk
                 if !backdrop.isEmpty {
+                    // Prototype `.atmo`: `brightness(.5)` dims bright backdrops
+                    // (like yellow Bad Monkey) into a rich cinema glow before
+                    // the vertical `.atmo-fade` gradient.
                     Picture(HeroShade.ambientSource(backdrop), .ambient)
                         .id(backdrop)
                         .frame(width: proxy.size.width, height: proxy.size.height)
                         .scaleEffect(1.18)
                         .clipped()
+                        .opacity(0.5)
                         .transition(.opacity)
                 }
                 LinearGradient(
                     stops: [
-                        .init(color: Self.veilInk.opacity(0.42), location: 0),
-                        .init(color: Self.veilInk.opacity(0.62), location: 0.55),
-                        .init(color: Self.veilInk.opacity(0.82), location: 1),
+                        .init(color: Self.veilInk.opacity(0.22), location: 0),
+                        .init(color: Self.veilInk.opacity(0.58), location: 0.65),
+                        .init(color: Self.veilInk.opacity(0.84), location: 1),
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -374,29 +454,42 @@ private struct WelcomeGround: View {
     }
 }
 
-/// Five thin progress bars above each step's heading.
+/// Glass pill step indicator matching prototype `.stepind.dots`: `16 × 6` white
+/// pill for the active step, `6 × 6` dots for completed (`white/60`) and open
+/// (`white/20`), inside a `24 pt` subtle glass capsule.
 struct WelcomeStepIndicator: View {
     let index: Int
     let total: Int
     let label: String
 
     var body: some View {
-        HStack(spacing: Spacing.s4) {
+        HStack(spacing: Spacing.s6) {
             ForEach(0..<max(total, 1), id: \.self) { step in
+                let isCurrent = step == index
+                let isDone = step < index
                 Capsule()
-                    .fill(step <= index ? Color.white : Color.white.opacity(0.2))
-                    .frame(width: 18, height: 3)
+                    .fill(
+                        isCurrent
+                            ? Color.white
+                            : Color.white.opacity(isDone ? 0.6 : 0.2)
+                    )
+                    .frame(width: isCurrent ? 16 : 6, height: 6)
             }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 24)
+        .background(.white.opacity(0.05), in: .capsule)
+        .overlay {
+            Capsule().strokeBorder(.white.opacity(0.08), lineWidth: 1)
         }
         .accessibilityElement()
         .accessibilityLabel(Text(verbatim: label))
     }
 }
 
-/// Centred step heading (progress bars + display title + body line) shared by
-/// all five steps. Rendering the progress bars inline keeps them visible on
-/// iPhone Duo Closed (where the toolbar's principal slot is omitted) without
-/// reserving extra top navigation-bar chrome.
+/// Centred step heading (display title + body line) shared by all five steps.
+/// On Duo Closed (where the toolbar omits `.principal`), renders the glass pill
+/// indicator inline above the title; on Tall & Wide it sits in the top bar.
 struct WelcomeStepHead: View {
     let title: String
     let bodyText: String
@@ -404,9 +497,11 @@ struct WelcomeStepHead: View {
     var stepTotal: Int = 5
     var stepLabel: String = ""
 
+    @Environment(\.pose) private var pose
+
     var body: some View {
         VStack(spacing: Spacing.s8) {
-            if let stepIndex {
+            if pose == .closed, let stepIndex {
                 WelcomeStepIndicator(
                     index: stepIndex,
                     total: stepTotal,
@@ -415,9 +510,10 @@ struct WelcomeStepHead: View {
                 .padding(.bottom, Spacing.s4)
             }
             Text(verbatim: title)
-                .kitFont(.title1)
+                .kitFont(.display)
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
             Text(verbatim: bodyText)
                 .kitFont(.bodySm)

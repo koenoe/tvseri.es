@@ -176,9 +176,9 @@ struct ToastOverlay: View {
                 let hasAction = item.undo != nil || item.extra != nil
                 let hasMultipleLines = (item.undo != nil && item.extra != nil) || (typeSize.isAccessibilitySize && hasAction)
                 let shape = hasMultipleLines ? AnyShape(RoundedRectangle(cornerRadius: 20)) : AnyShape(Capsule())
-                let trailingPad: CGFloat = (!hasMultipleLines && hasAction) ? Spacing.s8 : Spacing.s16
+                let trailingPad: CGFloat = (!hasMultipleLines && hasAction) ? Spacing.s16 : Spacing.s24
                 toastSurface(toastBody(item, stackActions: hasMultipleLines, fullWidth: fullWidth)
-                    .padding(.leading, Spacing.s16)
+                    .padding(.leading, Spacing.s24)
                     .padding(.trailing, trailingPad)
                     .frame(maxWidth: fullWidth ? .infinity : nil, alignment: .leading), shape: shape)
                     .shadow(color: .black.opacity(0.32), radius: 16, y: 8)

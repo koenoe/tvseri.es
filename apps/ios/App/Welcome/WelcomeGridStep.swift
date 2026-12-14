@@ -184,7 +184,7 @@ struct WelcomeGridStep: View {
     private var picksChips: some View {
         let items = pickedTiles
         if picksExpanded, !items.isEmpty {
-            FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
+            FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8, alignment: .center) {
                 ForEach(items) { tile in
                     HStack(spacing: Spacing.s6) {
                         Button {

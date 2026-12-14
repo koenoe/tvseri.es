@@ -108,8 +108,8 @@ struct WelcomeCover: View {
         stageContent
             .ignoresSafeArea(.container, edges: .horizontal)
             .overlay(alignment: .topTrailing) {
-                if session.flow.isOpening, session.welcome != nil {
-                    CloseCircleButton(action: onClose)
+                if session.flow.isOpening, let welcome = session.welcome {
+                    laterGlassPill(label: "Later", accessibilityLabel: welcome.actions.later)
                         .padding(.top, closedTopControlTop)
                         .padding(.trailing, closedCameraClearance)
                         .ignoresSafeArea(.container, edges: [.top, .horizontal])
@@ -192,7 +192,20 @@ struct WelcomeCover: View {
     /// Clears the outer camera hole and vertical status bar on Duo Closed; on
     /// upright iPhones with a top status bar (`windowSafeTop > 0`), standard edge inset.
     private var closedCameraClearance: CGFloat {
-        windowSafeTop > 0 ? Spacing.s16 : 80
+        windowSafeTop > 0 ? Spacing.s20 : 76
+    }
+
+    private func laterGlassPill(label: String, accessibilityLabel: String) -> some View {
+        Button(action: onClose) {
+            Text(verbatim: label)
+                .kitFont(.bodySm, weight: .medium)
+                .foregroundStyle(.white.opacity(0.9))
+                .padding(.horizontal, Spacing.s16)
+                .frame(height: SheetClose.diameter)
+                .glassEffect(.regular.interactive(), in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: accessibilityLabel))
     }
 
     // MARK: Full-bleed Background
@@ -240,7 +253,7 @@ struct WelcomeCover: View {
                 Button {
                     onClose()
                 } label: {
-                    Label(welcome.actions.later, systemImage: "xmark")
+                    Text(verbatim: welcome.actions.later)
                 }
             }
             .visibilityPriority(.high)
@@ -377,13 +390,14 @@ struct WelcomeCover: View {
                             .accessibilityLabel(Text(verbatim: welcome.actions.back))
                         }
 
-                        if !session.flow.isLast {
-                            CloseCircleButton(action: onClose)
-                        }
-
                         Spacer(minLength: 0)
+
+                        if !session.flow.isLast, let welcome = session.welcome {
+                            laterGlassPill(label: "Later", accessibilityLabel: welcome.actions.later)
+                        }
                     }
-                    .padding(.horizontal, Spacing.s20)
+                    .padding(.leading, Spacing.s20)
+                    .padding(.trailing, closedCameraClearance)
                 }
                 .frame(height: SheetClose.diameter)
                 .padding(.top, closedTopControlTop)

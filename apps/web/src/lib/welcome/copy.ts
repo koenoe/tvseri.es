@@ -60,7 +60,7 @@ export const WELCOME_COPY = {
   intro: {
     body: 'A few steps, about a minute: your services, what you’re watching, what you’ve seen and a username.',
     start: 'Start',
-    title: 'Welcome to tvseri.es',
+    title: 'Welcome',
   },
   /** Web: the services step's region line */
   region: {

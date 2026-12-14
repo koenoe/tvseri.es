@@ -106,16 +106,16 @@ struct WelcomeCover: View {
     /// vertical status bar.
     private var closedShell: some View {
         stageContent
-            .ignoresSafeArea(.container, edges: .horizontal)
             .overlay(alignment: .topTrailing) {
                 if session.flow.isOpening, let welcome = session.welcome {
                     laterGlassPill(label: "Later", accessibilityLabel: welcome.actions.later)
                         .padding(.top, closedTopControlTop)
                         .padding(.trailing, closedCameraClearance)
-                        .ignoresSafeArea(.container, edges: [.top, .horizontal])
+                        .ignoresSafeArea(.container, edges: .top)
                         .transition(.opacity)
                 }
             }
+            .ignoresSafeArea(.container, edges: .horizontal)
     }
 
     private var stageContent: some View {
@@ -189,10 +189,11 @@ struct WelcomeCover: View {
         return max(Spacing.s16, (windowCameraLine ?? FloatingWordmark.closedCameraLine) - SheetClose.diameter / 2)
     }
 
-    /// Clears the outer camera hole and vertical status bar on Duo Closed; on
-    /// upright iPhones with a top status bar (`windowSafeTop > 0`), standard edge inset.
+    /// Clears the outer camera capsule on Duo Closed (starts ~75 pt from the
+    /// physical right edge, so 84 pt tucks `Later` 9 pt left of it without
+    /// double-counting safe area); standard 20 pt on upright iPhones.
     private var closedCameraClearance: CGFloat {
-        windowSafeTop > 0 ? Spacing.s20 : 76
+        windowSafeTop > 0 ? Spacing.s20 : 84
     }
 
     private func laterGlassPill(label: String, accessibilityLabel: String) -> some View {

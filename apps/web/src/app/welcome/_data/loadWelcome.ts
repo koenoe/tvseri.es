@@ -20,11 +20,19 @@ import { welcomeAnswer } from '@/lib/welcome/answer';
 import { setupAnswer } from '@/lib/welcome/setup';
 import { loadWelcomeTop } from '@/lib/welcome/suggestions';
 
+import {
+  EMPTY_WELCOME_CONNECTIONS,
+  type WelcomeConnections,
+} from '../_lib/types';
+import { loadWelcomeConnections } from './loadConnections';
+
 /** Where Bring in the rest can connect: Chromium on a computer, else later */
 export type WelcomeDevice = 'chromium' | 'computer' | 'phone';
 
 export type WelcomeData = Readonly<{
   accessToken: string;
+  /** Syncable services' statuses and brought-in series (Chromium only) */
+  connections: WelcomeConnections;
   /** The visitor's country from the geo header; null without one */
   detected: string | null;
   device: WelcomeDevice;
@@ -54,13 +62,6 @@ export async function loadWelcome(): Promise<WelcomeData> {
   }
   const region = resolveRegionFromHeaders(user, headerStore);
   const picked = user.watchProviders ?? [];
-  const [status, top, providers] = await Promise.all([
-    readSetup(accessToken).catch(() => null),
-    loadWelcomeTop(picked, region).catch(() => null),
-    loadRegionProviders(region)
-      .then(streamingServices)
-      .catch(() => []),
-  ]);
   const facts = browserFactsFrom(headerStore);
   const device: WelcomeDevice =
     browserSupport(facts) === 'supported'
@@ -68,8 +69,21 @@ export async function loadWelcome(): Promise<WelcomeData> {
       : isHandheld(facts)
         ? 'phone'
         : 'computer';
+  const [status, top, providers, connections] = await Promise.all([
+    readSetup(accessToken).catch(() => null),
+    loadWelcomeTop(picked, region).catch(() => null),
+    loadRegionProviders(region)
+      .then(streamingServices)
+      .catch(() => []),
+    device === 'chromium'
+      ? loadWelcomeConnections(accessToken, user.role).catch(
+          () => EMPTY_WELCOME_CONNECTIONS,
+        )
+      : Promise.resolve(EMPTY_WELCOME_CONNECTIONS),
+  ]);
   return {
     accessToken,
+    connections,
     detected: getRegionFromHeaders(headerStore, null),
     device,
     providers,

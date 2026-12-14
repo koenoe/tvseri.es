@@ -7,6 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WELCOME_COPY } from '@/lib/welcome/copy';
 
+import {
+  EMPTY_WELCOME_CONNECTIONS,
+  type WelcomeConnections,
+} from '../_lib/types';
 import Welcome from './Welcome';
 
 const pushMock = vi.fn();
@@ -186,6 +190,7 @@ const WELCOME: AppWelcome = {
 
 function renderWelcome(
   overrides: Readonly<{
+    connections?: WelcomeConnections;
     device?: 'chromium' | 'computer' | 'phone';
     picked?: ReadonlyArray<WatchProvider>;
     providers?: ReadonlyArray<WatchProvider>;
@@ -193,6 +198,7 @@ function renderWelcome(
 ) {
   return render(
     <Welcome
+      connections={overrides.connections ?? EMPTY_WELCOME_CONNECTIONS}
       detected="NL"
       device={overrides.device ?? 'chromium'}
       picked={overrides.picked ?? []}
@@ -285,16 +291,68 @@ describe('Welcome flow', () => {
     expect(input.value).toBe('calm-owl');
   });
 
-  it('renders connect cards on Chromium and computer copy card on phone', () => {
+  it('renders inline Connected apps panels on Chromium and computer copy card on phone', () => {
     setSearch('step=history');
-    renderWelcome({ device: 'chromium', picked: [PROVIDERS[0]!] });
+    renderWelcome({
+      device: 'chromium',
+      picked: [
+        PROVIDERS[0]!,
+        {
+          id: 283,
+          logo: '/crunchyroll.png',
+          logoPath: '/crunchyroll.png',
+          name: 'Crunchyroll',
+        },
+      ],
+    });
+    const openNetflix = screen.getByRole('button', { name: 'Open Netflix' });
+    expect(openNetflix.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(openNetflix);
+    expect(openNetflix.getAttribute('aria-expanded')).toBe('true');
     expect(
-      screen
-        .getByRole('link', { name: 'Connect Netflix in Connected apps' })
-        .getAttribute('href'),
-    ).toBe('/settings/connected-apps?app=netflix');
+      screen.getByText(
+        'Crunchyroll can’t be connected yet. Mark what you watch there by hand in the steps before.',
+      ),
+    ).toBeTruthy();
     expect(
       screen.getByRole('button', { name: WELCOME_COPY.actions.doneForNow }),
+    ).toBeTruthy();
+
+    cleanup();
+    renderWelcome({
+      connections: {
+        broughtIn: [
+          {
+            poster: 'https://image.tmdb.org/t/p/w342/bear.jpg',
+            seriesId: 136315,
+            title: 'The Bear',
+          },
+        ],
+        services: {
+          netflix: {
+            status: {
+              connected: true,
+              lastSyncedAt: 1_700_000_000_000,
+              latest: null,
+              profileName: 'Nina',
+              resumeFrom: null,
+              status: 'ok',
+              sync: null,
+              total: 42,
+              unresolvedCount: 0,
+            },
+            syncNow: false,
+          },
+        },
+      },
+      device: 'chromium',
+      picked: [PROVIDERS[0]!],
+    });
+    expect(
+      screen.getByRole('heading', { name: 'Brought in · 1' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: WELCOME_COPY.actions.done }),
     ).toBeTruthy();
 
     cleanup();

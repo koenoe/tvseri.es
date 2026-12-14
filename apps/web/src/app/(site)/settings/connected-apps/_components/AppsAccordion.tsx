@@ -31,11 +31,13 @@ import {
 } from './layout';
 import { NeedsYouFlashContext } from './motion/NeedsYouFlash';
 
+type NeedsYou = AppBrand | '' | Promise<AppBrand | ''>;
+
 type Accordion = Readonly<{
   /** The viewer's own pick; null until they press a toggle */
   chosen: AppBrand | '' | null;
   /** The card that opens on its own (the server's pick) */
-  needsYou: Promise<AppBrand | ''>;
+  needsYou: NeedsYou;
   choose: (app: AppBrand | '') => void;
 }>;
 
@@ -58,7 +60,8 @@ const useOpen = (): Readonly<{
   const { choose, chosen, needsYou } = useAccordion();
   // Read inside each card's own boundary, which streams after the
   // statuses this waits on are read anyway
-  return { choose, open: chosen ?? use(needsYou), untouched: chosen === null };
+  const initial = typeof needsYou === 'string' ? needsYou : use(needsYou);
+  return { choose, open: chosen ?? initial, untouched: chosen === null };
 };
 
 /**
@@ -69,7 +72,7 @@ const useOpen = (): Readonly<{
 export function AppsAccordion({
   children,
   needsYou,
-}: Readonly<{ children: ReactNode; needsYou: Promise<AppBrand | ''> }>) {
+}: Readonly<{ children: ReactNode; needsYou: NeedsYou }>) {
   const [chosen, choose] = useState<AppBrand | '' | null>(null);
   const value = useMemo<Accordion>(
     () => ({ choose, chosen, needsYou }),

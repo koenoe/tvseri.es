@@ -30,6 +30,8 @@ export const WELCOME_COPY = {
   },
   history: {
     body: 'Connect a service and every episode you’ve watched there comes in, with its date, and keeps coming in. Optional: you can do it any time in Settings.',
+    /** Web Chromium: rail of series synced from connected services */
+    broughtIn: 'Brought in · {n}',
     /** Web phones and other browsers */
     computer: {
       body: '{browser}, connect Netflix, Prime Video and the rest in Settings → Connected apps. Every episode you’ve watched comes in, with its date.',
@@ -40,9 +42,6 @@ export const WELCOME_COPY = {
       title: 'Bring in your history on a computer',
       waits: 'It waits for you in Finish setting up.',
     },
-    /** Web, a computer with Chrome: each card opens Connected apps on it */
-    connect: 'Connect',
-    connectLabel: 'Connect {service} in Connected apps',
     fewer: 'Fewer services',
     /** Phones and the app: connecting needs a computer */
     laterBody:
@@ -55,7 +54,12 @@ export const WELCOME_COPY = {
       title: 'Bring in your watch history',
     },
     more: 'More services · {n}',
+    /** Web non-Chromium: rail of picks made in the steps before */
+    onProfile: 'On your profile so far · {n}',
     title: 'Bring in the rest',
+    /** Web Chromium: picked services that don't support history sync yet */
+    unconnectable:
+      '{services} can’t be connected yet. Mark what you watch there by hand in the steps before.',
   },
   intro: {
     body: 'A few steps, about a minute: your services, what you’re watching, what you’ve seen and a username.',

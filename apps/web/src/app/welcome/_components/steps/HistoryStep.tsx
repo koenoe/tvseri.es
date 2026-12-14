@@ -2,24 +2,24 @@
 
 import type {
   AppWelcome,
-  AppWelcomeTile,
   ConnectionService,
   WatchProvider,
 } from '@tvseri.es/schemas';
+import { connectionServiceOf } from '@tvseri.es/utils';
 import { useMemo, useState } from 'react';
-import AppTile from '@/components/brand/AppTile';
-import { APP_NAMES } from '@/components/brand/appNames';
+
+import { AppsAccordion } from '@/app/(site)/settings/connected-apps/_components/AppsAccordion';
+import ExtensionStatusLine from '@/app/(site)/settings/connected-apps/_components/ExtensionStatusLine';
+import ServicePanel from '@/app/(site)/settings/connected-apps/_components/ServicePanel';
+import type { ServiceCardStatus } from '@/app/(site)/settings/connected-apps/_lib/serviceCard';
+import { HowItWorksDialog } from '@/components/extension/HowItWorks';
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import CopyButton from '@/components/ui/button/CopyButton';
 import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import ExpandButton, {
   type ExpandLayout,
 } from '@/components/ui/fold/ExpandButton';
-import {
-  externalGlyph,
-  laptopGlyph,
-  plugGlyph,
-} from '@/components/ui/icon/glyphs';
+import { externalGlyph, laptopGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
@@ -27,9 +27,10 @@ import { connectOrder, primaryAction } from '@/lib/welcome/flow';
 
 import type { WelcomeDevice } from '../../_data/loadWelcome';
 import { useTiles } from '../../_lib/TilesContext';
+import type { WelcomeConnections } from '../../_lib/types';
 import ActionBar from '../ActionBar';
 import { NARROW_COLUMN } from '../layout';
-import ProfileRail from '../ProfileRail';
+import ProfileRail, { type RailTile } from '../ProfileRail';
 import StepHead from '../StepHead';
 import type { StepNav } from '../Welcome';
 
@@ -39,38 +40,74 @@ const MORE_LAYOUT: ExpandLayout = {
   chevron: 13,
 };
 
-function ServiceCard({ service }: Readonly<{ service: ConnectionService }>) {
-  const name = APP_NAMES[service];
-  const href = `/settings/connected-apps?app=${service}`;
-  const label = fill(WELCOME_COPY.history.connectLabel, { service: name });
-  const rowClass = cn(
-    CARD_SURFACE,
-    'flex items-center justify-between gap-4 px-4 py-3.5',
-  );
+const COMPUTER_CARD_CLASS = cn(
+  CARD_SURFACE,
+  CARD_PAD,
+  'flex flex-col items-start gap-4',
+);
+
+const IDLE_STATUS: ServiceCardStatus = {
+  connected: false,
+  lastSyncedAt: null,
+  latest: null,
+  profileName: null,
+  resumeFrom: null,
+  status: null,
+  sync: null,
+  total: null,
+  unresolvedCount: 0,
+};
+
+function ComputerCard({
+  device,
+  path,
+}: Readonly<{ device: WelcomeDevice; path: string }>) {
+  const computer = WELCOME_COPY.history.computer;
+  const browser =
+    device === 'phone' ? computer.browserPhone : computer.browserAny;
+  const computerBody = fill(computer.body, { browser });
+  const linkUrl = `https://www.tvseri.es${path}`;
   return (
-    <div className={rowClass}>
-      <div className="flex min-w-0 items-center gap-3.5">
-        <AppTile app={service} size="row" />
-        <span className="truncate text-body font-medium text-white">
-          {name}
+    <div className={COMPUTER_CARD_CLASS}>
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 items-center justify-center rounded-12 bg-white/8 text-white/80">
+          <Icon glyph={laptopGlyph} size={20} />
         </span>
+        <h2 className="text-title-3 text-white">{computer.title}</h2>
       </div>
-      <ButtonLink
-        aria-label={label}
-        href={href}
-        icon={plugGlyph}
-        rel="noopener noreferrer"
-        size="sm"
-        target="_blank"
-        variant="tonal"
-      >
-        {WELCOME_COPY.history.connect}
-      </ButtonLink>
+      <p className="text-body-sm text-white/75">{computerBody}</p>
+      <p className="text-caption text-white/60">{computer.waits}</p>
+      <div className="flex flex-wrap items-center gap-2.5 pt-1">
+        <CopyButton copied={computer.copied} text={linkUrl}>
+          {computer.copy}
+        </CopyButton>
+        <ButtonLink href={path} icon={externalGlyph} size="md" variant="quiet">
+          Connected apps
+        </ButtonLink>
+      </div>
     </div>
   );
 }
 
+function RailSection({
+  heading,
+  tiles,
+}: Readonly<{ heading: string; tiles: ReadonlyArray<RailTile> }>) {
+  if (tiles.length === 0) {
+    return null;
+  }
+  return (
+    <section className="flex flex-col gap-3 pt-2">
+      <h2 className="text-overline text-white/60 tabular-nums uppercase">
+        {heading}
+      </h2>
+      <ProfileRail tiles={tiles} />
+    </section>
+  );
+}
+
 type Props = Readonly<{
+  connections: WelcomeConnections;
   device: WelcomeDevice;
   nav: StepNav;
   picked: ReadonlyArray<WatchProvider>;
@@ -78,17 +115,31 @@ type Props = Readonly<{
 }>;
 
 /**
- * Step 5 (Bring in the rest): on desktop Chromium, offers the picked syncable
- * services first (at least three, the rest behind "More services · n"); on
- * phones and other browsers, explains how to connect on a computer with a
- * copyable link.
+ * Step 5 (Bring in the rest): on desktop Chromium, renders Connected apps'
+ * live ServicePanel cards inline (picked syncable services first, at least
+ * three, the rest behind "More services · n") plus the "Brought in · n" rail
+ * once episodes sync; on phones and other browsers, explains how to connect
+ * on a computer with a copyable link and shows picks made so far.
  */
-export default function HistoryStep({ device, nav, picked, welcome }: Props) {
+export default function HistoryStep({
+  connections,
+  device,
+  nav,
+  picked,
+  welcome,
+}: Props) {
   const [expanded, setExpanded] = useState(false);
   const { known, states } = useTiles();
   const { lead, more } = useMemo(() => connectOrder(picked), [picked]);
-  const pickedTiles = useMemo<ReadonlyArray<AppWelcomeTile>>(() => {
-    const list: AppWelcomeTile[] = [];
+  const unconnectable = useMemo(
+    () =>
+      picked
+        .filter((provider) => connectionServiceOf(provider) === null)
+        .map((provider) => provider.name),
+    [picked],
+  );
+  const pickedTiles = useMemo<ReadonlyArray<RailTile>>(() => {
+    const list: RailTile[] = [];
     for (const tile of known.values()) {
       if (states.get(tile.seriesId) ?? tile.state) {
         list.push(tile);
@@ -99,6 +150,20 @@ export default function HistoryStep({ device, nav, picked, welcome }: Props) {
   const shown = expanded ? [...lead, ...more] : lead;
   const isChromium = device === 'chromium';
 
+  // Auto-open a service that just paired and is waiting for its first sync
+  const needsYou: ConnectionService | '' =
+    shown.find((service) => {
+      const entry = connections.services[service];
+      return (
+        entry?.status.connected &&
+        entry.status.lastSyncedAt === null &&
+        entry.status.sync === null
+      );
+    }) ?? '';
+
+  const connectedCount = Object.values(connections.services).filter(
+    (entry) => entry?.status.connected,
+  ).length;
   const body = isChromium
     ? WELCOME_COPY.history.body
     : WELCOME_COPY.history.laterBody;
@@ -106,75 +171,73 @@ export default function HistoryStep({ device, nav, picked, welcome }: Props) {
     ? WELCOME_COPY.history.fewer
     : fill(WELCOME_COPY.history.more, { n: more.length });
   const toggleMore = () => setExpanded((value) => !value);
-
-  const computer = WELCOME_COPY.history.computer;
-  const browser =
-    device === 'phone' ? computer.browserPhone : computer.browserAny;
-  const computerBody = fill(computer.body, { browser });
-  const linkUrl = `https://www.tvseri.es${welcome.history.link.path}`;
-  const computerCardClass = cn(
-    CARD_SURFACE,
-    CARD_PAD,
-    'flex flex-col items-start gap-4',
-  );
   const actionLabel = primaryAction({
-    count: 0,
+    count: isChromium ? connectedCount : 0,
     last: nav.last,
     step: 'history',
+  });
+  const unconnectableNote =
+    unconnectable.length > 0
+      ? fill(WELCOME_COPY.history.unconnectable, {
+          services: unconnectable.join(', '),
+        })
+      : null;
+  const broughtInHeading = fill(WELCOME_COPY.history.broughtIn, {
+    n: connections.broughtIn.length,
+  });
+  const onProfileHeading = fill(WELCOME_COPY.history.onProfile, {
+    n: pickedTiles.length,
   });
 
   return (
     <main className={NARROW_COLUMN}>
       <StepHead body={body} title={welcome.history.title} />
       {isChromium ? (
-        <div className="flex flex-col gap-3">
-          {shown.map((service) => (
-            <ServiceCard key={service} service={service} />
-          ))}
-          {more.length > 0 ? (
-            <div className="pt-2 flex justify-center">
-              <ExpandButton
-                label={moreLabel}
-                layout={MORE_LAYOUT}
-                onClick={toggleMore}
-                open={expanded}
-              />
-            </div>
-          ) : null}
-        </div>
+        <>
+          <div className="flex flex-col gap-3">
+            <ExtensionStatusLine browser="supported" />
+            <AppsAccordion needsYou={needsYou}>
+              <div className="flex flex-col gap-3">
+                {shown.map((service) => {
+                  const entry = connections.services[service];
+                  return (
+                    <ServicePanel
+                      browser="supported"
+                      key={service}
+                      service={service}
+                      status={entry?.status ?? IDLE_STATUS}
+                      syncNow={entry?.syncNow ?? false}
+                    />
+                  );
+                })}
+              </div>
+            </AppsAccordion>
+            {unconnectableNote ? (
+              <p className="text-meta text-white/60">{unconnectableNote}</p>
+            ) : null}
+            {more.length > 0 ? (
+              <div className="flex justify-center pt-2">
+                <ExpandButton
+                  label={moreLabel}
+                  layout={MORE_LAYOUT}
+                  onClick={toggleMore}
+                  open={expanded}
+                />
+              </div>
+            ) : null}
+          </div>
+          <RailSection
+            heading={broughtInHeading}
+            tiles={connections.broughtIn}
+          />
+          <HowItWorksDialog />
+        </>
       ) : (
-        <div className={computerCardClass}>
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-12 bg-white/8 text-white/80">
-              <Icon glyph={laptopGlyph} size={20} />
-            </span>
-            <h2 className="text-title-3 text-white">{computer.title}</h2>
-          </div>
-          <p className="text-body-sm text-white/75">{computerBody}</p>
-          <p className="text-caption text-white/60">{computer.waits}</p>
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <CopyButton copied={computer.copied} text={linkUrl}>
-              {computer.copy}
-            </CopyButton>
-            <ButtonLink
-              href={welcome.history.link.path}
-              icon={externalGlyph}
-              size="md"
-              variant="quiet"
-            >
-              Connected apps
-            </ButtonLink>
-          </div>
-        </div>
+        <>
+          <ComputerCard device={device} path={welcome.history.link.path} />
+          <RailSection heading={onProfileHeading} tiles={pickedTiles} />
+        </>
       )}
-      {pickedTiles.length > 0 ? (
-        <section className="flex flex-col gap-3 pt-2">
-          <h2 className="text-overline text-white/60 tabular-nums uppercase">
-            {`On your profile so far · ${pickedTiles.length}`}
-          </h2>
-          <ProfileRail tiles={pickedTiles} />
-        </section>
-      ) : null}
       <ActionBar
         label={actionLabel}
         last={nav.last}

@@ -5,13 +5,17 @@ import Image from 'next/image';
 
 import { ArtPlaceholder } from '@/components/ui/tile/PosterArt';
 
+export type RailTile = Readonly<
+  Pick<AppWelcomeTile, 'poster' | 'seriesId' | 'title'>
+>;
+
 /**
- * Compact horizontal poster rail shared by Username's live profile preview and
- * History's "On your profile so far" strip.
+ * Compact horizontal poster rail shared by Username's live profile preview,
+ * History's "Brought in" strip, and non-Chromium's "On your profile so far".
  */
 export default function ProfileRail({
   tiles,
-}: Readonly<{ tiles: ReadonlyArray<AppWelcomeTile> }>) {
+}: Readonly<{ tiles: ReadonlyArray<RailTile> }>) {
   if (tiles.length === 0) {
     return null;
   }

@@ -13,11 +13,12 @@ export const metadata: Metadata = {
 
 /** The member's own: read per request, after the static shell */
 async function Loaded() {
-  const { detected, device, providers, region, user, welcome } =
+  const { connections, detected, device, providers, region, user, welcome } =
     await loadWelcome();
   const saved = { name: user.name ?? '', username: user.username };
   return (
     <Welcome
+      connections={connections}
       detected={detected}
       device={device}
       picked={user.watchProviders ?? []}

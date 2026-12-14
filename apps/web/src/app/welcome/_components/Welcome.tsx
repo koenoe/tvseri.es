@@ -98,6 +98,7 @@ export default function Welcome(view: WelcomeView) {
     case 'history':
       body = (
         <HistoryStep
+          connections={view.connections}
           device={view.device}
           nav={nav}
           picked={services.selected}

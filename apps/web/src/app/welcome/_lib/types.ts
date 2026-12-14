@@ -1,12 +1,45 @@
-import type { AppWelcome, WatchProvider } from '@tvseri.es/schemas';
+import type {
+  AppWelcome,
+  ConnectionService,
+  WatchProvider,
+} from '@tvseri.es/schemas';
+
+import type { ServiceCardStatus } from '@/app/(site)/settings/connected-apps/_lib/serviceCard';
 
 import type { WelcomeDevice } from '../_data/loadWelcome';
+
+/** One poster in Step 5's "Brought in · n" rail */
+export type BroughtInTile = Readonly<{
+  poster: string | null;
+  seriesId: number;
+  title: string;
+}>;
+
+/** What Welcome's inline ServicePanel needs for one streaming service */
+export type WelcomeConnection = Readonly<{
+  status: ServiceCardStatus;
+  syncNow: boolean;
+}>;
+
+export type WelcomeConnections = Readonly<{
+  /** Synced series brought in across connected services (newest first, up to 12) */
+  broughtIn: ReadonlyArray<BroughtInTile>;
+  /** Per-service scalar status for inline ServicePanel cards */
+  services: Readonly<Partial<Record<ConnectionService, WelcomeConnection>>>;
+}>;
+
+export const EMPTY_WELCOME_CONNECTIONS: WelcomeConnections = {
+  broughtIn: [],
+  services: {},
+};
 
 /**
  * What the page hands the client: the welcome's words and the member's
  * starting point, never the session (the token stays on the server)
  */
 export type WelcomeView = Readonly<{
+  /** Syncable services' statuses and brought-in series (Chromium only) */
+  connections: WelcomeConnections;
   /** The visitor's country from the geo header; null without one */
   detected: string | null;
   device: WelcomeDevice;

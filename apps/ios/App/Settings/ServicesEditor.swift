@@ -19,13 +19,20 @@ final class ServicesEditor {
 
     /// Shows `next` at once and saves it; the list the API kept replaces
     /// it, and a refusal puts the last one back.
-    func save(_ next: [StreamingService], data: SettingsData, model: AppModel, toast: ToastCenter?, message: String?) {
+    func save(
+        _ next: [StreamingService],
+        data: SettingsData,
+        model: AppModel,
+        toast: ToastCenter?,
+        message: String?,
+        onSaved: (@MainActor () async -> Void)? = nil
+    ) {
         guard let before = data.services?.selected, before != next else { return }
         writes += 1
         let ticket = writes
         withAnimation(.snappy(duration: 0.24)) { data.services?.selected = next }
         if let message {
-            toast?.show(message, undoLabel: String(localized: .undo), undo: { self.save(before, data: data, model: model, toast: nil, message: nil) })
+            toast?.show(message, undoLabel: String(localized: .undo), undo: { self.save(before, data: data, model: model, toast: nil, message: nil, onSaved: onSaved) })
         }
         Task {
             do {
@@ -34,6 +41,7 @@ final class ServicesEditor {
                 model.profileStore.notifyLibraryChanged()
                 guard ticket == writes else { return }
                 data.services?.selected = kept.services
+                await onSaved?()
             } catch {
                 guard ticket == writes else { return }
                 withAnimation(.snappy(duration: 0.24)) { data.services?.selected = before }
@@ -47,7 +55,14 @@ final class ServicesEditor {
     /// Shows the pick at once, toasts it with Undo and saves it; the new
     /// region's services arrive with the answer. A failed save goes back to
     /// the region the server holds and says so.
-    func choose(_ code: String, announce: Bool, data: SettingsData, model: AppModel, toast: ToastCenter?) {
+    func choose(
+        _ code: String,
+        announce: Bool,
+        data: SettingsData,
+        model: AppModel,
+        toast: ToastCenter?,
+        onSaved: (@MainActor () async -> Void)? = nil
+    ) {
         guard let page = data.services else { return }
         var ledger = regions ?? SaveLedger(page.region.code)
         let previous = ledger.wanted
@@ -62,7 +77,7 @@ final class ServicesEditor {
         }
         if announce {
             toast?.show(String(localized: .regionChosen(name)), undoLabel: String(localized: .undo), undo: {
-                self.choose(previous, announce: false, data: data, model: model, toast: toast)
+                self.choose(previous, announce: false, data: data, model: model, toast: toast, onSaved: onSaved)
             })
         }
         Task {
@@ -83,6 +98,9 @@ final class ServicesEditor {
             // (a reorder since included).
             regions = nil
             heldPage = nil
+            if answer != nil {
+                await onSaved?()
+            }
         }
     }
 

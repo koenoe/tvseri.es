@@ -8,7 +8,6 @@ import {
   useId,
   useMemo,
   useState,
-  useTransition,
 } from 'react';
 
 import Button from '@/components/ui/button/Button';
@@ -53,8 +52,7 @@ export default function UsernameStep({ nav, saved, welcome }: Props) {
   const hintId = `${inputId}-hint`;
   const [draft, setDraft] = useState(welcome.username.current);
   const [altIndex, setAltIndex] = useState(0);
-  const [saving, startSaving] = useTransition();
-  const { forDraft, isChecking, markTaken, onDraft } = useUsernameAvailability(
+  const { forDraft, isChecking, onDraft } = useUsernameAvailability(
     saved.username,
   );
   const { known, states } = useTiles();
@@ -92,7 +90,7 @@ export default function UsernameStep({ nav, saved, welcome }: Props) {
     oldLink: false,
     saved: saved.username,
   });
-  const blocked = !hint.canSave || isChecking(draft) || saving;
+  const blocked = !hint.canSave || isChecking(draft);
 
   const handleChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -123,29 +121,41 @@ export default function UsernameStep({ nav, saved, welcome }: Props) {
     if (blocked) {
       return;
     }
-    startSaving(async () => {
-      if (draft === saved.username) {
-        const result = await keepUsername().catch(() => null);
-        if (result?.ok) {
-          nav.forward();
-        } else {
+    const chosen = draft;
+    nav.forward();
+    if (chosen === saved.username) {
+      void keepUsername()
+        .then((result) => {
+          if (!result?.ok) {
+            showToast({ title: SAVE_FAILED, tone: 'error' });
+          }
+        })
+        .catch(() => {
           showToast({ title: SAVE_FAILED, tone: 'error' });
+        });
+      return;
+    }
+    void updateProfile({
+      name: saved.name,
+      username: chosen,
+    })
+      .then((result) => {
+        if (result?.ok) {
+          return;
         }
-        return;
-      }
-      const result = await updateProfile({
-        name: saved.name,
-        username: draft,
-      }).catch(() => null);
-      if (result?.ok) {
-        nav.forward();
-      } else if (result && !result.ok && result.error === 'taken') {
-        markTaken(draft);
-      } else {
+        if (result && !result.ok && result.error === 'taken') {
+          showToast({
+            title: 'That username was just taken. Change it in Settings.',
+            tone: 'error',
+          });
+          return;
+        }
         showToast({ title: SAVE_FAILED, tone: 'error' });
-      }
-    });
-  }, [blocked, draft, markTaken, nav, saved.name, saved.username]);
+      })
+      .catch(() => {
+        showToast({ title: SAVE_FAILED, tone: 'error' });
+      });
+  }, [blocked, draft, nav, saved.name, saved.username]);
 
   const handleSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
@@ -241,7 +251,6 @@ export default function UsernameStep({ nav, saved, welcome }: Props) {
         last={nav.last}
         onBack={nav.back}
         onPrimary={submit}
-        pending={saving}
       />
     </main>
   );

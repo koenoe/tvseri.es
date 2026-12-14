@@ -75,10 +75,10 @@ export default function SeriesCard({
 
   const openId = tile?.seriesId ?? null;
   useEffect(() => {
-    if (openId !== null && mode === 'watched' && !view) {
+    if (openId !== null && !view) {
       void ensureSeries(store, openId);
     }
-  }, [mode, openId, store, view]);
+  }, [openId, store, view]);
 
   const seriesId = current?.seriesId ?? null;
   const pickingUpTo = seriesId !== null && pickingUpToFor === seriesId;

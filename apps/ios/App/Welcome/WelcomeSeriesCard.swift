@@ -15,7 +15,7 @@ struct WelcomeSeriesCard: View {
     let tile: WelcomeTile
     let welcome: Welcome
     let onBackdrop: (String, String?) -> Void
-    let onAnswer: (WelcomeAnswer, SeriesPage) async -> Void
+    let onAnswer: (WelcomeAnswer, SeriesPage) -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
@@ -24,7 +24,6 @@ struct WelcomeSeriesCard: View {
     @State private var page: SeriesPage?
     @State private var pickingUpTo = false
     @State private var selectedSeason = 1
-    @State private var saving = false
 
     private var resolvedSeries: Series? {
         if let series = page?.series { return series }
@@ -226,7 +225,7 @@ struct WelcomeSeriesCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                     FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
                         answerButton(welcome.watching.answers.watchlist, glyph: .bookmark13, primary: true) {
-                            await submit(.watchlist)
+                            submit(.watchlist)
                         }
                     }
                 }
@@ -240,10 +239,10 @@ struct WelcomeSeriesCard: View {
                         HStack(spacing: Spacing.s8) {
                             upToAnswerButton
                             answerButton(welcome.watching.answers.started, glyph: .play16, primary: false, fullWidth: true) {
-                                await submit(.started)
+                                submit(.started)
                             }
                             answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false, fullWidth: true) {
-                                await submit(.seenAll)
+                                submit(.seenAll)
                             }
                         }
                         .fixedSize(horizontal: false, vertical: true)
@@ -252,12 +251,12 @@ struct WelcomeSeriesCard: View {
                             HStack(spacing: Spacing.s8) {
                                 upToAnswerButton
                                 answerButton(welcome.watching.answers.started, glyph: .play16, primary: false, fullWidth: true) {
-                                    await submit(.started)
+                                    submit(.started)
                                 }
                             }
                             .fixedSize(horizontal: false, vertical: true)
                             answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false, fullWidth: true) {
-                                await submit(.seenAll)
+                                submit(.seenAll)
                             }
                             .fixedSize(horizontal: false, vertical: true)
                         }
@@ -272,12 +271,12 @@ struct WelcomeSeriesCard: View {
                     .foregroundStyle(.white.opacity(0.8))
                 FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
                     answerButton(welcome.watched.allOfIt, glyph: .check16, primary: true) {
-                        await submit(.seenAll)
+                        submit(.seenAll)
                     }
                     ForEach(seasons.dropLast(), id: \.self) { season in
                         let label = Welcome.fill(welcome.watched.upToSeason, ["n": String(season)])
                         answerButton(label, glyph: nil, primary: false) {
-                            await submit(.season(season))
+                            submit(.season(season))
                         }
                     }
                 }
@@ -319,7 +318,7 @@ struct WelcomeSeriesCard: View {
                             let ref = Episode.Ref(seasonNumber: active.seasonNumber, episodeNumber: episode.episodeNumber)
                             let baseState = MarkChip.State.from(episode, isNextUp: false)
                             Button {
-                                Task { await submit(.upTo(ref)) }
+                                submit(.upTo(ref))
                             } label: {
                                 MarkChip(
                                     label: MarkChip.episodeLabel(episode.episodeNumber),
@@ -329,7 +328,7 @@ struct WelcomeSeriesCard: View {
                                 )
                             }
                             .buttonStyle(.plain)
-                            .disabled(!episode.isAired || saving)
+                            .disabled(!episode.isAired)
                             .accessibilityLabel(Text(verbatim: "Up to \(episode.code) \(episode.title)"))
                         }
                     }
@@ -415,7 +414,6 @@ struct WelcomeSeriesCard: View {
             CapsuleLabel(verbatim: welcome.watching.answers.upTo, glyph: .season13, size: .md)
         }
         .buttonStyle(.primaryCapsule(.md, leadingIcon: true, fullWidth: true))
-        .disabled(saving)
     }
 
     @ViewBuilder
@@ -424,18 +422,15 @@ struct WelcomeSeriesCard: View {
         glyph: Glyph?,
         primary: Bool,
         fullWidth: Bool = false,
-        action: @escaping () async -> Void
+        action: @escaping () -> Void
     ) -> some View {
-        let button = Button {
-            Task { await action() }
-        } label: {
+        let button = Button(action: action) {
             if let glyph {
                 CapsuleLabel(verbatim: title, glyph: glyph, size: .md)
             } else {
                 Text(verbatim: title)
             }
         }
-        .disabled(saving)
 
         if primary {
             button.buttonStyle(.primaryCapsule(.md, leadingIcon: glyph != nil, fullWidth: fullWidth))
@@ -444,11 +439,12 @@ struct WelcomeSeriesCard: View {
         }
     }
 
-    private func submit(_ answer: WelcomeAnswer) async {
-        guard let page, !saving else { return }
-        saving = true
-        await onAnswer(answer, page)
-        saving = false
+    /// Fires the optimistic write and dismisses immediately so taps never wait
+    /// on the network.
+    private func submit(_ answer: WelcomeAnswer) {
+        let region = model.me?.region ?? Locale.appRegion
+        let target = page ?? SeriesPage(id: tile.seriesId, region: region, model: model)
+        onAnswer(answer, target)
         dismiss()
     }
 }

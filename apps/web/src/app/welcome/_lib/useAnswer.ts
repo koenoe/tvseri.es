@@ -10,6 +10,7 @@ import { useMarkingStoreApi } from '@/lib/marking/MarkingProvider';
 import useMarking from '@/lib/marking/useMarking';
 import {
   applyAnswer,
+  provisionalState,
   type WelcomeAnswer,
   writeFor,
 } from '@/lib/welcome/answers';
@@ -18,15 +19,14 @@ import { useTiles } from './TilesContext';
 
 /**
  * Runs a card's or a tile's answer through the existing marking path
- * (undated, its toast and Undo): the series is read into the tab first
- * (`ensureSeries`; a hover usually did), then the answer becomes the write
- * its marks call for (`writeFor`). The watched step's own marks count
- * there (`markedHere`).
+ * (undated, its toast and Undo): applies the optimistic tile state on frame 1
+ * before ensuring the series is seeded, then runs the write (`writeFor`) and
+ * hands back to the live marking store (or rolls back on failure).
  */
 export default function useAnswer() {
   const marking = useMarking();
   const store = useMarkingStoreApi();
-  const { markedHere } = useTiles();
+  const { clearProvisional, markedHere, setProvisional } = useTiles();
   return useCallback(
     async (
       tile: Pick<AppWelcomeTile, 'seriesId' | 'title'>,
@@ -36,9 +36,11 @@ export default function useAnswer() {
       if (step === 'watched' && answer.kind !== 'remove') {
         markedHere(tile.seriesId);
       }
+      const token = setProvisional(tile.seriesId, provisionalState(answer));
       const seeded = await ensureSeries(store, tile.seriesId);
       const view = seeded ? store.getState().series[tile.seriesId]?.view : null;
       if (!view) {
+        clearProvisional(tile.seriesId, token);
         showToast({ title: SAVE_FAILED, tone: 'error' });
         return;
       }
@@ -46,7 +48,8 @@ export default function useAnswer() {
       if (write) {
         applyAnswer(marking, tile.seriesId, tile.title, write);
       }
+      clearProvisional(tile.seriesId, token);
     },
-    [marking, markedHere, store],
+    [clearProvisional, marking, markedHere, setProvisional, store],
   );
 }

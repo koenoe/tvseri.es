@@ -27,8 +27,10 @@ type Tiles = Readonly<{
   states: StateMap;
   /** Series marked in the watched step: they count there, not on Watching */
   seenHere: ReadonlySet<number>;
+  clearProvisional: (seriesId: number, token: number) => void;
   markedHere: (seriesId: number) => void;
   remember: (answer: AppWelcomeSuggestions) => void;
+  setProvisional: (seriesId: number, state: AppWelcomeState) => number;
 }>;
 
 const TilesContext = createContext<Tiles | null>(null);
@@ -58,6 +60,10 @@ export function TilesProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [seenHere, setSeenHere] = useState<ReadonlySet<number>>(
     () => new Set(),
   );
+  const [provisional, setProvisionalMap] = useState<
+    ReadonlyMap<number, Readonly<{ state: AppWelcomeState; token: number }>>
+  >(() => new Map());
+  const nextToken = useRef(0);
 
   const remember = useCallback((answer: AppWelcomeSuggestions) => {
     setKnown((current) => {
@@ -74,6 +80,30 @@ export function TilesProvider({ children }: Readonly<{ children: ReactNode }>) {
   const markedHere = useCallback((seriesId: number) => {
     setSeenHere((current) => new Set(current).add(seriesId));
   }, []);
+  const setProvisional = useCallback(
+    (seriesId: number, state: AppWelcomeState) => {
+      nextToken.current += 1;
+      const token = nextToken.current;
+      setProvisionalMap((current) => {
+        const next = new Map(current);
+        next.set(seriesId, { state, token });
+        return next;
+      });
+      return token;
+    },
+    [],
+  );
+  const clearProvisional = useCallback((seriesId: number, token: number) => {
+    setProvisionalMap((current) => {
+      const entry = current.get(seriesId);
+      if (!entry || entry.token !== token) {
+        return current;
+      }
+      const next = new Map(current);
+      next.delete(seriesId);
+      return next;
+    });
+  }, []);
 
   // Every tile's state; the same map until one of them changes, so the
   // steps re-render only for a change they draw
@@ -82,27 +112,48 @@ export function TilesProvider({ children }: Readonly<{ children: ReactNode }>) {
     const { library, series } = store.getState();
     const ids = library.status === 'ready' ? library.ids : null;
     const states: StateMap = new Map(
-      [...known.values()].map((tile) => [
-        tile.seriesId,
-        liveTileState(
-          tile.state,
-          series[tile.seriesId]?.view,
-          ids,
+      [...known.values()].map((tile) => {
+        const pending = provisional.get(tile.seriesId);
+        return [
           tile.seriesId,
-        ),
-      ]),
+          pending
+            ? pending.state
+            : liveTileState(
+                tile.state,
+                series[tile.seriesId]?.view,
+                ids,
+                tile.seriesId,
+              ),
+        ];
+      }),
     );
     const key = JSON.stringify([...states]);
     if (last.current?.key !== key) {
       last.current = { key, states };
     }
     return last.current.states;
-  }, [known, store]);
+  }, [known, provisional, store]);
   const states = useSyncExternalStore(store.subscribe, read, read);
 
   const value = useMemo<Tiles>(
-    () => ({ known, markedHere, remember, seenHere, states }),
-    [known, markedHere, remember, seenHere, states],
+    () => ({
+      clearProvisional,
+      known,
+      markedHere,
+      remember,
+      seenHere,
+      setProvisional,
+      states,
+    }),
+    [
+      clearProvisional,
+      known,
+      markedHere,
+      remember,
+      seenHere,
+      setProvisional,
+      states,
+    ],
   );
   return <TilesContext value={value}>{children}</TilesContext>;
 }

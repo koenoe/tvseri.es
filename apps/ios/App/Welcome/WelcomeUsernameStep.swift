@@ -8,7 +8,6 @@ import SwiftUI
 @Observable
 final class WelcomeUsernameAction {
     var disabled = false
-    var saving = false
     @ObservationIgnored var onSubmit: (() -> Void)?
 
     func triggerSubmit() {
@@ -31,7 +30,6 @@ struct WelcomeUsernameStep: View {
     @State private var draft: ProfileDraft
     @State private var checker = UsernameChecker()
     @State private var altIndex = 0
-    @State private var saving = false
     @FocusState private var fieldFocused: Bool
 
     init(
@@ -111,7 +109,6 @@ struct WelcomeUsernameStep: View {
             syncAction()
         }
         .onChange(of: draft.username) { _, _ in syncAction() }
-        .onChange(of: saving) { _, _ in syncAction() }
     }
 
     private var hint: UsernameHint {
@@ -156,14 +153,12 @@ struct WelcomeUsernameStep: View {
     }
 
     private var canSubmit: Bool {
-        guard !saving else { return false }
         if draft.username == draft.savedUsername { return true }
         return draft.canSave(hint: checker.current(draft))
     }
 
     private func syncAction() {
         action.disabled = !canSubmit
-        action.saving = saving
     }
 
     private func pickAnother() {
@@ -182,29 +177,26 @@ struct WelcomeUsernameStep: View {
     private func submit() {
         guard canSubmit else { return }
         fieldFocused = false
-        saving = true
-        syncAction()
+        let chosen = draft.username
+        let saved = draft.savedUsername
+        let name = model.me?.name ?? draft.name
+        let currentModel = model
+        let currentToast = toast
+        onSaved()
         Task {
-            defer {
-                saving = false
-                syncAction()
-            }
-            if draft.username == draft.savedUsername {
-                await model.keepUsername()
-                onSaved()
+            if chosen == saved {
+                await currentModel.keepUsername()
                 return
             }
-            let name = model.me?.name ?? draft.name
-            switch await model.saveProfile(name: name, username: draft.username) {
+            switch await currentModel.saveProfile(name: name, username: chosen) {
             case .saved:
-                onSaved()
+                break
             case .taken:
-                await checker.markTaken(draft.username, model: model)
-                syncAction()
+                currentToast?.show("That username was just taken. Change it in Settings.", isError: true)
             case .signedOut:
-                toast?.showSignIn()
+                currentToast?.showSignIn()
             case .invalid, .failed:
-                toast?.show(String(localized: .saveFailed), isError: true)
+                currentToast?.show(String(localized: .saveFailed), isError: true)
             }
         }
     }

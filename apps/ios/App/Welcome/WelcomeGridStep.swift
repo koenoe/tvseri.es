@@ -106,7 +106,7 @@ struct WelcomeGridStep: View {
                     onFocusArt(backdrop, color)
                 },
                 onAnswer: { answer, page in
-                    await runAnswer(answer, for: tile, page: page)
+                    Task { await runAnswer(answer, for: tile, page: page) }
                 }
             )
             .environment(\.toastCenter, toast)

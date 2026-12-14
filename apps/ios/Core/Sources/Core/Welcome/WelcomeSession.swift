@@ -48,6 +48,8 @@ public final class WelcomeSession {
     public var lastTapped: Int?
 
     @ObservationIgnored private var tilesByID: [Int: WelcomeTile] = [:]
+    @ObservationIgnored private var undoSnapshots: [Int: (state: WelcomeState?, hadBefore: Bool, stepBefore: SetupPart?)] = [:]
+    @ObservationIgnored private var answerRevisions: [Int: Int] = [:]
     @ObservationIgnored private let start: SetupPart?
 
     public init(at part: SetupPart? = nil) {
@@ -211,8 +213,20 @@ public final class WelcomeSession {
 
     /// Reads the states of `ids` again after a mark, answered in `part`.
     public func refreshStates(_ ids: [Int], in part: SetupPart, model: AppModel) async {
+        await refreshStates(ids, in: part, model: model, expectedRevisions: nil)
+    }
+
+    private func refreshStates(
+        _ ids: [Int],
+        in part: SetupPart,
+        model: AppModel,
+        expectedRevisions: [Int: Int]?
+    ) async {
         guard !ids.isEmpty, let answer = try? await model.load(.welcomeStates(ids), joining: false) else { return }
         for entry in answer.states {
+            if let expected = expectedRevisions?[entry.seriesId], answerRevisions[entry.seriesId] != expected {
+                continue
+            }
             apply(entry.state, to: entry.seriesId, in: part)
         }
     }
@@ -267,33 +281,67 @@ public final class WelcomeSession {
 
 extension WelcomeSession {
     /// Writes a card's answer for `page`'s series through the series store
-    /// (undated, `SeriesHistory.welcomePlan`), then reads its tile's state
-    /// again in `part`. Started, Seen it all, Watchlist and Remove show at
-    /// once in the server's own words; the rest once the state is read.
-    /// Nil when there was nothing to write or the history didn't load.
+    /// (undated, `SeriesHistory.welcomePlan`), then reconciles its tile's
+    /// state with the server (`refreshStates`). Applies the optimistic state
+    /// synchronously before any network read so every tap updates the grid,
+    /// pill counts and chips on the very first frame; rolls back on failure.
     @discardableResult
     public func answer(_ answer: WelcomeAnswer, page: SeriesPage, in part: SetupPart, model: AppModel) async -> SeriesStore.PressResult? {
         let id = page.id
         lastTapped = id
-        guard let history = try? await page.loadHistory() else { return nil }
-        let watchlisted = page.me?.lists.watchlist ?? (state(id)?.kind == .watchlist)
-        guard let plan = history.welcomePlan(answer, watchlisted: watchlisted) else {
-            await refreshStates([id], in: part, model: model)
+        let revision = (answerRevisions[id] ?? 0) + 1
+        answerRevisions[id] = revision
+        let before = state(id)
+        let hadBefore = answered.contains(id)
+        let stepBefore = answeredIn[id]
+        undoSnapshots[id] = (before, hadBefore, stepBefore)
+        if let shown = provisional(answer) {
+            apply(shown, to: id, in: part)
+        }
+        let history: SeriesHistory
+        if let loaded = page.history {
+            history = loaded
+        } else if let loaded = try? await page.loadHistory() {
+            history = loaded
+        } else {
+            if answerRevisions[id] == revision {
+                restore(before, hadBefore: hadBefore, stepBefore: stepBefore, for: id)
+            }
             return nil
         }
-        let before = state(id)
-        if let shown = provisional(answer) { apply(shown, to: id, in: part) }
+        let watchlisted = page.me?.lists.watchlist ?? (before?.kind == .watchlist)
+        guard let plan = history.welcomePlan(answer, watchlisted: watchlisted) else {
+            Task { [weak self] in
+                await self?.refreshStates([id], in: part, model: model, expectedRevisions: [id: revision])
+            }
+            return nil
+        }
         var result = await page.press(plan)
         if let toast = result.toast {
             result.toast = Self.welcomeToast(toast)
         }
         switch result.outcome {
         case .saved, .savedUnread:
-            await refreshStates([id], in: part, model: model)
+            Task { [weak self] in
+                await self?.refreshStates([id], in: part, model: model, expectedRevisions: [id: revision])
+            }
         case .refused, .failed, .signedOut:
-            apply(before, to: id, in: part)
+            if answerRevisions[id] == revision {
+                restore(before, hadBefore: hadBefore, stepBefore: stepBefore, for: id)
+            }
         }
         return result
+    }
+
+    private func restore(_ before: WelcomeState?, hadBefore: Bool, stepBefore: SetupPart?, for id: Int) {
+        update(id) { $0.state = before }
+        if let before, hadBefore {
+            if !answered.contains(id) { answered.append(id) }
+            answeredIn[id] = stepBefore ?? (before.isSeen ? .watched : .watching)
+        } else {
+            answered.removeAll { $0 == id }
+            answeredIn[id] = nil
+        }
     }
 
     /// Welcome offers no watch-date picker, so drop the "· I don't remember
@@ -304,24 +352,39 @@ extension WelcomeSession {
             .replacingOccurrences(of: " · I don't remember when", with: "")
     }
 
-    /// Puts back what an answer wrote (the toast's Undo), then reads the
-    /// tile's state again.
+    /// Puts back what an answer wrote (the toast's Undo) optimistically on the
+    /// first frame, then reconciles with the server.
     public func undo(_ result: SeriesStore.PressResult, page: SeriesPage, in part: SetupPart, model: AppModel) async {
         guard !result.undo.isEmpty else { return }
+        let revision = (answerRevisions[page.id] ?? 0) + 1
+        answerRevisions[page.id] = revision
+        if let snap = undoSnapshots.removeValue(forKey: page.id) {
+            restore(snap.state, hadBefore: snap.hadBefore, stepBefore: snap.stepBefore, for: page.id)
+        }
         await page.undo(result.undo)
-        await refreshStates([page.id], in: part, model: model)
+        await refreshStates([page.id], in: part, model: model, expectedRevisions: [page.id: revision])
     }
 
-    /// The state an answer stands for while it saves, in the server's own
-    /// words where it has them.
+    /// The optimistic state an answer stands for while it saves, covering
+    /// every answer kind so taps never wait on the network.
     private func provisional(_ answer: WelcomeAnswer) -> WelcomeState?? {
-        guard let words = welcome?.watching.answers else { return nil }
+        let words = welcome?.watching.answers
         return switch answer {
-        case .started: .some(WelcomeState(kind: .watching, label: words.started))
-        case .seenAll: .some(WelcomeState(kind: .finished, label: words.seenAll))
-        case .watchlist: .some(WelcomeState(kind: .watchlist, label: words.watchlist))
-        case .remove: .some(nil)
-        case .upTo, .season: nil
+        case .started:
+            .some(WelcomeState(kind: .watching, label: words?.started ?? "Just started"))
+        case .seenAll:
+            .some(WelcomeState(kind: .finished, label: words?.seenAll ?? "Seen it all"))
+        case .watchlist:
+            .some(WelcomeState(kind: .watchlist, label: words?.watchlist ?? "Watchlist"))
+        case .remove:
+            .some(nil)
+        case let .upTo(ref):
+            .some(WelcomeState(
+                kind: .watching,
+                label: String(format: "Up to S%02dE%02d", ref.seasonNumber, ref.episodeNumber)
+            ))
+        case let .season(season):
+            .some(WelcomeState(kind: .watching, label: "Up to S\(season)"))
         }
     }
 }

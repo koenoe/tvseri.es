@@ -123,8 +123,9 @@ struct WelcomeServicesStep: View {
                 if pickingRegion {
                     CountryPicker(countries: page.countries, selected: page.region.code) { code in
                         withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) { pickingRegion = false }
-                        editor.choose(code, announce: true, data: settingsData, model: model, toast: toast)
-                        Task { await session.servicesChanged(model: model) }
+                        editor.choose(code, announce: true, data: settingsData, model: model, toast: toast) {
+                            await session.servicesChanged(model: model)
+                        }
                     }
                     .padding(.top, Spacing.s4)
                     .transition(.opacity)
@@ -205,7 +206,8 @@ struct WelcomeServicesStep: View {
         let next = isPicked
             ? page.selected.filter { $0.id != service.id }
             : page.selected + [service]
-        editor.save(next, data: settingsData, model: model, toast: nil, message: nil)
-        Task { await session.servicesChanged(model: model) }
+        editor.save(next, data: settingsData, model: model, toast: nil, message: nil) {
+            await session.servicesChanged(model: model)
+        }
     }
 }

@@ -17,7 +17,37 @@ import {
 } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
 
+import { WELCOME_COPY } from './copy';
 import { welcomeStateOf } from './state';
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * The optimistic tile state an answer stands for while the series seeds and
+ * saves, so every tap flips the poster, pill count and chips on frame 1.
+ */
+export function provisionalState(answer: WelcomeAnswer): AppWelcomeState {
+  switch (answer.kind) {
+    case 'started':
+      return { kind: 'watching', label: WELCOME_COPY.watching.answers.started };
+    case 'seenAll':
+      return { kind: 'finished', label: WELCOME_COPY.watching.answers.seenAll };
+    case 'watchlist':
+      return {
+        kind: 'watchlist',
+        label: WELCOME_COPY.watching.answers.watchlist,
+      };
+    case 'remove':
+      return null;
+    case 'upTo':
+      return {
+        kind: 'watching',
+        label: `Up to S${pad2(answer.ref.seasonNumber)}E${pad2(answer.ref.episodeNumber)}`,
+      };
+    case 'season':
+      return { kind: 'watching', label: `Up to S${answer.seasonNumber}` };
+  }
+}
 
 /**
  * What a welcome card answers for one series: the watching step's ("I'm up

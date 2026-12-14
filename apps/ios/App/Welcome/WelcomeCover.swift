@@ -433,7 +433,6 @@ struct WelcomeCover: View {
         let isUsername = session.flow.part == .username
         let label = session.flow.primaryLabel(picked: currentPickedCount, actions: welcome.actions)
         let disabled = isUsername && usernameAction.disabled
-        let busy = isUsername && usernameAction.saving
         let withSearch = hasGridSearch
 
         return HStack(spacing: Spacing.s8) {
@@ -462,20 +461,13 @@ struct WelcomeCover: View {
                         advanceOrClose()
                     }
                 } label: {
-                    HStack(spacing: Spacing.s8) {
-                        if busy {
-                            ProgressView()
-                                .tint(Color(.ink))
-                                .controlSize(.small)
-                        }
-                        Text(verbatim: label)
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                    }
-                    .frame(minWidth: withSearch ? 124 : 136)
+                    Text(verbatim: label)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .frame(minWidth: withSearch ? 124 : 136)
                 }
                 .buttonStyle(.primaryCapsule(.lg, fullWidth: false))
-                .disabled(disabled || busy)
+                .disabled(disabled)
                 .shadow(color: .black.opacity(0.55), radius: 14, y: 8)
                 .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: label)
                 .transition(.opacity.combined(with: .scale(scale: 0.94)))

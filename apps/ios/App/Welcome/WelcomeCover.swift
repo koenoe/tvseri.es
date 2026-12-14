@@ -410,7 +410,8 @@ struct WelcomeCover: View {
                     total: total,
                     label: label
                 )
-                .padding(.top, 14)
+                .padding(.top, FloatingWordmark.top(pose: pose, windowSafeTop: windowSafeTop, height: 24, cameraLine: windowCameraLine))
+                .ignoresSafeArea(.container, edges: .top)
                 .allowsHitTesting(false)
             }
         }

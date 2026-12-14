@@ -96,12 +96,11 @@ struct ServiceTileFace: View {
             Text(verbatim: service.name)
                 .kitFont(.caption, weight: .medium)
                 .foregroundStyle(isPicked ? Color.white : .white.opacity(0.8))
-                .lineLimit(nameLines, reservesSpace: nameLines > 1)
+                .lineLimit(nameLines)
                 .multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, compactToggle ? 14 : (wideToggle ? 12 : (isToggle ? Spacing.s16 : Spacing.s8)))
-        .padding(.bottom, (compactToggle || wideToggle) ? 10 : (isToggle ? Spacing.s12 : Spacing.s8))
+        .frame(maxWidth: .infinity, maxHeight: isToggle ? .infinity : nil, alignment: .center)
+        .padding(.vertical, (compactToggle || wideToggle) ? Spacing.s12 : (isToggle ? Spacing.s16 : Spacing.s8))
         .padding(.horizontal, isToggle ? Spacing.s8 : Spacing.s2)
         .background {
             if isToggle {

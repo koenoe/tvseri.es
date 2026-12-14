@@ -98,12 +98,6 @@ export async function answerHomeMe(
         )
       : Promise.resolve(null),
     optionalProfileRead(
-      apiFetch('/me/setup', {
-        accessToken: viewer.accessToken,
-        schema: SetupStatusSchema,
-      }),
-    ),
-    optionalProfileRead(
       apiFetch<Overview>('/me/overview', {
         accessToken: viewer.accessToken,
         query: { region },

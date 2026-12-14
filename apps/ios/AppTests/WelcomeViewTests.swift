@@ -26,6 +26,13 @@ extension WindowSuites {
             #expect(heading != nil, "\(poseName): missing Welcome intro title")
             let start = await element(in: window) { $0 == "Start" }
             #expect(start != nil, "\(poseName): missing Start button")
+            if let start {
+                let frame = AccessibilityTree.frame(of: start, in: window)
+                #expect(
+                    frame.maxY <= window.bounds.height + 1 && frame.minY >= 0,
+                    "\(poseName): Start button clipped off-screen (\(frame) vs \(window.bounds))"
+                )
+            }
 
             if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
                 SnapshotPNG.write(

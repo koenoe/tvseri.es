@@ -5,8 +5,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { UpToChips, UpToTabs } from '@/components/marking/UpToParts';
 import SwapIn from '@/components/motion/SwapIn';
-import Button from '@/components/ui/button/Button';
-import { arrowLeftGlyph } from '@/components/ui/icon/glyphs';
 import { ensureSeries } from '@/lib/marking/ensureSeries';
 import { seasonChips, tally } from '@/lib/marking/history/chips';
 import { useNextEpisode } from '@/lib/marking/hooks';
@@ -25,12 +23,10 @@ const EMPTY_PLAN = { mark: [], unmark: [] };
  * seasons tabs + history chips, every mark undated ("You can add dates later").
  */
 export default function UpToPicker({
-  onBack,
   onPick,
   seriesId,
   welcome,
 }: Readonly<{
-  onBack: () => void;
   onPick: (ref: EpisodeRef) => void;
   seriesId: number;
   welcome: AppWelcome;
@@ -86,24 +82,14 @@ export default function UpToPicker({
   const plan = view && next ? upToPlan(view, next) : EMPTY_PLAN;
 
   return (
-    <div className="flex w-full max-w-[600px] flex-col gap-3 rounded-16 bg-black/45 p-4 backdrop-blur-md">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <p className="text-body-sm font-semibold text-white">
-            {welcome.watching.upTo.title}
-          </p>
-          <p className="text-caption text-white/60">
-            {welcome.watching.upTo.body}
-          </p>
-        </div>
-        <Button
-          icon={arrowLeftGlyph}
-          onClick={onBack}
-          size="xs"
-          variant="quiet"
-        >
-          {welcome.actions.back}
-        </Button>
+    <div className="flex w-full max-w-[600px] flex-col gap-3 rounded-16 bg-white/9 p-4 ring-1 ring-white/10 backdrop-blur-md">
+      <div>
+        <p className="text-body-sm font-semibold text-white">
+          {welcome.watching.upTo.title}
+        </p>
+        <p className="text-caption text-white/60">
+          {welcome.watching.upTo.body}
+        </p>
       </div>
       {tabs.length > 0 ? (
         <>

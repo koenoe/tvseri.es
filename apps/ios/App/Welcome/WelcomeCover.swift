@@ -1,18 +1,17 @@
 import Core
 import SwiftUI
 
-/// Full-screen Welcome cover (Final · D · Stage): Spotlight opening over
-/// today's top series, then the server's five steps one at a time, each saving
-/// as it goes. Uses a clean floating glass top bar (leading Back circle,
-/// centred step indicator, trailing Later pill) and a floating bottom primary
-/// capsule over `.soft` scroll edges in every Duo pose (`closed`, `tall`, `wide`).
+/// Full-screen Welcome cover (Final · D · Stage): full-bleed opening styled
+/// like `SignedOutScreen`, then the server's five steps one at a time, each
+/// saving as it goes. Uses a native `NavigationStack` toolbar so iPhone Duo
+/// renders Later / Close in its native vertical Liquid Glass action rail
+/// (closed & open wide) and top-trailing on held tall / standard iPhone.
 struct WelcomeCover: View {
     let startPart: SetupPart?
     let onClose: () -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
-    @Environment(\.windowSize) private var windowSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var session: WelcomeSession
     @State private var settingsData = SettingsData()
@@ -46,45 +45,30 @@ struct WelcomeCover: View {
     }
 
     var body: some View {
-        ZStack {
-            // Full-screen page colour matching Home's `SpotlightGroundFill` and
-            // `SeriesBody` (`Color(ink:)`), so `HeroShade` and the ambient glow
-            // dissolve into it with zero horizontal seam.
-            pageInk
-                .ignoresSafeArea()
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.45), value: activeColorHex)
-
-            if session.flow.isOpening {
-                if !activeBackdrop.isEmpty {
-                    VStack(spacing: 0) {
-                        HeroShade(
-                            kind: .spotlight,
-                            backdrop: activeBackdrop,
-                            color: activeColorHex,
-                            includeReachInFrame: true,
-                            height: pose.spotlightHeight(screen: windowSize.height)
-                        )
-                        Spacer(minLength: 0)
-                    }
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                }
-            } else {
-                WelcomeGround(
-                    backdrop: activeBackdrop,
-                    color: activeColorHex
-                )
-            }
+        NavigationStack {
             content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background { coverBackground }
+                .containerBackground(.clear, for: .navigation)
+                .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+                .toolbar(removing: .title)
+                .toolbarMinimizationBehavior(.never, for: .navigationBar)
+                .toolbar {
+                    if let welcome = session.welcome {
+                        coverToolbar(welcome)
+                    }
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if !session.flow.isOpening, let welcome = session.welcome {
+                        bottomActionBar(welcome)
+                    }
+                }
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if let welcome = session.welcome {
-                topBar(welcome)
-            }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !session.flow.isOpening, let welcome = session.welcome {
-                bottomActionBar(welcome)
+        .overlay(alignment: .topLeading) {
+            if session.flow.isOpening {
+                FloatingWordmark()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .ignoresSafeArea(.container, edges: .top)
             }
         }
         .overlay {
@@ -100,51 +84,68 @@ struct WelcomeCover: View {
         }
     }
 
-    // MARK: Top Bar
+    // MARK: Full-bleed Background
 
-    private func topBar(_ welcome: Welcome) -> some View {
+    /// Lives in `.background` so artwork never inflates the content's measured
+    /// height (which previously pushed the opening `Start` button off-screen).
+    private var coverBackground: some View {
         ZStack {
-            if !session.flow.isOpening, let index = session.flow.index {
+            pageInk
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.45), value: activeColorHex)
+
+            if session.flow.isOpening {
+                WelcomeIntroBackdrop(
+                    backdrop: activeBackdrop,
+                    ground: pageInk
+                )
+            } else {
+                WelcomeGround(
+                    backdrop: activeBackdrop,
+                    color: activeColorHex
+                )
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    // MARK: Native Toolbar (Duo Vertical Action Rail + Top Bar)
+
+    @ToolbarContentBuilder
+    private func coverToolbar(_ welcome: Welcome) -> some ToolbarContent {
+        if session.flow.canGoBack {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    withAnimation(stepAnimation) {
+                        session.flow.back()
+                    }
+                } label: {
+                    Label(welcome.actions.back, systemImage: "chevron.left")
+                }
+            }
+        }
+
+        if !session.flow.isOpening, let index = session.flow.index {
+            ToolbarItem(placement: .principal) {
                 WelcomeStepIndicator(
                     index: index,
                     total: session.flow.steps.count,
                     label: session.flow.stepLabel ?? ""
                 )
             }
+        }
 
-            HStack {
-                if session.flow.canGoBack {
-                    Button {
-                        withAnimation(stepAnimation) {
-                            session.flow.back()
-                        }
-                    } label: {
-                        GlyphIcon(glyph: .chevronLeft16, size: 16)
-                            .foregroundStyle(.white)
-                    }
-                    .buttonStyle(.glassCircle(SheetClose.diameter))
-                    .accessibilityLabel(Text(verbatim: welcome.actions.back))
-                } else {
-                    Color.clear
-                        .frame(width: SheetClose.diameter, height: SheetClose.diameter)
-                }
-
-                Spacer(minLength: Spacing.s12)
-
-                if !session.flow.isLast {
-                    Button(laterLabel(welcome)) {
-                        onClose()
-                    }
-                    .buttonStyle(.glassCapsule(.sm))
-                } else {
-                    Color.clear
-                        .frame(width: SheetClose.diameter, height: SheetClose.diameter)
+        if !session.flow.isLast {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    onClose()
+                } label: {
+                    Label(welcome.actions.later, systemImage: "xmark")
                 }
             }
+            .visibilityPriority(.high)
         }
-        .padding(.horizontal, Spacing.s16)
-        .padding(.top, Spacing.s8)
-        .padding(.bottom, Spacing.s8)
     }
 
     // MARK: Content
@@ -182,7 +183,8 @@ struct WelcomeCover: View {
                     withAnimation(stepAnimation) {
                         _ = session.flow.advance()
                     }
-                }
+                },
+                onLater: onClose
             )
         } else {
             switch session.flow.part {
@@ -279,10 +281,6 @@ struct WelcomeCover: View {
         }
     }
 
-    private func laterLabel(_ welcome: Welcome) -> String {
-        pose == .closed ? "Later" : welcome.actions.later
-    }
-
     private var stepAnimation: Animation? {
         reduceMotion ? nil : .snappy(duration: 0.28)
     }
@@ -296,8 +294,57 @@ struct WelcomeCover: View {
     }
 }
 
-/// Blurred ambient backdrop dissolving seamlessly into `Color(ink:)` (matching
-/// `HeroShade` on Home and Series).
+/// Full-bleed opening backdrop using `SignedOutScreen`'s exact scrim recipe:
+/// full-screen backdrop image with a subtle top scrim, wide leading scrim, and
+/// smooth bottom foot scrim melting into `ground` with zero seams.
+private struct WelcomeIntroBackdrop: View {
+    let backdrop: String
+    let ground: Color
+
+    @Environment(\.pose) private var pose
+
+    var body: some View {
+        ZStack {
+            if !backdrop.isEmpty {
+                Picture(backdrop, .hero)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+            }
+            LinearGradient(
+                stops: [
+                    .init(color: .black.opacity(0.5), location: 0),
+                    .init(color: .black.opacity(0), location: 0.22),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            LinearGradient(
+                stops: [
+                    .init(color: ground.opacity(0.95), location: 0),
+                    .init(color: ground.opacity(0.86), location: 0.32),
+                    .init(color: ground.opacity(0), location: 0.64),
+                ],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .opacity(pose == .wide ? 1 : 0)
+            LinearGradient(
+                stops: footScrim,
+                startPoint: .bottom,
+                endPoint: .top
+            )
+        }
+    }
+
+    private var footScrim: [Gradient.Stop] {
+        pose == .wide
+            ? [.init(color: ground.opacity(0.92), location: 0), .init(color: ground.opacity(0), location: 0.44)]
+            : [.init(color: ground, location: 0), .init(color: ground.opacity(0.92), location: 0.38), .init(color: ground.opacity(0), location: 0.74)]
+    }
+}
+
+/// Blurred ambient backdrop dissolving seamlessly into `Color(ink:)` for steps
+/// 1–5 (matching `HeroShade` on Home and Series).
 private struct WelcomeGround: View {
     let backdrop: String
     let color: String
@@ -331,9 +378,6 @@ private struct WelcomeGround: View {
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.5), value: backdrop)
         }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 

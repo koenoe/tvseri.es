@@ -4,6 +4,12 @@ import SwiftUI
 /// Native series focus card sheet for Watching ("I'm up to…", "Just started",
 /// "Seen it all", or "Watchlist" for upcoming) and Watched ("All of it",
 /// "Up to season n").
+///
+/// Uses `EpisodeSheet`'s exact full-bleed `EpisodeBackdrop` inside
+/// `.presentationBackground` so the backdrop fills the entire modal behind the
+/// grabber and floating `SheetClose` button with zero nav-bar clipping or seams.
+/// Opening "I'm up to…" smoothly swaps out the rich hero/synopsis block and
+/// collapses the portrait still band so the episode picker fills the card.
 struct WelcomeSeriesCard: View {
     let part: SetupPart
     let tile: WelcomeTile
@@ -13,44 +19,77 @@ struct WelcomeSeriesCard: View {
     let onAnswer: (WelcomeAnswer, SeriesPage) async -> Void
 
     @Environment(AppModel.self) private var model
+    @Environment(\.pose) private var pose
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page: SeriesPage?
     @State private var pickingUpTo = false
     @State private var selectedSeason = 1
     @State private var saving = false
+    @State private var visibleHeight: CGFloat = 0
+
+    private var resolvedSeries: Series? {
+        if let series = page?.series { return series }
+        let region = model.me?.region ?? Locale.appRegion
+        return model.cached(.series(tile.seriesId, region: region))
+    }
 
     private var groundColor: Color {
-        let hex = page?.series?.art.backdropColor ?? tile.backdropColor ?? ""
+        let hex = resolvedSeries?.art.backdropColor ?? tile.backdropColor ?? ""
         return Color(ink: hex)
     }
 
+    private var backdropPath: String {
+        resolvedSeries?.art.backdrop ?? ""
+    }
+
     var body: some View {
+        let wide = pose == .wide
+        let backdrop = EpisodeBackdrop(
+            still: backdropPath,
+            ink: groundColor,
+            bandHeight: pickingUpTo ? 180 : 300
+        )
+
         NavigationStack {
-            ZStack {
-                groundColor.ignoresSafeArea()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Spacing.s20) {
-                        backdropHero
-                        VStack(alignment: .leading, spacing: Spacing.s16) {
-                            metadataSection
-                            answersSection
-                        }
-                        .padding(.horizontal, Spacing.s20)
-                        .padding(.bottom, Spacing.s32)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if !wide {
+                        Spacer(minLength: pickingUpTo ? Spacing.s20 : 148)
+                            .animation(swapAnimation, value: pickingUpTo)
+                    } else {
+                        Spacer(minLength: Spacing.s32)
                     }
+
+                    cardStage
+                        .frame(maxWidth: wide ? 560 : .infinity, alignment: .leading)
                 }
-                .scrollIndicators(.hidden)
-                .ignoresSafeArea(edges: .top)
+                .padding(.horizontal, wide ? Spacing.s32 : Spacing.s20)
+                .padding(.bottom, Spacing.s32)
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: visibleHeight,
+                    alignment: wide ? .bottomLeading : .topLeading
+                )
             }
-            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                visibleHeight = max(0, height)
+            }
+            .containerBackground(.clear, for: .navigation)
+            .toolbar(removing: .title)
+            .sheetChrome()
             .toolbar {
                 SheetClose { dismiss() }
             }
         }
         .presentationDetents([.large])
+        .presentationSizing(.page)
         .presentationDragIndicator(.visible)
-        .duoSheetPlacement()
+        .presentationContentInteraction(.scrolls)
+        .presentationBackground { backdrop }
         .task(id: tile.seriesId) {
             let region = model.me?.region ?? Locale.appRegion
             let created = SeriesPage(id: tile.seriesId, region: region, model: model)
@@ -67,48 +106,81 @@ struct WelcomeSeriesCard: View {
         }
     }
 
-    // MARK: Hero
+    // MARK: Swappable Card Stage
 
-    private var backdropHero: some View {
-        let backdrop = page?.series?.art.backdrop ?? ""
-        return ZStack(alignment: .bottomLeading) {
-            if !backdrop.isEmpty {
-                Picture(backdrop, .hero)
-                    .frame(height: 240)
-                    .frame(maxWidth: .infinity)
-                    .clipped()
+    /// When "I'm up to…" opens, the rich block (logo, facts, synopsis, answer
+    /// pills) folds away and the compact Back header + glass episode picker
+    /// takes its place with a smooth rise/crossfade (`fmswap` in the design).
+    private var cardStage: some View {
+        ZStack(alignment: .topLeading) {
+            if pickingUpTo {
+                upToStage
+                    .id("picker")
+                    .transition(swapTransition)
             } else {
-                Rectangle()
-                    .fill(groundColor)
-                    .frame(height: 160)
+                richStage
+                    .id("rich")
+                    .transition(swapTransition)
+            }
+        }
+        .animation(swapAnimation, value: pickingUpTo)
+    }
+
+    private var richStage: some View {
+        VStack(alignment: .leading, spacing: Spacing.s16) {
+            TitleArt(
+                logo: resolvedSeries?.art.logo ?? "",
+                title: resolvedSeries?.title ?? tile.title,
+                variant: .card,
+                box: CGSize(width: pose == .wide ? 320 : 240, height: pose == .wide ? 88 : 68)
+            )
+
+            metadataSection
+            answersSection
+        }
+    }
+
+    private var upToStage: some View {
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            HStack(spacing: Spacing.s12) {
+                Button {
+                    withAnimation(swapAnimation) { pickingUpTo = false }
+                } label: {
+                    CapsuleLabel(verbatim: welcome.actions.back, glyph: .chevronLeft16, size: .xs)
+                }
+                .buttonStyle(.borderedCapsule(.xs))
+
+                Text(verbatim: resolvedSeries?.title ?? tile.title)
+                    .kitFont(.title3)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+
+                Spacer(minLength: 0)
             }
 
-            LinearGradient(
-                stops: [
-                    .init(color: .clear, location: 0.2),
-                    .init(color: groundColor.opacity(0.85), location: 0.8),
-                    .init(color: groundColor, location: 1),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            TitleArt(
-                logo: page?.series?.art.logo ?? "",
-                title: page?.series?.title ?? tile.title,
-                variant: .card,
-                box: CGSize(width: 260, height: 72)
-            )
-            .padding(.horizontal, Spacing.s20)
-            .padding(.bottom, Spacing.s8)
+            upToPanel
         }
+    }
+
+    private var swapAnimation: Animation? {
+        reduceMotion ? nil : .snappy(duration: 0.28)
+    }
+
+    private var swapTransition: AnyTransition {
+        if reduceMotion {
+            return .opacity
+        }
+        return .asymmetric(
+            insertion: .opacity.combined(with: .offset(y: 12)),
+            removal: .opacity.combined(with: .offset(y: -8))
+        )
     }
 
     // MARK: Metadata
 
     @ViewBuilder
     private var metadataSection: some View {
-        if let series = page?.series {
+        if let series = resolvedSeries {
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 HStack(spacing: Spacing.s8) {
                     if !series.facts.isEmpty {
@@ -129,7 +201,7 @@ struct WelcomeSeriesCard: View {
                 if !series.description.isEmpty {
                     Text(verbatim: series.description)
                         .kitFont(.bodySm)
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(.white.opacity(0.82))
                         .lineLimit(4)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -142,9 +214,7 @@ struct WelcomeSeriesCard: View {
     @ViewBuilder
     private var answersSection: some View {
         if part == .watching {
-            if pickingUpTo {
-                upToPicker
-            } else if let premiere = tile.premiere {
+            if let premiere = tile.premiere {
                 VStack(alignment: .leading, spacing: Spacing.s12) {
                     Text(verbatim: Welcome.fill(welcome.watching.notOut, ["premiere": premiere]))
                         .kitFont(.bodySm)
@@ -168,7 +238,7 @@ struct WelcomeSeriesCard: View {
                         .foregroundStyle(.white.opacity(0.8))
                     FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
                         Button {
-                            withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) { pickingUpTo = true }
+                            withAnimation(swapAnimation) { pickingUpTo = true }
                         } label: {
                             CapsuleLabel(verbatim: welcome.watching.answers.upTo, glyph: .season13, size: .md)
                         }
@@ -219,21 +289,13 @@ struct WelcomeSeriesCard: View {
         }
     }
 
-    // MARK: Inline Up-to Episode Picker
+    // MARK: Inline Up-to Episode Picker Panel
 
-    @ViewBuilder
-    private var upToPicker: some View {
-        VStack(alignment: .leading, spacing: Spacing.s16) {
-            HStack(spacing: Spacing.s8) {
-                Button {
-                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { pickingUpTo = false }
-                } label: {
-                    CapsuleLabel(verbatim: welcome.actions.back, glyph: .chevronLeft16, size: .xs)
-                }
-                .buttonStyle(.borderedCapsule(.xs))
-                Spacer(minLength: 0)
-            }
+    private var upToPanel: some View {
+        let shape = RoundedRectangle(cornerRadius: 16)
+        let chipGround = groundColor.mix(with: .black, by: 0.3, in: .device)
 
+        return VStack(alignment: .leading, spacing: Spacing.s16) {
             VStack(alignment: .leading, spacing: Spacing.s4) {
                 Text(verbatim: welcome.watching.upTo.title)
                     .kitFont(.title3)
@@ -241,6 +303,7 @@ struct WelcomeSeriesCard: View {
                 Text(verbatim: welcome.watching.upTo.body)
                     .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.65))
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if let history = page?.history {
@@ -250,16 +313,7 @@ struct WelcomeSeriesCard: View {
                 let active = seasons.first { $0.seasonNumber == selectedSeason } ?? seasons.first
 
                 if seasons.count > 1 {
-                    ScrollView(.horizontal) {
-                        SegmentedSwitch(
-                            items: seasons.map { .init(id: String($0.seasonNumber), label: "Season \($0.seasonNumber)") },
-                            selection: String(active?.seasonNumber ?? 1),
-                            label: "Seasons"
-                        ) { raw in
-                            if let num = Int(raw) { selectedSeason = num }
-                        }
-                    }
-                    .scrollIndicators(.hidden)
+                    seasonTabs(seasons, activeNumber: active?.seasonNumber ?? 1)
                 }
 
                 if let active {
@@ -275,7 +329,7 @@ struct WelcomeSeriesCard: View {
                                     label: MarkChip.episodeLabel(episode.episodeNumber),
                                     state: baseState == .next ? .open : baseState,
                                     overlay: nil,
-                                    groundColor: groundColor
+                                    groundColor: chipGround
                                 )
                             }
                             .buttonStyle(.plain)
@@ -283,10 +337,14 @@ struct WelcomeSeriesCard: View {
                             .accessibilityLabel(Text(verbatim: "Up to \(episode.code) \(episode.title)"))
                         }
                     }
+                    .id(active.seasonNumber)
+                    .transition(.opacity)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: active.seasonNumber)
                 }
             } else {
                 ProgressView()
                     .tint(.white)
+                    .frame(maxWidth: .infinity)
                     .padding(.vertical, Spacing.s16)
             }
 
@@ -294,6 +352,55 @@ struct WelcomeSeriesCard: View {
                 .kitFont(.caption)
                 .foregroundStyle(.white.opacity(0.6))
         }
+        .padding(Spacing.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white.opacity(0.08), in: shape)
+        .overlay {
+            shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
+        }
+    }
+
+    private func seasonTabs(_ seasons: [SeriesHistory.SeasonGroup], activeNumber: Int) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: Spacing.s4) {
+                ForEach(seasons) { season in
+                    let selected = season.seasonNumber == activeNumber
+                    let dotColor: Color = if season.allAiredWatched {
+                        .white
+                    } else if season.watchedCount > 0 {
+                        .white.opacity(0.6)
+                    } else {
+                        .white.opacity(0.25)
+                    }
+                    Button {
+                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+                            selectedSeason = season.seasonNumber
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(dotColor)
+                                .frame(width: 6, height: 6)
+                            Text(verbatim: "Season \(season.seasonNumber)")
+                                .kitFont(.bodySm, weight: .medium)
+                                .foregroundStyle(selected ? .white : .white.opacity(0.6))
+                        }
+                        .padding(.horizontal, Spacing.s12)
+                        .frame(minHeight: 30)
+                        .background(selected ? .white.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 7))
+                        .padding(.vertical, Spacing.s6 + 1)
+                        .contentShape(.rect)
+                        .padding(.vertical, -(Spacing.s6 + 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+            .padding(Spacing.s4)
+            .background(.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 10))
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     // MARK: Helpers
@@ -302,7 +409,7 @@ struct WelcomeSeriesCard: View {
         if let history = page?.history {
             return history.seasonsToOffer
         }
-        return page?.series?.seasons.filter { $0.number > 0 }.map(\.number).sorted() ?? []
+        return resolvedSeries?.seasons.filter { $0.number > 0 }.map(\.number).sorted() ?? []
     }
 
     @ViewBuilder

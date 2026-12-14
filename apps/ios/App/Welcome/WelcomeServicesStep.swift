@@ -28,7 +28,10 @@ struct WelcomeServicesStep: View {
                 VStack(spacing: Spacing.s12) {
                     WelcomeStepHead(
                         title: welcome.services.title,
-                        bodyText: welcome.services.body
+                        bodyText: welcome.services.body,
+                        stepIndex: session.flow.index,
+                        stepTotal: session.flow.steps.count,
+                        stepLabel: session.flow.stepLabel ?? ""
                     )
                     if let top = session.top {
                         RankPill(text: "\(top.label) · \(top.title)")

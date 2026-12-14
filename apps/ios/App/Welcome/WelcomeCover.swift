@@ -51,6 +51,7 @@ struct WelcomeCover: View {
                 .background { coverBackground }
                 .containerBackground(.clear, for: .navigation)
                 .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+                .toolbarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .toolbarMinimizationBehavior(.never, for: .navigationBar)
                 .toolbar {
@@ -123,16 +124,6 @@ struct WelcomeCover: View {
                 } label: {
                     Label(welcome.actions.back, systemImage: "chevron.left")
                 }
-            }
-        }
-
-        if !session.flow.isOpening, let index = session.flow.index {
-            ToolbarItem(placement: .principal) {
-                WelcomeStepIndicator(
-                    index: index,
-                    total: session.flow.steps.count,
-                    label: session.flow.stepLabel ?? ""
-                )
             }
         }
 
@@ -344,9 +335,9 @@ private struct WelcomeIntroBackdrop: View {
 
 /// Full-screen blurred atmosphere for steps 1–5 matching the prototype's
 /// `.atmo` + `.atmo-fade`: pre-blurred `DecodeSlot.ambient` art scaled to fill
-/// the entire viewport (never cut off at 640 pt or double-dimmed) under a
-/// gentle vertical dark veil (`0.15 → 0.55 → 0.80`) so colour breathes top to
-/// bottom and crossfades smoothly when the focused series changes.
+/// the entire viewport under a light vertical dark veil so colour breathes top
+/// to bottom without double-dimming into flat black, crossfading smoothly when
+/// the focused series changes.
 private struct WelcomeGround: View {
     let backdrop: String
 
@@ -361,15 +352,15 @@ private struct WelcomeGround: View {
                     Picture(HeroShade.ambientSource(backdrop), .ambient)
                         .id(backdrop)
                         .frame(width: proxy.size.width, height: proxy.size.height)
-                        .scaleEffect(1.22)
+                        .scaleEffect(1.18)
                         .clipped()
                         .transition(.opacity)
                 }
                 LinearGradient(
                     stops: [
-                        .init(color: Self.veilInk.opacity(0.15), location: 0),
-                        .init(color: Self.veilInk.opacity(0.55), location: 0.7),
-                        .init(color: Self.veilInk.opacity(0.8), location: 1),
+                        .init(color: Self.veilInk.opacity(0.06), location: 0),
+                        .init(color: Self.veilInk.opacity(0.34), location: 0.7),
+                        .init(color: Self.veilInk.opacity(0.58), location: 1),
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -380,7 +371,7 @@ private struct WelcomeGround: View {
     }
 }
 
-/// Five thin progress bars centred in the top bar.
+/// Five thin progress bars above each step's heading.
 struct WelcomeStepIndicator: View {
     let index: Int
     let total: Int
@@ -399,13 +390,27 @@ struct WelcomeStepIndicator: View {
     }
 }
 
-/// Centred step heading (display title + body line) shared by all five steps.
+/// Centred step heading (progress bars + display title + body line) shared by
+/// all five steps. Rendering the progress bars inline keeps them visible on
+/// iPhone Duo Closed (where the toolbar's principal slot is omitted) without
+/// reserving extra top navigation-bar chrome.
 struct WelcomeStepHead: View {
     let title: String
     let bodyText: String
+    var stepIndex: Int? = nil
+    var stepTotal: Int = 5
+    var stepLabel: String = ""
 
     var body: some View {
         VStack(spacing: Spacing.s8) {
+            if let stepIndex {
+                WelcomeStepIndicator(
+                    index: stepIndex,
+                    total: stepTotal,
+                    label: stepLabel
+                )
+                .padding(.bottom, Spacing.s4)
+            }
             Text(verbatim: title)
                 .kitFont(.title1)
                 .foregroundStyle(.white)

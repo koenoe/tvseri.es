@@ -51,7 +51,10 @@ struct WelcomeUsernameStep: View {
             VStack(spacing: Spacing.s24) {
                 WelcomeStepHead(
                     title: welcome.username.title,
-                    bodyText: welcome.username.body
+                    bodyText: welcome.username.body,
+                    stepIndex: session.flow.index,
+                    stepTotal: session.flow.steps.count,
+                    stepLabel: session.flow.stepLabel ?? ""
                 )
 
                 VStack(alignment: .leading, spacing: Spacing.s16) {
@@ -84,7 +87,7 @@ struct WelcomeUsernameStep: View {
                 profilePreview
             }
             .padding(.horizontal, Spacing.page)
-            .padding(.top, Spacing.s16)
+            .padding(.top, Spacing.s8)
             .padding(.bottom, Spacing.s32)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)

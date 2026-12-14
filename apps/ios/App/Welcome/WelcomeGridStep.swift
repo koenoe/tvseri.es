@@ -37,7 +37,10 @@ struct WelcomeGridStep: View {
             VStack(spacing: Spacing.s20) {
                 WelcomeStepHead(
                     title: part == .watching ? welcome.watching.title : welcome.watched.title,
-                    bodyText: part == .watching ? welcome.watching.body : welcome.watched.body
+                    bodyText: part == .watching ? welcome.watching.body : welcome.watched.body,
+                    stepIndex: session.flow.index,
+                    stepTotal: session.flow.steps.count,
+                    stepLabel: session.flow.stepLabel ?? ""
                 )
 
                 if part == .watched, welcome.watched.tabs.count > 1 {
@@ -67,7 +70,7 @@ struct WelcomeGridStep: View {
                 gridContent
             }
             .padding(.horizontal, Spacing.page)
-            .padding(.top, Spacing.s16)
+            .padding(.top, Spacing.s8)
             .padding(.bottom, Spacing.s32)
             .frame(maxWidth: pose == .wide ? 960 : 720)
             .frame(maxWidth: .infinity)
@@ -319,6 +322,9 @@ struct WelcomeGridStep: View {
         Task {
             let page = SeriesPage(id: tile.seriesId, region: currentRegion, model: model)
             await runAnswer(answer, for: tile, page: page)
+            if let series = page.series, !series.art.backdrop.isEmpty {
+                onFocusArt(series.art.backdrop, series.art.backdropColor)
+            }
         }
     }
 

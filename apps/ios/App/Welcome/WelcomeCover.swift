@@ -26,10 +26,17 @@ struct WelcomeCover: View {
     @State private var gridQuery = ""
     @FocusState private var gridSearchFocused: Bool
 
-    init(startPart: SetupPart?, onClose: @escaping () -> Void) {
+    init(startPart: SetupPart?, model: AppModel? = nil, onClose: @escaping () -> Void) {
         self.startPart = startPart
         self.onClose = onClose
-        _session = State(initialValue: WelcomeSession(at: startPart))
+        let initialSession = WelcomeSession(at: startPart)
+        let initialSettings = SettingsData()
+        if let model {
+            initialSession.paint(model: model)
+            initialSettings.paint(model)
+        }
+        _session = State(initialValue: initialSession)
+        _settingsData = State(initialValue: initialSettings)
     }
 
     private var activeBackdrop: String {
@@ -213,23 +220,25 @@ struct WelcomeCover: View {
 
     /// Lives in `.background` so artwork never inflates the content's measured
     /// height (which previously pushed the opening `Start` button off-screen).
+    /// Keeps `WelcomeGround` mounted underneath `WelcomeIntroBackdrop` so the
+    /// blurred ambient image and vertical gradient are already decoded and
+    /// painted before tapping `Start` (zero delayed blur/gradient pop-in).
     private var coverBackground: some View {
         ZStack {
             pageInk
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.45), value: activeColorHex)
 
-            if session.flow.isOpening {
+            WelcomeGround(backdrop: activeBackdrop)
+
+            if startPart == nil || session.flow.isOpening {
                 WelcomeIntroBackdrop(
                     backdrop: activeBackdrop,
                     ground: pageInk
                 )
-                .transition(.opacity)
-            } else {
-                WelcomeGround(backdrop: activeBackdrop)
-                    .transition(.opacity)
+                .opacity(session.flow.isOpening ? 1 : 0)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.45), value: session.flow.isOpening)
             }
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.5), value: session.flow.isOpening)
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -590,6 +599,7 @@ private struct WelcomeIntroBackdrop: View {
 
     var body: some View {
         ZStack {
+            ground
             if !backdrop.isEmpty {
                 Picture(backdrop, .hero)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

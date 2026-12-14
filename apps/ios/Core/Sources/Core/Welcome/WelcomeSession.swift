@@ -67,9 +67,43 @@ public final class WelcomeSession {
 
     // MARK: Reading
 
+    /// Paints any cached welcome words and grids already in memory so opening
+    /// from Finish setting up lands directly on the target step on frame 0
+    /// without flashing a loading spinner.
+    public func paint(model: AppModel) {
+        if welcome == nil, let cached = model.cached(.welcome) {
+            applyWelcome(cached)
+        }
+        for list in [WelcomeList.watching, watchedList, .topRated, .onYourServices] {
+            if grids[list]?.tiles.isEmpty != false,
+               let cached = model.cached(.welcomeSuggestions(list, page: 1)) {
+                receive(cached, list: list, page: 1)
+            }
+        }
+    }
+
+    /// Prewarms the welcome words, services and first suggestion pages while
+    /// Finish setting up is visible on Home or Profile so tapping Continue
+    /// opens straight into its step with zero loading state.
+    public static func prewarm(model: AppModel, target: SetupPart? = nil) async {
+        guard model.phase == .signedIn else { return }
+        async let words: Welcome? = try? model.load(.welcome)
+        async let services: SettingsServices? = try? model.load(.settingsServices())
+        async let watching: WelcomeSuggestions? = try? model.load(.welcomeSuggestions(.watching, page: 1))
+        let loadedWords = await words
+        let watchedList = loadedWords?.watched.tabs.first?.list ?? .topRated
+        if target == .watched {
+            _ = try? await model.load(.welcomeSuggestions(watchedList, page: 1))
+        }
+        _ = await (services, watching)
+    }
+
     /// The words and the watching step's first page, side by side.
     public func load(model: AppModel) async {
         failed = false
+        if welcome == nil, let kept = await model.restore(.welcome) {
+            applyWelcome(kept)
+        }
         async let words = try? model.load(.welcome)
         async let first: Void = loadPage(.watching, model: model)
         guard let answer = await words else {
@@ -77,6 +111,11 @@ public final class WelcomeSession {
             if welcome == nil { failed = true }
             return
         }
+        applyWelcome(answer)
+        _ = await first
+    }
+
+    private func applyWelcome(_ answer: Welcome) {
         if welcome == nil {
             flow = WelcomeFlow(steps: answer.steps, at: start)
         }
@@ -85,7 +124,6 @@ public final class WelcomeSession {
         if let list = answer.watched.tabs.first?.list, grids[watchedList] == nil {
             watchedList = list
         }
-        _ = await first
     }
 
     public func grid(_ list: WelcomeList) -> Grid {

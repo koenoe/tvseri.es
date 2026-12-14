@@ -166,4 +166,26 @@ struct WelcomeSessionTests {
         #expect(WelcomeSession.welcomeToast("Marked up to S02E08 · I don't remember when") == "Marked up to S02E08")
         #expect(WelcomeSession.welcomeToast("Marked Percy Jackson as seen") == "Marked Percy Jackson as seen")
     }
+
+    @Test func paintLandsDirectlyOnFinishSettingUpStepFromCache() async throws {
+        let welcome = try Contract.data("app/welcome/new-member.json")
+        let watching = try Self.page("watching", 1)
+        let (_, model) = try await signedIn { request in
+            switch request.url?.path() {
+            case "/api/app/welcome": (200, [:], welcome)
+            case "/api/app/welcome/suggestions": (200, [:], watching)
+            default: (404, [:], Data())
+            }
+        }
+
+        await WelcomeSession.prewarm(model: model, target: .watching)
+
+        let session = WelcomeSession(at: .watching)
+        session.paint(model: model)
+
+        #expect(session.welcome != nil)
+        #expect(!session.flow.isOpening)
+        #expect(session.flow.part == .watching)
+        #expect(session.grid(.watching).tiles.count == 12)
+    }
 }

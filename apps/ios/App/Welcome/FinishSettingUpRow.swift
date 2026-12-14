@@ -9,6 +9,7 @@ import SwiftUI
 struct FinishSettingUpRow: View {
     let setup: AppSetup
 
+    @Environment(AppModel.self) private var model
     @Environment(\.openWelcome) private var openWelcome
 
     var body: some View {
@@ -27,6 +28,9 @@ struct FinishSettingUpRow: View {
         )
         .monospacedDigit()
         .recordsSnapshotFrame("finish-setting-up")
+        .task(id: setup.next) {
+            await WelcomeSession.prewarm(model: model, target: setup.next)
+        }
     }
 }
 

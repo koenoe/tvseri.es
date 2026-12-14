@@ -149,7 +149,7 @@ struct ShellView: View {
             }
         }
         .fullScreenCover(item: $welcomePresentation) { presentation in
-            WelcomeCover(startPart: presentation.part) {
+            WelcomeCover(startPart: presentation.part, model: model) {
                 closeWelcome()
             }
         }

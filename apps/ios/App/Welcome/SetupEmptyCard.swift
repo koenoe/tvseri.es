@@ -8,6 +8,7 @@ struct SetupEmptyCard: View {
     let empty: AppSetup.Empty
     let glyph: Glyph
 
+    @Environment(AppModel.self) private var model
     @Environment(\.openWelcome) private var openWelcome
 
     var body: some View {
@@ -18,6 +19,9 @@ struct SetupEmptyCard: View {
         ) {
             Button(empty.action) { openWelcome(at: empty.part) }
                 .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
+        }
+        .task(id: empty.part) {
+            await WelcomeSession.prewarm(model: model, target: empty.part)
         }
     }
 }

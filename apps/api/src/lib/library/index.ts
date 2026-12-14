@@ -738,8 +738,8 @@ const WATCHING_CANDIDATES = 5;
 /**
  * What someone is watching now, cheaply: their 5 most recent In progress
  * items (Lists `gsi2`, newest first) and those shows' prefs (one
- * BatchGetItem); the first not stopped or snoozed wins. null when nothing
- * is in progress or all 5 are stopped or snoozed.
+ * BatchGetItem); the first not stopped, snoozed or waiting to binge wins.
+ * null when nothing is in progress or all 5 are set aside.
  */
 const readWatchingNow = async (userId: string): Promise<WatchingNow | null> => {
   const result = await client.send(
@@ -774,7 +774,11 @@ const readWatchingNow = async (userId: string): Promise<WatchingNow | null> => {
   const now = Date.now();
   const show = candidates.find((candidate) => {
     const showPrefs = prefs.get(candidate.id);
-    return !isStopped(showPrefs) && !isSnoozed(showPrefs, now);
+    return (
+      !isStopped(showPrefs) &&
+      !isSnoozed(showPrefs, now) &&
+      activeWaitAt(showPrefs?.waitSeason, now) === null
+    );
   });
   return show
     ? { seriesId: show.id, slug: show.slug, title: show.title }

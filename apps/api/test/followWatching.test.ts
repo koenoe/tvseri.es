@@ -2,6 +2,8 @@ import { WatchingNowSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
+import { prefSk, userPk } from '@/lib/db/list/keys';
+
 import { db } from './db';
 import {
   personId as id,
@@ -74,6 +76,29 @@ describe('?include=watching on the follow lists', () => {
     expect(followers.items.map((item) => item.watching)).toEqual([
       { seriesId: 2, slug: 'show-2', title: 'Show 2' },
     ]);
+  });
+
+  it('skips a show the person set to wait to binge (#1019)', async () => {
+    setup();
+    db.seed('Lists', [
+      {
+        pk: userPk(id('watcher')),
+        seriesId: 2,
+        sk: prefSk(2),
+        waitAt: 250,
+        waitSeason: 1,
+        waitUntil: '2099-12-31',
+      },
+    ]);
+    const { items } = await page(
+      `/user/${OWNER}/following?include=watching&limit=24`,
+    );
+    const watcher = items.find((item) => item.username === 'watcher');
+    expect(watcher?.watching).toEqual({
+      seriesId: 1,
+      slug: 'show-1',
+      title: 'Show 1',
+    });
   });
 
   it('leaves the answer as it was without include', async () => {

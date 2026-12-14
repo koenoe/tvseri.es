@@ -173,12 +173,16 @@ struct ToastOverlay: View {
             Spacer(minLength: 0)
             if !isCovered, let item = center.current {
                 let fullWidth = pose == .closed
-                let hasMultipleLines = (item.undo != nil && item.extra != nil) || (typeSize.isAccessibilitySize && (item.undo != nil || item.extra != nil))
+                let hasAction = item.undo != nil || item.extra != nil
+                let hasMultipleLines = (item.undo != nil && item.extra != nil) || (typeSize.isAccessibilitySize && hasAction)
                 let shape = hasMultipleLines ? AnyShape(RoundedRectangle(cornerRadius: 20)) : AnyShape(Capsule())
+                let verticalPad: CGFloat = hasMultipleLines ? Spacing.s12 : (hasAction ? Spacing.s2 : Spacing.s12)
+                let trailingPad: CGFloat = (!hasMultipleLines && hasAction) ? Spacing.s8 : Spacing.s16
                 toastSurface(toastBody(item, stackActions: hasMultipleLines, fullWidth: fullWidth)
-                    .padding(.horizontal, Spacing.s16)
-                    .padding(.vertical, Spacing.s12)
-                    .frame(maxWidth: fullWidth ? .infinity : nil, alignment: .leading), shape: shape)
+                    .padding(.leading, Spacing.s16)
+                    .padding(.trailing, trailingPad)
+                    .padding(.vertical, verticalPad)
+                    .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: hasMultipleLines ? nil : 48, alignment: .leading), shape: shape)
                     .shadow(color: .black.opacity(0.32), radius: 16, y: 8)
                     .recordsSnapshotFrame("toast")
                     .offset(y: max(0, dragY))

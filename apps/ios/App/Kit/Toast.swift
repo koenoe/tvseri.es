@@ -176,13 +176,11 @@ struct ToastOverlay: View {
                 let hasAction = item.undo != nil || item.extra != nil
                 let hasMultipleLines = (item.undo != nil && item.extra != nil) || (typeSize.isAccessibilitySize && hasAction)
                 let shape = hasMultipleLines ? AnyShape(RoundedRectangle(cornerRadius: 20)) : AnyShape(Capsule())
-                let verticalPad: CGFloat = hasMultipleLines ? Spacing.s12 : (hasAction ? Spacing.s2 : Spacing.s12)
                 let trailingPad: CGFloat = (!hasMultipleLines && hasAction) ? Spacing.s8 : Spacing.s16
                 toastSurface(toastBody(item, stackActions: hasMultipleLines, fullWidth: fullWidth)
                     .padding(.leading, Spacing.s16)
                     .padding(.trailing, trailingPad)
-                    .padding(.vertical, verticalPad)
-                    .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: hasMultipleLines ? nil : 48, alignment: .leading), shape: shape)
+                    .frame(maxWidth: fullWidth ? .infinity : nil, alignment: .leading), shape: shape)
                     .shadow(color: .black.opacity(0.32), radius: 16, y: 8)
                     .recordsSnapshotFrame("toast")
                     .offset(y: max(0, dragY))
@@ -251,11 +249,12 @@ struct ToastOverlay: View {
     private func toastBody(_ item: ToastItem, stackActions: Bool, fullWidth: Bool) -> some View {
         let lines: Int? = typeSize.isAccessibilitySize ? nil : 2
         if stackActions {
-            VStack(alignment: .leading, spacing: Spacing.s6) {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
                 Text(item.message)
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(.white)
                     .lineLimit(lines)
+                    .padding(.top, Spacing.s12)
                 HStack(spacing: Spacing.s12) {
                     if let extra = item.extra, let extraLabel = item.extraLabel {
                         actionButton(extraLabel, itemID: item.id, action: extra)
@@ -264,6 +263,7 @@ struct ToastOverlay: View {
                         actionButton(item.undoLabel ?? "Undo", itemID: item.id, action: action(of: item, undo: undo))
                     }
                 }
+                .padding(.bottom, Spacing.s4)
             }
         } else {
             HStack(spacing: Spacing.s12) {
@@ -271,6 +271,7 @@ struct ToastOverlay: View {
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(.white)
                     .lineLimit(lines)
+                    .padding(.vertical, Spacing.s12)
                 if fullWidth, item.extra != nil || item.undo != nil {
                     Spacer(minLength: 0)
                 }

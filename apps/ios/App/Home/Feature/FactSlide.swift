@@ -10,8 +10,6 @@ import SwiftUI
 /// it all stacks, the button last.
 struct FactSlide: View {
     let fact: Home.Feature.DidYouKnow.Fact
-    /// Room under the button for the dots, closed and held tall.
-    let dotsRoom: CGFloat
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var wide
@@ -41,7 +39,7 @@ struct FactSlide: View {
         }
         .frame(maxWidth: pose == .wide ? 600 : .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(.horizontal, Spacing.s24)
-        .padding(.bottom, Spacing.s24 + dotsRoom)
+        .padding(.bottom, Spacing.s24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 

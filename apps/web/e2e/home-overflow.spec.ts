@@ -191,17 +191,16 @@ test.describe('home overflow at 1440px', () => {
   });
 });
 
-// Below lg Did you know's "Open {series}" and its dots share the foot: the
-// button bottom left, the dots bottom right in the card's 16px padding,
-// centred on each other. On the narrowest phone the longest title truncates
-// in the button, which stops before the dots' 44px row.
+// Did you know's dots sit top right opposite its label ("Did you know"),
+// centred on the label's line in the card's 16px right padding, while
+// "Open {series}" sits bottom left with the card's full width to itself.
 test.describe('home overflow at 320px', () => {
   test.use({ viewport: { height: 844, width: 320 } });
   test.beforeEach(async ({ page }) => {
     await phoneScrollbars(page, 320);
   });
 
-  test(`${LONG_TITLE_DAY.day} long titles: Did you know's foot`, async ({
+  test(`${LONG_TITLE_DAY.day} long titles: Did you know's pager`, async ({
     page,
   }) => {
     await page.goto(`/dev/home?day=${LONG_TITLE_DAY.day}`);
@@ -209,35 +208,32 @@ test.describe('home overflow at 320px', () => {
     await arrived(page);
     const problems = await findOverflow(page);
     expect(problems, formatProblems(problems)).toEqual([]);
-    const foot = await page
+    const header = await page
       .getByRole('region', { name: LONG_TITLE_DAY.feature })
       .first()
       .evaluate((deck) => {
         const card = deck.getBoundingClientRect();
-        const shown = deck.querySelector('[data-shown="true"]');
-        const open = [...(shown?.querySelectorAll('a') ?? [])].find((link) =>
-          link.textContent?.startsWith('Open '),
-        );
+        const label = deck.querySelector('h2');
         const row = deck.querySelector('[data-page-dots]');
         const dots = row?.firstElementChild;
-        if (!open || !row || !dots) {
+        if (!label || !row || !dots) {
           return null;
         }
-        const button = open.getBoundingClientRect();
+        const labelBox = label.getBoundingClientRect();
         const target = row.getBoundingClientRect();
         const drawn = dots.getBoundingClientRect();
         const middle = (box: DOMRect) => box.top + box.height / 2;
         return {
-          // the button ends before the dots' target begins
-          clear: Math.round(target.left - button.right),
+          // the label ends before the dots' target begins
+          clear: Math.round(target.left - labelBox.right),
           dotsRightInset: Math.round(card.right - drawn.right),
-          misaligned: Math.round(Math.abs(middle(button) - middle(drawn))),
+          misaligned: Math.round(Math.abs(middle(labelBox) - middle(drawn))),
         };
       });
-    expect(foot).not.toBeNull();
-    expect(foot?.misaligned).toBeLessThanOrEqual(1);
-    expect(foot?.dotsRightInset).toBe(16);
-    expect(foot?.clear).toBeGreaterThanOrEqual(0);
+    expect(header).not.toBeNull();
+    expect(header?.misaligned).toBeLessThanOrEqual(1);
+    expect(header?.dotsRightInset).toBe(16);
+    expect(header?.clear).toBeGreaterThanOrEqual(0);
   });
 });
 

@@ -24,16 +24,14 @@ export const DECK = cn(
 );
 
 export const DECK_LABEL =
-  'absolute top-6 right-4 left-4 z-3 [text-shadow:0_1px_8px_rgb(0_0_0/0.6)] lg:right-10 lg:left-10';
+  'absolute top-6 left-4 z-3 max-w-[calc(100%-120px)] [text-shadow:0_1px_8px_rgb(0_0_0/0.6)] lg:left-10';
 
 /**
- * The dots (`PageDots`), the deck's only control, bottom right: below lg
- * on the foot's row, beside "Open {series}" (`FACT_OPEN`). Placed by their
- * 44px row, whose 12px padding stands outside the drawn dots: those keep
- * the card's 16px padding on the right below lg and stand 28px from it from
- * lg, their line 44px above the foot.
+ * The dots (`PageDots`), the deck's only control, top right opposite the label
+ * (`DECK_LABEL` sits 24px from top at 16px tall → centred at 32px; the 44px
+ * dots row at `top-2.5` (10px) centres on the same 32px line).
  */
-export const DECK_DOTS = 'absolute right-1 bottom-5.5 z-3 flex lg:right-4';
+export const DECK_DOTS = 'absolute top-2.5 right-1 z-3 flex lg:right-4';
 
 /**
  * One fact's text: the number column beside the sentence column (stacked
@@ -58,14 +56,8 @@ export const FACT_UNIT =
 export const FACT_TEXT_COLUMN =
   'flex w-full min-w-0 max-w-130 flex-col gap-3.5 lg:w-auto';
 
-/**
- * "Open Breaking Bad": a navigation button, as wide as its label. Below lg
- * it shares the foot's row with the dots and stops 88px short of the
- * column's end (four dots' 72px and a 16px gap, clear of their 44px row's
- * padding), so a long title truncates in it (`ButtonContent`) on a narrow
- * phone. From lg it stands in the text column, the dots far right.
- */
-export const FACT_OPEN = 'self-start max-lg:max-w-[calc(100%-88px)]';
+/** "Open Breaking Bad": a navigation button, as wide as its label. */
+export const FACT_OPEN = 'self-start';
 
 export const FACT_SENTENCE =
   'text-[18px] leading-[26px] font-medium tracking-[-0.01em] text-white md:text-[22px] md:leading-[30px]';

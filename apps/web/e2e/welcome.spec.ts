@@ -19,7 +19,7 @@ test.describe('welcome (/welcome)', () => {
       { baseURL },
     );
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Welcome to tvseri.es' }),
+      page.getByRole('heading', { level: 1, name: 'Welcome' }),
     ).toBeVisible();
   });
 
@@ -31,7 +31,7 @@ test.describe('welcome (/welcome)', () => {
     await page.goto('/welcome');
 
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Welcome to tvseri.es' }),
+      page.getByRole('heading', { level: 1, name: 'Welcome' }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Start' }).click();
 

@@ -43,7 +43,7 @@ struct WelcomeSessionTests {
 
         await session.load(model: model)
 
-        #expect(session.welcome?.intro.title == "Welcome to tvseri.es")
+        #expect(session.welcome?.intro.title == "Welcome")
         #expect(session.flow.isOpening)
         #expect(session.grid(.watching).tiles.count == 12)
         #expect(session.grid(.watching).nextPage == 2)

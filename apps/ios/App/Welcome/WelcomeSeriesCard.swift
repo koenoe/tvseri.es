@@ -126,16 +126,25 @@ struct WelcomeSeriesCard: View {
     }
 
     private var richStage: some View {
-        VStack(alignment: .leading, spacing: Spacing.s16) {
+        let compact = pose == .closed
+        let titleBox = compact ? CGSize(width: 240, height: 60) : CGSize(width: 300, height: 74)
+        let metaTop = compact ? Spacing.s16 : Spacing.s24
+        let blockTop = Spacing.s20
+
+        return VStack(alignment: .leading, spacing: 0) {
             TitleArt(
                 logo: resolvedSeries?.art.logo ?? "",
                 title: resolvedSeries?.title ?? tile.title,
-                variant: .card,
-                box: CGSize(width: pose == .wide ? 320 : 240, height: pose == .wide ? 88 : 68)
+                variant: .hero,
+                box: titleBox,
+                lines: pose == .wide ? 2 : 1
             )
+            .accessibilityAddTraits(.isHeader)
 
-            metadataSection
+            metadataSection(metaTop: metaTop, blockTop: blockTop)
+
             answersSection
+                .padding(.top, Spacing.s24)
         }
     }
 
@@ -177,33 +186,35 @@ struct WelcomeSeriesCard: View {
 
     // MARK: Metadata
 
+    /// Follows `SeriesHero`'s order and components: `HeroMetaRow` (year,
+    /// seasons, shortened genres, age rating and service badge on one clean
+    /// line without genre navigation links), three-line synopsis, then
+    /// `IMDbRating` beneath the synopsis.
     @ViewBuilder
-    private var metadataSection: some View {
+    private func metadataSection(metaTop: CGFloat, blockTop: CGFloat) -> some View {
         if let series = resolvedSeries {
-            VStack(alignment: .leading, spacing: Spacing.s8) {
-                HStack(spacing: Spacing.s8) {
-                    if !series.facts.isEmpty {
-                        Text(verbatim: series.facts.joined(separator: " · "))
-                            .kitFont(.meta)
-                            .foregroundStyle(.white.opacity(0.75))
-                            .lineLimit(2)
-                    }
-                    if let rating = series.imdb?.rating {
-                        IconLine(.star13, size: 12, font: .meta, iconStyle: AnyShapeStyle(Color.star)) {
-                            Text(verbatim: rating.value)
-                                .kitFont(.meta, weight: .semibold)
-                                .monospacedDigit()
-                                .foregroundStyle(.white)
-                        }
-                    }
-                }
-                if !series.description.isEmpty {
-                    Text(verbatim: series.description)
-                        .kitFont(.bodySm)
-                        .foregroundStyle(.white.opacity(0.82))
-                        .lineLimit(4)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            let facts = series.meta.prefix(3).map { fact in
+                HeroFact(kind: fact.kind, icon: fact.icon, text: fact.text)
+            }
+            if !facts.isEmpty || series.contentRating != nil || series.provider != nil {
+                HeroMetaRow(
+                    facts: facts,
+                    rating: series.contentRating,
+                    provider: series.provider
+                )
+                .padding(.top, metaTop)
+            }
+            if !series.description.isEmpty {
+                Text(verbatim: series.description)
+                    .kitFont(.synopsis)
+                    .foregroundStyle(.white.opacity(pose == .wide ? 0.8 : 0.85))
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, blockTop)
+            }
+            if let imdb = series.imdb, imdb.rating != nil {
+                IMDbRating(imdb: Series.IMDb(rating: imdb.rating, url: nil))
+                    .padding(.top, blockTop)
             }
         }
     }

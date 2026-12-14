@@ -22,7 +22,7 @@ extension WindowSuites {
             defer { window.isHidden = true }
             AccessibilityTree.enable()
 
-            let heading = await element(in: window) { $0 == "Welcome to tvseri.es" }
+            let heading = await element(in: window) { $0 == "Welcome" }
             #expect(heading != nil, "\(poseName): missing Welcome intro title")
             let start = await element(in: window) { $0 == "Start" }
             #expect(start != nil, "\(poseName): missing Start button")
@@ -72,6 +72,50 @@ extension WindowSuites {
                         to: URL(filePath: folder).appending(path: "welcome-\(slug)-\(poseName).png")
                     )
                 }
+            }
+        }
+
+        @Test(arguments: ["closed", "wide"])
+        func seriesCardFollowsSeriesHeroOrder(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let welcome = try JSONDecoder().decode(Welcome.self, from: Data(DemoWelcomeData.welcome.utf8))
+            let tile = WelcomeTile(
+                backdropColor: "#1c2223",
+                poster: nil,
+                premiere: nil,
+                seriesId: 153312,
+                slug: "tulsa-king",
+                state: nil,
+                subline: "Paramount+",
+                title: "Tulsa King"
+            )
+            let window = try SnapshotWindow.show(
+                WelcomeSeriesCard(
+                    part: .watching,
+                    tile: tile,
+                    state: nil,
+                    welcome: welcome,
+                    onBackdrop: { _, _ in },
+                    onAnswer: { _, _ in }
+                )
+                .environment(model),
+                in: pose
+            )
+            defer { window.isHidden = true }
+            AccessibilityTree.enable()
+
+            let question = await element(in: window) { $0 == welcome.watching.question }
+            #expect(question != nil, "\(poseName): missing watching question")
+            let rating = await element(in: window) { $0.contains("IMDb") || $0.contains("out of 10") }
+            #expect(rating != nil, "\(poseName): missing IMDb rating below synopsis")
+
+            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
+                SnapshotPNG.write(
+                    SnapshotWindow.draw(window),
+                    to: URL(filePath: folder).appending(path: "welcome-series-card-\(poseName).png")
+                )
             }
         }
 

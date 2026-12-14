@@ -32,7 +32,7 @@ nonisolated enum DemoWelcomeData {
       "intro": {
         "body": "A few steps, about a minute: your services, what you’re watching, what you’ve seen and a username.",
         "start": "Start",
-        "title": "Welcome to tvseri.es"
+        "title": "Welcome"
       },
       "services": {
         "body": "Pick yours. The suggestions in the next steps start from them.",

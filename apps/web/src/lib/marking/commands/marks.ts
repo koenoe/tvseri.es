@@ -50,6 +50,7 @@ export function createMarks(core: Core, { markUndo, unmarkToast }: UndoToasts) {
       what: string;
       releaseDates?: boolean;
       unmarked?: ReadonlyArray<EpisodeRef>;
+      omitWhen?: boolean;
       extra?: Readonly<{ label: string; onClick: () => void }>;
     }>,
   ): ToastInput => {
@@ -58,6 +59,7 @@ export function createMarks(core: Core, { markUndo, unmarkToast }: UndoToasts) {
       choice: input.choice,
       extra: input.extra,
       now: deps.now(),
+      omitWhen: input.omitWhen,
       prior,
       refs,
       timeZone: deps.timeZone(),

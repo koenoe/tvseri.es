@@ -15,13 +15,19 @@ import type { Marks } from './marks';
  */
 export const createMarkUpTo =
   ({ actions, command, deps, run }: Core, { markedToast, markWrite }: Marks) =>
-  (seriesId: number, ref: EpisodeRef, choice: WhenChoice) => {
+  (
+    seriesId: number,
+    ref: EpisodeRef,
+    choice: WhenChoice,
+    options?: Readonly<{ omitWhen?: boolean }>,
+  ) => {
     command(seriesId, (prior) => {
       const { mark: refs, unmark: later } = upToPlan(prior, ref);
       if (refs.length === 0 && later.length === 0) {
         return null;
       }
       const what = upToWhat(ref);
+      const omitWhen = options?.omitWhen === true;
       return {
         // One run: the unmark is sent only after the whole mark saved (a
         // failed press must not still remove progress), and Try again
@@ -47,9 +53,10 @@ export const createMarkUpTo =
         },
         toast: markedToast({
           choice,
+          omitWhen,
           prior,
           refs,
-          releaseDates: true,
+          releaseDates: !omitWhen,
           seriesId,
           unmarked: later,
           what,

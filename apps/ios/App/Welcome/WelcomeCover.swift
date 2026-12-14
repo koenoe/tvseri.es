@@ -360,9 +360,9 @@ private struct WelcomeGround: View {
                 }
                 LinearGradient(
                     stops: [
-                        .init(color: Self.veilInk.opacity(0.06), location: 0),
-                        .init(color: Self.veilInk.opacity(0.34), location: 0.7),
-                        .init(color: Self.veilInk.opacity(0.58), location: 1),
+                        .init(color: Self.veilInk.opacity(0.42), location: 0),
+                        .init(color: Self.veilInk.opacity(0.62), location: 0.55),
+                        .init(color: Self.veilInk.opacity(0.82), location: 1),
                     ],
                     startPoint: .top,
                     endPoint: .bottom

@@ -129,6 +129,8 @@ describe('a tile’s state: the server’s until this tab marks the series', () 
       ref: { episodeNumber: 4, seasonNumber: 1 },
     });
     expect(liveTileState(null, t.view(), null, SERIES)?.label).toBe('Up to S1');
+    expect(t.toasts.at(-1)?.title).toBe('Marked up to S01E04');
+    expect(t.toasts.at(-1)?.secondaryAction).toBeUndefined();
   });
 
   it('Seen it all reads Seen it all on an ended series', () => {

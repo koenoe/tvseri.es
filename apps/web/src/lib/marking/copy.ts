@@ -63,19 +63,20 @@ export const upToWhat = (ref: EpisodeRef) => `up to ${episodeCode(ref)}`;
 export function markedMessage(
   input: Readonly<{
     what: string;
-    when: string;
+    when?: string;
     /** Skipped episodes the mark included (bulk marks only say so). */
     skipped?: number;
     bulk?: boolean;
     unmarked?: ReadonlyArray<EpisodeRef>;
   }>,
 ): string {
+  const when = input.when ? ` · ${input.when}` : '';
   const skipped =
     input.skipped && input.bulk ? ` · incl. ${input.skipped} skipped` : '';
   const unmarked = input.unmarked?.length
     ? ` · unmarked ${codeRange(input.unmarked)}`
     : '';
-  return `Marked ${input.what} · ${input.when}${skipped}${unmarked}`;
+  return `Marked ${input.what}${when}${skipped}${unmarked}`;
 }
 
 /**
@@ -93,6 +94,8 @@ export function markedToastTitle(
     /** The series' skipped episodes before the mark */
     skipped: ReadonlyArray<EpisodeCode>;
     unmarked?: ReadonlyArray<EpisodeRef>;
+    /** Omit the when suffix where the caller offers no date choice (Welcome) */
+    omitWhen?: boolean;
   }>,
 ): string {
   const skipped = new Set(input.skipped);
@@ -101,7 +104,9 @@ export function markedToastTitle(
     skipped: input.refs.filter((ref) => skipped.has(codeOf(ref))).length,
     unmarked: input.unmarked,
     what: input.what,
-    when: whenLabel(input.choice, input.now, input.timeZone),
+    when: input.omitWhen
+      ? undefined
+      : whenLabel(input.choice, input.now, input.timeZone),
   });
 }
 

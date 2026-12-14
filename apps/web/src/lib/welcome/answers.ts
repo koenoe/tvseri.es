@@ -105,7 +105,12 @@ export function applyAnswer(
       marking.markSeen(seriesId, title);
       return;
     case 'markUpTo':
-      marking.markUpTo(seriesId, write.ref, { kind: 'unknown' });
+      marking.markUpTo(
+        seriesId,
+        write.ref,
+        { kind: 'unknown' },
+        { omitWhen: true },
+      );
       return;
     case 'unmarkScope':
       void marking.unmarkScope(seriesId);

@@ -18,7 +18,7 @@ const ATMO_IMAGE =
   'absolute inset-0 size-full scale-[1.22] select-none object-cover [filter:blur(60px)_saturate(1.35)_brightness(.5)]';
 
 const ATMO_FADE =
-  'absolute inset-0 bg-[linear-gradient(180deg,rgb(10_13_14/.15),rgb(10_13_14/.55)_70%,rgb(10_13_14/.8))]';
+  'absolute inset-0 bg-[linear-gradient(180deg,rgb(10_13_14/.3),rgb(10_13_14/.58)_65%,rgb(10_13_14/.82))]';
 
 export type Art = Readonly<{ color: string | null; image: string }>;
 

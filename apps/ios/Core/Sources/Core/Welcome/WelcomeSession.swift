@@ -283,7 +283,10 @@ extension WelcomeSession {
         }
         let before = state(id)
         if let shown = provisional(answer) { apply(shown, to: id, in: part) }
-        let result = await page.press(plan)
+        var result = await page.press(plan)
+        if let toast = result.toast {
+            result.toast = Self.welcomeToast(toast)
+        }
         switch result.outcome {
         case .saved, .savedUnread:
             await refreshStates([id], in: part, model: model)
@@ -291,6 +294,14 @@ extension WelcomeSession {
             apply(before, to: id, in: part)
         }
         return result
+    }
+
+    /// Welcome offers no watch-date picker, so drop the "· I don't remember
+    /// when" suffix from undated mark toasts ("Marked up to S02E08").
+    public static func welcomeToast(_ message: String) -> String {
+        message
+            .replacingOccurrences(of: " · I don’t remember when", with: "")
+            .replacingOccurrences(of: " · I don't remember when", with: "")
     }
 
     /// Puts back what an answer wrote (the toast's Undo), then reads the

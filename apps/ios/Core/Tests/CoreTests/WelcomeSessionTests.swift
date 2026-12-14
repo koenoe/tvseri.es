@@ -160,4 +160,10 @@ struct WelcomeSessionTests {
         await session.search("", for: .watching, model: model)
         #expect(session.searchState(.watching) == .idle)
     }
+
+    @Test func welcomeToastDropsRememberWhenSuffix() {
+        #expect(WelcomeSession.welcomeToast("Marked up to S02E08 · I don’t remember when") == "Marked up to S02E08")
+        #expect(WelcomeSession.welcomeToast("Marked up to S02E08 · I don't remember when") == "Marked up to S02E08")
+        #expect(WelcomeSession.welcomeToast("Marked Percy Jackson as seen") == "Marked Percy Jackson as seen")
+    }
 }

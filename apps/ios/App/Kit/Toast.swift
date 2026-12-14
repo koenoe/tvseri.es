@@ -169,11 +169,13 @@ struct ToastOverlay: View {
         VStack {
             Spacer(minLength: 0)
             if !isCovered, let item = center.current {
+                let fullWidth = pose == .closed
                 let hasMultipleLines = (item.undo != nil && item.extra != nil) || (typeSize.isAccessibilitySize && (item.undo != nil || item.extra != nil))
                 let shape = hasMultipleLines ? AnyShape(RoundedRectangle(cornerRadius: 20)) : AnyShape(Capsule())
-                toastSurface(toastBody(item, stackActions: hasMultipleLines)
+                toastSurface(toastBody(item, stackActions: hasMultipleLines, fullWidth: fullWidth)
                     .padding(.horizontal, Spacing.s16)
-                    .padding(.vertical, Spacing.s12), shape: shape)
+                    .padding(.vertical, Spacing.s12)
+                    .frame(maxWidth: fullWidth ? .infinity : nil, alignment: .leading), shape: shape)
                     .shadow(color: .black.opacity(0.32), radius: 16, y: 8)
                     .recordsSnapshotFrame("toast")
                     .offset(y: max(0, dragY))
@@ -239,7 +241,7 @@ struct ToastOverlay: View {
     }
 
     @ViewBuilder
-    private func toastBody(_ item: ToastItem, stackActions: Bool) -> some View {
+    private func toastBody(_ item: ToastItem, stackActions: Bool, fullWidth: Bool) -> some View {
         let lines: Int? = typeSize.isAccessibilitySize ? nil : 2
         if stackActions {
             VStack(alignment: .leading, spacing: Spacing.s6) {
@@ -262,6 +264,9 @@ struct ToastOverlay: View {
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(.white)
                     .lineLimit(lines)
+                if fullWidth, item.extra != nil || item.undo != nil {
+                    Spacer(minLength: 0)
+                }
                 if let extra = item.extra, let extraLabel = item.extraLabel {
                     actionButton(extraLabel, itemID: item.id, action: extra)
                 }

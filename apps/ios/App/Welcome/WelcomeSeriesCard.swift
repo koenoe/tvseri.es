@@ -25,6 +25,7 @@ struct WelcomeSeriesCard: View {
     @State private var pickingUpTo = false
     @State private var selectedSeason = 1
     @State private var historyFailed = false
+    @State private var measuredHeight: CGFloat = 0
 
     private var resolvedSeries: Series? {
         if let series = page?.series { return series }
@@ -48,19 +49,34 @@ struct WelcomeSeriesCard: View {
         let wide = pose == .wide
 
         NavigationStack {
-            cardStage
-                .frame(maxWidth: wide ? 560 : .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .padding(.horizontal, Spacing.page)
-                .padding(.bottom, Spacing.s24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .containerBackground(.clear, for: .navigation)
-                .toolbar(removing: .title)
-                .sheetChrome()
-                .toolbar {
-                    SheetClose { dismiss() }
+            Group {
+                if wide {
+                    cardStage
+                        .frame(maxWidth: 560, maxHeight: .infinity, alignment: .bottomLeading)
+                        .padding(.horizontal, Spacing.page)
+                        .padding(.bottom, Spacing.s24)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                } else {
+                    ScrollView {
+                        cardStage
+                            .padding(.top, pickingUpTo ? Spacing.s8 : (pose == .closed ? 140 : 180))
+                            .padding(.horizontal, Spacing.page)
+                            .padding(.bottom, Spacing.s24)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .measuresSheetContent($measuredHeight)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
                 }
+            }
+            .containerBackground(.clear, for: .navigation)
+            .toolbar(removing: .title)
+            .sheetChrome()
+            .toolbar {
+                SheetClose { dismiss() }
+            }
         }
-        .presentationDetents([.large])
+        .presentationDetents(detents)
         .presentationSizing(.page)
         .presentationDragIndicator(.visible)
         .presentationContentInteraction(pickingUpTo ? .scrolls : .automatic)
@@ -115,16 +131,22 @@ struct WelcomeSeriesCard: View {
     /// pills) folds away and the compact Back header + glass episode picker
     /// takes its place with a smooth rise/crossfade (`fmswap` in the design).
     private var cardStage: some View {
-        ZStack(alignment: .bottomLeading) {
+        ZStack(alignment: pose == .wide ? .bottomLeading : .topLeading) {
             if pickingUpTo {
-                ScrollView {
+                if pose == .wide {
+                    ScrollView {
+                        upToStage
+                            .padding(.top, Spacing.s16)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .id("picker")
+                    .transition(swapTransition)
+                } else {
                     upToStage
-                        .padding(.top, Spacing.s16)
+                        .id("picker")
+                        .transition(swapTransition)
                 }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize)
-                .id("picker")
-                .transition(swapTransition)
             } else {
                 richStage
                     .id("rich")
@@ -132,6 +154,17 @@ struct WelcomeSeriesCard: View {
             }
         }
         .animation(swapAnimation, value: pickingUpTo)
+    }
+
+    private var detents: Set<PresentationDetent> {
+        if pose == .wide {
+            return [.large]
+        }
+        if measuredHeight > 0 {
+            let fitted = FittedSheet.detent(content: measuredHeight)
+            return pickingUpTo ? [fitted, .large] : [fitted]
+        }
+        return [.fraction(0.72), .large]
     }
 
     private var richStage: some View {
@@ -157,12 +190,13 @@ struct WelcomeSeriesCard: View {
         }
     }
 
-    /// Matches `SeriesHero`'s art band heights (`520` closed, `720` tall, full
-    /// sheet height wide) so the backdrop dissolves cleanly into the title.
+    /// Sizes the backdrop dissolve to the fitted portrait sheet (so the art
+    /// reaches cleanly into the title with no dead olive gap) and full height
+    /// on Duo Open Wide.
     private func heroHeight(for sheetHeight: CGFloat) -> CGFloat {
         switch pose {
-        case .closed: 520
-        case .tall: 720
+        case .closed: min(sheetHeight * 0.56, 330)
+        case .tall: min(sheetHeight * 0.6, 380)
         case .wide: max(sheetHeight, 520)
         }
     }

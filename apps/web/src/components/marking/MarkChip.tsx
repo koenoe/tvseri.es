@@ -27,7 +27,7 @@ const BASE =
 const STATE: Readonly<Record<ChipState, string>> = {
   '': 'bg-white/6 text-white/60 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] hover:bg-white/11 hover:text-white',
   na: 'pointer-events-none cursor-default bg-white/6 text-white/60 opacity-30 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]',
-  nd: 'bg-white/9 text-white/85 outline-[1.5px] outline-white/38 outline-dashed -outline-offset-[1.5px] hover:bg-white/11 hover:text-white',
+  nd: 'bg-white/9 text-white/80 outline-[1.5px] outline-white/38 outline-dashed -outline-offset-[1.5px] hover:bg-white/11 hover:text-white',
   nx: 'bg-white/6 text-white shadow-[inset_0_0_0_1.5px_var(--color-cyan)] hover:bg-white/11',
   sk: 'bg-transparent text-white/60 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] hover:bg-white/11 hover:text-white',
   w: 'bg-white/17 text-white hover:bg-white/23',

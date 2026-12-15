@@ -42,7 +42,7 @@ const SEASON_TAB = cn(
 
 const STEP_BTN = cn(
   HIT_ALL[6],
-  'relative flex size-7.5 shrink-0 cursor-pointer select-none items-center justify-center rounded-[7px] text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-white/70',
+  'relative flex size-7.5 shrink-0 cursor-pointer select-none items-center justify-center rounded-[7px] text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-white/80',
 );
 
 export const UpToTabs = memo(function UpToTabs({

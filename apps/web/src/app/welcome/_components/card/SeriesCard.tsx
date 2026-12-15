@@ -196,7 +196,7 @@ export default function SeriesCard({
                               choose({ kind: 'season', seasonNumber });
                             return (
                               <button
-                                className="flex min-h-10 cursor-pointer select-none items-center justify-center rounded-10 bg-white/6 px-3 text-body-sm font-medium whitespace-nowrap text-white/90 tabular-nums shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] transition-[background-color,color,scale] duration-150 hover:bg-white/14 hover:text-white active:scale-96"
+                                className="flex min-h-10 cursor-pointer select-none items-center justify-center rounded-10 bg-white/6 px-3 text-body-sm font-medium whitespace-nowrap text-white/80 tabular-nums shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] transition-[background-color,color,scale] duration-150 hover:bg-white/14 hover:text-white active:scale-96"
                                 key={seasonNumber}
                                 onClick={pick}
                                 type="button"

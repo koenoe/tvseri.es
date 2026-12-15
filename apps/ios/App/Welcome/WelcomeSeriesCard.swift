@@ -97,8 +97,9 @@ struct WelcomeSeriesCard: View {
                         height: heroHeight(for: proxy.size.height)
                     )
                     .environment(\.windowSize, proxy.size)
-                    .opacity(pickingUpTo ? (wide ? 0.3 : 0.12) : 1)
-                    .animation(swapAnimation, value: pickingUpTo)
+                    groundColor
+                        .opacity(pickingUpTo ? (wide ? 0.72 : 0.92) : 0)
+                        .animation(swapAnimation, value: pickingUpTo)
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
             }

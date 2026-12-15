@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// The web's `FindField` on a shelf: "Find in <shelf>", clearing with its ×.
-/// Settings' finds say what they search (`prompt`, "Filter services").
+/// Pill search/filter field shared across Library Filter, Settings' Popular
+/// services, CountryPicker, and Welcome's Services step — matching Welcome's
+/// capsule search field (capsule radius, 16 pt search glyph, bodySm type,
+/// focus rim, and `xmark.circle.fill` clear button).
 struct ProfileLibraryFindField: View {
     let title: String
     var prompt: String?
@@ -10,39 +12,47 @@ struct ProfileLibraryFindField: View {
     var onSubmitQuery: (String) -> Void
 
     var body: some View {
+        let placeholder = prompt ?? "Find in \(title)"
         HStack(spacing: Spacing.s8) {
-            GlyphIcon(glyph: .search22, size: 15)
-                .foregroundStyle(.white.opacity(0.5))
+            GlyphIcon(glyph: .search16, size: 16)
+                .foregroundStyle(.white.opacity(0.6))
                 .accessibilityHidden(true)
 
-            TextField(prompt ?? "Find in \(title)", text: $query)
-                .kitFont(.meta)
-                .foregroundStyle(.white)
-                .submitLabel(.search)
-                .focused(findFocus)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
+            TextField(
+                "",
+                text: $query,
+                prompt: Text(verbatim: placeholder).foregroundStyle(.white.opacity(0.55))
+            )
+            .kitFont(.bodySm)
+            .foregroundStyle(.white)
+            .tint(.white)
+            .submitLabel(.search)
+            .focused(findFocus)
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
 
             if !query.isEmpty {
                 Button {
                     query = ""
                     onSubmitQuery("")
                 } label: {
-                    GlyphIcon(glyph: .close16, size: 13)
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 17))
                         .foregroundStyle(.white.opacity(0.6))
-                        .frame(minWidth: 32, minHeight: 32)
+                        .frame(width: 36, height: 36)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.horizontal, Spacing.s12)
-        .frame(height: 36)
-        .background(.white.opacity(0.04), in: .rect(cornerRadius: 10))
+        .padding(.leading, Spacing.s16)
+        .padding(.trailing, query.isEmpty ? Spacing.s16 : Spacing.s4)
+        .frame(height: 44)
+        .background(.white.opacity(0.06), in: .capsule)
         .overlay {
-            RoundedRectangle(cornerRadius: 10)
-                .strokeBorder(.white.opacity(0.1), lineWidth: 1)
+            Capsule()
+                .strokeBorder(.white.opacity(findFocus.wrappedValue ? 0.35 : 0.14), lineWidth: 1)
         }
     }
 }

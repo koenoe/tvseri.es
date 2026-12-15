@@ -105,8 +105,12 @@ export default function CountryCombobox({
       id={id}
       role="dialog"
     >
-      <InputShell className="h-10 gap-2.5 px-3 text-white/60">
-        <Icon className="size-[15px]" glyph={searchGlyph} size={16} />
+      <InputShell className="h-10 gap-2.5 rounded-full px-4 text-white/60">
+        <Icon
+          className="shrink-0 text-white/60"
+          glyph={searchGlyph}
+          size={16}
+        />
         <input
           aria-activedescendant={activeId}
           aria-autocomplete="list"

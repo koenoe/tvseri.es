@@ -1,9 +1,13 @@
 'use client';
 
 import type { WatchProvider } from '@tvseri.es/schemas';
-import { type ChangeEvent, type ReactNode, useState } from 'react';
+import {
+  type ChangeEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  useState,
+} from 'react';
 
-import { HIT_ALL } from '@/components/ui/button/hitArea';
 import InputShell, { INPUT_CLASS } from '@/components/ui/field/InputShell';
 import ExpandButton, {
   type ExpandLayout,
@@ -27,7 +31,8 @@ import ServiceTile from './ServiceTile';
 const RESTING = 14;
 
 const MORE: ExpandLayout = { button: POPULAR_MORE_CLASS, chevron: 13 };
-const CLEAR_BUTTON = `${HIT_ALL[6]} relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/14 hover:text-white`;
+const CLEAR_BUTTON =
+  'flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white';
 
 /** Picked first, in the region's order: only when the picker opens */
 const pickedFirst = (
@@ -86,6 +91,12 @@ export default function ServicePicker({
   const toggleAll = () => setShowAll((value) => !value);
   const onQuery = (event: ChangeEvent<HTMLInputElement>) =>
     setQuery(event.target.value);
+  const onQueryKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape' && query) {
+      event.preventDefault();
+      setQuery('');
+    }
+  };
   const clearQuery = () => setQuery('');
   const moreLabel = `Show all ${order.list.length}`;
   const heading = needle ? `Matching “${query.trim()}”` : title;
@@ -111,12 +122,19 @@ export default function ServicePicker({
             </span>
             {order.list.length > 0 ? (
               <InputShell className={cn(POPULAR_FILTER_CLASS, 'ml-0')}>
-                <Icon className="size-[15px]" glyph={searchGlyph} size={16} />
+                <Icon
+                  className="shrink-0 text-white/60"
+                  glyph={searchGlyph}
+                  size={16}
+                />
                 <input
                   aria-label="Filter services"
                   autoComplete="off"
                   className={INPUT_CLASS}
+                  enterKeyHint="search"
+                  inputMode="search"
                   onChange={onQuery}
+                  onKeyDown={onQueryKeyDown}
                   placeholder="Filter services"
                   type="text"
                   value={query}
@@ -128,7 +146,7 @@ export default function ServicePicker({
                     onClick={clearQuery}
                     type="button"
                   >
-                    <Icon glyph={closeGlyph} size={12} />
+                    <Icon glyph={closeGlyph} size={14} />
                   </button>
                 ) : null}
               </InputShell>

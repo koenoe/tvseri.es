@@ -7,10 +7,18 @@ import {
 
 import { fill, SETUP_COPY } from './copy';
 
-export type SetupAnswerOptions = Readonly<{
+type SetupAnswerOptions = Readonly<{
   handle?: string | null;
   posters?: ReadonlyArray<string>;
 }>;
+
+/**
+ * Bring in your history needs nothing more: the server's history part (a
+ * sync or Plex connected), or setup closed for good (connected or dismissed),
+ * whose parts are placeholders and never read.
+ */
+export const historySettled = (status: SetupStatus): boolean =>
+  status.hidden || status.parts.history;
 
 /** The first open part of setup (or `services` as fallback). */
 export function nextSetupPart(status: SetupStatus): SetupPart {
@@ -20,8 +28,8 @@ export function nextSetupPart(status: SetupStatus): SetupPart {
 /**
  * Finish setting up, worded: the card on Home and the profile, and the empty
  * states that lead back into the welcome. One builder for the web and the
- * app's answers. null once every part is done or 30 days after sign-up
- * (`hidden`, the API's rule).
+ * app's answers. null once the API hides it (`hidden`: a service or Plex
+ * connected, or dismissed).
  */
 export function setupAnswer(
   status: SetupStatus,

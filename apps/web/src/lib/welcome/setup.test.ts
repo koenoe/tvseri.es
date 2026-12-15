@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { setupAnswer } from './setup';
+import { historySettled, setupAnswer } from './setup';
 
 const NONE = {
   history: false,
@@ -62,5 +62,27 @@ describe('setupAnswer', () => {
       title: 'Nothing coming up yet',
     });
     expect(setup?.empty.thisWeek.part).toBe('watching');
+  });
+});
+
+describe('historySettled', () => {
+  const open = { doneCount: 0, hidden: false, welcomeSeen: true } as const;
+
+  it('follows the server’s history part while setup is open', () => {
+    expect(historySettled({ ...open, parts: NONE })).toBe(false);
+    expect(historySettled({ ...open, parts: { ...NONE, history: true } })).toBe(
+      true,
+    );
+  });
+
+  it('is settled once setup is closed for good, whatever its placeholder parts say', () => {
+    expect(
+      historySettled({
+        doneCount: 0,
+        hidden: true,
+        parts: NONE,
+        welcomeSeen: true,
+      }),
+    ).toBe(true);
   });
 });

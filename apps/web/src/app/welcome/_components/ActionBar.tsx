@@ -7,84 +7,71 @@ import {
   checkGlyph,
 } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-import { clearToastOver, TOAST_RIGHT } from '@/components/ui/toast/clearToast';
+import { clearToastOverPageBar } from '@/components/ui/toast/clearToast';
 import cn from '@/lib/cn';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
 
+import {
+  ACTION_BAR_BUTTONS,
+  ACTION_BAR_PRIMARY,
+  actionBarClass,
+} from './layout';
+
 const QUIET_CLASS =
-  'pointer-events-auto inline-flex h-11 cursor-pointer items-center gap-1.5 px-1.5 text-body-sm font-medium whitespace-nowrap text-white/65 transition-colors hover:text-white disabled:pointer-events-none disabled:opacity-50';
+  'pointer-events-auto inline-flex h-11 cursor-pointer items-center gap-1.5 px-1.5 text-body-sm font-medium whitespace-nowrap text-white/60 transition-colors hover:text-white disabled:pointer-events-none disabled:opacity-50';
+
+/** The bar's quiet way out on the left (the last step's Skip & finish) */
+export type QuietAction = Readonly<{
+  busy: boolean;
+  label: string;
+  onClick: () => void;
+}>;
+
+/** What the primary does: a click, or submitting the step's form (`form` id) */
+export type PrimaryAction = (() => void) | Readonly<{ form: string }>;
 
 /**
- * Aligns the toast directly above the action bar on both axes: clears its
- * height vertically (`clearToastOver`) and pins the toast's right edge to the
- * centred page column (`--toast-right`) so it never drifts into wide gutters.
- */
-function alignToastToActionBar(
-  node: HTMLElement | null,
-): (() => void) | undefined {
-  const release = clearToastOver(node);
-  if (!node) {
-    return release;
-  }
-  const root = document.documentElement;
-  root.style.setProperty(
-    TOAST_RIGHT,
-    'calc(max(0px, (100vw - var(--container-page)) / 2) + var(--spacing-gutter))',
-  );
-  return () => {
-    release?.();
-    root.style.removeProperty(TOAST_RIGHT);
-  };
-}
-
-/**
- * The Welcome stage's stationary bottom navigation bar (rendered once outside
- * `PageSlide` inside `WELCOME_STAGE`): Back on glass beside the step's primary
- * button at one exact, unchanging coordinate across all five steps, with an
- * optional quiet secondary action anchored bottom-left (Step 5's dismiss).
+ * The welcome's bottom bar, rendered once outside the sliding page: Back on
+ * glass beside the step's primary at one place on every step, and an
+ * optional quiet action on the left. The toast sits above it.
  */
 export default function ActionBar({
   disabled = false,
   label,
   last = false,
   onBack,
-  onPrimary,
-  onQuiet = null,
-  pending = false,
-  quietDisabled = false,
-  quietLabel,
+  primary,
+  quiet = null,
 }: Readonly<{
   disabled?: boolean;
   label: string;
   last?: boolean;
   onBack: (() => void) | null;
-  onPrimary: () => void;
-  onQuiet?: (() => void) | null;
-  pending?: boolean;
-  quietDisabled?: boolean;
-  quietLabel?: string;
+  primary: PrimaryAction;
+  quiet?: QuietAction | null;
 }>) {
   const blocked = disabled || undefined;
   const trailing = last ? undefined : arrowRightGlyph;
-  const hasQuiet = Boolean(onQuiet && quietLabel);
-  const barClass = cn(
-    'pointer-events-none fixed inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 mx-auto flex w-full max-w-page flex-col items-start gap-2 px-gutter pt-3 md:bottom-12 md:flex-row md:items-center md:gap-2',
-    hasQuiet ? 'md:justify-between' : 'md:justify-end',
-  );
+  const barClass = actionBarClass('fixed', quiet !== null);
+  const buttonsClass = cn('pointer-events-auto', ACTION_BAR_BUTTONS);
+  const primaryClass = cn(ACTION_BAR_PRIMARY, 'shadow-tile-deep');
+  // A form's own submit checks it can go: the button only says it can't
+  const submits = typeof primary !== 'function';
+  const onPrimary = blocked || submits ? undefined : primary;
   return (
-    <div className={barClass} ref={alignToastToActionBar}>
-      {hasQuiet && onQuiet ? (
+    <div className={barClass} ref={clearToastOverPageBar}>
+      {quiet ? (
         <button
           className={QUIET_CLASS}
-          disabled={quietDisabled}
-          onClick={onQuiet}
+          disabled={quiet.busy}
+          onClick={quiet.onClick}
           type="button"
         >
           <Icon className="shrink-0 opacity-75" glyph={checkGlyph} size={14} />
-          <span>{quietLabel}</span>
+          <span>{quiet.label}</span>
         </button>
       ) : null}
-      <div className="pointer-events-auto flex w-full items-center justify-between gap-2 md:w-auto md:justify-end">
+      <div className={buttonsClass}>
         {onBack ? (
           <Button
             className="shrink-0 shadow-tile-deep"
@@ -100,11 +87,12 @@ export default function ActionBar({
         )}
         <Button
           aria-disabled={blocked}
-          className="min-w-0 flex-1 justify-center shadow-tile-deep sm:min-w-[176px] sm:flex-none"
-          onClick={blocked ? undefined : onPrimary}
-          pending={pending}
+          className={primaryClass}
+          form={submits ? primary.form : undefined}
+          onClick={onPrimary}
           size="lg"
           trailingIcon={trailing}
+          type={submits ? 'submit' : 'button'}
           variant="primary"
         >
           <span className="truncate tabular-nums">{label}</span>

@@ -50,6 +50,12 @@ export type WelcomeView = Readonly<{
   /** The visitor's country from the geo header; null without one */
   detected: string | null;
   device: WelcomeDevice;
+  /**
+   * Bring in your history needs nothing more, as the server says: a sync or
+   * Plex connected, or setup closed for good. A connect refreshes the page,
+   * so it follows the step's own connects too.
+   */
+  historyDone: boolean;
   /** The member's own services, in their order */
   picked: ReadonlyArray<WatchProvider>;
   /** The region's services, in TMDB's order */

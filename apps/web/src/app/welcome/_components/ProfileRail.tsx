@@ -43,3 +43,21 @@ export default function ProfileRail({
     </ul>
   );
 }
+
+/** A rail under its overline heading ("Brought in · 4"); nothing while empty */
+export function RailSection({
+  heading,
+  tiles,
+}: Readonly<{ heading: string; tiles: ReadonlyArray<RailTile> }>) {
+  if (tiles.length === 0) {
+    return null;
+  }
+  return (
+    <section className="flex flex-col gap-4 pt-4">
+      <h2 className="text-overline text-white/60 tabular-nums uppercase">
+        {heading}
+      </h2>
+      <ProfileRail tiles={tiles} />
+    </section>
+  );
+}

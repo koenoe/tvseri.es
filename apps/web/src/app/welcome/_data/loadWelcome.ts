@@ -18,7 +18,7 @@ import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import { streamingServices } from '@/lib/watchProviders/streamingServices';
 import { readSetup } from '@/lib/welcome/account';
 import { welcomeAnswer } from '@/lib/welcome/answer';
-import { setupAnswer } from '@/lib/welcome/setup';
+import { historySettled, setupAnswer } from '@/lib/welcome/setup';
 import { loadWelcomeTop } from '@/lib/welcome/suggestions';
 
 import {
@@ -37,6 +37,8 @@ export type WelcomeData = Readonly<{
   /** The visitor's country from the geo header; null without one */
   detected: string | null;
   device: WelcomeDevice;
+  /** Bring in your history needs nothing more, as the server says (`historySettled`) */
+  historyDone: boolean;
   /** The region's services, in TMDB's order; empty when they didn't load */
   providers: ReadonlyArray<WatchProvider>;
   region: string;
@@ -86,6 +88,7 @@ export async function loadWelcome(): Promise<WelcomeData> {
     connections,
     detected: getRegionFromHeaders(headerStore, null),
     device,
+    historyDone: status ? historySettled(status) : false,
     providers,
     region,
     user,

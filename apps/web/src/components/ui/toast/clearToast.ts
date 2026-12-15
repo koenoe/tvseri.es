@@ -3,7 +3,7 @@ import { getToastHost } from './toastHost';
 /** The least distance (px) from the viewport's bottom to the toast's bottom */
 export const TOAST_CLEAR = '--toast-clear';
 /** The least distance from the viewport's right edge to the toast's right edge */
-export const TOAST_RIGHT = '--toast-right';
+const TOAST_RIGHT = '--toast-right';
 /** The same, for the site footer while it is in view (set on the toast host) */
 export const TOAST_FOOTER = '--toast-footer';
 /** The least distance from the viewport's bottom, over an open bottom sheet */
@@ -42,14 +42,36 @@ export function clearToastOver(
     );
   };
   update();
-  const observer =
-    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
-  observer?.observe(node);
+  const observer = new ResizeObserver(update);
+  observer.observe(node);
   window.addEventListener('resize', update);
   return () => {
-    observer?.disconnect();
+    observer.disconnect();
     window.removeEventListener('resize', update);
     root.style.removeProperty(TOAST_CLEAR);
+  };
+}
+
+/**
+ * `clearToastOver` for a bar that spans the page's column (the welcome's
+ * action bar): the toast also keeps to that column on the right
+ * (`--toast-right`), never drifting into a wide screen's gutter.
+ */
+export function clearToastOverPageBar(
+  node: HTMLElement | null,
+): (() => void) | undefined {
+  const release = clearToastOver(node);
+  if (!node) {
+    return release;
+  }
+  const root = document.documentElement;
+  root.style.setProperty(
+    TOAST_RIGHT,
+    'calc(max(0px, (100vw - var(--container-page)) / 2) + var(--spacing-gutter))',
+  );
+  return () => {
+    release?.();
+    root.style.removeProperty(TOAST_RIGHT);
   };
 }
 
@@ -168,13 +190,11 @@ export function clearToastOverSheet(
     applySheetLift();
   };
   update();
-  // every modal panel runs this; jsdom (unit tests) has no ResizeObserver
-  const observer =
-    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
-  observer?.observe(node);
+  const observer = new ResizeObserver(update);
+  observer.observe(node);
   window.addEventListener('resize', update);
   return () => {
-    observer?.disconnect();
+    observer.disconnect();
     window.removeEventListener('resize', update);
     sheetLifts.delete(node);
     applySheetLift();

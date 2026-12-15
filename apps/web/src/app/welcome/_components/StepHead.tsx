@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { HEAD, HEAD_BODY, HEAD_TITLE } from './layout';
+import { HEAD, HEAD_BODY } from './layout';
+import StepTitle from './StepTitle';
 
 /** A step's title (the page's h1) and its line, centred; `children` under them */
 export default function StepHead({
@@ -10,7 +11,7 @@ export default function StepHead({
 }: Readonly<{ body: string; children?: ReactNode; title: string }>) {
   return (
     <div className={HEAD}>
-      <h1 className={HEAD_TITLE}>{title}</h1>
+      <StepTitle>{title}</StepTitle>
       <p className={HEAD_BODY}>{body}</p>
       {children}
     </div>

@@ -5,7 +5,8 @@ import type { AppWelcome, AppWelcomeTop } from '@tvseri.es/schemas';
 import Button from '@/components/ui/button/Button';
 import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 
-import { HEAD_BODY, HEAD_TITLE } from './layout';
+import { HEAD_BODY } from './layout';
+import StepTitle from './StepTitle';
 import TopPill from './TopPill';
 
 /**
@@ -27,7 +28,7 @@ export default function Intro({
       <main className="relative z-1 mx-auto flex min-h-full w-full max-w-page flex-col px-gutter pt-20 pb-20 md:pt-24 md:pb-28">
         <div className="mt-auto flex max-w-[600px] flex-col items-start gap-5">
           <TopPill top={top} />
-          <h1 className={HEAD_TITLE}>{welcome.intro.title}</h1>
+          <StepTitle>{welcome.intro.title}</StepTitle>
           <p className={HEAD_BODY}>{welcome.intro.body}</p>
           <div className="pt-3">
             <Button

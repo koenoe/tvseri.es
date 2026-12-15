@@ -49,3 +49,26 @@ export const HEAD_BODY =
 /** Shared poster grid for Watching, Watched, and their skeletons */
 export const WELCOME_POSTER_GRID =
   'grid grid-cols-2 gap-x-3 gap-y-5 min-[380px]:grid-cols-3 md:grid-cols-4 md:gap-x-5 md:gap-y-7 lg:grid-cols-6';
+
+/**
+ * The bottom action bar's box, for the bar (`fixed`) and its skeleton
+ * (`absolute` in the stage): Back and the primary on the right, the quiet
+ * action (`withQuiet`) on the left
+ */
+export const actionBarClass = (
+  position: 'absolute' | 'fixed',
+  withQuiet: boolean,
+) =>
+  cn(
+    position,
+    'pointer-events-none inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 mx-auto flex w-full max-w-page flex-col items-start gap-2 px-gutter pt-3 md:bottom-12 md:flex-row md:items-center md:gap-2',
+    withQuiet ? 'md:justify-between' : 'md:justify-end',
+  );
+
+/** Back and the primary, together on the bar's right */
+export const ACTION_BAR_BUTTONS =
+  'flex w-full items-center justify-between gap-2 md:w-auto md:justify-end';
+
+/** The primary's width: the phone's row, from 176px on wider screens */
+export const ACTION_BAR_PRIMARY =
+  'min-w-0 flex-1 justify-center sm:min-w-[176px] sm:flex-none';

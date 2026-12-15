@@ -293,7 +293,7 @@ export default function HowItWorksDrawing({
         />
         <g className={cn(styles.node, styles.s0)}>
           <rect
-            fill="#222a2b"
+            fill="var(--node-fill)"
             height="74"
             rx="12"
             stroke="rgba(255,255,255,.2)"
@@ -325,7 +325,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.node, styles.s1)}>
           <rect
-            fill="#222a2b"
+            fill="var(--node-fill)"
             height="74"
             rx="12"
             stroke="rgba(255,255,255,.2)"
@@ -357,7 +357,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.node, styles.s2)}>
           <rect
-            fill="#222a2b"
+            fill="var(--node-fill)"
             height="74"
             rx="12"
             stroke="rgba(255,255,255,.2)"
@@ -389,7 +389,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.node, styles.s3)}>
           <rect
-            fill="#222a2b"
+            fill="var(--node-fill)"
             height="90"
             rx="12"
             stroke="rgba(255,255,255,.2)"
@@ -456,7 +456,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.node, styles.s6)}>
           <rect
-            fill="#222a2b"
+            fill="var(--node-fill)"
             height="74"
             rx="12"
             stroke="rgba(255,255,255,.2)"
@@ -487,28 +487,28 @@ export default function HowItWorksDrawing({
           </text>
         </g>
         <g className={cn(styles.node, styles.s5)}>
-          {/* Three rows of logos: grown upward, into the zone's empty top */}
+          {/* Two balanced rows of three logos */}
           <rect
-            fill="#222a2b"
-            height="140"
+            fill="var(--node-fill)"
+            height="114"
             rx="12"
             stroke="rgba(255,255,255,.2)"
             strokeWidth="1"
             width="116"
             x="884"
-            y="254"
+            y="280"
           />
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="898" y="279">
+          <text fill="#fff" fontSize="12.5" fontWeight="600" x="898" y="305">
             Watch history
           </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="898" y="297">
+          <text fill="rgba(255,255,255,.62)" fontSize="11" x="898" y="323">
             on the service
           </text>
-          <WatchHistoryLogos x={898} y={308} />
+          <WatchHistoryLogos x={898} y={334} />
         </g>
         <g className={cn(styles.fade, styles.s1)}>
           <rect
-            fill="#15191a"
+            fill="var(--pill-fill)"
             height="36"
             rx="10"
             width="87.4"
@@ -538,7 +538,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.fade, styles.s2)}>
           <rect
-            fill="#15191a"
+            fill="var(--pill-fill)"
             height="20"
             rx="10"
             width="84.0"
@@ -558,7 +558,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.fade, styles.s3)}>
           <rect
-            fill="#15191a"
+            fill="var(--pill-fill)"
             height="20"
             rx="10"
             width="58.0"
@@ -578,7 +578,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.fade, styles.s4)}>
           <rect
-            fill="#15191a"
+            fill="var(--pill-fill)"
             height="36"
             rx="10"
             width="86"
@@ -608,7 +608,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.fade, styles.s4)}>
           <rect
-            fill="#15191a"
+            fill="var(--pill-fill)"
             height="36"
             rx="10"
             width="81.6"
@@ -638,7 +638,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.fade, styles.s5)}>
           <rect
-            fill="#15191a"
+            fill="var(--pill-fill)"
             height="20"
             rx="10"
             width="41.0"
@@ -658,7 +658,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.fade, styles.s6)}>
           <rect
-            fill="#15191a"
+            fill="var(--pill-fill)"
             height="20"
             rx="10"
             width="58.4"
@@ -678,7 +678,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.fade, styles.s6)}>
           <rect
-            fill="#15191a"
+            fill="var(--pill-fill)"
             height="20"
             rx="10"
             width="139.6"
@@ -702,7 +702,7 @@ export default function HowItWorksDrawing({
         className={DOWN_DRAWING}
         data-late={lateMark}
         role="img"
-        viewBox="0 0 358 952"
+        viewBox="0 0 358 926"
       >
         <defs>
           <marker
@@ -856,7 +856,7 @@ export default function HowItWorksDrawing({
         </text>
         <rect
           fill="rgba(255,255,255,.025)"
-          height="210"
+          height="184"
           rx="16"
           stroke="rgba(255,255,255,.16)"
           strokeDasharray="5 5"
@@ -939,7 +939,7 @@ export default function HowItWorksDrawing({
         />
         <g className={cn(styles.node, styles.s0)}>
           <rect
-            fill="#222a2b"
+            fill="var(--node-fill)"
             height="58"
             rx="12"
             stroke="rgba(255,255,255,.2)"
@@ -968,7 +968,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.node, styles.s1)}>
           <rect
-            fill="#222a2b"
+            fill="var(--node-fill)"
             height="74"
             rx="12"
             stroke="rgba(255,255,255,.2)"
@@ -1000,7 +1000,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.node, styles.s2)}>
           <rect
-            fill="#222a2b"
+            fill="var(--node-fill)"
             height="90"
             rx="12"
             stroke="rgba(255,255,255,.2)"
@@ -1035,7 +1035,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.node, styles.s3)}>
           <rect
-            fill="#222a2b"
+            fill="var(--node-fill)"
             height="90"
             rx="12"
             stroke="rgba(255,255,255,.2)"
@@ -1102,7 +1102,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.node, styles.s6)}>
           <rect
-            fill="#222a2b"
+            fill="var(--node-fill)"
             height="58"
             rx="12"
             stroke="rgba(255,255,255,.2)"
@@ -1130,10 +1130,10 @@ export default function HowItWorksDrawing({
           </text>
         </g>
         <g className={cn(styles.node, styles.s5)}>
-          {/* Three rows of logos: the zone and the drawing grow with it */}
+          {/* Two balanced rows of three logos */}
           <rect
-            fill="#222a2b"
-            height="140"
+            fill="var(--node-fill)"
+            height="114"
             rx="12"
             stroke="rgba(255,255,255,.2)"
             strokeWidth="1"
@@ -1151,7 +1151,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.fade, styles.s1)}>
           <rect
-            fill="#15191a"
+            fill="var(--pill-fill)"
             height="36"
             rx="10"
             width="87.4"
@@ -1181,7 +1181,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.fade, styles.s3)}>
           <rect
-            fill="#15191a"
+            fill="var(--pill-fill)"
             height="20"
             rx="10"
             width="58.0"
@@ -1201,7 +1201,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.fade, styles.s2)}>
           <rect
-            fill="#15191a"
+            fill="var(--pill-fill)"
             height="20"
             rx="10"
             width="84.0"
@@ -1221,7 +1221,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.fade, styles.s4)}>
           <rect
-            fill="#15191a"
+            fill="var(--pill-fill)"
             height="36"
             rx="10"
             width="86"
@@ -1251,7 +1251,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.fade, styles.s4)}>
           <rect
-            fill="#15191a"
+            fill="var(--pill-fill)"
             height="20"
             rx="10"
             width="75.8"
@@ -1271,7 +1271,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.fade, styles.s6)}>
           <rect
-            fill="#15191a"
+            fill="var(--pill-fill)"
             height="20"
             rx="10"
             width="87.4"
@@ -1291,7 +1291,7 @@ export default function HowItWorksDrawing({
         </g>
         <g className={cn(styles.fade, styles.s5)}>
           <rect
-            fill="#15191a"
+            fill="var(--pill-fill)"
             height="20"
             rx="10"
             width="87.4"

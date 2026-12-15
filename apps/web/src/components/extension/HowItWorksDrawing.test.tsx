@@ -45,4 +45,18 @@ describe('HowItWorksDrawing', () => {
       expect(svg.hasAttribute('data-late')).toBe(true);
     }
   });
+
+  it('draws six service logos (BBC iPlayer in place of Disney+) and tints surfaces from CSS variables', () => {
+    const { container } = render(<HowItWorksDrawing />);
+    expect(container.querySelectorAll('.text-disney')).toHaveLength(0);
+    expect(container.querySelectorAll('.text-iplayer')).toHaveLength(2);
+    expect(container.querySelectorAll('[fill="#222a2b"]')).toHaveLength(0);
+    expect(container.querySelectorAll('[fill="#15191a"]')).toHaveLength(0);
+    expect(
+      container.querySelectorAll('[fill="var(--node-fill)"]').length,
+    ).toBeGreaterThan(0);
+    expect(
+      container.querySelectorAll('[fill="var(--pill-fill)"]').length,
+    ).toBeGreaterThan(0);
+  });
 });

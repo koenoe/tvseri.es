@@ -7,6 +7,11 @@
  */
 .build {
   --base: 200ms;
+  /* Mixed from `--color-page` (as `dialogStyles.ts` does) so cards and edge
+     label pills harmonize with any tinted page or dialog background while
+     staying opaque over the SVG arrows behind them. */
+  --node-fill: color-mix(in srgb, var(--color-page) 94%, white);
+  --pill-fill: color-mix(in srgb, var(--color-page) 60%, black);
 }
 
 @media (width < 40rem) {

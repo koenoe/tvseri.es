@@ -1,0 +1,68 @@
+import SwiftUI
+
+/// Glass pill step indicator matching prototype `.stepind.dots`: `16 × 6` white
+/// pill for the active step, `6 × 6` dots for completed (`white/60`) and open
+/// (`white/20`), inside a `24 pt` subtle glass capsule.
+struct WelcomeStepIndicator: View {
+    let index: Int
+    let total: Int
+    let label: String
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: Spacing.s6) {
+            ForEach(0..<max(total, 1), id: \.self) { step in
+                let isCurrent = step == index
+                let isDone = step < index
+                Capsule()
+                    .fill(
+                        isCurrent
+                            ? Color.white
+                            : Color.white.opacity(isDone ? 0.6 : 0.2)
+                    )
+                    .frame(width: isCurrent ? 16 : 6, height: 6)
+            }
+        }
+        .animation(
+            reduceMotion ? nil : .timingCurve(0.32, 0.72, 0, 1, duration: 0.32),
+            value: index
+        )
+        .padding(.horizontal, 10)
+        .frame(height: 24)
+        .background(.ultraThinMaterial, in: .capsule)
+        .background(.white.opacity(0.05), in: .capsule)
+        .overlay {
+            Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 1)
+        }
+        .accessibilityElement()
+        .accessibilityLabel(Text(verbatim: label))
+    }
+}
+
+/// Centred step heading (display title + body line) shared by all five steps.
+struct WelcomeStepHead: View {
+    let title: String
+    let bodyText: String
+
+    @Environment(\.pose) private var pose
+
+    var body: some View {
+        VStack(spacing: Spacing.s8) {
+            Text(verbatim: title)
+                .kitFont(.display)
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: pose == .closed ? 320 : .infinity)
+                .accessibilityAddTraits(.isHeader)
+            Text(verbatim: bodyText)
+                .kitFont(.bodySm)
+                .foregroundStyle(.white.opacity(0.78))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: pose == .closed ? 320 : 520)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}

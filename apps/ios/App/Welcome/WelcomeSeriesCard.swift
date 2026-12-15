@@ -24,6 +24,7 @@ struct WelcomeSeriesCard: View {
     @State private var page: SeriesPage?
     @State private var pickingUpTo = false
     @State private var selectedSeason = 1
+    @State private var historyFailed = false
 
     private var resolvedSeries: Series? {
         if let series = page?.series { return series }
@@ -81,6 +82,7 @@ struct WelcomeSeriesCard: View {
             let region = model.me?.region ?? Locale.appRegion
             let created = SeriesPage(id: tile.seriesId, region: region, model: model)
             page = created
+            historyFailed = false
             await created.load()
             if let series = created.series {
                 if !series.art.backdrop.isEmpty {
@@ -88,6 +90,18 @@ struct WelcomeSeriesCard: View {
                 }
                 if let first = created.history?.seasonsToOffer.first {
                     selectedSeason = first
+                }
+            }
+            if created.history == nil {
+                do {
+                    _ = try await created.loadHistory()
+                    if let first = created.history?.seasonsToOffer.first {
+                        selectedSeason = first
+                    }
+                } catch {
+                    if !Task.isCancelled {
+                        historyFailed = true
+                    }
                 }
             }
         }
@@ -159,7 +173,15 @@ struct WelcomeSeriesCard: View {
                 Spacer(minLength: 0)
             }
 
-            upToPanel
+            WelcomeUpToPanel(
+                welcome: welcome,
+                history: page?.history,
+                failed: historyFailed,
+                groundColor: groundColor,
+                selectedSeason: $selectedSeason,
+                onRetry: retryHistory,
+                onPick: { submit(.upTo($0)) }
+            )
         }
     }
 
@@ -216,50 +238,48 @@ struct WelcomeSeriesCard: View {
 
     @ViewBuilder
     private var answersSection: some View {
-        if part == .watching {
-            if let premiere = tile.premiere {
-                VStack(alignment: .leading, spacing: Spacing.s12) {
-                    Text(verbatim: Welcome.fill(welcome.watching.notOut, ["premiere": premiere]))
-                        .kitFont(.bodySm)
-                        .foregroundStyle(.white.opacity(0.8))
-                        .fixedSize(horizontal: false, vertical: true)
-                    FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
-                        answerButton(welcome.watching.answers.watchlist, glyph: .bookmark13, primary: true) {
-                            submit(.watchlist)
-                        }
+        if let premiere = tile.premiere {
+            VStack(alignment: .leading, spacing: Spacing.s12) {
+                Text(verbatim: Welcome.fill(welcome.watching.notOut, ["premiere": premiere]))
+                    .kitFont(.bodySm)
+                    .foregroundStyle(.white.opacity(0.8))
+                    .fixedSize(horizontal: false, vertical: true)
+                FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
+                    answerButton(welcome.watching.answers.watchlist, glyph: .bookmark13, primary: true) {
+                        submit(.watchlist)
                     }
                 }
-            } else {
-                VStack(alignment: .leading, spacing: Spacing.s12) {
-                    Text(verbatim: welcome.watching.question)
-                        .kitFont(.bodySm, weight: .semibold)
-                        .foregroundStyle(.white.opacity(0.8))
-                    // Prototype `.fmans.n3`: 3 even pills on Wide; 2 + 1 spanning on Closed & Tall.
-                    if pose == .wide {
+            }
+        } else if part == .watching {
+            VStack(alignment: .leading, spacing: Spacing.s12) {
+                Text(verbatim: welcome.watching.question)
+                    .kitFont(.bodySm, weight: .semibold)
+                    .foregroundStyle(.white.opacity(0.8))
+                // Prototype `.fmans.n3`: 3 even pills on Wide; 2 + 1 spanning on Closed & Tall.
+                if pose == .wide {
+                    HStack(spacing: Spacing.s8) {
+                        upToAnswerButton
+                        answerButton(welcome.watching.answers.started, glyph: .play16, primary: false, fullWidth: true) {
+                            submit(.started)
+                        }
+                        answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false, fullWidth: true) {
+                            submit(.seenAll)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    VStack(spacing: Spacing.s8) {
                         HStack(spacing: Spacing.s8) {
                             upToAnswerButton
                             answerButton(welcome.watching.answers.started, glyph: .play16, primary: false, fullWidth: true) {
                                 submit(.started)
                             }
-                            answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false, fullWidth: true) {
-                                submit(.seenAll)
-                            }
                         }
                         .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        VStack(spacing: Spacing.s8) {
-                            HStack(spacing: Spacing.s8) {
-                                upToAnswerButton
-                                answerButton(welcome.watching.answers.started, glyph: .play16, primary: false, fullWidth: true) {
-                                    submit(.started)
-                                }
-                            }
-                            .fixedSize(horizontal: false, vertical: true)
-                            answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false, fullWidth: true) {
-                                submit(.seenAll)
-                            }
-                            .fixedSize(horizontal: false, vertical: true)
+                        answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false, fullWidth: true) {
+                            submit(.seenAll)
                         }
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -284,121 +304,22 @@ struct WelcomeSeriesCard: View {
         }
     }
 
-    // MARK: Inline Up-to Episode Picker Panel
-
-    private var upToPanel: some View {
-        let shape = RoundedRectangle(cornerRadius: 16)
-        let chipGround = groundColor.mix(with: .black, by: 0.3, in: .device)
-
-        return VStack(alignment: .leading, spacing: Spacing.s16) {
-            VStack(alignment: .leading, spacing: Spacing.s4) {
-                Text(verbatim: welcome.watching.upTo.title)
-                    .kitFont(.title3)
-                    .foregroundStyle(.white)
-                Text(verbatim: welcome.watching.upTo.body)
-                    .kitFont(.meta)
-                    .foregroundStyle(.white.opacity(0.65))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            if let history = page?.history {
-                let seasons = history.regularSeasons.filter { season in
-                    season.episodes.contains(where: \.isAired)
-                }
-                let active = seasons.first { $0.seasonNumber == selectedSeason } ?? seasons.first
-
-                if seasons.count > 1 {
-                    seasonTabs(seasons, activeNumber: active?.seasonNumber ?? 1)
-                }
-
-                if let active {
-                    let columns = [GridItem(.adaptive(minimum: 58), spacing: Spacing.s8)]
-                    LazyVGrid(columns: columns, spacing: Spacing.s12) {
-                        ForEach(active.episodes) { episode in
-                            let ref = Episode.Ref(seasonNumber: active.seasonNumber, episodeNumber: episode.episodeNumber)
-                            let baseState = MarkChip.State.from(episode, isNextUp: false)
-                            Button {
-                                submit(.upTo(ref))
-                            } label: {
-                                MarkChip(
-                                    label: MarkChip.episodeLabel(episode.episodeNumber),
-                                    state: baseState == .next ? .open : baseState,
-                                    overlay: nil,
-                                    groundColor: chipGround
-                                )
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(!episode.isAired)
-                            .accessibilityLabel(Text(verbatim: "Up to \(episode.code) \(episode.title)"))
-                        }
-                    }
-                    .id(active.seasonNumber)
-                    .transition(.opacity)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: active.seasonNumber)
-                }
-            } else {
-                ProgressView()
-                    .tint(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, Spacing.s16)
-            }
-
-            Text(verbatim: welcome.watching.datesLater)
-                .kitFont(.caption)
-                .foregroundStyle(.white.opacity(0.6))
-        }
-        .padding(Spacing.s16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.08), in: shape)
-        .overlay {
-            shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
-        }
-    }
-
-    private func seasonTabs(_ seasons: [SeriesHistory.SeasonGroup], activeNumber: Int) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Spacing.s4) {
-                ForEach(seasons) { season in
-                    let selected = season.seasonNumber == activeNumber
-                    let dotColor: Color = if season.allAiredWatched {
-                        .white
-                    } else if season.watchedCount > 0 {
-                        .white.opacity(0.6)
-                    } else {
-                        .white.opacity(0.25)
-                    }
-                    Button {
-                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
-                            selectedSeason = season.seasonNumber
-                        }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(dotColor)
-                                .frame(width: 6, height: 6)
-                            Text(verbatim: "Season \(season.seasonNumber)")
-                                .kitFont(.bodySm, weight: .medium)
-                                .foregroundStyle(selected ? .white : .white.opacity(0.6))
-                        }
-                        .padding(.horizontal, Spacing.s12)
-                        .frame(minHeight: 30)
-                        .background(selected ? .white.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 7))
-                        .padding(.vertical, Spacing.s6 + 1)
-                        .contentShape(.rect)
-                        .padding(.vertical, -(Spacing.s6 + 1))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                }
-            }
-            .padding(Spacing.s4)
-            .background(.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 10))
-        }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
-    }
-
     // MARK: Helpers
+
+    private func retryHistory() async {
+        guard let page else { return }
+        historyFailed = false
+        do {
+            _ = try await page.loadHistory()
+            if let first = page.history?.seasonsToOffer.first {
+                selectedSeason = first
+            }
+        } catch {
+            if !Task.isCancelled {
+                historyFailed = true
+            }
+        }
+    }
 
     private var offeredSeasons: [Int] {
         if let history = page?.history {

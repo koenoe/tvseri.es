@@ -80,6 +80,7 @@ struct ServiceTileFace: View {
     var nameLines = 1
 
     @Environment(\.pose) private var pose
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let isToggle = picked != nil
@@ -117,28 +118,25 @@ struct ServiceTileFace: View {
         }
         .overlay(alignment: .topTrailing) {
             if isPicked {
-                PickCheckBadge(compact: false)
+                PickCheckBadge()
                     .padding(compactToggle ? Spacing.s6 : Spacing.s8)
-                    .transition(.scale(scale: 0.7).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.7).combined(with: .opacity))
             }
         }
-        .animation(.snappy(duration: 0.18), value: isPicked)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: isPicked)
         .contentShape(.rect(cornerRadius: isToggle ? 16 : 12))
     }
 }
 
 /// Top-right white checkmark circle on a picked service tile (prototype `.stile.on .splus`).
 private struct PickCheckBadge: View {
-    var compact = false
-
     var body: some View {
-        let size: CGFloat = compact ? 18 : 20
         ZStack {
             Circle().fill(Color.white)
-            GlyphIcon(glyph: .check13, size: compact ? 10 : 11)
+            GlyphIcon(glyph: .check13, size: 11)
                 .foregroundStyle(Color(.ink))
         }
-        .frame(width: size, height: size)
+        .frame(width: 20, height: 20)
         .accessibilityHidden(true)
     }
 }

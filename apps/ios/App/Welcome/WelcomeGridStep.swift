@@ -134,10 +134,9 @@ struct WelcomeGridStep: View {
                 ? Welcome.fill(welcome.watching.picked, ["n": String(items.count)])
                 : Welcome.fill(welcome.watched.seen, ["n": String(items.count)])
 
-            let posters = items.compactMap { tile -> String? in
-                guard let poster = tile.poster, !poster.isEmpty else { return nil }
-                return poster
-            }.prefix(3)
+            let posterTiles = Array(
+                items.filter { !($0.poster ?? "").isEmpty }.prefix(3)
+            )
 
             Button {
                 withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
@@ -145,11 +144,11 @@ struct WelcomeGridStep: View {
                 }
             } label: {
                 HStack(spacing: Spacing.s8) {
-                    if !posters.isEmpty {
+                    if !posterTiles.isEmpty {
                         // Prototype `.pfaces`: up to 3 overlapping mini posters.
                         HStack(spacing: -8) {
-                            ForEach(Array(posters.enumerated()), id: \.offset) { _, poster in
-                                Picture(poster, .poster, radius: 5)
+                            ForEach(posterTiles) { tile in
+                                Picture(tile.poster ?? "", .poster, radius: 5)
                                     .frame(width: 20, height: 30)
                                     .clipShape(.rect(cornerRadius: 5))
                                     .overlay {
@@ -167,7 +166,7 @@ struct WelcomeGridStep: View {
                         .foregroundStyle(.white.opacity(0.6))
                         .rotationEffect(.degrees(picksExpanded ? 180 : 0))
                 }
-                .padding(.leading, posters.isEmpty ? 14 : 6)
+                .padding(.leading, posterTiles.isEmpty ? 14 : 6)
                 .padding(.trailing, 14)
                 .frame(height: 40)
                 .background(.white.opacity(picksExpanded ? 0.12 : 0.06), in: .capsule)
@@ -355,11 +354,7 @@ struct WelcomeGridStep: View {
     // MARK: Actions
 
     private func handleTap(_ tile: WelcomeTile) {
-        if part == .watching {
-            focusedTile = tile
-            return
-        }
-        if session.isWatching(tile.seriesId) {
+        if part == .watching || tile.premiere != nil || session.isWatching(tile.seriesId) {
             focusedTile = tile
             return
         }
@@ -369,7 +364,9 @@ struct WelcomeGridStep: View {
         Task {
             let page = SeriesPage(id: tile.seriesId, region: currentRegion, model: model)
             await runAnswer(answer, for: tile, page: page)
-            if let series = page.series, !series.art.backdrop.isEmpty {
+            if session.lastTapped == tile.seriesId,
+               let series = page.series,
+               !series.art.backdrop.isEmpty {
                 onFocusArt(series.art.backdrop, series.art.backdropColor)
             }
         }
@@ -412,124 +409,5 @@ struct WelcomeGridStep: View {
 
     private var currentRegion: String {
         model.me?.region ?? Locale.appRegion
-    }
-}
-
-/// One poster in the Watching or Watched grid, matching prototype `watchTile` /
-/// `seenTile` and web `WelcomeTile`: any answered poster dims (`brightness(.35)
-/// saturate(.5)`) with a centred white check disc + answer label so labels
-/// never clash with poster art.
-private struct WelcomePosterTile: View {
-    let tile: WelcomeTile
-    let state: WelcomeState?
-    let mode: SetupPart
-    let heldOnWatching: Bool
-    let zoom: Namespace.ID
-    let onTap: () -> Void
-    let onSeasons: () -> Void
-
-    @Environment(\.pose) private var pose
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var answered: Bool {
-        state != nil
-    }
-
-    private var answerLabel: String {
-        guard let state else { return "" }
-        if heldOnWatching {
-            return "On Watching · \(state.label)"
-        }
-        return state.label
-    }
-
-    var body: some View {
-        let corner: CGFloat = 10
-        let shape = RoundedRectangle(cornerRadius: corner)
-
-        VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s8 : 10) {
-            Button(action: onTap) {
-                Picture(tile.poster ?? "", .poster, radius: corner, title: answered ? "" : tile.title)
-                    .saturation(answered ? 0.5 : 1)
-                    .overlay {
-                        if answered {
-                            shape.fill(.black.opacity(0.62))
-                                .transition(.opacity)
-                        }
-                    }
-                    .overlay {
-                        if answered {
-                            VStack(spacing: Spacing.s6) {
-                                ZStack {
-                                    Circle().fill(Color.white)
-                                    GlyphIcon(glyph: .check13, size: 13)
-                                        .foregroundStyle(Color(.ink))
-                                }
-                                .frame(width: 28, height: 28)
-
-                                Text(verbatim: answerLabel)
-                                    .kitFont(.caption, weight: .semibold)
-                                    .foregroundStyle(.white)
-                                    .multilineTextAlignment(.center)
-                                    .lineLimit(2)
-                                    .minimumScaleFactor(0.85)
-                                    .padding(.horizontal, Spacing.s6)
-                            }
-                            .transition(.opacity.combined(with: .scale(scale: 0.92)))
-                        }
-                    }
-                    .overlay(alignment: .topLeading) {
-                        if !answered, let premiere = tile.premiere, !premiere.isEmpty {
-                            HStack(spacing: Spacing.s4) {
-                                GlyphIcon(glyph: .calendar13, size: 11)
-                                    .foregroundStyle(.white.opacity(0.85))
-                                Text(verbatim: premiere)
-                                    .kitFont(.caption, weight: .medium)
-                                    .foregroundStyle(.white)
-                                    .lineLimit(1)
-                            }
-                            .padding(.horizontal, Spacing.s8)
-                            .frame(height: 22)
-                            .background(.ultraThinMaterial, in: .capsule)
-                            .background(Color(.ink).opacity(0.55), in: .capsule)
-                            .padding(Spacing.s6)
-                        }
-                    }
-                    .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: answerLabel)
-            }
-            .buttonStyle(TileButton())
-            .matchedTransitionSource(id: tile.seriesId, in: zoom)
-            .overlay(alignment: .topTrailing) {
-                if mode == .watched && !heldOnWatching && tile.premiere == nil {
-                    Button(action: onSeasons) {
-                        ZStack {
-                            Circle()
-                                .fill(Color(red: 15 / 255, green: 20 / 255, blue: 20 / 255).opacity(0.72))
-                                .overlay(Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1))
-                            GlyphIcon(glyph: .season13, size: 12)
-                                .foregroundStyle(.white)
-                        }
-                        .frame(width: 28, height: 28)
-                        .padding(Spacing.s6)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text(verbatim: "\(tile.title): seen up to a season"))
-                }
-            }
-
-            VStack(alignment: .leading, spacing: Spacing.s2) {
-                Text(verbatim: tile.title)
-                    .kitFont(.tileTitle)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                if let subline = tile.subline, !subline.isEmpty {
-                    Text(verbatim: subline)
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
-                }
-            }
-        }
     }
 }

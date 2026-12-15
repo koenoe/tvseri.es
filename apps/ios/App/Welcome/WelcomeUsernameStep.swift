@@ -8,6 +8,9 @@ import SwiftUI
 @Observable
 final class WelcomeUsernameAction {
     var disabled = false
+    /// Optimistically holds the username submitted in this Welcome run so
+    /// navigating Back from Step 5 before `saveProfile` settles still shows it.
+    @ObservationIgnored var submittedUsername: String?
     @ObservationIgnored var onSubmit: (() -> Void)?
 
     func triggerSubmit() {
@@ -95,8 +98,9 @@ struct WelcomeUsernameStep: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .onAppear {
-            if let me = model.me, draft.savedUsername == welcome.username.current {
-                draft = ProfileDraft(name: me.name ?? "", username: me.username)
+            let currentUsername = action.submittedUsername ?? model.me?.username
+            if let currentUsername, draft.savedUsername == welcome.username.current {
+                draft = ProfileDraft(name: model.me?.name ?? "", username: currentUsername)
             }
             action.onSubmit = submit
             syncAction()
@@ -182,6 +186,10 @@ struct WelcomeUsernameStep: View {
         let name = model.me?.name ?? draft.name
         let currentModel = model
         let currentToast = toast
+        let currentAction = action
+        if chosen != saved {
+            currentAction.submittedUsername = chosen
+        }
         onSaved()
         Task {
             if chosen == saved {
@@ -192,10 +200,19 @@ struct WelcomeUsernameStep: View {
             case .saved:
                 break
             case .taken:
+                if currentAction.submittedUsername == chosen {
+                    currentAction.submittedUsername = nil
+                }
                 currentToast?.show("That username was just taken. Change it in Settings.", isError: true)
             case .signedOut:
+                if currentAction.submittedUsername == chosen {
+                    currentAction.submittedUsername = nil
+                }
                 currentToast?.showSignIn()
             case .invalid, .failed:
+                if currentAction.submittedUsername == chosen {
+                    currentAction.submittedUsername = nil
+                }
                 currentToast?.show(String(localized: .saveFailed), isError: true)
             }
         }

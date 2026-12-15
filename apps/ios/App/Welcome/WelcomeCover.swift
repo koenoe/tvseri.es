@@ -79,7 +79,7 @@ struct WelcomeCover: View {
             }
         }
         .overlay(alignment: .topLeading) {
-            if session.flow.isOpening {
+            if session.welcome != nil, session.flow.isOpening {
                 FloatingWordmark()
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .ignoresSafeArea(.container, edges: .top)
@@ -236,7 +236,7 @@ struct WelcomeCover: View {
 
             WelcomeGround(backdrop: activeBackdrop)
 
-            if startPart == nil || session.flow.isOpening {
+            if startPart == nil || (session.welcome != nil && session.flow.isOpening) {
                 WelcomeIntroBackdrop(
                     backdrop: activeBackdrop,
                     ground: pageInk
@@ -467,7 +467,7 @@ struct WelcomeCover: View {
                     gridQuery = ""
                     gridSearchFocused = false
                 }
-                .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
             } else {
                 Button {
                     if isUsername {
@@ -485,7 +485,7 @@ struct WelcomeCover: View {
                 .disabled(disabled)
                 .shadow(color: .black.opacity(0.55), radius: 14, y: 8)
                 .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: label)
-                .transition(.opacity.combined(with: .scale(scale: 0.94)))
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
             }
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: gridSearchFocused)
@@ -621,165 +621,5 @@ struct WelcomeCover: View {
                 onClose()
             }
         }
-    }
-}
-
-/// Full-bleed opening backdrop using `SignedOutScreen`'s exact scrim recipe:
-/// full-screen backdrop image with a subtle top scrim, wide leading scrim, and
-/// smooth bottom foot scrim melting into `ground` with zero seams.
-private struct WelcomeIntroBackdrop: View {
-    let backdrop: String
-    let ground: Color
-
-    @Environment(\.pose) private var pose
-
-    var body: some View {
-        ZStack {
-            ground
-            if !backdrop.isEmpty {
-                Picture(backdrop, .hero)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
-            }
-            LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0.5), location: 0),
-                    .init(color: .black.opacity(0), location: 0.22),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            LinearGradient(
-                stops: [
-                    .init(color: ground.opacity(0.95), location: 0),
-                    .init(color: ground.opacity(0.86), location: 0.32),
-                    .init(color: ground.opacity(0), location: 0.64),
-                ],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            .opacity(pose == .wide ? 1 : 0)
-            LinearGradient(
-                stops: footScrim,
-                startPoint: .bottom,
-                endPoint: .top
-            )
-        }
-    }
-
-    private var footScrim: [Gradient.Stop] {
-        pose == .wide
-            ? [.init(color: ground.opacity(0.92), location: 0), .init(color: ground.opacity(0), location: 0.44)]
-            : [.init(color: ground, location: 0), .init(color: ground.opacity(0.92), location: 0.38), .init(color: ground.opacity(0), location: 0.74)]
-    }
-}
-
-/// Full-screen blurred atmosphere for steps 1–5 matching the prototype's
-/// `.atmo` + `.atmo-fade`: pre-blurred `DecodeSlot.ambient` art scaled to fill
-/// the entire viewport under a light vertical dark veil so colour breathes top
-/// to bottom without double-dimming into flat black, crossfading smoothly when
-/// the focused series changes.
-private struct WelcomeGround: View {
-    let backdrop: String
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private static let veilInk = Color(red: 10 / 255, green: 13 / 255, blue: 14 / 255)
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                Self.veilInk
-                if !backdrop.isEmpty {
-                    // Prototype `.atmo`: `brightness(.5)` dims bright backdrops
-                    // (like yellow Bad Monkey) into a rich cinema glow before
-                    // the vertical `.atmo-fade` gradient.
-                    Picture(HeroShade.ambientSource(backdrop), .ambient)
-                        .id(backdrop)
-                        .frame(width: proxy.size.width, height: proxy.size.height)
-                        .scaleEffect(1.18)
-                        .clipped()
-                        .opacity(0.5)
-                        .transition(.opacity)
-                }
-                LinearGradient(
-                    stops: [
-                        .init(color: Self.veilInk.opacity(0.22), location: 0),
-                        .init(color: Self.veilInk.opacity(0.58), location: 0.65),
-                        .init(color: Self.veilInk.opacity(0.84), location: 1),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: backdrop)
-        }
-    }
-}
-
-/// Glass pill step indicator matching prototype `.stepind.dots`: `16 × 6` white
-/// pill for the active step, `6 × 6` dots for completed (`white/60`) and open
-/// (`white/20`), inside a `24 pt` subtle glass capsule.
-struct WelcomeStepIndicator: View {
-    let index: Int
-    let total: Int
-    let label: String
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        HStack(spacing: Spacing.s6) {
-            ForEach(0..<max(total, 1), id: \.self) { step in
-                let isCurrent = step == index
-                let isDone = step < index
-                Capsule()
-                    .fill(
-                        isCurrent
-                            ? Color.white
-                            : Color.white.opacity(isDone ? 0.6 : 0.2)
-                    )
-                    .frame(width: isCurrent ? 16 : 6, height: 6)
-            }
-        }
-        .animation(
-            reduceMotion ? nil : .timingCurve(0.32, 0.72, 0, 1, duration: 0.32),
-            value: index
-        )
-        .padding(.horizontal, 10)
-        .frame(height: 24)
-        .background(.ultraThinMaterial, in: .capsule)
-        .background(.white.opacity(0.05), in: .capsule)
-        .overlay {
-            Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 1)
-        }
-        .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: label))
-    }
-}
-
-/// Centred step heading (display title + body line) shared by all five steps.
-struct WelcomeStepHead: View {
-    let title: String
-    let bodyText: String
-
-    @Environment(\.pose) private var pose
-
-    var body: some View {
-        VStack(spacing: Spacing.s8) {
-            Text(verbatim: title)
-                .kitFont(.display)
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: pose == .closed ? 320 : .infinity)
-                .accessibilityAddTraits(.isHeader)
-            Text(verbatim: bodyText)
-                .kitFont(.bodySm)
-                .foregroundStyle(.white.opacity(0.78))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: pose == .closed ? 320 : 520)
-        }
-        .frame(maxWidth: .infinity)
     }
 }

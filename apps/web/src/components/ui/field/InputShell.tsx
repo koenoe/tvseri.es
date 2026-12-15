@@ -9,9 +9,13 @@ import cn from '@/lib/cn';
 export default function InputShell({
   children,
   className,
-}: Readonly<{ children: ReactNode; className?: string }>) {
+  invalid = false,
+}: Readonly<{ children: ReactNode; className?: string; invalid?: boolean }>) {
   const classes = cn(
-    'flex items-center rounded-10 bg-black/25 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] focus-within:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.45)]',
+    'flex items-center rounded-10 bg-black/25',
+    invalid
+      ? 'shadow-[inset_0_0_0_1px_rgb(255_143_143/0.6)] focus-within:shadow-[inset_0_0_0_1px_rgb(255_143_143/0.8)]'
+      : 'shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] focus-within:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.45)]',
     className,
   );
   return <span className={classes}>{children}</span>;

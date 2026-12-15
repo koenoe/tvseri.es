@@ -31,6 +31,26 @@ const isSetupPart = (value: unknown): value is SetupPart =>
  * reads this on every page, so pulling the schema barrel here would add it
  * to every route's first-load JS.
  */
+const SETUP_HINT_CHANGE = 'tvseries:setup-hint';
+
+/** Notifies header UI (e.g. cyan dot near username) when the setup hint changes */
+export function subscribeToSetupHint(onChange: () => void): () => void {
+  if (typeof window === 'undefined') {
+    return () => undefined;
+  }
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === SETUP_HINT[0]) {
+      onChange();
+    }
+  };
+  window.addEventListener(SETUP_HINT_CHANGE, onChange);
+  window.addEventListener('storage', onStorage);
+  return () => {
+    window.removeEventListener(SETUP_HINT_CHANGE, onChange);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
 export function persistSetupHint(
   username: string | null,
   setup: SetupHint | null,
@@ -46,6 +66,9 @@ export function persistSetupHint(
     browserStorage()?.setItem(key, JSON.stringify(body));
   } catch {
     // full or blocked storage: no hint
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(SETUP_HINT_CHANGE));
   }
 }
 

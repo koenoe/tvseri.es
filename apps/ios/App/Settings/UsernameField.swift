@@ -35,23 +35,23 @@ final class UsernameChecker {
     }
 
     /// Asks the server about what is typed; the saved username at once.
-    func checkDraft(_ draft: ProfileDraft?, model: AppModel) async {
+    func checkDraft(_ draft: ProfileDraft?, model: AppModel, oldLink: Bool = true) async {
         guard let draft, check?.draft != draft.username else { return }
         if draft.username != draft.savedUsername {
             do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
         }
-        await recheck(draft.username, model: model)
+        await recheck(draft.username, model: model, oldLink: oldLink)
     }
 
-    func recheck(_ username: String, model: AppModel) async {
-        guard let hint = try? await model.checkUsername(username) else { return }
+    func recheck(_ username: String, model: AppModel, oldLink: Bool = true) async {
+        guard let hint = try? await model.checkUsername(username, oldLink: oldLink) else { return }
         check = (username, hint)
     }
 
     /// A save found `username` taken: say so, and ask the server again.
-    func markTaken(_ username: String, model: AppModel) async {
+    func markTaken(_ username: String, model: AppModel, oldLink: Bool = true) async {
         taken.insert(username)
-        await recheck(username, model: model)
+        await recheck(username, model: model, oldLink: oldLink)
     }
 }
 
@@ -60,12 +60,13 @@ struct UsernameField: View {
     @Binding var username: String
     let hint: UsernameHint
     var focus: FocusState<Bool>.Binding
+    var showLabel = true
     var submitLabel: SubmitLabel = .done
     let onSubmit: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
-            SettingsTextField(label: String(localized: .fieldUsername), invalid: isRefused, focused: focus.wrappedValue) {
+            SettingsTextField(label: String(localized: .fieldUsername), showLabel: showLabel, invalid: isRefused, focused: focus.wrappedValue) {
                 Text(verbatim: "tvseri.es/u/")
                     .foregroundStyle(.white.opacity(0.6))
                     .accessibilityHidden(true)
@@ -107,11 +108,15 @@ struct UsernameField: View {
     }
 
     private var tone: SettingsFieldNote.UsernameTone {
-        guard case let .checked(check) = hint else { return .neutral }
-        return switch check.tone {
-        case .bad: .bad
-        case .ok: .ok
-        case .neutral, .unknown: .neutral
+        switch hint {
+        case .pending: .plain
+        case .checking: .checking
+        case let .checked(check):
+            switch check.tone {
+            case .bad: .bad
+            case .ok: .ok
+            case .neutral, .unknown: .neutral
+            }
         }
     }
 

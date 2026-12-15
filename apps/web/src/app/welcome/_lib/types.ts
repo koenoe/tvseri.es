@@ -48,6 +48,8 @@ export type WelcomeView = Readonly<{
   /** The region's services, in TMDB's order */
   providers: ReadonlyArray<WatchProvider>;
   region: string;
+  /** Where the region came from: the saved account country or the browser/geo default */
+  regionFrom: 'account' | 'locale';
   /** The profile as saved: the username step keeps the name as it is */
   saved: Readonly<{ name: string; username: string }>;
   welcome: AppWelcome;

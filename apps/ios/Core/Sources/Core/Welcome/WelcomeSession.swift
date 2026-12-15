@@ -26,6 +26,7 @@ public final class WelcomeSession {
         case idle
         case searching(String)
         case results(String, [WelcomeTile])
+        case offline(String)
         case failed(String)
     }
 
@@ -186,7 +187,7 @@ public final class WelcomeSession {
             search[part] = .results(q, merged)
         } catch {
             guard search[part] == .searching(q), !error.isCancellation else { return }
-            search[part] = .failed(q)
+            search[part] = error.isOffline ? .offline(q) : .failed(q)
         }
     }
 

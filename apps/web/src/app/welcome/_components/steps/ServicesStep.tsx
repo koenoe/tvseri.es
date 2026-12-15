@@ -16,9 +16,13 @@ import * as v from 'valibot';
 import FoldPresence from '@/components/motion/FoldPresence';
 import ComboboxSkeleton from '@/components/services/ComboboxSkeleton';
 import Flag from '@/components/services/Flag';
+import { POPULAR_GRID_CLASS } from '@/components/services/PopularCard';
 import ServicePicker from '@/components/services/ServicePicker';
 import Button from '@/components/ui/button/Button';
 import { HIT_Y } from '@/components/ui/button/hitArea';
+import { closeGlyph } from '@/components/ui/icon/glyphs';
+import Icon from '@/components/ui/icon/Icon';
+import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { readAs } from '@/lib/api/readAs';
 import { createLoader } from '@/lib/lazy/createLoader';
 import { useLoader } from '@/lib/lazy/useLoader';
@@ -39,6 +43,19 @@ import TopPill from '../TopPill';
 import type { StepNav } from '../Welcome';
 
 const NullableTopSchema = v.nullable(AppWelcomeTopSchema);
+const FAILED_GHOST_KEYS = [
+  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+] as const;
+
+const formatNames = (names: ReadonlyArray<string>): string => {
+  if (names.length <= 1) {
+    return names[0] ?? '';
+  }
+  if (names.length === 2) {
+    return `${names[0]} and ${names[1]}`;
+  }
+  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+};
 
 const combobox = createLoader(() =>
   import('@/components/services/CountryCombobox').then(
@@ -68,11 +85,33 @@ export default function ServicesStep({
 }: Props) {
   const { welcome } = view;
   const { choose, region } = useSavedRegion(view.region);
+  const [regionFrom, setRegionFrom] = useState<'account' | 'locale'>(
+    view.regionFrom,
+  );
+  const [dropped, setDropped] = useState<ReadonlyArray<string>>([]);
+  const [switchedRegion, setSwitchedRegion] = useState(false);
   const [open, setOpen] = useState(false);
   const changeButton = useRef<HTMLButtonElement>(null);
   const comboboxId = useId();
   const [CountryCombobox] = useLoader(combobox, open);
   const [retrying, retry] = useRouteRefresh();
+  const lastProvidersRef = useRef(view.providers);
+
+  useEffect(() => {
+    if (view.providers === lastProvidersRef.current) {
+      return;
+    }
+    lastProvidersRef.current = view.providers;
+    if (!switchedRegion || view.providers.length === 0) {
+      return;
+    }
+    const available = new Set(view.providers.map((provider) => provider.id));
+    const missing = services.selected
+      .filter((provider) => !available.has(provider.id))
+      .map((provider) => provider.name);
+    setDropped(missing);
+    setSwitchedRegion(false);
+  }, [services.selected, switchedRegion, view.providers]);
 
   const pickedIds = useMemo(
     () => new Set(services.selected.map((provider) => provider.id)),
@@ -113,14 +152,30 @@ export default function ServicesStep({
   }, []);
   const onPick = useCallback(
     (code: string) => {
+      if (code !== region) {
+        setRegionFrom('account');
+        setSwitchedRegion(true);
+        setDropped([]);
+      }
       choose(code, true);
       close();
     },
-    [choose, close],
+    [choose, close, region],
   );
 
   const countryName = regionName(region);
-  const pickerTitle = popularLabel(countryName, '');
+  const pickerTitle =
+    view.providers.length === 0
+      ? 'Popular where you are'
+      : popularLabel(countryName, '');
+  const regionOrigin =
+    regionFrom === 'account'
+      ? 'from your account'
+      : 'from your browser’s language';
+  const droppedNote =
+    dropped.length > 0
+      ? `${formatNames(dropped)} ${dropped.length > 1 ? 'aren’t' : 'isn’t'} offered in ${countryName}, so ${dropped.length > 1 ? 'they’re' : 'it’s'} left out.`
+      : null;
   const count =
     pickedIds.size > 0
       ? fill(welcome.services.picked, { n: pickedIds.size })
@@ -143,14 +198,30 @@ export default function ServicesStep({
   );
 
   const empty = (
-    <div
-      className="flex flex-wrap items-center justify-between gap-4 rounded-14 bg-white/4 px-4 py-3.5"
-      role="alert"
-    >
-      <p className="text-body-sm text-white/80">{WELCOME_COPY.region.failed}</p>
-      <Button onClick={retry} pending={retrying} size="sm" variant="tonal">
-        {WELCOME_COPY.search.retry}
-      </Button>
+    <div className="flex flex-col gap-5">
+      <div
+        className="flex flex-wrap items-center gap-3 rounded-14 bg-white/4 px-4 py-3.5"
+        role="alert"
+      >
+        <Icon className="shrink-0 text-white/75" glyph={closeGlyph} size={16} />
+        <p className="min-w-0 flex-1 text-body-sm text-white/80">
+          {WELCOME_COPY.region.failed}
+        </p>
+        <Button onClick={retry} pending={retrying} size="sm" variant="tonal">
+          {WELCOME_COPY.search.retry}
+        </Button>
+      </div>
+      <div aria-hidden="true" className={POPULAR_GRID_CLASS}>
+        {FAILED_GHOST_KEYS.map((key) => (
+          <span
+            className="flex flex-col items-center gap-2.5 rounded-16 bg-white/4 px-2 py-4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] max-md:[&:nth-child(n+7)]:hidden"
+            key={key}
+          >
+            <span className={`size-14 rounded-12 ${GHOST_FILL}`} />
+            <span className={`h-3 w-14 rounded-4 ${GHOST_FILL}`} />
+          </span>
+        ))}
+      </div>
     </div>
   );
 
@@ -176,8 +247,10 @@ export default function ServicesStep({
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-2 text-meta text-white/60">
                 <span className="inline-flex min-w-0 items-center gap-2">
-                  <Flag className="h-3.5 w-5" code={region} />
-                  <span className="truncate">{`Services in ${countryName}`}</span>
+                  <Flag className="h-3.5 w-5 shrink-0" code={region} />
+                  <span className="truncate">
+                    {`Services in ${countryName} · ${regionOrigin}`}
+                  </span>
                 </span>
                 <button
                   aria-controls={controls}
@@ -192,6 +265,11 @@ export default function ServicesStep({
                   {WELCOME_COPY.region.change}
                 </button>
               </div>
+              {droppedNote ? (
+                <p className="text-meta text-white/60" role="status">
+                  {droppedNote}
+                </p>
+              ) : null}
               <AnimatePresence initial={false}>
                 {open ? (
                   <FoldPresence key="picker">

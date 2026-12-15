@@ -19,6 +19,22 @@ import { seasonsToOffer } from '@/lib/welcome/answers';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
 
 const EMPTY_PLAN = { mark: [], unmark: [] };
+const SHORT_DATE = new Intl.DateTimeFormat('en-US', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+function formatShortAirDate(iso: string | null | undefined): string | null {
+  if (!iso) {
+    return null;
+  }
+  const date = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  return SHORT_DATE.format(date);
+}
 
 /**
  * In-place "I'm up to…" episode picker inside the welcome's series focus card:
@@ -98,6 +114,19 @@ export default function UpToPicker({
     [onPick],
   );
   const plan = view && next ? upToPlan(view, next) : EMPTY_PLAN;
+  const firstUnaired = chips.find((chip) => chip.state === 'na');
+  const unairedAirDate = firstUnaired
+    ? formatShortAirDate(
+        season?.episodes.find(
+          (episode) => episode.episodeNumber === firstUnaired.ref.episodeNumber,
+        )?.airDate,
+      )
+    : null;
+  const unairedNote = firstUnaired
+    ? `E${firstUnaired.ref.episodeNumber} ${
+        unairedAirDate ? `is out ${unairedAirDate}` : 'isn’t out yet'
+      }; the episodes after it aren’t either.`
+    : null;
 
   return (
     <div className="flex w-full max-w-[600px] flex-col gap-3 rounded-16 bg-white/9 p-4 ring-1 ring-white/10 backdrop-blur-md">
@@ -125,6 +154,9 @@ export default function UpToPicker({
               />
             </SwapIn>
           </div>
+          {unairedNote ? (
+            <p className="text-caption text-pink-light">{unairedNote}</p>
+          ) : null}
         </>
       ) : failed ? (
         <div className="flex items-center justify-between gap-3 py-2">

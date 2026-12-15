@@ -86,7 +86,7 @@ export default function ProfileForm({
           label="Username"
           tone={hint.tone}
         >
-          <InputShell className="h-12 px-4">
+          <InputShell className="h-12 px-4" invalid={usernameInvalid}>
             <span className="text-body text-white/60 md:text-body-sm">
               tvseri.es/u/
             </span>

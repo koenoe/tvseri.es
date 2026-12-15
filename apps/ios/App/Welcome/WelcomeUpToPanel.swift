@@ -76,6 +76,16 @@ struct WelcomeUpToPanel: View {
                         .scrollIndicators(.hidden)
                     }
                     .frame(maxHeight: 180)
+
+                    if let firstUnaired = active.episodes.first(where: { !$0.isAired }) {
+                        let when = firstUnaired.airDateText.isEmpty
+                            ? "isn’t out yet"
+                            : "is out \(firstUnaired.airDateText)"
+                        Text(verbatim: "E\(firstUnaired.episodeNumber) \(when); the episodes after it aren’t either.")
+                            .kitFont(.caption)
+                            .foregroundStyle(Color.pinkLight)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             } else if failed {
                 RetryLine(message: "Episodes didn’t load right now.") {

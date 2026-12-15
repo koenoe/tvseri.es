@@ -38,11 +38,16 @@ struct ProfileSessionHeader: View {
     }
 
     private func header(_ known: ProfileIdentity?) -> some View {
+        let isOwner = session.isOwnProfile(model: model)
         let shown = known ?? ProfileHeaderPlaceholder.identity(
             username: session.username,
-            owner: session.isOwnProfile(model: model)
+            owner: isOwner
         )
-        return ProfileHeaderView(identity: shown)
+        let hasOpenSetup = isOwner && (
+            session.overview?.owner?.setup != nil
+                || model.cached(.homeMe(region: model.me?.region ?? Locale.appRegion))?.setup != nil
+        )
+        return ProfileHeaderView(identity: shown, hasOpenSetup: hasOpenSetup)
             .placeholderState(known == nil)
             .recordsSnapshotFrame("profile-header")
             .snapshotFramePrefix(known == nil ? "placeholder-" : "")

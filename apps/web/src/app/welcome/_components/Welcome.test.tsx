@@ -204,6 +204,7 @@ function renderWelcome(
       picked={overrides.picked ?? []}
       providers={overrides.providers ?? PROVIDERS}
       region="NL"
+      regionFrom="account"
       saved={{ name: 'Nina', username: 'nina' }}
       welcome={WELCOME}
     />,
@@ -384,6 +385,43 @@ describe('Welcome flow', () => {
       screen.getByRole('button', { name: WELCOME_COPY.search.retry }),
     );
     expect(refreshMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows username validation error tone and checking state cleanly', () => {
+    setSearch('step=username');
+    renderWelcome();
+    const input = screen.getByRole('textbox') as HTMLInputElement;
+    expect(
+      screen.getByText('Your profile is at tvseri.es/u/nina'),
+    ).toBeTruthy();
+
+    fireEvent.change(input, { target: { value: 'ab' } });
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    const hintId = input.getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(hintId)?.textContent).toBe(
+      'At least 3 characters',
+    );
+    expect(
+      screen
+        .getByRole('button', {
+          name: WELCOME_COPY.actions.continue,
+        })
+        .getAttribute('aria-disabled'),
+    ).toBe('true');
+
+    fireEvent.change(input, { target: { value: 'quiet-reader' } });
+    expect(input.getAttribute('aria-invalid')).toBe('false');
+    expect(document.getElementById(hintId)?.textContent).toBe(
+      'Checking tvseri.es/u/quiet-reader…',
+    );
+  });
+
+  it('shows the region origin in Services', () => {
+    setSearch('step=services');
+    renderWelcome();
+    expect(
+      screen.getByText('Services in Netherlands · from your account'),
+    ).toBeTruthy();
   });
 
   it('derives the Watched step On your services tab from live picked services', () => {

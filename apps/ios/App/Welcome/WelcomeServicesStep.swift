@@ -21,6 +21,10 @@ struct WelcomeServicesStep: View {
     @FocusState private var filterFocused: Bool
     @State private var orderedIDs: [Int] = []
     @State private var orderedRegion: String = ""
+    @State private var regionChosen = false
+    @State private var droppedServices: [String] = []
+    @State private var pendingSwitchSelected: [StreamingService] = []
+    @State private var retryingFailed = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -39,9 +43,7 @@ struct WelcomeServicesStep: View {
                     if let page = settingsData.services {
                         servicesContent(page)
                     } else if settingsData.servicesFailed {
-                        RetryLine(message: "\(String(localized: .streamingServices)) didn’t load.") {
-                            await settingsData.loadServices(model)
-                        }
+                        failedServicesCard
                     } else {
                         servicesContent(.placeholder)
                             .placeholderState()
@@ -59,8 +61,14 @@ struct WelcomeServicesStep: View {
         .onChange(of: settingsData.services?.region.code, initial: true) { _, _ in
             syncOrder()
         }
-        .onChange(of: settingsData.services?.providers.count) { _, _ in
+        .onChange(of: settingsData.services?.providers) { _, providers in
             if orderedIDs.isEmpty { syncOrder() }
+            guard let providers, !pendingSwitchSelected.isEmpty else { return }
+            let available = Set(providers.map(\.id))
+            droppedServices = pendingSwitchSelected
+                .filter { !available.contains($0.id) }
+                .map(\.name)
+            pendingSwitchSelected = []
         }
     }
 
@@ -104,11 +112,13 @@ struct WelcomeServicesStep: View {
                 }
 
                 // Quiet inline region line matching prototype `.regionLine` + `.tlink`.
+                let fromAccount = regionChosen || page.region.line.hasPrefix("Chosen by you")
+                let origin = fromAccount ? "from your account" : "from your device’s language"
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
                     Text(verbatim: CountryFlag.emoji(page.region.code))
                         .font(.system(size: 14))
                         .accessibilityHidden(true)
-                    Text(verbatim: "Services in \(page.region.inSentence)")
+                    Text(verbatim: "Services in \(page.region.inSentence) · \(origin)")
                         .kitFont(.meta)
                         .foregroundStyle(.white.opacity(0.6))
                         .lineLimit(1)
@@ -129,9 +139,24 @@ struct WelcomeServicesStep: View {
                     Spacer(minLength: 0)
                 }
 
+                if !droppedServices.isEmpty {
+                    let names = Self.formatNames(droppedServices)
+                    let verb = droppedServices.count > 1 ? "aren’t" : "isn’t"
+                    let pronoun = droppedServices.count > 1 ? "they’re" : "it’s"
+                    Text(verbatim: "\(names) \(verb) offered in \(page.region.inSentence), so \(pronoun) left out.")
+                        .kitFont(.meta)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 if pickingRegion {
                     CountryPicker(countries: page.countries, selected: page.region.code) { code in
                         withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) { pickingRegion = false }
+                        if code != page.region.code {
+                            regionChosen = true
+                            droppedServices = []
+                            pendingSwitchSelected = page.selected
+                        }
                         editor.choose(code, announce: true, data: settingsData, model: model, toast: toast) {
                             await session.servicesChanged(model: model)
                         }
@@ -194,6 +219,72 @@ struct WelcomeServicesStep: View {
         }
         .padding(pose == .closed ? Spacing.s16 : Spacing.s20)
         .settingsCard()
+    }
+
+    /// Prototype `svc-failed`: keeps the Popular card shell with `×`,
+    /// the error line + Try again button, and two rows of ghost service tiles.
+    private var failedServicesCard: some View {
+        let count = columnCount * 2
+        return VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s16 : Spacing.s20) {
+            Text(verbatim: "Popular where you are")
+                .kitFont(pose == .closed ? .tileTitle : .body, weight: .semibold)
+                .foregroundStyle(.white)
+
+            HStack(spacing: Spacing.s12) {
+                GlyphIcon(glyph: .close16, size: 16)
+                    .foregroundStyle(.white.opacity(0.75))
+                    .accessibilityHidden(true)
+                Text(verbatim: "The services for your region didn’t load.")
+                    .kitFont(.bodySm)
+                    .foregroundStyle(.white.opacity(0.8))
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: Spacing.s8)
+                Button {
+                    retryingFailed = true
+                    Task {
+                        await settingsData.loadServices(model)
+                        retryingFailed = false
+                    }
+                } label: {
+                    Text(.tryAgain)
+                }
+                .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
+                .disabled(retryingFailed)
+            }
+            .padding(.horizontal, Spacing.s16)
+            .padding(.vertical, Spacing.s12)
+            .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 14))
+
+            LazyVGrid(columns: gridColumns(gap: Spacing.s12), spacing: Spacing.s12) {
+                ForEach(0..<count, id: \.self) { _ in
+                    VStack(spacing: Spacing.s8) {
+                        Ghost(shape: RoundedRectangle(cornerRadius: 12))
+                            .frame(width: 56, height: 56)
+                        GhostLine(.caption, width: .points(54))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, Spacing.s16)
+                    .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 16)
+                            .strokeBorder(.white.opacity(0.06), lineWidth: 1)
+                    }
+                }
+            }
+            .ghostPulse()
+            .accessibilityHidden(true)
+        }
+        .padding(pose == .closed ? Spacing.s16 : Spacing.s20)
+        .settingsCard()
+    }
+
+    private static func formatNames(_ names: [String]) -> String {
+        switch names.count {
+        case 0: ""
+        case 1: names[0]
+        case 2: "\(names[0]) and \(names[1])"
+        default: "\(names.dropLast().joined(separator: ", ")) and \(names.last ?? "")"
+        }
     }
 
     private var columnCount: Int {

@@ -125,6 +125,7 @@ export default function WatchingStep({ nav, onArt, welcome }: Props) {
         mode="watching"
         onAnswer={handleAnswer}
         onClose={closeCard}
+        state={focused ? (states.get(focused.seriesId) ?? focused.state) : null}
         tile={focused}
         welcome={welcome}
       />

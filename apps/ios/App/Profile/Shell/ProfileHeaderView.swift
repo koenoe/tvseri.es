@@ -8,12 +8,21 @@ import SwiftUI
 /// (`LibraryProfileActions`).
 struct ProfileHeaderView: View {
     let identity: ProfileIdentity
+    var hasOpenSetup = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
-            ProfileHandleText(username: identity.username)
+            HStack(spacing: Spacing.s8) {
+                ProfileHandleText(username: identity.username)
+                if hasOpenSetup {
+                    Circle()
+                        .fill(Color.cyan)
+                        .frame(width: 7, height: 7)
+                        .accessibilityHidden(true)
+                }
+            }
             // One line, as the web's compact counts, whatever the answer, so
             // the ghost and the member's counts hold the same height.
             counts

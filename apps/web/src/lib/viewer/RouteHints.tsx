@@ -32,6 +32,7 @@ export default function RouteHints() {
       newAccount: readCookieUser(document.cookie, WELCOME_COOKIE_NAME) !== null,
       path: pathname,
       root: document.documentElement,
+      search: window.location.search,
       storage: browserStorage(),
       user: readDisplayUsername(document.cookie),
       viewerKeys: VIEWER_HINT_KEYS,

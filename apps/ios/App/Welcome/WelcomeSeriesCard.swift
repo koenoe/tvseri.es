@@ -13,6 +13,7 @@ import SwiftUI
 struct WelcomeSeriesCard: View {
     let part: SetupPart
     let tile: WelcomeTile
+    var state: WelcomeState?
     let welcome: Welcome
     let onBackdrop: (String, String?) -> Void
     let onAnswer: (WelcomeAnswer, SeriesPage) -> Void
@@ -321,20 +322,27 @@ struct WelcomeSeriesCard: View {
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 Text(verbatim: Welcome.fill(welcome.watching.notOut, ["premiere": premiere]))
                     .kitFont(.bodySm)
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(Color.pinkLight)
                     .fixedSize(horizontal: false, vertical: true)
                 FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
                     answerButton(welcome.watching.answers.watchlist, glyph: .bookmark13, primary: true) {
                         submit(.watchlist)
                     }
+                    if state != nil {
+                        answerButton(welcome.watching.answers.remove, glyph: nil, primary: false) {
+                            submit(.remove)
+                        }
+                    }
                 }
+                statePill
             }
         } else if part == .watching {
+            let hasState = state != nil
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 Text(verbatim: welcome.watching.question)
                     .kitFont(.bodySm, weight: .semibold)
                     .foregroundStyle(.white.opacity(0.8))
-                // Prototype `.fmans.n3`: 3 even pills on Wide; 2 + 1 spanning on Closed & Tall.
+                // Prototype `.fmans.n3` / `.n4`: even row on Wide; 2 + 1 (or 2×2 with Remove) on Closed & Tall.
                 if pose == .wide {
                     HStack(spacing: Spacing.s8) {
                         upToAnswerButton
@@ -343,6 +351,11 @@ struct WelcomeSeriesCard: View {
                         }
                         answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false, fullWidth: true) {
                             submit(.seenAll)
+                        }
+                        if hasState {
+                            answerButton(welcome.watching.answers.remove, glyph: nil, primary: false, fullWidth: true) {
+                                submit(.remove)
+                            }
                         }
                     }
                     .fixedSize(horizontal: false, vertical: true)
@@ -355,12 +368,20 @@ struct WelcomeSeriesCard: View {
                             }
                         }
                         .fixedSize(horizontal: false, vertical: true)
-                        answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false, fullWidth: true) {
-                            submit(.seenAll)
+                        HStack(spacing: Spacing.s8) {
+                            answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false, fullWidth: true) {
+                                submit(.seenAll)
+                            }
+                            if hasState {
+                                answerButton(welcome.watching.answers.remove, glyph: nil, primary: false, fullWidth: true) {
+                                    submit(.remove)
+                                }
+                            }
                         }
                         .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                statePill
             }
         } else {
             let seasons = offeredSeasons
@@ -385,8 +406,35 @@ struct WelcomeSeriesCard: View {
                             }
                         }
                     }
+                    if state != nil {
+                        answerButton(welcome.watching.answers.remove, glyph: nil, primary: false) {
+                            submit(.remove)
+                        }
+                    }
                 }
+                statePill
             }
+        }
+    }
+
+    @ViewBuilder
+    private var statePill: some View {
+        if let state {
+            let glyph: Glyph = switch state.kind {
+            case .watching: .play16
+            case .watchlist: .bookmark13
+            case .finished, .upToDate, .unknown: .check13
+            }
+            HStack(spacing: Spacing.s6) {
+                GlyphIcon(glyph: glyph, size: 13)
+                    .accessibilityHidden(true)
+                Text(verbatim: state.label)
+                    .kitFont(.caption)
+            }
+            .foregroundStyle(.white.opacity(0.8))
+            .padding(.horizontal, Spacing.s12)
+            .padding(.vertical, Spacing.s6)
+            .background(.white.opacity(0.08), in: .capsule)
         }
     }
 

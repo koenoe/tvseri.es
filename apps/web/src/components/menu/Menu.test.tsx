@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MotionGlobalConfig } from 'motion/react';
 import {
@@ -16,6 +16,7 @@ import {
 import { USER_DISPLAY_COOKIE_NAME as COOKIE } from '@/auth/cookies';
 import { HeaderStoreProvider } from '@/components/header/HeaderStoreProvider';
 import { OPEN_SEARCH_EVENT } from '@/lib/search/openSearch';
+import { persistSetupHint } from '@/lib/welcome/setupHint';
 import { setCookie } from '@/test/setCookie';
 import Menu from './Menu';
 
@@ -81,6 +82,7 @@ beforeEach(() => {
 afterEach(() => {
   setCookie(`${COOKIE}=; path=/; max-age=0`);
   setCookie(`${LEFTOVER_ADMIN}=; path=/; max-age=0`);
+  window.localStorage.clear();
   document.documentElement.style.overflow = '';
 });
 
@@ -190,6 +192,23 @@ describe('the menu', () => {
     const home = within(menu).getByRole('link', { name: 'Home' });
     expect(home.textContent).toBe('Home');
     expect(home.className).toContain('lowercase');
+  });
+
+  it('shows a cyan dot beside the username while Finish setting up is open', () => {
+    signIn('avery');
+    persistSetupHint('avery', {
+      count: '1 of 5',
+      next: 'watching',
+      title: 'Finish setting up',
+    });
+    renderMenu();
+    expect(screen.getByTestId('setup-dot')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'avery' })).toBeTruthy();
+
+    act(() => {
+      persistSetupHint('avery', null);
+    });
+    expect(screen.queryByTestId('setup-dot')).toBeNull();
   });
 
   it('has the blur fallback on its glass', async () => {

@@ -183,6 +183,7 @@ export default function WatchedStep({
         mode="watched"
         onAnswer={handleAnswer}
         onClose={closeCard}
+        state={focused ? (states.get(focused.seriesId) ?? focused.state) : null}
         tile={focused}
         welcome={welcome}
       />

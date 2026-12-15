@@ -62,11 +62,12 @@ struct WelcomeUsernameStep: View {
                             username: $draft.username,
                             hint: hint,
                             focus: $fieldFocused,
+                            showLabel: false,
                             submitLabel: .continue,
                             onSubmit: submit
                         )
 
-                        VStack(alignment: .leading, spacing: Spacing.s12) {
+                        FlowLayout(spacing: Spacing.s12, lineSpacing: Spacing.s8, alignment: .leading) {
                             if !welcome.username.alternatives.isEmpty {
                                 Button {
                                     pickAnother()
@@ -109,7 +110,7 @@ struct WelcomeUsernameStep: View {
             action.onSubmit = nil
         }
         .task(id: draft.username) {
-            await checker.checkDraft(draft, model: model)
+            await checker.checkDraft(draft, model: model, oldLink: false)
             syncAction()
         }
         .onChange(of: draft.username) { _, _ in syncAction() }

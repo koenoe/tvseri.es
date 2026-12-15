@@ -49,6 +49,3 @@ export const HEAD = 'flex flex-col items-center gap-3 text-center';
 export const HEAD_TITLE = 'font-display text-display text-balance text-white';
 export const HEAD_BODY =
   'max-w-[560px] text-body-sm text-pretty text-white/80 md:text-body';
-
-/** The step indicator's placeholder width */
-export const INDICATOR = 'w-24 md:w-32';

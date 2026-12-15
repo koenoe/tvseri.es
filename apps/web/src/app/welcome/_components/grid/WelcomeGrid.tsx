@@ -18,15 +18,23 @@ const GRID_CLASS =
   'grid grid-cols-3 gap-3 md:grid-cols-4 md:gap-4 lg:grid-cols-6';
 const GHOST_KEYS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
 
-function GhostGrid() {
+function GhostTiles() {
   return (
-    <div aria-hidden="true" className={GRID_CLASS}>
+    <>
       {GHOST_KEYS.map((key) => (
-        <div className="flex flex-col gap-2" key={key}>
+        <div aria-hidden="true" className="flex flex-col gap-2" key={key}>
           <span className={`aspect-2/3 rounded-12 ${GHOST_FILL}`} />
           <span className={`h-4 w-3/4 rounded-4 ${GHOST_FILL}`} />
         </div>
       ))}
+    </>
+  );
+}
+
+function GhostGrid() {
+  return (
+    <div aria-hidden="true" className={GRID_CLASS}>
+      <GhostTiles />
     </div>
   );
 }
@@ -92,12 +100,21 @@ export default function WelcomeGrid({
   const trimmed = query.trim();
   if (trimmed) {
     if (search.kind === 'loading' && search.ghosts) {
-      return <GhostGrid />;
+      return (
+        <div className="flex flex-col gap-3">
+          <p aria-live="polite" className="text-meta text-white/60">
+            {WELCOME_COPY.search.searching}
+          </p>
+          <GhostGrid />
+        </div>
+      );
     }
     if (search.kind === 'offline') {
       return (
         <GridMessage
+          action={WELCOME_COPY.search.retry}
           body={WELCOME_COPY.search.offlineBody}
+          onAction={onRetrySearch}
           title={WELCOME_COPY.search.offline}
         />
       );
@@ -121,19 +138,35 @@ export default function WelcomeGrid({
       );
     }
     const items = search.kind === 'results' ? search.items : grid.items;
+    const countLabel =
+      search.kind === 'results'
+        ? search.items.length === 1
+          ? '1 result'
+          : fill(WELCOME_COPY.search.results, { n: search.items.length })
+        : null;
     return (
-      <div className={GRID_CLASS}>
-        {items.map((tile, index) => (
-          <WelcomeTile
-            eager={index < 6}
-            key={tile.seriesId}
-            mode={mode}
-            onOpen={onOpen}
-            onTap={onTap}
-            state={states.get(tile.seriesId) ?? tile.state}
-            tile={tile}
-          />
-        ))}
+      <div className="flex flex-col gap-3">
+        {countLabel ? (
+          <p
+            aria-live="polite"
+            className="text-meta text-white/60 tabular-nums"
+          >
+            {countLabel}
+          </p>
+        ) : null}
+        <div className={GRID_CLASS}>
+          {items.map((tile, index) => (
+            <WelcomeTile
+              eager={index < 6}
+              key={tile.seriesId}
+              mode={mode}
+              onOpen={onOpen}
+              onTap={onTap}
+              state={states.get(tile.seriesId) ?? tile.state}
+              tile={tile}
+            />
+          ))}
+        </div>
       </div>
     );
   }
@@ -165,6 +198,7 @@ export default function WelcomeGrid({
             tile={tile}
           />
         ))}
+        {grid.status === 'more' ? <GhostTiles /> : null}
       </div>
       <div className="flex justify-center">
         {grid.nextPage ? (

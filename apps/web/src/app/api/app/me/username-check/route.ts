@@ -31,6 +31,7 @@ export const GET = appRoute(
       availability:
         status === null || status === 'invalid' ? 'unknown' : status,
       draft,
+      oldLink: query.get('oldLink') !== '0',
       saved,
     });
   },

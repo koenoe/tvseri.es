@@ -5,13 +5,13 @@ import type { ChangeEvent, KeyboardEvent } from 'react';
 import InputShell, { INPUT_CLASS } from '@/components/ui/field/InputShell';
 import { closeGlyph, searchGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
+import { WELCOME_COPY } from '@/lib/welcome/copy';
 
 import type { SearchState } from '../../_lib/useWelcomeSearch';
 
 /**
  * The step's in-place search input: filters the same grid, with a clear button
- * and a live result/searching count for assistive tech.
+ * and an accessible searching announcement before ghost tiles appear.
  */
 export default function WelcomeSearch({
   label,
@@ -33,12 +33,10 @@ export default function WelcomeSearch({
     }
   };
   const clear = () => onChange('');
-  const status =
-    state.kind === 'loading'
+  const pendingStatus =
+    state.kind === 'loading' && !state.ghosts
       ? WELCOME_COPY.search.searching
-      : state.kind === 'results'
-        ? fill(WELCOME_COPY.search.results, { n: state.items.length })
-        : '';
+      : '';
 
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2">
@@ -71,9 +69,11 @@ export default function WelcomeSearch({
           </button>
         ) : null}
       </InputShell>
-      <p aria-live="polite" className="sr-only">
-        {status}
-      </p>
+      {pendingStatus ? (
+        <p aria-live="polite" className="sr-only">
+          {pendingStatus}
+        </p>
+      ) : null}
     </div>
   );
 }

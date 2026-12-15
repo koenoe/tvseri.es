@@ -2,6 +2,7 @@
 
 import type {
   AppWelcome,
+  AppWelcomeState,
   AppWelcomeTile,
   EpisodeRef,
 } from '@tvseri.es/schemas';
@@ -40,6 +41,7 @@ type Props = Readonly<{
   mode: 'watched' | 'watching';
   onAnswer: (tile: AppWelcomeTile, answer: WelcomeAnswer) => void;
   onClose: () => void;
+  state: AppWelcomeState;
   tile: AppWelcomeTile | null;
   welcome: AppWelcome;
 }>;
@@ -52,6 +54,7 @@ export default function SeriesCard({
   mode,
   onAnswer,
   onClose,
+  state,
   tile,
   welcome,
 }: Props) {
@@ -209,6 +212,7 @@ export default function SeriesCard({
                       onOpenUpTo={openUpTo}
                       premiere={current.premiere}
                       seasons={seasons}
+                      state={state}
                       welcome={welcome}
                     />
                   </>

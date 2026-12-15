@@ -24,6 +24,7 @@ async function Loaded() {
       picked={user.watchProviders ?? []}
       providers={providers}
       region={region}
+      regionFrom={user.country ? 'account' : 'locale'}
       saved={saved}
       welcome={welcome}
     />

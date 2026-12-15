@@ -22,17 +22,27 @@ struct LibraryIdentityPill: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let isOwner = session.isOwnProfile(model: model)
         let subtitle = Self.subtitle(
             identity: session.identity,
             compact: session.compactIdentity,
-            owner: session.isOwnProfile(model: model),
+            owner: isOwner,
             wholeLine: !dynamicTypeSize.isAccessibilitySize
+        )
+        let hasOpenSetup = isOwner && (
+            session.overview?.owner?.setup != nil
+                || model.cached(.homeMe(region: model.me?.region ?? Locale.appRegion))?.setup != nil
         )
         let handle = "@\(session.username)"
         Button {
             navigation.select(.overview)
         } label: {
-            LibraryIdentityPillLabel(handle: handle, subtitle: subtitle, pulses: session.overviewError == nil)
+            LibraryIdentityPillLabel(
+                handle: handle,
+                subtitle: subtitle,
+                pulses: session.overviewError == nil,
+                hasOpenSetup: hasOpenSetup
+            )
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)

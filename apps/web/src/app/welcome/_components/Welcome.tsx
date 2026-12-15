@@ -6,8 +6,12 @@ import { type CSSProperties, useCallback, useMemo, useState } from 'react';
 
 import { toPageColor } from '@/components/background/pageColor';
 import PageSlide from '@/components/motion/PageSlide';
+import useOnline from '@/components/ui/error/useOnline';
+import { historyGlyph } from '@/components/ui/icon/glyphs';
+import Icon from '@/components/ui/icon/Icon';
 import { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
+import { persistSetupHint, setupHintOf } from '@/lib/welcome/setupHint';
 
 import { TilesProvider } from '../_lib/TilesContext';
 import type { WelcomeView } from '../_lib/types';
@@ -43,12 +47,16 @@ export default function Welcome(view: WelcomeView) {
   const steps = welcome.steps;
   const { go, next, step } = useWelcomeUrl(steps);
   const router = useRouter();
+  const online = useOnline();
   const services = useSelectedServices(view.picked, { undo: false });
   const [savedProfile, setSavedProfile] = useState(view.saved);
   const [top, setTop] = useState(welcome.top);
   const [art, setArt] = useState<Art | null>(() => artOf(welcome.top));
 
-  const leave = useCallback(() => router.push(next), [next, router]);
+  const leave = useCallback(() => {
+    persistSetupHint(savedProfile.username, setupHintOf(welcome.setup));
+    router.push(next);
+  }, [next, router, savedProfile.username, welcome.setup]);
   const changeTop = useCallback((fresh: AppWelcomeTop | null) => {
     setTop(fresh);
     setArt(artOf(fresh));
@@ -155,6 +163,24 @@ export default function Welcome(view: WelcomeView) {
       >
         <Ground art={art} sharp={isIntro} />
         <TopBar indicator={indicator} onLater={last ? null : leave} />
+        {!isIntro && !online ? (
+          <div
+            className="pointer-events-none fixed inset-x-0 top-[76px] z-20 flex justify-center px-4"
+            role="status"
+          >
+            <div className="pointer-events-auto inline-flex max-w-[min(560px,100%)] items-center gap-2 rounded-full bg-[rgb(15_20_20/0.86)] px-3.5 py-2 text-caption text-white/85 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] backdrop-blur-md">
+              <Icon
+                className="shrink-0 text-white/70"
+                glyph={historyGlyph}
+                size={14}
+              />
+              <span>
+                You’re offline. Keep going: your picks stay here and save when
+                you’re back.
+              </span>
+            </div>
+          </div>
+        ) : null}
         <div className="relative h-full overflow-hidden">
           <PageSlide className="h-full" direction={direction} pageKey={step}>
             {body}

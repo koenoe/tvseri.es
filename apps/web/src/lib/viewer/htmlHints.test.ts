@@ -567,6 +567,40 @@ describe('Finish setting up hint', () => {
   });
 });
 
+describe('Welcome step hint', () => {
+  it('stamps intro for /welcome without a step query and each valid step for deep links', () => {
+    const runWelcome = (search: string) => {
+      const attrs = new Map<string, string>();
+      const root = {
+        removeAttribute: (name: string) => attrs.delete(name),
+        setAttribute: (name: string, value: string) => attrs.set(name, value),
+      };
+      applyHtmlHints({
+        cardYear: 2025,
+        keys: HINT_KEYS,
+        newAccount: false,
+        path: '/welcome',
+        root,
+        search,
+        storage: null,
+        user: 'kit',
+        viewerKeys: VIEWER_HINT_KEYS,
+        year: 2026,
+      });
+      return attrs.get('data-welcome-step');
+    };
+
+    expect(runWelcome('')).toBe('intro');
+    expect(runWelcome('?next=%2F')).toBe('intro');
+    expect(runWelcome('?step=services')).toBe('services');
+    expect(runWelcome('?step=watching&next=%2F')).toBe('watching');
+    expect(runWelcome('?next=%2F&step=watched')).toBe('watched');
+    expect(runWelcome('?step=username')).toBe('username');
+    expect(runWelcome('?step=history')).toBe('history');
+    expect(runWelcome('?step=bogus')).toBe('intro');
+  });
+});
+
 describe('This week for you hint', () => {
   const week = (count: number, u = 'kit') =>
     JSON.stringify({ n: count, u, v: WEEK_HINT_VERSION });

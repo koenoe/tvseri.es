@@ -100,6 +100,7 @@ struct WelcomeGridStep: View {
             WelcomeSeriesCard(
                 part: part,
                 tile: tile,
+                state: session.state(tile.seriesId) ?? tile.state,
                 welcome: welcome,
                 onBackdrop: { backdrop, color in
                     onFocusArt(backdrop, color)
@@ -185,7 +186,14 @@ struct WelcomeGridStep: View {
         if picksExpanded, !items.isEmpty {
             FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8, alignment: alignment) {
                 ForEach(items) { tile in
+                    let hasPoster = !(tile.poster ?? "").isEmpty
                     HStack(spacing: Spacing.s6) {
+                        if hasPoster {
+                            Picture(tile.poster ?? "", .poster, radius: 4)
+                                .frame(width: 15, height: 22)
+                                .clipShape(.rect(cornerRadius: 4))
+                                .accessibilityHidden(true)
+                        }
                         Button {
                             focusedTile = tile
                         } label: {
@@ -215,7 +223,7 @@ struct WelcomeGridStep: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(verbatim: "Remove \(tile.title)"))
                     }
-                    .padding(.leading, Spacing.s12)
+                    .padding(.leading, hasPoster ? 6 : Spacing.s12)
                     .padding(.trailing, Spacing.s4)
                     .frame(height: 32)
                     .background(.white.opacity(0.1), in: .capsule)
@@ -249,7 +257,12 @@ struct WelcomeGridStep: View {
         if !trimmed.isEmpty {
             switch searchState {
             case .idle, .searching:
-                ghostGrid
+                VStack(alignment: .leading, spacing: Spacing.s12) {
+                    Text(verbatim: "Searching…")
+                        .kitFont(.meta)
+                        .foregroundStyle(.white.opacity(0.6))
+                    ghostGrid
+                }
             case .results(_, let items):
                 if items.isEmpty {
                     emptyMessage(
@@ -257,7 +270,26 @@ struct WelcomeGridStep: View {
                         body: welcome.grid.noResultsBody
                     )
                 } else {
-                    posterGrid(items)
+                    VStack(alignment: .leading, spacing: Spacing.s12) {
+                        Text(verbatim: "\(items.count) \(items.count == 1 ? "result" : "results")")
+                            .kitFont(.meta)
+                            .monospacedDigit()
+                            .foregroundStyle(.white.opacity(0.6))
+                        posterGrid(items)
+                    }
+                }
+            case .offline:
+                VStack(spacing: Spacing.s12) {
+                    emptyMessage(
+                        title: "Search needs a connection",
+                        body: "You’re offline. The suggestions still work; search comes back with the connection."
+                    )
+                    Button {
+                        Task { await session.search(trimmed, for: part, model: model) }
+                    } label: {
+                        Text(.tryAgain)
+                    }
+                    .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
                 }
             case .failed:
                 RetryLine(message: "Search isn’t working right now.") {
@@ -272,7 +304,7 @@ struct WelcomeGridStep: View {
             }
         } else {
             VStack(spacing: Spacing.s24) {
-                posterGrid(grid.tiles)
+                posterGrid(grid.tiles, loadingMore: grid.loading && !grid.tiles.isEmpty)
                 if grid.nextPage != nil {
                     Button {
                         Task { await session.loadPage(activeList, model: model) }
@@ -298,7 +330,7 @@ struct WelcomeGridStep: View {
         }
     }
 
-    private func posterGrid(_ tiles: [WelcomeTile]) -> some View {
+    private func posterGrid(_ tiles: [WelcomeTile], loadingMore: Bool = false) -> some View {
         LazyVGrid(columns: posterColumns, spacing: pose.gutter) {
             ForEach(tiles) { tile in
                 let liveState = session.state(tile.seriesId) ?? tile.state
@@ -311,6 +343,18 @@ struct WelcomeGridStep: View {
                     onTap: { handleTap(tile) },
                     onSeasons: { focusedTile = tile }
                 )
+            }
+            if loadingMore {
+                ForEach(0..<12, id: \.self) { index in
+                    VStack(alignment: .leading, spacing: Spacing.s6) {
+                        Ghost(shape: RoundedRectangle(cornerRadius: 10))
+                            .aspectRatio(2 / 3, contentMode: .fit)
+                        GhostLine(.caption, width: .fraction(0.75))
+                    }
+                    .ghostPulse()
+                    .id("more-ghost-\(index)")
+                    .accessibilityHidden(true)
+                }
             }
         }
     }

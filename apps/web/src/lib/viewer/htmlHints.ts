@@ -179,6 +179,7 @@ export function applyHtmlHints({
   newAccount,
   path,
   root,
+  search = '',
   storage,
   user,
   viewerKeys,
@@ -192,6 +193,8 @@ export function applyHtmlHints({
   newAccount: boolean;
   path: string;
   root: Pick<HTMLElement, 'removeAttribute' | 'setAttribute'>;
+  /** `location.search`, for `/welcome?step=` placeholder selection */
+  search?: string;
   storage: Pick<Storage, 'getItem' | 'removeItem'> | null;
   /** the display cookie's username (`readCookieUser`), null signed out */
   user: string | null;
@@ -213,8 +216,16 @@ export function applyHtmlHints({
       'plex',
       'shelves',
       'setup',
+      'welcome-step',
     ]) {
       root.removeAttribute(`data-${name}`);
+    }
+    if (path === '/welcome') {
+      const welcomeStep =
+        /[?&]step=(services|watching|watched|username|history)(?:&|$)/.exec(
+          search,
+        )?.[1] ?? 'intro';
+      root.setAttribute('data-welcome-step', welcomeStep);
     }
     const stats = /^\/u\/([^/]+)\/stats\/(\d{4})(?:\/|$)/.exec(path);
     if (stats) {

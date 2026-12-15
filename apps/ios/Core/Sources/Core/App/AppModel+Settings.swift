@@ -48,10 +48,13 @@ extension AppModel {
     /// The server's hint for a draft username (`GET /api/app/me/username-check`),
     /// sent with the saved one, as the web's form holds it: the server
     /// checks by the session and words the hint, without reading the member.
-    public func checkUsername(_ draft: String) async throws(LoadError) -> UsernameCheck {
+    public func checkUsername(_ draft: String, oldLink: Bool = true) async throws(LoadError) -> UsernameCheck {
         let saved = me?.username ?? ""
+        let query: KeyValuePairs<String, String> = oldLink
+            ? ["username": draft, "saved": saved]
+            : ["username": draft, "saved": saved, "oldLink": "0"]
         return try await sendProfileRequest(UsernameCheck.self) {
-            try await services.client.get("/api/app/me/username-check", query: ["username": draft, "saved": saved])
+            try await services.client.get("/api/app/me/username-check", query: query)
         }
     }
 

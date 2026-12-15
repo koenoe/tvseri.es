@@ -13,7 +13,14 @@ import {
 import Button from '@/components/ui/button/Button';
 import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import InputShell, { INPUT_CLASS } from '@/components/ui/field/InputShell';
-import { shuffleGlyph } from '@/components/ui/icon/glyphs';
+import {
+  checkGlyph,
+  closeGlyph,
+  linkGlyph,
+  pendingGlyph,
+  shuffleGlyph,
+} from '@/components/ui/icon/glyphs';
+import Icon from '@/components/ui/icon/Icon';
 import { showToast } from '@/components/ui/toast/showToast';
 import { updateProfile } from '@/lib/account/updateProfile';
 import { usernameHint } from '@/lib/account/usernameHint';
@@ -32,9 +39,9 @@ import StepHead from '../StepHead';
 import type { StepNav } from '../Welcome';
 
 const HINT_TONE = {
-  bad: 'text-white',
+  bad: 'text-danger',
   neutral: 'text-white/60',
-  ok: 'text-white/80',
+  ok: 'text-white',
 } as const;
 
 type Props = Readonly<{
@@ -90,13 +97,19 @@ export default function UsernameStep({
     return { line: parts.join(' · '), tiles };
   }, [known, states]);
 
+  const availability = forDraft(draft);
   const hint = usernameHint({
-    availability: forDraft(draft),
+    availability,
     draft,
     oldLink: false,
     saved: saved.username,
   });
-  const blocked = !hint.canSave || isChecking(draft);
+  const checking =
+    isChecking(draft) ||
+    (draft !== saved.username &&
+      availability === 'unknown' &&
+      hint.tone === 'neutral');
+  const blocked = !hint.canSave || checking;
 
   const handleChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -175,9 +188,29 @@ export default function UsernameStep({
     [submit],
   );
 
-  const cardClass = cn(CARD_SURFACE, CARD_PAD, 'flex flex-col gap-4');
-  const hintClass = cn('text-caption', HINT_TONE[hint.tone]);
-  const announced = hint.tone === 'neutral' ? '' : hint.message;
+  const cardClass = cn(CARD_SURFACE, CARD_PAD, 'flex flex-col gap-3');
+  const hintClass = cn(
+    'flex items-center gap-1.5 text-caption',
+    checking ? HINT_TONE.neutral : HINT_TONE[hint.tone],
+  );
+  const hintGlyph = checking
+    ? pendingGlyph
+    : hint.tone === 'ok'
+      ? checkGlyph
+      : hint.tone === 'bad'
+        ? closeGlyph
+        : linkGlyph;
+  const hintIconClass = cn(
+    'shrink-0',
+    checking
+      ? 'text-white/60'
+      : hint.tone === 'ok'
+        ? 'text-cyan'
+        : hint.tone === 'bad'
+          ? 'text-danger'
+          : 'text-white/60',
+  );
+  const announced = hint.tone === 'neutral' && !checking ? '' : hint.message;
   const invalid = hint.tone === 'bad';
   const actionLabel = primaryAction({
     count: 0,
@@ -200,7 +233,7 @@ export default function UsernameStep({
             <label className="sr-only" htmlFor={inputId}>
               {welcome.username.title}
             </label>
-            <InputShell className="h-12 px-4">
+            <InputShell className="h-12 px-4" invalid={invalid}>
               <span className="shrink-0 text-body text-white/60 md:text-body-sm">
                 tvseri.es/u/
               </span>
@@ -219,15 +252,11 @@ export default function UsernameStep({
                 value={draft}
               />
             </InputShell>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <span className={hintClass} id={hintId}>
-                  {hint.message}
-                </span>
-                <span className="text-caption text-white/60">
-                  {welcome.username.rules}
-                </span>
-              </div>
+            <div className={hintClass} id={hintId}>
+              <Icon className={hintIconClass} glyph={hintGlyph} size={13} />
+              <span>{hint.message}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               {hasAlternatives ? (
                 <Button
                   icon={shuffleGlyph}
@@ -238,6 +267,9 @@ export default function UsernameStep({
                   {welcome.username.another}
                 </Button>
               ) : null}
+              <span className="text-caption text-white/60">
+                {welcome.username.rules}
+              </span>
             </div>
             <span aria-live="polite" className="sr-only">
               {announced}

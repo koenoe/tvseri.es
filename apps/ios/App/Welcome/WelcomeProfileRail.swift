@@ -1,10 +1,42 @@
 import Core
 import SwiftUI
 
+/// Lightweight non-observable scroll guard shared with `WelcomeCover` so
+/// horizontal rail drags never trigger step-swipe navigation, without any
+/// `GeometryReader` or per-frame preference-key loop.
+@MainActor
+final class WelcomeRailScrollGuard {
+    private var isScrolling = false
+    private var lastEndedAt: ContinuousClock.Instant?
+
+    func phaseChanged(_ phase: ScrollPhase) {
+        if phase == .idle {
+            isScrolling = false
+            lastEndedAt = .now
+        } else {
+            isScrolling = true
+        }
+    }
+
+    var shouldBlockSwipe: Bool {
+        if isScrolling { return true }
+        if let lastEndedAt, lastEndedAt.duration(to: .now) < .milliseconds(250) {
+            return true
+        }
+        return false
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var welcomeRailScrollGuard: WelcomeRailScrollGuard?
+}
+
 /// Compact horizontal poster rail shared by Step 4 (Username live preview) and
 /// Step 5 (History "On your profile so far").
 struct WelcomeProfileRail: View {
     let tiles: [WelcomeTile]
+
+    @Environment(\.welcomeRailScrollGuard) private var railGuard
 
     var body: some View {
         if !tiles.isEmpty {
@@ -17,6 +49,9 @@ struct WelcomeProfileRail: View {
                 }
             }
             .scrollIndicators(.hidden)
+            .onScrollPhaseChange { _, phase in
+                railGuard?.phaseChanged(phase)
+            }
         }
     }
 }

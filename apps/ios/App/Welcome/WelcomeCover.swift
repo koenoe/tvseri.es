@@ -25,6 +25,8 @@ struct WelcomeCover: View {
     @State private var focusArt: (backdrop: String, color: String?)?
     @State private var stepDirection = WelcomeStepDirection()
     @State private var hasNavigated = false
+    @State private var swipeHaptic = 0
+    @State private var railScrollGuard = WelcomeRailScrollGuard()
     @State private var gridQuery = ""
     @State private var isOffline = false
     @FocusState private var gridSearchFocused: Bool
@@ -88,6 +90,7 @@ struct WelcomeCover: View {
             }
             .environment(\.toastCenter, toast)
             .environment(\.pageGroundSource, PageGroundSource(pageInk))
+            .environment(\.welcomeRailScrollGuard, railScrollGuard)
             .preferredColorScheme(.dark)
             .onChange(of: session.flow.part) { _, _ in
                 gridQuery = ""
@@ -111,6 +114,9 @@ struct WelcomeCover: View {
     private var stageContent: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(.rect)
+            .simultaneousGesture(stepSwipe)
+            .sensoryFeedback(.selection, trigger: swipeHaptic)
             .mask {
                 if session.flow.isOpening {
                     Color.white.ignoresSafeArea()
@@ -565,6 +571,35 @@ struct WelcomeCover: View {
             return .opacity
         }
         return AnyTransition(WelcomeStepSlideTransition(direction: stepDirection, distance: 28))
+    }
+
+    /// Deliberate horizontal swipe across the stage: swipe right to go Back,
+    /// swipe left to return forward across steps already visited or completed.
+    /// Yields to horizontal poster rail scrolling via `railScrollGuard` (zero
+    /// `GeometryReader` / per-frame preference overhead) and while search is focused.
+    private var stepSwipe: some Gesture {
+        DragGesture(minimumDistance: 24, coordinateSpace: .global)
+            .onEnded { value in
+                guard !gridSearchFocused, !railScrollGuard.shouldBlockSwipe else { return }
+                let dx = value.translation.width
+                let dy = value.translation.height
+                let predicted = value.predictedEndTranslation.width
+                guard abs(dx) > abs(dy) * 1.5,
+                      abs(dx) >= 56 || abs(predicted) >= 96 else { return }
+                if dx > 0, session.flow.canGoBack {
+                    swipeHaptic &+= 1
+                    goBack()
+                } else if dx < 0, session.flow.canSwipeForward {
+                    if session.flow.part == .username {
+                        guard !usernameAction.disabled else { return }
+                        swipeHaptic &+= 1
+                        usernameAction.triggerSubmit()
+                    } else {
+                        swipeHaptic &+= 1
+                        advanceOrClose()
+                    }
+                }
+            }
     }
 
     /// Floating Liquid Glass pill beneath top chrome while the device is offline.

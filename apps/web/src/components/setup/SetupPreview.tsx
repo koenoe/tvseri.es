@@ -2,17 +2,17 @@ import { LOGO_MARK_PATH, LOGO_MARK_VIEWBOX } from '@tvseri.es/constants';
 import type { SetupPart } from '@tvseri.es/schemas';
 import Image from 'next/image';
 import AppTile from '@/components/brand/AppTile';
-import type { AppBrand } from '@/components/brand/appNames';
 import { arrowRightGlyph, checkGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 import { isTmdbImage } from '@/lib/media/isTmdbImage';
 import { SETUP_COPY } from '@/lib/welcome/copy';
 import SetupWireDots from './SetupWireDots';
+import { STAGE_MARKS, type StageApp } from './stageMarks';
 
 /** Balanced 3×2 grid for the Services preview (alternating dark & vivid tones) */
 const SERVICE_PREVIEW: ReadonlyArray<
-  Readonly<{ app: AppBrand; picked?: boolean; subtle?: boolean }>
+  Readonly<{ app: StageApp; picked?: boolean; subtle?: boolean }>
 > = [
   { app: 'netflix', picked: true },
   { app: 'appletv', picked: true },
@@ -23,7 +23,7 @@ const SERVICE_PREVIEW: ReadonlyArray<
 ];
 
 /** High-contrast overlapping stack for History sync (red/black → vivid blue → amber/black) */
-const HISTORY_PREVIEW: ReadonlyArray<AppBrand> = [
+const HISTORY_PREVIEW: ReadonlyArray<StageApp> = [
   'netflix',
   'paramount',
   'plex',
@@ -42,8 +42,16 @@ const STEP_AURA: Readonly<Record<SetupPart, string>> = {
     'bg-[radial-gradient(460px_260px_at_78%_48%,rgb(0_255_255/0.2),transparent_64%),radial-gradient(420px_260px_at_64%_85%,rgb(90_145_255/0.16),transparent_64%)]',
 };
 
+/**
+ * Only where the stage shows (the card's 680px and up): a lazy image that
+ * isn't displayed is never fetched, so phones don't load it; they keep the
+ * step's colour aura
+ */
 const POSTER_AURA_IMG =
-  'absolute -top-[35%] -right-[8%] h-[170%] w-[72%] object-cover opacity-72 blur-[52px] brightness-[0.72] saturate-[1.75] [mask-image:radial-gradient(ellipse_75%_85%_at_76%_50%,#000_10%,transparent_74%)]';
+  'absolute -top-[35%] -right-[8%] hidden h-[170%] w-[72%] object-cover opacity-72 blur-[52px] brightness-[0.72] saturate-[1.75] [mask-image:radial-gradient(ellipse_75%_85%_at_76%_50%,#000_10%,transparent_74%)] @[680px]:block';
+
+/** The fan's centre poster's size: the aura is that poster blurred, so one download serves both */
+const CENTER_POSTER_SIZES = '104px';
 
 const FAN_BASE =
   'image-rim absolute aspect-2/3 overflow-hidden rounded-10 bg-ground-deep shadow-[0_16px_32px_-10px_rgb(0_0_0/0.85)]';
@@ -66,6 +74,12 @@ export function SetupAura({
       ? posters[0]
       : null;
   const heroUnoptimized = heroPoster ? !isTmdbImage(heroPoster) : undefined;
+  // with the poster's bloom, the step's colour is the phone's aura only
+  const stepAuraClass = cn(
+    'absolute inset-0 opacity-90',
+    STEP_AURA[next],
+    heroPoster && '@[680px]:hidden',
+  );
 
   return (
     <div
@@ -73,18 +87,19 @@ export function SetupAura({
       className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
     >
       {heroPoster ? (
+        // lazy (next/image's default), never eager: it is decoration, and
+        // eager would fetch it where it's hidden
         <Image
           alt=""
           className={POSTER_AURA_IMG}
-          height={450}
-          sizes="(max-width: 767px) 100vw, 480px"
+          height={156}
+          sizes={CENTER_POSTER_SIZES}
           src={heroPoster}
           unoptimized={heroUnoptimized}
-          width={300}
+          width={104}
         />
-      ) : (
-        <div className={cn('absolute inset-0 opacity-90', STEP_AURA[next])} />
-      )}
+      ) : null}
+      <div className={stepAuraClass} />
     </div>
   );
 }
@@ -96,7 +111,7 @@ function ServicesStage() {
         const wrapClass = cn('relative', subtle && 'opacity-55');
         return (
           <div className={wrapClass} key={app}>
-            <AppTile app={app} size="card" />
+            <AppTile app={app} mark={STAGE_MARKS[app]} size="card" />
             {picked ? (
               <span className="absolute -top-1 -right-1 grid size-4.5 place-items-center rounded-full bg-white text-ink shadow-[0_3px_8px_rgb(0_0_0/0.55)]">
                 <Icon glyph={checkGlyph} size={11} />
@@ -173,7 +188,7 @@ function PosterFanStage({
           alt=""
           className="size-full object-cover"
           height={156}
-          sizes="104px"
+          sizes={CENTER_POSTER_SIZES}
           src={center}
           unoptimized={centerUnoptimized}
           width={104}
@@ -232,7 +247,7 @@ function HistoryStage() {
           );
           return (
             <div className={stackClass} key={app}>
-              <AppTile app={app} size="card" />
+              <AppTile app={app} mark={STAGE_MARKS[app]} size="card" />
             </div>
           );
         })}

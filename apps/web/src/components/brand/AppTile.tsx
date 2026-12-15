@@ -39,10 +39,16 @@ const GLYPH: Readonly<
  */
 export default function AppTile({
   app,
+  mark,
   muted = false,
   size = 'card',
 }: Readonly<{
   app: AppBrand;
+  /**
+   * The mark as a lazy image at this URL instead of inline SVG: for a tile
+   * that may be hidden, whose mark then never loads
+   */
+  mark?: string;
   muted?: boolean;
   size?: Size;
 }>) {
@@ -55,7 +61,18 @@ export default function AppTile({
   const glyphClass = cn(GLYPH[size][tile.shape], tile.ink);
   return (
     <span className={tileClass}>
-      <Logo className={glyphClass} />
+      {mark ? (
+        // biome-ignore lint/performance/noImgElement: a static SVG, no sizes to pick from
+        <img
+          alt=""
+          className={glyphClass}
+          decoding="async"
+          loading="lazy"
+          src={mark}
+        />
+      ) : (
+        <Logo className={glyphClass} />
+      )}
     </span>
   );
 }

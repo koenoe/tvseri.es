@@ -166,16 +166,23 @@ function overlayOf(
   return unmarks.has(code) ? 'struck' : undefined;
 }
 
+const NO_PLAN: UpToPlan = { mark: [], unmark: [] };
+
+/**
+ * The season's episodes to pick "up to". The series page's dialog previews
+ * a `target` and its `plan`; without a target (the welcome's card) a press
+ * picks at once, so a chip is an action, not a toggle.
+ */
 export const UpToChips = memo(function UpToChips({
   chips,
   onPick,
-  plan,
+  plan = NO_PLAN,
   target,
   titleOf,
 }: Readonly<{
   chips: ReadonlyArray<SheetChip>;
-  target: EpisodeRef | null;
-  plan: UpToPlan;
+  target?: EpisodeRef | null;
+  plan?: UpToPlan;
   titleOf: (ref: EpisodeRef) => string | undefined;
   onPick: (ref: EpisodeRef) => void;
 }>) {
@@ -184,18 +191,18 @@ export const UpToChips = memo(function UpToChips({
   return (
     <div className="flex flex-wrap gap-1.5">
       {chips.map((chip) => {
-        const overlay = overlayOf(chip, target, marks, unmarks);
+        const overlay = overlayOf(chip, target ?? null, marks, unmarks);
         // Next up's ring would compete with the target's: drawn as not watched
         const drawn: SheetChip =
           chip.state === 'nx' ? { ref: chip.ref, state: '' } : chip;
         const aria = `Up to ${episodeLabel(chip.ref, titleOf(chip.ref))}`;
         const pick = () => onPick(chip.ref);
-        const isTarget = overlay === 'target';
+        const pressed = target === undefined ? undefined : overlay === 'target';
         // the dialog's chips size to their label, not to the editor's columns
         return (
           <EpisodeChip
             aria-label={aria}
-            aria-pressed={isTarget}
+            aria-pressed={pressed}
             chip={drawn}
             className="min-w-[58px]"
             key={chip.ref.episodeNumber}

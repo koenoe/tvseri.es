@@ -3,15 +3,15 @@
 import type { AppWelcome, EpisodeRef } from '@tvseri.es/schemas';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { UpToTabs } from '@/components/marking/UpToParts';
+import { UpToChips, UpToTabs } from '@/components/marking/UpToParts';
 import SwapIn from '@/components/motion/SwapIn';
 import Button from '@/components/ui/button/Button';
 import { PULSE } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
-import { episodeLabel } from '@/lib/marking/copy';
+import { dayMonth, toDate, utcParts } from '@/lib/format/date';
 import { ensureSeries } from '@/lib/marking/ensureSeries';
-import { chipLabel, seasonChips, tally } from '@/lib/marking/history/chips';
+import { seasonChips, tally } from '@/lib/marking/history/chips';
 import { useNextEpisode } from '@/lib/marking/hooks';
 import {
   useMarkingStore,
@@ -22,23 +22,17 @@ import { seasonsToOffer } from '@/lib/welcome/answers';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
 import { unairedNote } from '@/lib/welcome/words';
 
-const SHORT_DATE = new Intl.DateTimeFormat('en-US', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-});
 const GHOST_CHIPS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
-const GHOST_CHIP_CLASS = cn('h-10 w-full rounded-10', GHOST_FILL);
+// the shared chip's box (`UpToChips`): 30px high, at least 58px wide
+const GHOST_CHIP_CLASS = cn('h-7.5 w-[58px] rounded-[9px]', GHOST_FILL);
 
-function formatShortAirDate(iso: string | null | undefined): string | null {
+/** "Nov 8" for an air date, null without a readable one */
+function shortAirDate(iso: string | null | undefined): string | null {
   if (!iso) {
     return null;
   }
-  const date = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-  return SHORT_DATE.format(date);
+  const date = toDate(iso);
+  return Number.isNaN(date.getTime()) ? null : dayMonth(utcParts(date));
 }
 
 /**
@@ -112,15 +106,9 @@ export default function UpToPicker({
       )?.title,
     [season],
   );
-  const pick = useCallback(
-    (ref: EpisodeRef) => {
-      onPick(ref);
-    },
-    [onPick],
-  );
   const firstUnaired = chips.find((chip) => chip.state === 'na');
   const unairedAirDate = firstUnaired
-    ? formatShortAirDate(
+    ? shortAirDate(
         season?.episodes.find(
           (episode) => episode.episodeNumber === firstUnaired.ref.episodeNumber,
         )?.airDate,
@@ -145,40 +133,10 @@ export default function UpToPicker({
           {tabs.length > 1 ? (
             <UpToTabs onPick={setSelectedTab} seasons={tabs} tab={tab} />
           ) : null}
-          <div className="max-h-[196px] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]">
+          {/* 4px all round inside the scroll, so a chip's focus ring isn't clipped */}
+          <div className="-m-1 max-h-[204px] overflow-y-auto overscroll-contain p-1 pr-2 [scrollbar-width:thin]">
             <SwapIn swapKey={tab}>
-              <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-5">
-                {chips.map((chip) => {
-                  const na = chip.state === 'na';
-                  const watched = chip.state === 'w';
-                  const aria = `Up to ${episodeLabel(chip.ref, titleOf(chip.ref))}`;
-                  const choose = na ? undefined : () => pick(chip.ref);
-                  const ariaDisabled = na || undefined;
-                  const chipTabIndex = na ? -1 : undefined;
-                  const chipClass = cn(
-                    'flex h-10 w-full select-none items-center justify-center rounded-10 text-body-sm font-medium tabular-nums transition-[background-color,color,box-shadow,scale] duration-150',
-                    na
-                      ? // contrast-exempt: disabled unaired episode chip
-                        'cursor-default bg-white/4 text-white/30 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)]'
-                      : watched
-                        ? 'cursor-pointer bg-white/18 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.34)] hover:bg-white/24 active:scale-96'
-                        : 'cursor-pointer bg-white/6 text-white/90 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] hover:bg-white/14 hover:text-white active:scale-96',
-                  );
-                  return (
-                    <button
-                      aria-disabled={ariaDisabled}
-                      aria-label={aria}
-                      className={chipClass}
-                      key={chip.ref.episodeNumber}
-                      onClick={choose}
-                      tabIndex={chipTabIndex}
-                      type="button"
-                    >
-                      {chipLabel(chip.ref)}
-                    </button>
-                  );
-                })}
-              </div>
+              <UpToChips chips={chips} onPick={onPick} titleOf={titleOf} />
             </SwapIn>
           </div>
           {note ? <p className="text-caption text-pink-light">{note}</p> : null}
@@ -193,10 +151,7 @@ export default function UpToPicker({
           </Button>
         </div>
       ) : (
-        <div
-          aria-hidden="true"
-          className={cn('grid grid-cols-4 gap-2.5 sm:grid-cols-5', PULSE)}
-        >
+        <div aria-hidden="true" className={cn('flex flex-wrap gap-1.5', PULSE)}>
           {GHOST_CHIPS.map((index) => (
             <span className={GHOST_CHIP_CLASS} key={index} />
           ))}

@@ -102,19 +102,16 @@ function FootGhost({
   withBack = true,
 }: Readonly<{ last?: boolean; withBack?: boolean }>) {
   const barClass = cn(
-    'pointer-events-none absolute inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 flex flex-col items-stretch gap-2.5 px-gutter pt-3 md:bottom-12 md:flex-row md:items-center md:gap-2',
+    'pointer-events-none absolute inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 flex flex-col items-start gap-2 px-gutter pt-3 md:bottom-12 md:flex-row md:items-center md:gap-2',
     last ? 'md:justify-between' : 'md:justify-end',
   );
   return (
     <div aria-hidden="true" className={barClass}>
       {last ? (
-        <ButtonFace
-          className="w-full justify-center md:w-auto md:shrink-0"
-          size="lg"
-          variant="glass"
-        >
-          {WELCOME_COPY.actions.finishWithoutConnecting}
-        </ButtonFace>
+        <span className="inline-flex h-11 items-center gap-1.5 px-1.5">
+          <span className={cn(BAR, 'size-3.5 rounded-full')} />
+          <span className={cn(BAR, 'h-3.5 w-22')} />
+        </span>
       ) : null}
       <div className="flex w-full items-center justify-between gap-2 md:w-auto md:justify-end">
         {withBack ? (

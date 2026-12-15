@@ -1,10 +1,18 @@
 'use client';
 
 import Button from '@/components/ui/button/Button';
-import { arrowLeftGlyph, arrowRightGlyph } from '@/components/ui/icon/glyphs';
+import {
+  arrowLeftGlyph,
+  arrowRightGlyph,
+  checkGlyph,
+} from '@/components/ui/icon/glyphs';
+import Icon from '@/components/ui/icon/Icon';
 import { clearToastOver, TOAST_RIGHT } from '@/components/ui/toast/clearToast';
 import cn from '@/lib/cn';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
+
+const QUIET_CLASS =
+  'pointer-events-auto inline-flex h-11 cursor-pointer items-center gap-1.5 px-1.5 text-body-sm font-medium whitespace-nowrap text-white/65 transition-colors hover:text-white disabled:pointer-events-none disabled:opacity-50';
 
 /**
  * Aligns the toast directly above the action bar on both axes: clears its
@@ -60,21 +68,21 @@ export default function ActionBar({
   const trailing = last ? undefined : arrowRightGlyph;
   const hasQuiet = Boolean(onQuiet && quietLabel);
   const barClass = cn(
-    'pointer-events-none fixed inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 mx-auto flex w-full max-w-page flex-col items-stretch gap-2.5 px-gutter pt-3 md:bottom-12 md:flex-row md:items-center md:gap-2',
+    'pointer-events-none fixed inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 mx-auto flex w-full max-w-page flex-col items-start gap-2 px-gutter pt-3 md:bottom-12 md:flex-row md:items-center md:gap-2',
     hasQuiet ? 'md:justify-between' : 'md:justify-end',
   );
   return (
     <div className={barClass} ref={alignToastToActionBar}>
       {hasQuiet && onQuiet ? (
-        <Button
-          className="pointer-events-auto w-full justify-center shadow-tile-deep md:w-auto md:shrink-0"
+        <button
+          className={QUIET_CLASS}
+          disabled={quietDisabled}
           onClick={onQuiet}
-          pending={quietDisabled}
-          size="lg"
-          variant="glass"
+          type="button"
         >
-          {quietLabel}
-        </Button>
+          <Icon className="shrink-0 opacity-75" glyph={checkGlyph} size={14} />
+          <span>{quietLabel}</span>
+        </button>
       ) : null}
       <div className="pointer-events-auto flex w-full items-center justify-between gap-2 md:w-auto md:justify-end">
         {onBack ? (

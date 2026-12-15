@@ -547,15 +547,20 @@ struct WelcomeCover: View {
                             }
                         }
                     } label: {
-                        Text(verbatim: "Skip & finish")
+                        HStack(spacing: Spacing.s6) {
+                            GlyphIcon(glyph: .check16, size: 14)
+                                .foregroundStyle(.white.opacity(0.65))
+                            Text(verbatim: "Skip & finish")
+                                .kitFont(.bodySm, weight: .medium)
+                                .foregroundStyle(.white.opacity(0.66))
+                        }
+                        .padding(.horizontal, Spacing.s6)
+                        .frame(minHeight: 44, alignment: .leading)
+                        .contentShape(.rect)
                     }
-                    .buttonStyle(.glassCapsule(.lg, leadingIcon: false, fullWidth: false))
+                    .buttonStyle(.plain)
                     .disabled(dismissing)
-                    .transition(
-                        reduceMotion
-                            ? .opacity
-                            : .opacity.combined(with: .move(edge: .leading))
-                    )
+                    .transition(.opacity)
                     Spacer(minLength: 0)
                 } else {
                     Spacer(minLength: 0)

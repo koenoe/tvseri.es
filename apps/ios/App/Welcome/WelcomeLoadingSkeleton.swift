@@ -236,8 +236,13 @@ struct WelcomeLoadingSkeleton: View {
                     .frame(height: barHeight)
                     .frame(maxWidth: .infinity)
             } else if withDismiss {
-                Ghost(shape: Capsule())
-                    .frame(width: 132, height: barHeight)
+                HStack(spacing: Spacing.s6) {
+                    Ghost(shape: Circle())
+                        .frame(width: 14, height: 14)
+                    GhostLine(.bodySm, width: .points(88))
+                }
+                .padding(.horizontal, Spacing.s6)
+                .frame(height: 44)
                 Spacer(minLength: 0)
             } else {
                 Spacer(minLength: 0)

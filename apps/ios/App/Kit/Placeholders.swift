@@ -60,7 +60,11 @@ extension HomeMe {
     static func placeholder(for hint: HomeSlotHint) -> HomeMe {
         var copy = placeholderFull
         if hint.topSlot == .none { copy.continueWatching = nil }
-        if !hint.hasSetup { copy.setup = nil }
+        if !hint.hasSetup {
+            copy.setup = nil
+        } else if let next = hint.setupNext {
+            copy.setup?.next = next
+        }
         if let items = copy.continueWatching?.items {
             copy.continueWatching?.items = Array(items.prefix(max(1, hint.continueCount)))
         }

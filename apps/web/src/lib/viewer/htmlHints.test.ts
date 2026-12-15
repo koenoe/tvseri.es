@@ -381,7 +381,7 @@ describe('Home hint', () => {
   const NEW = {
     'data-home': 'new',
     'data-home-slot': 'none',
-    'data-setup': '',
+    'data-setup': 'services',
   };
 
   it('says new when the viewer is signed in and their library is known to be empty', () => {
@@ -435,7 +435,7 @@ describe('Continue watching slot hint', () => {
     ).toEqual({
       'data-home': 'new',
       'data-home-slot': 'continue',
-      'data-setup': '',
+      'data-setup': 'services',
     });
   });
 
@@ -530,13 +530,13 @@ describe('Finish setting up hint', () => {
     expect(run('/', { setup: open(), stored: hint() }).attributes).toEqual({
       'data-home': 'member',
       'data-home-slot': 'continue',
-      'data-setup': '',
+      'data-setup': 'watching',
     });
   });
 
   it('holds it on profiles too (the owner’s overview draws the row), and nowhere else', () => {
     expect(run('/u/kit', { setup: open() }).attributes).toEqual({
-      'data-setup': '',
+      'data-setup': 'watching',
     });
     for (const path of ['/136315', '/discover', '/settings/connected-apps']) {
       expect(run(path, { setup: open() }).attributes['data-setup']).toBe(
@@ -558,7 +558,7 @@ describe('Finish setting up hint', () => {
       );
       expect(
         run('/', { setup, stored: hint({ ids: [] }) }).attributes['data-setup'],
-      ).toBe('');
+      ).toBe('services');
     }
   });
 

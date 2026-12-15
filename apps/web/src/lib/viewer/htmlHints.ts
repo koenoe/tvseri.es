@@ -278,10 +278,18 @@ export function applyHtmlHints({
       root.setAttribute('data-shelves', drawn);
     }
     const home = path === '/';
-    // Finish setting up, open when Home or the profile last drew it here
+    // Finish setting up, open when Home or the profile last drew it here; value
+    // carries the next open step so SetupRowGhost mirrors that step's stage.
     const setup = home || /^\/u\//.test(path) ? read(keys.setup, user) : null;
+    const setupStep =
+      setup?.n &&
+      ['services', 'watching', 'watched', 'username', 'history'].indexOf(
+        setup.n,
+      ) > -1
+        ? setup.n
+        : 'services';
     if (!home && !show) {
-      setup?.c && root.setAttribute('data-setup', '');
+      setup?.c && root.setAttribute('data-setup', setupStep);
       return;
     }
     // Home without storage or a hint: a member, as when there is none yet
@@ -294,7 +302,7 @@ export function applyHtmlHints({
         : newAccount;
       root.setAttribute('data-home', fresh ? 'new' : 'member');
       // a new viewer's setup is open until a hint here says otherwise
-      (setup ? setup.c : fresh) && root.setAttribute('data-setup', '');
+      (setup ? setup.c : fresh) && root.setAttribute('data-setup', setupStep);
       // the slot as it was drawn last here, else as the library says
       const slotHint = read(keys.slot, user);
       const slot = slotHint?.s;

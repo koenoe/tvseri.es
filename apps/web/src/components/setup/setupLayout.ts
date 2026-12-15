@@ -22,7 +22,7 @@ export const SETUP_EYEBROW = 'flex flex-wrap items-center gap-3';
 export const SETUP_COPY_WRAP = 'flex flex-col gap-1.5';
 
 export const SETUP_STAGE =
-  'relative z-2 hidden min-h-[186px] items-center justify-center rounded-10 bg-white/[0.025] p-5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] backdrop-blur-[10px] md:flex';
+  'relative z-2 hidden min-h-[186px] items-center justify-center md:flex';
 
 /** Five progress pills in the top eyebrow highlighting what is done vs left */
 export const SETUP_BARS = 'inline-flex items-center gap-1.5';

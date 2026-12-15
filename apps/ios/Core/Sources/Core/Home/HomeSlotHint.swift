@@ -14,6 +14,9 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     /// slot, and the empty states' ghosts where nothing is in progress or
     /// coming up.
     public var hasSetup: Bool
+    /// The next open setup part when `hasSetup` is true, so the placeholder
+    /// mirrors that exact step's preview stage on frame 0.
+    public var setupNext: SetupPart?
     /// Continue watching's series, up to 4 (the card and the widest lane's
     /// three rows), so its ghost draws the lane the answer will.
     public var continueCount: Int
@@ -41,6 +44,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     public init(
         topSlot: TopSlot = .none,
         hasSetup: Bool = false,
+        setupNext: SetupPart? = nil,
         continueCount: Int = 0,
         hasSyncNote: Bool = false,
         thisWeekCount: Int = 0,
@@ -55,6 +59,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     ) {
         self.topSlot = topSlot
         self.hasSetup = hasSetup
+        self.setupNext = setupNext
         self.continueCount = continueCount
         self.hasSyncNote = hasSyncNote
         self.thisWeekCount = thisWeekCount
@@ -69,7 +74,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case topSlot, hasSetup, continueCount, hasSyncNote, thisWeekCount, hasBecauseYouWatched, hasMoreGenre, hasIfYouLiked
+        case topSlot, hasSetup, setupNext, continueCount, hasSyncNote, thisWeekCount, hasBecauseYouWatched, hasMoreGenre, hasIfYouLiked
         case trackedIds, hasLibrary, promptAnsweredIds, promptSuppressedIds, hasPromptLibrary
     }
 
@@ -78,6 +83,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         // A slot from an older build (Get started's) reads as none.
         topSlot = (try? c.decode(TopSlot.self, forKey: .topSlot)) ?? .none
         hasSetup = try c.decodeIfPresent(Bool.self, forKey: .hasSetup) ?? false
+        setupNext = try c.decodeIfPresent(SetupPart.self, forKey: .setupNext)
         // A hint saved before the count: the full lane, as the ghost drew it then.
         continueCount = try c.decodeIfPresent(Int.self, forKey: .continueCount) ?? 4
         hasSyncNote = try c.decodeIfPresent(Bool.self, forKey: .hasSyncNote) ?? false

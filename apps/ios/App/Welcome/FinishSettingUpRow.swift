@@ -53,15 +53,7 @@ struct FinishSettingUpRow: View {
 
             if kitWide {
                 SetupPreviewStage(setup: setup, isGhost: isGhost)
-                    .frame(width: 268, height: 180)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(.white.opacity(0.025))
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 10)
-                            .strokeBorder(.white.opacity(0.08), lineWidth: 1)
-                    }
+                    .frame(width: 248, height: 172)
                     .accessibilityHidden(true)
             }
         }
@@ -198,17 +190,7 @@ private struct SetupPreviewStage: View {
 
     var body: some View {
         if isGhost {
-            HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(.white.opacity(0.08))
-                    .frame(width: 72, height: 108)
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(.white.opacity(0.11))
-                    .frame(width: 82, height: 122)
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(.white.opacity(0.08))
-                    .frame(width: 72, height: 108)
-            }
+            ghostStage
         } else {
             switch setup.next {
             case .services:
@@ -221,6 +203,72 @@ private struct SetupPreviewStage: View {
                 usernamePill
             case .history, .unknown:
                 historySync
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var ghostStage: some View {
+        switch setup.next {
+        case .services:
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.fixed(54), spacing: 10), count: 3),
+                spacing: 10
+            ) {
+                ForEach(0..<6, id: \.self) { _ in
+                    RoundedRectangle(cornerRadius: 13)
+                        .fill(.white.opacity(0.08))
+                        .frame(width: 54, height: 54)
+                }
+            }
+        case .watching, .watched:
+            ZStack {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(.white.opacity(0.08))
+                    .frame(width: 82, height: 123)
+                    .rotationEffect(.degrees(-9))
+                    .offset(x: -60, y: 8)
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(.white.opacity(0.08))
+                    .frame(width: 82, height: 123)
+                    .rotationEffect(.degrees(9))
+                    .offset(x: 60, y: 8)
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(.white.opacity(0.11))
+                    .frame(width: 94, height: 141)
+            }
+        case .username:
+            VStack(spacing: Spacing.s10) {
+                Capsule()
+                    .fill(.white.opacity(0.1))
+                    .frame(width: 196, height: 42)
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(.white.opacity(0.06))
+                    .frame(width: 140, height: 12)
+            }
+        case .history, .unknown:
+            HStack(spacing: Spacing.s14) {
+                HStack(spacing: -12) {
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(.white.opacity(0.09))
+                        .frame(width: 48, height: 48)
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(.white.opacity(0.07))
+                        .frame(width: 48, height: 48)
+                        .offset(y: 4)
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(.white.opacity(0.06))
+                        .frame(width: 48, height: 48)
+                        .offset(y: -4)
+                }
+                HStack(spacing: 5) {
+                    Circle().fill(.white.opacity(0.08)).frame(width: 5, height: 5)
+                    Circle().fill(.white.opacity(0.08)).frame(width: 5, height: 5)
+                    Circle().fill(.white.opacity(0.08)).frame(width: 5, height: 5)
+                }
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(.white.opacity(0.1))
+                    .frame(width: 58, height: 58)
             }
         }
     }

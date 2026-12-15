@@ -73,8 +73,6 @@ export const fakeHbo = () => {
       Readonly<{ match: (url: URL) => boolean; status: number; text: string }>
     >,
     homeMarket: 'emea',
-    /** By-id rows (`filter[id]`) link their season: unverified */
-    idRowsLinkSeason: true,
     /**
      * By-id rows (`filter[id]`) still link their show. Production's of 3-4 Dec
      * 2026 link only their season (the season and nightly tests turn this
@@ -131,12 +129,8 @@ export const fakeHbo = () => {
 
   const link = (id: string, type: string) => ({ data: { id, type } });
 
-  const relationshipsOf = (
-    video: FakeVideo,
-    linksShow: boolean,
-    linksSeason = true,
-  ) => {
-    const season = linksSeason ? seasonOf(video) : null;
+  const relationshipsOf = (video: FakeVideo, linksShow: boolean) => {
+    const season = seasonOf(video);
     return {
       creditGroups: { data: [] },
       edit: link(`edit-${video.id}`, 'edit'),
@@ -234,11 +228,7 @@ export const fakeHbo = () => {
           videoType: video.videoType,
         },
         id: video.id,
-        relationships: relationshipsOf(
-          video,
-          state.idRowsLinkShow,
-          state.idRowsLinkSeason,
-        ),
+        relationships: relationshipsOf(video, state.idRowsLinkShow),
         type: 'video',
       })),
       included:

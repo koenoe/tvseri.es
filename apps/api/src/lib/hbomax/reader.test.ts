@@ -217,11 +217,13 @@ const readPage = async (
   page: number,
   from?: PageCursor | null,
   plan?: SweepPlan,
+  readPast?: ReadonlySet<string>,
 ): Promise<Read> => {
   for (let step = 0; step < 50; step++) {
     const read = await (await opened(plan)).readPage(page, {
       from,
       hasTime: () => true,
+      readPast,
     });
     if (!read.ok || !('walking' in read)) {
       return read;
@@ -672,6 +674,56 @@ describe('hbomaxReader.readPage', () => {
     catalogue(10);
     played(episode('hg-1', 'show-unknown', 1, 1), 2895, 2916, T0);
     expect(await readPage(0)).toEqual({ ok: false, reason: 'changed' });
+  });
+
+  // The watch route places an episode neither its answer nor the catalogue
+  // does. Down, it is the service busy, not a reader that changed: the sync
+  // tries again later instead of raising the changed alarm
+  it('is unavailable, not changed, when the watch route placing an episode is down', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    hbo.state.idRowsLinkShow = false;
+    hbo.state.showsLinkSeasons = false;
+    catalogue(10);
+    played(episode('hg-1', 'show-hg', 1, 1), 2895, 2916, T0);
+    const watch = ({ pathname }: URL) =>
+      pathname.startsWith('/cms/routes/video/watch/');
+    hbo.state.failNext.push(
+      { match: watch, status: 503, text: '' },
+      { match: watch, status: 503, text: '' },
+    );
+    expect(await readPage(0)).toMatchObject({
+      busy: ['season-show-hg-1'],
+      ok: false,
+      reason: 'unavailable',
+    });
+    expect(error).not.toHaveBeenCalledWith(
+      expect.stringContaining('places no episode in a show'),
+    );
+    // Busy run after run, the sync reads past it: the page goes on without
+    // those plays, never as a changed reader
+    hbo.state.failNext.push(
+      { match: watch, status: 503, text: '' },
+      { match: watch, status: 503, text: '' },
+    );
+    const past = await readPage(
+      0,
+      undefined,
+      undefined,
+      new Set(['season-show-hg-1']),
+    );
+    expect(past.ok && past.page.entries).toEqual([]);
+  });
+
+  it('names the episode by its watch route once that answers', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    hbo.state.idRowsLinkShow = false;
+    hbo.state.showsLinkSeasons = false;
+    catalogue(10);
+    played(episode('hg-1', 'show-hg', 1, 1), 2895, 2916, T0);
+    const { answered, entries } = await entriesOf();
+    expect(entries[0]?.row?.title).toBe('Heaven’s Gate: The Cult of Cults');
+    // A season busy on an earlier run is no longer
+    expect(answered).toEqual(['season-show-hg-1']);
   });
 
   it('pages a long history, saying there’s more', async () => {

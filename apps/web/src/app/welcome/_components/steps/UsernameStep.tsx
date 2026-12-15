@@ -58,8 +58,11 @@ export default function UsernameStep({
               hideLabel
               hint={form.hint}
               label={words.title}
+              marked
               onChange={form.change}
               prefix={words.address}
+              // the card's small address, as signed off
+              prefixClassName="text-body-sm"
               value={form.draft}
             />
             <div className="flex flex-wrap items-center gap-3 pt-2">

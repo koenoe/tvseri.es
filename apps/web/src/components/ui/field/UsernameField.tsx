@@ -24,8 +24,9 @@ const ICON_TONE = {
 
 /**
  * The username field of Settings → Profile and the welcome: the address
- * before the input, and the live hint under it (`usernameHint`) with its
- * mark, the pending ring while the name's check is out (`checking`).
+ * before the input, and the live hint under it (`usernameHint`). `marked`
+ * leads the hint with its mark (the pending ring while the name's check is
+ * out, `checking`), where no visible label sits above it.
  */
 export default function UsernameField({
   checking = false,
@@ -34,8 +35,10 @@ export default function UsernameField({
   hideLabel,
   hint,
   label,
+  marked = false,
   onChange,
   prefix,
+  prefixClassName,
   value,
 }: Readonly<{
   checking?: boolean;
@@ -45,9 +48,12 @@ export default function UsernameField({
   hideLabel?: boolean;
   hint: UsernameHint;
   label: string;
+  marked?: boolean;
   onChange: (event: ChangeEvent<HTMLInputElement>) => void;
   /** The profile address the name ends ("tvseri.es/u/") */
   prefix: string;
+  /** The address's own size, where the form's differs */
+  prefixClassName?: string;
   value: string;
 }>) {
   const id = useId();
@@ -56,7 +62,13 @@ export default function UsernameField({
   const invalid = tone === 'bad';
   const glyph = checking ? pendingGlyph : GLYPH[tone];
   const iconClass = cn('shrink-0', ICON_TONE[tone]);
-  const icon = <IconSwap className={iconClass} glyph={glyph} size={13} />;
+  const icon = marked ? (
+    <IconSwap className={iconClass} glyph={glyph} size={13} />
+  ) : undefined;
+  const prefixClass = cn(
+    'shrink-0 text-body text-white/60 md:text-body-sm',
+    prefixClassName,
+  );
   return (
     <Field
       className={className}
@@ -69,9 +81,7 @@ export default function UsernameField({
       tone={tone}
     >
       <InputShell className="h-12 px-4" invalid={invalid}>
-        <span className="shrink-0 text-body text-white/60 md:text-body-sm">
-          {prefix}
-        </span>
+        <span className={prefixClass}>{prefix}</span>
         <input
           aria-describedby={hintId}
           aria-invalid={invalid}

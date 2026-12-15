@@ -85,12 +85,11 @@ export default function useUsernameForm(
         setDraft(before.username);
         showToast({ title, tone: 'error' });
       };
-      forward();
-      setSaved({ ...before, username: chosen });
       const save: Promise<ActionResult<unknown, ProfileError>> =
         chosen === before.username
           ? keepUsername()
           : updateProfile({ name: before.name, username: chosen });
+      // Before moving on: arriving on the last step waits for it
       pending.current = save
         .then((result) => {
           if (result.ok) {
@@ -104,6 +103,8 @@ export default function useUsernameForm(
           rollBack(SAVE_FAILED);
         })
         .catch(() => rollBack(SAVE_FAILED));
+      setSaved({ ...before, username: chosen });
+      forward();
     },
     [blocked, draft, markTaken, saved, words.taken],
   );

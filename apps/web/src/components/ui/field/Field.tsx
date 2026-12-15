@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import cn from '@/lib/cn';
 
 /** The hint's tone: a verdict (`bad`, `ok`) or a plain note */
-export type FieldTone = 'bad' | 'neutral' | 'ok';
+type FieldTone = 'bad' | 'neutral' | 'ok';
 
 const HINT_TONE: Readonly<Record<FieldTone, string>> = {
   bad: 'text-white',

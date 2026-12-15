@@ -143,22 +143,29 @@ const PLEX_IDLE: WelcomeConnections = {
   services: {},
 };
 
-function renderWelcome(
-  overrides: Readonly<{
-    connections?: WelcomeConnections;
-    device?: 'chromium' | 'computer' | 'phone';
-    historyDone?: boolean;
-    picked?: ReadonlyArray<WatchProvider>;
-    providers?: ReadonlyArray<WatchProvider>;
-  }> = {},
-) {
-  const connections = Promise.resolve(
-    overrides.connections ?? EMPTY_WELCOME_CONNECTIONS,
-  );
-  return render(
+type Overrides = Readonly<{
+  connections?: WelcomeConnections;
+  device?: 'chromium' | 'computer' | 'phone';
+  historyDone?: boolean;
+  picked?: ReadonlyArray<WatchProvider>;
+  providers?: ReadonlyArray<WatchProvider>;
+}>;
+
+const streamed = new Map<WelcomeConnections, Promise<WelcomeConnections>>();
+/** One promise per connections, as the page streams them once */
+const streamOf = (connections: WelcomeConnections) => {
+  const known = streamed.get(connections) ?? Promise.resolve(connections);
+  streamed.set(connections, known);
+  return known;
+};
+
+function welcomeTree(overrides: Overrides = {}) {
+  return (
     <MarkingProvider>
       <Welcome
-        connections={connections}
+        connections={streamOf(
+          overrides.connections ?? EMPTY_WELCOME_CONNECTIONS,
+        )}
         detected="NL"
         device={overrides.device ?? 'chromium'}
         historyDone={overrides.historyDone ?? false}
@@ -171,9 +178,12 @@ function renderWelcome(
         welcome={WELCOME}
       />
       <Toaster />
-    </MarkingProvider>,
+    </MarkingProvider>
   );
 }
+
+const renderWelcome = (overrides: Overrides = {}) =>
+  render(welcomeTree(overrides));
 
 const setSearch = (query: string) => {
   window.history.replaceState(
@@ -193,10 +203,7 @@ const storedHint = () => {
 
 const origPushState = window.history.pushState.bind(window.history);
 
-beforeAll(async () => {
-  // The Chromium cards load lazily: in the module cache before any test
-  // waits on them, so a busy machine's first import can't time one out
-  await import('./steps/HistoryChromiumPanel');
+beforeAll(() => {
   MotionGlobalConfig.skipAnimations = true;
   Element.prototype.setPointerCapture = () => {};
 });
@@ -463,6 +470,46 @@ describe('Welcome flow', () => {
       u: 'nina',
       v: 1,
     });
+  });
+
+  it('reads Finish setting up only once the username save is in', async () => {
+    let answer: (value: unknown) => void = () => {};
+    keepUsername.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    answers['/api/me/setup'] = { setup: { count: '4 of 5', next: 'history' } };
+    setSearch('step=username');
+    renderWelcome();
+    fireEvent.click(button(WELCOME_COPY.actions.continue));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    const setupReads = () =>
+      fetchMock.mock.calls.filter(([url]) => String(url) === '/api/me/setup');
+    expect(setupReads()).toHaveLength(0);
+
+    await act(async () => {
+      answer({ data: undefined, ok: true });
+    });
+    await waitFor(() => expect(setupReads()).toHaveLength(1));
+  });
+
+  it('follows the server once a connect refreshes the page', async () => {
+    setSearch('step=history');
+    const view = { connections: PLEX_IDLE, device: 'phone' } as const;
+    const { rerender } = renderWelcome(view);
+    expect(button(WELCOME_COPY.actions.doneForNow)).toBeTruthy();
+
+    rerender(welcomeTree({ ...view, historyDone: true }));
+
+    expect(button(WELCOME_COPY.actions.done)).toBeTruthy();
+    expect(
+      screen.queryByRole('button', {
+        name: WELCOME_COPY.actions.finishWithoutConnecting,
+      }),
+    ).toBeNull();
   });
 
   it('leaves to next on Set up later', () => {

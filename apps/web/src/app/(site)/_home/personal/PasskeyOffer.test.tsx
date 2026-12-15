@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -21,6 +21,7 @@ vi.mock('@/components/passkeys/useWebAuthnSupport', () => ({
 }));
 vi.mock('next/navigation', () => ({
   unstable_isUnrecognizedActionError: () => false,
+  usePathname: () => '/',
 }));
 
 const { default: PasskeyOffer } = await import('./PasskeyOffer');
@@ -61,9 +62,22 @@ describe('the passkey offer after sign-up', () => {
     expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
   });
 
-  it('stays hidden in the server’s HTML unless the pre-paint hint matches', () => {
-    const html = renderToString(<PasskeyOffer userId="u-nina" />);
-    expect(html).toContain('hidden [html[data-home-sync]_&amp;]:flex');
+  // Hidden there by CSS until the pre-paint hint says it was drawn before;
+  // the offer itself must be in the HTML, so that visit never shifts
+  it('is in the server’s HTML, with its add, for a visit that drew it before', () => {
+    const server = document.createElement('div');
+    server.innerHTML = renderToString(<PasskeyOffer userId="u-nina" />);
+    document.body.append(server);
+    try {
+      const region = within(server).getByRole('region', {
+        name: 'Add a passkey',
+      });
+      expect(
+        within(region).getByRole('button', { name: 'Add a passkey' }),
+      ).toBeTruthy();
+    } finally {
+      server.remove();
+    }
   });
 
   it('keeps Not now on this browser for that account only', () => {
@@ -101,6 +115,34 @@ describe('the passkey offer after sign-up', () => {
     expect(offer()).toBeNull();
     expect(status.textContent).toBe(
       'Passkey added. You’ll find it in Settings.',
+    );
+  });
+
+  it('asks for a fresh sign-in, back to Home, when the last one isn’t recent', async () => {
+    actions.startPasskeyAdd.mockResolvedValue({
+      error: 'reauth-required',
+      ok: false,
+    });
+    render(<PasskeyOffer userId="u-nina" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a passkey' }));
+    expect(
+      await screen.findByText(
+        'For your security, adding a passkey needs a recent sign-in.',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Sign in again' }).getAttribute('href'),
+    ).toBe('/api/auth/login?returnTo=%2F&fresh=1');
+    expect(offer()).toBeTruthy();
+  });
+
+  it('hands focus to the line that says where it went after Not now', () => {
+    render(<PasskeyOffer userId="u-nina" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    const status = screen.getByRole('status');
+    expect(document.activeElement).toBe(status);
+    expect(status.textContent).toBe(
+      'Hidden. You can add a passkey in Settings any time.',
     );
   });
 

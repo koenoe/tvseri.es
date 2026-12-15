@@ -49,10 +49,29 @@ struct PasskeySettingsTests {
 
     @Test func theContractsListIsTheMembersTwoAndTheOfferIsANewAccountsEmptyOne() throws {
         let listed = try Self.decoder.decode(Passkeys.self, from: Contract.data("app/passkeys/listed.json"))
-        #expect(listed == (try Self.decoder.decode(Passkeys.self, from: Data(Self.listed.utf8))))
+        var expected = try Self.decoder.decode(Passkeys.self, from: Data(Self.listed.utf8))
+        expected.words = listed.words
+        #expect(listed == expected)
         let offer = try Self.decoder.decode(Passkeys.self, from: Contract.data("app/passkeys/offer.json"))
         #expect(offer.offer)
         #expect(offer.passkeys.isEmpty)
+    }
+
+    /// The page's words come with every list, the web's own.
+    @Test func everyListCarriesTheWebsWords() throws {
+        for file in try Contract.files("app", "passkeys") {
+            let words = try #require(try Self.decoder.decode(Passkeys.self, from: Data(contentsOf: file)).words)
+            #expect(words.errors.reauth == "For your security, adding a passkey needs a recent sign-in.")
+            #expect(words.reauthAction == "Sign in again")
+            #expect(words.dates == PasskeyWords.Dates.fallback)
+        }
+    }
+
+    /// A list kept from before the server sent its words still opens.
+    @Test func aKeptListWithoutWordsDecodes() throws {
+        let kept = try Self.decoder.decode(Passkeys.self, from: Data(Self.listed.utf8))
+        #expect(kept.words == nil)
+        #expect(kept.passkeys.count == 2)
     }
 
     @Test func everyCreationAnswerDecodes() throws {
@@ -69,6 +88,7 @@ struct PasskeySettingsTests {
         ("passkey-not-verified.json", AppErrorCode.passkeyNotVerified),
         ("passkey-already-added.json", .passkeyAlreadyAdded),
         ("passkey-limit.json", .passkeyLimit),
+        ("reauth-required.json", .reauthRequired),
     ])
     func everyPasskeyRefusalIsOneTheAppTellsApart(_ file: String, _ code: AppErrorCode) throws {
         let body = try Self.decoder.decode(AppErrorBody.self, from: Contract.data("app/error/\(file)"))
@@ -177,6 +197,7 @@ struct PasskeySettingsTests {
         (400, "PasskeyNotVerified", PasskeyAddOutcome.notVerified),
         (409, "PasskeyAlreadyAdded", .alreadyAdded),
         (409, "PasskeyLimit", .limit),
+        (403, "ReauthRequired", .reauthRequired),
         (400, "InvalidRequest", .failed),
         (502, "Failed", .failed),
     ])
@@ -190,6 +211,52 @@ struct PasskeySettingsTests {
 
         #expect(await model.addPasskey(name: "iPhone") { _ in Self.registration } == expected)
         #expect(model.phase == .signedIn)
+    }
+
+    // MARK: Signing in again (403 ReauthRequired)
+
+    @Test func signingInAgainKeepsTheMemberAndRevokesTheReplacedSession() async throws {
+        let h = Harness()
+        let old = try await h.signIn()
+        try await h.answerMe()
+        let model = h.model()
+        await model.refresh()
+
+        let outcome = await model.signInAgain { try await h.server.authorize($0) }
+
+        #expect(outcome == .signedInAgain)
+        #expect(model.phase == .signedIn)
+        #expect(await h.server.revoked == [old.refreshToken])
+        #expect(try h.store.read()?.refreshToken != old.refreshToken)
+    }
+
+    @Test func closingTheSheetChangesNothing() async throws {
+        let (h, model) = try await signedIn()
+
+        #expect(await model.signInAgain { _ in nil } == .cancelled)
+        #expect(model.phase == .signedIn)
+        #expect(await h.server.revoked.isEmpty)
+    }
+
+    /// The toast says so; the sign-in card never shows it later.
+    @Test func aSignInAgainThatFailsKeepsTheSessionAndLeavesNoCardError() async throws {
+        let (h, model) = try await signedIn()
+
+        #expect(await model.signInAgain { _ in throw URLError(.notConnectedToInternet) } == .failed(.unavailable))
+        #expect(model.phase == .signedIn)
+        #expect(model.signInError == nil)
+        #expect(await h.server.revoked.isEmpty)
+    }
+
+    @Test func anotherAccountAtTheSheetSignsOutRatherThanMixingTwoMembers() async throws {
+        let (h, model) = try await signedIn()
+        let other = Data(#"{"email":null,"id":"01STUBOTHER000000000000000","name":null,"region":"US","username":"sam"}"#.utf8)
+        await h.server.answerAPI { _ in (200, [:], other) }
+
+        #expect(await model.signInAgain { try await h.server.authorize($0) } == .otherAccount)
+        #expect(model.phase == .signedOut)
+        #expect(try h.store.read() == nil)
+        #expect(await h.server.revoked.count == 2)
     }
 
     /// At the limit the options are refused before the platform is asked.
@@ -293,6 +360,12 @@ struct PasskeyWordsTests {
         let early = Passkey(id: "a", name: "iPhone", createdAt: "2026-12-02T05:00:00.000Z", lastUsedAt: nil)
         // Dec 1, 21:00 in Los Angeles, with now Dec 4, 04:00 there: Tue.
         #expect(early.line(now: now, timeZone: try #require(TimeZone(identifier: "America/Los_Angeles"))) == "Added Tue · Not used yet")
+    }
+
+    @Test func theAnswersWordsComeBeforeTheDays() {
+        let passkey = Passkey(id: "a", name: "Mac", createdAt: "2026-11-03T09:00:00.000Z", lastUsedAt: nil)
+        let words = PasskeyWords.Dates(added: "Made", lastUsed: "Used", unused: "Never used")
+        #expect(passkey.line(now: now, words: words, timeZone: .gmt) == "Made Nov 3 · Never used")
     }
 
     /// An instant this build can't read leaves its words out, never a wrong date.

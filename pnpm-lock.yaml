@@ -325,9 +325,6 @@ importers:
       '@aws-sdk/client-dynamodb':
         specifier: ^3.1189.0
         version: 3.1189.0
-      '@aws-sdk/client-sesv2':
-        specifier: ^3.1189.0
-        version: 3.1189.0
       '@aws-sdk/util-dynamodb':
         specifier: ^3.996.10
         version: 3.996.10(@aws-sdk/client-dynamodb@3.1189.0)
@@ -755,6 +752,9 @@ importers:
   packages/utils:
     dependencies:
       '@aws-sdk/client-kms':
+        specifier: ^3.1189.0
+        version: 3.1189.0
+      '@aws-sdk/client-sesv2':
         specifier: ^3.1189.0
         version: 3.1189.0
       '@tvseri.es/constants':

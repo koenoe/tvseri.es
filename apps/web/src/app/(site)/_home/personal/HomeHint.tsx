@@ -13,17 +13,21 @@ import { type HomeHintValue, persistHomeHint } from './persistHomeHint';
  * nothing.
  */
 export default function HomeHint(props: HomeHintValue) {
+  // the hint's fields one by one, so the effect runs when one changes
   const slot = 'slot' in props ? props.slot : null;
-  const syncNote = 'slot' in props ? props.syncNote : undefined;
-  const laneRows = 'slot' in props ? props.laneRows : undefined;
+  const syncNote = 'syncNote' in props ? props.syncNote : undefined;
+  const laneRows = 'laneRows' in props ? props.laneRows : undefined;
+  const passkeyOffer = 'passkeyOffer' in props ? props.passkeyOffer : null;
   const weekCount = 'weekCount' in props ? props.weekCount : null;
   useEffect(() => {
     const username = readDisplayUsername(document.cookie);
-    if (slot !== null) {
+    if (slot === 'get-started') {
+      persistHomeHint(username, { passkeyOffer: Boolean(passkeyOffer), slot });
+    } else if (slot !== null) {
       persistHomeHint(username, { laneRows, slot, syncNote });
     } else if (weekCount !== null) {
       persistHomeHint(username, { weekCount });
     }
-  }, [laneRows, slot, syncNote, weekCount]);
+  }, [laneRows, passkeyOffer, slot, syncNote, weekCount]);
   return null;
 }

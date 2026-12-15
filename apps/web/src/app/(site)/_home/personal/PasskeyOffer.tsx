@@ -2,18 +2,24 @@
 
 import { useCallback, useId, useState, useSyncExternalStore } from 'react';
 
+import PasskeyAddLine from '@/components/passkeys/PasskeyAddLine';
 import { usePasskeyAdd } from '@/components/passkeys/usePasskeyAdd';
 import { supportsWebAuthn } from '@/components/passkeys/useWebAuthnSupport';
 import Button from '@/components/ui/button/Button';
 import { lockGlyph, plusGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import { focusOnMount } from '@/lib/a11y/focusOnMount';
 import cn from '@/lib/cn';
 import {
   dismissOffer,
   isOfferDismissed,
   subscribeOfferDismissal,
 } from '@/lib/passkeys/offerDismissal';
-import { PASSKEY_OFFER } from '@/lib/passkeys/passkeyCopy';
+import {
+  PASSKEY_ADD,
+  PASSKEY_NOT_NOW,
+  PASSKEY_OFFER,
+} from '@/lib/passkeys/passkeyCopy';
 
 import { PASSKEY_OFFER_BOX } from './GetStartedStep';
 import HomeHint from './HomeHint';
@@ -22,20 +28,15 @@ const SHOWN_BOX = cn('flex', PASSKEY_OFFER_BOX);
 /**
  * On the server (before hydration) the offer is hidden by default so a browser
  * that can't make passkeys or already clicked Not now never sees it flash; a
- * repeat visit where it was drawn carries `data-home-sync` on `<html>`, which
+ * repeat visit where it was drawn carries `data-home-passkey` on `<html>`, which
  * keeps the box visible through SSR so the page never shifts.
  */
 const SERVER_BOX = cn(
-  'hidden [html[data-home-sync]_&]:flex',
+  'hidden [html[data-home-passkey]_&]:flex',
   PASSKEY_OFFER_BOX,
 );
 
 const SERVER_UNKNOWN = () => null;
-
-/** Where focus lands when the offer goes: the line that says where it went */
-const focusOnMount = (element: HTMLParagraphElement | null) => {
-  element?.focus();
-};
 
 /**
  * The quiet offer under Get started, for an account made in the last day
@@ -59,16 +60,23 @@ export default function PasskeyOffer({ userId }: Readonly<{ userId: string }>) {
   }, [userId]);
 
   const hint = (
-    <HomeHint slot="get-started" syncNote={Boolean(shown && !gone)} />
+    <HomeHint passkeyOffer={Boolean(shown && !gone)} slot="get-started" />
   );
 
   if (gone) {
     const said =
       gone === 'added' ? PASSKEY_OFFER.added : PASSKEY_OFFER.dismissed;
+    // Seen, not only read out: focus lands here as the pressed button goes,
+    // and a focus ring needs something on screen to draw round (WCAG 2.4.7)
     return (
       <>
         {hint}
-        <p className="sr-only" ref={focusOnMount} role="status" tabIndex={-1}>
+        <p
+          className="text-body-sm text-white/60"
+          ref={focusOnMount}
+          role="status"
+          tabIndex={-1}
+        >
           {said}
         </p>
       </>
@@ -78,11 +86,6 @@ export default function PasskeyOffer({ userId }: Readonly<{ userId: string }>) {
     return hint;
   }
   const boxClass = shown === null ? SERVER_BOX : SHOWN_BOX;
-  const line = error ?? PASSKEY_OFFER.body;
-  const lineClasses = cn(
-    'text-body-sm',
-    error ? 'text-danger' : 'text-white/60',
-  );
   return (
     <>
       {hint}
@@ -92,22 +95,24 @@ export default function PasskeyOffer({ userId }: Readonly<{ userId: string }>) {
           <b className="text-body font-semibold text-white" id={titleId}>
             {PASSKEY_OFFER.title}
           </b>
-          <span aria-live="polite" className={lineClasses}>
-            {line}
-          </span>
+          <PasskeyAddLine
+            className="text-body-sm text-white/60"
+            error={error}
+            idle={PASSKEY_OFFER.body}
+          />
         </span>
         <span className="flex shrink-0 gap-2 max-md:w-full max-md:justify-end">
           <Button onClick={notNow} variant="quiet">
-            Not now
+            {PASSKEY_NOT_NOW}
           </Button>
           <Button
-            aria-label={PASSKEY_OFFER.title}
+            aria-label={PASSKEY_ADD.title}
             icon={plusGlyph}
             onClick={add}
             pending={pending}
             variant="tonal"
           >
-            Add
+            {PASSKEY_ADD.action}
           </Button>
         </span>
       </section>

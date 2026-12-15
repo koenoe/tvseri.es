@@ -36,6 +36,7 @@ const { showToast } = vi.hoisted(() => ({ showToast: vi.fn() }));
 vi.mock('@/components/ui/toast/showToast', () => ({ showToast }));
 vi.mock('next/navigation', () => ({
   unstable_isUnrecognizedActionError: () => false,
+  usePathname: () => '/settings/passkeys',
 }));
 
 const { WebAuthnError } = await import('@simplewebauthn/browser');
@@ -173,6 +174,23 @@ describe('Add a passkey', () => {
     expect(
       await screen.findByText('Couldn’t add the passkey. Try again.'),
     ).toBeTruthy();
+  });
+
+  it('asks for a fresh sign-in, back here, when the last one isn’t recent', async () => {
+    actions.startPasskeyAdd.mockResolvedValue({
+      error: 'reauth-required',
+      ok: false,
+    });
+    render(<PasskeysCard initial={TWO} />);
+    await act(async () => fireEvent.click(addButton()));
+    expect(
+      await screen.findByText(
+        'For your security, adding a passkey needs a recent sign-in.',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Sign in again' }).getAttribute('href'),
+    ).toBe('/api/auth/login?returnTo=%2Fsettings%2Fpasskeys&fresh=1');
   });
 
   it('explains instead of offering it where the browser can’t make passkeys', () => {

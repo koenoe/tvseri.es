@@ -4,6 +4,7 @@ import type { Passkey, Passkeys } from '@tvseri.es/schemas';
 import { type KeyboardEvent, useId } from 'react';
 
 import Button from '@/components/ui/button/Button';
+import { PASSKEY_NAME_LABEL } from '@/lib/passkeys/passkeyCopy';
 
 import InputShell, { INPUT_CLASS } from '../../_components/InputShell';
 import { SM_BUTTON } from '../../_lib/appButtons';
@@ -49,7 +50,7 @@ export default function RenameField({
   return (
     <form className="flex flex-col gap-2" noValidate onSubmit={save}>
       <label className="text-body-sm font-semibold" htmlFor={inputId}>
-        Name
+        {PASSKEY_NAME_LABEL}
       </label>
       <div className="flex flex-wrap items-center gap-2">
         <InputShell className="h-10 min-w-48 flex-1 px-3">

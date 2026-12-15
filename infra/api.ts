@@ -10,6 +10,7 @@ import { deleteAccountQueue } from './deleteAccount';
 import { domain, zone } from './dns';
 import { dominantColor } from './dominantColor';
 import * as dynamo from './dynamo';
+import { emailSender } from './email';
 import { undoImportQueue } from './imports';
 import { metricsQueue } from './metrics';
 import { scrobbleQueue } from './scrobbleQueue';
@@ -112,6 +113,7 @@ const apiFunctionArgs = {
     dynamo.users,
     dynamo.watched,
     dynamo.webhookTokens,
+    emailSender, // a passkey added (routes/me/passkeys.ts)
     metricsQueue,
     connectionSyncQueue, // Sync now (routes/me/connections.ts)
     scrobbleQueue,

@@ -5,6 +5,8 @@ import { memo, useCallback } from 'react';
 
 import Button from '@/components/ui/button/Button';
 import { pencilGlyph, trashGlyph } from '@/components/ui/icon/glyphs';
+import { focusOnMount } from '@/lib/a11y/focusOnMount';
+import { PASSKEY_ACTIONS } from '@/lib/passkeys/passkeyCopy';
 
 import { DataRow } from '../../_components/DataCard';
 import { DANGER_BUTTON, SM_BUTTON } from '../../_lib/appButtons';
@@ -12,11 +14,6 @@ import PasskeyDates from './PasskeyDates';
 import RenameField from './RenameField';
 
 const REMOVE_CLASSES = `${DANGER_BUTTON} ${SM_BUTTON}`;
-
-/** Focuses a control as it mounts: a row's Rename after its field closes */
-const focusOnMount = (element: HTMLButtonElement | null) => {
-  element?.focus();
-};
 
 type Props = Readonly<{
   editing: boolean;
@@ -50,8 +47,9 @@ function PasskeyRow({
       />
     );
   }
-  const renameLabel = `Rename ${passkey.name}`;
-  const removeLabel = `Remove ${passkey.name}`;
+  const renameLabel = PASSKEY_ACTIONS.renameLabel(passkey.name);
+  const removeLabel = PASSKEY_ACTIONS.removeLabel(passkey.name);
+  // Its field just closed and took the focus with it
   const renameRef = refocus ? focusOnMount : undefined;
   const actions = (
     <span className="flex shrink-0 gap-2">
@@ -63,7 +61,7 @@ function PasskeyRow({
         ref={renameRef}
         variant="quiet"
       >
-        Rename
+        {PASSKEY_ACTIONS.rename}
       </Button>
       <Button
         aria-label={removeLabel}
@@ -72,7 +70,7 @@ function PasskeyRow({
         onClick={remove}
         variant="tonal"
       >
-        Remove
+        {PASSKEY_ACTIONS.remove}
       </Button>
     </span>
   );

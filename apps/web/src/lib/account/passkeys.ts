@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { REAUTH_REQUIRED } from '@tvseri.es/constants';
 import {
   AddPasskeySchema,
   type PasskeyCreationOptions,
@@ -30,19 +31,22 @@ import { apiFetch } from '@/lib/api/client';
 /**
  * An add's own refusals: the browser's answer didn't check out or its
  * challenge was used or expired (`not-verified`, start again), the passkey
- * is on an account already, or the account has its ten
+ * is on an account already, the account has its ten, or the session signed
+ * in too long ago (`reauth-required`: sign in again, then add)
  */
 export type PasskeyError =
   | ActionError
   | 'already-added'
   | 'limit'
-  | 'not-verified';
+  | 'not-verified'
+  | 'reauth-required';
 
 type Token = Pick<ViewerContext, 'accessToken'>;
 
 const ADD_REFUSALS = {
   // whatever the API's code (an expired challenge, a bad answer): start again
   400: 'not-verified',
+  403: { code: REAUTH_REQUIRED, error: 'reauth-required' },
   409: [
     { code: 'PasskeyAlreadyAdded', error: 'already-added' },
     { code: 'PasskeyLimit', error: 'limit' },

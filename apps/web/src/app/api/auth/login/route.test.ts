@@ -145,6 +145,22 @@ describe('GET /api/auth/login', () => {
     expect(authClient.authorize).not.toHaveBeenCalled();
   });
 
+  // A change that wants a recent sign-in (adding a passkey) sends the
+  // member through the auth server even with a good session
+  it('starts a fresh sign-in for a signed-in visitor when asked', async () => {
+    const res = await login(
+      '?returnTo=/settings/passkeys&fresh=1',
+      {},
+      await signedIn(),
+    );
+
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe(AUTHORIZE_URL);
+    expect(userCheck).not.toHaveBeenCalled();
+    expect(lastWrite('__tvseries_session')).toBeUndefined();
+    expect(loginState().returnTo).toBe('/settings/passkeys');
+  });
+
   // Deleted in another browser: the token still works at the issuer, but the
   // API refuses its user. Going back would loop on the page's Sign in.
   it('signs a gone user out and starts a real sign-in', async () => {

@@ -43,10 +43,6 @@ declare module "sst" {
       "type": "sst.sst.Linkable"
       "value": string
     }
-    "AuthEmail": {
-      "sender": string
-      "type": "sst.sst.Linkable"
-    }
     "AuthSignIns": {
       "name": string
       "type": "sst.sst.Linkable"
@@ -96,6 +92,10 @@ declare module "sst" {
       "sender": string
       "type": "sst.aws.Email"
     }
+    "EmailSender": {
+      "sender": string
+      "type": "sst.sst.Linkable"
+    }
     "Follow": {
       "name": string
       "type": "sst.aws.Dynamo"
@@ -142,6 +142,10 @@ declare module "sst" {
     }
     "OmdbApiKey": {
       "type": "sst.sst.Secret"
+      "value": string
+    }
+    "PasskeyChallengeKey": {
+      "type": "sst.sst.Linkable"
       "value": string
     }
     "PreferredImages": {

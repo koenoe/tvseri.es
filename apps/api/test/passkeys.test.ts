@@ -1,9 +1,10 @@
 import { passkeyClaimKey } from '@tvseri.es/utils';
+import { sendEmail } from '@tvseri.es/utils/email';
 import { createTestAuthenticator } from '@tvseri.es/utils/passkeyAuthenticator';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { checkPasskeyRegistration } from '@/lib/passkeys/registration';
-import { db } from './db';
+import { db, sentEmails } from './db';
 import { request } from './request';
 import { OTHER_USER_ID, seedUser, USER_ID } from './seed';
 
@@ -239,6 +240,127 @@ describe('adding a passkey', () => {
   });
 });
 
+describe('adding a passkey asks for a recent sign-in', () => {
+  const now = Date.parse('2026-12-13T10:00:00.000Z');
+  const secondsAgo = (seconds: number) => now / 1000 - seconds;
+
+  it('starts for a session signed in under ten minutes ago', async () => {
+    seedUser();
+    vi.useFakeTimers({ now });
+    const res = await request('/me/passkeys/options', {
+      as: USER_ID,
+      method: 'POST',
+      signedInAt: secondsAgo(9 * 60),
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it('refuses to start for an older sign-in, or one from before the claim', async () => {
+    seedUser();
+    vi.useFakeTimers({ now });
+    for (const signedInAt of [secondsAgo(10 * 60 + 1), null]) {
+      const res = await request('/me/passkeys/options', {
+        as: USER_ID,
+        method: 'POST',
+        signedInAt,
+      });
+      expect(res.status).toBe(403);
+      expect(await res.json()).toMatchObject({ message: 'ReauthRequired' });
+    }
+  });
+
+  it('refuses to finish once the sign-in is older, and keeps nothing', async () => {
+    seedUser();
+    vi.useFakeTimers({ now });
+    const options = await startAdd();
+    vi.setSystemTime(now + 10 * 60 * 1000 + 1000);
+    const res = await request('/me/passkeys', {
+      as: USER_ID,
+      body: {
+        response: createTestAuthenticator().register(options, {
+          origin: SITE,
+        }),
+      },
+      method: 'POST',
+      signedInAt: secondsAgo(0),
+    });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ message: 'ReauthRequired' });
+    expect(await list()).toEqual([]);
+  });
+
+  it('lists, renames and removes with any session', async () => {
+    seedUser();
+    const { id } = await addPasskey('Mac');
+    const old = { as: USER_ID, signedInAt: null };
+    expect((await request('/me/passkeys', old)).status).toBe(200);
+    const renamed = await request(`/me/passkeys/${id}`, {
+      ...old,
+      body: { name: 'Work Mac' },
+      method: 'PATCH',
+    });
+    expect(renamed.status).toBe(200);
+    const removed = await request(`/me/passkeys/${id}`, {
+      ...old,
+      method: 'DELETE',
+    });
+    expect(removed.status).toBe(200);
+  });
+});
+
+describe('the email after a passkey is added', () => {
+  it('tells the member which passkey, when, and what to do if it wasn’t them', async () => {
+    vi.useFakeTimers({
+      now: Date.parse('2026-12-15T14:03:27.000Z'),
+      toFake: ['Date'],
+    });
+    seedUser();
+    await addPasskey('Work <Mac> & co');
+
+    expect(sentEmails).toHaveLength(1);
+    const [mail] = sentEmails;
+    expect(mail?.recipient).toBe('user-aaaa@example.com');
+    expect(mail?.subject).toBe('A passkey was added to your tvseri.es account');
+    expect(mail?.text).toBe(
+      'A passkey was added to your tvseri.es account.\n\n' +
+        'Work <Mac> & co\nAdded Dec 15, 2026 at 14:03 UTC\n\n' +
+        'Wasn’t you? Remove it in Settings → Passkeys on tvseri.es.\n',
+    );
+    // The member's own name for it never reaches the HTML as markup
+    expect(mail?.html).toContain('Work &lt;Mac&gt; &amp; co');
+    expect(mail?.html).not.toContain('<Mac>');
+    expect(mail?.html).toContain('Added Dec 15, 2026 at 14:03 UTC');
+  });
+
+  it('keeps the passkey when the email fails', async () => {
+    vi.mocked(sendEmail).mockRejectedValueOnce(new Error('SES is down'));
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    seedUser();
+    await addPasskey('iPhone');
+    expect((await list()).map(({ name }) => name)).toEqual(['iPhone']);
+    expect(logged).toHaveBeenCalled();
+  });
+
+  it('sends nothing to an account without an address', async () => {
+    seedUser({ email: undefined, gsi1pk: undefined });
+    await addPasskey('iPhone');
+    expect(sentEmails).toEqual([]);
+    expect(await list()).toHaveLength(1);
+  });
+
+  it('sends nothing when the add is refused', async () => {
+    seedUser();
+    const options = await startAdd();
+    const body = {
+      name: 'iPhone',
+      response: createTestAuthenticator().register(options, { origin: SITE }),
+    };
+    expect((await finishAdd(body)).status).toBe(200);
+    expect((await finishAdd(body)).status).toBe(400);
+    expect(sentEmails).toHaveLength(1);
+  });
+});
+
 describe('the offer after sign-up', () => {
   it('offers a new account without a passkey one, until it has one', async () => {
     vi.useFakeTimers({ now: new Date('2026-12-13T10:00:00.000Z') });
@@ -290,6 +412,18 @@ describe('renaming and removing a passkey', () => {
     expect(
       db.table('Users').get({ pk: passkeyClaimKey(gone.id) }),
     ).toBeUndefined();
+  });
+
+  it('removes one whose claim is already gone', async () => {
+    seedUser();
+    const { id } = await addPasskey('iPhone');
+    db.table('Users').delete({ pk: passkeyClaimKey(id) });
+    const res = await request(`/me/passkeys/${id}`, {
+      as: USER_ID,
+      method: 'DELETE',
+    });
+    expect(res.status).toBe(200);
+    expect(await list()).toEqual([]);
   });
 
   it('never touches another account’s passkey', async () => {

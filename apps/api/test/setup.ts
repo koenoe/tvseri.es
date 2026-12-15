@@ -31,15 +31,34 @@ vi.mock('@tvseri.es/utils', async (original) => {
 
 // OpenAuth's token check is the auth issuer boundary: a test token is
 // `test-token:<userId>` (role `user`) or `test-token:<userId>:admin`, issued
-// to the website unless a client follows (`test-token:<userId>:<role>:<client>`)
+// to the website unless a client follows (`test-token:<userId>:<role>:<client>`),
+// signed in just now unless a time follows (`…:<client>:<epoch seconds>`,
+// or `none` for a token from before the claim)
 vi.mock('@openauthjs/openauth/client', () => ({
   createClient: () => ({
     verify: async (_subjects: unknown, token: string) => {
-      const [prefix, id, role = 'user', aud = 'website'] = token.split(':');
+      const [prefix, id, role = 'user', aud = 'website', signedIn] =
+        token.split(':');
       if (prefix !== 'test-token' || !id) {
         return { err: new Error('invalid token') };
       }
-      return { aud, subject: { properties: { id, role }, type: 'user' } };
+      const signedInAt =
+        signedIn === undefined
+          ? Math.floor(Date.now() / 1000)
+          : signedIn === 'none'
+            ? undefined
+            : Number(signedIn);
+      return {
+        aud,
+        subject: {
+          properties: {
+            id,
+            role,
+            ...(signedInAt !== undefined && { signedInAt }),
+          },
+          type: 'user',
+        },
+      };
     },
   }),
 }));
@@ -64,6 +83,20 @@ vi.spyOn(SQSClient.prototype, 'send').mockImplementation((async (
   }
   return { Failed: [], Successful: [] };
 }) as never);
+
+// SES is the mail boundary: a sent message lands in `sentEmails`; a test
+// that wants a failed send rejects the next one (`mockRejectedValueOnce`)
+vi.mock('@tvseri.es/utils/email', async (original) => {
+  const { sentEmails } = await import('./db');
+  return {
+    ...(await original<typeof import('@tvseri.es/utils/email')>()),
+    sendEmail: vi.fn(
+      async (message: (typeof sentEmails)[number] & { sender?: string }) => {
+        sentEmails.push(message);
+      },
+    ),
+  };
+});
 
 vi.stubGlobal('fetch', fakeFetch);
 

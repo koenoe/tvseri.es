@@ -244,7 +244,7 @@ public final class APIClient: Sendable {
             throw .serviceUnavailable(retryAfter: RetryAfter.parse(raw.response.value(forHTTPHeaderField: "Retry-After"), now: now()))
         case 502 where (try? JSONDecoder().decode(AppErrorBody.self, from: raw.body))?.error == .saved:
             throw .savedUnread
-        case 400, 409:
+        case 400, 403, 409:
             if let code = (try? JSONDecoder().decode(AppErrorBody.self, from: raw.body))?.error, code.isRefusal {
                 throw .refused(code)
             }

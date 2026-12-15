@@ -98,13 +98,20 @@ describe('GET /api/app/me/passkeys', () => {
           name: 'iPhone',
         },
       ],
+      words: expect.objectContaining({
+        errors: expect.objectContaining({
+          reauth: 'For your security, adding a passkey needs a recent sign-in.',
+        }),
+        lede: 'Sign in with your face, fingerprint or screen lock instead of an email code.',
+        reauthAction: 'Sign in again',
+      }),
     });
     await expectContract('passkeys', 'listed', body);
   });
 
   it('offers one to an account made in the last day that has none', async () => {
     const body = await (await list(VIEWERS.nina.id)).json();
-    expect(body).toEqual({ canAdd: true, offer: true, passkeys: [] });
+    expect(body).toMatchObject({ canAdd: true, offer: true, passkeys: [] });
     await expectContract('passkeys', 'offer', body);
   });
 
@@ -121,7 +128,7 @@ describe('POST /api/app/me/passkeys', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe('private, no-store');
     const body = await res.json();
-    expect(body).toEqual({
+    expect(body).toMatchObject({
       canAdd: true,
       offer: false,
       passkeys: [

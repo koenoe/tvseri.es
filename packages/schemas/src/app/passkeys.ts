@@ -21,6 +21,53 @@ const AppPasskeySchema = v.strictObject({
   name: v.string(),
 });
 
+const WordsSchema = v.pipe(v.string(), v.nonEmpty());
+
+/**
+ * The page's words, the web's own (`passkeyCopy.ts`), so a wording change
+ * never waits on an App Store release. Static only: the app words the days
+ * after `dates`' words, and keeps "Remove {name}?" as a format of its own.
+ */
+const AppPasskeyWordsSchema = v.strictObject({
+  /** Add a passkey's card: its button, its line at the limit and below it */
+  add: v.strictObject({
+    action: WordsSchema,
+    limit: WordsSchema,
+    line: WordsSchema,
+    title: WordsSchema,
+  }),
+  /** "Added Nov 3 · Last used yesterday": the words before each day */
+  dates: v.strictObject({
+    added: WordsSchema,
+    lastUsed: WordsSchema,
+    unused: WordsSchema,
+  }),
+  /** The toast once a step is done */
+  done: v.strictObject({
+    add: WordsSchema,
+    remove: WordsSchema,
+    rename: WordsSchema,
+  }),
+  empty: v.strictObject({ body: WordsSchema, title: WordsSchema }),
+  /** The toast when a step fails */
+  errors: v.strictObject({
+    addFailed: WordsSchema,
+    alreadyAdded: WordsSchema,
+    gone: WordsSchema,
+    notVerified: WordsSchema,
+    /** 403 `ReauthRequired`: the sign-in is too old to add one */
+    reauth: WordsSchema,
+    removeFailed: WordsSchema,
+    renameFailed: WordsSchema,
+  }),
+  lede: WordsSchema,
+  /** The action beside `errors.reauth`: a fresh sign-in */
+  reauthAction: WordsSchema,
+  remove: v.strictObject({ confirm: WordsSchema, message: WordsSchema }),
+});
+
+export type AppPasskeyWords = v.InferOutput<typeof AppPasskeyWordsSchema>;
+
 /**
  * `GET /api/app/me/passkeys`, and the answer of every add, rename and
  * remove: newest first
@@ -34,6 +81,7 @@ export const AppPasskeysSchema = v.strictObject({
    */
   offer: v.boolean(),
   passkeys: v.array(AppPasskeySchema),
+  words: AppPasskeyWordsSchema,
 });
 
 export type AppPasskeys = v.InferOutput<typeof AppPasskeysSchema>;

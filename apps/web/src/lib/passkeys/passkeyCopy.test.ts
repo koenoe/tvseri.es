@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { PASSKEY_LIMIT_LINE, passkeyErrorText } from './passkeyCopy';
+import {
+  PASSKEY_LIMIT_LINE,
+  PASSKEY_REAUTH_ACTION,
+  passkeyErrorText,
+} from './passkeyCopy';
 
 describe('passkeyErrorText', () => {
   it('says a device that has one already has one, whichever step found out', () => {
@@ -32,6 +36,13 @@ describe('passkeyErrorText', () => {
     expect(PASSKEY_LIMIT_LINE).toBe(
       'You have 10 passkeys, the most an account can have. Remove one to add another.',
     );
+  });
+
+  it('asks for a recent sign-in, its action saying what to do', () => {
+    expect(passkeyErrorText('add', 'reauth-required')).toBe(
+      'For your security, adding a passkey needs a recent sign-in.',
+    );
+    expect(PASSKEY_REAUTH_ACTION).toBe('Sign in again');
   });
 
   it('asks for a reload in a tab older than the site', () => {

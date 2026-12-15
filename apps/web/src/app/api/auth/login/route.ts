@@ -8,8 +8,10 @@
  *
  * - `returnTo`: a same-origin path to land on afterwards (`toSafeReturnTo`).
  *   Without it, the same-origin path of the `Referer`; else `/`.
- * - A visitor who is already signed in goes straight to it (303), once
- *   `/me` confirms the user. A user the API says is gone (deleted in another
+ * - `fresh=1` (`freshLoginHref`): a real sign-in whatever the session, for
+ *   a change that wants a recent one (adding a passkey).
+ * - Otherwise a visitor who is already signed in goes straight to it (303),
+ *   once `/me` confirms the user. A user the API says is gone (deleted in another
  *   browser) is signed out here and starts a real sign-in; when `/me` can't
  *   answer, the sign-in starts too (the callback replaces the session), so
  *   Sign in never leads back to a page that asked to sign in.
@@ -21,6 +23,7 @@
 import type { NextRequest } from 'next/server';
 
 import { startLogin } from '@/auth/login';
+import { FRESH_PARAM } from '@/auth/loginHref';
 import { checkUser } from '@/auth/me';
 import { readRouteSession } from '@/auth/requestSession';
 import { toSafeReturnTo } from '@/auth/returnTo';
@@ -58,8 +61,9 @@ export async function GET(req: NextRequest): Promise<Response> {
     req.nextUrl.searchParams.get('returnTo') ?? refererPath(req),
   );
 
-  const session = await readRouteSession(req);
-  if (session.status === 'valid') {
+  const fresh = req.nextUrl.searchParams.get(FRESH_PARAM) === '1';
+  const session = fresh ? null : await readRouteSession(req);
+  if (session?.status === 'valid') {
     const check = await checkUser(session.tokens.accessToken);
     if (check.kind === 'user') {
       return redirect(returnTo, 303);

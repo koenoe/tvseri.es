@@ -1,10 +1,12 @@
 'use client';
 
+import PasskeyAddLine from '@/components/passkeys/PasskeyAddLine';
 import { useWebAuthnSupport } from '@/components/passkeys/useWebAuthnSupport';
 import Button from '@/components/ui/button/Button';
 import { plusGlyph } from '@/components/ui/icon/glyphs';
-import cn from '@/lib/cn';
+import type { PasskeyError } from '@/lib/account/passkeys';
 import {
+  PASSKEY_ADD,
   PASSKEY_ADD_LINE,
   PASSKEY_LIMIT_LINE,
   PASSKEY_UNSUPPORTED_LINE,
@@ -16,7 +18,7 @@ import { MD_BUTTON } from '../../_lib/appButtons';
 type Props = Readonly<{
   canAdd: boolean;
   /** The last add's failure, beside the button */
-  error: string | null;
+  error: PasskeyError | null;
   /** The button's id: focus lands on it after a removal */
   id: string;
   onAdd: () => void;
@@ -25,8 +27,7 @@ type Props = Readonly<{
 
 /**
  * Add a passkey: off with the reason at the limit, explained instead where
- * the browser can't make one. The line is a live region: a failure is read
- * out where it happened.
+ * the browser can't make one; a failure takes the line (`PasskeyAddLine`).
  */
 export default function AddPasskeyRow({
   canAdd,
@@ -37,14 +38,12 @@ export default function AddPasskeyRow({
 }: Props) {
   const supported = useWebAuthnSupport();
   const lineId = `${id}-line`;
-  const line =
-    error ??
-    (supported === false
+  const idle =
+    supported === false
       ? PASSKEY_UNSUPPORTED_LINE
       : canAdd
         ? PASSKEY_ADD_LINE
-        : PASSKEY_LIMIT_LINE);
-  const lineClasses = cn(error && 'text-danger');
+        : PASSKEY_LIMIT_LINE;
   const add = () => {
     if (canAdd) {
       onAdd();
@@ -56,7 +55,7 @@ export default function AddPasskeyRow({
       <Button
         aria-describedby={lineId}
         aria-disabled={blocked}
-        aria-label="Add a passkey"
+        aria-label={PASSKEY_ADD.title}
         className={MD_BUTTON}
         icon={plusGlyph}
         id={id}
@@ -64,14 +63,12 @@ export default function AddPasskeyRow({
         pending={pending}
         variant="tonal"
       >
-        Add
+        {PASSKEY_ADD.action}
       </Button>
     );
   return (
-    <DataRow action={action} title="Add a passkey">
-      <span aria-live="polite" className={lineClasses} id={lineId}>
-        {line}
-      </span>
+    <DataRow action={action} title={PASSKEY_ADD.title}>
+      <PasskeyAddLine error={error} id={lineId} idle={idle} />
     </DataRow>
   );
 }

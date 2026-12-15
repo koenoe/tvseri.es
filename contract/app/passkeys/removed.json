@@ -8,5 +8,42 @@
       "lastUsedAt": "2026-11-11T08:15:00.000Z",
       "name": "iPhone"
     }
-  ]
+  ],
+  "words": {
+    "add": {
+      "action": "Add",
+      "limit": "You have 10 passkeys, the most an account can have. Remove one to add another.",
+      "line": "Uses this device’s face, fingerprint or screen lock.",
+      "title": "Add a passkey"
+    },
+    "dates": {
+      "added": "Added",
+      "lastUsed": "Last used",
+      "unused": "Not used yet"
+    },
+    "done": {
+      "add": "Passkey added",
+      "remove": "Passkey removed",
+      "rename": "Passkey renamed"
+    },
+    "empty": {
+      "body": "Add one on each phone or computer you sign in on.",
+      "title": "No passkeys yet"
+    },
+    "errors": {
+      "addFailed": "Couldn’t add the passkey. Try again.",
+      "alreadyAdded": "This device already has a passkey for your account.",
+      "gone": "That passkey was already removed.",
+      "notVerified": "That passkey couldn’t be checked. Try adding it again.",
+      "reauth": "For your security, adding a passkey needs a recent sign-in.",
+      "removeFailed": "Couldn’t remove the passkey. Try again.",
+      "renameFailed": "Couldn’t rename the passkey. Try again."
+    },
+    "lede": "Sign in with your face, fingerprint or screen lock instead of an email code.",
+    "reauthAction": "Sign in again",
+    "remove": {
+      "confirm": "Remove passkey",
+      "message": "You won’t be able to sign in with it any more. Your device keeps it until you delete it there too."
+    }
+  }
 }

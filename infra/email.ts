@@ -2,7 +2,7 @@
 
 import { domain, zone } from './dns';
 
-/** Only SES sends as this domain (the sign-in codes; apps/auth/src/lib/email.ts) */
+/** Only SES sends as this domain (`@tvseri.es/utils/email`) */
 const SPF = 'v=spf1 include:amazonses.com ~all';
 
 // The zone id is set in CI only; without it (a worktree's `sst dev`) the
@@ -28,3 +28,23 @@ export const email = new sst.aws.Email('Email', {
 // No other TXT exists on any stage's domain; the adapter doesn't overwrite,
 // so a deploy fails loudly rather than replacing one set elsewhere.
 dns.createRecord('EmailSpf', { name: domain, type: 'TXT', value: SPF }, {});
+
+/**
+ * Sending our mail (the sign-in code from the issuer, a passkey added from
+ * the API), not managing SES. Any identity of the account: an account in
+ * the SES sandbox also checks the recipient's identity.
+ */
+export const emailSender = new sst.Linkable('EmailSender', {
+  include: [
+    sst.aws.permission({
+      actions: ['ses:SendEmail'],
+      resources: [
+        $interpolate`arn:aws:ses:${aws.getRegionOutput().region}:${aws.getCallerIdentityOutput().accountId}:identity/*`,
+        email.nodes.configurationSet.arn,
+      ],
+    }),
+  ],
+  properties: {
+    sender: email.sender,
+  },
+});

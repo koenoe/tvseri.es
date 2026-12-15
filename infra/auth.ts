@@ -6,7 +6,7 @@ import { productionReserved } from './concurrency';
 import { connectionsKey } from './connections';
 import { domain, zone } from './dns';
 import * as dynamo from './dynamo';
-import { email } from './email';
+import { emailSender } from './email';
 import * as secrets from './secrets';
 
 /**
@@ -29,25 +29,6 @@ const authUsers = new sst.Linkable('AuthUsers', {
   ],
   properties: {
     name: dynamo.users.name,
-  },
-});
-
-/**
- * Sending the sign-in code, not managing SES. Any identity of the account:
- * an account in the SES sandbox also checks the recipient's identity.
- */
-const authEmail = new sst.Linkable('AuthEmail', {
-  include: [
-    sst.aws.permission({
-      actions: ['ses:SendEmail'],
-      resources: [
-        $interpolate`arn:aws:ses:${aws.getRegionOutput().region}:${aws.getCallerIdentityOutput().accountId}:identity/*`,
-        email.nodes.configurationSet.arn,
-      ],
-    }),
-  ],
-  properties: {
-    sender: email.sender,
   },
 });
 
@@ -79,7 +60,7 @@ export const auth = new sst.aws.Auth('Auth', {
     },
     handler: 'apps/auth/src/index.handler',
     link: [
-      authEmail,
+      emailSender, // the sign-in code
       authUsers,
       appReviewCode,
       // Seals an Apple refresh token for account deletion's revoke; it can't
@@ -89,6 +70,7 @@ export const auth = new sst.aws.Auth('Auth', {
       secrets.applePrivateKeyBase64,
       secrets.authEdgeKey,
       secrets.googleClientId,
+      secrets.passkeyChallengeKey,
     ],
     memory: '1024 MB',
     nodejs: {

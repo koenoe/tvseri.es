@@ -28,24 +28,31 @@ const passkeyRefusalResponse = (refusal: PasskeyRefusal) =>
 
 /**
  * The sign-in pages' passkey, a provider of its own (OpenAuth has none):
- * - `POST /passkey/options`: request options with a single-use challenge;
- *   the app asks here too, with no sign-in cookie;
- * - `POST /passkey/verify`: the browser's assertion as JSON. A good one goes
- *   through OpenAuth's `success` like any provider (the code to the
- *   client); a refusal is answered as JSON for the page to show.
+ * - `POST /passkey/options`: request options with a single-use challenge,
+ *   which keeps nothing (the start page asks on every load); the app asks
+ *   here too, with no sign-in cookie;
+ * - `POST /passkey/verify`: the browser's assertion as JSON, its network's
+ *   tries capped (`source`, as the code sends'). A good one goes through
+ *   OpenAuth's `success` like any provider (the code to the client); a
+ *   refusal is answered as JSON for the page to show.
  * No `/authorize` page: the start page's script starts it.
  */
 export function PasskeyProvider(
   signIn: PasskeySignIn,
+  source: (req: Request) => string | undefined,
 ): Provider<Extract<PasskeyResult, { ok: true }>> {
   return {
     init(route, ctx) {
       route.post('/options', async (c) =>
-        c.json(await signIn.options(ctx.storage), 200, NO_STORE),
+        c.json(await signIn.options(), 200, NO_STORE),
       );
       route.post('/verify', async (c) => {
         const posted: unknown = await c.req.json().catch(() => undefined);
-        const result = await signIn.verify(ctx.storage, posted);
+        const result = await signIn.verify(
+          ctx.storage,
+          posted,
+          source(c.req.raw),
+        );
         if (!result.ok) {
           return passkeyRefusalResponse(result);
         }
@@ -101,6 +108,6 @@ export function PasskeyNativeProvider(
     init(_route, ctx) {
       storage = ctx.storage;
     },
-    type: PASSKEY,
+    type: PASSKEY_NATIVE,
   };
 }

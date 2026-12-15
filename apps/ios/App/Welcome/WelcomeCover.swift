@@ -23,6 +23,8 @@ struct WelcomeCover: View {
     @State private var focusArt: (backdrop: String, color: String?)?
     @State private var stepDirection = 1
     @State private var hasNavigated = false
+    @State private var swipeHaptic = 0
+    @State private var railFrame: CGRect = .null
     @State private var gridQuery = ""
     @FocusState private var gridSearchFocused: Bool
 
@@ -128,6 +130,10 @@ struct WelcomeCover: View {
     private var stageContent: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(.rect)
+            .simultaneousGesture(stepSwipe)
+            .onPreferenceChange(WelcomeProfileRailFrameKey.self) { railFrame = $0 }
+            .sensoryFeedback(.selection, trigger: swipeHaptic)
             .mask {
                 if session.flow.isOpening {
                     Color.white.ignoresSafeArea()
@@ -567,6 +573,36 @@ struct WelcomeCover: View {
             insertion: .opacity.combined(with: .offset(x: dx)),
             removal: .opacity.combined(with: .offset(x: -dx * 0.65))
         )
+    }
+
+    /// Deliberate horizontal swipe across the stage: swipe right to go Back,
+    /// swipe left to return forward across steps already visited or completed.
+    /// Ignores drags starting inside the horizontal poster rail or while search
+    /// is focused so vertical/rail scrolling never triggers a step change.
+    private var stepSwipe: some Gesture {
+        DragGesture(minimumDistance: 24, coordinateSpace: .global)
+            .onEnded { value in
+                guard !gridSearchFocused else { return }
+                if !railFrame.isNull, railFrame.contains(value.startLocation) { return }
+                let dx = value.translation.width
+                let dy = value.translation.height
+                let predicted = value.predictedEndTranslation.width
+                guard abs(dx) > abs(dy) * 1.5,
+                      abs(dx) >= 56 || abs(predicted) >= 96 else { return }
+                if dx > 0, session.flow.canGoBack {
+                    swipeHaptic &+= 1
+                    goBack()
+                } else if dx < 0, session.flow.canSwipeForward {
+                    if session.flow.part == .username {
+                        guard !usernameAction.disabled else { return }
+                        swipeHaptic &+= 1
+                        usernameAction.triggerSubmit()
+                    } else {
+                        swipeHaptic &+= 1
+                        advanceOrClose()
+                    }
+                }
+            }
     }
 
     private func goBack() {

@@ -117,7 +117,8 @@ public final class WelcomeSession {
 
     private func applyWelcome(_ answer: Welcome) {
         if welcome == nil {
-            flow = WelcomeFlow(steps: answer.steps, at: start)
+            let done = Set(answer.setup?.bars.filter(\.done).map(\.part) ?? [])
+            flow = WelcomeFlow(steps: answer.steps, at: start, completed: done)
         }
         welcome = answer
         if top == nil { top = answer.top }

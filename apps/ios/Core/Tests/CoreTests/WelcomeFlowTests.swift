@@ -76,4 +76,27 @@ struct WelcomeFlowTests {
         flow.advance()
         #expect(flow.primaryLabel(picked: 0, actions: actions) == "Done")
     }
+
+    @Test func swipeForwardTracksVisitedAndCompletedSteps() {
+        var flow = WelcomeFlow(steps: Self.welcome.steps)
+        #expect(!flow.canSwipeForward)
+
+        flow.advance() // services (0)
+        flow.advance() // watching (1)
+        #expect(!flow.canSwipeForward)
+
+        flow.back() // services (0)
+        #expect(flow.canSwipeForward)
+        flow.back() // opening
+        #expect(flow.canSwipeForward)
+
+        flow.advance() // services (0)
+        #expect(flow.canSwipeForward)
+        flow.advance() // watching (1)
+        #expect(!flow.canSwipeForward)
+
+        let reopened = WelcomeFlow(steps: Self.welcome.steps, at: .services, completed: [.watching, .watched])
+        #expect(reopened.furthestIndex == 2)
+        #expect(reopened.canSwipeForward)
+    }
 }

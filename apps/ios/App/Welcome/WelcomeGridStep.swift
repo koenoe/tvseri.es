@@ -27,11 +27,9 @@ struct WelcomeGridStep: View {
         session.grid(activeList)
     }
 
-    /// Suggestions for the grid: on Step 3 (Watched), hide series already
-    /// placed on Watching so every suggested slot is actionable.
+    /// The grid's tiles this step offers (`WelcomeSession.suggestions`).
     private var visibleSuggestions: [WelcomeTile] {
-        guard part == .watched else { return grid.tiles }
-        return grid.tiles.filter { !session.isWatching($0.seriesId) }
+        session.suggestions(grid.tiles, for: part)
     }
 
     private var searchState: WelcomeSession.Search {

@@ -63,6 +63,8 @@ public final class AppModel {
     @ObservationIgnored let defaults: UserDefaults
     /// The member's `CircleRowHint`, read from the defaults once.
     @ObservationIgnored var circleHint: CircleRowHint?
+    /// The welcome's prewarms that ran this session (`WelcomeSession.prewarm`).
+    @ObservationIgnored var welcomePrewarms = WelcomePrewarms()
 
     /// The host the sign-in's https callback comes back to.
     public var callbackHost: String { services.callbackHost }

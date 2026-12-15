@@ -86,18 +86,34 @@ public final class WelcomeSession {
 
     /// Prewarms the welcome words, services and first suggestion pages while
     /// Finish setting up is visible on Home or Profile so tapping Continue
-    /// opens straight into its step with zero loading state.
+    /// opens straight into its step with zero loading state. Once per
+    /// signed-in session and account (`WelcomePrewarms`): the welcome reads
+    /// its own answers again as it opens. A prewarm called off (the card left)
+    /// or whose words didn't load warms again on the next appearance.
     public static func prewarm(model: AppModel, target: SetupPart? = nil) async {
         guard model.phase == .signedIn else { return }
-        async let words: Welcome? = try? model.load(.welcome)
-        async let services: SettingsServices? = try? model.load(.settingsServices())
-        async let watching: WelcomeSuggestions? = try? model.load(.welcomeSuggestions(.watching, page: 1))
-        let loadedWords = await words
-        let watchedList = loadedWords?.watched.tabs.first?.list ?? .topRated
-        if target == .watched {
-            _ = try? await model.load(.welcomeSuggestions(watchedList, page: 1))
+        let session = model.services.screens.session
+        let account = model.me?.id
+        let needed = model.welcomePrewarms.needed(for: target, session: session, account: account)
+        guard !needed.isEmpty else { return }
+        var warmed: Set<WelcomePrewarms.Part> = []
+        var words = model.cached(.welcome)
+        if needed.contains(.base) {
+            async let loadedWords: Welcome? = try? model.load(.welcome)
+            async let services: SettingsServices? = try? model.load(.settingsServices())
+            async let watching: WelcomeSuggestions? = try? model.load(.welcomeSuggestions(.watching, page: 1))
+            words = await loadedWords
+            _ = await (services, watching)
+            if words != nil { warmed.insert(.base) }
         }
-        _ = await (services, watching)
+        if needed.contains(.watched), let words {
+            let watchedList = words.watched.tabs.first?.list ?? .topRated
+            if (try? await model.load(.welcomeSuggestions(watchedList, page: 1))) != nil {
+                warmed.insert(.watched)
+            }
+        }
+        guard !Task.isCancelled else { return }
+        model.welcomePrewarms.warmed(warmed, session: session, account: account)
     }
 
     /// The words and the watching step's first page, side by side.
@@ -270,6 +286,23 @@ public final class WelcomeSession {
     public func isWatching(_ id: Int) -> Bool {
         guard answeredIn[id] == .watching, let kind = tilesByID[id]?.state?.kind else { return false }
         return kind == .watching || kind == .watchlist
+    }
+
+    /// The grid's tiles as `part` offers them: the watched step leaves out
+    /// what the watching step put on Watching or the Watchlist, so every
+    /// suggested slot is one to answer (the web's `WatchedStep`).
+    public func suggestions(_ tiles: [WelcomeTile], for part: SetupPart) -> [WelcomeTile] {
+        Self.suggestions(tiles, for: part, isWatching: isWatching)
+    }
+
+    /// `suggestions(_:for:)` on its own rule.
+    public static func suggestions(
+        _ tiles: [WelcomeTile],
+        for part: SetupPart,
+        isWatching: (Int) -> Bool
+    ) -> [WelcomeTile] {
+        guard part == .watched else { return tiles }
+        return tiles.filter { !isWatching($0.seriesId) }
     }
 
     /// Reads the states of `ids` again after a mark, answered in `part`.

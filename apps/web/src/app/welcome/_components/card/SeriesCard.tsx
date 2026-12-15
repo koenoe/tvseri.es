@@ -149,7 +149,7 @@ export default function SeriesCard({
                 className="flex w-full flex-col items-start gap-5"
                 swapKey={stageKey}
               >
-                {mode === 'watching' && pickingUpTo && seriesId !== null ? (
+                {pickingUpTo && seriesId !== null ? (
                   <div className="flex w-full flex-col items-start gap-3">
                     <div className="flex w-full items-center gap-2">
                       <Button
@@ -165,11 +165,40 @@ export default function SeriesCard({
                         {card?.title ?? current.title}
                       </h3>
                     </div>
-                    <UpToPicker
-                      onPick={chooseEpisode}
-                      seriesId={seriesId}
-                      welcome={welcome}
-                    />
+                    {mode === 'watching' ? (
+                      <UpToPicker
+                        onPick={chooseEpisode}
+                        seriesId={seriesId}
+                        welcome={welcome}
+                      />
+                    ) : (
+                      <div className="flex w-full max-w-[600px] flex-col gap-3 rounded-16 bg-white/9 p-4 ring-1 ring-white/10 backdrop-blur-md">
+                        <div>
+                          <p className="text-body-sm font-semibold text-white">
+                            {welcome.watched.question}
+                          </p>
+                          <p className="text-caption text-white/60">
+                            {welcome.watched.seasonNote}
+                          </p>
+                        </div>
+                        <div className="grid max-h-[200px] grid-cols-3 gap-2 overflow-y-auto pr-1 [scrollbar-width:thin] sm:grid-cols-4">
+                          {seasons.slice(0, -1).map((seasonNumber) => {
+                            const pick = () =>
+                              choose({ kind: 'season', seasonNumber });
+                            return (
+                              <button
+                                className="flex h-10 cursor-pointer items-center justify-center rounded-10 bg-white/8 px-3 text-body-sm font-medium text-white tabular-nums ring-1 ring-white/10 transition-colors hover:bg-white/16 active:scale-96"
+                                key={seasonNumber}
+                                onClick={pick}
+                                type="button"
+                              >
+                                {`Season ${seasonNumber}`}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <>

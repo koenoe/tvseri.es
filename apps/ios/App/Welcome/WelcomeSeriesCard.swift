@@ -219,15 +219,66 @@ struct WelcomeSeriesCard: View {
                 Spacer(minLength: 0)
             }
 
-            WelcomeUpToPanel(
-                welcome: welcome,
-                history: page?.history,
-                failed: historyFailed,
-                groundColor: groundColor,
-                selectedSeason: $selectedSeason,
-                onRetry: retryHistory,
-                onPick: { submit(.upTo($0)) }
-            )
+            if part == .watching {
+                WelcomeUpToPanel(
+                    welcome: welcome,
+                    history: page?.history,
+                    failed: historyFailed,
+                    groundColor: groundColor,
+                    selectedSeason: $selectedSeason,
+                    onRetry: retryHistory,
+                    onPick: { submit(.upTo($0)) }
+                )
+            } else {
+                seasonStopPanel
+            }
+        }
+    }
+
+    /// In-place glass season grid for Watched shows with 6+ seasons, matching
+    /// `WelcomeUpToPanel` without a floating dropdown menu.
+    private var seasonStopPanel: some View {
+        let shape = RoundedRectangle(cornerRadius: 16)
+        let stopSeasons = Array(offeredSeasons.dropLast())
+        let columns = [GridItem(.adaptive(minimum: 88), spacing: Spacing.s8)]
+
+        return VStack(alignment: .leading, spacing: Spacing.s16) {
+            VStack(alignment: .leading, spacing: Spacing.s4) {
+                Text(verbatim: welcome.watched.question)
+                    .kitFont(.title3)
+                    .foregroundStyle(.white)
+                Text(verbatim: welcome.watched.seasonNote)
+                    .kitFont(.meta)
+                    .foregroundStyle(.white.opacity(0.65))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            LazyVGrid(columns: columns, spacing: Spacing.s8) {
+                ForEach(stopSeasons, id: \.self) { season in
+                    Button {
+                        submit(.season(season))
+                    } label: {
+                        Text(verbatim: "Season \(season)")
+                            .kitFont(.bodySm, weight: .medium)
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 40)
+                            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 10)
+                                    .strokeBorder(.white.opacity(0.1), lineWidth: 1)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(Spacing.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white.opacity(0.08), in: shape)
+        .overlay {
+            shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
         }
     }
 
@@ -345,31 +396,9 @@ struct WelcomeSeriesCard: View {
                         submit(.seenAll)
                     }
                     if seasons.count > UpToSeasonSelector.compactLimit {
-                        Menu {
-                            ForEach(stopSeasons, id: \.self) { season in
-                                let label = Welcome.fill(welcome.watched.upToSeason, ["n": String(season)])
-                                Button {
-                                    submit(.season(season))
-                                } label: {
-                                    Text(verbatim: label)
-                                }
-                            }
-                        } label: {
-                            HStack(spacing: Spacing.s6) {
-                                Text("Up to season…")
-                                    .kitFont(.bodySm, weight: .semibold)
-                                    .foregroundStyle(.white)
-                                GlyphIcon(glyph: .chevronDown15, size: 13)
-                                    .foregroundStyle(.white.opacity(0.7))
-                            }
-                            .padding(.horizontal, Spacing.s16)
-                            .frame(minHeight: 44)
-                            .background(.white.opacity(0.1), in: .capsule)
-                            .overlay {
-                                Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1)
-                            }
+                        answerButton("Pick a season", glyph: .season13, primary: false) {
+                            withAnimation(swapAnimation) { pickingUpTo = true }
                         }
-                        .buttonStyle(.plain)
                     } else {
                         ForEach(stopSeasons, id: \.self) { season in
                             let label = Welcome.fill(welcome.watched.upToSeason, ["n": String(season)])

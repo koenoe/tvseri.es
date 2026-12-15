@@ -11,6 +11,7 @@ import { Resource } from 'sst';
 
 import { batchGet } from '@/lib/db/batch';
 import { markUserActive } from '@/lib/db/user';
+import { changedOnlyDisplay } from '@/lib/db/watched';
 import { resyncShow } from '@/lib/listSync';
 import { applyWatchedCounterDeltas } from '@/lib/profileCounters';
 import { countsInStats, invalidateAllTimeStats } from '@/lib/stats';
@@ -115,6 +116,12 @@ export const handler = async (event: DynamoDBStreamEvent) => {
           record.dynamodb.OldImage as Record<string, AttributeValue>,
         ) as WatchedItem)
       : null;
+
+    // A new title, poster or still (the display repair) changes nothing kept
+    // here: no show is placed again, so none loses its place in a list
+    if (oldImage && newImage && changedOnlyDisplay(oldImage, newImage)) {
+      continue;
+    }
 
     const watchedItem = newImage ?? oldImage!;
 

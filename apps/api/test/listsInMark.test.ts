@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { readShow } from '@/lib/catalogue';
 import { MARK_SYNC_MS } from '@/lib/listSync';
+import { seasonForMark } from '@/lib/marking/catalog';
 import { getSeriesFacts } from '@/lib/seriesFacts';
 import { db } from './db';
 import { timeToSettle } from './fakeClock';
@@ -46,6 +48,15 @@ const batchRow = (show: number) => ({
 });
 
 const lists = () => listItems(USER_ID).map((item) => String(item.sk));
+
+/**
+ * Shows someone marked before: a mark reads the show and its season from
+ * the copies that stored (lib/catalogue/stored.ts), not TMDB
+ */
+const markedBefore = (...shows: ReadonlyArray<number>) =>
+  Promise.all(
+    shows.flatMap((show) => [readShow(show, 'mark'), seasonForMark(show, 1)]),
+  );
 
 describe('In progress, Finished and the watchlist are updated inside the mark', () => {
   it('a mark places the show before the stream has run', async () => {
@@ -184,8 +195,9 @@ describe('In progress, Finished and the watchlist are updated inside the mark', 
       userId: USER_ID,
       watchedAt: Date.UTC(2025, 0, 1),
     };
-    onTmdb(`/tv/${show}`, {}, { status: 500 });
     const failing = newShow();
+    await markedBefore(show, failing);
+    onTmdb(`/tv/${show}`, {}, { status: 500 });
     onTmdb(`/tv/${failing}`, {}, { status: 500 });
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -197,8 +209,14 @@ describe('In progress, Finished and the watchlist are updated inside the mark', 
     });
 
     expect(response.status).toBe(201);
-    // the show with stored facts is placed; the unknown one waits for the stream
-    expect(lists()).toEqual([`LIST#IN_PROGRESS#ITEM#${show}`]);
+    // the show with stored facts is placed from them; the other from the
+    // show copy the mark itself read
+    expect(lists().sort()).toEqual(
+      [
+        `LIST#IN_PROGRESS#ITEM#${show}`,
+        `LIST#IN_PROGRESS#ITEM#${failing}`,
+      ].sort(),
+    );
     warn.mockRestore();
   });
 
@@ -207,6 +225,7 @@ describe('In progress, Finished and the watchlist are updated inside the mark', 
     const stored = newShow();
     await getSeriesFacts([stored]);
     const cold = newShow();
+    await markedBefore(stored, cold);
     resetRequests();
     setUpstreamConditions({ outage: 'hang' });
 
@@ -225,9 +244,14 @@ describe('In progress, Finished and the watchlist are updated inside the mark', 
     expect(response.status).toBe(201);
     // Inside the 2.5 s bound, though TMDB never answers
     expect(ms).toBeLessThanOrEqual(MARK_SYNC_MS);
-    // The show with stored facts is placed without TMDB; the cold one is
-    // left to the stream
-    expect(lists()).toEqual([`LIST#IN_PROGRESS#ITEM#${stored}`]);
+    // Both placed without TMDB: from the stored facts, and from the show
+    // copy the mark itself read
+    expect(lists().sort()).toEqual(
+      [
+        `LIST#IN_PROGRESS#ITEM#${stored}`,
+        `LIST#IN_PROGRESS#ITEM#${cold}`,
+      ].sort(),
+    );
     expect(
       requestedUrls().filter((url) => url.pathname === `/3/tv/${stored}`),
     ).toHaveLength(0);

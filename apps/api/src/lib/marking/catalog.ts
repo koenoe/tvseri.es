@@ -1,4 +1,4 @@
-import type { Season } from '@tvseri.es/schemas';
+import type { Season, TvSeries } from '@tvseri.es/schemas';
 import { MARK_COPY } from '@/lib/catalogue';
 import { readThroughStale } from '@/lib/db/cache/readThroughStale';
 import { fetchTvSeriesSeason, fetchTvSeriesSeasons } from '@/lib/tmdb/seasons';
@@ -54,3 +54,16 @@ export const seasonsForMark = async (
     ),
   );
 };
+
+/**
+ * The season numbers a show has, specials (0) included. Only these are read:
+ * a number it doesn't have (S000…S999 in a crafted request) would cost TMDB
+ * a read and store a null.
+ */
+export const seasonNumbersOf = (
+  show: Pick<TvSeries, 'seasons' | 'specials'> | undefined,
+): ReadonlySet<number> =>
+  new Set([
+    ...(show?.seasons ?? []).map((season) => season.seasonNumber),
+    ...(show?.specials ? [0] : []),
+  ]);

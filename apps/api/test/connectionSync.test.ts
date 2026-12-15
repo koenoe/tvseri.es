@@ -1181,13 +1181,15 @@ describe('a sync run', () => {
     ];
     await syncNow();
     const [first] = queued();
-    for (const outcome of [{ later: 300 }, { later: 300 }, 'failed']) {
-      expect(await runSync(first!, () => true, noPause)).toEqual(outcome);
-    }
     // As if the failed run had written this episode before it stopped
+    // (written first: a write reads the show, and the failures below open
+    // TMDB's breaker)
     await writeWatchedBatch(USER_ID, syncTag('netflix', first!.runId), [
       showOneEpisode,
     ]);
+    for (const outcome of [{ later: 300 }, { later: 300 }, 'failed']) {
+      expect(await runSync(first!, () => true, noPause)).toEqual(outcome);
+    }
 
     onTmdb('/search/tv', { results: [] }, { query: { query: 'broken' } });
     // The failed runs' 500s opened TMDB's breaker (their other search came

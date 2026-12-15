@@ -72,6 +72,37 @@ describe('season and show marks while TMDB is down', () => {
     expect(ms).toBeLessThan(2_500);
   });
 
+  it('an episode mark answers within about 2 s too: the show and season are read from their old copies', async () => {
+    setup();
+    vi.useFakeTimers({
+      now: new Date('2026-11-14T10:00:00Z'),
+      toFake: ['setTimeout', 'clearTimeout', 'Date'],
+    });
+    const episode = (episodeNumber: number) => [
+      {
+        episode: { episodeNumber, runtime: 30, seasonNumber: 1 },
+        tvSeries: { id: SHOW },
+        userId: USER_ID,
+        watchedAt: Date.UTC(2026, 10, 14),
+      },
+    ];
+    const batch = (episodeNumber: number) =>
+      request(`/user/${USER_ID}/watched/batch`, {
+        as: USER_ID,
+        body: episode(episodeNumber),
+        method: 'POST',
+      });
+    const { value: marked } = await timeToSettle(() => batch(1), 1_000);
+    expect(marked.status).toBe(201);
+    vi.setSystemTime(new Date('2026-11-14T12:00:00Z'));
+    setUpstreamConditions({ outage: 'hang' });
+
+    const { ms, value: response } = await timeToSettle(() => batch(2), 20_000);
+
+    expect(response.status).toBe(201);
+    expect(ms).toBeLessThan(2_500);
+  });
+
   it('a show nobody marked before still needs TMDB', async () => {
     setup();
     setUpstreamConditions({ outage: { retryAfter: 60, status: 429 } });

@@ -61,9 +61,8 @@ const checkItem = (
   expect(item.watchedAt).toBe(at ?? NOW);
   expect(item.episode.runtime).toBeGreaterThanOrEqual(0);
   expect(item.episode.runtime).toBeLessThanOrEqual(1440);
-  expect(
-    item.episode.stillPath === null || item.episode.stillPath.length > 0,
-  ).toBe(true);
+  const still = item.episode.stillPath;
+  expect(still === null || (still ?? '').length > 0).toBe(true);
 };
 
 describe('import-12: an import item stays inside the API schema', () => {

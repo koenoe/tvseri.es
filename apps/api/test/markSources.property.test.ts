@@ -6,11 +6,12 @@ import {
   watchSourceOf,
 } from '@tvseri.es/schemas';
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { recordMarks } from '@/lib/watchLog';
 
 import { db } from './db';
+import { fakeShow } from './fixtures/tmdb';
 import { request } from './request';
 import { OTHER_USER_ID, seedUser, USER_ID } from './seed';
 
@@ -72,6 +73,11 @@ const storedSource = (n: number) =>
   db
     .dump('Watched')
     .find((item) => item.sk === `SERIES#${SHOW}#S001#E${pad(n)}`)?.source;
+
+// A write stores the show and its episodes as TMDB has them
+beforeEach(() => {
+  fakeShow({ id: SHOW, seasons: [{ airDate: '2020-01-01', episodes: 5 }] });
+});
 
 describe('the source each writer stores (marking-16)', () => {
   it('a viewer mark: new is here, a new date keeps the record’s own', async () => {

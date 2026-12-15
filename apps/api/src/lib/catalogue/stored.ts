@@ -3,14 +3,16 @@ import { readStored, readThroughStale } from '@/lib/db/cache/readThroughStale';
 import { getShow } from './show';
 
 /**
- * What marks and unmarks read from TMDB (the show, and each season's
- * episodes: lib/marking/catalog.ts), stored per show and season. Fresh for an
- * hour, so a new episode is markable within the hour, and then kept a month:
- * when TMDB can't be asked, a mark or unmark of a show someone marked in the
- * last month works from the stored copy. With a copy older than an hour,
- * TMDB gets at most `waitMs` to refresh it before the copy is used (the
- * refresh still stores when it ends). Episode marks never read TMDB (the web
- * sends the episodes).
+ * What marks, unmarks and list adds read from TMDB (the show, and each
+ * season's episodes: lib/marking/catalog.ts), stored per show and season.
+ * Every stored row takes the show's and episode's names and images from
+ * here, never from a client (`showsForWrite`, lib/marking/catalogued.ts).
+ * Fresh for an hour, so a new episode is markable within the hour, and then
+ * kept a month: when TMDB can't be asked, a write for a show someone marked
+ * in the last month works from the stored copy; one for a show with no copy
+ * is refused (503) rather than stored with a client's names. With a copy
+ * older than an hour, TMDB gets at most `waitMs` to refresh it before the
+ * copy is used (the refresh still stores when it ends).
  */
 export const MARK_COPY = {
   freshSeconds: 60 * 60,

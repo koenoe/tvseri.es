@@ -20,6 +20,7 @@ import { type Context, Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import * as v from 'valibot';
 
+import { showForWrite } from '@/lib/catalogue';
 import { forgetCircleSnapshot } from '@/lib/circleSnapshot';
 import {
   type FollowStatuses,
@@ -612,9 +613,18 @@ app.post(
     const user = c.get('user');
     const listId = c.req.param('list').toUpperCase();
     const body = c.req.valid('json');
+    // What the item shows is TMDB's, never the client's (a 404 when TMDB
+    // doesn't know the id)
+    const show = await showForWrite(body.id);
 
     await addToList({
-      item: body,
+      item: {
+        ...body,
+        posterPath: show.posterPath,
+        slug: show.slug,
+        status: show.status,
+        title: show.title,
+      },
       listId,
       userId: user.id,
     });

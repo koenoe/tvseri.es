@@ -5,7 +5,6 @@ import {
   type Season,
   serviceOfSource,
   type TvSeries,
-  type TvSeriesForWatched,
   type WatchedItem,
   type WatchProvider,
   type WatchSource,
@@ -34,6 +33,7 @@ import {
 import { episodeSk } from '@/lib/db/watched/keys';
 import { syncListsForMark } from '@/lib/listSync';
 import { seasonForMark } from '@/lib/marking/catalog';
+import { catalogued } from '@/lib/marking/catalogued';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { createLimiter } from '@/utils/limit';
 
@@ -115,14 +115,21 @@ const RULES: Readonly<Record<Writer, Rule>> = {
   },
 };
 
-/** One watched episode as its caller has it (the web, an import, TMDB) */
+/**
+ * One watched episode as its caller names it (the web, an import, TMDB): the
+ * show by id and the episode by number. What they're called comes from TMDB
+ * (`catalogued`), whatever else the caller carries.
+ */
 export type EpisodeMark = WatchedWhen &
   Readonly<{
-    episode: EpisodeForWatched;
+    episode: Pick<
+      EpisodeForWatched,
+      'episodeNumber' | 'runtime' | 'seasonNumber'
+    >;
     importId?: string;
     /** A restore: the source the record had (absent: unknown, kept so) */
     source?: WatchSource;
-    tvSeries: TvSeriesForWatched;
+    tvSeries: Readonly<{ id: number }>;
     watchProvider?: WatchProvider | null;
   }>;
 
@@ -179,18 +186,23 @@ const sourcesOf = async (
 };
 
 /**
- * Records watched episodes as given (an episode twice once), never asking
- * TMDB: Undo puts back an episode TMDB no longer lists from the record alone.
- * Returns the written items.
+ * Records watched episodes (an episode twice once) with the show and episode
+ * as TMDB has them, read from the stored copies (`catalogued`): never a
+ * caller's names or images. Undo puts back an episode TMDB no longer lists
+ * from its runtime alone, with no text. A show TMDB doesn't know is refused
+ * (UnknownSeriesError) before anything is written. Returns the written items.
  */
 export const recordMarks = async (
   userId: string,
   marks: ReadonlyArray<EpisodeMark>,
   options: RecordOptions,
 ): Promise<WatchedItem[]> => {
-  const sources = await sourcesOf(userId, marks, options.writer);
+  const [stored, sources] = await Promise.all([
+    catalogued(marks),
+    sourcesOf(userId, marks, options.writer),
+  ]);
   const items = await putWatchedItems(
-    marks.map((mark, index) => ({ ...mark, source: sources[index], userId })),
+    stored.map((mark, index) => ({ ...mark, source: sources[index], userId })),
   );
   const rule = RULES[options.writer];
   const prefs =

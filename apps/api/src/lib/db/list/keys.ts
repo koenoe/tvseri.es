@@ -75,5 +75,9 @@ export const parsePrefSk = (sk: string): number | null => {
   return match ? Number(match[1]) : null;
 };
 
+/** Sort-key prefix of the parked watchlist copies */
+export const PARKED_WATCHLIST_PREFIX = 'PARKED#WATCHLIST#';
+
 /** A parked watchlist copy's sort key (outside `LIST#` and `PREF#`) */
-export const parkedWatchlistSk = (id: number) => `PARKED#WATCHLIST#${id}`;
+export const parkedWatchlistSk = (id: number) =>
+  `${PARKED_WATCHLIST_PREFIX}${id}`;

@@ -12,6 +12,15 @@ import { OTHER_USER_ID, seedUser, USER_ID } from './seed';
 // Imports and their undo write in batches: each must retry what DynamoDB leaves
 beforeEach(() => {
   db.partialBatches = true;
+  // A write stores the show as TMDB has it; skips are kept only for
+  // episodes TMDB lists
+  fakeShow({
+    id: SHOW,
+    seasons: [
+      { airDate: '2020-01-01', episodes: 3 },
+      { airDate: '2021-01-01', episodes: 3 },
+    ],
+  });
 });
 
 const SHOW = 1396;
@@ -451,17 +460,6 @@ describe('Undo of an unmark puts an imported episode back in its import', () => 
 });
 
 describe('import and skipped marks', () => {
-  // Skips are kept only for episodes TMDB lists
-  beforeEach(() => {
-    fakeShow({
-      id: SHOW,
-      seasons: [
-        { airDate: '2020-01-01', episodes: 3 },
-        { airDate: '2021-01-01', episodes: 3 },
-      ],
-    });
-  });
-
   const prefsOf = async (userId: string) => {
     const response = await request(`/me/series/${SHOW}/prefs`, { as: userId });
     expect(response.status).toBe(200);

@@ -2,14 +2,12 @@ import { type AttributeValue, QueryCommand } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import {
   CONNECTION_SERVICES,
-  type EpisodeForWatched,
   episodeCode,
   type PaginationOptions,
   PLEX_PROVIDER_NAME,
   type RecentScrobble,
   serviceOfSource,
   syncTagPrefix,
-  type TvSeriesForWatched,
   WATCH_SOURCES,
   type WatchedItem,
   type WatchProvider,
@@ -168,13 +166,66 @@ const normalizeWatchedItem = <T extends Partial<WatchedItem>>(
     : undefined,
 });
 
+/**
+ * What a watched row shows of its show and episode, as TMDB had them. Nothing
+ * the lists, rollups or counters read: the watched stream passes over a write
+ * that changed only these (`changedOnlyDisplay`).
+ */
+const DISPLAY_FIELDS: ReadonlySet<string> = new Set([
+  'episodeAirDate',
+  'episodeStillPath',
+  'episodeTitle',
+  'posterPath',
+  'slug',
+  'title',
+]);
+
+const withoutDisplay = (item: Readonly<Record<string, unknown>>) =>
+  JSON.stringify(
+    Object.entries(item)
+      .filter(([key]) => !DISPLAY_FIELDS.has(key))
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
+
+/** True when `after` differs from `before` in what it shows alone */
+export const changedOnlyDisplay = (
+  before: Readonly<Record<string, unknown>>,
+  after: Readonly<Record<string, unknown>>,
+) =>
+  [...DISPLAY_FIELDS].some((key) => before[key] !== after[key]) &&
+  withoutDisplay(before) === withoutDisplay(after);
+
+/**
+ * What a watched row copies from TMDB's show: built by the API from its own
+ * read of the show (`showsForWrite`), never from a client's body
+ */
+export type StoredSeries = Readonly<{
+  id: number;
+  posterPath: string;
+  slug: string;
+  title: string;
+}>;
+
+/**
+ * What a watched row copies from TMDB's episode (blank text for one TMDB no
+ * longer lists: lib/watchLog), never from a client's body
+ */
+export type StoredEpisode = Readonly<{
+  airDate: string;
+  episodeNumber: number;
+  runtime: number;
+  seasonNumber: number;
+  stillPath: string | null;
+  title: string;
+}>;
+
 export type WatchedPut = WatchedWhen &
   Readonly<{
-    episode: EpisodeForWatched;
+    episode: StoredEpisode;
     importId?: string;
     /** Where it came from; undefined only when a restore can't say */
     source: WatchSource | undefined;
-    tvSeries: TvSeriesForWatched;
+    tvSeries: StoredSeries;
     userId: string;
     watchProvider?: WatchProvider | null;
   }>;

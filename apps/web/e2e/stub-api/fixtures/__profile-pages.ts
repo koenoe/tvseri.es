@@ -1,5 +1,4 @@
 import {
-  type CreateListItem,
   isLibrarySortOf,
   LIBRARY_SHELVES,
   LibraryQuerySchema,
@@ -33,6 +32,7 @@ import {
 import {
   addToList,
   entriesOf,
+  type ListAddBody,
   libraryIdsOf,
   progressFractions,
   removeFromList,
@@ -252,7 +252,7 @@ export const routes: readonly StubRoute[] = [
     handle: (request) =>
       ownWrite(request, (owner) => {
         const list = request.params.list;
-        const body = (request.body ?? {}) as Partial<CreateListItem>;
+        const body = (request.body ?? {}) as ListAddBody;
         if (list === 'favorites' || list === 'watchlist') {
           addToList(owner, list, body);
         }

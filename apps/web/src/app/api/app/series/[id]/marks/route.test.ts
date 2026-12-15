@@ -139,6 +139,40 @@ describe('POST /api/app/series/:id/marks', () => {
     await expectContract('series-marks', 'mark-episodes', result);
   });
 
+  it('names nothing itself: display fields are refused, and the API gets ids and numbers', async () => {
+    const forged = await post(BEAR, {
+      episodes: [{ episodeNumber: 5, seasonNumber: 3, when: { kind: 'now' } }],
+      kind: 'mark-episodes',
+      title: 'Visit spam.example',
+    });
+    expect(forged.status).toBe(400);
+
+    await mark({
+      episodes: [{ episodeNumber: 5, seasonNumber: 3, when: { kind: 'now' } }],
+      kind: 'mark-episodes',
+    });
+    const sent = vi
+      .mocked(fetch)
+      .mock.calls.filter(([url]) => String(url).endsWith('/watched/batch'))
+      .map(([, init]) => JSON.parse(String(init?.body)));
+    // the stub API stores what it's sent; the real one takes the names from
+    // TMDB by these ids (apps/api/test/displayFromTmdb.test.ts)
+    expect(sent).toEqual([
+      [
+        expect.objectContaining({
+          episode: expect.objectContaining({
+            episodeNumber: 5,
+            seasonNumber: 3,
+          }),
+          tvSeries: expect.objectContaining({
+            id: Number(BEAR),
+            title: 'The Bear',
+          }),
+        }),
+      ],
+    ]);
+  });
+
   it('Undo of an unmark puts a sync’s record back as it was, source and all', async () => {
     const before = await me();
     const recordsBefore = await records();

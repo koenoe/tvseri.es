@@ -3,6 +3,7 @@ import type {
   LibraryItem,
   LibraryProgress,
   LibraryShelf,
+  ListItem,
   NextSeasonOutlook,
   PausedChoice,
   StoppedAt,
@@ -370,11 +371,20 @@ export const entriesOf = (name: PersonName): LibraryEntry[] => {
     });
 };
 
+/**
+ * A list add as the web sends it: the API takes what it shows from TMDB and
+ * ignores the rest; for a show outside its catalogue the stub, standing in
+ * for TMDB, takes the web's
+ */
+export type ListAddBody = Partial<
+  CreateListItem & Pick<ListItem, 'posterPath' | 'slug' | 'title'>
+>;
+
 /** `POST /user/:id/list/:list` (favourites, watchlist): Undo sends the original `createdAt` */
 export const addToList = (
   name: PersonName,
   list: 'favorites' | 'watchlist',
-  body: Partial<CreateListItem>,
+  body: ListAddBody,
 ) => {
   const id = Number(body.id);
   if (!Number.isSafeInteger(id)) {

@@ -104,7 +104,6 @@ struct WelcomePosterTile: View {
                         }
                         .frame(width: 28, height: 28)
                         .padding(Spacing.s6)
-                        .frame(minWidth: 44, minHeight: 44, alignment: .topTrailing)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)

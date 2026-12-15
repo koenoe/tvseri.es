@@ -184,7 +184,7 @@ struct WelcomeSeriesCard: View {
                         .kitFont(.bodySm, weight: .medium)
                 }
                 .foregroundStyle(.white.opacity(0.8))
-                .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                .padding(.vertical, Spacing.s4)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -221,7 +221,7 @@ struct WelcomeSeriesCard: View {
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.9))
                         .frame(maxWidth: .infinity)
-                        .frame(height: 44)
+                        .frame(height: 40)
                         .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
                         .overlay {
                             RoundedRectangle(cornerRadius: 10)
@@ -252,7 +252,7 @@ struct WelcomeSeriesCard: View {
                     grid
                 }
                 .scrollIndicators(.hidden)
-                .frame(height: 208)
+                .frame(height: 196)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -75,7 +75,11 @@ struct WelcomeStepIndicator: View {
         )
         .padding(.horizontal, 10)
         .frame(height: 24)
-        .glassEffect(.regular, in: .capsule)
+        .background(.ultraThinMaterial, in: .capsule)
+        .background(.white.opacity(0.05), in: .capsule)
+        .overlay {
+            Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 1)
+        }
         .accessibilityElement()
         .accessibilityLabel(Text(verbatim: label))
     }

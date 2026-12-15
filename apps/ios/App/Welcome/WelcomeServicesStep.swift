@@ -53,11 +53,9 @@ struct WelcomeServicesStep: View {
             }
             .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
             .padding(.top, WelcomeLayout.stepTopPadding)
-            .padding(.bottom, Spacing.s24)
+            .padding(.bottom, 96)
             .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .center)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
@@ -120,7 +118,7 @@ struct WelcomeServicesStep: View {
                 // Quiet inline region line matching prototype `.regionLine` + `.tlink`.
                 let fromAccount = regionChosen || page.region.line.hasPrefix("Chosen by you")
                 let origin = fromAccount ? "from your account" : "from your device’s language"
-                HStack(alignment: .center, spacing: Spacing.s8) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
                     Text(verbatim: CountryFlag.emoji(page.region.code))
                         .font(.system(size: 14))
                         .accessibilityHidden(true)
@@ -137,10 +135,10 @@ struct WelcomeServicesStep: View {
                             .kitFont(.meta, weight: .medium)
                             .foregroundStyle(.white.opacity(0.8))
                             .underline(true, color: .white.opacity(0.3))
-                            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                            .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .padding(.vertical, Spacing.s4)
+                    .contentShape(.rect)
                     .accessibilityLabel(Text(verbatim: "Change region, currently \(page.region.inSentence)"))
                     Spacer(minLength: 0)
                 }
@@ -217,11 +215,12 @@ struct WelcomeServicesStep: View {
                             .accessibilityHidden(true)
                     }
                     .foregroundStyle(.white.opacity(0.8))
-                    .frame(minWidth: 44, minHeight: 44)
+                    .padding(.vertical, Spacing.s4)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, Spacing.s4)
             }
         }
         .padding(WelcomeLayout.cardPadding(for: pose))

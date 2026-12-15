@@ -117,7 +117,7 @@ struct UsernameField: View {
                             .kitFont(.caption, weight: .medium)
                             .foregroundStyle(.white.opacity(0.85))
                             .underline(true, color: .white.opacity(0.35))
-                            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                            .padding(.vertical, Spacing.s4)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)

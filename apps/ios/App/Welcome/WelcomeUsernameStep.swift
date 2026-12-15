@@ -110,12 +110,10 @@ struct WelcomeUsernameStep: View {
             }
             .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
             .padding(.top, WelcomeLayout.stepTopPadding)
-            .padding(.bottom, Spacing.s24)
+            .padding(.bottom, 96)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .center)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in

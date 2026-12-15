@@ -25,7 +25,6 @@ struct WelcomeCover: View {
     @State private var focusArt: (backdrop: String, color: String?)?
     @State private var stepDirection = WelcomeStepDirection()
     @State private var hasNavigated = false
-    @State private var trailingOcclusionInset: CGFloat = 0
     @State private var gridQuery = ""
     @State private var isOffline = false
     @FocusState private var gridSearchFocused: Bool
@@ -71,12 +70,7 @@ struct WelcomeCover: View {
 
     var body: some View {
         stageContent
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.reservedRegions(kind: .occlusion)
-                    .filter { $0.isActive && $0.frame.height > 0 && $0.frame.minY < 100 && $0.frame.midX > proxy.size.width / 2 }
-                    .map { max(0, proxy.size.width - $0.frame.minX) + Spacing.s12 }
-                    .max() ?? 0
-            } action: { trailingOcclusionInset = $0 }
+            .ignoresSafeArea(.container, edges: pose == .tall ? [] : .horizontal)
             .overlay(alignment: .topLeading) {
                 if session.flow.isOpening, (session.welcome != nil || (!session.failed && startPart == nil)) {
                     FloatingWordmark()
@@ -90,6 +84,7 @@ struct WelcomeCover: View {
                     center: toast,
                     horizontalPadding: horizontalInset
                 )
+                .ignoresSafeArea(.container, edges: pose == .tall ? [] : .horizontal)
             }
             .environment(\.toastCenter, toast)
             .environment(\.pageGroundSource, PageGroundSource(pageInk))
@@ -116,14 +111,11 @@ struct WelcomeCover: View {
     private var stageContent: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .safeAreaBar(edge: .bottom) {
-                if !session.flow.isOpening, let welcome = session.welcome {
-                    bottomActionBar(welcome)
-                        .transition(
-                            reduceMotion
-                                ? .opacity
-                                : .move(edge: .bottom).combined(with: .opacity)
-                        )
+            .mask {
+                if session.flow.isOpening {
+                    Color.white.ignoresSafeArea()
+                } else {
+                    scrollEdgeMask
                 }
             }
             .overlay(alignment: .top) {
@@ -160,9 +152,46 @@ struct WelcomeCover: View {
                     .transition(.opacity)
                 }
             }
+            .overlay(alignment: .bottom) {
+                if !session.flow.isOpening, let welcome = session.welcome {
+                    bottomActionBar(welcome)
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .move(edge: .bottom).combined(with: .opacity)
+                        )
+                }
+            }
             .background { coverBackground }
             .containerBackground(.clear, for: .navigation)
             .animation(stepAnimation, value: session.flow.isOpening)
+    }
+
+    /// Prototype `mask-image` for scrolling steps: scrolling content fades to
+    /// transparent behind the top bar and behind the floating bottom pills all
+    /// the way to the bottom bezel, letting the blurred atmosphere breathe
+    /// cleanly with nothing peeking underneath the pills.
+    private var scrollEdgeMask: some View {
+        VStack(spacing: 0) {
+            Color.clear
+                .frame(height: pose == .closed ? topControlTop + SheetClose.diameter + 4 : 60)
+            LinearGradient(
+                colors: [.clear, .white],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 28)
+            Color.white
+            LinearGradient(
+                colors: [.white, .clear],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 52)
+            Color.clear
+                .frame(height: 54)
+        }
+        .ignoresSafeArea()
     }
 
     /// Top inset aligning the 44 pt top chrome row with each pose's hardware /
@@ -183,10 +212,14 @@ struct WelcomeCover: View {
         }
     }
 
-    /// Trailing inset for `Later` / `Set up later`: clears any active hardware
-    /// occlusion reported inside the safe area while aligning with the step grid.
+    /// Trailing inset for `Later` / `Set up later`: clears the outer camera
+    /// capsule on Duo Closed (`windowSafeTop == 0`), and aligns exactly with
+    /// `horizontalInset` (posters, cards & Continue button) on every other pose.
     private var topTrailingInset: CGFloat {
-        max(horizontalInset, trailingOcclusionInset)
+        if pose == .closed && windowSafeTop == 0 {
+            return 84
+        }
+        return horizontalInset
     }
 
     private func laterGlassPill(label: String, accessibilityLabel: String) -> some View {
@@ -328,7 +361,7 @@ struct WelcomeCover: View {
             )
         }
         .padding(.leading, introHorizontalInset)
-        .padding(.trailing, max(introHorizontalInset, trailingOcclusionInset))
+        .padding(.trailing, topTrailingInset)
         .frame(height: SheetClose.diameter)
         .padding(.top, topControlTop)
         .ignoresSafeArea(.container, edges: .top)
@@ -354,40 +387,38 @@ struct WelcomeCover: View {
             .ignoresSafeArea(.container, edges: [.top, .horizontal])
             .allowsHitTesting(false)
 
-            GlassEffectContainer(spacing: Spacing.s8) {
-                ZStack {
-                    WelcomeStepIndicator(
-                        index: index,
-                        total: total,
-                        label: label
-                    )
-                    .allowsHitTesting(false)
+            ZStack {
+                WelcomeStepIndicator(
+                    index: index,
+                    total: total,
+                    label: label
+                )
+                .allowsHitTesting(false)
 
-                    HStack(spacing: Spacing.s8) {
-                        if session.flow.canGoBack {
-                            Button {
-                                goBack()
-                            } label: {
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
-                                    .foregroundStyle(.primary)
-                            }
-                            .buttonStyle(.glassCircle(SheetClose.diameter))
-                            .accessibilityLabel(Text(verbatim: welcome.actions.back))
+                HStack(spacing: Spacing.s8) {
+                    if session.flow.canGoBack {
+                        Button {
+                            goBack()
+                        } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
+                                .foregroundStyle(.primary)
                         }
-
-                        Spacer(minLength: 0)
-
-                        if !session.flow.isLast {
-                            laterGlassPill(
-                                label: pose == .closed ? "Later" : welcome.actions.later,
-                                accessibilityLabel: welcome.actions.later
-                            )
-                        }
+                        .buttonStyle(.glassCircle(SheetClose.diameter))
+                        .accessibilityLabel(Text(verbatim: welcome.actions.back))
                     }
-                    .padding(.leading, horizontalInset)
-                    .padding(.trailing, topTrailingInset)
+
+                    Spacer(minLength: 0)
+
+                    if !session.flow.isLast {
+                        laterGlassPill(
+                            label: pose == .closed ? "Later" : welcome.actions.later,
+                            accessibilityLabel: welcome.actions.later
+                        )
+                    }
                 }
+                .padding(.leading, horizontalInset)
+                .padding(.trailing, topTrailingInset)
             }
             .frame(height: SheetClose.diameter)
             .padding(.top, topControlTop)
@@ -500,7 +531,11 @@ struct WelcomeCover: View {
         .padding(.trailing, gridQuery.isEmpty ? Spacing.s16 : Spacing.s2)
         .frame(height: barHeight)
         .frame(maxWidth: .infinity)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .background(.ultraThinMaterial, in: .capsule)
+        .background(Color(red: 28 / 255, green: 34 / 255, blue: 35 / 255).opacity(0.55), in: .capsule)
+        .overlay {
+            Capsule().strokeBorder(.white.opacity(gridSearchFocused ? 0.35 : 0.14), lineWidth: 1)
+        }
         .shadow(color: .black.opacity(0.55), radius: 14, y: 8)
     }
 
@@ -545,7 +580,11 @@ struct WelcomeCover: View {
         }
         .padding(.horizontal, Spacing.s16)
         .padding(.vertical, Spacing.s8)
-        .glassEffect(.regular, in: .capsule)
+        .background(.ultraThinMaterial, in: .capsule)
+        .background(Self.chromeVeil.opacity(0.78), in: .capsule)
+        .overlay {
+            Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1)
+        }
         .padding(.horizontal, horizontalInset)
     }
 

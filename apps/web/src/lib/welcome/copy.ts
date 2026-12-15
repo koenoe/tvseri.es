@@ -15,7 +15,7 @@ export const WELCOME_COPY = {
     /** Web: the last step can be left with nothing connected */
     doneForNow: 'Done for now',
     /** Quiet action to end onboarding permanently without connecting apps */
-    finishWithoutConnecting: 'Finish without connecting',
+    finishWithoutConnecting: 'Skip & finish',
     later: 'Set up later',
     /** Web phones: the top bar's room */
     laterShort: 'Later',

@@ -1,13 +1,10 @@
 'use client';
 
 import Button from '@/components/ui/button/Button';
-import { HIT_Y } from '@/components/ui/button/hitArea';
 import { arrowLeftGlyph, arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import { clearToastOver, TOAST_RIGHT } from '@/components/ui/toast/clearToast';
 import cn from '@/lib/cn';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
-
-const QUIET_CLASS = `${HIT_Y[12]} pointer-events-auto relative cursor-pointer text-caption text-white/60 underline decoration-white/25 underline-offset-3 transition-colors hover:text-white disabled:pointer-events-none disabled:opacity-50`;
 
 /**
  * Aligns the toast directly above the action bar on both axes: clears its
@@ -63,20 +60,21 @@ export default function ActionBar({
   const trailing = last ? undefined : arrowRightGlyph;
   const hasQuiet = Boolean(onQuiet && quietLabel);
   const barClass = cn(
-    'pointer-events-none fixed inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 mx-auto flex w-full max-w-page flex-col items-start gap-2.5 px-gutter pt-3 md:bottom-12 md:flex-row md:items-center md:gap-2',
+    'pointer-events-none fixed inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 mx-auto flex w-full max-w-page flex-col items-stretch gap-2.5 px-gutter pt-3 md:bottom-12 md:flex-row md:items-center md:gap-2',
     hasQuiet ? 'md:justify-between' : 'md:justify-end',
   );
   return (
     <div className={barClass} ref={alignToastToActionBar}>
       {hasQuiet && onQuiet ? (
-        <button
-          className={QUIET_CLASS}
-          disabled={quietDisabled}
+        <Button
+          className="pointer-events-auto w-full justify-center shadow-tile-deep md:w-auto md:shrink-0"
           onClick={onQuiet}
-          type="button"
+          pending={quietDisabled}
+          size="lg"
+          variant="glass"
         >
           {quietLabel}
-        </button>
+        </Button>
       ) : null}
       <div className="pointer-events-auto flex w-full items-center justify-between gap-2 md:w-auto md:justify-end">
         {onBack ? (

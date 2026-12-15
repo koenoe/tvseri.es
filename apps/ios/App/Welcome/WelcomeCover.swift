@@ -520,7 +520,7 @@ struct WelcomeCover: View {
     private func bottomActionBar(_ welcome: Welcome) -> some View {
         let isUsername = session.flow.part == .username
         let isHistory = session.flow.part == .history
-        let label = session.flow.primaryLabel(picked: currentPickedCount, actions: welcome.actions)
+        let label = isHistory ? "Done for now" : session.flow.primaryLabel(picked: currentPickedCount, actions: welcome.actions)
         let disabled = isUsername && usernameAction.disabled
         let withSearch = hasGridSearch
         let barHeight = CapsuleSize.lg.scaledHeight(at: typeSize)
@@ -547,18 +547,15 @@ struct WelcomeCover: View {
                             }
                         }
                     } label: {
-                        Text(verbatim: "Finish without connecting")
-                            .kitFont(.caption)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .underline(true, color: .white.opacity(0.25))
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-                            .frame(minHeight: 44, alignment: .leading)
-                            .contentShape(.rect)
+                        Text(verbatim: "Skip & finish")
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.glassCapsule(.lg, leadingIcon: false, fullWidth: false))
                     .disabled(dismissing)
-                    .transition(.opacity)
+                    .transition(
+                        reduceMotion
+                            ? .opacity
+                            : .opacity.combined(with: .move(edge: .leading))
+                    )
                     Spacer(minLength: 0)
                 } else {
                     Spacer(minLength: 0)

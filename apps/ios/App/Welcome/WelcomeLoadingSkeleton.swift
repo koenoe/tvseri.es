@@ -236,7 +236,8 @@ struct WelcomeLoadingSkeleton: View {
                     .frame(height: barHeight)
                     .frame(maxWidth: .infinity)
             } else if withDismiss {
-                GhostLine(.caption, width: .points(148))
+                Ghost(shape: Capsule())
+                    .frame(width: 132, height: barHeight)
                 Spacer(minLength: 0)
             } else {
                 Spacer(minLength: 0)

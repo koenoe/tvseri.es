@@ -12,7 +12,7 @@ import type { Art } from './Ground';
 import Ground from './Ground';
 import { WELCOME_STAGE } from './layout';
 
-/** Offline, every save still waits to go: said once, above the step */
+/** Offline: the welcome says so once, above the step */
 function OfflineBanner({ text }: Readonly<{ text: string }>) {
   return (
     <div

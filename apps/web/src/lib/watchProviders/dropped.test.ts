@@ -1,6 +1,8 @@
 import type { WatchProvider } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
+import { droppedNote } from '@/lib/welcome/words';
+
 import { droppedServices } from './dropped';
 
 const provider = (id: number, name: string): WatchProvider => ({
@@ -35,5 +37,16 @@ describe('droppedServices: the picked services a region switch leaves out', () =
         [provider(119, 'Amazon Prime Video'), NETFLIX],
       ),
     ).toEqual([]);
+  });
+
+  it('names them in the welcome’s note under the new country', () => {
+    expect(
+      droppedNote(
+        droppedServices([BBC, NETFLIX, ITVX], [NETFLIX, VIDEOLAND]),
+        'Netherlands',
+      ),
+    ).toBe(
+      'BBC iPlayer and ITVX aren’t offered in Netherlands, so they’re left out.',
+    );
   });
 });

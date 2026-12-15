@@ -117,6 +117,38 @@ describe('restOf', () => {
   });
 });
 
+describe('restOf for a picker that toggles in place (the welcome)', () => {
+  it('folds past the resting count by the app’s rule, rendering up to the cap', () => {
+    const rest = restOf({
+      cap: 12,
+      providers: all,
+      query: '',
+      resting: 6,
+      selected: [],
+      showAll: false,
+    });
+    // 13 services, 6 at rest: 7 hidden folds everywhere
+    expect(rest.fold).toBe('all');
+    expect(rest.total).toBe(13);
+    expect(rest.tiles.map((p) => p.id)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+    ]);
+  });
+
+  it('shows the lot whole when three or fewer would hide on a desktop', () => {
+    const rest = restOf({
+      cap: 35,
+      providers: all,
+      query: '',
+      resting: 10,
+      selected: [],
+      showAll: false,
+    });
+    expect(rest.fold).toBe('phone');
+    expect(rest.tiles).toHaveLength(13);
+  });
+});
+
 describe('popularLabel', () => {
   it('names the region, with "the" where English wants it', () => {
     expect(popularLabel('United Kingdom', '')).toBe(

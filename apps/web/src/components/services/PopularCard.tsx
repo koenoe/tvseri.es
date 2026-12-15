@@ -1,17 +1,18 @@
 import type { WatchProvider } from '@tvseri.es/schemas';
-import type { ChangeEvent } from 'react';
+import { type ReactNode, useId } from 'react';
+
 import ExitGrid from '@/components/motion/ExitGrid';
 import { HIT_Y } from '@/components/ui/button/hitArea';
 import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
-import InputShell, { INPUT_CLASS } from '@/components/ui/field/InputShell';
 import ExpandButton, {
   type ExpandLayout,
 } from '@/components/ui/fold/ExpandButton';
-import { searchGlyph } from '@/components/ui/icon/glyphs';
-import Icon from '@/components/ui/icon/Icon';
 import Dot from '@/components/ui/lane/Dot';
 import cn from '@/lib/cn';
 import type { Rest } from '@/lib/watchProviders/popular';
+
+import PickGrid from './PickGrid';
+import ServiceFilter from './ServiceFilter';
 import ServiceTile from './ServiceTile';
 
 /** The card's box, header and tile grid: the placeholder takes the same */
@@ -51,80 +52,159 @@ const NO_MATCH = (
   </p>
 );
 
+/**
+ * The welcome's card is its step's one section: more air, a level-2 title
+ * at the step's weight, the count beside the filter, its fold centred
+ */
+const PICK_CARD_CLASS = cn(POPULAR_CARD_CLASS, 'gap-7 md:p-7');
+const PICK_TITLE_CLASS =
+  'min-w-0 break-words text-body font-semibold text-white';
+const PICK_TOOLS_CLASS =
+  'ml-auto flex items-center gap-3 max-md:w-full max-md:flex-wrap';
+const PICK_MORE: ExpandLayout = {
+  button: cn(POPULAR_MORE_CLASS, 'self-center pt-1'),
+  chevron: 13,
+};
+
 const providerKey = (provider: WatchProvider) => provider.id;
 const renderTile = (
   provider: WatchProvider,
   add: (provider: WatchProvider) => void,
 ) => <ServiceTile onToggle={add} provider={provider} />;
 
+/** The welcome's picker: tiles toggle in place rather than leave */
+type Pick = Readonly<{
+  /** "2 picked", "None picked" */
+  count: string;
+  picked: ReadonlySet<number>;
+  /** A folded tile's viewport slot (`viewportFit`) */
+  slotClass: (index: number) => string;
+}>;
+
 /**
- * An added service leaves the grid as a Library tile leaves its shelf
- * (`ExitGrid`).
+ * "Popular in …": Settings adds a service with a tap and it leaves the grid
+ * as a Library tile leaves its shelf (`ExitGrid`); with `pick` (the welcome)
+ * a tap toggles the tile in place. `children` sits under the title (the
+ * welcome's region line); `placeholder` stands in for the grid while a
+ * region loads or when its services didn't.
  */
 export default function PopularCard({
+  children,
   label,
   onQuery,
   onToggle,
   onToggleAll,
+  pick,
+  placeholder,
   query,
   rest,
   showAll,
 }: Readonly<{
+  children?: ReactNode;
   label: string;
-  onQuery: (event: ChangeEvent<HTMLInputElement>) => void;
+  onQuery: (query: string) => void;
   onToggle: (provider: WatchProvider) => void;
   onToggleAll: () => void;
+  pick?: Pick;
+  placeholder?: ReactNode;
   query: string;
   rest: Rest;
   showAll: boolean;
 }>) {
+  const titleId = useId();
   const capped = rest.fold === 'all' && !showAll;
-  const grid = cn(
+  const Title = pick ? 'h2' : 'h3';
+  const titleClass = pick ? PICK_TITLE_CLASS : 'text-body';
+  // nothing to filter: no filter
+  const filter =
+    rest.filtering || rest.total > 0 ? (
+      <ServiceFilter
+        className={cn(POPULAR_FILTER_CLASS, pick && 'ml-0')}
+        onQuery={onQuery}
+        query={query}
+      />
+    ) : null;
+  // In a column with the region line, whose gap spaces them
+  const headClass = cn(POPULAR_HEAD_CLASS, children !== undefined && 'mb-0');
+  const head = (
+    <div className={headClass}>
+      <span className={POPULAR_TITLE_CLASS}>
+        <Dot colour="bg-white/35" />
+        <Title className={titleClass} id={titleId}>
+          {label}
+        </Title>
+      </span>
+      {pick ? (
+        <div className={PICK_TOOLS_CLASS}>
+          <span
+            aria-live="polite"
+            className="text-meta text-white/60 tabular-nums"
+          >
+            {pick.count}
+          </span>
+          {filter}
+        </div>
+      ) : (
+        filter
+      )}
+    </div>
+  );
+  const addGrid = cn(
     POPULAR_GRID_CLASS,
     rest.phoneFolded && PHONE_FOLDED,
     capped && FOLDED,
   );
+  const grid = pick ? (
+    rest.tiles.length === 0 ? (
+      NO_MATCH
+    ) : (
+      <PickGrid
+        className={POPULAR_GRID_CLASS}
+        folded={capped}
+        onToggle={onToggle}
+        picked={pick.picked}
+        slotClass={pick.slotClass}
+        tiles={rest.tiles}
+      />
+    )
+  ) : (
+    <ExitGrid
+      className={addGrid}
+      empty={NO_MATCH}
+      items={rest.tiles}
+      keyOf={providerKey}
+      onLeave={onToggle}
+      renderItem={renderTile}
+    />
+  );
+  // The welcome's rows already fit its viewport: it folds by the desktop
+  // rule alone
+  const folds = pick ? rest.fold === 'all' : rest.fold !== 'none';
   const phoneOnly = rest.fold === 'phone' ? 'md:hidden' : undefined;
   const moreLabel = `Show all ${rest.total}`;
   return (
-    <section aria-labelledby="popular-services" className={POPULAR_CARD_CLASS}>
-      <div className={POPULAR_HEAD_CLASS}>
-        <span className={POPULAR_TITLE_CLASS}>
-          <Dot colour="bg-white/35" />
-          <h3 className="text-body" id="popular-services">
-            {label}
-          </h3>
-        </span>
-        <InputShell className={POPULAR_FILTER_CLASS}>
-          <Icon className="size-[15px]" glyph={searchGlyph} size={16} />
-          <input
-            aria-label="Filter services"
-            autoComplete="off"
-            className={INPUT_CLASS}
-            onChange={onQuery}
-            placeholder="Filter services"
-            type="text"
-            value={query}
-          />
-        </InputShell>
-      </div>
-      <ExitGrid
-        className={grid}
-        empty={NO_MATCH}
-        items={rest.tiles}
-        keyOf={providerKey}
-        onLeave={onToggle}
-        renderItem={renderTile}
-      />
-      {rest.fold === 'none' ? null : (
+    <section
+      aria-labelledby={titleId}
+      className={pick ? PICK_CARD_CLASS : POPULAR_CARD_CLASS}
+    >
+      {children === undefined ? (
+        head
+      ) : (
+        <div className="flex flex-col gap-3.5">
+          {head}
+          {children}
+        </div>
+      )}
+      {placeholder ?? grid}
+      {folds && !placeholder ? (
         <ExpandButton
-          className={phoneOnly}
+          className={pick ? undefined : phoneOnly}
           label={moreLabel}
-          layout={POPULAR_MORE}
+          layout={pick ? PICK_MORE : POPULAR_MORE}
           onClick={onToggleAll}
           open={showAll}
         />
-      )}
+      ) : null}
     </section>
   );
 }

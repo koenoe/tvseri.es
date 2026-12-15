@@ -20,23 +20,31 @@ export type Rest = Readonly<{
   tiles: ReadonlyArray<WatchProvider>;
   /** Folded on phones only: tiles past the first 7 hide there (CSS). */
   phoneFolded: boolean;
-  /** Unselected services before the 7-cap. */
+  /** Unselected services before the cap. */
   total: number;
 }>;
 
 /**
  * The region's services in TMDB display order, minus the ones already selected,
- * narrowed by the filter, capped at 7 until "Show all" where the fold rule
- * folds them.
+ * narrowed by the filter, capped at `resting` (7) until "Show all" where the
+ * fold rule folds them. The welcome's picker passes no `selected` (its picks
+ * stay in place), its viewport's `resting` count and a higher `cap`: it
+ * renders every slot its CSS may show on frame 0 (`viewportFit`).
  */
 export function restOf({
+  cap,
   providers,
   query,
+  resting = VISIBLE_RESTING,
   selected,
   showAll,
 }: Readonly<{
+  /** Tiles a folded grid renders (`resting` unless CSS hides the rest) */
+  cap?: number;
   providers: ReadonlyArray<WatchProvider>;
   query: string;
+  /** Tiles at rest before "Show all" */
+  resting?: number;
   selected: ReadonlyArray<WatchProvider>;
   showAll: boolean;
 }>): Rest {
@@ -46,13 +54,13 @@ export function restOf({
     (p) => !isTaken(p) && (!needle || p.name.toLowerCase().includes(needle)),
   );
   const filtering = needle !== '';
-  const fold = filtering ? 'none' : foldOf(matching.length - VISIBLE_RESTING);
+  const fold = filtering ? 'none' : foldOf(matching.length - resting);
   const capped = fold === 'all' && !showAll;
   return {
     filtering,
     fold,
     phoneFolded: fold === 'phone' && !showAll,
-    tiles: capped ? matching.slice(0, VISIBLE_RESTING) : matching,
+    tiles: capped ? matching.slice(0, cap ?? resting) : matching,
     total: matching.length,
   };
 }

@@ -4,7 +4,10 @@ import cn from '@/lib/cn';
 /** The list's first rows (its 264px window holds six and a half) */
 const ROWS = [0, 1, 2, 3, 4, 5, 6];
 
-const PANEL = cn('flex h-87 flex-col gap-3 rounded-16 bg-[#141a1b] p-4', PULSE);
+const PANEL = cn(
+  'flex h-87 flex-col gap-3 rounded-16 bg-black/30 p-4 backdrop-blur-md',
+  PULSE,
+);
 
 export default function ComboboxSkeleton() {
   return (

@@ -17,6 +17,8 @@ struct WelcomeServicesStep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pickingRegion = false
     @State private var showAll = false
+    @State private var query = ""
+    @FocusState private var filterFocused: Bool
     @State private var orderedIDs: [Int] = []
     @State private var orderedRegion: String = ""
 
@@ -66,23 +68,30 @@ struct WelcomeServicesStep: View {
     private func servicesContent(_ page: SettingsServices) -> some View {
         let selectedIDs = Set(page.selected.map(\.id))
         let ordered = resolvedOrder(page)
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let matches = needle.isEmpty
+            ? ordered
+            : ordered.filter { $0.name.localizedCaseInsensitiveContains(needle) }
         let cols = columnCount
         // Prototype line 2979: two full rows (6 closed, 8 tall, 12 wide),
         // growing in full rows only if more are already picked.
         let pickedRows = (selectedIDs.count + cols - 1) / cols
         let resting = max(cols * 2, pickedRows * cols)
-        let canFold = ordered.count > resting
-        let shown = canFold && !showAll ? Array(ordered.prefix(resting)) : ordered
+        let canFold = needle.isEmpty && matches.count > resting
+        let shown = canFold && !showAll ? Array(matches.prefix(resting)) : matches
         let countText = selectedIDs.isEmpty
             ? welcome.services.none
             : Welcome.fill(welcome.services.picked, ["n": String(selectedIDs.count)])
+        let heading = needle.isEmpty
+            ? String(localized: .popularIn(page.region.inSentence))
+            : String(localized: .matchingQuery(needle))
 
         let gridGap: CGFloat = Spacing.s12
 
         VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s16 : Spacing.s20) {
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
-                    Text(verbatim: String(localized: .popularIn(page.region.inSentence)))
+                    Text(verbatim: heading)
                         .kitFont(pose == .closed ? .tileTitle : .body, weight: .semibold)
                         .foregroundStyle(.white)
                         .lineLimit(1)
@@ -130,19 +139,36 @@ struct WelcomeServicesStep: View {
                     .padding(.top, Spacing.s4)
                     .transition(.opacity)
                 }
+
+                if !ordered.isEmpty {
+                    ProfileLibraryFindField(
+                        title: "",
+                        prompt: String(localized: .filterServices),
+                        query: $query,
+                        findFocus: $filterFocused,
+                        onSubmitQuery: { _ in }
+                    )
+                    .padding(.top, Spacing.s4)
+                }
             }
 
-            LazyVGrid(columns: gridColumns(gap: gridGap), spacing: gridGap) {
-                ForEach(shown) { service in
-                    let isPicked = selectedIDs.contains(service.id)
-                    Button {
-                        toggle(service, in: page)
-                    } label: {
-                        ServiceTileFace(service: service, picked: isPicked, nameLines: 2)
+            if shown.isEmpty, !needle.isEmpty {
+                Text(.noServiceMatches)
+                    .kitFont(.meta)
+                    .foregroundStyle(.white.opacity(0.6))
+            } else {
+                LazyVGrid(columns: gridColumns(gap: gridGap), spacing: gridGap) {
+                    ForEach(shown) { service in
+                        let isPicked = selectedIDs.contains(service.id)
+                        Button {
+                            toggle(service, in: page)
+                        } label: {
+                            ServiceTileFace(service: service, picked: isPicked, nameLines: 2)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(verbatim: service.name))
+                        .accessibilityAddTraits(isPicked ? [.isSelected] : [])
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text(verbatim: service.name))
-                    .accessibilityAddTraits(isPicked ? [.isSelected] : [])
                 }
             }
 
@@ -186,6 +212,7 @@ struct WelcomeServicesStep: View {
         guard let page = settingsData.services else { return }
         guard orderedRegion != page.region.code || orderedIDs.isEmpty else { return }
         orderedRegion = page.region.code
+        query = ""
         let selected = Set(page.selected.map(\.id))
         let pickedFirst = page.providers.filter { selected.contains($0.id) }
             + page.providers.filter { !selected.contains($0.id) }

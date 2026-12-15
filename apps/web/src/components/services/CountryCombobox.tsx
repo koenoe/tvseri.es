@@ -101,7 +101,7 @@ export default function CountryCombobox({
   return (
     <div
       aria-label="Choose your country"
-      className="flex flex-col gap-3 rounded-16 bg-[#141a1b] p-4 shadow-[0_20px_40px_-16px_rgb(0_0_0/0.7),inset_0_0_0_1px_rgb(255_255_255/0.1)]"
+      className="flex flex-col gap-3 rounded-16 bg-black/30 p-4 shadow-[0_20px_40px_-16px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(255_255_255/0.1)] backdrop-blur-md"
       id={id}
       role="dialog"
     >

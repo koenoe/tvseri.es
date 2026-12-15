@@ -1,16 +1,21 @@
 'use client';
 
 import type { WatchProvider } from '@tvseri.es/schemas';
-import { type ReactNode, useState } from 'react';
+import { type ChangeEvent, type ReactNode, useState } from 'react';
 
+import { HIT_ALL } from '@/components/ui/button/hitArea';
+import InputShell, { INPUT_CLASS } from '@/components/ui/field/InputShell';
 import ExpandButton, {
   type ExpandLayout,
 } from '@/components/ui/fold/ExpandButton';
+import { closeGlyph, searchGlyph } from '@/components/ui/icon/glyphs';
+import Icon from '@/components/ui/icon/Icon';
 import Dot from '@/components/ui/lane/Dot';
 import cn from '@/lib/cn';
 
 import {
   POPULAR_CARD_CLASS,
+  POPULAR_FILTER_CLASS,
   POPULAR_GRID_CLASS,
   POPULAR_HEAD_CLASS,
   POPULAR_MORE_CLASS,
@@ -22,6 +27,7 @@ import ServiceTile from './ServiceTile';
 const RESTING = 14;
 
 const MORE: ExpandLayout = { button: POPULAR_MORE_CLASS, chevron: 13 };
+const CLEAR_BUTTON = `${HIT_ALL[6]} relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/14 hover:text-white`;
 
 /** Picked first, in the region's order: only when the picker opens */
 const pickedFirst = (
@@ -62,18 +68,30 @@ export default function ServicePicker({
     list: pickedFirst(providers, picked),
     providers,
   }));
+  const [query, setQuery] = useState('');
   if (order.providers !== providers) {
     setOrder({ list: pickedFirst(providers, picked), providers });
+    setQuery('');
   }
   const [showAll, setShowAll] = useState(false);
+  const needle = query.trim().toLowerCase();
+  const matches = needle
+    ? order.list.filter((provider) =>
+        provider.name.toLowerCase().includes(needle),
+      )
+    : order.list;
   const resting = Math.max(RESTING, picked.size);
-  const folded = order.list.length > resting + 3 && !showAll;
-  const shown = folded ? order.list.slice(0, resting) : order.list;
+  const folded = !needle && matches.length > resting + 3 && !showAll;
+  const shown = folded ? matches.slice(0, resting) : matches;
   const toggleAll = () => setShowAll((value) => !value);
+  const onQuery = (event: ChangeEvent<HTMLInputElement>) =>
+    setQuery(event.target.value);
+  const clearQuery = () => setQuery('');
   const moreLabel = `Show all ${order.list.length}`;
+  const heading = needle ? `Matching “${query.trim()}”` : title;
   return (
     <section aria-labelledby="welcome-services" className={POPULAR_CARD_CLASS}>
-      <div className="-mb-2 flex flex-col gap-2">
+      <div className="-mb-2 flex flex-col gap-3">
         <div className={cn(POPULAR_HEAD_CLASS, 'mb-0 justify-between')}>
           <span className={POPULAR_TITLE_CLASS}>
             <Dot colour="bg-white/35" />
@@ -81,20 +99,50 @@ export default function ServicePicker({
               className="text-body font-semibold text-white"
               id="welcome-services"
             >
-              {title}
+              {heading}
             </h2>
           </span>
-          <span
-            aria-live="polite"
-            className="text-meta text-white/60 tabular-nums"
-          >
-            {count}
-          </span>
+          <div className="ml-auto flex items-center gap-3 max-md:w-full max-md:flex-wrap">
+            <span
+              aria-live="polite"
+              className="text-meta text-white/60 tabular-nums"
+            >
+              {count}
+            </span>
+            {order.list.length > 0 ? (
+              <InputShell className={cn(POPULAR_FILTER_CLASS, 'ml-0')}>
+                <Icon className="size-[15px]" glyph={searchGlyph} size={16} />
+                <input
+                  aria-label="Filter services"
+                  autoComplete="off"
+                  className={INPUT_CLASS}
+                  onChange={onQuery}
+                  placeholder="Filter services"
+                  type="text"
+                  value={query}
+                />
+                {query ? (
+                  <button
+                    aria-label="Clear filter"
+                    className={CLEAR_BUTTON}
+                    onClick={clearQuery}
+                    type="button"
+                  >
+                    <Icon glyph={closeGlyph} size={12} />
+                  </button>
+                ) : null}
+              </InputShell>
+            ) : null}
+          </div>
         </div>
         {children}
       </div>
       {order.list.length === 0 && empty ? (
         empty
+      ) : matches.length === 0 ? (
+        <p className="rounded-14 bg-white/3 p-[18px] text-meta text-white/60">
+          No service matches. Try fewer letters.
+        </p>
       ) : (
         <div className={POPULAR_GRID_CLASS}>
           {shown.map((provider) => (
@@ -107,7 +155,7 @@ export default function ServicePicker({
           ))}
         </div>
       )}
-      {order.list.length > resting + 3 ? (
+      {!needle && order.list.length > resting + 3 ? (
         <ExpandButton
           label={moreLabel}
           layout={MORE}

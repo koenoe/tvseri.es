@@ -19,6 +19,8 @@ export const WELCOME_COPY = {
     later: 'Set up later',
     /** Web phones: the top bar's room */
     laterShort: 'Later',
+    /** On top of the steps while the device is offline */
+    offline: 'You’re offline. Reconnect to save your picks.',
     skip: 'Skip this step',
     /** Web: the indicator, for assistive tech */
     step: 'Step {n} of {total}',
@@ -41,6 +43,8 @@ export const WELCOME_COPY = {
       browserPhone: 'With Chrome on a computer',
       copied: 'Link copied',
       copy: 'Copy the link',
+      /** The button that opens Settings → Connected apps here */
+      settings: 'Connected apps',
       title: 'Bring in your history on a computer',
       waits: 'It waits for you in Finish setting up.',
     },
@@ -68,16 +72,32 @@ export const WELCOME_COPY = {
     start: 'Start',
     title: 'Welcome',
   },
-  /** Web: the services step's region line */
+  /** The services step's region line and what a region switch leaves out */
   region: {
     change: 'Change',
+    /** The Change button, for assistive tech */
+    changeLabel: 'Change region, currently {country}',
+    /** A switch left picked services out: `{services}` is a worded list */
+    dropped: {
+      many: '{services} aren’t offered in {country}, so they’re left out.',
+      one: '{services} isn’t offered in {country}, so it’s left out.',
+    },
     failed: 'The services for your region didn’t load.',
+    /** `{origin}` in `line`: where the region came from */
+    fromAccount: 'from your account',
+    fromBrowser: 'from your browser’s language',
+    fromDevice: 'from your device’s language',
+    line: 'Services in {country} · {origin}',
+    /** The picker's title when the region has no services of its own */
+    popular: 'Popular where you are',
   },
-  /** Web: a grid's search, as it goes (the app words its own) */
+  /** A grid's search and loading, as it goes */
   search: {
     clear: 'Clear search',
     error: 'Search isn’t working right now',
     errorBody: 'Nothing you picked is lost. Try again in a moment.',
+    /** Show more failed */
+    moreFailed: 'More suggestions didn’t load.',
     offline: 'Search needs a connection',
     offlineBody:
       'You’re offline. The suggestions still work; search comes back with the connection.',
@@ -92,14 +112,34 @@ export const WELCOME_COPY = {
     picked: '{n} picked',
     title: 'Which services do you use?',
   },
+  /** A tile's state, worded: what the grids and the card say */
+  states: {
+    upTo: 'Up to {code}',
+    upToDate: 'Up to date',
+    upToSeason: 'Up to S{n}',
+    watching: 'Watching',
+  },
   top: {
     mine: 'Today’s top on your services',
     region: 'Today’s top series',
   },
   username: {
+    /** Before the field: the profile's address */
+    address: 'tvseri.es/u/',
     another: 'Another one',
     body: 'It’s your profile’s address. You can change it later in Settings.',
+    /** The profile preview before anything is picked */
+    nothingPicked:
+      'Nothing picked yet. Your profile starts empty and fills as you watch.',
+    /** The profile preview's line, parts joined with " · " */
+    picked: {
+      caughtUp: '{n} caught up',
+      watching: '{n} Watching',
+      watchlist: '{n} on Watchlist',
+    },
     rules: 'Lowercase letters, numbers and single dashes · 3 to 30',
+    /** Someone took it between the check and the save */
+    taken: 'That username was just taken. Change it in Settings.',
     title: 'Pick a username',
   },
   watched: {
@@ -107,6 +147,8 @@ export const WELCOME_COPY = {
     body: 'Tap every series you’ve seen all of. Pick a season for the ones you stopped.',
     /** Web: a series picked in the step before, held: "Watching · Up to S02E05" */
     onWatching: 'Watching · {label}',
+    /** The card's button when the seasons don't fit as buttons */
+    pickSeason: 'Pick a season',
     question: 'How far did you get?',
     seasonNote: 'Marks every episode up to the end of that season as seen.',
     /** Web: the layers button on a tile */
@@ -133,6 +175,10 @@ export const WELCOME_COPY = {
     title: 'What are you watching?',
     upTo: {
       body: 'Marks it and everything before it.',
+      failed: 'Episodes didn’t load right now.',
+      /** Under the chips: `{n}` the first episode not out, `{date}` its day */
+      notOut: 'E{n} isn’t out yet; the episodes after it aren’t either.',
+      outOn: 'E{n} is out {date}; the episodes after it aren’t either.',
       title: 'Which episode did you watch last?',
     },
   },

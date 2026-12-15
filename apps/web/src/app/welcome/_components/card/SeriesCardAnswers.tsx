@@ -129,7 +129,7 @@ export default function SeriesCardAnswers({
             size="lg"
             variant="glass"
           >
-            Pick a season
+            {welcome.watched.pickSeason}
           </Button>
         ) : (
           stopSeasons.map((seasonNumber) => {

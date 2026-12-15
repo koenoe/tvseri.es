@@ -29,6 +29,7 @@ import { useUsernameAvailability } from '@/lib/account/useUsernameAvailability';
 import { SAVE_FAILED } from '@/lib/actions/saveFailed';
 import cn from '@/lib/cn';
 import { keepUsername } from '@/lib/welcome/actions';
+import { pickedLine } from '@/lib/welcome/words';
 
 import { useTiles } from '../../_lib/TilesContext';
 import type { WelcomeView } from '../../_lib/types';
@@ -98,12 +99,7 @@ export default function UsernameStep({
         watchlist += 1;
       }
     }
-    const parts = [
-      watching > 0 ? `${watching} Watching` : null,
-      caughtUp > 0 ? `${caughtUp} caught up` : null,
-      watchlist > 0 ? `${watchlist} on Watchlist` : null,
-    ].filter((part): part is string => part !== null);
-    return { line: parts.join(' · '), tiles };
+    return { line: pickedLine({ caughtUp, watching, watchlist }), tiles };
   }, [known, states]);
 
   const availability = forDraft(draft);
@@ -175,7 +171,7 @@ export default function UsernameStep({
         onUsernameChange(previous, false);
         if (result && !result.ok && result.error === 'taken') {
           showToast({
-            title: 'That username was just taken. Change it in Settings.',
+            title: welcome.username.taken,
             tone: 'error',
           });
           return;
@@ -194,6 +190,7 @@ export default function UsernameStep({
     onUsernameConfirmed,
     saved.name,
     saved.username,
+    welcome.username.taken,
   ]);
 
   useEffect(() => {
@@ -256,7 +253,7 @@ export default function UsernameStep({
             </label>
             <InputShell className="h-12 px-4" invalid={invalid}>
               <span className="shrink-0 text-body-sm text-white/60">
-                tvseri.es/u/
+                {welcome.username.address}
               </span>
               <input
                 aria-describedby={hintId}
@@ -311,8 +308,7 @@ export default function UsernameStep({
                 </p>
               ) : (
                 <p className="text-body-sm text-white/60">
-                  Nothing picked yet. Your profile starts empty and fills as you
-                  watch.
+                  {welcome.username.nothingPicked}
                 </p>
               )}
             </div>

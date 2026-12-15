@@ -12,6 +12,7 @@ import type { AppWelcome, WatchProvider } from '@tvseri.es/schemas';
 import { useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { welcomeAnswer } from '@/lib/welcome/answer';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
 
 import {
@@ -154,60 +155,24 @@ const PROVIDERS: ReadonlyArray<WatchProvider> = [
 ];
 
 const WELCOME: AppWelcome = {
-  actions: {
-    back: WELCOME_COPY.actions.back,
-    continue: WELCOME_COPY.actions.continue,
-    continueWith: WELCOME_COPY.actions.continueWith,
-    done: WELCOME_COPY.actions.done,
-    later: WELCOME_COPY.actions.later,
-    skip: WELCOME_COPY.actions.skip,
-  },
-  grid: WELCOME_COPY.grid,
-  history: {
-    body: WELCOME_COPY.history.body,
-    link: WELCOME_COPY.history.link,
-    title: WELCOME_COPY.history.title,
-  },
-  intro: WELCOME_COPY.intro,
-  services: WELCOME_COPY.services,
-  setup: null,
-  steps: ['services', 'watching', 'watched', 'username', 'history'],
+  ...welcomeAnswer({
+    generate: (() => {
+      const handles = ['bright-fox', 'calm-owl'];
+      let index = 0;
+      return () => handles[index++ % handles.length] ?? 'bright-fox';
+    })(),
+    hasServices: false,
+    region: 'NL',
+    setup: null,
+    top: null,
+    username: 'nina',
+  }),
   top: {
     backdrop: 'https://image.tmdb.org/t/p/w1280/top.jpg',
     backdropColor: '#122026',
     label: WELCOME_COPY.top.region,
     seriesId: 136315,
     title: 'The Bear',
-  },
-  username: {
-    alternatives: ['bright-fox', 'calm-owl'],
-    another: WELCOME_COPY.username.another,
-    body: WELCOME_COPY.username.body,
-    current: 'nina',
-    rules: WELCOME_COPY.username.rules,
-    title: WELCOME_COPY.username.title,
-  },
-  watched: {
-    allOfIt: WELCOME_COPY.watched.allOfIt,
-    body: WELCOME_COPY.watched.body,
-    onWatching: WELCOME_COPY.watched.onWatching,
-    question: WELCOME_COPY.watched.question,
-    seasonNote: WELCOME_COPY.watched.seasonNote,
-    tabs: [
-      { label: WELCOME_COPY.watched.tabs['top-rated'], list: 'top-rated' },
-      { label: WELCOME_COPY.watched.tabs.trending, list: 'trending' },
-    ],
-    title: WELCOME_COPY.watched.title,
-    upToSeason: WELCOME_COPY.watched.upToSeason,
-  },
-  watching: {
-    answers: WELCOME_COPY.watching.answers,
-    body: WELCOME_COPY.watching.body,
-    datesLater: WELCOME_COPY.watching.datesLater,
-    notOut: WELCOME_COPY.watching.notOut,
-    question: WELCOME_COPY.watching.question,
-    title: WELCOME_COPY.watching.title,
-    upTo: WELCOME_COPY.watching.upTo,
   },
 };
 
@@ -237,6 +202,7 @@ function renderWelcome(
       region="NL"
       regionFrom="account"
       saved={{ name: 'Nina', username: 'nina' }}
+      siteUrl="https://www.tvseri.es"
       welcome={welcome}
     />,
   );

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import StreamedSlot from '@/components/ui/StreamedSlot';
+import getBaseUrl from '@/lib/getBaseUrl';
 
 import Welcome from './_components/Welcome';
 import WelcomeSkeleton from './_components/WelcomeSkeleton';
@@ -26,6 +27,7 @@ async function Loaded() {
       region={region}
       regionFrom={user.country ? 'account' : 'locale'}
       saved={saved}
+      siteUrl={getBaseUrl()}
       welcome={welcome}
     />
   );

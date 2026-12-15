@@ -164,7 +164,13 @@ export const AppWelcomeSchema = v.strictObject({
     /** "Continue with {n}": `{n}` is the count */
     continueWith: v.string(),
     done: v.string(),
+    /** "Done for now": the last step's primary with nothing connected */
+    doneForNow: v.string(),
+    /** "Skip & finish": ends the welcome for good without connecting */
+    finishWithoutConnecting: v.string(),
     later: v.string(),
+    /** Over the steps while the device is offline */
+    offline: v.string(),
     skip: v.string(),
   }),
   /** The grids' shared words */
@@ -184,8 +190,43 @@ export const AppWelcomeSchema = v.strictObject({
       subtitle: v.string(),
       title: v.string(),
     }),
+    /** "On your profile so far · {n}": the rail of what the steps picked */
+    onProfile: v.string(),
   }),
   intro: v.strictObject({ ...AppHeadSchema.entries, start: v.string() }),
+  /**
+   * Where the member is (`code`, ISO 3166-1 alpha-2: what the suggestions
+   * are asked for) and the services step's region line
+   */
+  region: v.strictObject({
+    change: v.string(),
+    /** "Change region, currently {country}", for assistive tech */
+    changeLabel: v.string(),
+    code: v.string(),
+    /** After a region switch left picked services out: `{services}`, `{country}` */
+    dropped: v.strictObject({ many: v.string(), one: v.string() }),
+    failed: v.string(),
+    /** `{origin}` in `line` when the member chose the region */
+    fromAccount: v.string(),
+    /** `{origin}` in `line` when the region was guessed */
+    fromDevice: v.string(),
+    /** "Services in {country} · {origin}" */
+    line: v.string(),
+    /** The picker's title when the region has no services of its own */
+    popular: v.string(),
+  }),
+  /** A grid's search and loading, as it goes */
+  search: v.strictObject({
+    error: v.string(),
+    errorBody: v.string(),
+    /** Show more failed */
+    moreFailed: v.string(),
+    offline: v.string(),
+    offlineBody: v.string(),
+    retry: v.string(),
+    searching: v.string(),
+    suggestionsFailed: v.string(),
+  }),
   services: v.strictObject({
     ...AppHeadSchema.entries,
     none: v.string(),
@@ -193,22 +234,45 @@ export const AppWelcomeSchema = v.strictObject({
     picked: v.string(),
   }),
   setup: v.nullable(AppSetupSchema),
+  /** A tile's state worded, for the client's own optimistic states */
+  states: v.strictObject({
+    /** "Up to {code}" (S02E05) */
+    upTo: v.string(),
+    upToDate: v.string(),
+    /** "Up to S{n}": a season stop */
+    upToSeason: v.string(),
+    watching: v.string(),
+  }),
   steps: v.array(SetupPartSchema),
   /** Today's top series where the member is */
   top: v.nullable(AppWelcomeTopSchema),
   username: v.strictObject({
     ...AppHeadSchema.entries,
+    /** "tvseri.es/u/": before the field, the profile's address */
+    address: v.string(),
     /** Handles to offer with "Another one", in order */
     alternatives: v.array(v.string()),
     another: v.string(),
     current: v.string(),
+    /** The profile preview before anything is picked */
+    nothingPicked: v.string(),
+    /** The profile preview's line, parts joined with " · " (`{n}` each) */
+    picked: v.strictObject({
+      caughtUp: v.string(),
+      watching: v.string(),
+      watchlist: v.string(),
+    }),
     rules: v.string(),
+    /** Someone took the handle between the check and the save */
+    taken: v.string(),
   }),
   watched: v.strictObject({
     ...AppHeadSchema.entries,
     allOfIt: v.string(),
     /** A series picked on Watching, shown held on Watched: "Watching · {label}" */
     onWatching: v.string(),
+    /** "Pick a season": when the seasons don't fit as buttons */
+    pickSeason: v.string(),
     /** The season card: "How far did you get?" */
     question: v.string(),
     seasonNote: v.string(),
@@ -229,7 +293,15 @@ export const AppWelcomeSchema = v.strictObject({
     /** "Not out yet: {premiere}. It goes on your calendar." */
     notOut: v.string(),
     question: v.string(),
-    upTo: AppHeadSchema,
+    upTo: v.strictObject({
+      ...AppHeadSchema.entries,
+      /** The season's episodes didn't load */
+      failed: v.string(),
+      /** "E{n} isn’t out yet; …": under the chips */
+      notOut: v.string(),
+      /** "E{n} is out {date}; …": `{date}` like "Dec 18" */
+      outOn: v.string(),
+    }),
   }),
 });
 

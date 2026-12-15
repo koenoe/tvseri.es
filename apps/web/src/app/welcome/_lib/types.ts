@@ -59,5 +59,7 @@ export type WelcomeView = Readonly<{
   regionFrom: 'account' | 'locale';
   /** The profile as saved: the username step keeps the name as it is */
   saved: Readonly<{ name: string; username: string }>;
+  /** The site's origin (`getBaseUrl`): the client can't read it */
+  siteUrl: string;
   welcome: AppWelcome;
 }>;

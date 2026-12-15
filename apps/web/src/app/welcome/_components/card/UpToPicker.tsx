@@ -20,6 +20,7 @@ import {
 import useSeasonEpisodes from '@/lib/series/useSeasonEpisodes';
 import { seasonsToOffer } from '@/lib/welcome/answers';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
+import { unairedNote } from '@/lib/welcome/words';
 
 const SHORT_DATE = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
@@ -125,10 +126,8 @@ export default function UpToPicker({
         )?.airDate,
       )
     : null;
-  const unairedNote = firstUnaired
-    ? `E${firstUnaired.ref.episodeNumber} ${
-        unairedAirDate ? `is out ${unairedAirDate}` : 'isn’t out yet'
-      }; the episodes after it aren’t either.`
+  const note = firstUnaired
+    ? unairedNote(firstUnaired.ref.episodeNumber, unairedAirDate)
     : null;
 
   return (
@@ -182,14 +181,12 @@ export default function UpToPicker({
               </div>
             </SwapIn>
           </div>
-          {unairedNote ? (
-            <p className="text-caption text-pink-light">{unairedNote}</p>
-          ) : null}
+          {note ? <p className="text-caption text-pink-light">{note}</p> : null}
         </>
       ) : failed ? (
         <div className="flex items-center justify-between gap-3 py-2">
           <p className="text-body-sm text-white/80">
-            Episodes didn’t load right now.
+            {welcome.watching.upTo.failed}
           </p>
           <Button onClick={retry} size="sm" variant="tonal">
             {WELCOME_COPY.search.retry}

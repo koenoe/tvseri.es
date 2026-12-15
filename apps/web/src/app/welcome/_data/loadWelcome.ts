@@ -92,6 +92,7 @@ export async function loadWelcome(): Promise<WelcomeData> {
     welcome: welcomeAnswer({
       generate: generateUsername,
       hasServices: picked.length > 0,
+      region,
       setup: status ? setupAnswer(status, { handle: user.username }) : null,
       top,
       username: user.username,

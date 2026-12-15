@@ -18,7 +18,7 @@ import {
 } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
 
-import { WELCOME_COPY } from './copy';
+import { fill, WELCOME_COPY } from './copy';
 import { welcomeStateOf } from './state';
 
 /**
@@ -41,10 +41,15 @@ export function provisionalState(answer: WelcomeAnswer): AppWelcomeState {
     case 'upTo':
       return {
         kind: 'watching',
-        label: `Up to ${episodeCode(answer.ref)}`,
+        label: fill(WELCOME_COPY.states.upTo, {
+          code: episodeCode(answer.ref),
+        }),
       };
     case 'season':
-      return { kind: 'watching', label: `Up to S${answer.seasonNumber}` };
+      return {
+        kind: 'watching',
+        label: fill(WELCOME_COPY.states.upToSeason, { n: answer.seasonNumber }),
+      };
   }
 }
 

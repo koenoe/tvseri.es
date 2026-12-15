@@ -168,12 +168,13 @@ function PlexSection({
 function ComputerCard({
   device,
   path,
-}: Readonly<{ device: WelcomeDevice; path: string }>) {
+  siteUrl,
+}: Readonly<{ device: WelcomeDevice; path: string; siteUrl: string }>) {
   const computer = WELCOME_COPY.history.computer;
   const browser =
     device === 'phone' ? computer.browserPhone : computer.browserAny;
   const computerBody = fill(computer.body, { browser });
-  const linkUrl = `https://www.tvseri.es${path}`;
+  const linkUrl = `${siteUrl}${path}`;
   return (
     <div className={COMPUTER_CARD_CLASS}>
       <div className="flex items-center gap-3">
@@ -189,7 +190,7 @@ function ComputerCard({
           {computer.copy}
         </CopyButton>
         <ButtonLink href={path} icon={externalGlyph} size="md" variant="quiet">
-          Connected apps
+          {computer.settings}
         </ButtonLink>
       </div>
     </div>
@@ -218,6 +219,8 @@ type Props = Readonly<{
   device: WelcomeDevice;
   onConnectedCount: (count: number) => void;
   picked: ReadonlyArray<WatchProvider>;
+  /** The site's origin, for the link to copy (`getBaseUrl`) */
+  siteUrl: string;
   welcome: AppWelcome;
 }>;
 
@@ -233,6 +236,7 @@ export default function HistoryStep({
   device,
   onConnectedCount,
   picked,
+  siteUrl,
   welcome,
 }: Props) {
   const isChromium = device === 'chromium';
@@ -280,6 +284,7 @@ export default function HistoryStep({
                     <ComputerCard
                       device={device}
                       path={welcome.history.link.path}
+                      siteUrl={siteUrl}
                     />
                   </AppGroup>
                   <Suspense fallback={<PlexGroupGhost />}>

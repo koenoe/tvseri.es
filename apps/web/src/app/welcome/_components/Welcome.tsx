@@ -292,6 +292,7 @@ function WelcomeStage(view: WelcomeView) {
           device={view.device}
           onConnectedCount={setConnectedCount}
           picked={services.selected}
+          siteUrl={view.siteUrl}
           welcome={welcome}
         />
       );
@@ -330,7 +331,7 @@ function WelcomeStage(view: WelcomeView) {
                   glyph={historyGlyph}
                   size={14}
                 />
-                <span>You’re offline. Reconnect to save your picks.</span>
+                <span>{welcome.actions.offline}</span>
               </div>
             </div>
           ) : null}

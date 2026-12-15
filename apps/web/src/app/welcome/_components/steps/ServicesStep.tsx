@@ -34,6 +34,7 @@ import { useSavedRegion } from '@/lib/region/useSavedRegion';
 import { popularLabel } from '@/lib/watchProviders/popular';
 import type { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
+import { droppedNote } from '@/lib/welcome/words';
 
 import { useTiles } from '../../_lib/TilesContext';
 import type { WelcomeView } from '../../_lib/types';
@@ -50,16 +51,6 @@ import {
 import WelcomeScroll from '../WelcomeScroll';
 
 const NullableTopSchema = v.nullable(AppWelcomeTopSchema);
-
-const formatNames = (names: ReadonlyArray<string>): string => {
-  if (names.length <= 1) {
-    return names[0] ?? '';
-  }
-  if (names.length === 2) {
-    return `${names[0]} and ${names[1]}`;
-  }
-  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-};
 
 const combobox = createLoader(() =>
   import('@/components/services/CountryCombobox').then(
@@ -192,16 +183,13 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
   const countryName = regionName(region);
   const pickerTitle =
     view.providers.length === 0
-      ? 'Popular where you are'
+      ? WELCOME_COPY.region.popular
       : popularLabel(countryName, '');
   const regionOrigin =
     regionFrom === 'account'
-      ? 'from your account'
-      : 'from your browser’s language';
-  const droppedNote =
-    dropped.length > 0
-      ? `${formatNames(dropped)} ${dropped.length > 1 ? 'aren’t' : 'isn’t'} offered in ${countryName}, so ${dropped.length > 1 ? 'they’re' : 'it’s'} left out.`
-      : null;
+      ? WELCOME_COPY.region.fromAccount
+      : WELCOME_COPY.region.fromBrowser;
+  const dropNote = droppedNote(dropped, countryName);
   const count =
     pickedIds.size > 0
       ? fill(welcome.services.picked, { n: pickedIds.size })
@@ -243,7 +231,10 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
 
   const changeLinkClass = `${HIT_Y[12]} relative cursor-pointer text-meta font-medium text-white/80 underline decoration-white/30 underline-offset-3 transition-colors hover:text-white`;
 
-  const regionLine = `Services in ${countryName} · ${regionOrigin}`;
+  const regionLine = fill(WELCOME_COPY.region.line, {
+    country: countryName,
+    origin: regionOrigin,
+  });
 
   return (
     <div className="relative h-full">
@@ -288,9 +279,9 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
                   {WELCOME_COPY.region.change}
                 </button>
               </div>
-              {droppedNote ? (
+              {dropNote ? (
                 <p className="text-meta text-white/60" role="status">
-                  {droppedNote}
+                  {dropNote}
                 </p>
               ) : null}
               <AnimatePresence initial={false}>

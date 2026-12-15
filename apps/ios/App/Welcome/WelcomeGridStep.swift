@@ -34,7 +34,7 @@ struct WelcomeGridStep: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Spacing.s20) {
+            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
                 WelcomeStepHead(
                     title: part == .watching ? welcome.watching.title : welcome.watched.title,
                     bodyText: part == .watching ? welcome.watching.body : welcome.watched.body
@@ -49,7 +49,7 @@ struct WelcomeGridStep: View {
                         guard let next = WelcomeList(rawValue: raw) else { return }
                         session.watchedList = next
                     }
-                    VStack(spacing: Spacing.s12) {
+                    VStack(spacing: Spacing.s16) {
                         if pose == .closed {
                             tabs
                             picksBar
@@ -71,7 +71,7 @@ struct WelcomeGridStep: View {
             }
             .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose))
             .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
-            .padding(.bottom, 96)
+            .padding(.bottom, 108)
             .frame(maxWidth: .infinity)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -324,7 +324,7 @@ struct WelcomeGridStep: View {
     }
 
     private func posterGrid(_ tiles: [WelcomeTile], loadingMore: Bool = false) -> some View {
-        LazyVGrid(columns: posterColumns, spacing: pose.gutter) {
+        LazyVGrid(columns: posterColumns, spacing: max(pose.gutter, Spacing.s20)) {
             ForEach(tiles) { tile in
                 let liveState = session.state(tile.seriesId) ?? tile.state
                 WelcomePosterTile(
@@ -353,7 +353,7 @@ struct WelcomeGridStep: View {
     }
 
     private var ghostGrid: some View {
-        LazyVGrid(columns: posterColumns, spacing: pose.gutter) {
+        LazyVGrid(columns: posterColumns, spacing: max(pose.gutter, Spacing.s20)) {
             ForEach(0..<12, id: \.self) { _ in
                 VStack(alignment: .leading, spacing: Spacing.s6) {
                     Ghost(shape: RoundedRectangle(cornerRadius: 10))

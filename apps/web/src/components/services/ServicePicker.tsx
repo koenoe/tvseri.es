@@ -30,7 +30,13 @@ import ServiceTile from './ServiceTile';
 /** Two desktop rows before Show all (more when more are picked) */
 const RESTING = 14;
 
-const MORE: ExpandLayout = { button: POPULAR_MORE_CLASS, chevron: 13 };
+// Welcome centers the expand link under the picker grid (Settings keeps it left-aligned).
+const MORE: ExpandLayout = {
+  button: cn(POPULAR_MORE_CLASS, 'self-center pt-1'),
+  chevron: 13,
+};
+// Extra breathing room inside the Welcome card compared to Settings' denser PopularCard.
+const WELCOME_PICKER_CARD_CLASS = cn(POPULAR_CARD_CLASS, 'gap-7 md:p-7');
 const CLEAR_BUTTON =
   'flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white';
 
@@ -101,8 +107,11 @@ export default function ServicePicker({
   const moreLabel = `Show all ${order.list.length}`;
   const heading = needle ? `Matching “${query.trim()}”` : title;
   return (
-    <section aria-labelledby="welcome-services" className={POPULAR_CARD_CLASS}>
-      <div className="-mb-2 flex flex-col gap-3">
+    <section
+      aria-labelledby="welcome-services"
+      className={WELCOME_PICKER_CARD_CLASS}
+    >
+      <div className="flex flex-col gap-3.5">
         <div className={cn(POPULAR_HEAD_CLASS, 'mb-0 justify-between')}>
           <span className={POPULAR_TITLE_CLASS}>
             <Dot colour="bg-white/35" />

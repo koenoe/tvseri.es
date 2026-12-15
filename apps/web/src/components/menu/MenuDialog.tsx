@@ -3,25 +3,20 @@
 import * as m from 'motion/react-m';
 import { type Ref, useCallback, useState } from 'react';
 import { readDisplayUsername } from '@/auth/displayUsername';
-import { browserStorage } from '@/lib/browserStorage';
 import { PHONE } from '@/lib/media/breakpoints';
 import useMediaQuery from '@/lib/media/useMediaQuery';
-import { readSetupHint } from '@/lib/welcome/setupHint';
 import DesktopMenu from './DesktopMenu';
 import MobileMenu from './MobileMenu';
 import { menuModel } from './menuItems';
 import { MENU_ID } from './menuMotion';
 
 /** What the menu shows, read once when it opens: no request, no `usePathname` */
-const readModel = () => {
-  const handle = readDisplayUsername(document.cookie);
-  return menuModel({
-    handle,
+const readModel = () =>
+  menuModel({
+    handle: readDisplayUsername(document.cookie),
     pathname: window.location.pathname,
-    setup: handle ? readSetupHint(browserStorage(), handle) : null,
     year: new Date().getUTCFullYear(),
   });
-};
 
 /**
  * The open menu: a non-modal `<dialog>` (`show()`), because a modal one would make the header inert, and the

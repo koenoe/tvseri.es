@@ -37,10 +37,11 @@ import type { WelcomeView } from '../../_lib/types';
 import { forgetSeriesCards } from '../../_lib/useSeriesCard';
 import { forgetSuggestions } from '../../_lib/useSuggestions';
 import ActionBar from '../ActionBar';
-import { CENTERED_SCROLL_PANE, CENTERED_WIDE_COLUMN } from '../layout';
+import { CENTERED_WIDE_COLUMN } from '../layout';
 import StepHead from '../StepHead';
 import TopPill from '../TopPill';
 import type { StepNav } from '../Welcome';
+import WelcomeScroll from '../WelcomeScroll';
 
 const NullableTopSchema = v.nullable(AppWelcomeTopSchema);
 const FAILED_GHOST_KEYS = [
@@ -229,10 +230,10 @@ export default function ServicesStep({
 
   return (
     <div className="relative h-full">
-      <div className={CENTERED_SCROLL_PANE}>
+      <WelcomeScroll centered>
         <main className={CENTERED_WIDE_COLUMN}>
           <StepHead body={welcome.services.body} title={welcome.services.title}>
-            <div className="pt-1">
+            <div className="pt-2">
               <TopPill top={top} />
             </div>
           </StepHead>
@@ -244,7 +245,7 @@ export default function ServicesStep({
             providers={view.providers}
             title={pickerTitle}
           >
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3.5">
               <div className="flex flex-wrap items-center gap-2 text-meta text-white/60">
                 <span className="inline-flex min-w-0 items-center gap-2">
                   <Flag className="h-3.5 w-5 shrink-0" code={region} />
@@ -279,14 +280,15 @@ export default function ServicesStep({
               </AnimatePresence>
             </div>
           </ServicePicker>
+          <ActionBar
+            inline
+            label={actionLabel}
+            last={nav.last}
+            onBack={nav.back}
+            onPrimary={nav.forward}
+          />
         </main>
-      </div>
-      <ActionBar
-        label={actionLabel}
-        last={nav.last}
-        onBack={nav.back}
-        onPrimary={nav.forward}
-      />
+      </WelcomeScroll>
     </div>
   );
 }

@@ -14,7 +14,7 @@ struct WelcomeHistoryStep: View {
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                VStack(spacing: Spacing.s24) {
+                VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
                     WelcomeStepHead(
                         title: welcome.history.title,
                         bodyText: welcome.history.body
@@ -28,7 +28,7 @@ struct WelcomeHistoryStep: View {
                         HStack(spacing: Spacing.s16) {
                             linkBadge
 
-                            VStack(alignment: .leading, spacing: Spacing.s4) {
+                            VStack(alignment: .leading, spacing: Spacing.s6) {
                                 Text(verbatim: welcome.history.link.title)
                                     .kitFont(.body, weight: .semibold)
                                     .foregroundStyle(.white)
@@ -45,7 +45,7 @@ struct WelcomeHistoryStep: View {
                                 .foregroundStyle(.white.opacity(0.6))
                                 .accessibilityHidden(true)
                         }
-                        .padding(Spacing.cardPad)
+                        .padding(WelcomeLayout.cardPadding(for: pose))
                         .settingsCard()
                     }
                     .buttonStyle(.plain)
@@ -53,7 +53,7 @@ struct WelcomeHistoryStep: View {
 
                     let picked = session.answered.compactMap { session.tile($0) }.filter { $0.state != nil }
                     if !picked.isEmpty {
-                        VStack(alignment: .leading, spacing: Spacing.s12) {
+                        VStack(alignment: .leading, spacing: Spacing.s16) {
                             Text(verbatim: "ON YOUR PROFILE SO FAR · \(picked.count)")
                                 .kitFont(.overline)
                                 .monospacedDigit()
@@ -61,12 +61,12 @@ struct WelcomeHistoryStep: View {
                             WelcomeProfileRail(tiles: picked)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, Spacing.s8)
+                        .padding(.top, Spacing.s12)
                     }
                 }
                 .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose))
                 .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
-                .padding(.bottom, 96)
+                .padding(.bottom, 108)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)
             }

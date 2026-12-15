@@ -13,7 +13,15 @@ enum WelcomeLayout {
     }
 
     static func stepTopPadding(for pose: Pose) -> CGFloat {
-        pose == .closed ? 88 : 84
+        pose == .closed ? 96 : 96
+    }
+
+    static func stepSpacing(for pose: Pose) -> CGFloat {
+        pose == .closed ? Spacing.s24 : Spacing.s32
+    }
+
+    static func cardPadding(for pose: Pose) -> CGFloat {
+        pose == .closed ? Spacing.s20 : Spacing.cardPadLarge
     }
 }
 
@@ -65,7 +73,7 @@ struct WelcomeStepHead: View {
     @Environment(\.pose) private var pose
 
     var body: some View {
-        VStack(spacing: Spacing.s8) {
+        VStack(spacing: Spacing.s12) {
             Text(verbatim: title)
                 .kitFont(.display)
                 .foregroundStyle(.white)

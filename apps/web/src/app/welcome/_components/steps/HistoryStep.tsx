@@ -29,10 +29,11 @@ import type { WelcomeDevice } from '../../_data/loadWelcome';
 import { useTiles } from '../../_lib/TilesContext';
 import type { WelcomeConnections } from '../../_lib/types';
 import ActionBar from '../ActionBar';
-import { CENTERED_SCROLL_PANE, NARROW_COLUMN } from '../layout';
+import { NARROW_COLUMN, SETTINGS_COLUMN } from '../layout';
 import ProfileRail, { type RailTile } from '../ProfileRail';
 import StepHead from '../StepHead';
 import type { StepNav } from '../Welcome';
+import WelcomeScroll from '../WelcomeScroll';
 
 const MORE_LAYOUT: ExpandLayout = {
   button:
@@ -43,7 +44,7 @@ const MORE_LAYOUT: ExpandLayout = {
 const COMPUTER_CARD_CLASS = cn(
   CARD_SURFACE,
   CARD_PAD,
-  'flex flex-col items-start gap-4',
+  'flex flex-col items-start gap-5 md:p-7',
 );
 
 const IDLE_STATUS: ServiceCardStatus = {
@@ -97,7 +98,7 @@ function RailSection({
     return null;
   }
   return (
-    <section className="flex flex-col gap-3 pt-2">
+    <section className="flex flex-col gap-4 pt-4">
       <h2 className="text-overline text-white/60 tabular-nums uppercase">
         {heading}
       </h2>
@@ -191,15 +192,15 @@ export default function HistoryStep({
 
   return (
     <div className="relative h-full">
-      <div className={CENTERED_SCROLL_PANE}>
-        <main className={NARROW_COLUMN}>
+      <WelcomeScroll centered>
+        <main className={isChromium ? SETTINGS_COLUMN : NARROW_COLUMN}>
           <StepHead body={body} title={welcome.history.title} />
           {isChromium ? (
             <>
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-5">
                 <ExtensionStatusLine browser="supported" />
                 <AppsAccordion needsYou={needsYou}>
-                  <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-4">
                     {shown.map((service) => {
                       const entry = connections.services[service];
                       return (
@@ -218,7 +219,7 @@ export default function HistoryStep({
                   <p className="text-meta text-white/60">{unconnectableNote}</p>
                 ) : null}
                 {more.length > 0 ? (
-                  <div className="flex justify-center pt-2">
+                  <div className="flex justify-center pt-3">
                     <ExpandButton
                       label={moreLabel}
                       layout={MORE_LAYOUT}
@@ -232,7 +233,6 @@ export default function HistoryStep({
                 heading={broughtInHeading}
                 tiles={connections.broughtIn}
               />
-              <HowItWorksDialog />
             </>
           ) : (
             <>
@@ -240,14 +240,16 @@ export default function HistoryStep({
               <RailSection heading={onProfileHeading} tiles={pickedTiles} />
             </>
           )}
+          <ActionBar
+            inline
+            label={actionLabel}
+            last={nav.last}
+            onBack={nav.back}
+            onPrimary={nav.forward}
+          />
         </main>
-      </div>
-      <ActionBar
-        label={actionLabel}
-        last={nav.last}
-        onBack={nav.back}
-        onPrimary={nav.forward}
-      />
+      </WelcomeScroll>
+      {isChromium ? <HowItWorksDialog /> : null}
     </div>
   );
 }

@@ -3,22 +3,22 @@
 import type { AppWelcome, EpisodeRef } from '@tvseri.es/schemas';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { UpToChips, UpToTabs } from '@/components/marking/UpToParts';
+import { UpToTabs } from '@/components/marking/UpToParts';
 import SwapIn from '@/components/motion/SwapIn';
 import Button from '@/components/ui/button/Button';
+import cn from '@/lib/cn';
+import { episodeLabel } from '@/lib/marking/copy';
 import { ensureSeries } from '@/lib/marking/ensureSeries';
-import { seasonChips, tally } from '@/lib/marking/history/chips';
+import { chipLabel, seasonChips, tally } from '@/lib/marking/history/chips';
 import { useNextEpisode } from '@/lib/marking/hooks';
 import {
   useMarkingStore,
   useMarkingStoreApi,
 } from '@/lib/marking/MarkingProvider';
-import { upToPlan } from '@/lib/marking/progress';
 import useSeasonEpisodes from '@/lib/series/useSeasonEpisodes';
 import { seasonsToOffer } from '@/lib/welcome/answers';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
 
-const EMPTY_PLAN = { mark: [], unmark: [] };
 const SHORT_DATE = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   month: 'short',
@@ -113,7 +113,6 @@ export default function UpToPicker({
     },
     [onPick],
   );
-  const plan = view && next ? upToPlan(view, next) : EMPTY_PLAN;
   const firstUnaired = chips.find((chip) => chip.state === 'na');
   const unairedAirDate = firstUnaired
     ? formatShortAirDate(
@@ -129,12 +128,12 @@ export default function UpToPicker({
     : null;
 
   return (
-    <div className="flex w-full max-w-[600px] flex-col gap-3 rounded-16 bg-white/9 p-4 ring-1 ring-white/10 backdrop-blur-md">
-      <div>
+    <div className="flex w-full flex-col gap-4 rounded-16 bg-white/8 p-5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] backdrop-blur-md">
+      <div className="flex flex-col gap-1">
         <p className="text-body-sm font-semibold text-white">
           {welcome.watching.upTo.title}
         </p>
-        <p className="text-caption text-white/60">
+        <p className="text-caption text-white/65">
           {welcome.watching.upTo.body}
         </p>
       </div>
@@ -143,15 +142,36 @@ export default function UpToPicker({
           {tabs.length > 1 ? (
             <UpToTabs onPick={setSelectedTab} seasons={tabs} tab={tab} />
           ) : null}
-          <div className="max-h-[180px] overflow-y-auto pr-1 [scrollbar-width:thin]">
+          <div className="max-h-[196px] overflow-y-auto pr-1 [scrollbar-width:thin]">
             <SwapIn swapKey={tab}>
-              <UpToChips
-                chips={chips}
-                onPick={pick}
-                plan={plan}
-                target={null}
-                titleOf={titleOf}
-              />
+              <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-5">
+                {chips.map((chip) => {
+                  const na = chip.state === 'na';
+                  const watched = chip.state === 'w';
+                  const aria = `Up to ${episodeLabel(chip.ref, titleOf(chip.ref))}`;
+                  const choose = na ? undefined : () => pick(chip.ref);
+                  return (
+                    <button
+                      aria-disabled={na || undefined}
+                      aria-label={aria}
+                      className={cn(
+                        'flex h-10 w-full items-center justify-center rounded-10 text-body-sm font-medium tabular-nums transition-[background-color,color,box-shadow,scale] duration-150',
+                        na
+                          ? 'cursor-default bg-white/4 text-white/30 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)]'
+                          : watched
+                            ? 'cursor-pointer bg-white/18 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.34)] hover:bg-white/24 active:scale-96'
+                            : 'cursor-pointer bg-white/6 text-white/90 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] hover:bg-white/14 hover:text-white active:scale-96',
+                      )}
+                      key={chip.ref.episodeNumber}
+                      onClick={choose}
+                      tabIndex={na ? -1 : undefined}
+                      type="button"
+                    >
+                      {chipLabel(chip.ref)}
+                    </button>
+                  );
+                })}
+              </div>
             </SwapIn>
           </div>
           {unairedNote ? (
@@ -170,7 +190,7 @@ export default function UpToPicker({
       ) : (
         <p className="py-3 text-body-sm text-white/60">Loading episodes…</p>
       )}
-      <p className="text-caption text-white/60">
+      <p className="pt-1 text-caption text-white/60">
         {welcome.watching.datesLater}
       </p>
     </div>

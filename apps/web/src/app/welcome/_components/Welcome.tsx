@@ -153,14 +153,14 @@ export default function Welcome(view: WelcomeView) {
   const pageColor = toPageColor(art?.color ?? undefined);
   const pageStyle = {
     '--color-page': pageColor,
-    backgroundColor: pageColor,
   } as CSSProperties;
   return (
     <TilesProvider>
-      <div
-        className="relative isolate h-dvh overflow-hidden transition-colors duration-500"
-        style={pageStyle}
-      >
+      <div className="relative isolate h-dvh overflow-hidden" style={pageStyle}>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-20 bg-(--color-page) transition-colors duration-500"
+        />
         <Ground art={art} sharp={isIntro} />
         <TopBar indicator={indicator} onLater={last ? null : leave} />
         {!isIntro && !online ? (

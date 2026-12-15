@@ -10,16 +10,13 @@ import * as m from 'motion/react-m';
 import Image from 'next/image';
 import { type CSSProperties, useEffect, useState } from 'react';
 
+import { EASE_OUT } from '@/components/motion/ease';
 import SwapIn from '@/components/motion/SwapIn';
-import Button from '@/components/ui/button/Button';
 import LargeDialog from '@/components/ui/dialog/LargeDialog';
-import {
-  STILL_DIM,
-  STILL_DIM_STYLE,
-  STILL_LAYER,
-  WORDS_FADE_IN,
-} from '@/components/ui/dialog/stillLayer';
-import { arrowLeftGlyph } from '@/components/ui/icon/glyphs';
+import { STILL_DIM, STILL_LAYER } from '@/components/ui/dialog/stillLayer';
+import { PULSE } from '@/components/ui/ghost/ghosts';
+import { chevronLeftGlyph } from '@/components/ui/icon/glyphs';
+import Icon from '@/components/ui/icon/Icon';
 import { ArtPlaceholder } from '@/components/ui/tile/PosterArt';
 import cn from '@/lib/cn';
 import { ensureSeries } from '@/lib/marking/ensureSeries';
@@ -36,6 +33,21 @@ import UpToPicker from './UpToPicker';
 import useCardMotion from './useCardMotion';
 
 const PAGE_FALLBACK = '#1c2223';
+
+const FOCUS_WORDS_IN = {
+  animate: { opacity: 1 },
+  initial: { opacity: 0 },
+  transition: { duration: 0.18, ease: EASE_OUT },
+} as const;
+
+/**
+ * Soft tinted vignette over the backdrop so the artwork breathes cleanly in the
+ * upper-center while edges and the bottom-left glass panel stay high-contrast.
+ */
+const FOCUS_SCRIM_STYLE: CSSProperties = {
+  backgroundImage:
+    'linear-gradient(180deg, color-mix(in srgb, var(--color-page) 36%, transparent) 0%, color-mix(in srgb, var(--color-page) 18%, transparent) 38%, color-mix(in srgb, var(--color-page) 86%, black) 100%), radial-gradient(ellipse 75% 70% at 54% 42%, transparent 32%, color-mix(in srgb, var(--color-page) 74%, black) 100%)',
+};
 
 type Props = Readonly<{
   mode: 'watched' | 'watching';
@@ -124,7 +136,7 @@ export default function SeriesCard({
             {card?.backdrop ? (
               <Image
                 alt=""
-                className="object-cover object-top"
+                className="object-cover object-[center_22%]"
                 fill
                 loading="eager"
                 sizes="(max-width: 639px) 100vw, 1320px"
@@ -132,11 +144,19 @@ export default function SeriesCard({
               />
             ) : card === null ? (
               <ArtPlaceholder />
-            ) : null}
+            ) : (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'block size-full bg-[radial-gradient(ellipse_75%_65%_at_55%_36%,rgb(255_255_255/0.09),transparent_70%)]',
+                  PULSE,
+                )}
+              />
+            )}
             <span
               aria-hidden="true"
               className={STILL_DIM}
-              style={STILL_DIM_STYLE}
+              style={FOCUS_SCRIM_STYLE}
             />
             <span
               aria-hidden="true"
@@ -145,29 +165,23 @@ export default function SeriesCard({
           </div>
           <m.div
             className="relative flex flex-1 flex-col pt-12 lg:pt-16 max-[56rem]:pt-16"
-            {...WORDS_FADE_IN}
+            {...FOCUS_WORDS_IN}
           >
-            <div className="relative mt-auto mb-8 ml-8 flex max-w-[600px] flex-col items-start gap-5 lg:mb-10 lg:ml-12 max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:px-5 max-[56rem]:pb-[max(24px,env(safe-area-inset-bottom))]">
+            <div className="relative mt-auto mb-8 ml-8 flex max-w-[580px] flex-col items-start gap-5 lg:mb-10 lg:ml-10 max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:px-5 max-[56rem]:pb-[max(24px,env(safe-area-inset-bottom))]">
               <SwapIn
                 className="flex w-full flex-col items-start gap-5"
                 swapKey={stageKey}
               >
                 {pickingUpTo && seriesId !== null ? (
-                  <div className="flex w-full flex-col items-start gap-3">
-                    <div className="flex w-full items-center gap-2">
-                      <Button
-                        className="-ml-3"
-                        icon={arrowLeftGlyph}
-                        onClick={backFromUpTo}
-                        size="sm"
-                        variant="quiet"
-                      >
-                        {welcome.actions.back}
-                      </Button>
-                      <h3 className="truncate font-display text-title-3 font-extrabold text-white">
-                        {card?.title ?? current.title}
-                      </h3>
-                    </div>
+                  <div className="flex w-full flex-col items-start gap-3.5">
+                    <button
+                      className="inline-flex cursor-pointer items-center gap-1.5 py-1 text-body-sm font-medium text-white/75 transition-colors hover:text-white"
+                      onClick={backFromUpTo}
+                      type="button"
+                    >
+                      <Icon glyph={chevronLeftGlyph} size={14} />
+                      <span>{welcome.actions.back}</span>
+                    </button>
                     {mode === 'watching' ? (
                       <UpToPicker
                         onPick={chooseEpisode}
@@ -175,22 +189,22 @@ export default function SeriesCard({
                         welcome={welcome}
                       />
                     ) : (
-                      <div className="flex w-full max-w-[600px] flex-col gap-3 rounded-16 bg-white/9 p-4 ring-1 ring-white/10 backdrop-blur-md">
-                        <div>
+                      <div className="flex w-full flex-col gap-4 rounded-16 bg-white/8 p-5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] backdrop-blur-md">
+                        <div className="flex flex-col gap-1">
                           <p className="text-body-sm font-semibold text-white">
                             {welcome.watched.question}
                           </p>
-                          <p className="text-caption text-white/60">
+                          <p className="text-caption text-white/65">
                             {welcome.watched.seasonNote}
                           </p>
                         </div>
-                        <div className="grid max-h-[200px] grid-cols-3 gap-2 overflow-y-auto pr-1 [scrollbar-width:thin] sm:grid-cols-4">
+                        <div className="grid max-h-[200px] grid-cols-3 gap-2.5 overflow-y-auto pr-1 [scrollbar-width:thin] sm:grid-cols-4">
                           {seasons.slice(0, -1).map((seasonNumber) => {
                             const pick = () =>
                               choose({ kind: 'season', seasonNumber });
                             return (
                               <button
-                                className="flex h-10 cursor-pointer items-center justify-center rounded-10 bg-white/8 px-3 text-body-sm font-medium text-white tabular-nums ring-1 ring-white/10 transition-colors hover:bg-white/16 active:scale-96"
+                                className="flex h-10 cursor-pointer items-center justify-center rounded-10 bg-white/6 px-3 text-body-sm font-medium text-white/90 tabular-nums shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] transition-[background-color,color,scale] duration-150 hover:bg-white/14 hover:text-white active:scale-96"
                                 key={seasonNumber}
                                 onClick={pick}
                                 type="button"

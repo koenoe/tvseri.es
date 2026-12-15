@@ -33,10 +33,11 @@ import { primaryAction } from '@/lib/welcome/flow';
 import { useTiles } from '../../_lib/TilesContext';
 import type { WelcomeView } from '../../_lib/types';
 import ActionBar from '../ActionBar';
-import { CENTERED_SCROLL_PANE, NARROW_COLUMN } from '../layout';
+import { NARROW_COLUMN } from '../layout';
 import ProfileRail from '../ProfileRail';
 import StepHead from '../StepHead';
 import type { StepNav } from '../Welcome';
+import WelcomeScroll from '../WelcomeScroll';
 
 const HINT_TONE = {
   bad: 'text-danger',
@@ -188,7 +189,7 @@ export default function UsernameStep({
     [submit],
   );
 
-  const cardClass = cn(CARD_SURFACE, CARD_PAD, 'flex flex-col gap-3');
+  const cardClass = cn(CARD_SURFACE, CARD_PAD, 'flex flex-col gap-4 md:p-7');
   const hintClass = cn(
     'flex items-center gap-1.5 text-caption',
     checking ? HINT_TONE.neutral : HINT_TONE[hint.tone],
@@ -219,11 +220,15 @@ export default function UsernameStep({
   });
   const hasAlternatives = welcome.username.alternatives.length > 0;
   const previewHandle = hint.canSave ? draft : saved.username;
-  const previewCardClass = cn(CARD_SURFACE, CARD_PAD, 'flex flex-col gap-3');
+  const previewCardClass = cn(
+    CARD_SURFACE,
+    CARD_PAD,
+    'flex flex-col gap-4 md:p-7',
+  );
 
   return (
     <div className="relative h-full">
-      <div className={CENTERED_SCROLL_PANE}>
+      <WelcomeScroll centered>
         <main className={NARROW_COLUMN}>
           <StepHead
             body={welcome.username.body}
@@ -256,7 +261,7 @@ export default function UsernameStep({
               <Icon className={hintIconClass} glyph={hintGlyph} size={13} />
               <span>{hint.message}</span>
             </div>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               {hasAlternatives ? (
                 <Button
                   icon={shuffleGlyph}
@@ -276,7 +281,7 @@ export default function UsernameStep({
             </span>
           </form>
           <div className={previewCardClass}>
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1.5">
               <span className="truncate text-body-sm font-semibold text-white">
                 {`@${previewHandle}`}
               </span>
@@ -293,15 +298,16 @@ export default function UsernameStep({
             </div>
             <ProfileRail tiles={pickedSummary.tiles} />
           </div>
+          <ActionBar
+            disabled={blocked}
+            inline
+            label={actionLabel}
+            last={nav.last}
+            onBack={nav.back}
+            onPrimary={submit}
+          />
         </main>
-      </div>
-      <ActionBar
-        disabled={blocked}
-        label={actionLabel}
-        last={nav.last}
-        onBack={nav.back}
-        onPrimary={submit}
-      />
+      </WelcomeScroll>
     </div>
   );
 }

@@ -2,29 +2,31 @@ import Core
 import SwiftUI
 
 /// Inline "I'm up to…" episode picker inside `WelcomeSeriesCard`: season tabs
-/// + aired episode chips, every mark undated ("You can add dates later").
+/// + full-width equal-column episode buttons inside a translucent glass card,
+/// every mark undated ("You can add dates later").
 struct WelcomeUpToPanel: View {
     let welcome: Welcome
     let history: SeriesHistory?
     let failed: Bool
-    let groundColor: Color
     @Binding var selectedSeason: Int
     let onRetry: () async -> Void
     let onPick: (Episode.Ref) -> Void
 
+    @Environment(\.pose) private var pose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 16)
-        let chipGround = groundColor.mix(with: .black, by: 0.3, in: .device)
+        let columnCount = pose == .closed ? 4 : 5
+        let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s8), count: columnCount)
 
         let bodyContent = VStack(alignment: .leading, spacing: Spacing.s16) {
             VStack(alignment: .leading, spacing: Spacing.s4) {
                 Text(verbatim: welcome.watching.upTo.title)
-                    .kitFont(.title3)
+                    .kitFont(.bodySm, weight: .semibold)
                     .foregroundStyle(.white)
                 Text(verbatim: welcome.watching.upTo.body)
-                    .kitFont(.meta)
+                    .kitFont(.caption)
                     .foregroundStyle(.white.opacity(0.65))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -44,23 +46,48 @@ struct WelcomeUpToPanel: View {
                 }
 
                 if let active {
-                    let columns = [GridItem(.adaptive(minimum: 58), spacing: Spacing.s8)]
-                    let grid = LazyVGrid(columns: columns, spacing: Spacing.s12) {
+                    let grid = LazyVGrid(columns: columns, spacing: Spacing.s8) {
                         ForEach(active.episodes) { episode in
                             let ref = Episode.Ref(seasonNumber: active.seasonNumber, episodeNumber: episode.episodeNumber)
-                            let baseState = MarkChip.State.from(episode, isNextUp: false)
+                            let watched = episode.isWatched
+                            let aired = episode.isAired
                             Button {
                                 onPick(ref)
                             } label: {
-                                MarkChip(
-                                    label: MarkChip.episodeLabel(episode.episodeNumber),
-                                    state: baseState == .next ? .open : baseState,
-                                    overlay: nil,
-                                    groundColor: chipGround
-                                )
+                                Text(verbatim: MarkChip.episodeLabel(episode.episodeNumber))
+                                    .kitFont(.bodySm, weight: .medium)
+                                    .monospacedDigit()
+                                    .foregroundStyle(
+                                        !aired
+                                            ? .white.opacity(0.3)
+                                            : watched
+                                                ? .white
+                                                : .white.opacity(0.9)
+                                    )
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 40)
+                                    .background(
+                                        !aired
+                                            ? .white.opacity(0.04)
+                                            : watched
+                                                ? .white.opacity(0.18)
+                                                : .white.opacity(0.06),
+                                        in: RoundedRectangle(cornerRadius: 10)
+                                    )
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 10)
+                                            .strokeBorder(
+                                                !aired
+                                                    ? .white.opacity(0.07)
+                                                    : watched
+                                                        ? .white.opacity(0.34)
+                                                        : .white.opacity(0.14),
+                                                lineWidth: 1
+                                            )
+                                    }
                             }
                             .buttonStyle(.plain)
-                            .disabled(!episode.isAired)
+                            .disabled(!aired)
                             .accessibilityLabel(Text(verbatim: "Up to \(episode.code) \(episode.title)"))
                         }
                     }
@@ -75,7 +102,7 @@ struct WelcomeUpToPanel: View {
                         }
                         .scrollIndicators(.hidden)
                     }
-                    .frame(maxHeight: 180)
+                    .frame(maxHeight: 196)
 
                     if let firstUnaired = active.episodes.first(where: { !$0.isAired }) {
                         let when = firstUnaired.airDateText.isEmpty
@@ -101,14 +128,16 @@ struct WelcomeUpToPanel: View {
             Text(verbatim: welcome.watching.datesLater)
                 .kitFont(.caption)
                 .foregroundStyle(.white.opacity(0.6))
+                .padding(.top, Spacing.s4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
         bodyContent
-            .padding(Spacing.s16)
-            .background(.white.opacity(0.08), in: shape)
+            .padding(Spacing.s20)
+            .background(.ultraThinMaterial, in: shape)
+            .background(.white.opacity(0.06), in: shape)
             .overlay {
-                shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
+                shape.strokeBorder(.white.opacity(0.14), lineWidth: 1)
             }
     }
 }

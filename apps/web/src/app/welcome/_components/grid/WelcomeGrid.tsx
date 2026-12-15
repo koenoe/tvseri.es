@@ -12,10 +12,9 @@ import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 
 import type { Grid } from '../../_lib/useSuggestions';
 import type { SearchState } from '../../_lib/useWelcomeSearch';
+import { WELCOME_POSTER_GRID } from '../layout';
 import WelcomeTile from './WelcomeTile';
 
-const GRID_CLASS =
-  'grid grid-cols-3 gap-3 md:grid-cols-4 md:gap-4 lg:grid-cols-6';
 const GHOST_KEYS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
 
 function GhostTiles() {
@@ -33,7 +32,7 @@ function GhostTiles() {
 
 function GhostGrid() {
   return (
-    <div aria-hidden="true" className={GRID_CLASS}>
+    <div aria-hidden="true" className={WELCOME_POSTER_GRID}>
       <GhostTiles />
     </div>
   );
@@ -145,7 +144,7 @@ export default function WelcomeGrid({
           : fill(WELCOME_COPY.search.results, { n: search.items.length })
         : null;
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         {countLabel ? (
           <p
             aria-live="polite"
@@ -154,7 +153,7 @@ export default function WelcomeGrid({
             {countLabel}
           </p>
         ) : null}
-        <div className={GRID_CLASS}>
+        <div className={WELCOME_POSTER_GRID}>
           {items.map((tile, index) => (
             <WelcomeTile
               eager={index < 6}
@@ -185,8 +184,8 @@ export default function WelcomeGrid({
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className={GRID_CLASS}>
+    <div className="flex flex-col gap-10">
+      <div className={WELCOME_POSTER_GRID}>
         {grid.items.map((tile, index) => (
           <WelcomeTile
             eager={index < 6}

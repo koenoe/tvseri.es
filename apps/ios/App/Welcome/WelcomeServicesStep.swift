@@ -4,7 +4,7 @@ import SwiftUI
 /// Step 1 (Services): matches prototype `D · Stage` (`servicesPickerSettings`):
 /// vertically centred block, display title + TopPill, Popular card with quiet
 /// inline region line (`Services in … · Change`), rounded-16 toggle tiles folded
-/// cleanly to 2 full rows per pose, and a quiet left-aligned `Show all N ⌄` link.
+/// cleanly to 2 full rows per pose, and a quiet centred `Show all N ⌄` link.
 struct WelcomeServicesStep: View {
     let welcome: Welcome
     let session: WelcomeSession
@@ -29,8 +29,8 @@ struct WelcomeServicesStep: View {
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                VStack(spacing: pose == .tall ? Spacing.s24 : Spacing.s16) {
-                    VStack(spacing: Spacing.s12) {
+                VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
+                    VStack(spacing: Spacing.s16) {
                         WelcomeStepHead(
                             title: welcome.services.title,
                             bodyText: welcome.services.body
@@ -51,7 +51,7 @@ struct WelcomeServicesStep: View {
                 }
                 .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose))
                 .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
-                .padding(.bottom, 84)
+                .padding(.bottom, 96)
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)
             }
             .scrollEdgeEffectStyle(.soft, for: .top)
@@ -96,8 +96,8 @@ struct WelcomeServicesStep: View {
 
         let gridGap: CGFloat = Spacing.s12
 
-        VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s16 : Spacing.s20) {
-            VStack(alignment: .leading, spacing: Spacing.s8) {
+        VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s20 : Spacing.s24) {
+            VStack(alignment: .leading, spacing: Spacing.s12) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
                     Text(verbatim: heading)
                         .kitFont(pose == .closed ? .tileTitle : .body, weight: .semibold)
@@ -215,9 +215,11 @@ struct WelcomeServicesStep: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, Spacing.s4)
             }
         }
-        .padding(pose == .closed ? Spacing.s16 : Spacing.s20)
+        .padding(WelcomeLayout.cardPadding(for: pose))
         .settingsCard()
     }
 
@@ -225,7 +227,7 @@ struct WelcomeServicesStep: View {
     /// the error line + Try again button, and two rows of ghost service tiles.
     private var failedServicesCard: some View {
         let count = columnCount * 2
-        return VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s16 : Spacing.s20) {
+        return VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s20 : Spacing.s24) {
             Text(verbatim: "Popular where you are")
                 .kitFont(pose == .closed ? .tileTitle : .body, weight: .semibold)
                 .foregroundStyle(.white)
@@ -274,7 +276,7 @@ struct WelcomeServicesStep: View {
             .ghostPulse()
             .accessibilityHidden(true)
         }
-        .padding(pose == .closed ? Spacing.s16 : Spacing.s20)
+        .padding(WelcomeLayout.cardPadding(for: pose))
         .settingsCard()
     }
 

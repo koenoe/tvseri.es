@@ -679,7 +679,7 @@ struct WelcomeCover: View {
                     .padding(.top, Spacing.s8)
             }
             .padding(.horizontal, horizontalInset)
-            .padding(.bottom, pose == .closed ? Spacing.s24 : Spacing.s32)
+            .padding(.bottom, pose == .closed ? 36 : pose == .tall ? Spacing.s40 : Spacing.s48)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             .ghostPulse()
             .accessibilityHidden(true)
@@ -687,17 +687,20 @@ struct WelcomeCover: View {
         case .services:
             let cols = pose == .wide ? 6 : pose == .tall ? 4 : 3
             let gridColumns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s12), count: cols)
-            VStack(spacing: pose == .tall ? Spacing.s24 : Spacing.s16) {
+            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
                 Spacer(minLength: 0)
-                skeletonHead(withPill: true)
-                VStack(alignment: .leading, spacing: Spacing.s16) {
-                    VStack(alignment: .leading, spacing: Spacing.s8) {
+                skeletonHead(withPill: true, bodyLines: 1)
+                VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s20 : Spacing.s24) {
+                    VStack(alignment: .leading, spacing: Spacing.s12) {
                         HStack {
                             GhostLine(.body, width: .points(160))
                             Spacer()
                             GhostLine(.meta, width: .points(64))
                         }
-                        GhostLine(.meta, width: .points(190))
+                        GhostLine(.meta, width: .points(210))
+                        Ghost(shape: Capsule())
+                            .frame(height: 44)
+                            .padding(.top, Spacing.s4)
                     }
                     LazyVGrid(columns: gridColumns, spacing: Spacing.s12) {
                         ForEach(0..<(cols * 2), id: \.self) { _ in
@@ -711,14 +714,17 @@ struct WelcomeCover: View {
                             .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16))
                         }
                     }
+                    GhostLine(.bodySm, width: .points(92))
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.top, Spacing.s4)
                 }
-                .padding(pose == .closed ? Spacing.s16 : Spacing.s20)
+                .padding(WelcomeLayout.cardPadding(for: pose))
                 .settingsCard()
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, horizontalInset)
             .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
-            .padding(.bottom, 84)
+            .padding(.bottom, 96)
             .overlay(alignment: .bottom) { skeletonBottomBar(withSearch: false) }
             .ghostPulse()
             .accessibilityHidden(true)
@@ -727,26 +733,29 @@ struct WelcomeCover: View {
             let colCount = pose == .wide ? 5 : pose == .tall ? 4 : 3
             let cols = Array(repeating: GridItem(.flexible(), spacing: pose.gutter, alignment: .top), count: colCount)
             ScrollView {
-                VStack(spacing: Spacing.s20) {
-                    skeletonHead(withPill: false)
+                VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
+                    skeletonHead(withPill: false, bodyLines: startPart == .watched ? 2 : 1)
                     if startPart == .watched {
                         Ghost(shape: Capsule())
                             .frame(width: 248, height: 36)
                             .frame(maxWidth: .infinity, alignment: pose == .closed ? .center : .leading)
                     }
-                    LazyVGrid(columns: cols, spacing: pose.gutter) {
+                    LazyVGrid(columns: cols, spacing: max(pose.gutter, Spacing.s20)) {
                         ForEach(0..<12, id: \.self) { _ in
                             VStack(alignment: .leading, spacing: Spacing.s6) {
                                 Ghost(shape: RoundedRectangle(cornerRadius: 10))
                                     .aspectRatio(2 / 3, contentMode: .fit)
                                 GhostLine(.caption, width: .fraction(0.75))
+                                if startPart == .watching {
+                                    GhostLine(.meta, width: .fraction(0.5))
+                                }
                             }
                         }
                     }
                 }
                 .padding(.horizontal, horizontalInset)
                 .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
-                .padding(.bottom, 96)
+                .padding(.bottom, 108)
             }
             .scrollIndicators(.hidden)
             .overlay(alignment: .bottom) { skeletonBottomBar(withSearch: true) }
@@ -754,23 +763,30 @@ struct WelcomeCover: View {
             .accessibilityHidden(true)
 
         case .username:
-            VStack(spacing: pose == .tall ? Spacing.s24 : Spacing.s16) {
+            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
                 Spacer(minLength: 0)
-                skeletonHead(withPill: false)
-                VStack(alignment: .leading, spacing: Spacing.s12) {
-                    Ghost(shape: RoundedRectangle(cornerRadius: 12))
-                        .frame(height: 48)
-                    GhostLine(.caption, width: .points(196))
+                skeletonHead(withPill: false, bodyLines: 1)
+                VStack(alignment: .leading, spacing: Spacing.s20) {
+                    VStack(alignment: .leading, spacing: Spacing.s8) {
+                        Ghost(shape: RoundedRectangle(cornerRadius: 12))
+                            .frame(height: 48)
+                        HStack(spacing: Spacing.s6) {
+                            Ghost(shape: Circle()).frame(width: 13, height: 13)
+                            GhostLine(.caption, width: .points(196))
+                        }
+                    }
                     HStack(spacing: Spacing.s12) {
                         Ghost(shape: Capsule()).frame(width: 112, height: 32)
                         GhostLine(.caption, width: .points(160))
                     }
                 }
-                .padding(Spacing.cardPad)
+                .padding(WelcomeLayout.cardPadding(for: pose))
                 .settingsCard()
-                VStack(alignment: .leading, spacing: Spacing.s12) {
-                    GhostLine(.tileTitle, width: .points(116))
-                    GhostLine(.meta, width: .points(164))
+                VStack(alignment: .leading, spacing: Spacing.s16) {
+                    VStack(alignment: .leading, spacing: Spacing.s6) {
+                        GhostLine(.tileTitle, width: .points(116))
+                        GhostLine(.meta, width: .points(164))
+                    }
                     HStack(spacing: Spacing.s8) {
                         ForEach(0..<5, id: \.self) { _ in
                             Ghost(shape: RoundedRectangle(cornerRadius: 8))
@@ -779,33 +795,7 @@ struct WelcomeCover: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(Spacing.cardPad)
-                .settingsCard()
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, horizontalInset)
-            .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
-            .padding(.bottom, 88)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .bottom) { skeletonBottomBar(withSearch: false) }
-            .ghostPulse()
-            .accessibilityHidden(true)
-
-        case .history:
-            VStack(spacing: Spacing.s24) {
-                Spacer(minLength: 0)
-                skeletonHead(withPill: false)
-                HStack(spacing: Spacing.s16) {
-                    Ghost(shape: RoundedRectangle(cornerRadius: 12))
-                        .frame(width: 44, height: 44)
-                    VStack(alignment: .leading, spacing: Spacing.s6) {
-                        GhostLine(.body, width: .points(170))
-                        GhostLine(.meta, width: .points(210))
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(Spacing.cardPad)
+                .padding(WelcomeLayout.cardPadding(for: pose))
                 .settingsCard()
                 Spacer(minLength: 0)
             }
@@ -817,13 +807,47 @@ struct WelcomeCover: View {
             .overlay(alignment: .bottom) { skeletonBottomBar(withSearch: false) }
             .ghostPulse()
             .accessibilityHidden(true)
+
+        case .history:
+            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
+                Spacer(minLength: 0)
+                skeletonHead(withPill: false, bodyLines: 2)
+                HStack(spacing: Spacing.s16) {
+                    Ghost(shape: RoundedRectangle(cornerRadius: 12))
+                        .frame(width: 44, height: 44)
+                    VStack(alignment: .leading, spacing: Spacing.s6) {
+                        GhostLine(.body, width: .points(170))
+                        GhostLine(.meta, width: .points(220))
+                        GhostLine(.meta, width: .points(150))
+                    }
+                    Spacer(minLength: 0)
+                    Ghost(shape: RoundedRectangle(cornerRadius: 4))
+                        .frame(width: 16, height: 16)
+                }
+                .padding(WelcomeLayout.cardPadding(for: pose))
+                .settingsCard()
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, horizontalInset)
+            .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
+            .padding(.bottom, 108)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .bottom) { skeletonBottomBar(withSearch: false) }
+            .ghostPulse()
+            .accessibilityHidden(true)
         }
     }
 
-    private func skeletonHead(withPill: Bool) -> some View {
-        VStack(spacing: Spacing.s8) {
+    private func skeletonHead(withPill: Bool, bodyLines: Int = 1) -> some View {
+        VStack(spacing: Spacing.s12) {
             GhostLine(.display, width: .points(240))
-            GhostLine(.bodySm, width: .points(220))
+            VStack(spacing: Spacing.s6) {
+                GhostLine(.bodySm, width: .points(250))
+                if bodyLines > 1 {
+                    GhostLine(.bodySm, width: .points(180))
+                }
+            }
             if withPill {
                 Ghost(shape: Capsule())
                     .frame(width: 196, height: 24)

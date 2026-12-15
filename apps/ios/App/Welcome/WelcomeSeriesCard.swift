@@ -174,29 +174,27 @@ struct WelcomeSeriesCard: View {
     }
 
     private var upToStage: some View {
-        VStack(alignment: .leading, spacing: Spacing.s12) {
-            HStack(spacing: Spacing.s12) {
-                Button {
-                    withAnimation(swapAnimation) { pickingUpTo = false }
-                } label: {
-                    CapsuleLabel(verbatim: welcome.actions.back, glyph: .chevronLeft16, size: .xs)
+        VStack(alignment: .leading, spacing: Spacing.s16) {
+            Button {
+                withAnimation(swapAnimation) { pickingUpTo = false }
+            } label: {
+                HStack(spacing: Spacing.s6) {
+                    GlyphIcon(glyph: .chevronLeft16, size: 14)
+                        .accessibilityHidden(true)
+                    Text(verbatim: welcome.actions.back)
+                        .kitFont(.bodySm, weight: .medium)
                 }
-                .buttonStyle(.borderedCapsule(.xs))
-
-                Text(verbatim: resolvedSeries?.title ?? tile.title)
-                    .kitFont(.title3)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-
-                Spacer(minLength: 0)
+                .foregroundStyle(.white.opacity(0.8))
+                .padding(.vertical, Spacing.s4)
+                .contentShape(.rect)
             }
+            .buttonStyle(.plain)
 
             if part == .watching {
                 WelcomeUpToPanel(
                     welcome: welcome,
                     history: page?.history,
                     failed: historyFailed,
-                    groundColor: groundColor,
                     selectedSeason: $selectedSeason,
                     onRetry: retryHistory,
                     onPick: { submit(.upTo($0)) }
@@ -220,13 +218,13 @@ struct WelcomeSeriesCard: View {
                     Text(verbatim: "Season \(season)")
                         .kitFont(.bodySm, weight: .medium)
                         .monospacedDigit()
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.white.opacity(0.9))
                         .frame(maxWidth: .infinity)
                         .frame(height: 40)
-                        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
                         .overlay {
                             RoundedRectangle(cornerRadius: 10)
-                                .strokeBorder(.white.opacity(0.1), lineWidth: 1)
+                                .strokeBorder(.white.opacity(0.14), lineWidth: 1)
                         }
                 }
                 .buttonStyle(.plain)
@@ -236,10 +234,10 @@ struct WelcomeSeriesCard: View {
         return VStack(alignment: .leading, spacing: Spacing.s16) {
             VStack(alignment: .leading, spacing: Spacing.s4) {
                 Text(verbatim: welcome.watched.question)
-                    .kitFont(.title3)
+                    .kitFont(.bodySm, weight: .semibold)
                     .foregroundStyle(.white)
                 Text(verbatim: welcome.watched.seasonNote)
-                    .kitFont(.meta)
+                    .kitFont(.caption)
                     .foregroundStyle(.white.opacity(0.65))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -251,13 +249,14 @@ struct WelcomeSeriesCard: View {
                 }
                 .scrollIndicators(.hidden)
             }
-            .frame(maxHeight: 180)
+            .frame(maxHeight: 196)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.s16)
-        .background(.white.opacity(0.08), in: shape)
+        .padding(Spacing.s20)
+        .background(.ultraThinMaterial, in: shape)
+        .background(.white.opacity(0.06), in: shape)
         .overlay {
-            shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
+            shape.strokeBorder(.white.opacity(0.14), lineWidth: 1)
         }
     }
 
@@ -307,6 +306,31 @@ struct WelcomeSeriesCard: View {
                 IMDbRating(imdb: Series.IMDb(rating: imdb.rating, url: nil))
                     .padding(.top, blockTop)
             }
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: Spacing.s12) {
+                    GhostLine(.meta, width: .points(44))
+                    GhostLine(.meta, width: .points(72))
+                    GhostLine(.meta, width: .points(116))
+                    Spacer(minLength: 0)
+                    Ghost(shape: RoundedRectangle(cornerRadius: 6))
+                        .frame(width: 24, height: 24)
+                }
+                .padding(.top, metaTop)
+
+                VStack(alignment: .leading, spacing: Spacing.s6) {
+                    GhostLine(.synopsis, width: .fraction(0.96))
+                    GhostLine(.synopsis, width: .fraction(0.88))
+                    GhostLine(.synopsis, width: .fraction(0.62))
+                }
+                .padding(.top, blockTop)
+
+                Ghost(shape: RoundedRectangle(cornerRadius: 6))
+                    .frame(width: 84, height: 22)
+                    .padding(.top, blockTop)
+            }
+            .ghostPulse()
+            .accessibilityHidden(true)
         }
     }
 

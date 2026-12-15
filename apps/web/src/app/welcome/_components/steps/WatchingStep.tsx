@@ -18,9 +18,10 @@ import type { Art } from '../Ground';
 import PicksBar, { type PickItem } from '../grid/PicksBar';
 import WelcomeGrid from '../grid/WelcomeGrid';
 import WelcomeSearch from '../grid/WelcomeSearch';
-import { SCROLL_PANE, WIDE_COLUMN } from '../layout';
+import { WIDE_COLUMN } from '../layout';
 import StepHead from '../StepHead';
 import type { StepNav } from '../Welcome';
+import WelcomeScroll from '../WelcomeScroll';
 
 type Props = Readonly<{
   nav: StepNav;
@@ -86,13 +87,13 @@ export default function WatchingStep({ nav, onArt, welcome }: Props) {
 
   return (
     <div className="relative h-full">
-      <div className={SCROLL_PANE}>
+      <WelcomeScroll>
         <main className={WIDE_COLUMN}>
           <StepHead
             body={welcome.watching.body}
             title={welcome.watching.title}
           />
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-5">
             <WelcomeSearch
               label={welcome.grid.search}
               onChange={setQuery}
@@ -120,7 +121,7 @@ export default function WatchingStep({ nav, onArt, welcome }: Props) {
             welcome={welcome}
           />
         </main>
-      </div>
+      </WelcomeScroll>
       <SeriesCard
         mode="watching"
         onAnswer={handleAnswer}

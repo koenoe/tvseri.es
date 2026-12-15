@@ -19,7 +19,7 @@ struct WelcomeIntroView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Spacer(minLength: Spacing.s64)
 
-                VStack(alignment: .leading, spacing: Spacing.s12) {
+                VStack(alignment: .leading, spacing: Spacing.s16) {
                     if let top {
                         RankPill(text: "\(top.label) · \(top.title)")
                     }
@@ -45,7 +45,7 @@ struct WelcomeIntroView: View {
                     }
                 }
                 .buttonStyle(.primaryCapsule(.lg, fullWidth: pose == .closed))
-                .padding(.top, 22)
+                .padding(.top, Spacing.s24)
             }
             .frame(maxWidth: wordsWidth, alignment: .leading)
             .padding(.horizontal, horizontalPadding)
@@ -65,9 +65,9 @@ struct WelcomeIntroView: View {
 
     private var bottomPadding: CGFloat {
         switch pose {
-        case .closed: 30
-        case .tall: Spacing.s32
-        case .wide: 42
+        case .closed: 36
+        case .tall: Spacing.s40
+        case .wide: Spacing.s48
         }
     }
 

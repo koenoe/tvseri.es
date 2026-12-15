@@ -51,13 +51,13 @@ struct WelcomeUsernameStep: View {
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                VStack(spacing: pose == .tall ? Spacing.s24 : Spacing.s16) {
+                VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
                     WelcomeStepHead(
                         title: welcome.username.title,
                         bodyText: welcome.username.body
                     )
 
-                    VStack(alignment: .leading, spacing: Spacing.s16) {
+                    VStack(alignment: .leading, spacing: Spacing.s20) {
                         UsernameField(
                             username: $draft.username,
                             hint: hint,
@@ -82,14 +82,14 @@ struct WelcomeUsernameStep: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    .padding(Spacing.cardPad)
+                    .padding(WelcomeLayout.cardPadding(for: pose))
                     .settingsCard()
 
                     profilePreview
                 }
                 .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose))
                 .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
-                .padding(.bottom, 88)
+                .padding(.bottom, 96)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)
             }
@@ -132,8 +132,8 @@ struct WelcomeUsernameStep: View {
         ].compactMap { $0 }
         let shownHandle = canSubmit ? draft.username : draft.savedUsername
 
-        return VStack(alignment: .leading, spacing: Spacing.s12) {
-            VStack(alignment: .leading, spacing: Spacing.s4) {
+        return VStack(alignment: .leading, spacing: Spacing.s16) {
+            VStack(alignment: .leading, spacing: Spacing.s6) {
                 Text(verbatim: "@\(shownHandle)")
                     .kitFont(.tileTitle)
                     .foregroundStyle(.white)
@@ -153,7 +153,7 @@ struct WelcomeUsernameStep: View {
             WelcomeProfileRail(tiles: tiles)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.cardPad)
+        .padding(WelcomeLayout.cardPadding(for: pose))
         .settingsCard()
     }
 

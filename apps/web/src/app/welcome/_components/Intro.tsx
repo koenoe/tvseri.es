@@ -23,12 +23,12 @@ export default function Intro({
   welcome: AppWelcome;
 }>) {
   return (
-    <main className="relative z-1 flex h-full w-full flex-col justify-end px-4 pt-16 pb-16 md:px-8 md:pt-20 md:pb-24">
-      <div className="flex max-w-[600px] flex-col items-start gap-4">
+    <main className="relative z-1 mx-auto flex h-full w-full max-w-page flex-col justify-end px-gutter pt-20 pb-20 md:pt-24 md:pb-28">
+      <div className="flex max-w-[600px] flex-col items-start gap-5">
         <TopPill top={top} />
         <h1 className={HEAD_TITLE}>{welcome.intro.title}</h1>
         <p className={HEAD_BODY}>{welcome.intro.body}</p>
-        <div className="pt-2">
+        <div className="pt-3">
           <Button
             className="min-w-[160px] justify-center"
             onClick={onStart}

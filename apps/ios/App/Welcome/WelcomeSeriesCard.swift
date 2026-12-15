@@ -78,7 +78,7 @@ struct WelcomeSeriesCard: View {
                                 closedBar(onClose: onClose)
                                 cardStage
                                     .padding(.horizontal, Spacing.page)
-                                    .padding(.top, 112)
+                                    .padding(.top, 96)
                                     .padding(.bottom, Spacing.s24)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -211,14 +211,21 @@ struct WelcomeSeriesCard: View {
         let blockTop = Spacing.s20
 
         return VStack(alignment: .leading, spacing: 0) {
-            TitleArt(
-                logo: resolvedSeries?.art.logo ?? "",
-                title: resolvedSeries?.title ?? tile.title,
-                variant: .hero,
-                box: titleBox,
-                lines: isRegular ? 2 : 1
-            )
-            .accessibilityAddTraits(.isHeader)
+            if let series = resolvedSeries {
+                TitleArt(
+                    logo: series.art.logo,
+                    title: series.title,
+                    variant: .hero,
+                    box: titleBox,
+                    lines: isRegular ? 2 : 1
+                )
+                .accessibilityAddTraits(.isHeader)
+            } else {
+                Ghost(shape: RoundedRectangle(cornerRadius: 8))
+                    .frame(width: compact ? 200 : 260, height: titleBox.height)
+                    .ghostPulse()
+                    .accessibilityHidden(true)
+            }
 
             metadataSection(metaTop: metaTop, blockTop: blockTop)
 

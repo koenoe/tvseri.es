@@ -49,7 +49,16 @@ export default function SeriesCardMeta({
   const bar = cn('block rounded-4', GHOST_FILL);
   return (
     <div className="flex w-full flex-col items-start gap-4 md:gap-5">
-      {card?.logo ? (
+      {loading ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            'block h-[60px] w-[200px] max-w-full rounded-8 md:h-[74px] md:w-[260px]',
+            GHOST_FILL,
+            PULSE,
+          )}
+        />
+      ) : card?.logo ? (
         <Image
           alt={title}
           className="h-auto max-h-[60px] w-auto max-w-[240px] object-contain object-left md:max-h-[74px] md:max-w-[300px]"

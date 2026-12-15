@@ -2,8 +2,31 @@
 
 import Button from '@/components/ui/button/Button';
 import { arrowLeftGlyph, arrowRightGlyph } from '@/components/ui/icon/glyphs';
-import { clearToastOver } from '@/components/ui/toast/clearToast';
+import { clearToastOver, TOAST_RIGHT } from '@/components/ui/toast/clearToast';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
+
+/**
+ * Aligns the toast directly above the action bar on both axes: clears its
+ * height vertically (`clearToastOver`) and pins the toast's right edge to the
+ * centred page column (`--toast-right`) so it never drifts into wide gutters.
+ */
+function alignToastToActionBar(
+  node: HTMLElement | null,
+): (() => void) | undefined {
+  const release = clearToastOver(node);
+  if (!node) {
+    return release;
+  }
+  const root = document.documentElement;
+  root.style.setProperty(
+    TOAST_RIGHT,
+    'calc(max(0px, (100vw - var(--container-page)) / 2) + var(--spacing-gutter))',
+  );
+  return () => {
+    release?.();
+    root.style.removeProperty(TOAST_RIGHT);
+  };
+}
 
 /**
  * The Welcome stage's stationary bottom-right navigation bar (rendered once
@@ -30,7 +53,7 @@ export default function ActionBar({
   return (
     <div
       className="pointer-events-none fixed inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 mx-auto flex w-full max-w-page items-center justify-between gap-2 px-gutter pt-3 md:bottom-12 md:justify-end"
-      ref={clearToastOver}
+      ref={alignToastToActionBar}
     >
       <div className="pointer-events-auto flex w-full items-center justify-between gap-2 md:w-auto md:justify-end">
         {onBack ? (

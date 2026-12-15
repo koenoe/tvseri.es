@@ -1,4 +1,5 @@
 import Core
+import Observation
 import SwiftUI
 
 /// Saves the member's services and region as Settings' Streaming services
@@ -6,18 +7,21 @@ import SwiftUI
 /// saves; the API's answer replaces it and a refusal puts the last one
 /// back. One per screen, so its write counters belong to that screen.
 @MainActor
+@Observable
 final class ServicesEditor {
+    /// True while a newly picked region's providers are being fetched.
+    private(set) var switchingRegion = false
     /// The newest services write: an older one's answer never lands over it.
-    private var writes = 0
+    @ObservationIgnored private var writes = 0
     /// The last selection confirmed by the server: what a failed concurrent
     /// write rolls back to, instead of an unconfirmed optimistic selection.
-    private var heldSelected: [StreamingService]?
+    @ObservationIgnored private var heldSelected: [StreamingService]?
     /// Region picks in flight (the web's `useRegion`): the card shows a pick
     /// at once, and quick picks settle on the latest one the server took.
-    private var regions: SaveLedger<String>?
+    @ObservationIgnored private var regions: SaveLedger<String>?
     /// The page for the region the server holds: what a failed pick goes
     /// back to.
-    private var heldPage: SettingsServices?
+    @ObservationIgnored private var heldPage: SettingsServices?
 
     /// Shows `next` at once and saves it; the list the API kept replaces
     /// it, and a refusal puts the last confirmed one back.
@@ -77,6 +81,7 @@ final class ServicesEditor {
         if regions == nil { heldPage = page }
         let sent = ledger.want { _ in code }
         regions = ledger
+        switchingRegion = true
         let name = page.countries.first { $0.code == code }?.name ?? code
         withAnimation(.snappy(duration: 0.24)) {
             data.services?.region.code = code
@@ -105,6 +110,7 @@ final class ServicesEditor {
             // (a reorder since included).
             regions = nil
             heldPage = nil
+            switchingRegion = false
             if answer != nil {
                 await onSaved?()
             }

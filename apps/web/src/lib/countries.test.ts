@@ -9,6 +9,7 @@ describe('listCountries', () => {
   it('lists every real country once, sorted by name', () => {
     const labels = countries.map((c) => c.name);
     expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)));
+    expect(new Set(labels).size).toBe(countries.length);
     expect(new Set(countries.map((c) => c.code)).size).toBe(countries.length);
     expect(countries.length).toBeGreaterThan(240);
     expect(countries.find((c) => c.code === 'NL')?.name).toBe('Netherlands');
@@ -16,7 +17,20 @@ describe('listCountries', () => {
 
   it('leaves out codes that are not countries', () => {
     const codes = new Set(countries.map((c) => c.code));
-    for (const code of ['EU', 'UN', 'ZZ', 'XK', 'AC', 'QO']) {
+    for (const code of [
+      'EU',
+      'UN',
+      'ZZ',
+      'XK',
+      'AC',
+      'QO',
+      'UK',
+      'DY',
+      'HV',
+      'NH',
+      'RH',
+      'VD',
+    ]) {
       expect(codes.has(code)).toBe(false);
     }
   });

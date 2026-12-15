@@ -20,7 +20,7 @@ export function useSavedRegion(initial: string) {
   const [ledger] = useState(() => createSaveLedger(initial));
   const [committed, setCommitted] = useState(initial);
   const [region, setOptimistic] = useOptimistic(committed);
-  const [, startSaving] = useTransition();
+  const [pending, startSaving] = useTransition();
 
   const choose = useCallback(
     (code: string, announce: boolean) => {
@@ -54,5 +54,5 @@ export function useSavedRegion(initial: string) {
     [ledger, setOptimistic],
   );
 
-  return { choose, committed, region };
+  return { choose, committed, pending, region };
 }

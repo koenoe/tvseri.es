@@ -63,6 +63,8 @@ export default function ServicePicker({
   children,
   count,
   empty,
+  loading = false,
+  loadingGrid,
   maxRestingCount,
   onToggle,
   picked,
@@ -76,6 +78,10 @@ export default function ServicePicker({
   count: string;
   /** Shown instead of the grid when the region's services didn't load */
   empty?: ReactNode;
+  /** True while a newly chosen region's providers are loading */
+  loading?: boolean;
+  /** Pulsing ghost grid shown in place of stale tiles while `loading` is true */
+  loadingGrid?: ReactNode;
   /** Upper bound rendered in the DOM while CSS `slotClass` folds rows before hydration */
   maxRestingCount?: number;
   onToggle: (provider: WatchProvider) => void;
@@ -179,7 +185,9 @@ export default function ServicePicker({
         </div>
         {children}
       </div>
-      {order.list.length === 0 && empty ? (
+      {loading && loadingGrid ? (
+        loadingGrid
+      ) : order.list.length === 0 && empty ? (
         empty
       ) : matches.length === 0 ? (
         <p className="rounded-14 bg-white/3 p-[18px] text-meta text-white/60">
@@ -204,7 +212,7 @@ export default function ServicePicker({
           })}
         </div>
       )}
-      {!needle && order.list.length > resting + 3 ? (
+      {!loading && !needle && order.list.length > resting + 3 ? (
         <ExpandButton
           label={moreLabel}
           layout={MORE}

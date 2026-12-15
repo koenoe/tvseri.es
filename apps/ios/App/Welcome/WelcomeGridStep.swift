@@ -27,6 +27,13 @@ struct WelcomeGridStep: View {
         session.grid(activeList)
     }
 
+    /// Suggestions for the grid: on Step 3 (Watched), hide series already
+    /// placed on Watching so every suggested slot is actionable.
+    private var visibleSuggestions: [WelcomeTile] {
+        guard part == .watched else { return grid.tiles }
+        return grid.tiles.filter { !session.isWatching($0.seriesId) }
+    }
+
     private var searchState: WelcomeSession.Search {
         session.searchState(part)
     }
@@ -65,7 +72,7 @@ struct WelcomeGridStep: View {
                 await session.loadPage(activeList, model: model)
             }
             if pose != .closed,
-               session.grid(activeList).tiles.count < 18,
+               visibleSuggestions.count < 18,
                session.grid(activeList).nextPage != nil,
                !session.grid(activeList).loading
             {
@@ -143,7 +150,7 @@ struct WelcomeGridStep: View {
         } else {
             VStack(spacing: Spacing.s24) {
                 VStack(spacing: max(pose.gutter, Spacing.s20)) {
-                    posterGrid(grid.tiles)
+                    posterGrid(visibleSuggestions)
                     if grid.loading && !grid.tiles.isEmpty {
                         ghostGrid
                     }
@@ -231,6 +238,10 @@ struct WelcomeGridStep: View {
     // MARK: Actions
 
     private func handleTap(_ tile: WelcomeTile) {
+        if part == .watched && session.isWatching(tile.seriesId) {
+            onOpenCard(tile)
+            return
+        }
         let current = session.state(tile.seriesId) ?? tile.state
         if current != nil {
             Task {

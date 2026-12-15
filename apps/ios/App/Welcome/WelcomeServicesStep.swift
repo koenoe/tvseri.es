@@ -181,7 +181,9 @@ struct WelcomeServicesStep: View {
                 }
             }
 
-            if shown.isEmpty, !needle.isEmpty {
+            if editor.switchingRegion {
+                serviceGhostGrid(count: cols * fitRows)
+            } else if shown.isEmpty, !needle.isEmpty {
                 Text(.noServiceMatches)
                     .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
@@ -201,7 +203,7 @@ struct WelcomeServicesStep: View {
                 }
             }
 
-            if canFold {
+            if canFold && !editor.switchingRegion {
                 Button {
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
                         showAll.toggle()
@@ -261,27 +263,31 @@ struct WelcomeServicesStep: View {
             .padding(.vertical, Spacing.s12)
             .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 14))
 
-            LazyVGrid(columns: gridColumns(gap: Spacing.s12), spacing: Spacing.s12) {
-                ForEach(0..<count, id: \.self) { _ in
-                    VStack(spacing: Spacing.s8) {
-                        Ghost(shape: RoundedRectangle(cornerRadius: 12))
-                            .frame(width: 56, height: 56)
-                        GhostLine(.caption, width: .points(54))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, Spacing.s16)
-                    .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 16)
-                            .strokeBorder(.white.opacity(0.06), lineWidth: 1)
-                    }
-                }
-            }
-            .ghostPulse()
-            .accessibilityHidden(true)
+            serviceGhostGrid(count: count)
         }
         .padding(WelcomeLayout.cardPadding(for: pose))
         .settingsCard()
+    }
+
+    private func serviceGhostGrid(count: Int) -> some View {
+        LazyVGrid(columns: gridColumns(gap: Spacing.s12), spacing: Spacing.s12) {
+            ForEach(0..<count, id: \.self) { _ in
+                VStack(spacing: Spacing.s8) {
+                    Ghost(shape: RoundedRectangle(cornerRadius: 12))
+                        .frame(width: 56, height: 56)
+                    GhostLine(.caption, width: .points(54))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, Spacing.s16)
+                .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16)
+                        .strokeBorder(.white.opacity(0.06), lineWidth: 1)
+                }
+            }
+        }
+        .ghostPulse()
+        .accessibilityHidden(true)
     }
 
     private var columnCount: Int {

@@ -121,6 +121,14 @@ export default function WelcomeGrid({
   const { height, width } = useViewportSize();
   const targetCount = posterTargetCount(width, height);
 
+  const visibleSuggestions =
+    mode === 'watched'
+      ? grid.items.filter((tile) => {
+          const tileState = states.get(tile.seriesId) ?? tile.state;
+          return !isHeldOnWatching(tileState, seenHere.has(tile.seriesId));
+        })
+      : grid.items;
+
   // On tall viewports where 3–4 full poster rows fit cleanly above the fold,
   // auto-fetch the next page once so the grid fills the available space.
   useEffect(() => {
@@ -129,7 +137,7 @@ export default function WelcomeGrid({
       grid.status !== 'ready' ||
       grid.nextPage === null ||
       grid.items.length === 0 ||
-      grid.items.length >= targetCount
+      visibleSuggestions.length >= targetCount
     ) {
       return;
     }
@@ -141,6 +149,7 @@ export default function WelcomeGrid({
     onMore,
     targetCount,
     trimmed,
+    visibleSuggestions.length,
   ]);
 
   if (trimmed) {
@@ -241,16 +250,13 @@ export default function WelcomeGrid({
   return (
     <div className="flex flex-col gap-10">
       <div className={WELCOME_POSTER_GRID}>
-        {grid.items.map((tile, index) => {
+        {visibleSuggestions.map((tile, index) => {
           const tileState = states.get(tile.seriesId) ?? tile.state;
-          const heldWatching =
-            mode === 'watched' &&
-            isHeldOnWatching(tileState, seenHere.has(tile.seriesId));
           const eager = index < 6;
           return (
             <WelcomeTile
               eager={eager}
-              heldWatching={heldWatching}
+              heldWatching={false}
               key={tile.seriesId}
               mode={mode}
               onOpen={onOpen}

@@ -21,6 +21,7 @@ import ServicePicker from '@/components/services/ServicePicker';
 import Button from '@/components/ui/button/Button';
 import { HIT_Y } from '@/components/ui/button/hitArea';
 import { CARD_SURFACE } from '@/components/ui/card/cardStyles';
+import { PULSE } from '@/components/ui/ghost/ghosts';
 import { closeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
@@ -66,6 +67,28 @@ const combobox = createLoader(() =>
   ),
 );
 
+const GHOST_GRID_CLASS = cn(POPULAR_GRID_CLASS, PULSE);
+
+function ServiceGhostGrid() {
+  return (
+    <div aria-hidden="true" className={GHOST_GRID_CLASS}>
+      {SERVICE_SLOT_INDICES.map((key) => {
+        const ghostClass = cn(
+          'flex flex-col items-center gap-2.5 px-2 py-4',
+          CARD_SURFACE,
+          serviceSlotClass(key),
+        );
+        return (
+          <span className={ghostClass} key={key}>
+            <span className={`size-14 rounded-12 ${GHOST_FILL}`} />
+            <span className={`h-3 w-14 rounded-4 ${GHOST_FILL}`} />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 type Props = Readonly<{
   onTop: (top: AppWelcomeTop | null) => void;
   services: ReturnType<typeof useSelectedServices>;
@@ -84,6 +107,7 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
   const {
     choose,
     committed: committedRegion,
+    pending: regionPending,
     region,
   } = useSavedRegion(view.region);
   const [regionFrom, setRegionFrom] = useState<'account' | 'locale'>(
@@ -208,23 +232,11 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
           {WELCOME_COPY.search.retry}
         </Button>
       </div>
-      <div aria-hidden="true" className={POPULAR_GRID_CLASS}>
-        {SERVICE_SLOT_INDICES.map((key) => {
-          const ghostClass = cn(
-            'flex flex-col items-center gap-2.5 px-2 py-4',
-            CARD_SURFACE,
-            serviceSlotClass(key),
-          );
-          return (
-            <span className={ghostClass} key={key}>
-              <span className={`size-14 rounded-12 ${GHOST_FILL}`} />
-              <span className={`h-3 w-14 rounded-4 ${GHOST_FILL}`} />
-            </span>
-          );
-        })}
-      </div>
+      <ServiceGhostGrid />
     </div>
   );
+
+  const loadingGrid = <ServiceGhostGrid />;
 
   const { height, width } = useViewportSize();
   const restingCount = serviceRestingCount(width, height);
@@ -245,6 +257,8 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
           <ServicePicker
             count={count}
             empty={empty}
+            loading={regionPending}
+            loadingGrid={loadingGrid}
             maxRestingCount={SERVICE_MAX_SLOTS}
             onToggle={services.toggle}
             picked={pickedIds}

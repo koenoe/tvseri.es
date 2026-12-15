@@ -2,7 +2,8 @@ export type Country = Readonly<{ code: string; name: string }>;
 
 /**
  * Codes `Intl.DisplayNames` knows but that are not countries to pick from:
- * regions (EU, UN), reserved and retired codes (ZZ, AN, YU…), and territories
+ * regions (EU, UN), reserved/alias and retired codes (UK → GB, DY → BJ,
+ * HV → BF, NH → VU, RH → ZW, VD → VN, ZZ, AN, YU…), and territories
  * without their own watch region.
  */
 const NOT_COUNTRIES = new Set([
@@ -17,10 +18,16 @@ const NOT_COUNTRIES = new Set([
   'BU',
   'CS',
   'DD',
+  'DY',
   'FX',
+  'HV',
+  'NH',
   'NT',
+  'RH',
   'SU',
   'TP',
+  'UK',
+  'VD',
   'YD',
   'YU',
   'ZR',

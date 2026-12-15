@@ -2,6 +2,8 @@ import { getToastHost } from './toastHost';
 
 /** The least distance (px) from the viewport's bottom to the toast's bottom */
 export const TOAST_CLEAR = '--toast-clear';
+/** The least distance from the viewport's right edge to the toast's right edge */
+export const TOAST_RIGHT = '--toast-right';
 /** The same, for the site footer while it is in view (set on the toast host) */
 export const TOAST_FOOTER = '--toast-footer';
 /** The least distance from the viewport's bottom, over an open bottom sheet */

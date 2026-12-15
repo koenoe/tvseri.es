@@ -8,6 +8,7 @@ struct WelcomeUpToPanel: View {
     let history: SeriesHistory?
     let failed: Bool
     let groundColor: Color
+    var framed = true
     @Binding var selectedSeason: Int
     let onRetry: () async -> Void
     let onPick: (Episode.Ref) -> Void
@@ -18,7 +19,7 @@ struct WelcomeUpToPanel: View {
         let shape = RoundedRectangle(cornerRadius: 16)
         let chipGround = groundColor.mix(with: .black, by: 0.3, in: .device)
 
-        VStack(alignment: .leading, spacing: Spacing.s16) {
+        let bodyContent = VStack(alignment: .leading, spacing: Spacing.s16) {
             VStack(alignment: .leading, spacing: Spacing.s4) {
                 Text(verbatim: welcome.watching.upTo.title)
                     .kitFont(.title3)
@@ -83,11 +84,17 @@ struct WelcomeUpToPanel: View {
                 .kitFont(.caption)
                 .foregroundStyle(.white.opacity(0.6))
         }
-        .padding(Spacing.s16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.08), in: shape)
-        .overlay {
-            shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
+
+        if framed {
+            bodyContent
+                .padding(Spacing.s16)
+                .background(.white.opacity(0.08), in: shape)
+                .overlay {
+                    shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
+                }
+        } else {
+            bodyContent
         }
     }
 }

@@ -70,10 +70,31 @@ struct WelcomeSeriesCard: View {
                 }
             }
             .containerBackground(.clear, for: .navigation)
-            .toolbar(removing: .title)
+            .navigationTitle(Text(verbatim: (!wide && pickingUpTo) ? (resolvedSeries?.title ?? tile.title) : ""))
+            .toolbarTitleDisplayMode(.inline)
             .sheetChrome()
             .toolbar {
-                SheetClose { dismiss() }
+                if !wide && pickingUpTo {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button {
+                            withAnimation(swapAnimation) { pickingUpTo = false }
+                        } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
+                                .foregroundStyle(.primary)
+                        }
+                        .buttonStyle(.glassCircle(SheetClose.diameter))
+                        .accessibilityLabel(Text(verbatim: welcome.actions.back))
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+
+                    ToolbarItem(placement: .confirmationAction) {
+                        CloseCircleButton { dismiss() }
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                } else {
+                    SheetClose { dismiss() }
+                }
             }
         }
         .presentationDetents(detents)
@@ -92,9 +113,12 @@ struct WelcomeSeriesCard: View {
                         height: heroHeight(for: proxy.size.height)
                     )
                     .environment(\.windowSize, proxy.size)
+                    .opacity(pickingUpTo ? (wide ? 0.3 : 0.12) : 1)
+                    .animation(swapAnimation, value: pickingUpTo)
                 }
-                .ignoresSafeArea()
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
             }
+            .ignoresSafeArea()
         }
         .task(id: tile.seriesId) {
             let region = model.me?.region ?? Locale.appRegion
@@ -202,21 +226,24 @@ struct WelcomeSeriesCard: View {
     }
 
     private var upToStage: some View {
-        VStack(alignment: .leading, spacing: Spacing.s12) {
-            HStack(spacing: Spacing.s12) {
-                Button {
-                    withAnimation(swapAnimation) { pickingUpTo = false }
-                } label: {
-                    CapsuleLabel(verbatim: welcome.actions.back, glyph: .chevronLeft16, size: .xs)
+        let wide = pose == .wide
+        return VStack(alignment: .leading, spacing: Spacing.s12) {
+            if wide {
+                HStack(spacing: Spacing.s12) {
+                    Button {
+                        withAnimation(swapAnimation) { pickingUpTo = false }
+                    } label: {
+                        CapsuleLabel(verbatim: welcome.actions.back, glyph: .chevronLeft16, size: .xs)
+                    }
+                    .buttonStyle(.borderedCapsule(.xs))
+
+                    Text(verbatim: resolvedSeries?.title ?? tile.title)
+                        .kitFont(.title3)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(.borderedCapsule(.xs))
-
-                Text(verbatim: resolvedSeries?.title ?? tile.title)
-                    .kitFont(.title3)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-
-                Spacer(minLength: 0)
             }
 
             if part == .watching {
@@ -225,24 +252,25 @@ struct WelcomeSeriesCard: View {
                     history: page?.history,
                     failed: historyFailed,
                     groundColor: groundColor,
+                    framed: wide,
                     selectedSeason: $selectedSeason,
                     onRetry: retryHistory,
                     onPick: { submit(.upTo($0)) }
                 )
             } else {
-                seasonStopPanel
+                seasonStopPanel(framed: wide)
             }
         }
     }
 
-    /// In-place glass season grid for Watched shows with 6+ seasons, matching
-    /// `WelcomeUpToPanel` without a floating dropdown menu.
-    private var seasonStopPanel: some View {
+    /// In-place season grid for Watched shows with 6+ seasons: glass card over
+    /// the backdrop on Wide, borderless directly on the tinted sheet on portrait.
+    private func seasonStopPanel(framed: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16)
         let stopSeasons = Array(offeredSeasons.dropLast())
         let columns = [GridItem(.adaptive(minimum: 88), spacing: Spacing.s8)]
 
-        return VStack(alignment: .leading, spacing: Spacing.s16) {
+        let content = VStack(alignment: .leading, spacing: Spacing.s16) {
             VStack(alignment: .leading, spacing: Spacing.s4) {
                 Text(verbatim: welcome.watched.question)
                     .kitFont(.title3)
@@ -274,11 +302,19 @@ struct WelcomeSeriesCard: View {
                 }
             }
         }
-        .padding(Spacing.s16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.08), in: shape)
-        .overlay {
-            shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
+
+        return Group {
+            if framed {
+                content
+                    .padding(Spacing.s16)
+                    .background(.white.opacity(0.08), in: shape)
+                    .overlay {
+                        shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
+                    }
+            } else {
+                content
+            }
         }
     }
 

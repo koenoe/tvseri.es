@@ -9,7 +9,7 @@ import { primaryAction } from '@/lib/welcome/flow';
 
 import { isWatchingState, useTiles } from '../../_lib/TilesContext';
 import useAnswer from '../../_lib/useAnswer';
-import { preloadSeriesCard } from '../../_lib/useSeriesCard';
+import { useLatestArt } from '../../_lib/useSeriesCard';
 import useSuggestions from '../../_lib/useSuggestions';
 import useWelcomeSearch from '../../_lib/useWelcomeSearch';
 import ActionBar from '../ActionBar';
@@ -41,16 +41,13 @@ export default function WatchingStep({ nav, onArt, welcome }: Props) {
   const search = useWelcomeSearch(query, remember);
   const runAnswer = useAnswer();
 
+  const updateArt = useLatestArt(onArt);
   const openCard = useCallback(
     (tile: AppWelcomeTile) => {
       setFocused(tile);
-      void preloadSeriesCard(tile.seriesId).then((card) => {
-        if (card?.backdrop) {
-          onArt({ color: card.backdropColor, image: card.backdrop });
-        }
-      });
+      updateArt(tile.seriesId);
     },
-    [onArt],
+    [updateArt],
   );
   const closeCard = useCallback(() => setFocused(null), []);
   const handleAnswer = useCallback(

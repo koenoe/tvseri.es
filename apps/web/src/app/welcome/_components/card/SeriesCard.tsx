@@ -18,13 +18,7 @@ import {
   STILL_LAYER,
   WORDS_FADE_IN,
 } from '@/components/ui/dialog/stillLayer';
-import {
-  arrowLeftGlyph,
-  bookmarkGlyph,
-  checkGlyph,
-  playGlyph,
-  seasonGlyph,
-} from '@/components/ui/icon/glyphs';
+import { arrowLeftGlyph } from '@/components/ui/icon/glyphs';
 import { ArtPlaceholder } from '@/components/ui/tile/PosterArt';
 import cn from '@/lib/cn';
 import { ensureSeries } from '@/lib/marking/ensureSeries';
@@ -33,9 +27,9 @@ import {
   useMarkingStoreApi,
 } from '@/lib/marking/MarkingProvider';
 import { seasonsToOffer, type WelcomeAnswer } from '@/lib/welcome/answers';
-import { fill } from '@/lib/welcome/copy';
 
 import useSeriesCard from '../../_lib/useSeriesCard';
+import SeriesCardAnswers from './SeriesCardAnswers';
 import SeriesCardMeta from './SeriesCardMeta';
 import UpToPicker from './UpToPicker';
 import useCardMotion from './useCardMotion';
@@ -94,9 +88,6 @@ export default function SeriesCard({
     close(false);
   };
   const chooseEpisode = (ref: EpisodeRef) => choose({ kind: 'upTo', ref });
-  const chooseWatchlist = () => choose({ kind: 'watchlist' });
-  const chooseStarted = () => choose({ kind: 'started' });
-  const chooseSeenAll = () => choose({ kind: 'seenAll' });
   const openUpTo = () => setPickingUpToFor(seriesId);
   const backFromUpTo = () => setPickingUpToFor(null);
 
@@ -183,95 +174,14 @@ export default function SeriesCard({
                 ) : (
                   <>
                     <SeriesCardMeta card={card} fallbackTitle={current.title} />
-                    {mode === 'watching' ? (
-                      current.premiere ? (
-                        <div className="flex flex-col items-start gap-3">
-                          <p className="text-body-sm text-white/75">
-                            {fill(welcome.watching.notOut, {
-                              premiere: current.premiere,
-                            })}
-                          </p>
-                          <div className="flex flex-wrap gap-2.5">
-                            <Button
-                              icon={bookmarkGlyph}
-                              onClick={chooseWatchlist}
-                              size="lg"
-                              variant="primary"
-                            >
-                              {welcome.watching.answers.watchlist}
-                            </Button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex w-full flex-col items-start gap-3">
-                          <p className="text-body-sm font-medium text-white/75">
-                            {welcome.watching.question}
-                          </p>
-                          <div className="grid w-full grid-cols-2 gap-2.5 md:grid-cols-3">
-                            <Button
-                              className="w-full justify-center"
-                              icon={seasonGlyph}
-                              onClick={openUpTo}
-                              size="lg"
-                              variant="primary"
-                            >
-                              {welcome.watching.answers.upTo}
-                            </Button>
-                            <Button
-                              className="w-full justify-center"
-                              icon={playGlyph}
-                              onClick={chooseStarted}
-                              size="lg"
-                              variant="glass"
-                            >
-                              {welcome.watching.answers.started}
-                            </Button>
-                            <Button
-                              className="w-full justify-center max-md:col-span-2"
-                              icon={checkGlyph}
-                              onClick={chooseSeenAll}
-                              size="lg"
-                              variant="glass"
-                            >
-                              {welcome.watching.answers.seenAll}
-                            </Button>
-                          </div>
-                        </div>
-                      )
-                    ) : (
-                      <div className="flex flex-col items-start gap-3">
-                        <p className="text-body-sm font-medium text-white/75">
-                          {welcome.watched.question}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          <Button
-                            icon={checkGlyph}
-                            onClick={chooseSeenAll}
-                            size="lg"
-                            variant="primary"
-                          >
-                            {welcome.watched.allOfIt}
-                          </Button>
-                          {seasons.slice(0, -1).map((seasonNumber) => {
-                            const label = fill(welcome.watched.upToSeason, {
-                              n: seasonNumber,
-                            });
-                            const chooseSeason = () =>
-                              choose({ kind: 'season', seasonNumber });
-                            return (
-                              <Button
-                                key={seasonNumber}
-                                onClick={chooseSeason}
-                                size="lg"
-                                variant="glass"
-                              >
-                                {label}
-                              </Button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
+                    <SeriesCardAnswers
+                      mode={mode}
+                      onChoose={choose}
+                      onOpenUpTo={openUpTo}
+                      premiere={current.premiere}
+                      seasons={seasons}
+                      welcome={welcome}
+                    />
                   </>
                 )}
               </SwapIn>

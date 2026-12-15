@@ -30,6 +30,7 @@ import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 import { primaryAction } from '@/lib/welcome/flow';
 
 import type { WelcomeView } from '../../_lib/types';
+import { forgetSeriesCards } from '../../_lib/useSeriesCard';
 import { forgetSuggestions } from '../../_lib/useSuggestions';
 import ActionBar from '../ActionBar';
 import { CENTERED_WIDE_COLUMN } from '../layout';
@@ -89,6 +90,7 @@ export default function ServicesStep({
     }
     initialKey.current = selectionKey;
     forgetSuggestions();
+    forgetSeriesCards();
     const controller = new AbortController();
     void readAs(
       fetch('/api/me/welcome/top', {

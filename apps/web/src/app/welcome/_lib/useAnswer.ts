@@ -26,20 +26,30 @@ import { useTiles } from './TilesContext';
 export default function useAnswer() {
   const marking = useMarking();
   const store = useMarkingStoreApi();
-  const { clearProvisional, markedHere, setProvisional } = useTiles();
+  const { clearProvisional, markedHere, seenHere, setProvisional, unmarkHere } =
+    useTiles();
   return useCallback(
     async (
       tile: Pick<AppWelcomeTile, 'seriesId' | 'title'>,
       answer: WelcomeAnswer,
       step: 'watched' | 'watching',
     ) => {
-      if (step === 'watched' && answer.kind !== 'remove') {
+      const addedHere =
+        step === 'watched' &&
+        answer.kind !== 'remove' &&
+        !seenHere.has(tile.seriesId);
+      if (addedHere) {
         markedHere(tile.seriesId);
+      } else if (answer.kind === 'remove') {
+        unmarkHere(tile.seriesId);
       }
       const token = setProvisional(tile.seriesId, provisionalState(answer));
       const seeded = await ensureSeries(store, tile.seriesId);
       const view = seeded ? store.getState().series[tile.seriesId]?.view : null;
       if (!view) {
+        if (addedHere) {
+          unmarkHere(tile.seriesId);
+        }
         clearProvisional(tile.seriesId, token);
         showToast({ title: SAVE_FAILED, tone: 'error' });
         return;
@@ -50,6 +60,14 @@ export default function useAnswer() {
       }
       clearProvisional(tile.seriesId, token);
     },
-    [clearProvisional, marking, markedHere, setProvisional, store],
+    [
+      clearProvisional,
+      marking,
+      markedHere,
+      seenHere,
+      setProvisional,
+      store,
+      unmarkHere,
+    ],
   );
 }

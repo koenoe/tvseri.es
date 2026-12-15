@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { UpToChips, UpToTabs } from '@/components/marking/UpToParts';
 import SwapIn from '@/components/motion/SwapIn';
+import Button from '@/components/ui/button/Button';
 import { ensureSeries } from '@/lib/marking/ensureSeries';
 import { seasonChips, tally } from '@/lib/marking/history/chips';
 import { useNextEpisode } from '@/lib/marking/hooks';
@@ -15,6 +16,7 @@ import {
 import { upToPlan } from '@/lib/marking/progress';
 import useSeasonEpisodes from '@/lib/series/useSeasonEpisodes';
 import { seasonsToOffer } from '@/lib/welcome/answers';
+import { WELCOME_COPY } from '@/lib/welcome/copy';
 
 const EMPTY_PLAN = { mark: [], unmark: [] };
 
@@ -35,12 +37,28 @@ export default function UpToPicker({
   const view = useMarkingStore((state) => state.series[seriesId]?.view);
   const next = useNextEpisode(seriesId) ?? null;
   const [selectedTab, setSelectedTab] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` retries a failed seed
   useEffect(() => {
-    if (!view) {
-      void ensureSeries(store, seriesId);
+    if (view) {
+      setFailed(false);
+      return;
     }
-  }, [seriesId, store, view]);
+    let live = true;
+    setFailed(false);
+    void ensureSeries(store, seriesId).then((seeded) => {
+      if (live && !seeded) {
+        setFailed(true);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [attempt, seriesId, store, view]);
+
+  const retry = useCallback(() => setAttempt((count) => count + 1), []);
 
   const seasonNumbers = useMemo(
     () => (view ? seasonsToOffer(view) : []),
@@ -106,6 +124,15 @@ export default function UpToPicker({
             />
           </SwapIn>
         </>
+      ) : failed ? (
+        <div className="flex items-center justify-between gap-3 py-2">
+          <p className="text-body-sm text-white/75">
+            Episodes didn’t load right now.
+          </p>
+          <Button onClick={retry} size="sm" variant="tonal">
+            {WELCOME_COPY.search.retry}
+          </Button>
+        </div>
       ) : (
         <p className="py-3 text-body-sm text-white/60">Loading episodes…</p>
       )}

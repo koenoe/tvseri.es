@@ -45,13 +45,13 @@ export default function SetupRow({
       >
         {/* the line says the count: the bars only draw it */}
         <span aria-hidden="true" className={SETUP_BARS}>
-          {setup.bars.map((bar) => (
-            <span
-              className={setupBar(bar.done)}
-              data-bar={bar.done ? 'done' : 'open'}
-              key={bar.part}
-            />
-          ))}
+          {setup.bars.map((bar) => {
+            const barClass = setupBar(bar.done);
+            const barState = bar.done ? 'done' : 'open';
+            return (
+              <span className={barClass} data-bar={barState} key={bar.part} />
+            );
+          })}
         </span>
       </EmptyState>
     </section>

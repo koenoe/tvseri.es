@@ -20,18 +20,31 @@ const LOADING: Grid = { items: [], nextPage: null, status: 'loading' };
 
 /** Each list's pages as far as Show more went, kept for the tab: a step opened again starts where it was */
 const grids = new Map<WelcomeList, Grid>();
+/** Bumped on `forgetSuggestions` so stale in-flight fetches never overwrite fresh lists */
+let generation = 0;
 
 /** The picked services changed: every list starts again from them */
-export const forgetSuggestions = () => grids.clear();
+export function forgetSuggestions() {
+  generation += 1;
+  grids.clear();
+}
 
 const pageUrl = (list: WelcomeList, page: number) =>
   `/api/me/welcome/suggestions?list=${list}&page=${page}`;
 
-export const readSuggestions = (url: string) =>
+export const readSuggestions = (url: string, signal?: AbortSignal) =>
   readAs(
-    fetch(url, { credentials: 'same-origin' }),
+    fetch(url, { credentials: 'same-origin', signal }),
     AppWelcomeSuggestionsSchema,
   );
+
+function mergeUniqueTiles(
+  existing: ReadonlyArray<AppWelcomeTile>,
+  incoming: ReadonlyArray<AppWelcomeTile>,
+): ReadonlyArray<AppWelcomeTile> {
+  const seen = new Set(existing.map((tile) => tile.seriesId));
+  return [...existing, ...incoming.filter((tile) => !seen.has(tile.seriesId))];
+}
 
 /**
  * One list of a step's grid, a page at a time (Show more): its tiles with
@@ -51,6 +64,7 @@ export default function useSuggestions(
 
   const load = useCallback(
     async (page: number) => {
+      const epoch = generation;
       const before = grids.get(list) ?? LOADING;
       const pending: Grid = {
         ...before,
@@ -59,9 +73,15 @@ export default function useSuggestions(
       grids.set(list, pending);
       setGrid(pending);
       const answer = await readSuggestions(pageUrl(list, page));
+      if (epoch !== generation) {
+        return;
+      }
       const settled: Grid = answer
         ? {
-            items: page > 1 ? [...before.items, ...answer.items] : answer.items,
+            items:
+              page > 1
+                ? mergeUniqueTiles(before.items, answer.items)
+                : answer.items,
             nextPage: answer.nextPage,
             status: 'ready',
           }
@@ -82,10 +102,10 @@ export default function useSuggestions(
   }, [list, load]);
 
   const more = useCallback(() => {
-    if (grid.nextPage) {
+    if (grid.status !== 'more' && grid.nextPage) {
       void load(grid.nextPage);
     }
-  }, [grid.nextPage, load]);
+  }, [grid.nextPage, grid.status, load]);
   const retry = useCallback(
     () => void load(grid.items.length > 0 && grid.nextPage ? grid.nextPage : 1),
     [grid.items.length, grid.nextPage, load],

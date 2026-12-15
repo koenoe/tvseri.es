@@ -44,6 +44,7 @@ export default function useWelcomeSearch(
       return;
     }
     let live = true;
+    const controller = new AbortController();
     setState((current) =>
       current.kind === 'loading' ? current : { ghosts: false, kind: 'loading' },
     );
@@ -55,6 +56,7 @@ export default function useWelcomeSearch(
     const ask = setTimeout(async () => {
       const answer = await readSuggestions(
         `/api/me/welcome/suggestions?q=${encodeURIComponent(q)}`,
+        controller.signal,
       );
       if (!live) {
         return;
@@ -69,6 +71,7 @@ export default function useWelcomeSearch(
     }, DEBOUNCE_MS);
     return () => {
       live = false;
+      controller.abort();
       clearTimeout(ask);
       clearTimeout(stall);
     };

@@ -39,6 +39,7 @@ const HINT_TONE = {
 
 type Props = Readonly<{
   nav: StepNav;
+  onUsernameChange: (username: string) => void;
   saved: WelcomeView['saved'];
   welcome: AppWelcome;
 }>;
@@ -47,10 +48,15 @@ type Props = Readonly<{
  * Step 4 (Username): keeps the generated handle or saves a new one with live
  * availability checks and cycling alternatives ("Another one").
  */
-export default function UsernameStep({ nav, saved, welcome }: Props) {
+export default function UsernameStep({
+  nav,
+  onUsernameChange,
+  saved,
+  welcome,
+}: Props) {
   const inputId = useId();
   const hintId = `${inputId}-hint`;
-  const [draft, setDraft] = useState(welcome.username.current);
+  const [draft, setDraft] = useState(saved.username);
   const [altIndex, setAltIndex] = useState(0);
   const { forDraft, isChecking, onDraft } = useUsernameAvailability(
     saved.username,
@@ -122,8 +128,9 @@ export default function UsernameStep({ nav, saved, welcome }: Props) {
       return;
     }
     const chosen = draft;
+    const previous = saved.username;
     nav.forward();
-    if (chosen === saved.username) {
+    if (chosen === previous) {
       void keepUsername()
         .then((result) => {
           if (!result?.ok) {
@@ -135,6 +142,7 @@ export default function UsernameStep({ nav, saved, welcome }: Props) {
         });
       return;
     }
+    onUsernameChange(chosen);
     void updateProfile({
       name: saved.name,
       username: chosen,
@@ -143,6 +151,7 @@ export default function UsernameStep({ nav, saved, welcome }: Props) {
         if (result?.ok) {
           return;
         }
+        onUsernameChange(previous);
         if (result && !result.ok && result.error === 'taken') {
           showToast({
             title: 'That username was just taken. Change it in Settings.',
@@ -153,9 +162,10 @@ export default function UsernameStep({ nav, saved, welcome }: Props) {
         showToast({ title: SAVE_FAILED, tone: 'error' });
       })
       .catch(() => {
+        onUsernameChange(previous);
         showToast({ title: SAVE_FAILED, tone: 'error' });
       });
-  }, [blocked, draft, nav, saved.name, saved.username]);
+  }, [blocked, draft, nav, onUsernameChange, saved.name, saved.username]);
 
   const handleSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {

@@ -38,7 +38,7 @@ export default function ActionBar({
       <div className="pointer-events-auto flex w-full items-center justify-between gap-2 md:w-auto md:justify-end">
         {onBack ? (
           <Button
-            className="shadow-[0_10px_24px_-8px_rgb(0_0_0/0.6)]"
+            className="shadow-tile-deep"
             icon={arrowLeftGlyph}
             onClick={onBack}
             size="lg"
@@ -51,7 +51,7 @@ export default function ActionBar({
         )}
         <Button
           aria-disabled={blocked}
-          className="min-w-[176px] justify-center shadow-[0_10px_24px_-8px_rgb(0_0_0/0.6)]"
+          className="min-w-[176px] justify-center shadow-tile-deep"
           onClick={blocked ? undefined : onPrimary}
           pending={pending}
           size="lg"

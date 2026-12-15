@@ -5,16 +5,17 @@ import type {
   AppWelcomeTile,
   WelcomeList,
 } from '@tvseri.es/schemas';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { Segmented, SegmentedItem } from '@/components/ui/button/Segmented';
+import { watchedTabs } from '@/lib/welcome/answer';
 import type { WelcomeAnswer } from '@/lib/welcome/answers';
 import { fill } from '@/lib/welcome/copy';
 import { primaryAction } from '@/lib/welcome/flow';
 
 import { isSeenState, useTiles } from '../../_lib/TilesContext';
 import useAnswer from '../../_lib/useAnswer';
-import { preloadSeriesCard } from '../../_lib/useSeriesCard';
+import { useLatestArt } from '../../_lib/useSeriesCard';
 import useSuggestions from '../../_lib/useSuggestions';
 import useWelcomeSearch from '../../_lib/useWelcomeSearch';
 import ActionBar from '../ActionBar';
@@ -28,6 +29,7 @@ import StepHead from '../StepHead';
 import type { StepNav } from '../Welcome';
 
 type Props = Readonly<{
+  hasServices: boolean;
   nav: StepNav;
   onArt: (art: Art | null) => void;
   welcome: AppWelcome;
@@ -37,11 +39,19 @@ type Props = Readonly<{
  * Step 3 (Watched): tap any poster to toggle "Seen it all", or tap the
  * layers button to open its Series Focus Card and pick a season stop.
  */
-export default function WatchedStep({ nav, onArt, welcome }: Props) {
-  const tabs = welcome.watched.tabs;
-  const [list, setList] = useState<WelcomeList>(
+export default function WatchedStep({
+  hasServices,
+  nav,
+  onArt,
+  welcome,
+}: Props) {
+  const tabs = useMemo(() => watchedTabs(hasServices), [hasServices]);
+  const [selectedList, setSelectedList] = useState<WelcomeList>(
     () => tabs[0]?.list ?? 'top-rated',
   );
+  const list = tabs.some((tab) => tab.list === selectedList)
+    ? selectedList
+    : (tabs[0]?.list ?? 'top-rated');
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState<AppWelcomeTile | null>(null);
   const { known, remember, seenHere, states } = useTiles();
@@ -49,18 +59,7 @@ export default function WatchedStep({ nav, onArt, welcome }: Props) {
   const search = useWelcomeSearch(query, remember);
   const runAnswer = useAnswer();
 
-  const latestArtId = useRef<number | null>(null);
-  const updateArt = useCallback(
-    (seriesId: number) => {
-      latestArtId.current = seriesId;
-      void preloadSeriesCard(seriesId).then((card) => {
-        if (latestArtId.current === seriesId && card?.backdrop) {
-          onArt({ color: card.backdropColor, image: card.backdrop });
-        }
-      });
-    },
-    [onArt],
-  );
+  const updateArt = useLatestArt(onArt);
   const openCard = useCallback(
     (tile: AppWelcomeTile) => {
       setFocused(tile);
@@ -77,6 +76,10 @@ export default function WatchedStep({ nav, onArt, welcome }: Props) {
   );
   const handleTap = useCallback(
     (tile: AppWelcomeTile) => {
+      if (tile.premiere) {
+        openCard(tile);
+        return;
+      }
       const current = states.get(tile.seriesId) ?? tile.state;
       // Already tracked as Watching from step 2: open the card instead of
       // silently overwriting their Watching progress with "Seen it all".
@@ -141,7 +144,7 @@ export default function WatchedStep({ nav, onArt, welcome }: Props) {
             <Segmented label={welcome.watched.title}>
               {tabs.map((tab) => {
                 const pressed = tab.list === list;
-                const select = () => setList(tab.list);
+                const select = () => setSelectedList(tab.list);
                 return (
                   <SegmentedItem
                     key={tab.list}

@@ -1,12 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { readAs } from '@/lib/api/readAs';
 import { type WelcomeCard, WelcomeCardSchema } from '@/lib/welcome/card';
 
+import type { Art } from '../_components/Ground';
+
 /** One read per series for the tab: a card opened again draws at once */
 const cards = new Map<number, Promise<WelcomeCard | null>>();
+
+/** Services or region changed: cards re-read their streaming service and age rating */
+export function forgetSeriesCards() {
+  cards.clear();
+}
 
 /** Starts the read early (a tile's hover or focus), so the card opens drawn */
 export function preloadSeriesCard(
@@ -28,6 +35,25 @@ export function preloadSeriesCard(
   });
   cards.set(seriesId, read);
   return read;
+}
+
+/**
+ * Updates the welcome ground to the latest focused series' backdrop, ignoring
+ * earlier in-flight card reads that settle out of order.
+ */
+export function useLatestArt(onArt: (art: Art | null) => void) {
+  const latest = useRef<number | null>(null);
+  return useCallback(
+    (seriesId: number) => {
+      latest.current = seriesId;
+      void preloadSeriesCard(seriesId).then((card) => {
+        if (latest.current === seriesId && card?.backdrop) {
+          onArt({ color: card.backdropColor, image: card.backdrop });
+        }
+      });
+    },
+    [onArt],
+  );
 }
 
 type Read = Readonly<{ card: WelcomeCard | null; id: number; done: boolean }>;

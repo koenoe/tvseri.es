@@ -12,7 +12,7 @@ import { WELCOME_COPY } from './copy';
 const ALTERNATIVES = 5;
 
 /** The watched step's tabs: the services' own only once one is picked */
-const watchedTabs = (hasServices: boolean) =>
+export const watchedTabs = (hasServices: boolean) =>
   WELCOME_LISTS.filter(
     (list) =>
       list !== 'watching' && (hasServices || list !== 'on-your-services'),

@@ -2,7 +2,7 @@
 
 import type { AppWelcomeTop, SetupPart } from '@tvseri.es/schemas';
 import { useRouter } from 'next/navigation';
-import { type CSSProperties, useCallback, useState } from 'react';
+import { type CSSProperties, useCallback, useMemo, useState } from 'react';
 
 import { toPageColor } from '@/components/background/pageColor';
 import PageSlide from '@/components/motion/PageSlide';
@@ -44,6 +44,7 @@ export default function Welcome(view: WelcomeView) {
   const { go, next, step } = useWelcomeUrl(steps);
   const router = useRouter();
   const services = useSelectedServices(view.picked, { undo: false });
+  const [savedProfile, setSavedProfile] = useState(view.saved);
   const [top, setTop] = useState(welcome.top);
   const [art, setArt] = useState<Art | null>(() => artOf(welcome.top));
 
@@ -51,6 +52,9 @@ export default function Welcome(view: WelcomeView) {
   const changeTop = useCallback((fresh: AppWelcomeTop | null) => {
     setTop(fresh);
     setArt(artOf(fresh));
+  }, []);
+  const updateSavedUsername = useCallback((username: string) => {
+    setSavedProfile((current) => ({ ...current, username }));
   }, []);
 
   const index = step === 'intro' ? -1 : steps.indexOf(step);
@@ -66,11 +70,14 @@ export default function Welcome(view: WelcomeView) {
         : -1
       : travel.direction;
   const last = index === steps.length - 1;
-  const nav: StepNav = {
-    back: index > 0 ? () => go(steps[index - 1] as SetupPart) : null,
-    forward: last ? leave : () => go(steps[index + 1] as SetupPart),
-    last,
-  };
+  const nav = useMemo<StepNav>(
+    () => ({
+      back: index > 0 ? () => go(steps[index - 1] as SetupPart) : null,
+      forward: last ? leave : () => go(steps[index + 1] as SetupPart),
+      last,
+    }),
+    [go, index, last, leave, steps],
+  );
   const label = fill(WELCOME_COPY.actions.step, {
     n: index + 1,
     total: steps.length,
@@ -79,7 +86,8 @@ export default function Welcome(view: WelcomeView) {
     index < 0 ? null : (
       <StepIndicator index={index} label={label} total={steps.length} />
     );
-  const start = () => go(steps[0] as SetupPart);
+  const start = useCallback(() => go(steps[0] as SetupPart), [go, steps]);
+  const hasServices = services.selected.length > 0;
 
   let body: React.ReactNode;
   switch (step) {
@@ -101,10 +109,24 @@ export default function Welcome(view: WelcomeView) {
       body = <WatchingStep nav={nav} onArt={setArt} welcome={welcome} />;
       break;
     case 'watched':
-      body = <WatchedStep nav={nav} onArt={setArt} welcome={welcome} />;
+      body = (
+        <WatchedStep
+          hasServices={hasServices}
+          nav={nav}
+          onArt={setArt}
+          welcome={welcome}
+        />
+      );
       break;
     case 'username':
-      body = <UsernameStep nav={nav} saved={view.saved} welcome={welcome} />;
+      body = (
+        <UsernameStep
+          nav={nav}
+          onUsernameChange={updateSavedUsername}
+          saved={savedProfile}
+          welcome={welcome}
+        />
+      );
       break;
     case 'history':
       body = (

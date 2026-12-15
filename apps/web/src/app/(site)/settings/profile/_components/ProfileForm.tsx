@@ -3,11 +3,13 @@ import * as m from 'motion/react-m';
 import { type ChangeEvent, type FormEvent, useId, useRef } from 'react';
 import { appearFrom } from '@/components/motion/appear';
 import Button from '@/components/ui/button/Button';
+import Field from '@/components/ui/field/Field';
 import InputShell, { INPUT_CLASS } from '@/components/ui/field/InputShell';
+import UsernameField from '@/components/ui/field/UsernameField';
 import { lockGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import type { UsernameHint } from '@/lib/account/usernameHint';
-import Field from './Field';
+
 import { FORM_CARD } from './profileLayout';
 
 /**
@@ -46,9 +48,6 @@ export default function ProfileForm({
   const ids = useId();
   const nameId = `${ids}-name`;
   const nameHintId = `${ids}-name-hint`;
-  const usernameId = `${ids}-username`;
-  const usernameHintId = `${ids}-username-hint`;
-  const usernameInvalid = hint.tone === 'bad';
   const saveBlocked = !canSave;
   const saveRef = useRef<HTMLButtonElement>(null);
   // Cancel leaves with the edit it undid: Save, which stays (as "Saved"),
@@ -79,32 +78,13 @@ export default function ProfileForm({
             />
           </InputShell>
         </Field>
-        <Field
-          hint={hint.message}
-          hintId={usernameHintId}
-          id={usernameId}
+        <UsernameField
+          hint={hint}
           label="Username"
-          tone={hint.tone}
-        >
-          <InputShell className="h-12 px-4" invalid={usernameInvalid}>
-            <span className="text-body text-white/60 md:text-body-sm">
-              tvseri.es/u/
-            </span>
-            <input
-              aria-describedby={usernameHintId}
-              aria-invalid={usernameInvalid}
-              autoCapitalize="off"
-              autoComplete="off"
-              autoCorrect="off"
-              className={INPUT_CLASS}
-              id={usernameId}
-              onChange={onUsername}
-              spellCheck={false}
-              type="text"
-              value={username}
-            />
-          </InputShell>
-        </Field>
+          onChange={onUsername}
+          prefix="tvseri.es/u/"
+          value={username}
+        />
         <div className="flex flex-col gap-2">
           <span className="text-body-sm font-semibold text-white">Email</span>
           <span className="flex h-12 items-center gap-2.5 rounded-10 px-4 text-body-sm text-white/60 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">

@@ -5,6 +5,12 @@ import { memo } from 'react';
 import { FILL_BEFORE } from '@/components/motion/fillBefore';
 import Badge from '@/components/ui/button/Badge';
 import ChoiceButton from '@/components/ui/button/ChoiceButton';
+import {
+  chevronDownGlyph,
+  chevronLeftGlyph,
+  chevronRightGlyph,
+} from '@/components/ui/icon/glyphs';
+import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 import { episodeLabel } from '@/lib/marking/copy';
 import type { SetState, SheetChip } from '@/lib/marking/history/chips';
@@ -13,6 +19,10 @@ import type { EpisodeRef } from '@/lib/marking/types';
 import { UP_TO_KINDS, type UpToKind } from '@/lib/marking/upTo';
 import EpisodeChip from './EpisodeChip';
 import type { ChipOverlay } from './MarkChip';
+import SeasonMenu from './SeasonMenu';
+
+/** Above 5 seasons, switch from a tab strip to a compact dropdown + steppers so 6–36 season shows stay one row */
+export const COMPACT_SEASON_LIMIT = 5;
 
 const DOT: Readonly<Record<SetState, string>> = {
   '': 'bg-white/25',
@@ -27,6 +37,9 @@ const DOT: Readonly<Record<SetState, string>> = {
  */
 const SEASON_TAB = `${FILL_BEFORE} flex h-7.5 cursor-pointer items-center gap-1.5 rounded-[7px] px-3 text-body-sm font-medium text-white/60 transition-colors aria-selected:text-white aria-selected:before:bg-white/15`;
 
+const STEP_BTN =
+  'flex size-7.5 cursor-pointer items-center justify-center rounded-[7px] text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-white/70';
+
 export const UpToTabs = memo(function UpToTabs({
   onPick,
   seasons,
@@ -36,6 +49,100 @@ export const UpToTabs = memo(function UpToTabs({
   tab: number;
   onPick: (seasonNumber: number) => void;
 }>) {
+  if (seasons.length > COMPACT_SEASON_LIMIT) {
+    const index = Math.max(
+      0,
+      seasons.findIndex((season) => season.seasonNumber === tab),
+    );
+    const active = seasons[index] ?? seasons[0];
+    const prev = index > 0 ? seasons[index - 1] : null;
+    const next = index < seasons.length - 1 ? seasons[index + 1] : null;
+    const goPrev = () => {
+      if (prev) {
+        onPick(prev.seasonNumber);
+      }
+    };
+    const goNext = () => {
+      if (next) {
+        onPick(next.seasonNumber);
+      }
+    };
+    const options = seasons.map((season) => ({
+      label: `Season ${season.seasonNumber}`,
+      seasonNumber: season.seasonNumber,
+      state: season.state,
+    }));
+    const activeDot = cn(
+      'block size-1.5 shrink-0 rounded-full',
+      DOT[active?.state ?? ''],
+    );
+    const renderTrigger = ({
+      controls,
+      open,
+      ref,
+      toggle,
+    }: {
+      controls: string | undefined;
+      open: boolean;
+      ref: React.RefObject<HTMLButtonElement | null>;
+      toggle: () => void;
+    }) => {
+      const chevron = cn(
+        'text-white/60 transition-transform duration-160',
+        open && 'rotate-180',
+      );
+      return (
+        <button
+          aria-controls={controls}
+          aria-expanded={open}
+          aria-haspopup="listbox"
+          className="flex h-7.5 cursor-pointer items-center gap-2 rounded-[7px] bg-white/14 px-3 text-body-sm font-medium text-white transition-colors hover:bg-white/18"
+          onClick={toggle}
+          ref={ref}
+          type="button"
+        >
+          <i aria-hidden="true" className={activeDot} />
+          <span className="tabular-nums">
+            {`Season ${active?.seasonNumber ?? tab}`}
+          </span>
+          <span className="text-caption text-white/50 tabular-nums">
+            {`/ ${seasons.length}`}
+          </span>
+          <Icon className={chevron} glyph={chevronDownGlyph} size={14} />
+        </button>
+      );
+    };
+    return (
+      <div className="inline-flex items-center gap-1 self-start rounded-10 bg-black/25 p-1">
+        <button
+          aria-label="Previous season"
+          className={STEP_BTN}
+          disabled={!prev}
+          onClick={goPrev}
+          type="button"
+        >
+          <Icon glyph={chevronLeftGlyph} size={14} />
+        </button>
+        <SeasonMenu
+          ariaLabel="Choose season"
+          onPick={onPick}
+          options={options}
+          selected={active?.seasonNumber ?? null}
+          trigger={renderTrigger}
+        />
+        <button
+          aria-label="Next season"
+          className={STEP_BTN}
+          disabled={!next}
+          onClick={goNext}
+          type="button"
+        >
+          <Icon glyph={chevronRightGlyph} size={14} />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div
       className="flex flex-wrap gap-1 self-start rounded-10 bg-black/25 p-1"

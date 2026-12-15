@@ -24,7 +24,7 @@ import type { Art } from '../Ground';
 import PicksBar, { type PickItem } from '../grid/PicksBar';
 import WelcomeGrid from '../grid/WelcomeGrid';
 import WelcomeSearch from '../grid/WelcomeSearch';
-import { WIDE_COLUMN } from '../layout';
+import { SCROLL_PANE, WIDE_COLUMN } from '../layout';
 import StepHead from '../StepHead';
 import type { StepNav } from '../Welcome';
 
@@ -130,54 +130,58 @@ export default function WatchedStep({
   });
 
   return (
-    <main className={WIDE_COLUMN}>
-      <StepHead body={welcome.watched.body} title={welcome.watched.title} />
-      <div className="flex flex-col items-center gap-4">
-        <WelcomeSearch
-          label={welcome.grid.search}
-          onChange={setQuery}
-          query={query}
-          state={search.state}
-        />
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          {tabs.length > 1 ? (
-            <Segmented label={welcome.watched.title}>
-              {tabs.map((tab) => {
-                const pressed = tab.list === list;
-                const select = () => setSelectedList(tab.list);
-                return (
-                  <SegmentedItem
-                    key={tab.list}
-                    onClick={select}
-                    pressed={pressed}
-                  >
-                    {tab.label}
-                  </SegmentedItem>
-                );
-              })}
-            </Segmented>
-          ) : null}
-          <PicksBar
-            items={seenItems}
-            label={seenLabel}
+    <div className="relative h-full">
+      <div className={SCROLL_PANE}>
+        <main className={WIDE_COLUMN}>
+          <StepHead body={welcome.watched.body} title={welcome.watched.title} />
+          <div className="flex flex-col items-center gap-4">
+            <WelcomeSearch
+              label={welcome.grid.search}
+              onChange={setQuery}
+              query={query}
+              state={search.state}
+            />
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {tabs.length > 1 ? (
+                <Segmented label={welcome.watched.title}>
+                  {tabs.map((tab) => {
+                    const pressed = tab.list === list;
+                    const select = () => setSelectedList(tab.list);
+                    return (
+                      <SegmentedItem
+                        key={tab.list}
+                        onClick={select}
+                        pressed={pressed}
+                      >
+                        {tab.label}
+                      </SegmentedItem>
+                    );
+                  })}
+                </Segmented>
+              ) : null}
+              <PicksBar
+                items={seenItems}
+                label={seenLabel}
+                onOpen={openCard}
+                onRemove={handleRemove}
+              />
+            </div>
+          </div>
+          <WelcomeGrid
+            grid={grid}
+            mode="watched"
+            onMore={more}
             onOpen={openCard}
-            onRemove={handleRemove}
+            onRetryGrid={retryGrid}
+            onRetrySearch={search.retry}
+            onTap={handleTap}
+            query={query}
+            search={search.state}
+            states={states}
+            welcome={welcome}
           />
-        </div>
+        </main>
       </div>
-      <WelcomeGrid
-        grid={grid}
-        mode="watched"
-        onMore={more}
-        onOpen={openCard}
-        onRetryGrid={retryGrid}
-        onRetrySearch={search.retry}
-        onTap={handleTap}
-        query={query}
-        search={search.state}
-        states={states}
-        welcome={welcome}
-      />
       <SeriesCard
         mode="watched"
         onAnswer={handleAnswer}
@@ -191,6 +195,6 @@ export default function WatchedStep({
         onBack={nav.back}
         onPrimary={nav.forward}
       />
-    </main>
+    </div>
   );
 }

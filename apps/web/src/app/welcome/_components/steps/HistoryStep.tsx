@@ -29,7 +29,7 @@ import type { WelcomeDevice } from '../../_data/loadWelcome';
 import { useTiles } from '../../_lib/TilesContext';
 import type { WelcomeConnections } from '../../_lib/types';
 import ActionBar from '../ActionBar';
-import { NARROW_COLUMN } from '../layout';
+import { CENTERED_SCROLL_PANE, NARROW_COLUMN } from '../layout';
 import ProfileRail, { type RailTile } from '../ProfileRail';
 import StepHead from '../StepHead';
 import type { StepNav } from '../Welcome';
@@ -190,60 +190,64 @@ export default function HistoryStep({
   });
 
   return (
-    <main className={NARROW_COLUMN}>
-      <StepHead body={body} title={welcome.history.title} />
-      {isChromium ? (
-        <>
-          <div className="flex flex-col gap-3">
-            <ExtensionStatusLine browser="supported" />
-            <AppsAccordion needsYou={needsYou}>
+    <div className="relative h-full">
+      <div className={CENTERED_SCROLL_PANE}>
+        <main className={NARROW_COLUMN}>
+          <StepHead body={body} title={welcome.history.title} />
+          {isChromium ? (
+            <>
               <div className="flex flex-col gap-3">
-                {shown.map((service) => {
-                  const entry = connections.services[service];
-                  return (
-                    <ServicePanel
-                      browser="supported"
-                      key={service}
-                      service={service}
-                      status={entry?.status ?? IDLE_STATUS}
-                      syncNow={entry?.syncNow ?? false}
+                <ExtensionStatusLine browser="supported" />
+                <AppsAccordion needsYou={needsYou}>
+                  <div className="flex flex-col gap-3">
+                    {shown.map((service) => {
+                      const entry = connections.services[service];
+                      return (
+                        <ServicePanel
+                          browser="supported"
+                          key={service}
+                          service={service}
+                          status={entry?.status ?? IDLE_STATUS}
+                          syncNow={entry?.syncNow ?? false}
+                        />
+                      );
+                    })}
+                  </div>
+                </AppsAccordion>
+                {unconnectableNote ? (
+                  <p className="text-meta text-white/60">{unconnectableNote}</p>
+                ) : null}
+                {more.length > 0 ? (
+                  <div className="flex justify-center pt-2">
+                    <ExpandButton
+                      label={moreLabel}
+                      layout={MORE_LAYOUT}
+                      onClick={toggleMore}
+                      open={expanded}
                     />
-                  );
-                })}
+                  </div>
+                ) : null}
               </div>
-            </AppsAccordion>
-            {unconnectableNote ? (
-              <p className="text-meta text-white/60">{unconnectableNote}</p>
-            ) : null}
-            {more.length > 0 ? (
-              <div className="flex justify-center pt-2">
-                <ExpandButton
-                  label={moreLabel}
-                  layout={MORE_LAYOUT}
-                  onClick={toggleMore}
-                  open={expanded}
-                />
-              </div>
-            ) : null}
-          </div>
-          <RailSection
-            heading={broughtInHeading}
-            tiles={connections.broughtIn}
-          />
-          <HowItWorksDialog />
-        </>
-      ) : (
-        <>
-          <ComputerCard device={device} path={welcome.history.link.path} />
-          <RailSection heading={onProfileHeading} tiles={pickedTiles} />
-        </>
-      )}
+              <RailSection
+                heading={broughtInHeading}
+                tiles={connections.broughtIn}
+              />
+              <HowItWorksDialog />
+            </>
+          ) : (
+            <>
+              <ComputerCard device={device} path={welcome.history.link.path} />
+              <RailSection heading={onProfileHeading} tiles={pickedTiles} />
+            </>
+          )}
+        </main>
+      </div>
       <ActionBar
         label={actionLabel}
         last={nav.last}
         onBack={nav.back}
         onPrimary={nav.forward}
       />
-    </main>
+    </div>
   );
 }

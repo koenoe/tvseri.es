@@ -9,8 +9,8 @@ import { TOP_BAR } from './layout';
 /**
  * The logo, the step indicator top-centred, and Set up later (Later on a
  * phone, by CSS so the first paint is right) on every step but the last,
- * where Done is the way out. In the page's flow, never fixed: Safari takes
- * its bar colour from a fixed element at the top (DESIGN.md).
+ * where Done is the way out. Pinned transparently over the scroll pane (never
+ * `fixed`, so Safari still colours its bar from the dynamic page ground).
  */
 export default function TopBar({
   indicator,
@@ -23,11 +23,13 @@ export default function TopBar({
   const { later, laterShort } = WELCOME_COPY.actions;
   return (
     <header className={TOP_BAR}>
-      <Logo className="max-md:h-5 max-md:w-[103.4px]" size={24} />
+      <span className="pointer-events-auto justify-self-start">
+        <Logo className="max-md:h-5 max-md:w-[103.4px]" size={24} />
+      </span>
       {indicator ?? <span />}
       {onLater ? (
         <Button
-          className="justify-self-end"
+          className="pointer-events-auto justify-self-end"
           onClick={onLater}
           size="sm"
           variant="quiet"

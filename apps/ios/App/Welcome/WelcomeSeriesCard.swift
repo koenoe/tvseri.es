@@ -285,6 +285,7 @@ struct WelcomeSeriesCard: View {
             }
         } else {
             let seasons = offeredSeasons
+            let stopSeasons = Array(seasons.dropLast())
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 Text(verbatim: welcome.watched.question)
                     .kitFont(.bodySm, weight: .semibold)
@@ -293,10 +294,38 @@ struct WelcomeSeriesCard: View {
                     answerButton(welcome.watched.allOfIt, glyph: .check16, primary: true) {
                         submit(.seenAll)
                     }
-                    ForEach(seasons.dropLast(), id: \.self) { season in
-                        let label = Welcome.fill(welcome.watched.upToSeason, ["n": String(season)])
-                        answerButton(label, glyph: nil, primary: false) {
-                            submit(.season(season))
+                    if seasons.count > UpToSeasonSelector.compactLimit {
+                        Menu {
+                            ForEach(stopSeasons, id: \.self) { season in
+                                let label = Welcome.fill(welcome.watched.upToSeason, ["n": String(season)])
+                                Button {
+                                    submit(.season(season))
+                                } label: {
+                                    Text(verbatim: label)
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: Spacing.s6) {
+                                Text("Up to season…")
+                                    .kitFont(.bodySm, weight: .semibold)
+                                    .foregroundStyle(.white)
+                                GlyphIcon(glyph: .chevronDown15, size: 13)
+                                    .foregroundStyle(.white.opacity(0.7))
+                            }
+                            .padding(.horizontal, Spacing.s16)
+                            .frame(minHeight: 44)
+                            .background(.white.opacity(0.1), in: .capsule)
+                            .overlay {
+                                Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        ForEach(stopSeasons, id: \.self) { season in
+                            let label = Welcome.fill(welcome.watched.upToSeason, ["n": String(season)])
+                            answerButton(label, glyph: nil, primary: false) {
+                                submit(.season(season))
+                            }
                         }
                     }
                 }

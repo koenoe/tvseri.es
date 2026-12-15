@@ -150,13 +150,13 @@ export default function Welcome(view: WelcomeView) {
   return (
     <TilesProvider>
       <div
-        className="relative isolate min-h-dvh transition-colors duration-500"
+        className="relative isolate h-dvh overflow-hidden transition-colors duration-500"
         style={pageStyle}
       >
         <Ground art={art} sharp={isIntro} />
         <TopBar indicator={indicator} onLater={last ? null : leave} />
-        <div className="relative overflow-x-clip">
-          <PageSlide direction={direction} pageKey={step}>
+        <div className="relative h-full overflow-hidden">
+          <PageSlide className="h-full" direction={direction} pageKey={step}>
             {body}
           </PageSlide>
         </div>

@@ -12,9 +12,7 @@ import CrossFade from '@/components/motion/CrossFade';
 const HERO_BOX = 'pointer-events-none absolute inset-0 -z-10 overflow-hidden';
 
 /** Full-height blurred atmosphere for steps 1–5 (prototype `.atmo` + `.atmo-fade`) */
-const ATMO_BOX = 'pointer-events-none absolute inset-0 -z-10';
-
-const ATMO_STICKY = 'sticky top-0 h-dvh w-full overflow-hidden';
+const ATMO_BOX = 'pointer-events-none absolute inset-0 -z-10 overflow-hidden';
 
 const ATMO_IMAGE =
   'absolute inset-0 size-full scale-[1.22] select-none object-cover [filter:blur(60px)_saturate(1.35)_brightness(.5)]';
@@ -28,9 +26,7 @@ export type Art = Readonly<{ color: string | null; image: string }>;
  * The welcome's ground: on the opening (`sharp`), the full-viewport backdrop
  * dissolving seamlessly into the page colour; on every step after, the
  * viewport-locked heavily blurred atmosphere (matching prototype `.atmo` +
- * `.atmo-fade`), crossfading when the series in focus changes. Uses sticky
- * positioning inside the page container (never `fixed`: Safari colours its bar
- * from a fixed element at the top, DESIGN.md).
+ * `.atmo-fade`), crossfading when the series in focus changes.
  */
 export default function Ground({
   art,
@@ -65,25 +61,23 @@ export default function Ground({
   return (
     <>
       <div aria-hidden="true" className={ATMO_BOX}>
-        <div className={ATMO_STICKY}>
-          <CrossFade
-            className="relative size-full"
-            frame="size-full"
-            swapKey={art.image}
-          >
-            {/* biome-ignore lint/performance/noImgElement: one fixed 300px TMDB file, no srcset to pick from */}
-            <img
-              alt=""
-              className={ATMO_IMAGE}
-              decoding="async"
-              draggable={false}
-              fetchPriority="low"
-              loading="eager"
-              src={ambient}
-            />
-            <span className={ATMO_FADE} />
-          </CrossFade>
-        </div>
+        <CrossFade
+          className="relative size-full"
+          frame="size-full"
+          swapKey={art.image}
+        >
+          {/* biome-ignore lint/performance/noImgElement: one fixed 300px TMDB file, no srcset to pick from */}
+          <img
+            alt=""
+            className={ATMO_IMAGE}
+            decoding="async"
+            draggable={false}
+            fetchPriority="low"
+            loading="eager"
+            src={ambient}
+          />
+          <span className={ATMO_FADE} />
+        </CrossFade>
       </div>
       {showHero ? (
         <div aria-hidden="true" className={heroClass}>

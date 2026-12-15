@@ -18,7 +18,7 @@ import type { Art } from '../Ground';
 import PicksBar, { type PickItem } from '../grid/PicksBar';
 import WelcomeGrid from '../grid/WelcomeGrid';
 import WelcomeSearch from '../grid/WelcomeSearch';
-import { WIDE_COLUMN } from '../layout';
+import { SCROLL_PANE, WIDE_COLUMN } from '../layout';
 import StepHead from '../StepHead';
 import type { StepNav } from '../Welcome';
 
@@ -85,35 +85,42 @@ export default function WatchingStep({ nav, onArt, welcome }: Props) {
   });
 
   return (
-    <main className={WIDE_COLUMN}>
-      <StepHead body={welcome.watching.body} title={welcome.watching.title} />
-      <div className="flex flex-col gap-4">
-        <WelcomeSearch
-          label={welcome.grid.search}
-          onChange={setQuery}
-          query={query}
-          state={search.state}
-        />
-        <PicksBar
-          items={picks}
-          label={picksLabel}
-          onOpen={openCard}
-          onRemove={handleRemove}
-        />
+    <div className="relative h-full">
+      <div className={SCROLL_PANE}>
+        <main className={WIDE_COLUMN}>
+          <StepHead
+            body={welcome.watching.body}
+            title={welcome.watching.title}
+          />
+          <div className="flex flex-col gap-4">
+            <WelcomeSearch
+              label={welcome.grid.search}
+              onChange={setQuery}
+              query={query}
+              state={search.state}
+            />
+            <PicksBar
+              items={picks}
+              label={picksLabel}
+              onOpen={openCard}
+              onRemove={handleRemove}
+            />
+          </div>
+          <WelcomeGrid
+            grid={grid}
+            mode="watching"
+            onMore={more}
+            onOpen={openCard}
+            onRetryGrid={retryGrid}
+            onRetrySearch={search.retry}
+            onTap={openCard}
+            query={query}
+            search={search.state}
+            states={states}
+            welcome={welcome}
+          />
+        </main>
       </div>
-      <WelcomeGrid
-        grid={grid}
-        mode="watching"
-        onMore={more}
-        onOpen={openCard}
-        onRetryGrid={retryGrid}
-        onRetrySearch={search.retry}
-        onTap={openCard}
-        query={query}
-        search={search.state}
-        states={states}
-        welcome={welcome}
-      />
       <SeriesCard
         mode="watching"
         onAnswer={handleAnswer}
@@ -127,6 +134,6 @@ export default function WatchingStep({ nav, onArt, welcome }: Props) {
         onBack={nav.back}
         onPrimary={nav.forward}
       />
-    </main>
+    </div>
   );
 }

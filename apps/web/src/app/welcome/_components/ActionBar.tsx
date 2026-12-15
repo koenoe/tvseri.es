@@ -6,12 +6,11 @@ import { clearToastOver } from '@/components/ui/toast/clearToast';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
 
 /**
- * The step's floating pills over the scrolling page: Back on glass (not on
- * the first step) beside the step's own button, which says what it does
- * (Skip this step, Continue with 3, Done) at one fixed width, so its words
- * change without moving anything. A scrim under them so the grid fades out
- * beneath, never behind text; `clearToastOver` lifts the uniform Undo toast
- * cleanly above the bar.
+ * The step's floating pills over the masked scroll pane: Back on glass (not on
+ * the first step) beside the step's own button (Skip this step, Continue with
+ * 3, Done) at one fixed width. No dark gradient band — the scroll pane's own
+ * bottom alpha mask fades scrolling content cleanly into the live backdrop;
+ * `clearToastOver` lifts the uniform Undo toast above the pills.
  */
 export default function ActionBar({
   disabled = false,
@@ -32,7 +31,7 @@ export default function ActionBar({
   const trailing = last ? undefined : arrowRightGlyph;
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-between bg-[linear-gradient(180deg,transparent,rgb(10_13_14/0.55)_45%,rgb(10_13_14/0.9))] px-4 pt-8 pb-[max(16px,env(safe-area-inset-bottom))] md:justify-end md:px-8 md:pb-6"
+      className="pointer-events-none fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-2 md:inset-x-auto md:right-8 md:bottom-6 md:justify-end"
       ref={clearToastOver}
     >
       <div className="pointer-events-auto flex w-full items-center justify-between gap-2 md:w-auto md:justify-end">

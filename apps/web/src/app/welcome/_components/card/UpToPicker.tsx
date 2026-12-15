@@ -114,15 +114,17 @@ export default function UpToPicker({
           {tabs.length > 1 ? (
             <UpToTabs onPick={setSelectedTab} seasons={tabs} tab={tab} />
           ) : null}
-          <SwapIn swapKey={tab}>
-            <UpToChips
-              chips={chips}
-              onPick={pick}
-              plan={plan}
-              target={null}
-              titleOf={titleOf}
-            />
-          </SwapIn>
+          <div className="max-h-[180px] overflow-y-auto pr-1 [scrollbar-width:thin]">
+            <SwapIn swapKey={tab}>
+              <UpToChips
+                chips={chips}
+                onPick={pick}
+                plan={plan}
+                target={null}
+                titleOf={titleOf}
+              />
+            </SwapIn>
+          </div>
         </>
       ) : failed ? (
         <div className="flex items-center justify-between gap-3 py-2">

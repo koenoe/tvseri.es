@@ -17,7 +17,7 @@ const BARS = [0, 1, 2, 3, 4];
 export default function WelcomeSkeleton() {
   const column = cn(NARROW_COLUMN, PULSE);
   return (
-    <>
+    <div className="relative h-dvh overflow-hidden">
       <div className={TOP_BAR}>
         <Logo className="max-md:h-5 max-md:w-[103.4px]" size={24} />
         <div
@@ -42,6 +42,6 @@ export default function WelcomeSkeleton() {
           <TextLine className="h-6 md:h-7" width="w-[min(360px,70%)]" />
         </div>
       </div>
-    </>
+    </div>
   );
 }

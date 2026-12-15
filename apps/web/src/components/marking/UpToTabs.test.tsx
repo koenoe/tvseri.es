@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { UpToTabs } from './UpToParts';
@@ -78,5 +78,57 @@ describe('the Up to dialog’s season tabs', () => {
     const { rerender } = render(tabs(1));
     rerender(tabs(3));
     expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('switches to a compact dropdown with prev/next steppers above 5 seasons', () => {
+    const onPick = vi.fn();
+    const many = Array.from({ length: 12 }, (_, index) => ({
+      seasonNumber: index + 1,
+      state: '' as const,
+    }));
+    render(<UpToTabs onPick={onPick} seasons={many} tab={6} />);
+
+    expect(screen.queryByRole('tablist')).toBeNull();
+    const prev = screen.getByRole('button', { name: 'Previous season' });
+    const next = screen.getByRole('button', { name: 'Next season' });
+    fireEvent.click(prev);
+    expect(onPick).toHaveBeenLastCalledWith(5);
+    fireEvent.click(next);
+    expect(onPick).toHaveBeenLastCalledWith(7);
+
+    const trigger = screen.getByRole('button', { name: /Season 6/ });
+    fireEvent.click(trigger);
+    const option11 = screen.getByRole('option', {
+      hidden: true,
+      name: 'Season 11',
+    });
+    fireEvent.click(option11);
+    expect(onPick).toHaveBeenLastCalledWith(11);
+  });
+
+  it('adds a Go to season numeric filter above 12 seasons', () => {
+    const onPick = vi.fn();
+    const longRunner = Array.from({ length: 36 }, (_, index) => ({
+      seasonNumber: index + 1,
+      state: '' as const,
+    }));
+    render(<UpToTabs onPick={onPick} seasons={longRunner} tab={1} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Season 1/ }));
+    const search = screen.getByRole('textbox', {
+      hidden: true,
+      name: 'Go to season',
+    });
+    fireEvent.change(search, { target: { value: '24' } });
+    expect(
+      screen.getByRole('option', { hidden: true, name: 'Season 24' }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('option', { hidden: true, name: 'Season 2' }),
+    ).toBeNull();
+    fireEvent.click(
+      screen.getByRole('option', { hidden: true, name: 'Season 24' }),
+    );
+    expect(onPick).toHaveBeenLastCalledWith(24);
   });
 });

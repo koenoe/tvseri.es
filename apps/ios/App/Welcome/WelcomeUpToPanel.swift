@@ -36,7 +36,11 @@ struct WelcomeUpToPanel: View {
                 let active = seasons.first { $0.seasonNumber == selectedSeason } ?? seasons.first
 
                 if seasons.count > 1 {
-                    seasonTabs(seasons, activeNumber: active?.seasonNumber ?? 1)
+                    UpToSeasonSelector(
+                        seasons: seasons,
+                        activeNumber: active?.seasonNumber ?? 1,
+                        onSelect: { selectedSeason = $0 }
+                    )
                 }
 
                 if let active {
@@ -85,48 +89,5 @@ struct WelcomeUpToPanel: View {
         .overlay {
             shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
         }
-    }
-
-    private func seasonTabs(_ seasons: [SeriesHistory.SeasonGroup], activeNumber: Int) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Spacing.s4) {
-                ForEach(seasons) { season in
-                    let selected = season.seasonNumber == activeNumber
-                    let dotColor: Color = if season.allAiredWatched {
-                        .white
-                    } else if season.watchedCount > 0 {
-                        .white.opacity(0.6)
-                    } else {
-                        .white.opacity(0.25)
-                    }
-                    Button {
-                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
-                            selectedSeason = season.seasonNumber
-                        }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(dotColor)
-                                .frame(width: 6, height: 6)
-                            Text(verbatim: "Season \(season.seasonNumber)")
-                                .kitFont(.bodySm, weight: .medium)
-                                .foregroundStyle(selected ? .white : .white.opacity(0.6))
-                        }
-                        .padding(.horizontal, Spacing.s12)
-                        .frame(minHeight: 30)
-                        .background(selected ? .white.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 7))
-                        .padding(.vertical, Spacing.s6 + 1)
-                        .contentShape(.rect)
-                        .padding(.vertical, -(Spacing.s6 + 1))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                }
-            }
-            .padding(Spacing.s4)
-            .background(.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 10))
-        }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
     }
 }

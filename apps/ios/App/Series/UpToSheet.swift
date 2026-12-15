@@ -215,7 +215,14 @@ struct UpToPanelBody: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             if seasons.count > 1 {
-                seasonTabs(seasons)
+                UpToSeasonSelector(
+                    seasons: seasons,
+                    activeNumber: activeSeason?.seasonNumber ?? selectedSeason,
+                    onSelect: { number in
+                        selectionTapTick += 1
+                        selectedSeason = number
+                    }
+                )
             }
 
             if let activeSeason {
@@ -290,48 +297,6 @@ struct UpToPanelBody: View {
             .padding(.top, Spacing.s8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// Web's `UpToTabs`: dark `bg-black/25` strip with 6 pt progress dots.
-    private func seasonTabs(_ seasons: [SeriesHistory.SeasonGroup]) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Spacing.s4) {
-                ForEach(seasons) { season in
-                    let selected = season.seasonNumber == selectedSeason
-                    let dotColor: Color = if season.allAiredWatched {
-                        .white
-                    } else if season.watchedCount > 0 {
-                        .white.opacity(0.6)
-                    } else {
-                        .white.opacity(0.25)
-                    }
-                    Button {
-                        selectionTapTick += 1
-                        withAnimation(.snappy(duration: 0.2)) { selectedSeason = season.seasonNumber }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(dotColor)
-                                .frame(width: 6, height: 6)
-                            Text(verbatim: "Season \(season.seasonNumber)")
-                                .kitFont(.bodySm, weight: .medium)
-                                .foregroundStyle(selected ? .white : .white.opacity(0.6))
-                        }
-                        .padding(.horizontal, Spacing.s12)
-                        .frame(minHeight: 30)
-                        .background(selected ? .white.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 7))
-                        .padding(.vertical, Spacing.s6 + 1)
-                        .contentShape(.rect)
-                        .padding(.vertical, -(Spacing.s6 + 1))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                }
-            }
-            .padding(Spacing.s4)
-            .background(.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 10))
-        }
-        .scrollIndicators(.hidden)
     }
 
     /// Web's `UpToKinds`: 3 clean dark radio cards (`white/5` rest, `white/12` +

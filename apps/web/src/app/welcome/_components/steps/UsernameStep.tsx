@@ -26,7 +26,7 @@ import { primaryAction } from '@/lib/welcome/flow';
 import { useTiles } from '../../_lib/TilesContext';
 import type { WelcomeView } from '../../_lib/types';
 import ActionBar from '../ActionBar';
-import { NARROW_COLUMN } from '../layout';
+import { CENTERED_SCROLL_PANE, NARROW_COLUMN } from '../layout';
 import ProfileRail from '../ProfileRail';
 import StepHead from '../StepHead';
 import type { StepNav } from '../Welcome';
@@ -189,72 +189,79 @@ export default function UsernameStep({
   const previewCardClass = cn(CARD_SURFACE, CARD_PAD, 'flex flex-col gap-3');
 
   return (
-    <main className={NARROW_COLUMN}>
-      <StepHead body={welcome.username.body} title={welcome.username.title} />
-      <form className={cardClass} noValidate onSubmit={handleSubmit}>
-        <label className="sr-only" htmlFor={inputId}>
-          {welcome.username.title}
-        </label>
-        <InputShell className="h-12 px-4">
-          <span className="shrink-0 text-body text-white/60 md:text-body-sm">
-            tvseri.es/u/
-          </span>
-          <input
-            aria-describedby={hintId}
-            aria-invalid={invalid}
-            autoCapitalize="off"
-            autoComplete="off"
-            autoCorrect="off"
-            className={INPUT_CLASS}
-            data-1p-ignore=""
-            id={inputId}
-            onChange={handleChange}
-            spellCheck={false}
-            type="text"
-            value={draft}
+    <div className="relative h-full">
+      <div className={CENTERED_SCROLL_PANE}>
+        <main className={NARROW_COLUMN}>
+          <StepHead
+            body={welcome.username.body}
+            title={welcome.username.title}
           />
-        </InputShell>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <span className={hintClass} id={hintId}>
-              {hint.message}
+          <form className={cardClass} noValidate onSubmit={handleSubmit}>
+            <label className="sr-only" htmlFor={inputId}>
+              {welcome.username.title}
+            </label>
+            <InputShell className="h-12 px-4">
+              <span className="shrink-0 text-body text-white/60 md:text-body-sm">
+                tvseri.es/u/
+              </span>
+              <input
+                aria-describedby={hintId}
+                aria-invalid={invalid}
+                autoCapitalize="off"
+                autoComplete="off"
+                autoCorrect="off"
+                className={INPUT_CLASS}
+                data-1p-ignore=""
+                id={inputId}
+                onChange={handleChange}
+                spellCheck={false}
+                type="text"
+                value={draft}
+              />
+            </InputShell>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <span className={hintClass} id={hintId}>
+                  {hint.message}
+                </span>
+                <span className="text-caption text-white/60">
+                  {welcome.username.rules}
+                </span>
+              </div>
+              {hasAlternatives ? (
+                <Button
+                  icon={shuffleGlyph}
+                  onClick={pickAnother}
+                  size="sm"
+                  variant="tonal"
+                >
+                  {welcome.username.another}
+                </Button>
+              ) : null}
+            </div>
+            <span aria-live="polite" className="sr-only">
+              {announced}
             </span>
-            <span className="text-caption text-white/60">
-              {welcome.username.rules}
-            </span>
+          </form>
+          <div className={previewCardClass}>
+            <div className="flex flex-col gap-1">
+              <span className="truncate text-body-sm font-semibold text-white">
+                {`@${previewHandle}`}
+              </span>
+              {pickedSummary.tiles.length > 0 ? (
+                <p className="text-caption text-white/60 tabular-nums">
+                  {pickedSummary.line}
+                </p>
+              ) : (
+                <p className="text-body-sm text-white/60">
+                  Nothing picked yet. Your profile starts empty and fills as you
+                  watch.
+                </p>
+              )}
+            </div>
+            <ProfileRail tiles={pickedSummary.tiles} />
           </div>
-          {hasAlternatives ? (
-            <Button
-              icon={shuffleGlyph}
-              onClick={pickAnother}
-              size="sm"
-              variant="tonal"
-            >
-              {welcome.username.another}
-            </Button>
-          ) : null}
-        </div>
-        <span aria-live="polite" className="sr-only">
-          {announced}
-        </span>
-      </form>
-      <div className={previewCardClass}>
-        <div className="flex flex-col gap-1">
-          <span className="truncate text-body-sm font-semibold text-white">
-            {`@${previewHandle}`}
-          </span>
-          {pickedSummary.tiles.length > 0 ? (
-            <p className="text-caption text-white/60 tabular-nums">
-              {pickedSummary.line}
-            </p>
-          ) : (
-            <p className="text-body-sm text-white/60">
-              Nothing picked yet. Your profile starts empty and fills as you
-              watch.
-            </p>
-          )}
-        </div>
-        <ProfileRail tiles={pickedSummary.tiles} />
+        </main>
       </div>
       <ActionBar
         disabled={blocked}
@@ -263,6 +270,6 @@ export default function UsernameStep({
         onBack={nav.back}
         onPrimary={submit}
       />
-    </main>
+    </div>
   );
 }

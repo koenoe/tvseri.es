@@ -13,6 +13,7 @@ struct WelcomeCover: View {
     @Environment(\.pose) private var pose
     @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.windowCameraLine) private var windowCameraLine
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var session: WelcomeSession
     @State private var settingsData = SettingsData()
@@ -419,10 +420,11 @@ struct WelcomeCover: View {
         let label = session.flow.primaryLabel(picked: currentPickedCount, actions: welcome.actions)
         let disabled = isUsername && usernameAction.disabled
         let withSearch = hasGridSearch
+        let barHeight = CapsuleSize.lg.scaledHeight(at: typeSize)
 
         return HStack(spacing: Spacing.s8) {
             if withSearch {
-                bottomSearchPill(prompt: welcome.grid.search)
+                bottomSearchPill(prompt: welcome.grid.search, height: barHeight)
                     .transition(
                         reduceMotion
                             ? .opacity
@@ -433,10 +435,16 @@ struct WelcomeCover: View {
             }
 
             if withSearch && gridSearchFocused {
-                CloseCircleButton(accessibilityLabel: .cancel) {
+                Button {
                     gridQuery = ""
                     gridSearchFocused = false
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
+                        .foregroundStyle(.primary)
                 }
+                .buttonStyle(.glassCircle(barHeight))
+                .accessibilityLabel(Text(.cancel))
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
             } else {
                 Button {
@@ -470,7 +478,7 @@ struct WelcomeCover: View {
 
     /// Floating glass search pill beside the step's white capsule on Steps 2 & 3
     /// (prototype `.iosbar > .ios-search`). Expands full width when focused.
-    private func bottomSearchPill(prompt: String) -> some View {
+    private func bottomSearchPill(prompt: String, height barHeight: CGFloat) -> some View {
         HStack(spacing: Spacing.s8) {
             GlyphIcon(glyph: .search16, size: 16)
                 .foregroundStyle(.white.opacity(0.6))
@@ -495,7 +503,7 @@ struct WelcomeCover: View {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 17))
                         .foregroundStyle(.white.opacity(0.6))
-                        .frame(width: 44, height: 44)
+                        .frame(width: barHeight, height: barHeight)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -504,7 +512,7 @@ struct WelcomeCover: View {
         }
         .padding(.leading, Spacing.s16)
         .padding(.trailing, gridQuery.isEmpty ? Spacing.s16 : Spacing.s2)
-        .frame(height: 48)
+        .frame(height: barHeight)
         .frame(maxWidth: .infinity)
         .background(.ultraThinMaterial, in: .capsule)
         .background(Color(red: 28 / 255, green: 34 / 255, blue: 35 / 255).opacity(0.55), in: .capsule)

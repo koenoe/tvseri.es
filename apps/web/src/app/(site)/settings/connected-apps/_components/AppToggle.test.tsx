@@ -9,7 +9,10 @@ import {
 import { Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AppsAccordion, AppToggle } from './AppsAccordion';
+import {
+  AppsAccordion,
+  AppToggle,
+} from '@/components/connections/AppsAccordion';
 
 let scrollBy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {

@@ -169,8 +169,8 @@ export async function answerProfileOverview(
   const { isOwner, user } = resolved;
   const now = Date.now();
   const today = todayUtc(now);
-  // The owner's saved country, else where the phone is: Get started's
-  // services are the ones the save names (`PUT /me/watch-providers`)
+  // The owner's saved country, else where the phone is: services and
+  // air dates follow the region saved (`PUT /me/watch-providers`)
   const region = resolveRegionFromParam(
     isOwner ? await viewer.user() : null,
     regionParam,

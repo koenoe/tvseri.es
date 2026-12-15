@@ -2,17 +2,17 @@ import 'server-only';
 
 import type { ConnectionService } from '@tvseri.es/schemas';
 import { headers } from 'next/headers';
+import ServicePanel from '@/components/connections/ServicePanel';
+import { loadConnectionStatus } from '@/lib/connections/loadStatuses';
+import { serviceCardPlan } from '@/lib/connections/serviceCard';
+import { connectedService } from '@/lib/connections/services';
 import { browserFactsFrom } from '@/lib/extension/browserSupport';
-import { loadConnectionStatus } from '../../_data/connections';
 import { loadConnectionUnresolved } from '../../_data/connectionUnresolved';
 import { getSettingsViewer } from '../../_data/session';
-import { connectedService } from '../../_lib/services';
 import { loadLastShow } from '../_data/lastShow';
 import { loadNotThisShow } from '../_data/notThisShow';
-import { serviceCardPlan } from '../_lib/serviceCard';
 import LiveActivity from './LiveActivity';
 import ServiceNotThisShow from './ServiceNotThisShow';
-import ServicePanel from './ServicePanel';
 import ServiceReview from './ServiceReview';
 
 const EMPTY_PAGE = { items: [], nextCursor: null };

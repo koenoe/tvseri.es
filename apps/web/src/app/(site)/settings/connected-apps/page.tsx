@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AppsAccordion } from '@/components/connections/AppsAccordion';
+import { APP_CARDS_CLASS } from '@/components/connections/layout';
 import { HowItWorksDialog } from '@/components/extension/HowItWorks';
 import { listOrderGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
@@ -8,10 +10,8 @@ import { NOTE_LINK } from '../_components/noteLink';
 import SectionErrorBoundary from '../_components/SectionErrorBoundary';
 import SectionHeader from '../_components/SectionHeader';
 import AppGroup from './_components/AppGroup';
-import { AppsAccordion } from './_components/AppsAccordion';
 import ExtensionStatus from './_components/ExtensionStatus';
 import ExtensionStatusSkeleton from './_components/ExtensionStatusSkeleton';
-import { APP_CARDS_CLASS } from './_components/layout';
 import PlexCard from './_components/PlexCard';
 import PlexNote from './_components/PlexNote';
 import PlexSkeleton from './_components/PlexSkeleton';

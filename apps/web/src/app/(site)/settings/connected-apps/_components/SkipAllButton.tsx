@@ -3,15 +3,13 @@
 import type { UnresolvedGroup } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
 import { useTransition } from 'react';
-
+import ConfirmRow from '@/components/connections/ConfirmRow';
+import { useConnectedService } from '@/components/connections/ServiceContext';
+import useConfirm from '@/components/connections/useConfirm';
 import { showToast } from '@/components/ui/toast/showToast';
-
+import { appErrorText } from '@/lib/connections/appState';
 import SkipAll from '../../_components/problems/SkipAll';
-import { appErrorText } from '../../_lib/appState';
 import { skipAllEntries } from '../reviewActions';
-import ConfirmRow from './ConfirmRow';
-import { useConnectedService } from './ServiceContext';
-import useConfirm from './useConfirm';
 
 /**
  * Skip can't be undone, so the first press asks in a confirm row. `onSkipped`

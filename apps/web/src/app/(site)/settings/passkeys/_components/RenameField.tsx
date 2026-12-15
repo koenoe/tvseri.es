@@ -6,7 +6,7 @@ import { type KeyboardEvent, useId } from 'react';
 import Button from '@/components/ui/button/Button';
 
 import InputShell, { INPUT_CLASS } from '@/components/ui/field/InputShell';
-import { SM_BUTTON } from '../../_lib/appButtons';
+import { SM_BUTTON } from '@/lib/connections/appButtons';
 import { useRename } from './useRename';
 
 const SAVE_CLASSES = `${SM_BUTTON} font-semibold`;

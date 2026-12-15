@@ -2,16 +2,15 @@
 
 import { AnimatePresence } from 'motion/react';
 import { useTransition } from 'react';
-
+import { appToggleId } from '@/components/connections/AppsAccordion';
+import ConfirmRow from '@/components/connections/ConfirmRow';
+import useConfirm from '@/components/connections/useConfirm';
 import Button from '@/components/ui/button/Button';
 import { closeGlyph, historyGlyph } from '@/components/ui/icon/glyphs';
 import { showToast } from '@/components/ui/toast/showToast';
-import { DANGER_BUTTON, MD_BUTTON } from '../../_lib/appButtons';
+import { createPlexUrl, disconnectPlex } from '@/lib/connections/actions';
+import { DANGER_BUTTON, MD_BUTTON } from '@/lib/connections/appButtons';
 import { PLEX_ERROR_TEXT } from '../../_lib/plexCopy';
-import { createPlexUrl, disconnectPlex } from '../actions';
-import { appToggleId } from './AppsAccordion';
-import ConfirmRow from './ConfirmRow';
-import useConfirm from './useConfirm';
 
 const DANGER_CLASSES = `${DANGER_BUTTON} ${MD_BUTTON}`;
 

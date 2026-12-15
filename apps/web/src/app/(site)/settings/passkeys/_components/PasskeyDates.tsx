@@ -1,6 +1,6 @@
 'use client';
 
-import LocalMoment from '../../_components/LocalMoment';
+import LocalMoment from '@/components/connections/LocalMoment';
 
 /**
  * "Added Nov 3 · Last used yesterday": days in the viewer's own zone, so

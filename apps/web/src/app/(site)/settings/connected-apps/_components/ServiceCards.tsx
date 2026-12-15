@@ -1,10 +1,10 @@
 import 'server-only';
 
 import StreamedSlot from '@/components/ui/StreamedSlot';
+import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
+import { connectedService } from '@/lib/connections/services';
 import SectionErrorBoundary from '../../_components/SectionErrorBoundary';
-import { loadConnectionStatuses } from '../../_data/connections';
 import { getSettingsSession, getSettingsViewer } from '../../_data/session';
-import { connectedService } from '../../_lib/services';
 import { serviceOrder } from '../_lib/serviceOrder';
 import ServiceCard from './ServiceCard';
 import ServiceSkeleton from './ServiceSkeleton';

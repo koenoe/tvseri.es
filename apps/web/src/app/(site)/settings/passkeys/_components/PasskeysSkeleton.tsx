@@ -1,8 +1,7 @@
 import { ButtonFace, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { plusGlyph } from '@/components/ui/icon/glyphs';
-
+import { MD_BUTTON } from '@/lib/connections/appButtons';
 import { DataCard, DataRow } from '../../_components/DataCard';
-import { MD_BUTTON } from '../../_lib/appButtons';
 
 const TITLE = <TextLine className="text-body-sm" width="w-24" />;
 

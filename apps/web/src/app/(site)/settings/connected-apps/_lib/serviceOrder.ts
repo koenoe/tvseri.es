@@ -5,8 +5,8 @@ import {
 } from '@tvseri.es/schemas';
 import { connectionServiceOf } from '@tvseri.es/utils';
 
-import { serviceCardPill } from '../../_lib/cardPill';
-import { serviceStateFrom } from '../../_lib/serviceState';
+import { serviceCardPill } from '@/lib/connections/cardPill';
+import { serviceStateFrom } from '@/lib/connections/serviceState';
 
 type Facts = Pick<
   ConnectionStatus,

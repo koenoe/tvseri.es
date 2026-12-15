@@ -5,14 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SESSION_COOKIE_NAME } from '@/auth/cookies';
 import { getViewer } from '@/auth/viewer';
+import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
 import { config } from '@/proxy';
-
-import { loadConnectionStatuses } from '../_data/connections';
 
 import { GET } from './route';
 
 vi.mock('@/auth/viewer', () => ({ getViewer: vi.fn() }));
-vi.mock('../_data/connections', () => ({
+vi.mock('@/lib/connections/loadStatuses', () => ({
   loadConnectionStatuses: vi.fn(),
 }));
 

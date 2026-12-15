@@ -6,7 +6,7 @@ import Button from '@/components/ui/button/Button';
 import { downloadGlyph } from '@/components/ui/icon/glyphs';
 import { showToast } from '@/components/ui/toast/showToast';
 
-import { MD_BUTTON } from '../../_lib/appButtons';
+import { MD_BUTTON } from '@/lib/connections/appButtons';
 
 import {
   attachmentName,

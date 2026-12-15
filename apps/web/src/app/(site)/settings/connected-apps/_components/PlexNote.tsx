@@ -1,6 +1,6 @@
+import { GROUP_NOTE_CLASS } from '@/components/connections/layout';
 import { tagGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-import { GROUP_NOTE_CLASS } from './layout';
 
 /**
  * What Plex needs, in the Media server heading: the extension line's look.

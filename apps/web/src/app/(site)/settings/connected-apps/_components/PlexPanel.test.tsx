@@ -9,7 +9,7 @@ import { setCookie } from '@/test/setCookie';
 
 import PlexPanel from './PlexPanel';
 
-vi.mock('../actions', () => ({
+vi.mock('@/lib/connections/actions', () => ({
   createPlexUrl: vi.fn(),
   disconnectPlex: vi.fn(),
   revealPlexUrl: vi.fn(),
@@ -19,8 +19,10 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('@/components/ui/toast/showToast', () => ({ showToast: vi.fn() }));
 
 /** The accordion the card needs: the body always shown, the toggle inert */
-vi.mock('./AppsAccordion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./AppsAccordion')>()),
+vi.mock('@/components/connections/AppsAccordion', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/components/connections/AppsAccordion')
+  >()),
   AppBody: ({ children }: Readonly<{ children: ReactNode }>) => (
     <div>{children}</div>
   ),

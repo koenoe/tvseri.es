@@ -1,5 +1,5 @@
-import { appErrorText } from './appState';
-import type { PlexState } from './plexState';
+import { appErrorText } from '@/lib/connections/appState';
+import type { PlexState } from '@/lib/connections/plexState';
 
 /**
  * The status line under "Plex". "Receiving" is followed by the last

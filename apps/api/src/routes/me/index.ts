@@ -152,22 +152,6 @@ app.put('/welcome', vValidator('json', WelcomeUpdateSchema), async (c) => {
   return c.json(stamps);
 });
 
-// Finish setting up: the five parts and whether the welcome was shown
-app.get('/setup', async (c) => {
-  const { user } = c.get('auth');
-  return c.json(await getSetupStatus(user, Date.now()));
-});
-
-// What the member just did in the welcome; the server stamps the time, once
-app.put('/welcome', vValidator('json', WelcomeUpdateSchema), async (c) => {
-  const { user } = c.get('auth');
-  const stamps = await stampWelcome(user.id, c.req.valid('json'), Date.now());
-  if (!stamps) {
-    throw new HTTPException(404, { message: 'User not found' });
-  }
-  return c.json(stamps);
-});
-
 app.delete('/', vValidator('json', DeleteAccountSchema), async (c) => {
   const { user } = c.get('auth');
 

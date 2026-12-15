@@ -1,3 +1,4 @@
+import { privateJson } from '@/app/api/_lib/answers';
 import { loadWelcomeTop } from '@/lib/welcome/suggestions';
 
 import { ownPagesRoute } from '../../../handlers';
@@ -13,5 +14,5 @@ export const GET = ownPagesRoute(async (viewer, req) => {
   if (member instanceof Response) {
     return member;
   }
-  return Response.json(await loadWelcomeTop(member.providers, member.region));
+  return privateJson(await loadWelcomeTop(member.providers, member.region));
 });

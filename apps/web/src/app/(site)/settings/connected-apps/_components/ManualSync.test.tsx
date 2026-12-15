@@ -3,8 +3,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ConnectionStatus } from '@tvseri.es/schemas';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ServicePanel from '@/components/connections/ServicePanel';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
-import ServicePanel from './ServicePanel';
 
 /**
  * Disney+, a manual-sync service: no nightly sync, so its card says when it
@@ -16,13 +16,15 @@ const { refresh, showToast } = vi.hoisted(() => ({
   refresh: vi.fn(),
   showToast: vi.fn(),
 }));
-vi.mock('../actions', () => ({ disconnectConnection: vi.fn() }));
+vi.mock('@/lib/connections/actions', () => ({ disconnectConnection: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 vi.mock('@/components/ui/toast/showToast', () => ({ showToast }));
 
 /** The accordion the card needs: bodies always shown, the card closed */
-vi.mock('./AppsAccordion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./AppsAccordion')>()),
+vi.mock('@/components/connections/AppsAccordion', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/components/connections/AppsAccordion')
+  >()),
   AppBody: ({ children }: Readonly<{ children: ReactNode }>) => (
     <div>{children}</div>
   ),

@@ -1,7 +1,8 @@
-import type {
-  AppWelcomeState,
-  EpisodeRef,
-  LibraryIds,
+import {
+  type AppWelcomeState,
+  type EpisodeRef,
+  episodeCode,
+  type LibraryIds,
 } from '@tvseri.es/schemas';
 
 import type { MarkingCommands } from '@/lib/marking/commands';
@@ -19,8 +20,6 @@ import type { SeriesBase } from '@/lib/marking/types';
 
 import { WELCOME_COPY } from './copy';
 import { welcomeStateOf } from './state';
-
-const pad2 = (n: number) => String(n).padStart(2, '0');
 
 /**
  * The optimistic tile state an answer stands for while the series seeds and
@@ -42,7 +41,7 @@ export function provisionalState(answer: WelcomeAnswer): AppWelcomeState {
     case 'upTo':
       return {
         kind: 'watching',
-        label: `Up to S${pad2(answer.ref.seasonNumber)}E${pad2(answer.ref.episodeNumber)}`,
+        label: `Up to ${episodeCode(answer.ref)}`,
       };
     case 'season':
       return { kind: 'watching', label: `Up to S${answer.seasonNumber}` };

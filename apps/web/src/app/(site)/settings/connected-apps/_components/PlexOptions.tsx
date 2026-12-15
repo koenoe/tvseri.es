@@ -1,18 +1,16 @@
 'use client';
 
 import type { ScrobbleAccount } from '@tvseri.es/schemas';
-
-import { Segmented, SegmentedItem } from '@/components/ui/button/Segmented';
-import cn from '@/lib/cn';
-
-import { whoChoiceOf, whoLine } from '../../_lib/plexCopy';
 import {
   OPTIONS_CLASS,
   PAUSE_LINE,
   SEGMENT_CLASS,
   SEGMENTED_CLASS,
-} from './layout';
-import OptionRow from './OptionRow';
+} from '@/components/connections/layout';
+import OptionRow from '@/components/connections/OptionRow';
+import { Segmented, SegmentedItem } from '@/components/ui/button/Segmented';
+import cn from '@/lib/cn';
+import { whoChoiceOf, whoLine } from '../../_lib/plexCopy';
 import Switch from './Switch';
 
 /**

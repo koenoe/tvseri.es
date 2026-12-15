@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react';
 import Button from '@/components/ui/button/Button';
 import { trashGlyph } from '@/components/ui/icon/glyphs';
 
-import { DANGER_BUTTON, MD_BUTTON } from '../../_lib/appButtons';
+import { DANGER_BUTTON, MD_BUTTON } from '@/lib/connections/appButtons';
 
 const CLASSES = `${DANGER_BUTTON} ${MD_BUTTON}`;
 

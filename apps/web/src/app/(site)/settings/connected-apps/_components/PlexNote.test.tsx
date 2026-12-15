@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { GROUP_NOTE_CLASS } from './layout';
+import { GROUP_NOTE_CLASS } from '@/components/connections/layout';
 import PlexNote from './PlexNote';
 
 describe('the Media server heading’s note', () => {

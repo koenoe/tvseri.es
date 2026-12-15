@@ -8,8 +8,8 @@ import {
   isManualSync,
 } from '@tvseri.es/schemas';
 
-import { loadConnectionStatuses } from '@/app/(site)/settings/_data/connections';
-import { toCardStatus } from '@/app/(site)/settings/connected-apps/_lib/serviceCard';
+import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
+import { toCardStatus } from '@/lib/connections/serviceCard';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 
 import type {

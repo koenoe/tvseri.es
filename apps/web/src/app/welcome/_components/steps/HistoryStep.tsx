@@ -8,10 +8,9 @@ import type {
 import { connectionServiceOf } from '@tvseri.es/utils';
 import { useMemo, useState } from 'react';
 
-import { AppsAccordion } from '@/app/(site)/settings/connected-apps/_components/AppsAccordion';
-import ExtensionStatusLine from '@/app/(site)/settings/connected-apps/_components/ExtensionStatusLine';
-import ServicePanel from '@/app/(site)/settings/connected-apps/_components/ServicePanel';
-import type { ServiceCardStatus } from '@/app/(site)/settings/connected-apps/_lib/serviceCard';
+import { AppsAccordion } from '@/components/connections/AppsAccordion';
+import ExtensionStatusLine from '@/components/connections/ExtensionStatusLine';
+import ServicePanel from '@/components/connections/ServicePanel';
 import { HowItWorksDialog } from '@/components/extension/HowItWorks';
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import CopyButton from '@/components/ui/button/CopyButton';
@@ -22,6 +21,7 @@ import ExpandButton, {
 import { externalGlyph, laptopGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
+import type { ServiceCardStatus } from '@/lib/connections/serviceCard';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 import { connectOrder, primaryAction } from '@/lib/welcome/flow';
 

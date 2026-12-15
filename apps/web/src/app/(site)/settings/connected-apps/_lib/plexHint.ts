@@ -1,8 +1,7 @@
 import { browserStorage } from '@/lib/browserStorage';
+import type { PlexState } from '@/lib/connections/plexState';
 import { writeHint } from '@/lib/viewer/hintStorage';
 import { HINT_KEYS } from '@/lib/viewer/htmlHints';
-
-import type { PlexState } from '../../_lib/plexState';
 
 /**
  * Keeps the hint the pre-paint script reads (`lib/viewer/htmlHints.ts`)

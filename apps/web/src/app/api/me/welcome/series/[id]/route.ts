@@ -43,7 +43,7 @@ export const GET = ownPagesRoute(async (viewer, req, { params }: Context) => {
     member.region,
     member.providers,
   ).catch(() => ({ rating: null, where: null }));
-  return Response.json(
+  return privateJson(
     welcomeCardOf(show.series, {
       ageRating: meta.rating,
       rating: isUnavailable(rating) ? null : rating,

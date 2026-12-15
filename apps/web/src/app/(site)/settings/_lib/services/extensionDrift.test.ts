@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import { APP_TILES } from '@/components/brand/appTiles';
 
-import { connectedService } from '.';
+import { connectedService } from '@/lib/connections/services';
 
 /**
  * The extension has no build step, so it keeps its own copy of what the site

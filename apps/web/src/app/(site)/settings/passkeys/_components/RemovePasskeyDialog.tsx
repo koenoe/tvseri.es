@@ -11,10 +11,9 @@ import {
 } from '@/components/ui/dialog/Dialog';
 import { showToast } from '@/components/ui/toast/showToast';
 import { settled } from '@/lib/actions/settled';
+import { DANGER_FILLED_BUTTON } from '@/lib/connections/appButtons';
 import { removePasskey } from '@/lib/passkeys/actions';
 import { PASSKEY_DONE, passkeyErrorText } from '@/lib/passkeys/passkeyCopy';
-
-import { DANGER_FILLED_BUTTON } from '../../_lib/appButtons';
 
 const DESCRIPTION =
   'You won’t be able to sign in with it any more. Your device keeps it until you delete it there too.';

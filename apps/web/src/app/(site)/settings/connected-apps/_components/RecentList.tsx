@@ -2,17 +2,13 @@
 
 import { episodeCode, type RecentScrobble } from '@tvseri.es/schemas';
 import * as m from 'motion/react-m';
-
+import LocalMoment from '@/components/connections/LocalMoment';
 import { SWAP_FROM, SWAP_IN } from '@/components/motion/swap';
-
 import CodeBadge from '@/components/ui/button/CodeBadge';
 import { eyeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-
 import cn from '@/lib/cn';
-
-import LocalMoment from '../../_components/LocalMoment';
-import { type AppBrand, brandOf } from '../../_lib/services';
+import { type AppBrand, brandOf } from '@/lib/connections/services';
 
 /** Rows rise in as a swap does, 40ms apart; the fifth on with the fourth */
 const RISE_STEP = 0.04;

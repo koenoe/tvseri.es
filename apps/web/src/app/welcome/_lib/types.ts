@@ -4,7 +4,7 @@ import type {
   WatchProvider,
 } from '@tvseri.es/schemas';
 
-import type { ServiceCardStatus } from '@/app/(site)/settings/connected-apps/_lib/serviceCard';
+import type { ServiceCardStatus } from '@/lib/connections/serviceCard';
 
 import type { WelcomeDevice } from '../_data/loadWelcome';
 

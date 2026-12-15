@@ -1,33 +1,11 @@
-import { WelcomeListSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
 import { privateJson } from '@/app/api/_lib/answers';
 import { loadWelcomeSuggestions } from '@/lib/welcome/suggestions';
+import { WelcomeSuggestionsQuerySchema } from '@/lib/welcome/suggestionsQuery';
 
 import { ownPagesRoute } from '../../../handlers';
 import { welcomeViewer } from '../_lib/welcomeViewer';
-
-/** As far as Show more can page (12 a page), as the App API's route */
-const MAX_PAGE = 20;
-
-const QuerySchema = v.union([
-  v.strictObject({
-    list: WelcomeListSchema,
-    page: v.optional(
-      v.pipe(
-        v.string(),
-        v.toNumber(),
-        v.integer(),
-        v.minValue(1),
-        v.maxValue(MAX_PAGE),
-      ),
-      '1',
-    ),
-  }),
-  v.strictObject({
-    q: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(100)),
-  }),
-]);
 
 /**
  * `GET /api/me/welcome/suggestions?list=&page=` or `?q=`: one page of a
@@ -36,7 +14,7 @@ const QuerySchema = v.union([
  */
 export const GET = ownPagesRoute(async (viewer, req) => {
   const query = v.safeParse(
-    QuerySchema,
+    WelcomeSuggestionsQuerySchema,
     Object.fromEntries(req.nextUrl.searchParams),
   );
   if (!query.success) {
@@ -46,7 +24,7 @@ export const GET = ownPagesRoute(async (viewer, req) => {
   if (member instanceof Response) {
     return member;
   }
-  return Response.json(
+  return privateJson(
     await loadWelcomeSuggestions(
       member,
       'q' in query.output

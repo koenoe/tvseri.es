@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import PlexAccountActions from './PlexAccountActions';
 
 const ok = () => Promise.resolve({ data: undefined, ok: true });
-vi.mock('../actions', () => ({
+vi.mock('@/lib/connections/actions', () => ({
   createPlexUrl: () => ok(),
   disconnectPlex: () => ok(),
 }));

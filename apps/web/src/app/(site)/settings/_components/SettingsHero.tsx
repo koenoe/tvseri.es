@@ -1,5 +1,8 @@
 import { plural } from '@tvseri.es/utils';
 import { Suspense } from 'react';
+import LineSkeleton, {
+  FailedLine,
+} from '@/components/connections/LineSkeleton';
 import {
   calendarGlyph,
   eyeGlyph,
@@ -8,10 +11,11 @@ import {
 } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
+import { plexStateOf } from '@/lib/connections/plexState';
 import { SHOWS_WATCHED_LABEL } from '@/lib/profile/counts';
 import { memberSince } from '@/lib/profile/memberSince';
 import { loadSettingsCounts } from '@/lib/profile/settingsCounts';
-import { loadConnectionStatuses } from '../_data/connections';
 import { loadPlexStatus } from '../_data/plex';
 import { getSettingsSessionOrNull, getSettingsViewer } from '../_data/session';
 import {
@@ -19,8 +23,6 @@ import {
   connectedAppsText,
   plexWord,
 } from '../_lib/connectedAppsLine';
-import { plexStateOf } from '../_lib/plexState';
-import LineSkeleton, { FailedLine } from './LineSkeleton';
 
 async function Handle() {
   const session = await getSettingsSessionOrNull();

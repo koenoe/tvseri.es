@@ -1,6 +1,6 @@
 import { type ReactNode, useId } from 'react';
+import { APP_CARDS_CLASS } from '@/components/connections/layout';
 import Dot from '@/components/ui/lane/Dot';
-import { APP_CARDS_CLASS } from './layout';
 
 /**
  * A heading in Settings' own look (a dot and the title, as Your data's and

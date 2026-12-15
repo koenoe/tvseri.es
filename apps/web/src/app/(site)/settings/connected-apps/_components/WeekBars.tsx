@@ -2,11 +2,6 @@
 
 import * as m from 'motion/react-m';
 import type { CSSProperties, MouseEvent } from 'react';
-
-import { SHEET_EASE } from '@/components/motion/ease';
-import cn from '@/lib/cn';
-import { brandOf } from '../../_lib/services';
-import { barHeight, dayName, type WeekDay } from '../_lib/scrobbleWeek';
 import {
   WEEK_BAR_CLASS,
   WEEK_BAR_MAX,
@@ -14,7 +9,11 @@ import {
   WEEK_DAY_CLASS,
   WEEK_DAY_REACH_CLASS,
   WEEK_LETTER_CLASS,
-} from './layout';
+} from '@/components/connections/layout';
+import { SHEET_EASE } from '@/components/motion/ease';
+import cn from '@/lib/cn';
+import { brandOf } from '@/lib/connections/services';
+import { barHeight, dayName, type WeekDay } from '../_lib/scrobbleWeek';
 import { useScrobbleWeek } from './ScrobbleWeek';
 
 const DAYS = [0, 1, 2, 3, 4, 5, 6] as const;

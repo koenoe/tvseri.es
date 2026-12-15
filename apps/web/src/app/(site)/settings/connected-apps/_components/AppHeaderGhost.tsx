@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 import { APP_TILE_CLASS } from '@/components/brand/AppTile';
+import { APP_CARD_CLASS } from '@/components/connections/AppCard';
+import AppHeader from '@/components/connections/AppHeader';
+import { APP_PILL_CLASS } from '@/components/connections/AppPill';
+import { APP_TOGGLE_CLASS } from '@/components/connections/layout';
+import { STATUS_GHOST } from '@/components/connections/StatusGhost';
 import FoldLabel from '@/components/ui/fold/FoldLabel';
 import { ButtonFace, FLAT, Ghost } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
-import { APP_CARD_CLASS } from './AppCard';
-import AppHeader from './AppHeader';
-import { APP_PILL_CLASS } from './AppPill';
-import { APP_TOGGLE_CLASS } from './layout';
-import { STATUS_GHOST } from './StatusGhost';
 
 /** A card's box as one flat pulsing layer: no brand edge, no tinted panel */
 export const APP_CARD_GHOST_CLASS = cn(

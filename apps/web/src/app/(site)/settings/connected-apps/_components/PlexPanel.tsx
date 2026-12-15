@@ -5,28 +5,28 @@ import { type ReactNode, useEffect } from 'react';
 
 import { readDisplayUsername } from '@/auth/displayUsername';
 import AppTile from '@/components/brand/AppTile';
+import AppCard from '@/components/connections/AppCard';
+import AppHeader from '@/components/connections/AppHeader';
+import { StatePill } from '@/components/connections/AppPill';
+import { AppBody, AppToggle } from '@/components/connections/AppsAccordion';
+import { BODY_STACK_CLASS } from '@/components/connections/layout';
+import SetupSteps from '@/components/connections/SetupSteps';
 import FoldPresence from '@/components/motion/FoldPresence';
 import SwapIn from '@/components/motion/SwapIn';
 import {
   appSurface,
   isLive as isLiveState,
   plexLook,
-} from '../../_lib/appState';
-import { plexCardPill } from '../../_lib/cardPill';
+} from '@/lib/connections/appState';
+import { plexCardPill } from '@/lib/connections/cardPill';
+import { plexStateFrom } from '@/lib/connections/plexState';
 import { plexSteps } from '../../_lib/plexCopy';
-import { plexStateFrom } from '../../_lib/plexState';
 import type { PlexPanelStatus } from '../_lib/plexCard';
 import { persistPlexHint } from '../_lib/plexHint';
-import AppCard from './AppCard';
-import AppHeader from './AppHeader';
-import { StatePill } from './AppPill';
-import { AppBody, AppToggle } from './AppsAccordion';
 import CreatePlexUrl from './CreatePlexUrl';
-import { BODY_STACK_CLASS } from './layout';
 import PlexAccountActions from './PlexAccountActions';
 import PlexOptions from './PlexOptions';
 import PlexStatusLine from './PlexStatusLine';
-import SetupSteps from './SetupSteps';
 import UrlField from './UrlField';
 import usePlexSettings from './usePlexSettings';
 import usePlexUrl from './usePlexUrl';

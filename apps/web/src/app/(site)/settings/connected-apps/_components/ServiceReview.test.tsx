@@ -12,11 +12,9 @@ import type {
 } from '@tvseri.es/schemas';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
+import { appToggleId } from '@/components/connections/AppsAccordion';
+import { ServiceProvider } from '@/components/connections/ServiceContext';
 import { spokenLine } from '@/test/spoken';
-
-import { appToggleId } from './AppsAccordion';
-import { ServiceProvider } from './ServiceContext';
 import ServiceReview from './ServiceReview';
 
 const { dismiss, more, resolve, showToast, skipAll } = vi.hoisted(() => ({

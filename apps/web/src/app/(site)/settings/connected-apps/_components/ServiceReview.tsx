@@ -3,10 +3,15 @@
 import type { ConnectionUnresolvedPage } from '@tvseri.es/schemas';
 import { formatGrouped, pluralNoun } from '@tvseri.es/utils';
 import { useId, useMemo, useRef } from 'react';
-
+import { appToggleId } from '@/components/connections/AppsAccordion';
+import {
+  OPTION_LINE_CLASS,
+  OPTION_TITLE_CLASS,
+} from '@/components/connections/layout';
+import { usePublishReviewCount } from '@/components/connections/reviewCount';
+import { useConnectedService } from '@/components/connections/ServiceContext';
 import RollingCount from '@/components/motion/RollingCount';
 import Button from '@/components/ui/button/Button';
-
 import { problemGroups } from '../../_components/problems/problems';
 import { SMALL_BUTTON } from '../../_components/problems/styles';
 import {
@@ -16,10 +21,6 @@ import {
   type ReviewItem,
   reviewProblems,
 } from '../_lib/serviceReview';
-import { appToggleId } from './AppsAccordion';
-import { OPTION_LINE_CLASS, OPTION_TITLE_CLASS } from './layout';
-import { usePublishReviewCount } from './reviewCount';
-import { useConnectedService } from './ServiceContext';
 import ServiceReviewGroups from './ServiceReviewGroups';
 import useServiceReview from './useServiceReview';
 

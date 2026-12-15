@@ -5,9 +5,9 @@ import { useTransition } from 'react';
 import Button from '@/components/ui/button/Button';
 import { linkGlyph } from '@/components/ui/icon/glyphs';
 import { showToast } from '@/components/ui/toast/showToast';
-import { PRIMARY_BUTTON } from '../../_lib/appButtons';
+import { createPlexUrl } from '@/lib/connections/actions';
+import { PRIMARY_BUTTON } from '@/lib/connections/appButtons';
 import { PLEX_ERROR_TEXT } from '../../_lib/plexCopy';
-import { createPlexUrl } from '../actions';
 
 export default function CreatePlexUrl() {
   const [pending, startTransition] = useTransition();

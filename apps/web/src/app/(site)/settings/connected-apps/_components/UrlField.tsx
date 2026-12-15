@@ -1,14 +1,16 @@
 'use client';
 
+import {
+  FIELD_RING_CLASS,
+  URL_FIELD_CLASS,
+} from '@/components/connections/layout';
 import Button from '@/components/ui/button/Button';
 import CopyButton from '@/components/ui/button/CopyButton';
 import { eyeGlyph, eyeOffGlyph } from '@/components/ui/icon/glyphs';
 import IconSwap from '@/components/ui/icon/IconSwap';
 import cn from '@/lib/cn';
-
-import { SM_BUTTON } from '../../_lib/appButtons';
-import { TOKEN_MASK } from '../_lib/webhookUrl';
-import { FIELD_RING_CLASS, URL_FIELD_CLASS } from './layout';
+import { SM_BUTTON } from '@/lib/connections/appButtons';
+import { TOKEN_MASK } from '@/lib/connections/webhookUrl';
 
 /**
  * The webhook URL: masked until Show; Copy always copies the whole URL. The

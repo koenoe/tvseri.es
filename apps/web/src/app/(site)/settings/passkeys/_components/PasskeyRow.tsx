@@ -5,9 +5,8 @@ import { memo, useCallback } from 'react';
 
 import Button from '@/components/ui/button/Button';
 import { pencilGlyph, trashGlyph } from '@/components/ui/icon/glyphs';
-
+import { DANGER_BUTTON, SM_BUTTON } from '@/lib/connections/appButtons';
 import { DataRow } from '../../_components/DataCard';
-import { DANGER_BUTTON, SM_BUTTON } from '../../_lib/appButtons';
 import PasskeyDates from './PasskeyDates';
 import RenameField from './RenameField';
 

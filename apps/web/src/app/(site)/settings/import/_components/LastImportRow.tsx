@@ -1,4 +1,5 @@
 import { plural } from '@tvseri.es/utils';
+import LocalMoment from '@/components/connections/LocalMoment';
 import { CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import {
   clockGlyph,
@@ -7,8 +8,6 @@ import {
 } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
-
-import LocalMoment from '../../_components/LocalMoment';
 import type { UndoableImport } from '../_lib/lastImport';
 import ArrivalFlash from './ArrivalFlash';
 import { META_ITEM, META_ROW } from './styles';

@@ -20,7 +20,8 @@ import {
   use,
   useMemo,
 } from 'react';
-
+import AppStatus from '@/components/connections/AppStatus';
+import LocalMoment from '@/components/connections/LocalMoment';
 import CrossFade from '@/components/motion/CrossFade';
 import { SWAP_ARRIVE } from '@/components/motion/swap';
 import ButtonLink from '@/components/ui/button/ButtonLink';
@@ -34,12 +35,10 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
+import { SM_BUTTON } from '@/lib/connections/appButtons';
+import type { StatusDot } from '@/lib/connections/appState';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
 import useExtension from '@/lib/extension/useExtension';
-import AppStatus from '../../_components/AppStatus';
-import LocalMoment from '../../_components/LocalMoment';
-import { SM_BUTTON } from '../../_lib/appButtons';
-import type { StatusDot } from '../../_lib/appState';
 import {
   type RowSyncFacts,
   type RowSyncKey,

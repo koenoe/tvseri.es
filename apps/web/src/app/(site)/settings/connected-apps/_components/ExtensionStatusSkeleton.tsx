@@ -1,8 +1,7 @@
+import LineSkeleton from '@/components/connections/LineSkeleton';
+import { GROUP_NOTE_CLASS } from '@/components/connections/layout';
 import { extensionGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-
-import LineSkeleton from '../../_components/LineSkeleton';
-import { GROUP_NOTE_CLASS } from './layout';
 
 export default function ExtensionStatusSkeleton() {
   return (

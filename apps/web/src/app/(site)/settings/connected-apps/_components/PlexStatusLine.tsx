@@ -1,9 +1,9 @@
+import AppStatus from '@/components/connections/AppStatus';
+import LocalMoment from '@/components/connections/LocalMoment';
 import CrossFade from '@/components/motion/CrossFade';
-import AppStatus from '../../_components/AppStatus';
-import LocalMoment from '../../_components/LocalMoment';
-import { STATE_DOT } from '../../_lib/appState';
+import { STATE_DOT } from '@/lib/connections/appState';
+import type { PlexState } from '@/lib/connections/plexState';
 import { STATUS_TEXT } from '../../_lib/plexCopy';
-import type { PlexState } from '../../_lib/plexState';
 
 export default function PlexStatusLine({
   lastReceivedAt,

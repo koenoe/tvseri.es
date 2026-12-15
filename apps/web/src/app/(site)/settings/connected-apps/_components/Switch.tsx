@@ -1,8 +1,6 @@
 import type { ComponentProps } from 'react';
-
+import { SWITCH_BOX_CLASS } from '@/components/connections/layout';
 import cn from '@/lib/cn';
-
-import { SWITCH_BOX_CLASS } from './layout';
 
 /**
  * `::after` is the thumb, so the target's reach above and below (26px, 44 to

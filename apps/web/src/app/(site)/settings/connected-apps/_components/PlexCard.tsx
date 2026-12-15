@@ -1,11 +1,11 @@
 import 'server-only';
 
+import { webhookUrlPrefix } from '@/lib/connections/webhookUrl';
 import getBaseUrl from '@/lib/getBaseUrl';
 import { loadPlexStatus } from '../../_data/plex';
 import { getSettingsViewer } from '../../_data/session';
 import { loadLastShow } from '../_data/lastShow';
 import { plexCardPlan } from '../_lib/plexCard';
-import { webhookUrlPrefix } from '../_lib/webhookUrl';
 import LiveActivity from './LiveActivity';
 import PlexPanel from './PlexPanel';
 

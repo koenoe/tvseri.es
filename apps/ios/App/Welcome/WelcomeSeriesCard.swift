@@ -1,25 +1,41 @@
 import Core
 import SwiftUI
 
-/// Native series focus card sheet for Watching ("I'm up to…", "Just started",
+/// Overlay target for presenting `WelcomeSeriesCard` through `DuoOverlayHost`,
+/// matching `EpisodeSheet` 1:1 on every pose:
+/// - Held tall (iPhone / Duo Tall): `.sheet` with `.navigationTransition(.zoom)`
+/// - Closed Duo: bar-clearing `ClosedBottomCard` (large, overlay grabber)
+/// - Open wide Duo: `WideModalOverlay` (scale + fade modal, rotation-safe)
+struct WelcomeCardOverlay: @MainActor DuoOverlay {
+    let part: SetupPart
+    let tile: WelcomeTile
+
+    var id: Int { tile.seriesId }
+    var wideForm: DuoWideForm { .modal }
+    var cardStyle: ClosedCardStyle { ClosedCardStyle(sizing: .large, overlayGrabber: true) }
+}
+
+/// Native series focus card for Watching ("I'm up to…", "Just started",
 /// "Seen it all", or "Watchlist" for upcoming) and Watched ("All of it",
 /// "Up to season n").
 ///
-/// Uses `SeriesHero`'s `HeroShade` (sharp backdrop dissolving into the
-/// saturated ambient blur and `groundColor`) inside `.presentationBackground`
-/// so the card matches the rest of the app with zero seams. The rich stage is
-/// non-scrollable and anchored to the foot; opening "I'm up to…" swaps in the
-/// compact Back header + episode picker.
+/// Shares `EpisodeSheet`'s three-pose presentation (`DuoOverlayHost`) and
+/// `SeriesHero`'s `HeroShade` backdrop dissolve so the card opens and closes
+/// identically to the episode modal on every pose.
 struct WelcomeSeriesCard: View {
     let part: SetupPart
     let tile: WelcomeTile
     let welcome: Welcome
     let onBackdrop: (String, String?) -> Void
     let onAnswer: (WelcomeAnswer, SeriesPage) -> Void
+    /// Provided when hosted inside `ClosedBottomCard` (Closed Duo) or
+    /// `WideModalOverlay` (Open Wide); `nil` when presented via `.sheet` on Held Tall.
+    var onClose: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.closedCardDrag) private var closedCardDrag
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page: SeriesPage?
     @State private var pickingUpTo = false
@@ -50,45 +66,28 @@ struct WelcomeSeriesCard: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                cardStage
-                    .frame(maxWidth: isRegular ? 640 : .infinity, alignment: .bottomLeading)
-                    .padding(.horizontal, Spacing.page)
-                    .padding(.top, Spacing.s16)
-                    .padding(.bottom, Spacing.s24)
-                    .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .bottomLeading)
-            }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                visibleHeight = max(0, height)
-            }
-            .containerBackground(.clear, for: .navigation)
-            .sheetChrome()
-            .toolbar {
-                SheetClose { dismiss() }
-            }
-        }
-        .presentationDetents([.custom(WelcomeCardDetent.self)])
-        .presentationSizing(.page)
-        .presentationDragIndicator(.visible)
-        .presentationBackground {
-            GeometryReader { proxy in
-                ZStack(alignment: .top) {
-                    groundColor
-                    HeroShade(
-                        kind: .show,
-                        backdrop: backdropPath,
-                        color: colorHex,
-                        includeReachInFrame: true,
-                        height: heroHeight(for: proxy.size.height)
-                    )
-                    .environment(\.windowSize, proxy.size)
+        Group {
+            if let onClose {
+                VStack(spacing: 0) {
+                    closedBar(onClose: onClose)
+                    scrollableCardStage
                 }
-                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+                .background { backdropLayer }
+            } else {
+                NavigationStack {
+                    scrollableCardStage
+                        .containerBackground(.clear, for: .navigation)
+                        .sheetChrome()
+                        .toolbar {
+                            SheetClose { dismiss() }
+                        }
+                }
+                .presentationDetents([.custom(WelcomeCardDetent.self)])
+                .presentationSizing(.page)
+                .presentationDragIndicator(.visible)
+                .presentationContentInteraction(.scrolls)
+                .presentationBackground { backdropLayer }
             }
-            .ignoresSafeArea()
         }
         .task(id: tile.seriesId) {
             let region = model.me?.region ?? Locale.appRegion
@@ -117,6 +116,53 @@ struct WelcomeSeriesCard: View {
                 }
             }
         }
+    }
+
+    private var scrollableCardStage: some View {
+        ScrollView {
+            cardStage
+                .frame(maxWidth: isRegular ? 640 : .infinity, alignment: .bottomLeading)
+                .padding(.horizontal, Spacing.page)
+                .padding(.top, Spacing.s16)
+                .padding(.bottom, Spacing.s24)
+                .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .bottomLeading)
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            visibleHeight = max(0, height)
+        }
+    }
+
+    private func closedBar(onClose: @escaping () -> Void) -> some View {
+        HStack {
+            CloseCircleButton(action: onClose)
+                .foregroundStyle(.white)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Spacing.s20)
+        .padding(.top, closedCardDrag != nil ? Spacing.s20 : Spacing.s16)
+        .padding(.bottom, Spacing.s8)
+        .contentShape(.rect)
+        .closedCardHeaderDrag(closedCardDrag)
+    }
+
+    private var backdropLayer: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .top) {
+                groundColor
+                HeroShade(
+                    kind: .show,
+                    backdrop: backdropPath,
+                    color: colorHex,
+                    includeReachInFrame: true,
+                    height: heroHeight(for: proxy.size.height)
+                )
+                .environment(\.windowSize, proxy.size)
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+        }
+        .ignoresSafeArea()
     }
 
     // MARK: Swappable Card Stage
@@ -465,7 +511,11 @@ struct WelcomeSeriesCard: View {
         let region = model.me?.region ?? Locale.appRegion
         let target = page ?? SeriesPage(id: tile.seriesId, region: region, model: model)
         onAnswer(answer, target)
-        dismiss()
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
+        }
     }
 }
 

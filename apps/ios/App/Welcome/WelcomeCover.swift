@@ -27,9 +27,11 @@ struct WelcomeCover: View {
     @State private var hasNavigated = false
     @State private var swipeHaptic = 0
     @State private var railScrollGuard = WelcomeRailScrollGuard()
+    @State private var cardPresenter = OverlayPresenter<WelcomeCardOverlay>()
     @State private var gridQuery = ""
     @State private var isOffline = false
     @FocusState private var gridSearchFocused: Bool
+    @Namespace private var posterZoom
 
     init(startPart: SetupPart?, model: AppModel? = nil, onClose: @escaping () -> Void) {
         self.startPart = startPart
@@ -81,6 +83,68 @@ struct WelcomeCover: View {
                         .transition(.opacity)
                 }
             }
+            .duoOverlays(
+                cardPresenter,
+                toast: nil,
+                trailingBarInset: 0,
+                sheet: { target in
+                    if let welcome = session.welcome {
+                        WelcomeSeriesCard(
+                            part: target.part,
+                            tile: target.tile,
+                            welcome: welcome,
+                            onBackdrop: { backdrop, color in
+                                focusArt = (backdrop, color)
+                            },
+                            onAnswer: { answer, page in
+                                Task { await runAnswer(answer, for: target.tile, in: target.part, page: page) }
+                            }
+                        )
+                        .environment(\.toastCenter, toast)
+                        .navigationTransition(.zoom(sourceID: target.tile.seriesId, in: posterZoom))
+                    }
+                },
+                cardHeader: { _ in EmptyView() },
+                cardBody: { target, _ in
+                    if let welcome = session.welcome {
+                        WelcomeSeriesCard(
+                            part: target.part,
+                            tile: target.tile,
+                            welcome: welcome,
+                            onBackdrop: { backdrop, color in
+                                focusArt = (backdrop, color)
+                            },
+                            onAnswer: { answer, page in
+                                Task { await runAnswer(answer, for: target.tile, in: target.part, page: page) }
+                            },
+                            onClose: { cardPresenter.close() }
+                        )
+                    }
+                },
+                cardFill: { target, _ in
+                    Color(ink: target.tile.backdropColor ?? "")
+                },
+                panels: { panel in
+                    WideModalOverlay(item: panel, onClose: { cardPresenter.close() }) { target in
+                        if let welcome = session.welcome {
+                            WelcomeSeriesCard(
+                                part: target.part,
+                                tile: target.tile,
+                                welcome: welcome,
+                                onBackdrop: { backdrop, color in
+                                    focusArt = (backdrop, color)
+                                },
+                                onAnswer: { answer, page in
+                                    Task { await runAnswer(answer, for: target.tile, in: target.part, page: page) }
+                                },
+                                onClose: { cardPresenter.close() }
+                            )
+                        }
+                    } background: { target in
+                        Color(ink: target.tile.backdropColor ?? "")
+                    }
+                }
+            )
             .overlay {
                 ToastOverlay(
                     center: toast,
@@ -323,8 +387,15 @@ struct WelcomeCover: View {
                     welcome: welcome,
                     session: session,
                     query: gridQuery,
+                    posterZoom: posterZoom,
                     onFocusArt: { backdrop, color in
                         focusArt = (backdrop, color)
+                    },
+                    onOpenCard: { tile in
+                        cardPresenter.open(WelcomeCardOverlay(part: .watching, tile: tile))
+                    },
+                    onRunAnswer: { answer, tile, page in
+                        await runAnswer(answer, for: tile, in: .watching, page: page)
                     }
                 )
             case .watched:
@@ -333,8 +404,15 @@ struct WelcomeCover: View {
                     welcome: welcome,
                     session: session,
                     query: gridQuery,
+                    posterZoom: posterZoom,
                     onFocusArt: { backdrop, color in
                         focusArt = (backdrop, color)
+                    },
+                    onOpenCard: { tile in
+                        cardPresenter.open(WelcomeCardOverlay(part: .watched, tile: tile))
+                    },
+                    onRunAnswer: { answer, tile, page in
+                        await runAnswer(answer, for: tile, in: .watched, page: page)
                     }
                 )
             case .username:
@@ -663,6 +741,51 @@ struct WelcomeCover: View {
             if !session.flow.advance() {
                 onClose()
             }
+        }
+    }
+
+    private func runAnswer(
+        _ answer: WelcomeAnswer,
+        for tile: WelcomeTile,
+        in part: SetupPart,
+        page: SeriesPage
+    ) async {
+        guard let result = await session.answer(answer, page: page, in: part, model: model) else {
+            return
+        }
+        switch result.outcome {
+        case .saved, .savedUnread:
+            if let message = result.toast {
+                if result.undo.isEmpty {
+                    toast.show(message)
+                } else {
+                    let currentModel = model
+                    let currentToast = toast
+                    toast.show(
+                        message,
+                        undoLabel: String(localized: .undo),
+                        undo: {
+                            guard let undoResult = await session.undo(result, page: page, in: part, model: currentModel) else {
+                                return
+                            }
+                            switch undoResult.outcome {
+                            case .signedOut:
+                                currentToast.showSignIn()
+                            case .failed:
+                                currentToast.show(undoResult.failureMessage ?? String(localized: .saveFailed), isError: true)
+                            case .saved, .savedUnread, .refused:
+                                break
+                            }
+                        }
+                    )
+                }
+            }
+        case .signedOut:
+            toast.showSignIn()
+        case .failed:
+            toast.show(String(localized: .saveFailed), isError: true)
+        case .refused:
+            break
         }
     }
 }

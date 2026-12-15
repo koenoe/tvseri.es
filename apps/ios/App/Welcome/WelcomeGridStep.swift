@@ -10,13 +10,14 @@ struct WelcomeGridStep: View {
     let welcome: Welcome
     let session: WelcomeSession
     let query: String
+    let posterZoom: Namespace.ID
     let onFocusArt: (String, String?) -> Void
+    let onOpenCard: (WelcomeTile) -> Void
+    let onRunAnswer: (WelcomeAnswer, WelcomeTile, SeriesPage) async -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.toastCenter) private var toast
-    @State private var focusedTile: WelcomeTile?
 
     private var activeList: WelcomeList {
         part == .watching ? .watching : session.watchedList
@@ -83,20 +84,6 @@ struct WelcomeGridStep: View {
                 return
             }
             await session.search(trimmed, for: part, model: model)
-        }
-        .sheet(item: $focusedTile) { tile in
-            WelcomeSeriesCard(
-                part: part,
-                tile: tile,
-                welcome: welcome,
-                onBackdrop: { backdrop, color in
-                    onFocusArt(backdrop, color)
-                },
-                onAnswer: { answer, page in
-                    Task { await runAnswer(answer, for: tile, page: page) }
-                }
-            )
-            .environment(\.toastCenter, toast)
         }
     }
 
@@ -200,8 +187,9 @@ struct WelcomeGridStep: View {
                     mode: part,
                     heldOnWatching: part == .watched && session.isWatching(tile.seriesId),
                     onWatching: welcome.watched.onWatching,
+                    zoom: posterZoom,
                     onTap: { handleTap(tile) },
-                    onSeasons: { focusedTile = tile }
+                    onSeasons: { onOpenCard(tile) }
                 )
             }
         }
@@ -247,63 +235,22 @@ struct WelcomeGridStep: View {
         if current != nil {
             Task {
                 let page = SeriesPage(id: tile.seriesId, region: currentRegion, model: model)
-                await runAnswer(.remove, for: tile, page: page)
+                await onRunAnswer(.remove, tile, page)
             }
             return
         }
         if part == .watching || tile.premiere != nil {
-            focusedTile = tile
+            onOpenCard(tile)
             return
         }
         Task {
             let page = SeriesPage(id: tile.seriesId, region: currentRegion, model: model)
-            await runAnswer(.seenAll, for: tile, page: page)
+            await onRunAnswer(.seenAll, tile, page)
             if session.lastTapped == tile.seriesId,
                let series = page.series,
                !series.art.backdrop.isEmpty {
                 onFocusArt(series.art.backdrop, series.art.backdropColor)
             }
-        }
-    }
-
-    private func runAnswer(_ answer: WelcomeAnswer, for tile: WelcomeTile, page: SeriesPage) async {
-        guard let result = await session.answer(answer, page: page, in: part, model: model) else {
-            return
-        }
-        switch result.outcome {
-        case .saved, .savedUnread:
-            if let message = result.toast {
-                if result.undo.isEmpty {
-                    toast?.show(message)
-                } else {
-                    let currentPart = part
-                    let currentModel = model
-                    let currentToast = toast
-                    toast?.show(
-                        message,
-                        undoLabel: String(localized: .undo),
-                        undo: {
-                            guard let undoResult = await session.undo(result, page: page, in: currentPart, model: currentModel) else {
-                                return
-                            }
-                            switch undoResult.outcome {
-                            case .signedOut:
-                                currentToast?.showSignIn()
-                            case .failed:
-                                currentToast?.show(undoResult.failureMessage ?? String(localized: .saveFailed), isError: true)
-                            case .saved, .savedUnread, .refused:
-                                break
-                            }
-                        }
-                    )
-                }
-            }
-        case .signedOut:
-            toast?.showSignIn()
-        case .failed:
-            toast?.show(String(localized: .saveFailed), isError: true)
-        case .refused:
-            break
         }
     }
 

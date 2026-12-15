@@ -238,7 +238,7 @@ private struct SetupPreviewStage: View {
                     .frame(width: 94, height: 141)
             }
         case .username:
-            VStack(spacing: Spacing.s10) {
+            VStack(spacing: Spacing.s12) {
                 Capsule()
                     .fill(.white.opacity(0.1))
                     .frame(width: 196, height: 42)
@@ -247,7 +247,7 @@ private struct SetupPreviewStage: View {
                     .frame(width: 140, height: 12)
             }
         case .history, .unknown:
-            HStack(spacing: Spacing.s14) {
+            HStack(spacing: Spacing.s16) {
                 HStack(spacing: -12) {
                     RoundedRectangle(cornerRadius: 12)
                         .fill(.white.opacity(0.09))
@@ -413,7 +413,7 @@ private struct SetupPreviewStage: View {
 
     private var usernamePill: some View {
         let shown = (setup.handle?.isEmpty == false ? setup.handle : nil) ?? "you"
-        return VStack(spacing: Spacing.s10) {
+        return VStack(spacing: Spacing.s12) {
             HStack(spacing: 0) {
                 Text(verbatim: "tvseri.es/u/")
                     .kitFont(.bodySm, weight: .medium)
@@ -453,7 +453,7 @@ private struct SetupPreviewStage: View {
             ("tv.fill", Color(red: 0.0, green: 0.42, blue: 0.98), 4),
             ("bolt.fill", Color(red: 0.92, green: 0.64, blue: 0.12), -4),
         ]
-        return HStack(spacing: Spacing.s14) {
+        return HStack(spacing: Spacing.s16) {
             HStack(spacing: -12) {
                 ForEach(Array(sources.enumerated()), id: \.offset) { index, item in
                     let (symbol, color, yOffset) = item

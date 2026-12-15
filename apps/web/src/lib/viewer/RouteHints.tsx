@@ -10,10 +10,11 @@ import { browserStorage } from '@/lib/browserStorage';
 import { lastCardYear } from '@/lib/stats/statsYear';
 
 import { applyHtmlHints, HINT_KEYS, VIEWER_HINT_KEYS } from './htmlHints';
+import { applyWelcomeStep } from './welcomeStep';
 
 /**
- * The same hints as the root pre-paint script, for client navigations (the
- * script runs once per document): set in a layout effect, so before the new
+ * The same hints as the root pre-paint script, and the welcome's step, for
+ * client navigations (the scripts run once per document): set in a layout effect, so before the new
  * route's first paint. Not on mount: the script already drew the document's own
  * path, and a second reading after it could take back what was painted (the
  * welcome cookie run out by then, a library hint written meanwhile).
@@ -32,12 +33,15 @@ export default function RouteHints() {
       newAccount: readCookieUser(document.cookie, WELCOME_COOKIE_NAME) !== null,
       path: pathname,
       root: document.documentElement,
-      search: window.location.search,
       storage: browserStorage(),
       user: readDisplayUsername(document.cookie),
       viewerKeys: VIEWER_HINT_KEYS,
       year: new Date().getUTCFullYear(),
     });
+    // the welcome's document has its own script (`welcomeStepScript`)
+    if (pathname === '/welcome') {
+      applyWelcomeStep(document.documentElement, window.location.search);
+    }
   }, [pathname]);
   return null;
 }

@@ -25,11 +25,12 @@ export { SETUP_HINT_KEY, SETUP_HINT_VERSION };
  *   (454px) or nothing (an empty Up next; Finish setting up takes the stage
  *   while open, `data-setup`). Without a hint, as the library says (`new`:
  *   nothing).
- * - `data-setup` on Home and profiles, for a signed-in viewer whose Finish
- *   setting up was open when Home or their profile last drew it here
- *   (`persistSetupHint`): the row's placeholder on Home and the profile,
- *   and Home's empty states. Without a hint, on Home, as the library says
- *   (`new`: open).
+ * - `data-setup="<next step>"` on Home and profiles, for a signed-in viewer
+ *   whose Finish setting up was open when Home or their profile last drew
+ *   it here (`persistSetupHint`): the row's placeholder on Home and the
+ *   profile (the step sets its body's lines), and Home's empty states.
+ *   Without a hint, on Home, as the library says (`new`: open, at
+ *   `services`).
  * - `data-home-sync` on Home, for a signed-in viewer: present when
  *   Continue watching's slot had a sync note on their last visit (`SLOT_HINT_KEY`
  *   carries `y: 1`), so its ghost reserves the note on desktop before the
@@ -179,7 +180,6 @@ export function applyHtmlHints({
   newAccount,
   path,
   root,
-  search = '',
   storage,
   user,
   viewerKeys,
@@ -193,8 +193,6 @@ export function applyHtmlHints({
   newAccount: boolean;
   path: string;
   root: Pick<HTMLElement, 'removeAttribute' | 'setAttribute'>;
-  /** `location.search`, for `/welcome?step=` placeholder selection */
-  search?: string;
   storage: Pick<Storage, 'getItem' | 'removeItem'> | null;
   /** the display cookie's username (`readCookieUser`), null signed out */
   user: string | null;
@@ -216,14 +214,8 @@ export function applyHtmlHints({
       'plex',
       'shelves',
       'setup',
-      'welcome-step',
     ]) {
       root.removeAttribute(`data-${name}`);
-    }
-    const stepRe = /^(services|watching|watched|username|history)$/;
-    if (path === '/welcome') {
-      const m = /[?&]step=([^&]+)/.exec(search)?.[1];
-      root.setAttribute('data-welcome-step', m && stepRe.test(m) ? m : 'intro');
     }
     const stats = /^\/u\/([^/]+)\/stats\/(\d{4})(?:\/|$)/.exec(path);
     if (stats) {
@@ -276,10 +268,10 @@ export function applyHtmlHints({
       root.setAttribute('data-shelves', drawn);
     }
     const home = path === '/';
-    // Finish setting up, open when Home or the profile last drew it here; value
-    // carries the next open step so SetupRowGhost mirrors that step's stage.
+    // Finish setting up, open when Home or the profile last drew it here; its
+    // next step (the card's body runs to three lines on a phone for some)
     const setup = home || /^\/u\//.test(path) ? read(keys.setup, user) : null;
-    const setupStep = stepRe.test(setup?.n) ? setup.n : 'services';
+    const setupStep = setup?.n || 'services';
     if (!home && !show) {
       setup?.c && root.setAttribute('data-setup', setupStep);
       return;

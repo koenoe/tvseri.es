@@ -3,7 +3,7 @@ import type { AppSetup } from '@tvseri.es/schemas';
 import { browserStorage } from '@/lib/browserStorage';
 import { SETUP_HINT } from '@/lib/viewer/setupHintKey';
 
-/** What the browser keeps of an open Finish setting up for pre-paint holding */
+/** What the browser keeps of an open Finish setting up (only that it was open holds the card: `htmlHints.ts`) */
 export type SetupHint = Readonly<Pick<AppSetup, 'count' | 'next'>>;
 
 /**

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import StreamedSlot from '@/components/ui/StreamedSlot';
 import getBaseUrl from '@/lib/getBaseUrl';
+import { welcomeStepScript } from '@/lib/viewer/welcomeStep';
 
 import Welcome from './_components/Welcome';
 import WelcomeSkeleton from './_components/WelcomeSkeleton';
@@ -11,6 +12,9 @@ export const metadata: Metadata = {
   robots: { follow: false, index: false },
   title: 'Welcome',
 };
+
+/** Its step's placeholder before the first paint (`applyWelcomeStep`) */
+const stepScript = { __html: welcomeStepScript };
 
 /** The member's own: read per request, after the static shell */
 async function Loaded() {
@@ -41,6 +45,11 @@ async function Loaded() {
 export default function Page() {
   return (
     <div className="relative isolate min-h-dvh" data-testid="route-welcome">
+      {/* before the shell's placeholder, so it runs before that paints */}
+      <script
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: a static pre-paint script
+        dangerouslySetInnerHTML={stepScript}
+      />
       <StreamedSlot fallback={<WelcomeSkeleton />} name="welcome">
         <Loaded />
       </StreamedSlot>

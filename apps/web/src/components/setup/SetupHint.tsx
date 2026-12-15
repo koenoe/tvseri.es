@@ -10,8 +10,9 @@ import {
 
 /**
  * Keeps this browser's Finish setting up hint as the server drew it here
- * (open, or null: closed), for the next first paint and the account menu
- * (`persistSetupHint`; a browser store, so an effect). Renders nothing.
+ * (open, or null: closed), so the next first paint holds the card's place
+ * or none (`persistSetupHint`; a browser store, so an effect). Renders
+ * nothing.
  */
 export default function SetupHint({ setup }: Readonly<{ setup: Hint | null }>) {
   const count = setup?.count ?? null;

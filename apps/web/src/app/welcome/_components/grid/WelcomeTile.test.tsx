@@ -54,7 +54,7 @@ describe('WelcomeTile seasons picker button on Watched', () => {
     ).toBeTruthy();
   });
 
-  it('hides the seasons button for a single-season show', () => {
+  it('shows the seasons button for a single-season show so users can still open the modal', () => {
     render(
       <WelcomeTile
         mode="watched"
@@ -65,8 +65,8 @@ describe('WelcomeTile seasons picker button on Watched', () => {
       />,
     );
     expect(
-      screen.queryByRole('button', { name: /seen up to a season/i }),
-    ).toBeNull();
+      screen.getByRole('button', { name: /seen up to a season/i }),
+    ).toBeTruthy();
   });
 
   it('hides the seasons button for an unaired premiere', () => {

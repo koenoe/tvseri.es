@@ -74,11 +74,7 @@ const WelcomeTile = memo(function WelcomeTile({
   const loading = eager ? 'eager' : 'lazy';
   const tileAria = answered ? `${tile.title}, ${answerLabel}` : tile.title;
   const layersAria = fill(WELCOME_COPY.watched.seasons, { title: tile.title });
-  const showSeasons =
-    mode === 'watched' &&
-    !heldWatching &&
-    !tile.premiere &&
-    (tile.seasons === null || tile.seasons > 1);
+  const showSeasons = mode === 'watched' && !heldWatching && !tile.premiere;
   const overlayClass = cn(
     SEEN_MARK,
     'transition-opacity duration-150 ease-out',

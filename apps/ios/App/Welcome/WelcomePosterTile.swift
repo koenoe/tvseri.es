@@ -90,8 +90,7 @@ struct WelcomePosterTile: View {
             .buttonStyle(TileButton())
             .accessibilityLabel(Text(verbatim: answered ? "\(tile.title), \(answerLabel)" : tile.title))
             .overlay(alignment: .topTrailing) {
-                let multipleSeasons = tile.seasons.map { $0 > 1 } ?? true
-                if mode == .watched && !heldOnWatching && tile.premiere == nil && multipleSeasons {
+                if mode == .watched && !heldOnWatching && tile.premiere == nil {
                     Button(action: onSeasons) {
                         ZStack {
                             Circle()

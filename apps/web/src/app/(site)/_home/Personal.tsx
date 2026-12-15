@@ -73,10 +73,11 @@ export async function SetupSlot() {
     return null;
   }
   const { setup } = read;
+  const hint = setupHintOf(setup);
   return (
     <>
       {setup ? <SetupRow className={PAGE_COLUMN} setup={setup} /> : null}
-      <SetupHint setup={setupHintOf(setup)} />
+      <SetupHint setup={hint} />
     </>
   );
 }

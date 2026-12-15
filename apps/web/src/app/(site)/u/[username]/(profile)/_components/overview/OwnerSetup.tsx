@@ -28,12 +28,12 @@ export default async function OwnerSetup({
     return null;
   }
   const setup = await viewerSetup(profile.accessToken, { user });
+  const hint = setupHintOf(setup);
+  const next = profilePath(profile.user.username);
   return (
     <>
-      {setup ? (
-        <SetupRow next={profilePath(profile.user.username)} setup={setup} />
-      ) : null}
-      <SetupHint setup={setupHintOf(setup)} />
+      {setup ? <SetupRow next={next} setup={setup} /> : null}
+      <SetupHint setup={hint} />
     </>
   );
 }

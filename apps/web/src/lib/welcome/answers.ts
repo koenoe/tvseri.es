@@ -53,8 +53,8 @@ function controlStateOf(answer: WelcomeAnswer): ControlState {
 /**
  * The optimistic tile state an answer stands for while the series seeds and
  * saves, so every tap flips the poster and step CTA count on frame 1. Worded
- * as the settled marks are (`welcomeStateOf`), so the words never change
- * when they land.
+ * by `welcomeStateOf`, as the settled marks are; only what this tab can't
+ * know yet (a last season, a last aired episode) may still change.
  */
 export const provisionalState = (answer: WelcomeAnswer): AppWelcomeState =>
   welcomeStateOf(controlStateOf(answer));

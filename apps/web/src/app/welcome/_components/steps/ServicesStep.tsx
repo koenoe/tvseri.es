@@ -31,16 +31,13 @@ import { useSavedRegion } from '@/lib/region/useSavedRegion';
 import { popularLabel } from '@/lib/watchProviders/popular';
 import type { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
-import { primaryAction } from '@/lib/welcome/flow';
 
 import type { WelcomeView } from '../../_lib/types';
 import { forgetSeriesCards } from '../../_lib/useSeriesCard';
 import { forgetSuggestions } from '../../_lib/useSuggestions';
-import ActionBar from '../ActionBar';
 import { CENTERED_WIDE_COLUMN } from '../layout';
 import StepHead from '../StepHead';
 import TopPill from '../TopPill';
-import type { StepNav } from '../Welcome';
 import WelcomeScroll from '../WelcomeScroll';
 
 const NullableTopSchema = v.nullable(AppWelcomeTopSchema);
@@ -65,7 +62,6 @@ const combobox = createLoader(() =>
 );
 
 type Props = Readonly<{
-  nav: StepNav;
   onTop: (top: AppWelcomeTop | null) => void;
   services: ReturnType<typeof useSelectedServices>;
   top: AppWelcomeTop | null;
@@ -77,13 +73,7 @@ type Props = Readonly<{
  * and collapsible country combobox. Changing services or region clears cached
  * suggestions and refreshes today's top series for the background ground.
  */
-export default function ServicesStep({
-  nav,
-  onTop,
-  services,
-  top,
-  view,
-}: Props) {
+export default function ServicesStep({ onTop, services, top, view }: Props) {
   const { welcome } = view;
   const { choose, region } = useSavedRegion(view.region);
   const [regionFrom, setRegionFrom] = useState<'account' | 'locale'>(
@@ -182,11 +172,6 @@ export default function ServicesStep({
       ? fill(welcome.services.picked, { n: pickedIds.size })
       : welcome.services.none;
   const controls = open && CountryCombobox ? comboboxId : undefined;
-  const actionLabel = primaryAction({
-    count: pickedIds.size,
-    last: nav.last,
-    step: 'services',
-  });
   const picker = CountryCombobox ? (
     <CountryCombobox
       id={comboboxId}
@@ -280,13 +265,6 @@ export default function ServicesStep({
               </AnimatePresence>
             </div>
           </ServicePicker>
-          <ActionBar
-            inline
-            label={actionLabel}
-            last={nav.last}
-            onBack={nav.back}
-            onPrimary={nav.forward}
-          />
         </main>
       </WelcomeScroll>
     </div>

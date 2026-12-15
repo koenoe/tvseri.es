@@ -2,7 +2,13 @@
 
 import type { AppWelcomeTop, SetupPart } from '@tvseri.es/schemas';
 import { useRouter } from 'next/navigation';
-import { type CSSProperties, useCallback, useMemo, useState } from 'react';
+import {
+  type CSSProperties,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { toPageColor } from '@/components/background/pageColor';
 import PageSlide from '@/components/motion/PageSlide';
@@ -11,17 +17,25 @@ import { historyGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
+import { primaryAction } from '@/lib/welcome/flow';
 import { persistSetupHint, setupHintOf } from '@/lib/welcome/setupHint';
 
-import { TilesProvider } from '../_lib/TilesContext';
+import {
+  isSeenState,
+  isWatchingState,
+  TilesProvider,
+  useTiles,
+} from '../_lib/TilesContext';
 import type { WelcomeView } from '../_lib/types';
 import useWelcomeUrl from '../_lib/useWelcomeUrl';
+import ActionBar from './ActionBar';
 import Ground, { type Art } from './Ground';
 import Intro from './Intro';
+import { WELCOME_STAGE } from './layout';
 import StepIndicator from './StepIndicator';
 import HistoryStep from './steps/HistoryStep';
 import ServicesStep from './steps/ServicesStep';
-import UsernameStep from './steps/UsernameStep';
+import UsernameStep, { type UsernameBarState } from './steps/UsernameStep';
 import WatchedStep from './steps/WatchedStep';
 import WatchingStep from './steps/WatchingStep';
 import TopBar from './TopBar';
@@ -36,22 +50,19 @@ export type StepNav = Readonly<{
   last: boolean;
 }>;
 
-/**
- * The welcome after sign-up: the opening, then the five steps, one at a
- * time, each saving as it goes (Skip keeps what's saved). The step lives in
- * the URL, so Back and a refresh keep it. Done and Set up later land on
- * `?next=` (Home): a client navigation, so it renders fresh with the picks.
- */
-export default function Welcome(view: WelcomeView) {
+function WelcomeStage(view: WelcomeView) {
   const { welcome } = view;
   const steps = welcome.steps;
   const { go, next, step } = useWelcomeUrl(steps);
   const router = useRouter();
   const online = useOnline();
   const services = useSelectedServices(view.picked, { undo: false });
+  const { known, seenHere, states } = useTiles();
   const [savedProfile, setSavedProfile] = useState(view.saved);
   const [top, setTop] = useState(welcome.top);
   const [art, setArt] = useState<Art | null>(() => artOf(welcome.top));
+  const [usernameDisabled, setUsernameDisabled] = useState(false);
+  const usernameSubmitRef = useRef<(() => void) | null>(null);
 
   const leave = useCallback(() => {
     persistSetupHint(savedProfile.username, setupHintOf(welcome.setup));
@@ -63,6 +74,10 @@ export default function Welcome(view: WelcomeView) {
   }, []);
   const updateSavedUsername = useCallback((username: string) => {
     setSavedProfile((current) => ({ ...current, username }));
+  }, []);
+  const syncUsernameBar = useCallback((bar: UsernameBarState) => {
+    setUsernameDisabled(bar.disabled);
+    usernameSubmitRef.current = bar.submit;
   }, []);
 
   const index = step === 'intro' ? -1 : steps.indexOf(step);
@@ -97,6 +112,53 @@ export default function Welcome(view: WelcomeView) {
   const start = useCallback(() => go(steps[0] as SetupPart), [go, steps]);
   const hasServices = services.selected.length > 0;
 
+  const { seenCount, watchingCount } = useMemo(() => {
+    let watching = 0;
+    let seen = 0;
+    for (const tile of known.values()) {
+      const state = states.get(tile.seriesId) ?? tile.state;
+      if (!seenHere.has(tile.seriesId) && isWatchingState(state)) {
+        watching += 1;
+      }
+      if (isSeenState(state, seenHere.has(tile.seriesId))) {
+        seen += 1;
+      }
+    }
+    return { seenCount: seen, watchingCount: watching };
+  }, [known, seenHere, states]);
+
+  const connectedCount = useMemo(
+    () =>
+      Object.values(view.connections.services).filter(
+        (entry) => entry?.status.connected,
+      ).length,
+    [view.connections.services],
+  );
+
+  const actionCount =
+    step === 'services'
+      ? services.selected.length
+      : step === 'watching'
+        ? watchingCount
+        : step === 'watched'
+          ? seenCount
+          : step === 'history' && view.device === 'chromium'
+            ? connectedCount
+            : 0;
+
+  const actionLabel =
+    step === 'intro'
+      ? ''
+      : primaryAction({ count: actionCount, last: nav.last, step });
+
+  const handlePrimary = useCallback(() => {
+    if (step === 'username') {
+      usernameSubmitRef.current?.();
+      return;
+    }
+    nav.forward();
+  }, [nav, step]);
+
   let body: React.ReactNode;
   switch (step) {
     case 'intro':
@@ -105,7 +167,6 @@ export default function Welcome(view: WelcomeView) {
     case 'services':
       body = (
         <ServicesStep
-          nav={nav}
           onTop={changeTop}
           services={services}
           top={top}
@@ -114,13 +175,12 @@ export default function Welcome(view: WelcomeView) {
       );
       break;
     case 'watching':
-      body = <WatchingStep nav={nav} onArt={setArt} welcome={welcome} />;
+      body = <WatchingStep onArt={setArt} welcome={welcome} />;
       break;
     case 'watched':
       body = (
         <WatchedStep
           hasServices={hasServices}
-          nav={nav}
           onArt={setArt}
           welcome={welcome}
         />
@@ -130,6 +190,7 @@ export default function Welcome(view: WelcomeView) {
       body = (
         <UsernameStep
           nav={nav}
+          onBarChange={syncUsernameBar}
           onUsernameChange={updateSavedUsername}
           saved={savedProfile}
           welcome={welcome}
@@ -141,7 +202,6 @@ export default function Welcome(view: WelcomeView) {
         <HistoryStep
           connections={view.connections}
           device={view.device}
-          nav={nav}
           picked={services.selected}
           welcome={welcome}
         />
@@ -155,17 +215,20 @@ export default function Welcome(view: WelcomeView) {
     '--color-page': pageColor,
   } as CSSProperties;
   return (
-    <TilesProvider>
-      <div className="relative isolate h-dvh overflow-hidden" style={pageStyle}>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-20 bg-(--color-page) transition-colors duration-500"
-        />
-        <Ground art={art} sharp={isIntro} />
+    <div
+      className="relative isolate flex h-dvh items-center justify-center overflow-hidden"
+      style={pageStyle}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-20 bg-(--color-page) transition-colors duration-500"
+      />
+      <Ground art={art} sharp={isIntro} />
+      <div className={WELCOME_STAGE}>
         <TopBar indicator={indicator} onLater={last ? null : leave} />
         {!isIntro && !online ? (
           <div
-            className="pointer-events-none fixed inset-x-0 top-[76px] z-20 flex justify-center px-4"
+            className="pointer-events-none absolute inset-x-0 top-[76px] z-20 flex justify-center px-gutter"
             role="status"
           >
             <div className="pointer-events-auto inline-flex max-w-[min(560px,100%)] items-center gap-2 rounded-full bg-[rgb(15_20_20/0.86)] px-3.5 py-2 text-caption text-white/85 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] backdrop-blur-md">
@@ -186,7 +249,30 @@ export default function Welcome(view: WelcomeView) {
             {body}
           </PageSlide>
         </div>
+        {!isIntro ? (
+          <ActionBar
+            disabled={step === 'username' && usernameDisabled}
+            label={actionLabel}
+            last={nav.last}
+            onBack={nav.back}
+            onPrimary={handlePrimary}
+          />
+        ) : null}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The welcome after sign-up: the opening, then the five steps, one at a
+ * time, each saving as it goes (Skip keeps what's saved). The step lives in
+ * the URL, so Back and a refresh keep it. Done and Set up later land on
+ * `?next=` (Home): a client navigation, so it renders fresh with the picks.
+ */
+export default function Welcome(view: WelcomeView) {
+  return (
+    <TilesProvider>
+      <WelcomeStage {...view} />
     </TilesProvider>
   );
 }

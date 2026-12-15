@@ -23,16 +23,14 @@ import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 import type { ServiceCardStatus } from '@/lib/connections/serviceCard';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
-import { connectOrder, primaryAction } from '@/lib/welcome/flow';
+import { connectOrder } from '@/lib/welcome/flow';
 
 import type { WelcomeDevice } from '../../_data/loadWelcome';
 import { useTiles } from '../../_lib/TilesContext';
 import type { WelcomeConnections } from '../../_lib/types';
-import ActionBar from '../ActionBar';
 import { NARROW_COLUMN, SETTINGS_COLUMN } from '../layout';
 import ProfileRail, { type RailTile } from '../ProfileRail';
 import StepHead from '../StepHead';
-import type { StepNav } from '../Welcome';
 import WelcomeScroll from '../WelcomeScroll';
 
 const MORE_LAYOUT: ExpandLayout = {
@@ -110,7 +108,6 @@ function RailSection({
 type Props = Readonly<{
   connections: WelcomeConnections;
   device: WelcomeDevice;
-  nav: StepNav;
   picked: ReadonlyArray<WatchProvider>;
   welcome: AppWelcome;
 }>;
@@ -125,7 +122,6 @@ type Props = Readonly<{
 export default function HistoryStep({
   connections,
   device,
-  nav,
   picked,
   welcome,
 }: Props) {
@@ -162,9 +158,6 @@ export default function HistoryStep({
       );
     }) ?? '';
 
-  const connectedCount = Object.values(connections.services).filter(
-    (entry) => entry?.status.connected,
-  ).length;
   const body = isChromium
     ? WELCOME_COPY.history.body
     : WELCOME_COPY.history.laterBody;
@@ -172,11 +165,6 @@ export default function HistoryStep({
     ? WELCOME_COPY.history.fewer
     : fill(WELCOME_COPY.history.more, { n: more.length });
   const toggleMore = () => setExpanded((value) => !value);
-  const actionLabel = primaryAction({
-    count: isChromium ? connectedCount : 0,
-    last: nav.last,
-    step: 'history',
-  });
   const unconnectableNote =
     unconnectable.length > 0
       ? fill(WELCOME_COPY.history.unconnectable, {
@@ -240,13 +228,6 @@ export default function HistoryStep({
               <RailSection heading={onProfileHeading} tiles={pickedTiles} />
             </>
           )}
-          <ActionBar
-            inline
-            label={actionLabel}
-            last={nav.last}
-            onBack={nav.back}
-            onPrimary={nav.forward}
-          />
         </main>
       </WelcomeScroll>
       {isChromium ? <HowItWorksDialog /> : null}

@@ -5,6 +5,7 @@ import {
   type ChangeEvent,
   type FormEvent,
   useCallback,
+  useEffect,
   useId,
   useMemo,
   useState,
@@ -28,11 +29,9 @@ import { useUsernameAvailability } from '@/lib/account/useUsernameAvailability';
 import { SAVE_FAILED } from '@/lib/actions/saveFailed';
 import cn from '@/lib/cn';
 import { keepUsername } from '@/lib/welcome/actions';
-import { primaryAction } from '@/lib/welcome/flow';
 
 import { useTiles } from '../../_lib/TilesContext';
 import type { WelcomeView } from '../../_lib/types';
-import ActionBar from '../ActionBar';
 import { NARROW_COLUMN } from '../layout';
 import ProfileRail from '../ProfileRail';
 import StepHead from '../StepHead';
@@ -45,8 +44,14 @@ const HINT_TONE = {
   ok: 'text-white',
 } as const;
 
+export type UsernameBarState = Readonly<{
+  disabled: boolean;
+  submit: () => void;
+}>;
+
 type Props = Readonly<{
   nav: StepNav;
+  onBarChange: (bar: UsernameBarState) => void;
   onUsernameChange: (username: string) => void;
   saved: WelcomeView['saved'];
   welcome: AppWelcome;
@@ -58,6 +63,7 @@ type Props = Readonly<{
  */
 export default function UsernameStep({
   nav,
+  onBarChange,
   onUsernameChange,
   saved,
   welcome,
@@ -181,6 +187,10 @@ export default function UsernameStep({
       });
   }, [blocked, draft, nav, onUsernameChange, saved.name, saved.username]);
 
+  useEffect(() => {
+    onBarChange({ disabled: blocked, submit });
+  }, [blocked, onBarChange, submit]);
+
   const handleSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -213,11 +223,6 @@ export default function UsernameStep({
   );
   const announced = hint.tone === 'neutral' && !checking ? '' : hint.message;
   const invalid = hint.tone === 'bad';
-  const actionLabel = primaryAction({
-    count: 0,
-    last: nav.last,
-    step: 'username',
-  });
   const hasAlternatives = welcome.username.alternatives.length > 0;
   const previewHandle = hint.canSave ? draft : saved.username;
   const previewCardClass = cn(
@@ -298,14 +303,6 @@ export default function UsernameStep({
             </div>
             <ProfileRail tiles={pickedSummary.tiles} />
           </div>
-          <ActionBar
-            disabled={blocked}
-            inline
-            label={actionLabel}
-            last={nav.last}
-            onBack={nav.back}
-            onPrimary={submit}
-          />
         </main>
       </WelcomeScroll>
     </div>

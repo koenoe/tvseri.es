@@ -1,14 +1,17 @@
 import cn from '@/lib/cn';
 
 /**
- * The welcome's frame, shared by the steps and their placeholder so the
- * placeholder sits where the step lands: a pinned transparent top bar centered
- * inside `max-w-page` (matching the site header), a full-viewport masked scroll
- * pane (mask on a non-scrolling wrapper, scroll on its child), one centred
- * column, and the head.
+ * Centered Welcome stage over the full-bleed viewport Ground: caps width to
+ * `max-w-page` (1280px, matching the rest of the site) and caps height to
+ * `960px` on tall desktop monitors so TopBar, centered steps, and the pinned
+ * bottom-right Back/Continue bar stay tightly composed at one consistent
+ * coordinate across all five steps.
  */
+export const WELCOME_STAGE =
+  'relative h-full w-full max-w-page md:max-h-[960px]';
+
 export const TOP_BAR =
-  'pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto grid h-16 w-full max-w-page grid-cols-[1fr_auto_1fr] items-center gap-3 px-gutter md:h-20';
+  'pointer-events-none absolute inset-x-0 top-0 z-20 grid h-16 w-full grid-cols-[1fr_auto_1fr] items-center gap-3 px-gutter md:h-20';
 
 export const SCROLL_BASE =
   'h-full overflow-y-auto overflow-x-clip overscroll-y-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
@@ -28,17 +31,17 @@ export const SCROLL_MASK = cn(
 
 export const CENTERED_SCROLL_MASK = cn(
   MASK_GRADIENT,
-  '[--welcome-top:64px] [--welcome-foot:24px] md:[--welcome-top:80px] md:[--welcome-foot:24px]',
+  '[--welcome-top:64px] [--welcome-foot:88px] md:[--welcome-top:80px] md:[--welcome-foot:96px]',
 );
 
 const COLUMN =
-  'relative mx-auto flex w-full flex-col items-stretch gap-8 px-gutter pt-24 md:gap-11 md:pt-32';
+  'relative mx-auto flex w-full flex-col items-stretch gap-8 px-gutter pt-24 md:gap-11 md:pt-28';
 
-/** Room under the last row for the floating pills and bottom fade */
+/** Room under the last row for the pinned bottom pills and fade */
 export const FOOT_ROOM = 'pb-32 md:pb-36';
 
 /** Short steps (Services, Username, History) centre vertically when they fit */
-const CENTERED = 'min-h-full justify-center pb-12 md:pb-16';
+const CENTERED = 'min-h-full justify-center pb-24 md:pb-28';
 
 export const WIDE_COLUMN = cn(COLUMN, FOOT_ROOM, 'max-w-page');
 export const CENTERED_WIDE_COLUMN = cn(COLUMN, CENTERED, 'max-w-page');

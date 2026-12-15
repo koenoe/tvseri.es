@@ -27,6 +27,7 @@ import {
   SETTINGS_COLUMN,
   TOP_BAR,
   WELCOME_POSTER_GRID,
+  WELCOME_STAGE,
   WIDE_COLUMN,
 } from './layout';
 import WelcomeScroll from './WelcomeScroll';
@@ -93,12 +94,14 @@ function HeadGhost({
 }
 
 function FootGhost({
-  inline = false,
   last = false,
   withBack = true,
-}: Readonly<{ inline?: boolean; last?: boolean; withBack?: boolean }>) {
-  const buttons = (
-    <>
+}: Readonly<{ last?: boolean; withBack?: boolean }>) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-2 px-gutter pt-3 md:bottom-8 md:justify-end"
+    >
       {withBack ? (
         <ButtonFace icon={arrowLeftGlyph} size="lg" variant="glass">
           {WELCOME_COPY.actions.back}
@@ -114,28 +117,6 @@ function FootGhost({
       >
         {last ? WELCOME_COPY.actions.doneForNow : WELCOME_COPY.actions.skip}
       </ButtonFace>
-    </>
-  );
-
-  if (inline) {
-    return (
-      <div
-        aria-hidden="true"
-        className="pointer-events-none flex w-full items-center justify-between gap-2 md:justify-end"
-      >
-        {buttons}
-      </div>
-    );
-  }
-
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 pt-3 md:bottom-6"
-    >
-      <div className="mx-auto flex w-full max-w-page items-center justify-between gap-2 px-gutter md:justify-end">
-        {buttons}
-      </div>
     </div>
   );
 }
@@ -203,206 +184,211 @@ export default function WelcomeSkeleton() {
     <div
       aria-busy="true"
       aria-label="Loading"
-      className={cn('relative h-dvh overflow-hidden', PULSE)}
+      className={cn(
+        'relative flex h-dvh items-center justify-center overflow-hidden',
+        PULSE,
+      )}
     >
-      <div className={TOP_BAR}>
-        <Logo className="max-md:h-5 max-md:w-[103.4px]" size={24} />
-        <div className="hidden h-6 items-center justify-self-center rounded-full bg-white/5 px-2.5 md:h-7 md:px-3 [html[data-welcome-step=history]_&]:inline-flex [html[data-welcome-step=services]_&]:inline-flex [html[data-welcome-step=username]_&]:inline-flex [html[data-welcome-step=watched]_&]:inline-flex [html[data-welcome-step=watching]_&]:inline-flex">
-          <span className="flex items-center gap-1.5 md:gap-1">
-            {DOT_STEPS.map((step) => (
-              <span
-                className={cn(
-                  'block h-1.5 w-1.5 rounded-full bg-white/20 md:h-1 md:w-[18px]',
-                  DOT_ACTIVE_SELECTOR[step],
-                )}
-                key={step}
-              />
-            ))}
-          </span>
-        </div>
-        <span />
-      </div>
-
-      {/* Default / Intro (redirect after login or `/welcome` with no `?step=`) */}
-      <div className="mx-auto flex h-full w-full max-w-page flex-col justify-end px-gutter pt-20 pb-20 md:pt-24 md:pb-28 [html[data-welcome-step=history]_&]:hidden [html[data-welcome-step=services]_&]:hidden [html[data-welcome-step=username]_&]:hidden [html[data-welcome-step=watched]_&]:hidden [html[data-welcome-step=watching]_&]:hidden">
-        <div className="flex w-full max-w-[600px] flex-col items-start gap-5">
-          <span className={`block h-6 w-52 rounded-full ${GHOST_FILL}`} />
-          <div className="flex h-12 w-full items-center md:h-16">
-            <span className={cn(BAR, 'h-9 w-56 md:h-12 md:w-72')} />
-          </div>
-          <div className="flex w-full max-w-[540px] flex-col gap-2.5">
-            <span className={cn(BAR, 'h-3.5 w-full md:h-4')} />
-            <span className={cn(BAR, 'h-3.5 w-3/4 md:h-4')} />
-          </div>
-          <div className="pt-3">
-            <ButtonFace
-              className="min-w-[160px] justify-center"
-              size="lg"
-              trailingIcon={arrowRightGlyph}
-              variant="primary"
-            >
-              {WELCOME_COPY.intro.start}
-            </ButtonFace>
-          </div>
-        </div>
-      </div>
-
-      {/* Step 1: Services */}
-      <div className="hidden h-full [html[data-welcome-step=services]_&]:block">
-        <div className="relative h-full">
-          <WelcomeScroll centered>
-            <div className={CENTERED_WIDE_COLUMN}>
-              <HeadGhost pill titleWidth="w-[min(480px,82vw)]" />
-              <div className={popularCard}>
-                <div className="flex flex-col gap-3.5">
-                  <div
-                    className={cn(POPULAR_HEAD_CLASS, 'mb-0 justify-between')}
-                  >
-                    <span className={POPULAR_TITLE_CLASS}>
-                      <span
-                        className={`size-2 shrink-0 rounded-full ${GHOST_FILL_OVER}`}
-                      />
-                      <span className={cn(BAR_OVER, 'h-5 w-48')} />
-                    </span>
-                    <div className="ml-auto flex items-center gap-3 max-md:w-full max-md:flex-wrap">
-                      <span className={cn(BAR_OVER, 'h-4 w-16')} />
-                      <InputShell className={filterGhost}>
-                        <span className="size-4" />
-                      </InputShell>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className={cn(BAR_OVER, 'h-3.5 w-5 shrink-0')} />
-                    <span className={cn(BAR_OVER, 'h-4 w-60 max-w-full')} />
-                    <span className={cn(BAR_OVER, 'h-4 w-12 shrink-0')} />
-                  </div>
-                </div>
-                <div className={POPULAR_GRID_CLASS}>
-                  {SERVICE_GHOSTS.map((key) => (
-                    <span
-                      className={cn(
-                        'flex flex-col items-center gap-2 rounded-16 px-2 pt-4 pb-3 max-md:[&:nth-child(n+7)]:hidden',
-                        GHOST_FILL_OVER,
-                      )}
-                      key={key}
-                    >
-                      <span
-                        className={`size-14 rounded-14 max-md:size-11 ${GHOST_FILL_OVER}`}
-                      />
-                      <span className={cn(BAR_OVER, 'h-3.5 w-14')} />
-                    </span>
-                  ))}
-                </div>
-                <span className={cn(POPULAR_MORE_CLASS, 'self-center pt-1')}>
-                  <span className={cn(BAR_OVER, 'h-4 w-24')} />
-                </span>
-              </div>
-              <FootGhost inline withBack={false} />
-            </div>
-          </WelcomeScroll>
-        </div>
-      </div>
-
-      {/* Step 2: Watching */}
-      <div className="hidden h-full [html[data-welcome-step=watching]_&]:block">
-        <GridSkeletonBody subline />
-      </div>
-
-      {/* Step 3: Watched */}
-      <div className="hidden h-full [html[data-welcome-step=watched]_&]:block">
-        <GridSkeletonBody withTabs />
-      </div>
-
-      {/* Step 4: Username */}
-      <div className="hidden h-full [html[data-welcome-step=username]_&]:block">
-        <div className="relative h-full">
-          <WelcomeScroll centered>
-            <div className={NARROW_COLUMN}>
-              <HeadGhost titleWidth="w-[min(360px,76vw)]" />
-              <div className={cn(CARD_GHOST, 'flex flex-col gap-4')}>
+      <div className={WELCOME_STAGE}>
+        <div className={TOP_BAR}>
+          <Logo className="max-md:h-5 max-md:w-[103.4px]" size={24} />
+          <div className="hidden h-6 items-center justify-self-center rounded-full bg-white/5 px-2.5 md:h-7 md:px-3 [html[data-welcome-step=history]_&]:inline-flex [html[data-welcome-step=services]_&]:inline-flex [html[data-welcome-step=username]_&]:inline-flex [html[data-welcome-step=watched]_&]:inline-flex [html[data-welcome-step=watching]_&]:inline-flex">
+            <span className="flex items-center gap-1.5 md:gap-1">
+              {DOT_STEPS.map((step) => (
                 <span
-                  className={`block h-12 w-full rounded-10 ${GHOST_FILL_OVER}`}
+                  className={cn(
+                    'block h-1.5 w-1.5 rounded-full bg-white/20 md:h-1 md:w-[18px]',
+                    DOT_ACTIVE_SELECTOR[step],
+                  )}
+                  key={step}
                 />
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={`size-3.5 shrink-0 rounded-full ${GHOST_FILL_OVER}`}
-                  />
-                  <span className={cn(BAR_OVER, 'h-4 w-52 max-w-full')} />
-                </div>
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <span
-                    className={`block h-8 w-28 rounded-full ${GHOST_FILL_OVER}`}
-                  />
-                  <span className={cn(BAR_OVER, 'h-4 w-64 max-w-full')} />
-                </div>
-              </div>
-              <div className={cn(CARD_GHOST, 'flex flex-col gap-4')}>
-                <div className="flex flex-col gap-1.5">
-                  <span className={cn(BAR_OVER, 'h-5 w-32')} />
-                  <span className={cn(BAR_OVER, 'h-4 w-48 max-w-full')} />
-                </div>
-                <div className="flex gap-2.5 overflow-hidden pb-1">
-                  {RAIL_GHOSTS.map((key) => (
-                    <span
-                      className={`aspect-2/3 w-14 shrink-0 rounded-8 ${GHOST_FILL_OVER}`}
-                      key={key}
-                    />
-                  ))}
-                </div>
-              </div>
-              <FootGhost inline />
-            </div>
-          </WelcomeScroll>
+              ))}
+            </span>
+          </div>
+          <span />
         </div>
-      </div>
 
-      {/* Step 5: History */}
-      <div className="hidden h-full [html[data-welcome-step=history]_&]:block">
-        <div className="relative h-full">
-          <WelcomeScroll centered>
-            <div className={SETTINGS_COLUMN}>
-              <HeadGhost bodyLines={2} titleWidth="w-[min(380px,76vw)]" />
-              <div className="flex flex-col gap-5">
-                <div className={GROUP_NOTE_CLASS}>
-                  <span className={cn(BAR, 'size-3.5 shrink-0')} />
-                  <span className={cn(BAR, 'h-3.5 w-64 max-w-full')} />
-                </div>
-                <div className="flex flex-col gap-4">
-                  {HISTORY_GHOSTS.map((key) => (
-                    <div className={serviceCardGhost} key={key}>
-                      <div className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 p-6 md:flex md:gap-4">
+        {/* Default / Intro (redirect after login or `/welcome` with no `?step=`) */}
+        <div className="mx-auto flex h-full w-full max-w-page flex-col justify-end px-gutter pt-20 pb-20 md:pt-24 md:pb-28 [html[data-welcome-step=history]_&]:hidden [html[data-welcome-step=services]_&]:hidden [html[data-welcome-step=username]_&]:hidden [html[data-welcome-step=watched]_&]:hidden [html[data-welcome-step=watching]_&]:hidden">
+          <div className="flex w-full max-w-[600px] flex-col items-start gap-5">
+            <span className={`block h-6 w-52 rounded-full ${GHOST_FILL}`} />
+            <div className="flex h-12 w-full items-center md:h-16">
+              <span className={cn(BAR, 'h-9 w-56 md:h-12 md:w-72')} />
+            </div>
+            <div className="flex w-full max-w-[540px] flex-col gap-2.5">
+              <span className={cn(BAR, 'h-3.5 w-full md:h-4')} />
+              <span className={cn(BAR, 'h-3.5 w-3/4 md:h-4')} />
+            </div>
+            <div className="pt-3">
+              <ButtonFace
+                className="min-w-[160px] justify-center"
+                size="lg"
+                trailingIcon={arrowRightGlyph}
+                variant="primary"
+              >
+                {WELCOME_COPY.intro.start}
+              </ButtonFace>
+            </div>
+          </div>
+        </div>
+
+        {/* Step 1: Services */}
+        <div className="hidden h-full [html[data-welcome-step=services]_&]:block">
+          <div className="relative h-full">
+            <WelcomeScroll centered>
+              <div className={CENTERED_WIDE_COLUMN}>
+                <HeadGhost pill titleWidth="w-[min(480px,82vw)]" />
+                <div className={popularCard}>
+                  <div className="flex flex-col gap-3.5">
+                    <div
+                      className={cn(POPULAR_HEAD_CLASS, 'mb-0 justify-between')}
+                    >
+                      <span className={POPULAR_TITLE_CLASS}>
                         <span
-                          className={`size-12 shrink-0 rounded-12 ${GHOST_FILL_OVER}`}
+                          className={`size-2 shrink-0 rounded-full ${GHOST_FILL_OVER}`}
                         />
-                        <span className="flex min-w-0 flex-col gap-2 max-md:col-span-2">
-                          <span className={cn(BAR_OVER, 'h-5 w-28')} />
-                          <span className="flex items-center gap-2">
-                            <span
-                              className={`size-2 shrink-0 rounded-full ${GHOST_FILL_OVER}`}
-                            />
-                            <span className={cn(BAR_OVER, 'h-3.5 w-24')} />
-                          </span>
-                        </span>
-                        <span
-                          className={cn(
-                            'ml-auto block w-20 rounded-full max-md:ml-0',
-                            APP_TOGGLE_CLASS,
-                            GHOST_FILL_OVER,
-                          )}
-                        />
+                        <span className={cn(BAR_OVER, 'h-5 w-48')} />
+                      </span>
+                      <div className="ml-auto flex items-center gap-3 max-md:w-full max-md:flex-wrap">
+                        <span className={cn(BAR_OVER, 'h-4 w-16')} />
+                        <InputShell className={filterGhost}>
+                          <span className="size-4" />
+                        </InputShell>
                       </div>
                     </div>
-                  ))}
-                </div>
-                <div className="flex justify-center pt-3">
-                  <span
-                    className={`block h-9 w-36 rounded-full ${GHOST_FILL}`}
-                  />
+                    <div className="flex items-center gap-2">
+                      <span className={cn(BAR_OVER, 'h-3.5 w-5 shrink-0')} />
+                      <span className={cn(BAR_OVER, 'h-4 w-60 max-w-full')} />
+                      <span className={cn(BAR_OVER, 'h-4 w-12 shrink-0')} />
+                    </div>
+                  </div>
+                  <div className={POPULAR_GRID_CLASS}>
+                    {SERVICE_GHOSTS.map((key) => (
+                      <span
+                        className={cn(
+                          'flex flex-col items-center gap-2 rounded-16 px-2 pt-4 pb-3 max-md:[&:nth-child(n+7)]:hidden',
+                          GHOST_FILL_OVER,
+                        )}
+                        key={key}
+                      >
+                        <span
+                          className={`size-14 rounded-14 max-md:size-11 ${GHOST_FILL_OVER}`}
+                        />
+                        <span className={cn(BAR_OVER, 'h-3.5 w-14')} />
+                      </span>
+                    ))}
+                  </div>
+                  <span className={cn(POPULAR_MORE_CLASS, 'self-center pt-1')}>
+                    <span className={cn(BAR_OVER, 'h-4 w-24')} />
+                  </span>
                 </div>
               </div>
-              <FootGhost inline last />
-            </div>
-          </WelcomeScroll>
+            </WelcomeScroll>
+            <FootGhost withBack={false} />
+          </div>
+        </div>
+
+        {/* Step 2: Watching */}
+        <div className="hidden h-full [html[data-welcome-step=watching]_&]:block">
+          <GridSkeletonBody subline />
+        </div>
+
+        {/* Step 3: Watched */}
+        <div className="hidden h-full [html[data-welcome-step=watched]_&]:block">
+          <GridSkeletonBody withTabs />
+        </div>
+
+        {/* Step 4: Username */}
+        <div className="hidden h-full [html[data-welcome-step=username]_&]:block">
+          <div className="relative h-full">
+            <WelcomeScroll centered>
+              <div className={NARROW_COLUMN}>
+                <HeadGhost titleWidth="w-[min(360px,76vw)]" />
+                <div className={cn(CARD_GHOST, 'flex flex-col gap-4')}>
+                  <span
+                    className={`block h-12 w-full rounded-10 ${GHOST_FILL_OVER}`}
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`size-3.5 shrink-0 rounded-full ${GHOST_FILL_OVER}`}
+                    />
+                    <span className={cn(BAR_OVER, 'h-4 w-52 max-w-full')} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                    <span
+                      className={`block h-8 w-28 rounded-full ${GHOST_FILL_OVER}`}
+                    />
+                    <span className={cn(BAR_OVER, 'h-4 w-64 max-w-full')} />
+                  </div>
+                </div>
+                <div className={cn(CARD_GHOST, 'flex flex-col gap-4')}>
+                  <div className="flex flex-col gap-1.5">
+                    <span className={cn(BAR_OVER, 'h-5 w-32')} />
+                    <span className={cn(BAR_OVER, 'h-4 w-48 max-w-full')} />
+                  </div>
+                  <div className="flex gap-2.5 overflow-hidden pb-1">
+                    {RAIL_GHOSTS.map((key) => (
+                      <span
+                        className={`aspect-2/3 w-14 shrink-0 rounded-8 ${GHOST_FILL_OVER}`}
+                        key={key}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </WelcomeScroll>
+            <FootGhost />
+          </div>
+        </div>
+
+        {/* Step 5: History */}
+        <div className="hidden h-full [html[data-welcome-step=history]_&]:block">
+          <div className="relative h-full">
+            <WelcomeScroll centered>
+              <div className={SETTINGS_COLUMN}>
+                <HeadGhost bodyLines={2} titleWidth="w-[min(380px,76vw)]" />
+                <div className="flex flex-col gap-5">
+                  <div className={GROUP_NOTE_CLASS}>
+                    <span className={cn(BAR, 'size-3.5 shrink-0')} />
+                    <span className={cn(BAR, 'h-3.5 w-64 max-w-full')} />
+                  </div>
+                  <div className="flex flex-col gap-4">
+                    {HISTORY_GHOSTS.map((key) => (
+                      <div className={serviceCardGhost} key={key}>
+                        <div className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 p-6 md:flex md:gap-4">
+                          <span
+                            className={`size-12 shrink-0 rounded-12 ${GHOST_FILL_OVER}`}
+                          />
+                          <span className="flex min-w-0 flex-col gap-2 max-md:col-span-2">
+                            <span className={cn(BAR_OVER, 'h-5 w-28')} />
+                            <span className="flex items-center gap-2">
+                              <span
+                                className={`size-2 shrink-0 rounded-full ${GHOST_FILL_OVER}`}
+                              />
+                              <span className={cn(BAR_OVER, 'h-3.5 w-24')} />
+                            </span>
+                          </span>
+                          <span
+                            className={cn(
+                              'ml-auto block w-20 rounded-full max-md:ml-0',
+                              APP_TOGGLE_CLASS,
+                              GHOST_FILL_OVER,
+                            )}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex justify-center pt-3">
+                    <span
+                      className={`block h-9 w-36 rounded-full ${GHOST_FILL}`}
+                    />
+                  </div>
+                </div>
+              </div>
+            </WelcomeScroll>
+            <FootGhost last />
+          </div>
         </div>
       </div>
     </div>

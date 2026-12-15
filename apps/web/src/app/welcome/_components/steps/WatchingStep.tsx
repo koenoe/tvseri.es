@@ -5,14 +5,12 @@ import { useCallback, useMemo, useState } from 'react';
 
 import type { WelcomeAnswer } from '@/lib/welcome/answers';
 import { fill } from '@/lib/welcome/copy';
-import { primaryAction } from '@/lib/welcome/flow';
 
 import { isWatchingState, useTiles } from '../../_lib/TilesContext';
 import useAnswer from '../../_lib/useAnswer';
 import { useLatestArt } from '../../_lib/useSeriesCard';
 import useSuggestions from '../../_lib/useSuggestions';
 import useWelcomeSearch from '../../_lib/useWelcomeSearch';
-import ActionBar from '../ActionBar';
 import SeriesCard from '../card/SeriesCard';
 import type { Art } from '../Ground';
 import PicksBar, { type PickItem } from '../grid/PicksBar';
@@ -20,11 +18,9 @@ import WelcomeGrid from '../grid/WelcomeGrid';
 import WelcomeSearch from '../grid/WelcomeSearch';
 import { WIDE_COLUMN } from '../layout';
 import StepHead from '../StepHead';
-import type { StepNav } from '../Welcome';
 import WelcomeScroll from '../WelcomeScroll';
 
 type Props = Readonly<{
-  nav: StepNav;
   onArt: (art: Art | null) => void;
   welcome: AppWelcome;
 }>;
@@ -34,7 +30,7 @@ type Props = Readonly<{
  * where you're up to ("I'm up to…", "Just started", "Seen it all", or
  * "Watchlist" for upcoming series).
  */
-export default function WatchingStep({ nav, onArt, welcome }: Props) {
+export default function WatchingStep({ onArt, welcome }: Props) {
   const { known, remember, seenHere, states } = useTiles();
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState<AppWelcomeTile | null>(null);
@@ -79,11 +75,6 @@ export default function WatchingStep({ nav, onArt, welcome }: Props) {
   }, [known, seenHere, states]);
 
   const picksLabel = fill(welcome.watching.picked, { n: picks.length });
-  const actionLabel = primaryAction({
-    count: picks.length,
-    last: nav.last,
-    step: 'watching',
-  });
 
   return (
     <div className="relative h-full">
@@ -129,12 +120,6 @@ export default function WatchingStep({ nav, onArt, welcome }: Props) {
         state={focused ? (states.get(focused.seriesId) ?? focused.state) : null}
         tile={focused}
         welcome={welcome}
-      />
-      <ActionBar
-        label={actionLabel}
-        last={nav.last}
-        onBack={nav.back}
-        onPrimary={nav.forward}
       />
     </div>
   );

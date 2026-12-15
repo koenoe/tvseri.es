@@ -11,14 +11,12 @@ import { Segmented, SegmentedItem } from '@/components/ui/button/Segmented';
 import { watchedTabs } from '@/lib/welcome/answer';
 import type { WelcomeAnswer } from '@/lib/welcome/answers';
 import { fill } from '@/lib/welcome/copy';
-import { primaryAction } from '@/lib/welcome/flow';
 
 import { isSeenState, useTiles } from '../../_lib/TilesContext';
 import useAnswer from '../../_lib/useAnswer';
 import { useLatestArt } from '../../_lib/useSeriesCard';
 import useSuggestions from '../../_lib/useSuggestions';
 import useWelcomeSearch from '../../_lib/useWelcomeSearch';
-import ActionBar from '../ActionBar';
 import SeriesCard from '../card/SeriesCard';
 import type { Art } from '../Ground';
 import PicksBar, { type PickItem } from '../grid/PicksBar';
@@ -26,12 +24,10 @@ import WelcomeGrid from '../grid/WelcomeGrid';
 import WelcomeSearch from '../grid/WelcomeSearch';
 import { WIDE_COLUMN } from '../layout';
 import StepHead from '../StepHead';
-import type { StepNav } from '../Welcome';
 import WelcomeScroll from '../WelcomeScroll';
 
 type Props = Readonly<{
   hasServices: boolean;
-  nav: StepNav;
   onArt: (art: Art | null) => void;
   welcome: AppWelcome;
 }>;
@@ -40,12 +36,7 @@ type Props = Readonly<{
  * Step 3 (Watched): tap any poster to toggle "Seen it all", or tap the
  * layers button to open its Series Focus Card and pick a season stop.
  */
-export default function WatchedStep({
-  hasServices,
-  nav,
-  onArt,
-  welcome,
-}: Props) {
+export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
   const tabs = useMemo(() => watchedTabs(hasServices), [hasServices]);
   const [selectedList, setSelectedList] = useState<WelcomeList>(
     () => tabs[0]?.list ?? 'top-rated',
@@ -124,11 +115,6 @@ export default function WatchedStep({
   }, [known, seenHere, states]);
 
   const seenLabel = fill(welcome.watched.seen, { n: seenItems.length });
-  const actionLabel = primaryAction({
-    count: seenItems.length,
-    last: nav.last,
-    step: 'watched',
-  });
 
   const tabsControl =
     tabs.length > 1 ? (
@@ -187,12 +173,6 @@ export default function WatchedStep({
         state={focused ? (states.get(focused.seriesId) ?? focused.state) : null}
         tile={focused}
         welcome={welcome}
-      />
-      <ActionBar
-        label={actionLabel}
-        last={nav.last}
-        onBack={nav.back}
-        onPrimary={nav.forward}
       />
     </div>
   );

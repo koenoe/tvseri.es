@@ -348,9 +348,10 @@ async function listOrder(
  * their catalogues, then the rest of what's popular
  */
 async function watchingOrder(scope: WelcomeScope, reads: Gaps) {
-  const providers = await catalogueServices(scope, reads);
   const [mine, hot] = await Promise.all([
-    servicesCatalogue(providers, scope.region, 'popular', reads),
+    catalogueServices(scope, reads).then((providers) =>
+      servicesCatalogue(providers, scope.region, 'popular', reads),
+    ),
     loadHotCandidates(reads),
   ]);
   return {

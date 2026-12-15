@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 const MODULES = {
   'components/remote/keys': () => import('@/components/remote/keys'),
   'lib/account/usernameHint': () => import('@/lib/account/usernameHint'),
+  'lib/connections/copy': () => import('@/lib/connections/copy'),
   'lib/connections/serviceOrder': () =>
     import('@/lib/connections/serviceOrder'),
   'lib/connections/syncState': () => import('@/lib/connections/syncState'),

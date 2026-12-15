@@ -3,11 +3,12 @@ import Link from 'next/link';
 import AppGroup from '@/components/connections/AppGroup';
 import { AppsAccordion } from '@/components/connections/AppsAccordion';
 import { APP_CARDS_CLASS } from '@/components/connections/layout';
-import PlexNote from '@/components/connections/PlexNote';
+import MediaServerGroup from '@/components/connections/MediaServerGroup';
 import { HowItWorksDialog } from '@/components/extension/HowItWorks';
 import { listOrderGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import StreamedSlot from '@/components/ui/StreamedSlot';
+import { CONNECTIONS_COPY } from '@/lib/connections/copy';
 import { NOTE_LINK } from '../_components/noteLink';
 import SectionErrorBoundary from '../_components/SectionErrorBoundary';
 import SectionHeader from '../_components/SectionHeader';
@@ -28,9 +29,6 @@ const extensionLine = (
     <ExtensionStatus />
   </StreamedSlot>
 );
-
-/** What Plex needs: always the same */
-const PLEX_NOTE = <PlexNote />;
 
 /** Why Netflix is first and HBO Max last: the cards' order, said once */
 const ORDER_HINT = (
@@ -74,7 +72,7 @@ export default function Page({ searchParams }: Props) {
           <AppGroup
             hint={ORDER_HINT}
             note={extensionLine}
-            title="Streaming services"
+            title={CONNECTIONS_COPY.groups.streaming}
           >
             {/* One hole for the group: its order (problems first) is the
                 statuses', read once; each card still streams on its own */}
@@ -91,13 +89,13 @@ export default function Page({ searchParams }: Props) {
               </StreamedSlot>
             </SectionErrorBoundary>
           </AppGroup>
-          <AppGroup note={PLEX_NOTE} title="Media server">
+          <MediaServerGroup>
             <SectionErrorBoundary placeholder={plexSkeleton} what="Plex">
               <StreamedSlot fallback={plexSkeleton} name="plex">
                 <PlexCard />
               </StreamedSlot>
             </SectionErrorBoundary>
-          </AppGroup>
+          </MediaServerGroup>
         </div>
       </AppsAccordion>
       {/* A card's How it works opens the drawing here, never leaving Settings */}

@@ -21,11 +21,13 @@
  * goes, 6 cards); then Home and the profile. Writes (saving services,
  * marks) are left out: the same in every journey.
  *
- * Two batches of N: `cold` on empty caches, then `warm` (a second wave on
- * what the first left). Output: one JSON line per batch, per new member.
+ * Three waves of N: `cold` on empty caches; `warm`, new members on what
+ * the first left (cards and searches of their own still miss); `repeat`,
+ * the warm wave's choices again as new accounts (the floor). Output: one
+ * JSON line per wave, per new member. Any 5xx or throttle fails the run.
  */
 import { isoWeekOf, sleep } from '@tvseri.es/utils';
-import { afterAll, describe, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import { db } from '../../../apps/api/test/db';
 import {
@@ -49,7 +51,7 @@ const JOURNEY = process.env.LOAD_JOURNEY ?? 'after';
 const USERS = env('LOAD_USERS', 60);
 const BURST_SECONDS = env('LOAD_BURST_SECONDS', 20);
 // Lambda scales out in a burst: enough instances that none is throttled
-const INSTANCES = env('LOAD_INSTANCES', 60);
+const INSTANCES = env('LOAD_INSTANCES', 300);
 const START = Date.parse('2026-11-13T23:20:00Z');
 const TMDB = 'api.themoviedb.org';
 
@@ -242,6 +244,13 @@ const tileIds = (seed: number) =>
 const states = (member: Member, seed: number) =>
   me(member, `/me/series-states?ids=${tileIds(seed).join(',')}`);
 
+/** The tab's library, read once by the welcome (`useLoadLibraryIds`) */
+const libraryIds = (member: Member): WebRequest => ({
+  kind: 'library',
+  reads: [me(member, '/me/library-ids')],
+  url: '/api/me/library-ids',
+});
+
 // --- the journeys ---
 
 const today = () => {
@@ -361,6 +370,7 @@ const beforeJourney = (member: Member) => {
         regionProviders(region),
         ...hot,
       ]),
+      libraryIds(member),
     ],
     [
       viewerRun('top', '/api/me/welcome/top', [
@@ -410,11 +420,6 @@ const afterJourney = (member: Member) => {
     reads,
     url: `/api/welcome/suggestions?list=${list}${page > 1 ? `&page=${page}` : ''}&${scope}`,
   });
-  const statesOf = (seed: number): WebRequest => ({
-    kind: 'states',
-    reads: [states(member, seed)],
-    url: '/api/me/welcome/states',
-  });
   const card = (id: number): WebRequest => ({
     kind: 'card',
     publicLifeMs: SHORT,
@@ -428,7 +433,6 @@ const afterJourney = (member: Member) => {
       reads: [{ path: `/search?q=${encodeURIComponent(q)}` }],
       url: `/api/welcome/suggestions?q=${encodeURIComponent(q)}&region=${region}`,
     },
-    statesOf(q.length),
   ];
   const steps: ReadonlyArray<ReadonlyArray<WebRequest>> = [
     [
@@ -442,22 +446,21 @@ const afterJourney = (member: Member) => {
         ],
         url: '/welcome',
       },
+      libraryIds(member),
     ],
-    // rescope: the watching grid's first page brings today's top
+    // rescope: the watching grid's first page brings today's top. No
+    // states reads: a new member's library is empty (`trackedIds`)
     [publicGrid('watching', 1, watching)],
-    [statesOf(1 + 'watching'.length)],
     cardsOf(member).slice(0, 6).map(card),
-    [publicGrid('watching', 2, watching), statesOf(2 + 'watching'.length)],
+    [publicGrid('watching', 2, watching)],
     [
       publicGrid('top-rated', 1, [topRated]),
-      statesOf(1 + 'top-rated'.length),
       ...(services.length > 0
         ? [
             publicGrid('on-your-services', 1, [
               regionProviders(region),
               ...catalogue(services, region, 'rated', 6, 2, true),
             ]),
-            statesOf(1 + 'on-your-services'.length),
           ]
         : []),
     ],
@@ -485,16 +488,18 @@ const runSignups = async () => {
 
   const fleet = await createFleet(INSTANCES);
   const apiCdn = createCdn(fleet.handle, () => Date.now());
-  const counts = { apiCdnHits: 0, apiRequests: 0 };
+  const counts = { apiCdnHits: 0, apiRequests: 0, failed: 0 };
   const web = createWeb(
     async (read) => {
       counts.apiRequests++;
       const headers: Record<string, string> = { 'x-api-key': 'test-api-key' };
       if (read.as) headers.authorization = `Bearer test-token:${read.as}`;
       const answer = await apiCdn.request(read.path, { headers });
-      if (process.env.LOAD_DEBUG) {
+      // a failing read would skew every number: the run fails on any
+      if (answer.status >= 500) {
+        counts.failed++;
         process.stderr.write(
-          `[load] ${answer.status} ${answer.outcome} ${answer.cacheControl} ${read.path}\n`,
+          `[load] ${answer.status} ${read.path} ${answer.body.slice(0, 300)}\n`,
         );
       }
       if (answer.outcome === 'hit' || answer.outcome === 'stale') {
@@ -505,6 +510,7 @@ const runSignups = async () => {
     () => Date.now(),
   );
 
+  const failures = { failed: 0, throttled: 0 };
   const random = createRandom(7);
   const play = async (member: Member) => {
     for (const step of journeyOf(member)) {
@@ -512,10 +518,12 @@ const runSignups = async () => {
     }
   };
 
-  const batch = async (label: 'cold' | 'warm', offset: number) => {
-    const members = Array.from({ length: USERS }, (_, index) =>
+  const wave = (offset: number) =>
+    Array.from({ length: USERS }, (_, index) =>
       createMember(random, offset + index),
     );
+
+  const batch = async (label: string, members: ReadonlyArray<Member>) => {
     for (const member of members) {
       seedUser({ country: member.region, id: member.id });
     }
@@ -524,6 +532,7 @@ const runSignups = async () => {
     resetRequests();
     counts.apiCdnHits = 0;
     counts.apiRequests = 0;
+    counts.failed = 0;
     const pending: Promise<void>[] = [];
     const startedAt = performance.now();
     for (const [index, member] of members.entries()) {
@@ -539,6 +548,8 @@ const runSignups = async () => {
       whole ? Math.round((part / whole) * 100) / 100 : 0;
     const w = web.stats();
     const lambda = fleet.stats();
+    failures.failed += counts.failed;
+    failures.throttled += lambda.throttled;
     const tmdb = callsPerSecond(TMDB).reduce((sum, count) => sum + count, 0);
     writeReport({
       batch: label,
@@ -548,6 +559,7 @@ const runSignups = async () => {
         instances: INSTANCES,
         users: USERS,
       },
+      failed: counts.failed,
       journey: JOURNEY,
       perMember: {
         apiCdnHitShare: share(counts.apiCdnHits, counts.apiRequests),
@@ -578,8 +590,19 @@ const runSignups = async () => {
     });
   };
 
-  await batch('cold', 0);
-  await batch('warm', USERS);
+  await batch('cold', wave(0));
+  const warm = wave(USERS);
+  await batch('warm', warm);
+  // the warm wave's members again, as new accounts: what's left once a
+  // region's services, cards and searches are all cached
+  await batch(
+    'repeat',
+    warm.map((member, index) => ({
+      ...member,
+      id: `01JLOADREP${String(index).padStart(16, '0')}`,
+    })),
+  );
+  expect(failures).toEqual({ failed: 0, throttled: 0 });
   vi.useRealTimers();
 };
 

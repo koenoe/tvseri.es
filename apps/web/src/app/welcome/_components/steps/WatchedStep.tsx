@@ -44,7 +44,7 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
     : (tabs[0]?.list ?? 'top-rated');
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState<AppWelcomeTile | null>(null);
-  const { remember, seenHere, states } = useTiles();
+  const { remember, states } = useTiles();
   const { grid, more, retry: retryGrid } = useSuggestions(list, remember);
   const search = useWelcomeSearch(query, remember);
   const runAnswer = useAnswer();
@@ -66,33 +66,19 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
   );
   const handleTap = useCallback(
     (tile: AppWelcomeTile) => {
+      const current = states.get(tile.seriesId) ?? tile.state;
+      if (current) {
+        void runAnswer(tile, { kind: 'remove' }, 'watched');
+        return;
+      }
       if (tile.premiere) {
         openCard(tile);
         return;
       }
-      const current = states.get(tile.seriesId) ?? tile.state;
-      // Already tracked as Watching from step 2: open the card instead of
-      // silently overwriting their Watching progress with "Seen it all".
-      if (
-        current &&
-        !seenHere.has(tile.seriesId) &&
-        current.kind === 'watching'
-      ) {
-        openCard(tile);
-        return;
-      }
-      const alreadySeen =
-        current?.kind === 'finished' || current?.kind === 'up-to-date';
-      if (!alreadySeen) {
-        updateArt(tile.seriesId);
-      }
-      void runAnswer(
-        tile,
-        alreadySeen ? { kind: 'remove' } : { kind: 'seenAll' },
-        'watched',
-      );
+      updateArt(tile.seriesId);
+      void runAnswer(tile, { kind: 'seenAll' }, 'watched');
     },
-    [openCard, runAnswer, seenHere, states, updateArt],
+    [openCard, runAnswer, states, updateArt],
   );
 
   return (
@@ -146,7 +132,6 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
         mode="watched"
         onAnswer={handleAnswer}
         onClose={closeCard}
-        state={focused ? (states.get(focused.seriesId) ?? focused.state) : null}
         tile={focused}
         welcome={welcome}
       />

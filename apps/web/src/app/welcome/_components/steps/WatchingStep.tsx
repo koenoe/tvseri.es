@@ -51,6 +51,17 @@ export default function WatchingStep({ onArt, welcome }: Props) {
     },
     [runAnswer],
   );
+  const handleTap = useCallback(
+    (tile: AppWelcomeTile) => {
+      const current = states.get(tile.seriesId) ?? tile.state;
+      if (current) {
+        void runAnswer(tile, { kind: 'remove' }, 'watching');
+        return;
+      }
+      openCard(tile);
+    },
+    [openCard, runAnswer, states],
+  );
 
   return (
     <div className="relative h-full">
@@ -73,7 +84,7 @@ export default function WatchingStep({ onArt, welcome }: Props) {
             onOpen={openCard}
             onRetryGrid={retryGrid}
             onRetrySearch={search.retry}
-            onTap={openCard}
+            onTap={handleTap}
             query={query}
             search={search.state}
             states={states}
@@ -85,7 +96,6 @@ export default function WatchingStep({ onArt, welcome }: Props) {
         mode="watching"
         onAnswer={handleAnswer}
         onClose={closeCard}
-        state={focused ? (states.get(focused.seriesId) ?? focused.state) : null}
         tile={focused}
         welcome={welcome}
       />

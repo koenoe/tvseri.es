@@ -90,7 +90,6 @@ struct WelcomeGridStep: View {
             WelcomeSeriesCard(
                 part: part,
                 tile: tile,
-                state: session.state(tile.seriesId) ?? tile.state,
                 welcome: welcome,
                 onBackdrop: { backdrop, color in
                     onFocusArt(backdrop, color)
@@ -254,16 +253,21 @@ struct WelcomeGridStep: View {
     // MARK: Actions
 
     private func handleTap(_ tile: WelcomeTile) {
-        if part == .watching || tile.premiere != nil || session.isWatching(tile.seriesId) {
+        let current = session.state(tile.seriesId) ?? tile.state
+        if current != nil {
+            Task {
+                let page = SeriesPage(id: tile.seriesId, region: currentRegion, model: model)
+                await runAnswer(.remove, for: tile, page: page)
+            }
+            return
+        }
+        if part == .watching || tile.premiere != nil {
             focusedTile = tile
             return
         }
-        let current = session.state(tile.seriesId) ?? tile.state
-        let alreadySeen = current?.isSeen == true
-        let answer: WelcomeAnswer = alreadySeen ? .remove : .seenAll
         Task {
             let page = SeriesPage(id: tile.seriesId, region: currentRegion, model: model)
-            await runAnswer(answer, for: tile, page: page)
+            await runAnswer(.seenAll, for: tile, page: page)
             if session.lastTapped == tile.seriesId,
                let series = page.series,
                !series.art.backdrop.isEmpty {

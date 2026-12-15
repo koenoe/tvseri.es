@@ -13,7 +13,6 @@ import SwiftUI
 struct WelcomeSeriesCard: View {
     let part: SetupPart
     let tile: WelcomeTile
-    var state: WelcomeState?
     let welcome: Welcome
     let onBackdrop: (String, String?) -> Void
     let onAnswer: (WelcomeAnswer, SeriesPage) -> Void
@@ -50,7 +49,7 @@ struct WelcomeSeriesCard: View {
 
         NavigationStack {
             cardStage
-                .frame(maxWidth: wide ? 560 : .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .frame(maxWidth: wide ? 640 : .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 .padding(.horizontal, Spacing.page)
                 .padding(.bottom, Spacing.s24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
@@ -352,60 +351,22 @@ struct WelcomeSeriesCard: View {
                     answerButton(welcome.watching.answers.watchlist, glyph: .bookmark13, primary: true) {
                         submit(.watchlist)
                     }
-                    if state != nil {
-                        answerButton(welcome.watching.answers.remove, glyph: nil, primary: false) {
-                            submit(.remove)
-                        }
-                    }
                 }
-                statePill
             }
         } else if part == .watching {
-            let hasState = state != nil
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 Text(verbatim: welcome.watching.question)
                     .kitFont(.bodySm, weight: .semibold)
                     .foregroundStyle(.white.opacity(0.8))
-                // Prototype `.fmans.n3` / `.n4`: even row on Wide; 2 + 1 (or 2×2 with Remove) on Closed & Tall.
-                if pose == .wide {
-                    HStack(spacing: Spacing.s8) {
-                        upToAnswerButton
-                        answerButton(welcome.watching.answers.started, glyph: .play16, primary: false, fullWidth: true) {
-                            submit(.started)
-                        }
-                        answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false, fullWidth: true) {
-                            submit(.seenAll)
-                        }
-                        if hasState {
-                            answerButton(welcome.watching.answers.remove, glyph: nil, primary: false, fullWidth: true) {
-                                submit(.remove)
-                            }
-                        }
+                FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
+                    upToAnswerButton
+                    answerButton(welcome.watching.answers.started, glyph: .play16, primary: false) {
+                        submit(.started)
                     }
-                    .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    VStack(spacing: Spacing.s8) {
-                        HStack(spacing: Spacing.s8) {
-                            upToAnswerButton
-                            answerButton(welcome.watching.answers.started, glyph: .play16, primary: false, fullWidth: true) {
-                                submit(.started)
-                            }
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                        HStack(spacing: Spacing.s8) {
-                            answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false, fullWidth: true) {
-                                submit(.seenAll)
-                            }
-                            if hasState {
-                                answerButton(welcome.watching.answers.remove, glyph: nil, primary: false, fullWidth: true) {
-                                    submit(.remove)
-                                }
-                            }
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
+                    answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false) {
+                        submit(.seenAll)
                     }
                 }
-                statePill
             }
         } else {
             let seasons = offeredSeasons
@@ -430,35 +391,8 @@ struct WelcomeSeriesCard: View {
                             }
                         }
                     }
-                    if state != nil {
-                        answerButton(welcome.watching.answers.remove, glyph: nil, primary: false) {
-                            submit(.remove)
-                        }
-                    }
                 }
-                statePill
             }
-        }
-    }
-
-    @ViewBuilder
-    private var statePill: some View {
-        if let state {
-            let glyph: Glyph = switch state.kind {
-            case .watching: .play16
-            case .watchlist: .bookmark13
-            case .finished, .upToDate, .unknown: .check13
-            }
-            HStack(spacing: Spacing.s6) {
-                GlyphIcon(glyph: glyph, size: 13)
-                    .accessibilityHidden(true)
-                Text(verbatim: state.label)
-                    .kitFont(.caption)
-            }
-            .foregroundStyle(.white.opacity(0.8))
-            .padding(.horizontal, Spacing.s12)
-            .padding(.vertical, Spacing.s6)
-            .background(.white.opacity(0.08), in: .capsule)
         }
     }
 
@@ -491,8 +425,9 @@ struct WelcomeSeriesCard: View {
             withAnimation(swapAnimation) { pickingUpTo = true }
         } label: {
             CapsuleLabel(verbatim: welcome.watching.answers.upTo, glyph: .season13, size: .md)
+                .fixedSize(horizontal: true, vertical: false)
         }
-        .buttonStyle(.primaryCapsule(.md, leadingIcon: true, fullWidth: true))
+        .buttonStyle(.primaryCapsule(.md, leadingIcon: true, fullWidth: false))
     }
 
     @ViewBuilder
@@ -500,21 +435,22 @@ struct WelcomeSeriesCard: View {
         _ title: String,
         glyph: Glyph?,
         primary: Bool,
-        fullWidth: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         let button = Button(action: action) {
             if let glyph {
                 CapsuleLabel(verbatim: title, glyph: glyph, size: .md)
+                    .fixedSize(horizontal: true, vertical: false)
             } else {
                 Text(verbatim: title)
+                    .fixedSize(horizontal: true, vertical: false)
             }
         }
 
         if primary {
-            button.buttonStyle(.primaryCapsule(.md, leadingIcon: glyph != nil, fullWidth: fullWidth))
+            button.buttonStyle(.primaryCapsule(.md, leadingIcon: glyph != nil, fullWidth: false))
         } else {
-            button.buttonStyle(.borderedCapsule(.md, leadingIcon: glyph != nil, fullWidth: fullWidth))
+            button.buttonStyle(.borderedCapsule(.md, leadingIcon: glyph != nil, fullWidth: false))
         }
     }
 

@@ -2,7 +2,6 @@
 
 import type {
   AppWelcome,
-  AppWelcomeState,
   AppWelcomeTile,
   EpisodeRef,
 } from '@tvseri.es/schemas';
@@ -53,7 +52,6 @@ type Props = Readonly<{
   mode: 'watched' | 'watching';
   onAnswer: (tile: AppWelcomeTile, answer: WelcomeAnswer) => void;
   onClose: () => void;
-  state: AppWelcomeState;
   tile: AppWelcomeTile | null;
   welcome: AppWelcome;
 }>;
@@ -66,7 +64,6 @@ export default function SeriesCard({
   mode,
   onAnswer,
   onClose,
-  state,
   tile,
   welcome,
 }: Props) {
@@ -120,7 +117,6 @@ export default function SeriesCard({
 
   return (
     <LargeDialog
-      className="sm:h-[min(560px,calc(100dvh-96px))] sm:w-[min(880px,calc(100vw-96px))]"
       motion={motion}
       onOpenChange={close}
       open={isOpen}
@@ -167,7 +163,7 @@ export default function SeriesCard({
             className="relative flex flex-1 flex-col pt-12 lg:pt-16 max-[56rem]:pt-16"
             {...FOCUS_WORDS_IN}
           >
-            <div className="relative mt-auto mb-8 ml-8 flex max-w-[580px] flex-col items-start gap-5 lg:mb-10 lg:ml-10 max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:px-5 max-[56rem]:pb-[max(24px,env(safe-area-inset-bottom))]">
+            <div className="relative mt-auto mb-8 ml-10 flex max-w-[660px] flex-col items-start gap-5 lg:mb-12 lg:ml-14 max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:max-w-none max-[56rem]:px-5 max-[56rem]:pb-[max(24px,env(safe-area-inset-bottom))]">
               <SwapIn
                 className="flex w-full flex-col items-start gap-5"
                 swapKey={stageKey}
@@ -226,7 +222,6 @@ export default function SeriesCard({
                       onOpenUpTo={openUpTo}
                       premiere={current.premiere}
                       seasons={seasons}
-                      state={state}
                       welcome={welcome}
                     />
                   </>

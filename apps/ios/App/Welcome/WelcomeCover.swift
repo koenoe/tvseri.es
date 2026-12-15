@@ -58,64 +58,42 @@ struct WelcomeCover: View {
         activeColorHex.isEmpty ? Color(.ground) : Color(ink: activeColorHex)
     }
 
-    /// Shared horizontal margin for top chrome, step content, and bottom bar so
-    /// Later, posters/cards, search pill and Continue share one vertical grid.
     private var horizontalInset: CGFloat {
-        pose == .closed ? Spacing.s24 : Spacing.page
-    }
-
-    /// Shared wide max-width so top bar, grid, and bottom bar never diverge on
-    /// displays wider than Duo Open Wide.
-    private var wideMaxWidth: CGFloat {
-        pose == .wide ? 960 : .infinity
+        WelcomeLayout.horizontalInset(for: pose)
     }
 
     var body: some View {
-        Group {
-            if pose == .closed {
-                closedShell
-            } else {
-                stageContent
-            }
-        }
-        .overlay(alignment: .topLeading) {
-            if session.welcome != nil, session.flow.isOpening {
-                FloatingWordmark()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .ignoresSafeArea(.container, edges: .top)
-                    .transition(.opacity)
-            }
-        }
-        .overlay {
-            ToastOverlay(
-                center: toast,
-                horizontalPadding: pose == .closed ? Spacing.s24 : nil
-            )
-            .ignoresSafeArea(.container, edges: pose == .closed ? .horizontal : [])
-        }
-        .environment(\.toastCenter, toast)
-        .environment(\.pageGroundSource, PageGroundSource(pageInk))
-        .preferredColorScheme(.dark)
-        .onChange(of: session.flow.part) { _, _ in
-            gridQuery = ""
-            gridSearchFocused = false
-        }
-        .task {
-            async let opened: Void = model.welcomeOpened()
-            async let loaded: Void = session.load(model: model)
-            async let services: Void = settingsData.loadServices(model)
-            _ = await (opened, loaded, services)
-        }
-    }
-
-    /// Duo Closed has no tab bar inside Welcome's full-screen cover: ignore the
-    /// horizontal safe area reserved for the vertical tab rail so cards, grids
-    /// and the floating bottom bar use the full 466 pt display width, while
-    /// keeping Back / Later and the step pill clear of the top-right camera and
-    /// vertical status bar.
-    private var closedShell: some View {
         stageContent
-            .ignoresSafeArea(.container, edges: .horizontal)
+            .ignoresSafeArea(.container, edges: pose == .tall ? [] : .horizontal)
+            .overlay(alignment: .topLeading) {
+                if session.welcome != nil, session.flow.isOpening {
+                    FloatingWordmark()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .ignoresSafeArea(.container, edges: .top)
+                        .transition(.opacity)
+                }
+            }
+            .overlay {
+                ToastOverlay(
+                    center: toast,
+                    horizontalPadding: horizontalInset,
+                    centeredOnWide: true
+                )
+                .ignoresSafeArea(.container, edges: pose == .tall ? [] : .horizontal)
+            }
+            .environment(\.toastCenter, toast)
+            .environment(\.pageGroundSource, PageGroundSource(pageInk))
+            .preferredColorScheme(.dark)
+            .onChange(of: session.flow.part) { _, _ in
+                gridQuery = ""
+                gridSearchFocused = false
+            }
+            .task {
+                async let opened: Void = model.welcomeOpened()
+                async let loaded: Void = session.load(model: model)
+                async let services: Void = settingsData.loadServices(model)
+                _ = await (opened, loaded, services)
+            }
     }
 
     private var stageContent: some View {
@@ -360,7 +338,6 @@ struct WelcomeCover: View {
         }
         .padding(.leading, horizontalInset)
         .padding(.trailing, topTrailingInset)
-        .frame(maxWidth: wideMaxWidth)
         .frame(height: SheetClose.diameter)
         .padding(.top, topControlTop)
         .ignoresSafeArea(.container, edges: .top)
@@ -382,7 +359,7 @@ struct WelcomeCover: View {
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .frame(height: pose == .closed ? 88 : 76)
+            .frame(height: pose == .closed ? 88 : 80)
             .ignoresSafeArea(.container, edges: [.top, .horizontal])
             .allowsHitTesting(false)
 
@@ -418,7 +395,6 @@ struct WelcomeCover: View {
                 }
                 .padding(.leading, horizontalInset)
                 .padding(.trailing, topTrailingInset)
-                .frame(maxWidth: wideMaxWidth)
             }
             .frame(height: SheetClose.diameter)
             .padding(.top, topControlTop)
@@ -485,7 +461,6 @@ struct WelcomeCover: View {
         .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: gridSearchFocused)
         .animation(stepAnimation, value: withSearch)
         .padding(.horizontal, horizontalInset)
-        .frame(maxWidth: wideMaxWidth)
         .frame(maxWidth: .infinity)
         .padding(.top, Spacing.s8)
         .padding(.bottom, Spacing.s12)

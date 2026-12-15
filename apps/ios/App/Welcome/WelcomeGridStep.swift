@@ -41,27 +41,16 @@ struct WelcomeGridStep: View {
                 )
 
                 if part == .watched, welcome.watched.tabs.count > 1 {
-                    let tabs = SegmentedSwitch(
-                        items: welcome.watched.tabs.map { .init(id: $0.list.rawValue, label: $0.label) },
-                        selection: session.watchedList.rawValue,
-                        label: welcome.watched.title
-                    ) { raw in
-                        guard let next = WelcomeList(rawValue: raw) else { return }
-                        session.watchedList = next
-                    }
-                    if pose == .closed {
-                        VStack(spacing: Spacing.s12) {
-                            tabs
-                            picksBar
+                    VStack(spacing: Spacing.s12) {
+                        SegmentedSwitch(
+                            items: welcome.watched.tabs.map { .init(id: $0.list.rawValue, label: $0.label) },
+                            selection: session.watchedList.rawValue,
+                            label: welcome.watched.title
+                        ) { raw in
+                            guard let next = WelcomeList(rawValue: raw) else { return }
+                            session.watchedList = next
                         }
-                    } else {
-                        VStack(spacing: Spacing.s12) {
-                            HStack(spacing: Spacing.s12) {
-                                tabs
-                                picksPill
-                            }
-                            picksChips
-                        }
+                        picksBar
                     }
                 } else {
                     picksBar
@@ -69,10 +58,9 @@ struct WelcomeGridStep: View {
 
                 gridContent
             }
-            .padding(.horizontal, pose == .closed ? Spacing.s24 : Spacing.page)
-            .padding(.top, pose == .closed ? 88 : 68)
+            .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose))
+            .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
             .padding(.bottom, 96)
-            .frame(maxWidth: pose == .wide ? 960 : .infinity)
             .frame(maxWidth: .infinity)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)

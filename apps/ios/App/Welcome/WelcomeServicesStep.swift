@@ -45,10 +45,9 @@ struct WelcomeServicesStep: View {
                             .placeholderState()
                     }
                 }
-                .padding(.horizontal, pose == .closed ? Spacing.s24 : Spacing.page)
-                .padding(.top, pose == .closed ? 88 : 68)
+                .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose))
+                .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
                 .padding(.bottom, 84)
-                .frame(maxWidth: pose == .wide ? 960 : .infinity)
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)
             }
             .scrollEdgeEffectStyle(.soft, for: .top)

@@ -1,4 +1,21 @@
+import Core
 import SwiftUI
+
+/// Shared horizontal grid geometry across Welcome's top chrome, step content,
+/// floating bottom bar, and toast overlay.
+enum WelcomeLayout {
+    static func horizontalInset(for pose: Pose) -> CGFloat {
+        switch pose {
+        case .closed: Spacing.s24
+        case .tall: Spacing.page
+        case .wide: Spacing.s64 + Spacing.s32
+        }
+    }
+
+    static func stepTopPadding(for pose: Pose) -> CGFloat {
+        pose == .closed ? 88 : 84
+    }
+}
 
 /// Glass pill step indicator matching prototype `.stepind.dots`: `16 × 6` white
 /// pill for the active step, `6 × 6` dots for completed (`white/60`) and open

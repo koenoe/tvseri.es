@@ -54,11 +54,7 @@
         "isMe": false,
         "tags": [],
         "username": "ivo",
-        "watching": {
-          "seriesId": 990019,
-          "slug": "witch-hat-atelier",
-          "title": "Witch Hat Atelier"
-        }
+        "watching": null
       }
     ],
     "nextCursor": null

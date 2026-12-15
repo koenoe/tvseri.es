@@ -39,11 +39,7 @@
       "sharedLine": "2 shared series",
       "tags": [],
       "username": "sam",
-      "watching": {
-        "seriesId": 990090,
-        "slug": "the-extraordinarily-long-and-winding-chronicles-of-the-northern-harbour-constabulary-complete-series",
-        "title": "The Extraordinarily Long and Winding Chronicles of the Northern Harbour Constabulary: Complete Series"
-      }
+      "watching": null
     },
     {
       "following": false,
@@ -56,11 +52,7 @@
       "sharedLine": "2 shared series",
       "tags": [],
       "username": "noor",
-      "watching": {
-        "seriesId": 990005,
-        "slug": "the-gilded-age",
-        "title": "The Gilded Age"
-      }
+      "watching": null
     }
   ],
   "ownerFollowing": [
@@ -94,11 +86,7 @@
       "sharedLine": "27 shared series",
       "tags": [],
       "username": "tamsin",
-      "watching": {
-        "seriesId": 990014,
-        "slug": "shogun",
-        "title": "Shōgun"
-      }
+      "watching": null
     },
     {
       "following": true,
@@ -111,11 +99,7 @@
       "sharedLine": "19 shared series",
       "tags": [],
       "username": "oskar",
-      "watching": {
-        "seriesId": 990005,
-        "slug": "the-gilded-age",
-        "title": "The Gilded Age"
-      }
+      "watching": null
     },
     {
       "following": true,
@@ -128,11 +112,7 @@
       "sharedLine": "12 shared series",
       "tags": [],
       "username": "bea",
-      "watching": {
-        "seriesId": 990018,
-        "slug": "the-white-lotus",
-        "title": "The White Lotus"
-      }
+      "watching": null
     },
     {
       "following": true,
@@ -145,11 +125,7 @@
       "sharedLine": "5 shared series",
       "tags": [],
       "username": "leo",
-      "watching": {
-        "seriesId": 990015,
-        "slug": "the-chosen",
-        "title": "The Chosen"
-      }
+      "watching": null
     },
     {
       "following": true,
@@ -175,11 +151,7 @@
       "sharedLine": "2 shared series",
       "tags": [],
       "username": "ivo",
-      "watching": {
-        "seriesId": 990019,
-        "slug": "witch-hat-atelier",
-        "title": "Witch Hat Atelier"
-      }
+      "watching": null
     },
     {
       "following": true,
@@ -194,11 +166,7 @@
         "Follows you"
       ],
       "username": "wren",
-      "watching": {
-        "seriesId": 990010,
-        "slug": "mobland",
-        "title": "MobLand"
-      }
+      "watching": null
     }
   ],
   "username": "alex",

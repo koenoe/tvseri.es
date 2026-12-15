@@ -151,8 +151,26 @@ public struct WelcomeStates: Decodable, Sendable, Equatable {
 
 /// `PUT /api/app/me/welcome`: where the stamps stand after it.
 public struct WelcomeStamped: Decodable, Sendable, Equatable {
+    public var dismissed: Bool
     public var usernameChosen: Bool
     public var welcomeSeen: Bool
+
+    public init(dismissed: Bool = false, usernameChosen: Bool, welcomeSeen: Bool) {
+        self.dismissed = dismissed
+        self.usernameChosen = usernameChosen
+        self.welcomeSeen = welcomeSeen
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case dismissed, usernameChosen, welcomeSeen
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        dismissed = try c.decodeIfPresent(Bool.self, forKey: .dismissed) ?? false
+        usernameChosen = try c.decode(Bool.self, forKey: .usernameChosen)
+        welcomeSeen = try c.decode(Bool.self, forKey: .welcomeSeen)
+    }
 }
 
 /// The lists a step's grid can show.

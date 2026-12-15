@@ -7,7 +7,7 @@ import { linkGlyph } from '@/components/ui/icon/glyphs';
 import { showToast } from '@/components/ui/toast/showToast';
 import { createPlexUrl } from '@/lib/connections/actions';
 import { PRIMARY_BUTTON } from '@/lib/connections/appButtons';
-import { PLEX_ERROR_TEXT } from '../../_lib/plexCopy';
+import { PLEX_ERROR_TEXT } from '@/lib/connections/plexCopy';
 
 export default function CreatePlexUrl() {
   const [pending, startTransition] = useTransition();

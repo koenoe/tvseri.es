@@ -44,7 +44,6 @@ import { thisWeekOf } from '@/lib/home/thisWeek';
 import { VERSUS_LINE } from '@/lib/home/versusCopy';
 import { startOf } from '@/lib/home/viewerPaths';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
-import { isNewAccount } from '@/lib/profile/isNewAccount';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 import {
   getShowSummaries,
@@ -76,8 +75,7 @@ export async function answerHomeMe(
   const now = Date.now();
   const user = await viewer.user();
   const region = user?.country || fallbackRegion;
-  // Finish setting up is only for a new account (the API hides it after 30 days)
-  const checkSetup = user !== null && isNewAccount(user.createdAt, now);
+  const checkSetup = user !== null;
 
   const [
     setup,

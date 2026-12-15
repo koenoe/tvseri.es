@@ -4,6 +4,7 @@ import type {
   WatchProvider,
 } from '@tvseri.es/schemas';
 
+import type { PlexPanelStatus } from '@/lib/connections/plexCard';
 import type { ServiceCardStatus } from '@/lib/connections/serviceCard';
 
 import type { WelcomeDevice } from '../_data/loadWelcome';
@@ -24,12 +25,18 @@ export type WelcomeConnection = Readonly<{
 export type WelcomeConnections = Readonly<{
   /** Synced series brought in across connected services (newest first, up to 12) */
   broughtIn: ReadonlyArray<BroughtInTile>;
+  /** Plex webhook card state (works on every browser, no extension needed) */
+  plex: PlexPanelStatus | null;
+  /** Webhook URL prefix up to the token for `PlexPanel` */
+  plexPrefix: string;
   /** Per-service scalar status for inline ServicePanel cards */
   services: Readonly<Partial<Record<ConnectionService, WelcomeConnection>>>;
 }>;
 
 export const EMPTY_WELCOME_CONNECTIONS: WelcomeConnections = {
   broughtIn: [],
+  plex: null,
+  plexPrefix: '',
   services: {},
 };
 

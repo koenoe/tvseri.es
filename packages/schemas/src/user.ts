@@ -208,7 +208,7 @@ export const SetupPartSchema = v.picklist(SETUP_PARTS);
  */
 export const SetupStatusSchema = v.object({
   doneCount: v.number(),
-  /** Gone: every part done, or 30 days after sign-up */
+  /** Gone: every part done, explicitly dismissed, or a pre-welcome account that already has connected apps */
   hidden: v.boolean(),
   parts: v.object({
     /** A history that keeps itself: Plex, an import (not undone) or a connected service */
@@ -235,7 +235,8 @@ export type SetupStatus = Readonly<
 /**
  * `PUT /me/welcome`: what the member just did in the welcome. The server
  * stamps the time, once: `seen` when it opened, `usernameChosen` when they
- * kept the generated username
+ * kept the generated username, `dismissed` when they finished onboarding
+ * without connecting services
  */
 export const WelcomeUpdateSchema = v.pipe(
   v.strictObject({

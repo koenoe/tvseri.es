@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 
+import PlexStatusLine from '@/components/connections/PlexStatusLine';
+
 import AppHeaderGhost, { APP_CARD_GHOST_CLASS } from './AppHeaderGhost';
-import PlexStatusLine from './PlexStatusLine';
 
 /** Which shape shows: `data-plex` on <html> (pre-paint, `lib/viewer/htmlHints.ts`). */
 const SHOWN = {

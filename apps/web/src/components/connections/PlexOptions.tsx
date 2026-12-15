@@ -10,7 +10,7 @@ import {
 import OptionRow from '@/components/connections/OptionRow';
 import { Segmented, SegmentedItem } from '@/components/ui/button/Segmented';
 import cn from '@/lib/cn';
-import { whoChoiceOf, whoLine } from '../../_lib/plexCopy';
+import { whoChoiceOf, whoLine } from '@/lib/connections/plexCopy';
 import Switch from './Switch';
 
 /**

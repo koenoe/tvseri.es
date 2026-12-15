@@ -423,7 +423,18 @@ struct WelcomeCover: View {
                     onSaved: advanceOrClose
                 )
             case .history:
-                WelcomeHistoryStep(welcome: welcome, session: session)
+                WelcomeHistoryStep(
+                    welcome: welcome,
+                    session: session,
+                    onFinishWithoutConnecting: {
+                        let ok = await model.dismissWelcome()
+                        if ok {
+                            onClose()
+                        } else {
+                            toast.show(String(localized: .saveFailed), isError: true)
+                        }
+                    }
+                )
             case .unknown, nil:
                 Color.clear
             }

@@ -77,14 +77,17 @@ export default function SetupRowGhost({
             <TextLine className="text-body-sm" width="w-64 max-w-full" />
           </div>
 
-          <ButtonFace
-            className="mt-0.5 w-full justify-center @[680px]:w-auto @[680px]:justify-start"
-            size="md"
-            trailingIcon={arrowRightGlyph}
-            variant="primary"
-          >
-            {SETUP_COPY.steps.services.action}
-          </ButtonFace>
+          <div className="mt-0.5 flex w-full flex-col items-center gap-x-4 gap-y-2 @[680px]:w-auto @[680px]:flex-row">
+            <ButtonFace
+              className="w-full justify-center @[680px]:w-auto @[680px]:justify-start"
+              size="md"
+              trailingIcon={arrowRightGlyph}
+              variant="primary"
+            >
+              {SETUP_COPY.steps.services.action}
+            </ButtonFace>
+            <TextLine className="text-caption @[680px]:hidden" width="w-36" />
+          </div>
         </div>
 
         <div className={SETUP_STAGE}>

@@ -91,6 +91,10 @@ vi.mock('@/lib/marking/useMarking', () => ({
   }),
 }));
 
+const dismissWelcomeMock = vi.fn().mockResolvedValue({
+  data: undefined,
+  ok: true,
+});
 const keepUsernameMock = vi.fn().mockResolvedValue({
   data: undefined,
   ok: true,
@@ -119,6 +123,7 @@ vi.mock('@/lib/region/useSavedRegion', () => ({
 }));
 
 vi.mock('@/lib/welcome/actions', () => ({
+  dismissWelcome: (...args: unknown[]) => dismissWelcomeMock(...args),
   keepUsername: (...args: unknown[]) => keepUsernameMock(...args),
 }));
 
@@ -243,6 +248,7 @@ beforeEach(() => {
   pushMock.mockReset();
   refreshMock.mockReset();
   replaceMock.mockReset();
+  dismissWelcomeMock.mockClear();
   keepUsernameMock.mockClear();
   persistSetupHintMock.mockReset();
   window.scrollTo = vi.fn();
@@ -362,6 +368,8 @@ describe('Welcome flow', () => {
               title: 'The Bear',
             },
           ],
+          plex: null,
+          plexPrefix: 'https://api.tvseri.es/scrobble/plex/',
           services: {
             netflix: {
               status: {
@@ -391,7 +399,25 @@ describe('Welcome flow', () => {
     ).toBeTruthy();
 
     cleanup();
-    renderWelcome({ device: 'phone' });
+    await act(async () => {
+      renderWelcome({
+        connections: {
+          broughtIn: [],
+          plex: {
+            account: null,
+            connected: false,
+            hasUrl: false,
+            lastReceivedAt: null,
+            onlyAccountId: null,
+            paused: false,
+            urlWorks: true,
+          },
+          plexPrefix: 'https://api.tvseri.es/scrobble/plex/',
+          services: {},
+        },
+        device: 'phone',
+      });
+    });
     expect(
       screen.getByRole('heading', {
         name: WELCOME_COPY.history.computer.title,
@@ -400,6 +426,19 @@ describe('Welcome flow', () => {
     expect(
       screen.getByRole('button', { name: WELCOME_COPY.history.computer.copy }),
     ).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: 'Media server' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Plex')).toBeTruthy();
+    const finishQuietly = screen.getByRole('button', {
+      name: WELCOME_COPY.actions.finishWithoutConnecting,
+    });
+    await act(async () => {
+      fireEvent.click(finishQuietly);
+    });
+    expect(dismissWelcomeMock).toHaveBeenCalledTimes(1);
+    expect(persistSetupHintMock).toHaveBeenCalledWith('nina', null);
+    expect(pushMock).toHaveBeenCalledWith('/');
   });
 
   it('leaves to next on Set up later', () => {

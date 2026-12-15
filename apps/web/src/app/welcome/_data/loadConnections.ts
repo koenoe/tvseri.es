@@ -8,8 +8,12 @@ import {
   isManualSync,
 } from '@tvseri.es/schemas';
 
+import { loadPlexStatus } from '@/lib/connections/loadPlex';
 import { loadConnectionStatus } from '@/lib/connections/loadStatuses';
+import { plexCardPlan } from '@/lib/connections/plexCard';
 import { toCardStatus } from '@/lib/connections/serviceCard';
+import { webhookUrlPrefix } from '@/lib/connections/webhookUrl';
+import getBaseUrl from '@/lib/getBaseUrl';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 
 import type {
@@ -45,23 +49,28 @@ function recentSeriesFrom(
 }
 
 /**
- * Loads the member's syncable service statuses and recently brought-in series
- * for Step 5 on desktop Chromium. Manual-sync services (Disney+) stay out of
- * Welcome, matching `connectOrder`.
+ * Loads the member's Plex status (every browser) plus syncable streaming
+ * service statuses and recently brought-in series (desktop Chromium).
+ * Manual-sync services (Disney+) stay out of Welcome, matching `connectOrder`.
  */
 export async function loadWelcomeConnections(
   accessToken: string,
   role: string | undefined,
+  options: Readonly<{ includeServices?: boolean }> = {},
 ): Promise<WelcomeConnections> {
-  const syncable = CONNECTION_SERVICES.filter(
-    (service) => !isManualSync(service),
-  );
-  const entries = await Promise.all(
-    syncable.map(
-      async (service) =>
-        [service, await loadConnectionStatus(accessToken, service)] as const,
+  const includeServices = options.includeServices ?? true;
+  const syncable = includeServices
+    ? CONNECTION_SERVICES.filter((service) => !isManualSync(service))
+    : [];
+  const [plexStatus, entries] = await Promise.all([
+    loadPlexStatus(accessToken),
+    Promise.all(
+      syncable.map(
+        async (service) =>
+          [service, await loadConnectionStatus(accessToken, service)] as const,
+      ),
     ),
-  );
+  ]);
   const statuses: Partial<Record<ConnectionService, ConnectionStatus | null>> =
     Object.fromEntries(entries);
   const services: Partial<Record<ConnectionService, WelcomeConnection>> = {};
@@ -86,5 +95,10 @@ export async function loadWelcomeConnections(
       };
     }),
   );
-  return { broughtIn, services };
+  return {
+    broughtIn,
+    plex: plexStatus ? plexCardPlan(plexStatus).panel : null,
+    plexPrefix: webhookUrlPrefix(getBaseUrl(), 'plex'),
+    services,
+  };
 }

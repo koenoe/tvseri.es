@@ -71,12 +71,9 @@ export async function loadWelcome(): Promise<WelcomeData> {
       : isHandheld(facts)
         ? 'phone'
         : 'computer';
-  const connections =
-    device === 'chromium'
-      ? loadWelcomeConnections(accessToken, user.role).catch(
-          () => EMPTY_WELCOME_CONNECTIONS,
-        )
-      : Promise.resolve(EMPTY_WELCOME_CONNECTIONS);
+  const connections = loadWelcomeConnections(accessToken, user.role, {
+    includeServices: device === 'chromium',
+  }).catch(() => EMPTY_WELCOME_CONNECTIONS);
   const [status, top, providers] = await Promise.all([
     readSetup(accessToken).catch(() => null),
     loadWelcomeTop(picked, region).catch(() => null),

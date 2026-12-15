@@ -24,9 +24,9 @@ const AppSetupEmptySchema = v.strictObject({
 });
 
 /**
- * Finish setting up, while any part is open (within 30 days of sign-up):
- * the row on Home and the profile, the account menu's item and the empty
- * states that lead back into the welcome. null once done or gone.
+ * Finish setting up, while any part is open and not dismissed: the card on
+ * Home and the profile, and the empty states that lead back into the welcome.
+ * null once done or dismissed.
  */
 export const AppSetupSchema = v.strictObject({
   /** Step-specific CTA label, e.g. "Add watching", "Pick your services" */

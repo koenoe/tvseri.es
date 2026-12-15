@@ -19,11 +19,7 @@ export default async function OwnerSetup({
   if (profile.viewer !== 'owner') {
     return null;
   }
-  const setup = await viewerSetup(
-    profile.accessToken,
-    profile.user.createdAt,
-    profile.user.username,
-  );
+  const setup = await viewerSetup(profile.accessToken, profile.user.username);
   const hint = setupHintOf(setup);
   return (
     <>

@@ -19,10 +19,10 @@ import {
   plexLook,
 } from '@/lib/connections/appState';
 import { plexCardPill } from '@/lib/connections/cardPill';
+import type { PlexPanelStatus } from '@/lib/connections/plexCard';
+import { plexSteps } from '@/lib/connections/plexCopy';
+import { persistPlexHint } from '@/lib/connections/plexHint';
 import { plexStateFrom } from '@/lib/connections/plexState';
-import { plexSteps } from '../../_lib/plexCopy';
-import type { PlexPanelStatus } from '../_lib/plexCard';
-import { persistPlexHint } from '../_lib/plexHint';
 import CreatePlexUrl from './CreatePlexUrl';
 import PlexAccountActions from './PlexAccountActions';
 import PlexOptions from './PlexOptions';

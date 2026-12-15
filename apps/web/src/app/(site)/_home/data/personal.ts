@@ -147,11 +147,7 @@ export async function getContinueWatching(
  * profile, as it needs the account's age; a failed read draws nothing.
  */
 export const getSetup = (session: ViewerSession): Promise<AppSetup | null> =>
-  viewerSetup(
-    session.accessToken,
-    session.user.createdAt,
-    session.user.username,
-  );
+  viewerSetup(session.accessToken, session.user.username);
 
 /** Because you watched X: the API's picks, planned on the page in `rows.ts` */
 export const readBecauseYouWatched = (accessToken: string, day: string) =>

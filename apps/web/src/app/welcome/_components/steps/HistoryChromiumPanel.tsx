@@ -4,8 +4,11 @@ import type { ConnectionService, WatchProvider } from '@tvseri.es/schemas';
 import { connectionServiceOf } from '@tvseri.es/utils';
 import { use, useEffect, useMemo, useState } from 'react';
 
+import AppGroup from '@/components/connections/AppGroup';
 import { AppsAccordion } from '@/components/connections/AppsAccordion';
 import ExtensionStatusLine from '@/components/connections/ExtensionStatusLine';
+import PlexNote from '@/components/connections/PlexNote';
+import PlexPanel from '@/components/connections/PlexPanel';
 import ServicePanel from '@/components/connections/ServicePanel';
 import { HowItWorksDialog } from '@/components/extension/HowItWorks';
 import { HIT_Y } from '@/components/ui/button/hitArea';
@@ -30,6 +33,9 @@ const MORE_LAYOUT: ExpandLayout = {
   button: `${HIT_Y[4]} relative mx-auto inline-flex h-9 cursor-pointer select-none items-center gap-1.5 rounded-full bg-white/8 px-4 text-body-sm font-medium text-white/80 transition-[background-color,color,scale] duration-150 ease-out hover:bg-white/14 hover:text-white active:scale-96`,
   chevron: 13,
 };
+
+const EXTENSION_NOTE = <ExtensionStatusLine browser="supported" />;
+const PLEX_NOTE = <PlexNote />;
 
 const IDLE_STATUS: ServiceCardStatus = {
   connected: false,
@@ -74,8 +80,9 @@ type Props = Readonly<{
 
 /**
  * Desktop Chromium body for Step 5 (lazy-loaded so phones and non-Chromium
- * browsers never download the Connected apps bundle). Unwraps the streamed
- * connections promise via `use()`.
+ * browsers never download the streaming-services extension bundle). Unwraps
+ * the streamed connections promise via `use()` and mirrors Settings →
+ * Connected apps 1:1 with Streaming services and Media server (Plex).
  */
 export default function HistoryChromiumPanel({
   connections: source,
@@ -86,13 +93,12 @@ export default function HistoryChromiumPanel({
   const [expanded, setExpanded] = useState(false);
   const { height } = useViewportSize();
 
-  const connectedCount = useMemo(
-    () =>
-      Object.values(connections.services).filter(
-        (entry) => entry?.status.connected,
-      ).length,
-    [connections.services],
-  );
+  const connectedCount = useMemo(() => {
+    const serviceCount = Object.values(connections.services).filter(
+      (entry) => entry?.status.connected,
+    ).length;
+    return serviceCount + (connections.plex?.connected ? 1 : 0);
+  }, [connections.plex?.connected, connections.services]);
 
   useEffect(() => {
     onConnectedCount(connectedCount);
@@ -136,16 +142,15 @@ export default function HistoryChromiumPanel({
     n: connections.broughtIn.length,
   });
   const moreWrapClass = cn(
-    'flex justify-center pt-3',
+    'flex justify-center pt-1',
     !expanded && HISTORY_MORE_CLASS,
   );
 
   return (
     <>
-      <div className="flex flex-col gap-5">
-        <ExtensionStatusLine browser="supported" />
-        <AppsAccordion needsYou={needsYou}>
-          <div className="flex flex-col gap-4">
+      <AppsAccordion needsYou={needsYou}>
+        <div className="flex flex-col gap-8">
+          <AppGroup note={EXTENSION_NOTE} title="Streaming services">
             {all.map((service, index) => {
               const entry = connections.services[service];
               const slotClass = expanded ? undefined : historySlotClass(index);
@@ -162,23 +167,34 @@ export default function HistoryChromiumPanel({
                 </div>
               );
             })}
-          </div>
-        </AppsAccordion>
-        {unconnectableNote ? (
-          <p className="text-meta text-white/60">{unconnectableNote}</p>
-        ) : null}
-        {more.length > 0 ? (
-          <div className={moreWrapClass}>
-            <ExpandButton
-              label={moreLabel}
-              layout={MORE_LAYOUT}
-              onClick={toggleMore}
-              open={expanded}
-              openLabel={WELCOME_COPY.history.fewer}
-            />
-          </div>
-        ) : null}
-      </div>
+            {unconnectableNote ? (
+              <p className="text-meta text-white/60">{unconnectableNote}</p>
+            ) : null}
+            {more.length > 0 ? (
+              <div className={moreWrapClass}>
+                <ExpandButton
+                  label={moreLabel}
+                  layout={MORE_LAYOUT}
+                  onClick={toggleMore}
+                  open={expanded}
+                  openLabel={WELCOME_COPY.history.fewer}
+                />
+              </div>
+            ) : null}
+          </AppGroup>
+          {connections.plex ? (
+            <div className="border-t border-white/8 pt-8">
+              <AppGroup note={PLEX_NOTE} title="Media server">
+                <PlexPanel
+                  {...connections.plex}
+                  prefix={connections.plexPrefix}
+                  scrobbles={null}
+                />
+              </AppGroup>
+            </div>
+          ) : null}
+        </div>
+      </AppsAccordion>
       <RailSection heading={broughtInHeading} tiles={connections.broughtIn} />
       <HowItWorksDialog />
     </>

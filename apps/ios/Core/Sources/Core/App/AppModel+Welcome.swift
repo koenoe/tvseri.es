@@ -30,6 +30,22 @@ extension AppModel {
         await stampWelcome(["usernameChosen": true])
     }
 
+    /// Explicitly finishes onboarding without connecting apps so Finish
+    /// setting up stays hidden on Home and Profile overview.
+    @discardableResult
+    public func dismissWelcome() async -> Bool {
+        guard phase == .signedIn else { return false }
+        let stamped = try? await sendProfileRequest(WelcomeStamped.self) {
+            try await services.client.put("/api/app/me/welcome", json: ["dismissed": true])
+        }
+        guard stamped != nil else { return false }
+        homeViewer.clearSetup()
+        services.screens.remove(.homeMe(region: Locale.appRegion))
+        services.screens.remove(.welcome)
+        profileStore.notifyLibraryChanged()
+        return true
+    }
+
     private func stampWelcome(_ body: [String: Bool]) async {
         guard phase == .signedIn else { return }
         _ = try? await sendProfileRequest(WelcomeStamped.self) {

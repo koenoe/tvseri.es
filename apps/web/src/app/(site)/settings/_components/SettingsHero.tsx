@@ -11,12 +11,12 @@ import {
 } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import { loadPlexStatus } from '@/lib/connections/loadPlex';
 import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
 import { plexStateOf } from '@/lib/connections/plexState';
 import { SHOWS_WATCHED_LABEL } from '@/lib/profile/counts';
 import { memberSince } from '@/lib/profile/memberSince';
 import { loadSettingsCounts } from '@/lib/profile/settingsCounts';
-import { loadPlexStatus } from '../_data/plex';
 import { getSettingsSessionOrNull, getSettingsViewer } from '../_data/session';
 import {
   connectedAppsSummary,

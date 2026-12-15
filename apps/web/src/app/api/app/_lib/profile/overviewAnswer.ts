@@ -53,7 +53,6 @@ import {
   seasonsLabel as heroSeasonsLabel,
   visitorFacts,
 } from '@/lib/profile/heroCopy';
-import { isNewAccount } from '@/lib/profile/isNewAccount';
 import { laterRows } from '@/lib/profile/later';
 import {
   compatibilityLead,
@@ -326,7 +325,6 @@ export async function answerProfileOverview(
     ownerBlock = await buildOwnerOverview(
       viewer,
       user.username,
-      user.createdAt,
       overviewRaw,
       now,
       today,
@@ -354,25 +352,20 @@ export async function answerProfileOverview(
 async function buildOwnerOverview(
   viewer: ViewerContext,
   username: string,
-  createdAt: string,
   overview: Overview | null,
   now: number,
   today: string,
 ): Promise<OwnerOverview> {
   const token = viewer.accessToken;
-  // Finish setting up is only for a new account (the API hides it after 30 days)
-  const checkSetup = isNewAccount(createdAt, now);
 
   const [setup, circleRaw, ledgerRaw, watchlistRaw, ownerLibrary, trendingRaw] =
     await Promise.all([
-      checkSetup
-        ? optionalProfileRead(
-            apiFetch('/me/setup', {
-              accessToken: token,
-              schema: SetupStatusSchema,
-            }),
-          ).then((status) => resolveSetupAnswer(status, username))
-        : Promise.resolve(null),
+      optionalProfileRead(
+        apiFetch('/me/setup', {
+          accessToken: token,
+          schema: SetupStatusSchema,
+        }),
+      ).then((status) => resolveSetupAnswer(status, username)),
       optionalProfileRead(
         apiFetch<Circle>('/me/circle', { accessToken: token }),
       ),

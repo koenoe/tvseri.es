@@ -10,7 +10,7 @@ import { closeGlyph, historyGlyph } from '@/components/ui/icon/glyphs';
 import { showToast } from '@/components/ui/toast/showToast';
 import { createPlexUrl, disconnectPlex } from '@/lib/connections/actions';
 import { DANGER_BUTTON, MD_BUTTON } from '@/lib/connections/appButtons';
-import { PLEX_ERROR_TEXT } from '../../_lib/plexCopy';
+import { PLEX_ERROR_TEXT } from '@/lib/connections/plexCopy';
 
 const DANGER_CLASSES = `${DANGER_BUTTON} ${MD_BUTTON}`;
 

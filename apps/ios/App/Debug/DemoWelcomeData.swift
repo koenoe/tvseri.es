@@ -130,6 +130,6 @@ nonisolated enum DemoWelcomeData {
     """#
 
     static let states = #"{"states":[]}"#
-    static let stamped = #"{"usernameChosen":true,"welcomeSeen":true}"#
+    static let stamped = #"{"dismissed":false,"usernameChosen":true,"welcomeSeen":true}"#
 }
 #endif

@@ -4,7 +4,7 @@ import { useOptimistic, useTransition } from 'react';
 
 import { showToast } from '@/components/ui/toast/showToast';
 import { updatePlex } from '@/lib/connections/actions';
-import { PLEX_ERROR_TEXT } from '../../_lib/plexCopy';
+import { PLEX_ERROR_TEXT } from '@/lib/connections/plexCopy';
 
 type Settings = Readonly<{ onlyAccountId: number | null; paused: boolean }>;
 

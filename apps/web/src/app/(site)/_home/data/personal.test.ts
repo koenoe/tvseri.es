@@ -115,11 +115,11 @@ describe('getSetup', () => {
     await expect(getSetup(fresh)).resolves.toBeNull();
   });
 
-  it('reads nothing for an account past its first 30 days', async () => {
+  it('reads setup for established accounts too (the API decides hidden)', async () => {
     const fetch = answer(OPEN);
     const old = session('2025-01-01T00:00:00.000Z');
-    await expect(getSetup(old)).resolves.toBeNull();
-    expect(fetch).not.toHaveBeenCalled();
+    await expect(getSetup(old)).resolves.toMatchObject({ next: 'watching' });
+    expect(fetch).toHaveBeenCalled();
   });
 
   // Quiet by design: Continue watching below it still draws

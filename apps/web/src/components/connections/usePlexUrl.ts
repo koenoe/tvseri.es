@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from 'react';
 
 import { showToast } from '@/components/ui/toast/showToast';
 import { revealPlexUrl } from '@/lib/connections/actions';
-import { PLEX_ERROR_TEXT } from '../../_lib/plexCopy';
+import { PLEX_ERROR_TEXT } from '@/lib/connections/plexCopy';
 
 /**
  * The webhook URL, fetched only when the viewer asks (Show, Copy) and kept in

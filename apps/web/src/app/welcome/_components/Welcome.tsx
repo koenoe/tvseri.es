@@ -19,7 +19,10 @@ import PageSlide from '@/components/motion/PageSlide';
 import useOnline from '@/components/ui/error/useOnline';
 import { historyGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import { showToast } from '@/components/ui/toast/showToast';
+import { SAVE_FAILED } from '@/lib/actions/saveFailed';
 import { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
+import { dismissWelcome } from '@/lib/welcome/actions';
 import { fill, SETUP_COPY, WELCOME_COPY } from '@/lib/welcome/copy';
 import { primaryAction } from '@/lib/welcome/flow';
 import { persistSetupHint } from '@/lib/welcome/setupHint';
@@ -73,13 +76,16 @@ function WelcomeStage(view: WelcomeView) {
     setArt(artOf(welcome.top));
   }
   const [usernameDisabled, setUsernameDisabled] = useState(false);
-  const [connectedCount, setConnectedCount] = useState(() =>
-    'then' in view.connections
-      ? 0
-      : Object.values(view.connections.services).filter(
-          (entry) => entry?.status.connected,
-        ).length,
-  );
+  const [connectedCount, setConnectedCount] = useState(() => {
+    if ('then' in view.connections) {
+      return 0;
+    }
+    const streaming = Object.values(view.connections.services).filter(
+      (entry) => entry?.status.connected,
+    ).length;
+    const plex = view.connections.plex?.connected ? 1 : 0;
+    return streaming + plex;
+  });
   const usernameSubmitRef = useRef<(() => void) | null>(null);
 
   const changeTop = useCallback((fresh: AppWelcomeTop | null) => {
@@ -187,6 +193,19 @@ function WelcomeStage(view: WelcomeView) {
     welcome.setup,
   ]);
 
+  const finishWithoutConnecting = useCallback(async () => {
+    const result = await dismissWelcome().catch(() => null);
+    if (!result?.ok) {
+      showToast({
+        title: SAVE_FAILED,
+        tone: 'error',
+      });
+      return;
+    }
+    persistSetupHint(savedProfile.username, null);
+    router.push(next);
+  }, [next, router, savedProfile.username]);
+
   const nav = useMemo<StepNav>(() => {
     const prevStep = index > 0 ? steps[index - 1] : undefined;
     const nextStep = !last ? steps[index + 1] : undefined;
@@ -204,7 +223,7 @@ function WelcomeStage(view: WelcomeView) {
         ? watchingCount
         : step === 'watched'
           ? seenCount
-          : step === 'history' && view.device === 'chromium'
+          : step === 'history'
             ? connectedCount
             : 0;
 
@@ -263,9 +282,11 @@ function WelcomeStage(view: WelcomeView) {
     case 'history':
       body = (
         <HistoryStep
+          connectedCount={connectedCount}
           connections={view.connections}
           device={view.device}
           onConnectedCount={setConnectedCount}
+          onFinishWithoutConnecting={finishWithoutConnecting}
           picked={services.selected}
           welcome={welcome}
         />

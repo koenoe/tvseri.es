@@ -6,12 +6,14 @@ import SwiftUI
 struct WelcomeHistoryStep: View {
     let welcome: Welcome
     let session: WelcomeSession
+    var onFinishWithoutConnecting: () async -> Void = {}
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.openURL) private var openURL
     @State private var visibleHeight: CGFloat = 0
+    @State private var dismissing = false
 
     var body: some View {
         ScrollView {
@@ -64,6 +66,24 @@ struct WelcomeHistoryStep: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, Spacing.s12)
                 }
+
+                Button {
+                    dismissing = true
+                    Task {
+                        await onFinishWithoutConnecting()
+                        dismissing = false
+                    }
+                } label: {
+                    Text(verbatim: "Finish without connecting")
+                        .kitFont(.caption)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .underline(true, color: .white.opacity(0.25))
+                        .padding(.vertical, Spacing.s4)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .disabled(dismissing)
+                .padding(.top, Spacing.s4)
             }
             .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
             .padding(.top, WelcomeLayout.stepTopPadding)

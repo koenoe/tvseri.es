@@ -1,12 +1,11 @@
 import { plural, regionName } from '@tvseri.es/utils';
 import { FailedLine } from '@/components/connections/LineSkeleton';
 import LocalMoment from '@/components/connections/LocalMoment';
-
+import { loadPlexStatus } from '@/lib/connections/loadPlex';
 import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
 import { plexStateOf } from '@/lib/connections/plexState';
 import { importedEpisodes } from '@/lib/import/lastImport';
 import { PASSKEYS_NAV_LINE } from '@/lib/passkeys/passkeyCopy';
-import { loadPlexStatus } from '../_data/plex';
 import { getSettingsSessionOrNull, getSettingsViewer } from '../_data/session';
 import {
   connectedAppsSummary,

@@ -348,54 +348,106 @@ export default function WelcomeSkeleton() {
             <WelcomeScroll>
               <div className={SETTINGS_COLUMN}>
                 <HeadGhost bodyLines={2} titleWidth="w-[min(380px,76vw)]" />
-                <div className="flex flex-col gap-5">
-                  <div className={GROUP_NOTE_CLASS}>
-                    <span className={cn(BAR, 'size-3.5 shrink-0')} />
-                    <span className={cn(BAR, 'h-3.5 w-64 max-w-full')} />
-                  </div>
+                <div className="flex flex-col gap-8">
                   <div className="flex flex-col gap-4">
-                    {HISTORY_SLOT_INDICES.map((key) => {
-                      const cardClass = cn(
-                        serviceCardGhost,
-                        historySlotClass(key),
-                      );
-                      return (
-                        <div className={cardClass} key={key}>
-                          <div className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 p-6 md:flex md:gap-4">
-                            <span
-                              className={`size-12 shrink-0 rounded-12 ${GHOST_FILL_OVER}`}
-                            />
-                            <span className="flex min-w-0 flex-col gap-2 max-md:col-span-2">
-                              <span className={cn(BAR_OVER, 'h-5 w-28')} />
-                              <span className="flex items-center gap-2">
-                                <span
-                                  className={`size-2 shrink-0 rounded-full ${GHOST_FILL_OVER}`}
-                                />
-                                <span className={cn(BAR_OVER, 'h-3.5 w-24')} />
+                    <div className="flex min-h-6 items-center justify-between gap-x-4 gap-y-1 max-md:flex-col max-md:items-start">
+                      <span className="flex items-center gap-3">
+                        <span
+                          className={`size-2 shrink-0 rounded-full ${GHOST_FILL}`}
+                        />
+                        <span className={cn(BAR, 'h-4 w-36')} />
+                      </span>
+                      <div className={GROUP_NOTE_CLASS}>
+                        <span className={cn(BAR, 'size-3.5 shrink-0')} />
+                        <span className={cn(BAR, 'h-3.5 w-56 max-w-full')} />
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-4">
+                      {HISTORY_SLOT_INDICES.map((key) => {
+                        const cardClass = cn(
+                          serviceCardGhost,
+                          historySlotClass(key),
+                        );
+                        return (
+                          <div className={cardClass} key={key}>
+                            <div className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 p-6 md:flex md:gap-4">
+                              <span
+                                className={`size-12 shrink-0 rounded-12 ${GHOST_FILL_OVER}`}
+                              />
+                              <span className="flex min-w-0 flex-col gap-2 max-md:col-span-2">
+                                <span className={cn(BAR_OVER, 'h-5 w-28')} />
+                                <span className="flex items-center gap-2">
+                                  <span
+                                    className={`size-2 shrink-0 rounded-full ${GHOST_FILL_OVER}`}
+                                  />
+                                  <span
+                                    className={cn(BAR_OVER, 'h-3.5 w-24')}
+                                  />
+                                </span>
                               </span>
-                            </span>
-                            <span
-                              className={cn(
-                                'ml-auto block w-20 rounded-full max-md:ml-0',
-                                APP_TOGGLE_CLASS,
-                                GHOST_FILL_OVER,
-                              )}
-                            />
+                              <span
+                                className={cn(
+                                  'ml-auto block w-20 rounded-full max-md:ml-0',
+                                  APP_TOGGLE_CLASS,
+                                  GHOST_FILL_OVER,
+                                )}
+                              />
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                      <div
+                        className={cn(
+                          'flex justify-center pt-1',
+                          HISTORY_MORE_CLASS,
+                        )}
+                      >
+                        <span
+                          className={`block h-9 w-36 rounded-full ${GHOST_FILL}`}
+                        />
+                      </div>
+                    </div>
                   </div>
-                  <div
-                    className={cn(
-                      'flex justify-center pt-3',
-                      HISTORY_MORE_CLASS,
-                    )}
-                  >
-                    <span
-                      className={`block h-9 w-36 rounded-full ${GHOST_FILL}`}
-                    />
+                  <div className="flex flex-col gap-4 border-t border-white/8 pt-8">
+                    <div className="flex min-h-6 items-center justify-between gap-x-4 gap-y-1 max-md:flex-col max-md:items-start">
+                      <span className="flex items-center gap-3">
+                        <span
+                          className={`size-2 shrink-0 rounded-full ${GHOST_FILL}`}
+                        />
+                        <span className={cn(BAR, 'h-4 w-28')} />
+                      </span>
+                      <div className={GROUP_NOTE_CLASS}>
+                        <span className={cn(BAR, 'size-3.5 shrink-0')} />
+                        <span className={cn(BAR, 'h-3.5 w-28')} />
+                      </div>
+                    </div>
+                    <div className={serviceCardGhost}>
+                      <div className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 p-6 md:flex md:gap-4">
+                        <span
+                          className={`size-12 shrink-0 rounded-12 ${GHOST_FILL_OVER}`}
+                        />
+                        <span className="flex min-w-0 flex-col gap-2 max-md:col-span-2">
+                          <span className={cn(BAR_OVER, 'h-5 w-20')} />
+                          <span className="flex items-center gap-2">
+                            <span
+                              className={`size-2 shrink-0 rounded-full ${GHOST_FILL_OVER}`}
+                            />
+                            <span className={cn(BAR_OVER, 'h-3.5 w-24')} />
+                          </span>
+                        </span>
+                        <span
+                          className={cn(
+                            'ml-auto block w-20 rounded-full max-md:ml-0',
+                            APP_TOGGLE_CLASS,
+                            GHOST_FILL_OVER,
+                          )}
+                        />
+                      </div>
+                    </div>
                   </div>
+                </div>
+                <div className="flex justify-center pt-2">
+                  <span className={cn(BAR, 'h-4 w-44')} />
                 </div>
               </div>
             </WelcomeScroll>

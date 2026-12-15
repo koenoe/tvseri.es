@@ -1,4 +1,5 @@
 import { headers } from 'next/headers';
+import { loadPlexStatus } from '@/lib/connections/loadPlex';
 import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
 import {
   browserFactsFrom,
@@ -7,7 +8,6 @@ import {
 import { getRegionFromHeaders, resolveRegionFromHeaders } from '@/lib/geo';
 import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import { streamingServices } from '@/lib/watchProviders/streamingServices';
-import { loadPlexStatus } from '../../_data/plex';
 import { getSettingsSession } from '../../_data/session';
 import { rowSyncFacts } from '../../_lib/rowSync';
 import ServicesEditor from './ServicesEditor';

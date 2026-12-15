@@ -1,14 +1,11 @@
 import 'server-only';
 
-import {
-  type AppWelcomeSuggestions,
-  type AppWelcomeTile,
-  type AppWelcomeTop,
-  SERIES_STATES_MAX_IDS,
-  SeriesStatesSchema,
-  type TvSeries,
-  type WatchProvider,
-  type WelcomeList,
+import type {
+  AppWelcomeSuggestions,
+  AppWelcomeTile,
+  AppWelcomeTop,
+  TvSeries,
+  WatchProvider,
 } from '@tvseri.es/schemas';
 import { cacheTag } from 'next/cache';
 import * as v from 'valibot';
@@ -21,21 +18,21 @@ import {
   tryApi,
   type Unavailable,
 } from '@/lib/cache/unavailable';
+import { discoverQueryString } from '@/lib/discover/data/discover';
 import { dayMonth, utcParts } from '@/lib/format/date';
-import { seriesSeasons } from '@/lib/format/status';
-import { toControlState } from '@/lib/marking/controlState';
-import { searchKey } from '@/lib/search/searchKey';
-import { loadShow } from '@/lib/series/pageLoaders';
+import { topPicksPool } from '@/lib/home/loaders';
+import { readSearchAs } from '@/lib/search/readSearch';
 import { loadTopRatedShows } from '@/lib/series/topRated';
 import { loadTrendingShows } from '@/lib/series/trending';
+import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import { serviceName } from '@/lib/watchProviders/serviceName';
 
 import { WELCOME_COPY } from './copy';
 import { mergeLists, pageOf } from './merge';
 import { orderWatchingCandidates, pickWelcomeTop } from './rank';
-import { welcomeStateOf } from './state';
+import type { WelcomeSuggestionsQuery } from './suggestionsQuery';
 
-/** A suggestion before the viewer's state: what a tile and the top pill draw */
+/** A suggestion as a tile and the top pill draw it */
 type Candidate = Readonly<{
   backdrop: string | null;
   backdropColor: string | null;
@@ -50,29 +47,18 @@ type Candidate = Readonly<{
 }>;
 
 /**
- * Each service's catalogue reads this many TMDB pages (20 a page), always
- * the same number, so the merged grid has one fixed order and its pages
- * never repeat or skip a series
+ * The services whose catalogues a grid reads: the first ones in the
+ * region's own order (TMDB's display priority), so a member with many
+ * saved services costs no more than this many reads per page of TMDB
  */
-const CATALOGUE_PAGES = 2;
+export const MAX_CATALOGUE_PROVIDERS = 6;
 
-/** Cap fan-out when a member has many saved services (providers arrive in priority order) */
-const MAX_CATALOGUE_PROVIDERS = 12;
-
-/** Slim schema for welcome search results (preserves `firstAirDate` for unaired shows) */
-const WelcomeSearchSchema = v.object({
-  series: v.array(
-    v.object({
-      firstAirDate: v.optional(v.string()),
-      hasAired: v.optional(v.boolean()),
-      id: v.number(),
-      posterImage: v.string(),
-      releaseYear: v.string(),
-      slug: v.string(),
-      title: v.string(),
-    }),
-  ),
-});
+/**
+ * Each service's catalogue reads this many TMDB pages (20 a page), whatever
+ * page of the grid is asked, so the merged grid has one fixed order and its
+ * pages never repeat or skip a series
+ */
+export const CATALOGUE_PAGES = 2;
 
 /** At least this many votes before a series counts as top rated on a service */
 const RATED_FLOOR = '500';
@@ -82,6 +68,31 @@ const POPULAR_VOTE_FLOOR = '100';
 
 /** News, Reality, Soap, Talk — kept out of scripted onboarding suggestions */
 const IGNORED_GENRES = '10763,10764,10766,10767';
+
+/**
+ * Whether a read behind an answer failed. The answer is public, so one
+ * built over a gap must not be kept for its whole life (`degraded`).
+ */
+function gaps() {
+  let failed = false;
+  return {
+    fail() {
+      failed = true;
+    },
+    get failed() {
+      return failed;
+    },
+    orEmpty<T>(value: ReadonlyArray<T> | Unavailable): ReadonlyArray<T> {
+      if (isUnavailable(value)) {
+        failed = true;
+        return [];
+      }
+      return value;
+    },
+  };
+}
+
+type Gaps = ReturnType<typeof gaps>;
 
 const toCandidate = (
   series: TvSeries,
@@ -93,6 +104,7 @@ const toCandidate = (
   hasAired: series.hasAired,
   id: series.id,
   poster: series.posterImage || null,
+  // only when the source carries it; the card reads the rest when it opens
   seasons: series.numberOfSeasons > 0 ? series.numberOfSeasons : null,
   slug: series.slug,
   subline,
@@ -103,7 +115,8 @@ type DiscoverAnswer = Readonly<{ items: ReadonlyArray<TvSeries> }>;
 
 /**
  * One page of a service's catalogue where the member is (TMDB's discover by
- * provider and region), most popular or best rated first. Cached on
+ * provider and region), most popular or best rated first. The query is
+ * discover's canonical one, so it shares the API's CDN key. Cached on
  * `medium`, as the API keeps discover; an outage only for its own life.
  */
 async function loadServicePage(
@@ -114,21 +127,26 @@ async function loadServicePage(
 ): Promise<ReadonlyArray<TvSeries> | Unavailable> {
   'use cache';
   cacheTag(tags.discover);
+  const query = discoverQueryString(
+    order === 'rated'
+      ? {
+          sort_by: 'vote_average.desc',
+          'vote_count.gte': RATED_FLOOR,
+          watch_region: region,
+          with_watch_providers: String(providerId),
+        }
+      : {
+          'vote_count.gte': POPULAR_VOTE_FLOOR,
+          watch_region: region,
+          with_watch_providers: String(providerId),
+          without_genres: IGNORED_GENRES,
+        },
+  );
   const answer = await tryApi(() =>
     apiFetch<DiscoverAnswer>('/discover', {
       query: {
+        ...Object.fromEntries(new URLSearchParams(query)),
         page: page > 1 ? page : undefined,
-        ...(order === 'rated'
-          ? {
-              sort_by: 'vote_average.desc',
-              'vote_count.gte': RATED_FLOOR,
-            }
-          : {
-              'vote_count.gte': POPULAR_VOTE_FLOOR,
-              without_genres: IGNORED_GENRES,
-            }),
-        watch_region: region,
-        with_watch_providers: String(providerId),
       },
     }),
   );
@@ -136,31 +154,40 @@ async function loadServicePage(
   return isUnavailable(answer) ? answer : answer.items;
 }
 
-/** The region's popular series after the services' own (`most-popular-this-month`) */
-async function loadPopularShows(): Promise<
-  ReadonlyArray<TvSeries> | Unavailable
-> {
-  'use cache';
-  cacheTag(tags.home);
-  const shows = await tryApi(() =>
-    apiFetch<ReadonlyArray<TvSeries>>('/collection/most-popular-this-month'),
-  );
-  cacheLifeFor('medium', shows);
-  return shows;
+/**
+ * The region's services among `ids`, in the region's order and capped
+ * (`MAX_CATALOGUE_PROVIDERS`): any spelling of one set reads the same
+ * catalogues; an id the region doesn't list is dropped
+ */
+async function servicesOf(
+  region: string,
+  ids: ReadonlySet<number>,
+  reads: Gaps,
+): Promise<ReadonlyArray<WatchProvider>> {
+  if (ids.size === 0) {
+    return [];
+  }
+  try {
+    const listed = await loadRegionProviders(region);
+    return listed
+      .filter((provider) => ids.has(provider.id))
+      .slice(0, MAX_CATALOGUE_PROVIDERS);
+  } catch {
+    reads.fail();
+    return [];
+  }
 }
-
-const orEmpty = <T>(value: ReadonlyArray<T> | Unavailable): ReadonlyArray<T> =>
-  isUnavailable(value) ? [] : value;
 
 /** Every service picked, its catalogue's pages as one list, the service named on each */
 async function servicesCatalogue(
   providers: ReadonlyArray<WatchProvider>,
   region: string,
   order: 'popular' | 'rated',
+  reads: Gaps,
   pages = CATALOGUE_PAGES,
 ): Promise<ReadonlyArray<Candidate>> {
   const lists = await Promise.all(
-    providers.slice(0, MAX_CATALOGUE_PROVIDERS).map(async (provider) => {
+    providers.map(async (provider) => {
       const results = await Promise.all(
         Array.from({ length: pages }, (_, index) =>
           loadServicePage(provider.id, region, index + 1, order),
@@ -168,7 +195,7 @@ async function servicesCatalogue(
       );
       const name = serviceName(provider);
       return results
-        .flatMap(orEmpty)
+        .flatMap(reads.orEmpty)
         .map((series) => toCandidate(series, name));
     }),
   );
@@ -179,35 +206,23 @@ async function servicesCatalogue(
 const aired = (list: ReadonlyArray<Candidate>) =>
   list.filter((candidate) => candidate.hasAired && candidate.poster);
 
-/** Currently trending (this week) then most popular (this month), deduplicated */
-async function loadHotCandidates(): Promise<ReadonlyArray<Candidate>> {
+/**
+ * Currently trending (this week) then most popular (this month, Home's own
+ * read), deduplicated
+ */
+async function loadHotCandidates(
+  reads: Gaps,
+): Promise<ReadonlyArray<Candidate>> {
+  const month = new Date().toISOString().slice(0, 7);
   const [trending, popular] = await Promise.all([
     loadTrendingShows(),
-    loadPopularShows(),
+    topPicksPool(month),
   ]);
   return mergeLists([
-    [...orEmpty(trending), ...orEmpty(popular)].map((series) =>
+    [...reads.orEmpty(trending), ...reads.orEmpty(popular)].map((series) =>
       toCandidate(series),
     ),
   ]);
-}
-
-/** A list's whole order; a page is cut from it */
-async function candidatesOf(
-  list: Exclude<WelcomeList, 'watching'>,
-  providers: ReadonlyArray<WatchProvider>,
-  region: string,
-): Promise<ReadonlyArray<Candidate>> {
-  switch (list) {
-    case 'top-rated':
-      return aired(
-        orEmpty(await loadTopRatedShows()).map((series) => toCandidate(series)),
-      );
-    case 'trending':
-      return aired(await loadHotCandidates());
-    case 'on-your-services':
-      return aired(await servicesCatalogue(providers, region, 'rated'));
-  }
 }
 
 const topFromCandidates = (
@@ -227,50 +242,6 @@ const topFromCandidates = (
   };
 };
 
-/**
- * Today's top series: always chosen from currently trending & popular-this-month
- * shows (so it stays relevant and changes often), preferring the first one
- * available on the member's picked services when they have any.
- */
-async function topOf(
-  providers: ReadonlyArray<WatchProvider>,
-  region: string,
-): Promise<AppWelcomeTop | null> {
-  const [hot, mine] = await Promise.all([
-    loadHotCandidates(),
-    providers.length
-      ? servicesCatalogue(providers, region, 'popular', 1)
-      : Promise.resolve<ReadonlyArray<Candidate>>([]),
-  ]);
-  return topFromCandidates(hot, mine);
-}
-
-/** The member's state of each tile, worded; a failed read leaves them unpicked */
-export async function readWelcomeStates(
-  accessToken: string,
-  ids: ReadonlyArray<number>,
-): Promise<ReadonlyMap<number, AppWelcomeTile['state']>> {
-  const bounded = ids.slice(0, SERIES_STATES_MAX_IDS);
-  if (bounded.length === 0) {
-    return new Map();
-  }
-  try {
-    const { states } = await apiFetch('/me/series-states', {
-      accessToken,
-      query: { ids: bounded.join(',') },
-      schema: SeriesStatesSchema,
-    });
-    return new Map(
-      bounded.map((id) => {
-        const state = states[String(id)];
-        return [id, state ? welcomeStateOf(toControlState(state)) : null];
-      }),
-    );
-  } catch {
-    return new Map();
-  }
-}
-
 const premiereOf = (candidate: Candidate): string | null => {
   if (candidate.hasAired || !candidate.firstAirDate) {
     return null;
@@ -279,139 +250,146 @@ const premiereOf = (candidate: Candidate): string | null => {
   return Number.isNaN(date.getTime()) ? null : dayMonth(utcParts(date));
 };
 
-/**
- * Fill `seasons` for tiles from raw TMDB list/search endpoints (which omit
- * `number_of_seasons`) via the cached per-show loader, so 1-season shows hide
- * the multi-season picker icon on Watched. Only runs on the current page slice.
- */
-async function enrichSeasons(
-  candidates: ReadonlyArray<Candidate>,
-): Promise<ReadonlyArray<Candidate>> {
-  return Promise.all(
-    candidates.map(async (candidate) => {
-      if (candidate.seasons !== null) {
-        return candidate;
-      }
-      try {
-        const show = await loadShow(candidate.id);
-        if (isUnavailable(show) || show.status === 'not-found') {
-          return candidate;
-        }
-        const airedSeasons = seriesSeasons(show.series).airedSeasons;
-        const count =
-          airedSeasons > 0 ? airedSeasons : show.series.numberOfSeasons;
-        return count > 0 ? { ...candidate, seasons: count } : candidate;
-      } catch {
-        return candidate;
-      }
-    }),
-  );
-}
-
-const toTile = (
-  candidate: Candidate,
-  state: AppWelcomeTile['state'],
-): AppWelcomeTile => ({
+/** A public tile: `state` is the viewer's layer (`readWelcomeStates`), never here */
+const toTile = (candidate: Candidate): AppWelcomeTile => ({
   backdropColor: candidate.backdropColor,
   poster: candidate.poster,
   premiere: premiereOf(candidate),
   seasons: candidate.seasons,
   seriesId: candidate.id,
   slug: candidate.slug,
-  state,
+  state: null,
   subline: candidate.subline,
   title: candidate.title,
 });
 
-type Viewer = Readonly<{
-  accessToken: string;
-  providers: ReadonlyArray<WatchProvider>;
-  region: string;
+/** A public answer, and whether a read behind it failed */
+export type Suggested = Readonly<{
+  answer: AppWelcomeSuggestions;
+  degraded: boolean;
 }>;
 
+/** A search's series, with the air date an unaired one's premiere is worded from */
+const WelcomeSearchSchema = v.object({
+  series: v.array(
+    v.object({
+      firstAirDate: v.optional(v.string()),
+      hasAired: v.optional(v.boolean()),
+      id: v.number(),
+      posterImage: v.string(),
+      releaseYear: v.string(),
+      slug: v.string(),
+      title: v.string(),
+    }),
+  ),
+});
+
+/** A search over every series: titles and release year, no seasons read */
+async function searchSuggestions(q: string): Promise<Suggested> {
+  const results = await readSearchAs(q, WelcomeSearchSchema);
+  const items = results.series.map((series) =>
+    toTile({
+      backdrop: null,
+      backdropColor: null,
+      firstAirDate: series.firstAirDate ?? '',
+      hasAired: series.hasAired ?? true,
+      id: series.id,
+      poster: series.posterImage || null,
+      seasons: null,
+      slug: series.slug,
+      subline: series.releaseYear || null,
+      title: series.title,
+    }),
+  );
+  return { answer: { items, nextPage: null, top: null }, degraded: false };
+}
+
+/** A list's whole order, and today's top on the watching list */
+async function listOrder(
+  request: Extract<WelcomeSuggestionsQuery, { list: string }>,
+  reads: Gaps,
+): Promise<
+  Readonly<{ all: ReadonlyArray<Candidate>; top: AppWelcomeTop | null }>
+> {
+  const { list, region } = request;
+  switch (list) {
+    case 'top-rated':
+      return {
+        all: aired(
+          reads.orEmpty(await loadTopRatedShows()).map((s) => toCandidate(s)),
+        ),
+        top: null,
+      };
+    case 'trending':
+      return { all: aired(await loadHotCandidates(reads)), top: null };
+    case 'on-your-services': {
+      const providers = await servicesOf(
+        region,
+        new Set(request.services),
+        reads,
+      );
+      return {
+        all: aired(await servicesCatalogue(providers, region, 'rated', reads)),
+        top: null,
+      };
+    }
+    case 'watching': {
+      const providers = await servicesOf(
+        region,
+        new Set(request.services),
+        reads,
+      );
+      const [mine, hot] = await Promise.all([
+        servicesCatalogue(providers, region, 'popular', reads),
+        loadHotCandidates(reads),
+      ]);
+      return {
+        all: aired(orderWatchingCandidates({ hot, mine })),
+        top: request.page === 1 ? topFromCandidates(hot, mine) : null,
+      };
+    }
+  }
+}
+
 /**
- * One page of a step's grid with the member's state on each tile: their
- * services' catalogues (each in turn), then what's popular where they are;
- * or a search. `top` rides on the watching list's first page.
+ * One page of a step's grid for a region and a set of services: their
+ * catalogues (each in turn), then what's popular; or a search. The same
+ * for everyone who asks the same, so the CDN keeps it; the viewer's
+ * states come on top (`readWelcomeStates`). `top` rides on the watching
+ * list's first page.
  */
 export async function loadWelcomeSuggestions(
-  viewer: Viewer,
-  request: Readonly<
-    | { list: WelcomeList; page: number }
-    | { q: string; step?: 'watched' | 'watching' }
-  >,
-): Promise<AppWelcomeSuggestions> {
+  request: WelcomeSuggestionsQuery,
+): Promise<Suggested> {
   if ('q' in request) {
-    const query = searchKey(request.q) || request.q;
-    const results = await apiFetch('/search', {
-      query: { q: query },
-      schema: WelcomeSearchSchema,
-    });
-    const candidates = results.series.map(
-      (series): Candidate => ({
-        backdrop: null,
-        backdropColor: null,
-        firstAirDate: series.firstAirDate ?? '',
-        hasAired: series.hasAired ?? true,
-        id: series.id,
-        poster: series.posterImage || null,
-        seasons: null,
-        slug: series.slug,
-        subline: series.releaseYear || null,
-        title: series.title,
-      }),
-    );
-    const needsSeasons = request.step !== 'watching';
-    const [enriched, states] = await Promise.all([
-      needsSeasons ? enrichSeasons(candidates) : Promise.resolve(candidates),
-      readWelcomeStates(
-        viewer.accessToken,
-        candidates.map((candidate) => candidate.id),
-      ),
-    ]);
-    return {
-      items: enriched.map((candidate) =>
-        toTile(candidate, states.get(candidate.id) ?? null),
-      ),
-      nextPage: null,
-      top: null,
-    };
+    return searchSuggestions(request.q);
   }
-  const { list, page } = request;
-  let all: ReadonlyArray<Candidate>;
-  let top: AppWelcomeTop | null = null;
-  if (list === 'watching') {
-    const [mine, hot] = await Promise.all([
-      servicesCatalogue(viewer.providers, viewer.region, 'popular'),
-      loadHotCandidates(),
-    ]);
-    all = aired(orderWatchingCandidates({ hot, mine }));
-    if (page === 1) {
-      top = topFromCandidates(hot, mine);
-    }
-  } else {
-    all = await candidatesOf(list, viewer.providers, viewer.region);
-  }
-  const { items, nextPage } = pageOf(all, page);
-  const needsSeasons = list === 'on-your-services';
-  const [resolved, states] = await Promise.all([
-    needsSeasons ? enrichSeasons(items) : Promise.resolve(items),
-    readWelcomeStates(
-      viewer.accessToken,
-      items.map((candidate) => candidate.id),
-    ),
-  ]);
+  const reads = gaps();
+  const { all, top } = await listOrder(request, reads);
+  const { items, nextPage } = pageOf(all, request.page);
   return {
-    items: resolved.map((candidate) =>
-      toTile(candidate, states.get(candidate.id) ?? null),
-    ),
-    nextPage,
-    top,
+    answer: { items: items.map(toTile), nextPage, top },
+    degraded: reads.failed,
   };
 }
 
-/** Today's top series alone: the services step, before any grid is asked */
-export const loadWelcomeTop = (
-  providers: ReadonlyArray<WatchProvider>,
+/**
+ * Today's top series: always one trending or popular this month (so it
+ * changes often), the first on the member's services when one is
+ */
+export async function loadWelcomeTop(
+  providers: ReadonlyArray<Pick<WatchProvider, 'id'>>,
   region: string,
-) => topOf(providers, region);
+): Promise<AppWelcomeTop | null> {
+  const reads = gaps();
+  const services = await servicesOf(
+    region,
+    new Set(providers.map((provider) => provider.id)),
+    reads,
+  );
+  const [hot, mine] = await Promise.all([
+    loadHotCandidates(reads),
+    servicesCatalogue(services, region, 'popular', reads, 1),
+  ]);
+  return topFromCandidates(hot, mine);
+}

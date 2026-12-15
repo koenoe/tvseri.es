@@ -1,21 +1,23 @@
 import type { AppWelcomeSuggestions } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
-import { ApiError } from '@/lib/api/client';
-import { resolveRegionFromHeaders } from '@/lib/geo';
 import { loadWelcomeSuggestions } from '@/lib/welcome/suggestions';
 import { WelcomeSuggestionsQuerySchema } from '@/lib/welcome/suggestionsQuery';
 
-import { appError, appRoute } from '../../_lib/appRoute';
+import { appError, degradedIf, publicAppRoute } from '../../_lib/appRoute';
 
 /**
- * `GET /api/app/welcome/suggestions?list=&page=` or `?q=`: one page of a
- * welcome step's grid with the member's state on each tile, as the web's
- * steps draw theirs (`loadWelcomeSuggestions`): their services' catalogues
- * where they are, then what's popular; or a search.
+ * `GET /api/app/welcome/suggestions?list=&page=&region=&services=` or
+ * `?q=&region=`: one page of a welcome step's grid for a region and a set
+ * of services (`loadWelcomeSuggestions`, as the web's
+ * `/api/welcome/suggestions`), or a search. Public: every tile's `state`
+ * is null and the viewer's come from `/api/app/welcome/states`, so the
+ * CDN keeps one answer per URL for the `short` life (trending changes
+ * daily); one built over a failed read only for the outage life.
  */
-export const GET = appRoute(
-  async (viewer, req): Promise<AppWelcomeSuggestions | Response> => {
+export const GET = publicAppRoute(
+  'short',
+  async (req): Promise<AppWelcomeSuggestions | Response> => {
     const query = v.safeParse(
       WelcomeSuggestionsQuerySchema,
       Object.fromEntries(req.nextUrl.searchParams),
@@ -23,19 +25,7 @@ export const GET = appRoute(
     if (!query.success) {
       return appError('InvalidRequest', 400);
     }
-    const user = await viewer.user();
-    if (!user) {
-      throw new ApiError(404, 'UserNotFound');
-    }
-    return loadWelcomeSuggestions(
-      {
-        accessToken: viewer.accessToken,
-        providers: user.watchProviders ?? [],
-        region: resolveRegionFromHeaders(user, req.headers),
-      },
-      'q' in query.output
-        ? { q: query.output.q, step: query.output.step }
-        : { list: query.output.list, page: query.output.page },
-    );
+    const { answer, degraded } = await loadWelcomeSuggestions(query.output);
+    return degradedIf(answer, degraded);
   },
 );

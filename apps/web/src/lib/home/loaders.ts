@@ -101,9 +101,12 @@ export async function getSpotlightColor(): Promise<string | undefined> {
 /**
  * "Top Picks for {month}": the most popular this month (30, for the 20 the
  * row draws after the spotlight). Keyed by month (`YYYY-MM`), so a new
- * month is a new list.
+ * month is a new list. The welcome's popular series read it too, so a new
+ * member's first Home finds it warm.
  */
-async function topPicksPool(month: string): Promise<Shows | Unavailable> {
+export async function topPicksPool(
+  month: string,
+): Promise<Shows | Unavailable> {
   'use cache';
   cacheTag(tags.home, tags.homeMonth(month));
   const items = await tryApi(() =>

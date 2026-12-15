@@ -25,7 +25,6 @@ struct WelcomeSeriesCard: View {
     @State private var pickingUpTo = false
     @State private var selectedSeason = 1
     @State private var historyFailed = false
-    @State private var measuredHeight: CGFloat = 0
 
     private var resolvedSeries: Series? {
         if let series = page?.series { return series }
@@ -49,53 +48,38 @@ struct WelcomeSeriesCard: View {
         let wide = pose == .wide
 
         NavigationStack {
-            Group {
-                if wide {
-                    cardStage
-                        .frame(maxWidth: 560, maxHeight: .infinity, alignment: .bottomLeading)
-                        .padding(.horizontal, Spacing.page)
-                        .padding(.bottom, Spacing.s24)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                } else {
-                    ScrollView {
-                        cardStage
-                            .padding(.top, pickingUpTo ? Spacing.s8 : (pose == .closed ? 140 : 180))
-                            .padding(.horizontal, Spacing.page)
-                            .padding(.bottom, Spacing.s24)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .measuresSheetContent($measuredHeight)
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize)
-                }
-            }
-            .containerBackground(.clear, for: .navigation)
-            .navigationTitle(Text(verbatim: (!wide && pickingUpTo) ? (resolvedSeries?.title ?? tile.title) : ""))
-            .toolbarTitleDisplayMode(.inline)
-            .sheetChrome()
-            .toolbar {
-                if !wide && pickingUpTo {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button {
-                            withAnimation(swapAnimation) { pickingUpTo = false }
-                        } label: {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
-                                .foregroundStyle(.primary)
+            cardStage
+                .frame(maxWidth: wide ? 560 : .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .padding(.horizontal, Spacing.page)
+                .padding(.bottom, Spacing.s24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .containerBackground(.clear, for: .navigation)
+                .navigationTitle(Text(verbatim: (!wide && pickingUpTo) ? (resolvedSeries?.title ?? tile.title) : ""))
+                .toolbarTitleDisplayMode(.inline)
+                .sheetChrome()
+                .toolbar {
+                    if !wide && pickingUpTo {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button {
+                                withAnimation(swapAnimation) { pickingUpTo = false }
+                            } label: {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
+                                    .foregroundStyle(.primary)
+                            }
+                            .buttonStyle(.glassCircle(SheetClose.diameter))
+                            .accessibilityLabel(Text(verbatim: welcome.actions.back))
                         }
-                        .buttonStyle(.glassCircle(SheetClose.diameter))
-                        .accessibilityLabel(Text(verbatim: welcome.actions.back))
-                    }
-                    .sharedBackgroundVisibility(.hidden)
+                        .sharedBackgroundVisibility(.hidden)
 
-                    ToolbarItem(placement: .confirmationAction) {
-                        CloseCircleButton { dismiss() }
+                        ToolbarItem(placement: .confirmationAction) {
+                            CloseCircleButton { dismiss() }
+                        }
+                        .sharedBackgroundVisibility(.hidden)
+                    } else {
+                        SheetClose { dismiss() }
                     }
-                    .sharedBackgroundVisibility(.hidden)
-                } else {
-                    SheetClose { dismiss() }
                 }
-            }
         }
         .presentationDetents(detents)
         .presentationSizing(.page)
@@ -155,22 +139,16 @@ struct WelcomeSeriesCard: View {
     /// pills) folds away and the compact Back header + glass episode picker
     /// takes its place with a smooth rise/crossfade (`fmswap` in the design).
     private var cardStage: some View {
-        ZStack(alignment: pose == .wide ? .bottomLeading : .topLeading) {
+        ZStack(alignment: .bottomLeading) {
             if pickingUpTo {
-                if pose == .wide {
-                    ScrollView {
-                        upToStage
-                            .padding(.top, Spacing.s16)
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize)
-                    .id("picker")
-                    .transition(swapTransition)
-                } else {
+                ScrollView {
                     upToStage
-                        .id("picker")
-                        .transition(swapTransition)
+                        .padding(.top, pose == .wide ? Spacing.s16 : Spacing.s8)
                 }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+                .id("picker")
+                .transition(swapTransition)
             } else {
                 richStage
                     .id("rich")
@@ -180,15 +158,14 @@ struct WelcomeSeriesCard: View {
         .animation(swapAnimation, value: pickingUpTo)
     }
 
+    /// Fixed detent per pose so the sheet never jumps as metadata loads or
+    /// when swapping between the rich card and the season/episode picker.
     private var detents: Set<PresentationDetent> {
-        if pose == .wide {
-            return [.large]
+        switch pose {
+        case .closed: [.height(600)]
+        case .tall: [.height(640)]
+        case .wide: [.large]
         }
-        if measuredHeight > 0 {
-            let fitted = FittedSheet.detent(content: measuredHeight)
-            return pickingUpTo ? [fitted, .large] : [fitted]
-        }
-        return [.fraction(0.72), .large]
     }
 
     private var richStage: some View {

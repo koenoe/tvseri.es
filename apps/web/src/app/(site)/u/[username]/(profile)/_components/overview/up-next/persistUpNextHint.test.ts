@@ -9,7 +9,7 @@ import {
 } from '@/lib/viewer/htmlHints';
 import { profileRole } from '@/lib/viewer/profileRole';
 
-import { persistUpNextHint } from './upNextHint';
+import { persistUpNextHint } from './persistUpNextHint';
 
 afterEach(() => {
   window.localStorage.clear();

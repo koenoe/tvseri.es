@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 
 import { readDisplayUsername } from '@/auth/displayUsername';
 
-import { persistUpNextHint } from './upNextHint';
+import { persistUpNextHint } from './persistUpNextHint';
 
 /**
  * Writes the up-next hint once the block has loaded (a browser store, so an

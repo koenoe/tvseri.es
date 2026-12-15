@@ -133,7 +133,7 @@ const macOf = (key: string, signed: Uint8Array) =>
  * email field's autofill), so giving one keeps nothing; only an answer
  * spends it.
  */
-const signedChallengeBytes = (key: string): Uint8Array => {
+const signedChallengeBytes = (key: string): Uint8Array<ArrayBuffer> => {
   const signed = Buffer.alloc(NONCE_BYTES + EXPIRY_BYTES);
   randomBytes(NONCE_BYTES).copy(signed);
   signed.writeBigUInt64BE(

@@ -43,7 +43,7 @@ const addedLine = (at: Date) => {
  * A passkey is a way in, so its owner hears of every one added: which,
  * when, and how to take it away. The name is the member's own: escaped.
  */
-export function renderPasskeyAddedEmail({
+function renderPasskeyAddedEmail({
   at,
   name,
 }: Readonly<{ at: Date; name: string }>): Email {

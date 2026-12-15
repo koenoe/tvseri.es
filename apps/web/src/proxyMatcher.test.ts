@@ -69,9 +69,7 @@ describe('proxy matcher', () => {
         '/api/me/import-status',
         '/api/me/library-ids',
         '/api/me/series/x',
-        '/api/me/welcome/series/x',
-        '/api/me/welcome/suggestions',
-        '/api/me/welcome/top',
+        '/api/me/welcome/states',
         '/api/region',
         '/api/u/x/watched',
       ]),
@@ -81,6 +79,15 @@ describe('proxy matcher', () => {
   it.each(urls)('runs before %s, which reads the session', (url) => {
     expect(doesProxyMatch({ config, cookies: withSession, url })).toBe(true);
   });
+
+  // Public and CDN-kept: they never read the session, so no proxy run
+  it.each(['/api/welcome/suggestions', '/api/welcome/series/x'])(
+    'skips the welcome’s public read %s',
+    (url) => {
+      expect(urls).not.toContain(url);
+      expect(doesProxyMatch({ config, cookies: withSession, url })).toBe(false);
+    },
+  );
 
   // The extension calls them without a session: nothing to refresh
   it.each([

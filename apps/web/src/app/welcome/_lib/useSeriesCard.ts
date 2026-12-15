@@ -5,14 +5,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WelcomeCard } from '@/lib/welcome/card';
 
 import type { Art } from '../_components/Ground';
-import { useTiles } from './TilesContext';
+import { usePreloadCard } from './TilesContext';
 
 /**
  * Updates the welcome ground to the latest focused series' backdrop, ignoring
  * earlier in-flight card reads that settle out of order.
  */
 export function useLatestArt(onArt: (art: Art | null) => void) {
-  const { preloadCard } = useTiles();
+  const preloadCard = usePreloadCard();
   const latest = useRef<number | null>(null);
   return useCallback(
     (seriesId: number) => {
@@ -30,14 +30,14 @@ export function useLatestArt(onArt: (art: Art | null) => void) {
 type Read = Readonly<{ card: WelcomeCard | null; id: number; done: boolean }>;
 
 /**
- * The card's series (`GET /api/me/welcome/series/:id`): undefined while it
+ * The card's series (`GET /api/welcome/series/:id`): undefined while it
  * reads, null when it couldn't (the card still answers from the tile's own
  * title and poster).
  */
 export default function useSeriesCard(
   seriesId: number | null,
 ): WelcomeCard | null | undefined {
-  const { preloadCard } = useTiles();
+  const preloadCard = usePreloadCard();
   const [read, setRead] = useState<Read | null>(null);
   useEffect(() => {
     if (seriesId === null) {

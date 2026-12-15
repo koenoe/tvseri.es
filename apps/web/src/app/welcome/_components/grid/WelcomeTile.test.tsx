@@ -16,9 +16,7 @@ vi.mock('@/lib/marking/useIntentSeed', () => ({
 }));
 
 vi.mock('../../_lib/TilesContext', () => ({
-  useTiles: () => ({
-    preloadCard: () => Promise.resolve(null),
-  }),
+  usePreloadCard: () => () => Promise.resolve(null),
 }));
 
 import WelcomeTile from './WelcomeTile';

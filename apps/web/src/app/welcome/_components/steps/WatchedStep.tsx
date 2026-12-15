@@ -52,9 +52,9 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState<AppWelcomeTile | null>(null);
   const [SeriesCard] = useLoader(seriesCardLoader, focused !== null);
-  const { remember, seenHere, states } = useTiles();
+  const { seenHere, states } = useTiles();
   const { grid, more, retry: retryGrid } = useSuggestions(list);
-  const search = useWelcomeSearch(query, 'watched', remember);
+  const search = useWelcomeSearch(query);
   const runAnswer = useAnswer();
 
   const updateArt = useLatestArt(onArt);

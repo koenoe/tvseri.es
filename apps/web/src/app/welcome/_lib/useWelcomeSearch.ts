@@ -1,11 +1,13 @@
 'use client';
 
-import type { AppWelcomeSuggestions, AppWelcomeTile } from '@tvseri.es/schemas';
+import type { AppWelcomeTile } from '@tvseri.es/schemas';
 import { useCallback, useEffect, useState } from 'react';
 
 import useOnline from '@/components/ui/error/useOnline';
 
-import { readSuggestions } from './useSuggestions';
+import { suggestionsSearch } from '@/lib/welcome/suggestionsQuery';
+
+import { readSuggestions, useRemember, useScope } from './TilesContext';
 
 /** As Search's: an answer is asked 150 ms after the last key */
 const DEBOUNCE_MS = 150;
@@ -22,14 +24,13 @@ export type SearchState = Readonly<
 
 /**
  * A step's search: the same grid, filtered in place by the server's search
- * (titles and release year), each result with the member's state.
+ * (titles and release year; public, kept by the CDN by its words), the
+ * results shown once the member's states are layered on them.
  */
-export default function useWelcomeSearch(
-  query: string,
-  step: 'watched' | 'watching',
-  onAnswer: (answer: AppWelcomeSuggestions) => void,
-) {
+export default function useWelcomeSearch(query: string) {
   const q = query.trim();
+  const { region } = useScope();
+  const remember = useRemember();
   const online = useOnline();
   const [state, setState] = useState<SearchState>({ kind: 'idle' });
   const [attempt, setAttempt] = useState(0);
@@ -56,15 +57,17 @@ export default function useWelcomeSearch(
     }, DEBOUNCE_MS + STALL_MS);
     const ask = setTimeout(async () => {
       const answer = await readSuggestions(
-        `/api/me/welcome/suggestions?q=${encodeURIComponent(q)}&step=${step}`,
+        suggestionsSearch({ q, region }),
         controller.signal,
       );
+      if (answer) {
+        await remember(answer);
+      }
       if (!live) {
         return;
       }
       clearTimeout(stall);
       if (answer) {
-        onAnswer(answer);
         setState({ items: answer.items, kind: 'results' });
       } else {
         setState({ kind: navigator.onLine ? 'error' : 'offline' });
@@ -76,7 +79,7 @@ export default function useWelcomeSearch(
       clearTimeout(ask);
       clearTimeout(stall);
     };
-  }, [attempt, onAnswer, online, q, step]);
+  }, [attempt, online, q, region, remember]);
 
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
   return { retry, state };

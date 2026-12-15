@@ -59,10 +59,11 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
     view.providers,
     pickedIds,
   );
-  useTopRefresh(
-    `${committed}:${services.committed.map((p) => p.id).join(',')}`,
-    onTop,
-  );
+  const committedScope = {
+    region: committed,
+    services: services.committed.map((provider) => provider.id),
+  };
+  useTopRefresh(committedScope, onTop);
 
   const country = regionName(region);
   // Only once the switched-to country's services are the ones on the page

@@ -22,7 +22,7 @@ import cn from '@/lib/cn';
 import useIntentSeed from '@/lib/marking/useIntentSeed';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 
-import { useTiles } from '../../_lib/TilesContext';
+import { usePreloadCard } from '../../_lib/TilesContext';
 
 const TILE_SIZES =
   '(min-width: 1024px) 168px, (min-width: 768px) 22vw, (min-width: 640px) 30vw, 45vw';
@@ -55,7 +55,7 @@ const WelcomeTile = memo(function WelcomeTile({
   state,
   tile,
 }: Props) {
-  const { preloadCard } = useTiles();
+  const preloadCard = usePreloadCard();
   const { intent } = useIntentSeed(tile.seriesId);
   const preload = () => {
     intent();

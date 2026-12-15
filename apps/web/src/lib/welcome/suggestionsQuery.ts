@@ -27,6 +27,23 @@ const ServicesSchema = v.pipe(
 );
 
 /**
+ * Where a welcome read is for: a region and the services picked there.
+ * The public card (`/api/welcome/series/:id`) reads it alone.
+ */
+export const WelcomeScopeSchema = v.pipe(
+  v.strictObject({
+    region: RegionSchema,
+    services: v.optional(ServicesSchema),
+  }),
+  v.transform(({ region, services = [] }) => ({ region, services })),
+);
+
+export type WelcomeScope = Readonly<{
+  region: string;
+  services: ReadonlyArray<number>;
+}>;
+
+/**
  * `GET /api/app/welcome/suggestions` and the web's
  * `GET /api/welcome/suggestions`: a paged list for a region and a set of
  * services, or a search. Public: nothing in it names the viewer, so the
@@ -74,14 +91,25 @@ export type WelcomeSuggestionsQuery = v.InferOutput<
 >;
 
 type Ask = Readonly<
-  | {
-      list: WelcomeList;
-      page: number;
-      region: string;
-      services: ReadonlyArray<number>;
-    }
+  | (WelcomeScope & { list: WelcomeList; page: number })
   | { q: string; region: string }
 >;
+
+/** The scope in its one spelling: upper-case region, services sorted, each once */
+function setScope(params: URLSearchParams, scope: Partial<WelcomeScope>) {
+  params.set('region', (scope.region ?? '').trim().toUpperCase());
+  if (scope.services && scope.services.length > 0) {
+    const ids = [...new Set(scope.services)].sort((a, b) => a - b);
+    params.set('services', ids.join(','));
+  }
+}
+
+/** A scope's query string, as `WelcomeScopeSchema` reads it back */
+export function scopeSearch(scope: WelcomeScope): string {
+  const params = new URLSearchParams();
+  setScope(params, scope);
+  return params.toString();
+}
 
 /**
  * The query string a client asks with, in the one spelling the schema
@@ -92,16 +120,13 @@ export function suggestionsSearch(ask: Ask): string {
   const params = new URLSearchParams();
   if ('q' in ask) {
     params.set('q', searchKey(ask.q));
+    setScope(params, { region: ask.region });
   } else {
     params.set('list', ask.list);
     if (ask.page > 1) {
       params.set('page', String(ask.page));
     }
-  }
-  params.set('region', ask.region.trim().toUpperCase());
-  if ('services' in ask && ask.services.length > 0) {
-    const ids = [...new Set(ask.services)].sort((a, b) => a - b);
-    params.set('services', ids.join(','));
+    setScope(params, ask);
   }
   return params.toString();
 }

@@ -2,7 +2,9 @@ import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
 import {
+  scopeSearch,
   suggestionsSearch,
+  WelcomeScopeSchema,
   WelcomeSuggestionsQuerySchema,
 } from './suggestionsQuery';
 
@@ -123,5 +125,19 @@ describe('suggestionsSearch', () => {
       region: 'DE',
       services: [8, 119],
     });
+  });
+});
+
+describe('scopeSearch', () => {
+  it('spells a scope one way, and the scope schema reads it back', () => {
+    const search = scopeSearch({ region: 'gb', services: [119, 8, 119] });
+    expect(search).toBe('region=GB&services=8%2C119');
+    expect(
+      v.parse(
+        WelcomeScopeSchema,
+        Object.fromEntries(new URLSearchParams(search)),
+      ),
+    ).toEqual({ region: 'GB', services: [8, 119] });
+    expect(scopeSearch({ region: 'US', services: [] })).toBe('region=US');
   });
 });

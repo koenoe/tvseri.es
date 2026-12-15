@@ -30,7 +30,7 @@ import { serviceName } from '@/lib/watchProviders/serviceName';
 import { WELCOME_COPY } from './copy';
 import { mergeLists, pageOf } from './merge';
 import { orderWatchingCandidates, pickWelcomeTop } from './rank';
-import type { WelcomeSuggestionsQuery } from './suggestionsQuery';
+import type { WelcomeScope, WelcomeSuggestionsQuery } from './suggestionsQuery';
 
 /** A suggestion as a tile and the top pill draw it */
 type Candidate = Readonly<{
@@ -155,23 +155,30 @@ async function loadServicePage(
 }
 
 /**
- * The region's services among `ids`, in the region's order and capped
- * (`MAX_CATALOGUE_PROVIDERS`): any spelling of one set reads the same
- * catalogues; an id the region doesn't list is dropped
+ * The region's services among `ids`, in the region's order (TMDB's display
+ * priority): any spelling of one set is the same list; an id the region
+ * doesn't list is dropped. Throws when the region's list can't be read.
  */
-async function servicesOf(
+export async function servicesIn(
   region: string,
-  ids: ReadonlySet<number>,
-  reads: Gaps,
+  ids: ReadonlyArray<number>,
 ): Promise<ReadonlyArray<WatchProvider>> {
-  if (ids.size === 0) {
+  if (ids.length === 0) {
     return [];
   }
+  const picked = new Set(ids);
+  const listed = await loadRegionProviders(region);
+  return listed.filter((provider) => picked.has(provider.id));
+}
+
+/** The services whose catalogues a grid reads: the region's first few */
+async function catalogueServices(
+  scope: WelcomeScope,
+  reads: Gaps,
+): Promise<ReadonlyArray<WatchProvider>> {
   try {
-    const listed = await loadRegionProviders(region);
-    return listed
-      .filter((provider) => ids.has(provider.id))
-      .slice(0, MAX_CATALOGUE_PROVIDERS);
+    const services = await servicesIn(scope.region, scope.services);
+    return services.slice(0, MAX_CATALOGUE_PROVIDERS);
   } catch {
     reads.fail();
     return [];
@@ -184,12 +191,11 @@ async function servicesCatalogue(
   region: string,
   order: 'popular' | 'rated',
   reads: Gaps,
-  pages = CATALOGUE_PAGES,
 ): Promise<ReadonlyArray<Candidate>> {
   const lists = await Promise.all(
     providers.map(async (provider) => {
       const results = await Promise.all(
-        Array.from({ length: pages }, (_, index) =>
+        Array.from({ length: CATALOGUE_PAGES }, (_, index) =>
           loadServicePage(provider.id, region, index + 1, order),
         ),
       );
@@ -323,32 +329,34 @@ async function listOrder(
     case 'trending':
       return { all: aired(await loadHotCandidates(reads)), top: null };
     case 'on-your-services': {
-      const providers = await servicesOf(
-        region,
-        new Set(request.services),
-        reads,
-      );
+      const providers = await catalogueServices(request, reads);
       return {
         all: aired(await servicesCatalogue(providers, region, 'rated', reads)),
         top: null,
       };
     }
     case 'watching': {
-      const providers = await servicesOf(
-        region,
-        new Set(request.services),
-        reads,
-      );
-      const [mine, hot] = await Promise.all([
-        servicesCatalogue(providers, region, 'popular', reads),
-        loadHotCandidates(reads),
-      ]);
-      return {
-        all: aired(orderWatchingCandidates({ hot, mine })),
-        top: request.page === 1 ? topFromCandidates(hot, mine) : null,
-      };
+      const { all, top } = await watchingOrder(request, reads);
+      return { all, top: request.page === 1 ? top : null };
     }
   }
+}
+
+/**
+ * The watching grid's whole order and today's top from the same reads:
+ * trending and popular series on the services first, then the rest of
+ * their catalogues, then the rest of what's popular
+ */
+async function watchingOrder(scope: WelcomeScope, reads: Gaps) {
+  const providers = await catalogueServices(scope, reads);
+  const [mine, hot] = await Promise.all([
+    servicesCatalogue(providers, scope.region, 'popular', reads),
+    loadHotCandidates(reads),
+  ]);
+  return {
+    all: aired(orderWatchingCandidates({ hot, mine })),
+    top: topFromCandidates(hot, mine),
+  };
 }
 
 /**
@@ -375,21 +383,13 @@ export async function loadWelcomeSuggestions(
 
 /**
  * Today's top series: always one trending or popular this month (so it
- * changes often), the first on the member's services when one is
+ * changes often), the first on the member's services when one is; the
+ * same pick as the watching grid's first page, from the same cached reads
  */
 export async function loadWelcomeTop(
   providers: ReadonlyArray<Pick<WatchProvider, 'id'>>,
   region: string,
 ): Promise<AppWelcomeTop | null> {
-  const reads = gaps();
-  const services = await servicesOf(
-    region,
-    new Set(providers.map((provider) => provider.id)),
-    reads,
-  );
-  const [hot, mine] = await Promise.all([
-    loadHotCandidates(reads),
-    servicesCatalogue(services, region, 'popular', reads, 1),
-  ]);
-  return topFromCandidates(hot, mine);
+  const scope = { region, services: providers.map((provider) => provider.id) };
+  return (await watchingOrder(scope, gaps())).top;
 }

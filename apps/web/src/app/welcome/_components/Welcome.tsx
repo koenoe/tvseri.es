@@ -369,8 +369,12 @@ function WelcomeStage(view: WelcomeView) {
  * `?next=` (Home): a client navigation, so it renders fresh with the picks.
  */
 export default function Welcome(view: WelcomeView) {
+  const scope = {
+    region: view.region,
+    services: view.picked.map((provider) => provider.id),
+  };
   return (
-    <TilesProvider>
+    <TilesProvider scope={scope}>
       <WelcomeStage {...view} />
     </TilesProvider>
   );

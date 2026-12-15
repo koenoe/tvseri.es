@@ -37,12 +37,12 @@ type Props = Readonly<{
  * tap an already marked poster to reset it with an Undo toast.
  */
 export default function WatchingStep({ onArt, welcome }: Props) {
-  const { remember, seenHere, states } = useTiles();
+  const { seenHere, states } = useTiles();
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState<AppWelcomeTile | null>(null);
   const [SeriesCard] = useLoader(seriesCardLoader, focused !== null);
   const { grid, more, retry: retryGrid } = useSuggestions('watching');
-  const search = useWelcomeSearch(query, 'watching', remember);
+  const search = useWelcomeSearch(query);
   const runAnswer = useAnswer();
 
   const updateArt = useLatestArt(onArt);

@@ -92,6 +92,37 @@ struct WelcomeContractTests {
         #expect(me.setup == nil)
     }
 
+    @Test func anOlderServerSetupWithoutCardFieldsStillDecodes() throws {
+        let legacy = Data("""
+        {
+          "action": "Continue",
+          "bars": [
+            {"done": true, "part": "services"},
+            {"done": false, "part": "watching"},
+            {"done": false, "part": "watched"},
+            {"done": false, "part": "username"},
+            {"done": false, "part": "history"}
+          ],
+          "count": "1 of 5",
+          "doneCount": 1,
+          "empty": {
+            "continueWatching": {"action": "Pick", "body": "Body", "part": "watching", "title": "Title"},
+            "thisWeek": {"action": "Add", "body": "Body", "part": "watching", "title": "Title"}
+          },
+          "line": "What you’re watching next · 1 of 5 done",
+          "next": "watching",
+          "title": "Finish setting up",
+          "total": 5
+        }
+        """.utf8)
+        let setup = try Self.decoder.decode(AppSetup.self, from: legacy)
+        #expect(setup.next == .watching)
+        #expect(setup.heading == "Say what you’re watching")
+        #expect(!setup.body.isEmpty)
+        #expect(setup.posters.isEmpty)
+        #expect(setup.handle == nil)
+    }
+
     @Test func aWelcomesWordsFillTheirPlaceholders() {
         #expect(Welcome.fill("Continue with {n}", ["n": "3"]) == "Continue with 3")
         #expect(Welcome.fill("No series called “{q}”", ["q": "Pluto"]) == "No series called “Pluto”")

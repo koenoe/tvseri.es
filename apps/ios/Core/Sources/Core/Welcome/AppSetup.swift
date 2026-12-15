@@ -9,7 +9,9 @@ public enum SetupPart: String, OpenEnum, Encodable, CaseIterable {
 
 /// Finish setting up (`AppSetupSchema`), while any part is open within 30
 /// days of sign-up: the card on Home and the profile, and the empty states
-/// that lead back into the welcome. Every word is the server's.
+/// that lead back into the welcome. Every word is the server's; older servers
+/// that omit `heading`/`body`/`handle`/`posters` decode cleanly with step
+/// fallbacks so the card still renders before the backend rolls out.
 public struct AppSetup: Decodable, Sendable, Equatable {
     public struct Bar: Decodable, Sendable, Equatable {
         public var done: Bool
@@ -97,5 +99,58 @@ public struct AppSetup: Decodable, Sendable, Equatable {
         self.posters = posters
         self.title = title
         self.total = total
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case action, bars, body, count, doneCount, empty, handle, heading, line, next, posters, title, total
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let next = try c.decode(SetupPart.self, forKey: .next)
+        let fallback = Self.fallbackCopy(for: next)
+        self.next = next
+        action = try c.decode(String.self, forKey: .action)
+        bars = try c.decode([Bar].self, forKey: .bars)
+        body = try c.decodeIfPresent(String.self, forKey: .body) ?? fallback.body
+        count = try c.decode(String.self, forKey: .count)
+        doneCount = try c.decode(Int.self, forKey: .doneCount)
+        empty = try c.decode(Empties.self, forKey: .empty)
+        handle = try c.decodeIfPresent(String.self, forKey: .handle)
+        heading = try c.decodeIfPresent(String.self, forKey: .heading) ?? fallback.heading
+        line = try c.decode(String.self, forKey: .line)
+        posters = try c.decodeIfPresent([String].self, forKey: .posters) ?? []
+        title = try c.decode(String.self, forKey: .title)
+        total = try c.decode(Int.self, forKey: .total)
+    }
+
+    private static func fallbackCopy(for part: SetupPart) -> (heading: String, body: String) {
+        switch part {
+        case .services:
+            (
+                "Pick your streaming services",
+                "Choose where you watch so availability and recommendations start from yours."
+            )
+        case .watching:
+            (
+                "Say what you’re watching",
+                "Mark where you’re up to in the series on your screen. Your next episodes appear on Home and Up next."
+            )
+        case .watched:
+            (
+                "Mark what you’ve seen",
+                "Tap series you’ve already finished so your library is organised and recommendations stay fresh."
+            )
+        case .username:
+            (
+                "Choose your username",
+                "Keep your generated handle or pick your own short address at tvseri.es/u/you."
+            )
+        case .history, .unknown:
+            (
+                "Bring in your watch history",
+                "Connect a service and every episode you’ve watched there comes in, with its date, and keeps coming in."
+            )
+        }
     }
 }

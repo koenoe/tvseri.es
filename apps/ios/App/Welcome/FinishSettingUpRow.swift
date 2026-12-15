@@ -18,6 +18,8 @@ struct FinishSettingUpRow: View {
         let shape = RoundedRectangle(cornerRadius: 12)
         let isGhost = redactionReasons.isGhost
         let doneLabel = "\(setup.doneCount) of \(setup.total) done"
+        let posters = effectivePosters
+        let handle = effectiveHandle
 
         HStack(alignment: .center, spacing: Spacing.s24) {
             VStack(alignment: .leading, spacing: Spacing.s16) {
@@ -52,7 +54,12 @@ struct FinishSettingUpRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if kitWide {
-                SetupPreviewStage(setup: setup, isGhost: isGhost)
+                SetupPreviewStage(
+                    next: setup.next,
+                    posters: posters,
+                    handle: handle,
+                    isGhost: isGhost
+                )
                     .frame(width: 248, height: 172)
                     .accessibilityHidden(true)
             }
@@ -62,7 +69,7 @@ struct FinishSettingUpRow: View {
         .background {
             ZStack {
                 if !isGhost {
-                    SetupAuraView(next: setup.next, heroPoster: setup.posters.first)
+                    SetupAuraView(next: setup.next, heroPoster: posters.first)
                 }
                 WebGlassChrome(shape: shape, tintOpacity: WebGlass.barTintOpacity, includeDropShadow: true)
             }
@@ -73,6 +80,21 @@ struct FinishSettingUpRow: View {
         .task(id: setup.next) {
             await WelcomeSession.prewarm(model: model, target: setup.next)
         }
+    }
+
+    private var effectivePosters: [String] {
+        if !setup.posters.isEmpty { return setup.posters }
+        guard setup.next == .watching || setup.next == .watched else { return [] }
+        let home = model.cached(.home)
+        let preferred: Home.Kind = setup.next == .watching ? .spotlight : .topPicks
+        let primary = home?.sections.first { $0.kind == preferred }?.items ?? []
+        let pool = primary.count >= 3 ? primary : (home?.sections.flatMap(\.items) ?? [])
+        return Array(pool.map(\.poster).filter { !$0.isEmpty }.prefix(3))
+    }
+
+    private var effectiveHandle: String? {
+        if let handle = setup.handle, !handle.isEmpty { return handle }
+        return model.me?.username
     }
 
     private func eyebrow(doneLabel: String, isGhost: Bool) -> some View {
@@ -185,14 +207,16 @@ private struct SetupAuraView: View {
 
 /// Right-hand preview stage on wide layouts (no inner box border, Variant 2).
 private struct SetupPreviewStage: View {
-    let setup: AppSetup
+    let next: SetupPart
+    let posters: [String]
+    let handle: String?
     let isGhost: Bool
 
     var body: some View {
         if isGhost {
             ghostStage
         } else {
-            switch setup.next {
+            switch next {
             case .services:
                 servicesGrid
             case .watching:
@@ -209,7 +233,7 @@ private struct SetupPreviewStage: View {
 
     @ViewBuilder
     private var ghostStage: some View {
-        switch setup.next {
+        switch next {
         case .services:
             LazyVGrid(
                 columns: Array(repeating: GridItem(.fixed(54), spacing: 10), count: 3),
@@ -326,7 +350,6 @@ private struct SetupPreviewStage: View {
     private enum FanMode { case watching, watched }
 
     private func posterFan(mode: FanMode) -> some View {
-        let posters = setup.posters
         let center = posters.first
         let left = posters.count > 1 ? posters[1] : nil
         let right = posters.count > 2 ? posters[2] : nil
@@ -412,7 +435,7 @@ private struct SetupPreviewStage: View {
     }
 
     private var usernamePill: some View {
-        let shown = (setup.handle?.isEmpty == false ? setup.handle : nil) ?? "you"
+        let shown = (handle?.isEmpty == false ? handle : nil) ?? "you"
         return VStack(spacing: Spacing.s12) {
             HStack(spacing: 0) {
                 Text(verbatim: "tvseri.es/u/")

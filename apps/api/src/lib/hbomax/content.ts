@@ -4,7 +4,7 @@ import * as v from 'valibot';
 import { readFailure } from '@/lib/connections/http';
 import type { ReadFailure } from '@/lib/connections/reader';
 
-import type { ListPage, Lookup } from './catalogue';
+import type { CatalogueShow, ListPage, ListShowsPage } from './catalogue';
 import { getHbo, type HboSession, LABEL } from './client';
 
 /** The listing's most rows a page */
@@ -45,6 +45,16 @@ const LinkSchema = v.fallback(
   undefined,
 );
 
+/** A to-many link (`relationships.seasons.data`) on `/content/shows` */
+const LinksSchema = v.fallback(
+  v.optional(
+    v.object({
+      data: v.nullish(v.array(v.object({ id: v.string() }))),
+    }),
+  ),
+  undefined,
+);
+
 /**
  * A video's show and season, as JSON:API links them. The research (30 Nov
  * 2026) saw the show on every listed episode; since 3 Dec the listing's
@@ -53,8 +63,6 @@ const LinkSchema = v.fallback(
 const VideoLinksSchema = v.optional(
   v.object({ season: LinkSchema, show: LinkSchema }),
 );
-
-type VideoLinks = v.InferOutput<typeof VideoLinksSchema>;
 
 /** Resources sent along (`include=show`): a show with its name */
 const IncludedSchema = v.optional(
@@ -166,6 +174,74 @@ export const listPageOf =
     };
   };
 
+/** Once an instance: `/content/shows` without season links */
+let toldShowless = false;
+
+const tellShowless = (what: string) => {
+  if (!toldShowless) {
+    toldShowless = true;
+    console.error(`[${LABEL}] /content/shows links no season: ${what}`);
+  }
+};
+
+const ShowsListingSchema = v.object({
+  data: v.array(
+    v.object({
+      attributes: v.object({ name: v.optional(v.string(), '') }),
+      id: VideoIdSchema,
+      relationships: v.optional(v.object({ seasons: LinksSchema })),
+    }),
+  ),
+  meta: v.optional(v.object({ totalPages: v.number() })),
+});
+
+/**
+ * One page of the market's series or miniseries from `/content/shows`
+ * (verified 15 Dec 2026: every `SERIES` and `MINISERIES` row carries both its
+ * `attributes.name` and its `relationships.seasons.data` ids, while
+ * `/content/seasons` does not exist and answers 404).
+ */
+export const listShowsPageOf =
+  (session: HboSession): ListShowsPage =>
+  async (showType, page) => {
+    const read = await getContent(session, 'shows', {
+      'filter[showType]': showType,
+      'page[number]': String(page),
+      'page[size]': String(PAGE_SIZE),
+    });
+    if (!read.ok) {
+      return read;
+    }
+    const parsed = v.safeParse(ShowsListingSchema, read.body);
+    if (!parsed.success) {
+      tellShowless(shapeOf(read.body));
+      return readFailure('changed');
+    }
+    const { data, meta } = parsed.output;
+    if (!meta && data.length > 0) {
+      tellShowless(shapeOf(read.body));
+      return readFailure('changed');
+    }
+    const shows: CatalogueShow[] = data.map(
+      ({ attributes, id, relationships }) => ({
+        id,
+        name: attributes.name,
+        seasons: (relationships?.seasons?.data ?? []).map((s) => s.id),
+      }),
+    );
+    // Every SERIES/MINISERIES row carries its seasons; a non-empty page with
+    // none at all means the listing's shape changed
+    if (shows.length > 0 && shows.every((show) => show.seasons.length === 0)) {
+      tellShowless(shapeOf(read.body));
+      return readFailure('changed');
+    }
+    return {
+      ok: true,
+      shows,
+      totalPages: meta?.totalPages ?? 0,
+    };
+  };
+
 export type NamedVideo = Readonly<{
   episodeNumber: number | null;
   name: string;
@@ -202,171 +278,89 @@ const ShowsSchema = v.object({
 /** Ids a request: the most `filter[id]` takes in one page */
 const NAMED_AT_ONCE = 20;
 
-/** Once an instance, as `toldUnlinked` */
-let toldUnplaced = false;
+/** Once an instance: what `/cms/routes/video/watch/:id` sent when it failed to place an uncatalogued episode */
+let toldRouteless = false;
 
-/** Once an instance, as `toldUnlinked`: what `/content/seasons` sent instead */
-let toldSeasonless = false;
-
-const tellSeasonless = (what: string) => {
-  if (!toldSeasonless) {
-    toldSeasonless = true;
+const tellRouteless = (what: string) => {
+  if (!toldRouteless) {
+    toldRouteless = true;
     console.error(
-      `[${LABEL}] /content/seasons places no season in a show: ${what}`,
+      `[${LABEL}] /cms/routes/video/watch places no episode in a show: ${what}`,
     );
   }
 };
 
-/** A season and its show's link, in the answer's rows or sent along */
-const SeasonRowSchema = v.object({
-  id: v.string(),
-  relationships: v.fallback(
-    v.optional(v.object({ show: LinkSchema })),
-    undefined,
+const RouteIncludedSchema = v.object({
+  included: v.optional(
+    v.array(
+      v.object({
+        attributes: v.optional(v.object({ name: v.optional(v.string()) })),
+        id: v.string(),
+        relationships: v.fallback(
+          v.optional(v.object({ show: LinkSchema })),
+          undefined,
+        ),
+        type: v.string(),
+      }),
+    ),
+    [],
   ),
-  type: v.optional(v.string()),
-});
-
-const SeasonsSchema = v.object({
-  data: v.array(SeasonRowSchema),
-  included: v.fallback(v.optional(v.array(SeasonRowSchema), []), []),
 });
 
 /**
- * Season id to show id, from `/content/seasons` by id. The episodes link only
- * their season since 3 Dec 2026 and `include=season` sends none along
- * (production, 3-4 Dec: route, image, contentRating and contentDescriptor
- * only); that a season answers there, linking its `show` as JSON:API does, is
- * inferred, never seen. So an answer that places none, or fails, is logged once
- * an instance by its keys and fails as it came (`changed` for another shape),
- * and the night asks about every title.
+ * Fallback for an individual played episode not placed by the market's shows
+ * listing (e.g. a withdrawn show or a brand-new season since the daily build):
+ * `/cms/routes/video/watch/:id?include=default` sends the video with its
+ * `show` link and the `show` resource with its `name` in `included`
+ * (verified 15 Dec 2026).
  */
-const showsOfSeasons = async (
+const routeShowOf = async (
   session: HboSession,
-  seasonIds: ReadonlyArray<string>,
+  videoId: string,
   pace: () => Promise<void>,
 ): Promise<
-  Readonly<{ found: ReadonlyMap<string, string>; ok: true }> | ReadFailure
+  | Readonly<{ ok: true; showId: string | null; showName: string | null }>
+  | ReadFailure
 > => {
-  const shows = new Map<string, string>();
-  const asked = [...new Set(seasonIds)].filter((id) => v.is(VideoIdSchema, id));
-  for (const batch of chunk(asked, NAMED_AT_ONCE)) {
-    await pace();
-    const read = await getContent(session, 'seasons', {
-      'filter[id]': batch.join(','),
-      'page[size]': String(NAMED_AT_ONCE),
-    });
-    if (!read.ok) {
-      // A session's end says nothing about the seasons
-      if (read.reason !== 'signed-out') {
-        tellSeasonless(`the request failed (${read.reason})`);
-      }
-      return read;
-    }
-    const parsed = v.safeParse(SeasonsSchema, read.body);
-    if (!parsed.success) {
-      tellSeasonless(shapeOf(read.body));
-      return readFailure('changed');
-    }
-    const { data, included } = parsed.output;
-    const sentAlong = included.filter(({ type }) => type === 'season');
-    for (const { id, relationships } of [...data, ...sentAlong]) {
-      const show = relationships?.show?.data?.id;
-      if (show) {
-        shows.set(id, show);
-      }
-    }
-    // None of the asked placed (no rows, other seasons, no show links):
-    // every batch would answer the same, so one request, not the market's
-    // seasons over
-    if (!batch.some((id) => shows.has(id))) {
-      tellSeasonless(shapeOf(read.body));
-      return readFailure('changed');
-    }
+  if (!v.is(VideoIdSchema, videoId)) {
+    return { ok: true, showId: null, showName: null };
   }
-  return { found: shows, ok: true };
-};
-
-const showOfLinks = (
-  links: VideoLinks,
-  seasonShows: ReadonlyMap<string, string>,
-): string | undefined => {
-  const season = links?.season?.data?.id;
-  return (
-    links?.show?.data?.id ?? (season ? seasonShows.get(season) : undefined)
-  );
-};
-
-const seasonsOf = (links: ReadonlyArray<VideoLinks>): ReadonlyArray<string> =>
-  links.flatMap((link) => {
-    const season = link?.season?.data?.id;
-    return season && !link?.show?.data?.id ? [season] : [];
-  });
-
-/**
- * Episodes' shows by episode id, asked of one episode a season, by id as naming
- * asks: `/content/videos` by id is seen answering.
- */
-export const placeSeasons = async (
-  session: HboSession,
-  episodeIds: ReadonlyArray<string>,
-  pace: () => Promise<void>,
-): Promise<Awaited<ReturnType<Lookup>>> => {
   await pace();
-  const read = await getContent(session, 'videos', {
-    'filter[id]': episodeIds.join(','),
-    'page[size]': String(NAMED_AT_ONCE),
-  });
+  const read = await getHbo(
+    session,
+    `${session.hosts.content}/cms/routes/video/watch/${videoId}?include=default`,
+  );
   if (!read.ok) {
+    if (read.reason !== 'signed-out') {
+      tellRouteless(`the request failed (${read.reason})`);
+    }
     return read;
   }
-  const parsed = v.safeParse(
-    v.object({
-      data: v.array(
-        v.object({ id: v.string(), relationships: VideoLinksSchema }),
-      ),
-    }),
-    read.body,
-  );
+  const parsed = v.safeParse(RouteIncludedSchema, read.body);
   if (!parsed.success) {
-    return readFailure('changed');
+    tellRouteless(shapeOf(read.body));
+    return { ok: true, showId: null, showName: null };
   }
-  const { data } = parsed.output;
-  const seasons = await showsOfSeasons(
-    session,
-    seasonsOf(data.map(({ relationships }) => relationships)),
-    pace,
+  const video = parsed.output.included.find(
+    (item) => item.type === 'video' && item.id === videoId,
   );
-  if (!seasons.ok) {
-    return seasons;
+  const showId = video?.relationships?.show?.data?.id ?? null;
+  const showName = showId
+    ? (parsed.output.included.find(
+        (item) => item.type === 'show' && item.id === showId,
+      )?.attributes?.name ?? null)
+    : null;
+  if (!showId) {
+    tellRouteless(shapeOf(read.body));
   }
-  const found = new Map<string, string>();
-  for (const { id, relationships } of data) {
-    const show = showOfLinks(relationships, seasons.found);
-    if (show) {
-      found.set(id, show);
-    }
-  }
-  if (data.length > 0 && found.size === 0) {
-    if (!toldUnplaced) {
-      toldUnplaced = true;
-      console.error(
-        `[${LABEL}] episodes asked by id place no season in a show: ${shapeOf(read.body)}`,
-      );
-    }
-    // Every batch would answer the same: one request, not the market's
-    // seasons over, before the night falls back to every title
-    return readFailure('changed');
-  }
-  return { found, ok: true };
+  return { ok: true, showId, showName };
 };
 
 /**
- * Shows' names by id: for the videos that didn't bring them along
- * (`include=show` is the research's word, not seen answering;
- * `/content/shows` by id is), and for the market's show list
+ * Shows' names by id: for played videos whose show id isn't already known from
+ * the market's shows listing or `include=show`
  */
-export const nameShows = async (
+const nameShows = async (
   session: HboSession,
   ids: ReadonlyArray<string>,
   pace: () => Promise<void>,
@@ -406,18 +400,20 @@ type Video = v.InferOutput<typeof NamingSchema>['data'][number];
 /**
  * Played videos by id, each with its show's name; an id the catalogue lost
  * is absent. A video whose answer links no show (the listing's way since
- * 3 Dec 2026) takes the show the catalogue placed it in, `shownIn`
+ * 3 Dec 2026) takes the show the catalogue placed it in (`shownIn`), or falls
+ * back to its watch route (`/cms/routes/video/watch/:id`).
  */
 export const nameVideos = async (
   session: HboSession,
   ids: ReadonlyArray<string>,
   pace: () => Promise<void>,
   shownIn: ReadonlyMap<string, string> = new Map(),
+  knownShowNames: ReadonlyMap<string, string> = new Map(),
 ): Promise<
   Readonly<{ ok: true; videos: ReadonlyMap<string, NamedVideo> }> | ReadFailure
 > => {
   const found: Video[] = [];
-  const shows = new Map<string, string>();
+  const shows = new Map<string, string>(knownShowNames);
   for (const batch of chunk([...ids], NAMED_AT_ONCE)) {
     await pace();
     const read = await getContent(session, 'videos', {
@@ -439,25 +435,50 @@ export const nameVideos = async (
       }
     }
   }
-  // A video placed by neither its own link nor the catalogue: its season's
-  const seasons = await showsOfSeasons(
-    session,
-    seasonsOf(
-      found
-        .filter(({ id }) => !shownIn.has(id))
-        .map(({ relationships }) => relationships),
-    ),
-    pace,
-  );
-  // Only the session's end fails the naming: those videos stay showless, as
-  // before the seasons were asked (logged once by `showsOfSeasons`)
-  if (!seasons.ok && seasons.reason === 'signed-out') {
-    return seasons;
+  // An episode placed by neither its own link nor the catalogue: ask its watch
+  // route once per season (shared by every episode of that season on the page)
+  const routed = new Map<string, string>();
+  const routedSeasons = new Map<string, string | null>();
+  for (const video of found) {
+    if (
+      video.attributes.videoType !== 'EPISODE' ||
+      video.relationships?.show?.data?.id ||
+      shownIn.has(video.id)
+    ) {
+      continue;
+    }
+    const season = video.relationships?.season?.data?.id;
+    if (season && routedSeasons.has(season)) {
+      const showId = routedSeasons.get(season);
+      if (showId) {
+        routed.set(video.id, showId);
+      }
+      continue;
+    }
+    const looked = await routeShowOf(session, video.id, pace);
+    if (!looked.ok) {
+      if (looked.reason === 'signed-out') {
+        return looked;
+      }
+      if (season) {
+        routedSeasons.set(season, null);
+      }
+      continue;
+    }
+    if (season) {
+      routedSeasons.set(season, looked.showId);
+    }
+    if (looked.showId) {
+      routed.set(video.id, looked.showId);
+      if (looked.showName) {
+        shows.set(looked.showId, looked.showName);
+      }
+    }
   }
-  const seasonShows = seasons.ok ? seasons.found : new Map<string, string>();
   const showOf = (video: Video) =>
-    showOfLinks(video.relationships, seasonShows) ??
+    video.relationships?.show?.data?.id ??
     shownIn.get(video.id) ??
+    routed.get(video.id) ??
     null;
   const unnamed = [
     ...new Set(

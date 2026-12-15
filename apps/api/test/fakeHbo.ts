@@ -9,9 +9,10 @@
  *
  * Since 3 Dec 2026 the listing's episodes link only their season (the
  * production log's row keys, below), and `include=season` sends no season
- * along (production, 3-4 Dec). How a season links its show is inferred,
- * not seen: `/content/seasons` by id, each row linking its `show` as
- * JSON:API does.
+ * along (production, 3-4 Dec). Verified 15 Dec 2026: `/content/seasons`
+ * returns 404; `/content/shows?filter[showType]=SERIES` and `MINISERIES`
+ * return every show with both `attributes.name` and `relationships.seasons`,
+ * and `/cms/routes/video/watch/:id?include=default` links an episode's show.
  */
 
 export type FakeVideo = Readonly<{
@@ -86,6 +87,8 @@ export const fakeHbo = () => {
     /** The listing's episodes link their show (before 3 Dec) or only their season */
     listingLinks: 'season' as 'season' | 'show',
     markers: new Map<string, FakeMarker>(),
+    /** Show ids classified as MINISERIES instead of SERIES */
+    miniseries: new Set<string>(),
     profiles: [
       { ageRestricted: false, id: 'profile-alex', name: 'Alex' },
       { ageRestricted: false, id: 'profile-beth', name: 'Beth' },
@@ -98,10 +101,10 @@ export const fakeHbo = () => {
     renewals: new Map<string, Readonly<{ bearer?: string; line: string }>>(),
     /** The bootstrap's own answer, for a changed or hostile one */
     routing: null as Record<string, unknown> | null,
-    /** A season by id (`/content/seasons`) links its show (inferred: never seen) */
-    seasonsLinkShow: true,
     selectedProfileId: 'profile-alex' as string | null,
     shows: new Map<string, string>(),
+    /** `/content/shows` rows carry `relationships.seasons` (verified 15 Dec 2026) */
+    showsLinkSeasons: true,
     /** States the API still takes; a fresh one is issued per `/users/me` */
     states: new Set<string>(),
     territory: 'GB',
@@ -251,41 +254,117 @@ export const fakeHbo = () => {
     });
   };
 
-  /** Seasons by id, each linking its show (inferred shape) */
-  const seasons = (url: URL) => {
-    const asked = new Set(
-      (url.searchParams.get('filter[id]') ?? '').split(','),
-    );
-    const found = new Map<string, FakeVideo>();
-    for (const video of catalogue().sorted) {
-      const season = seasonOf(video);
-      if (season && asked.has(season) && !found.has(season)) {
-        found.set(season, video);
-      }
+  const showSeasonsMap = () => {
+    const map = new Map<string, Set<string>>();
+    for (const id of state.shows.keys()) {
+      map.set(id, new Set());
     }
-    return json({
-      data: [...found].map(([id, video]) => ({
-        attributes: { seasonNumber: video.seasonNumber },
-        id,
-        relationships:
-          state.seasonsLinkShow && video.showId
-            ? { show: link(video.showId, 'show') }
-            : {},
-        type: 'season',
-      })),
-    });
+    for (const video of catalogue().sorted) {
+      if (!video.showId) {
+        continue;
+      }
+      const set = map.get(video.showId) ?? new Set<string>();
+      const season = seasonOf(video);
+      if (season) {
+        set.add(season);
+      }
+      map.set(video.showId, set);
+    }
+    return map;
   };
 
-  const shows = (url: URL) =>
-    json({
+  const showRow = (id: string, seasons: ReadonlySet<string>) => ({
+    attributes: {
+      name: state.shows.get(id) ?? '',
+      showType: state.miniseries.has(id) ? 'MINISERIES' : 'SERIES',
+    },
+    id,
+    relationships: state.showsLinkSeasons
+      ? {
+          seasons: {
+            data: [...seasons].map((season) => ({
+              id: season,
+              type: 'season',
+            })),
+          },
+        }
+      : {},
+    type: 'show',
+  });
+
+  const shows = (url: URL) => {
+    const byShow = showSeasonsMap();
+    const showType = url.searchParams.get('filter[showType]');
+    if (showType) {
+      const size = Number(url.searchParams.get('page[size]') ?? 10);
+      const page = Number(url.searchParams.get('page[number]') ?? 1);
+      if (size > 20) {
+        return error(
+          400,
+          'invalid.parameter',
+          'page[size] must be >= 1 and <= 20',
+        );
+      }
+      const allowed = new Set(showType.split(','));
+      const matching = [...byShow.keys()]
+        .sort()
+        .filter((id) =>
+          allowed.has(state.miniseries.has(id) ? 'MINISERIES' : 'SERIES'),
+        );
+      const totalPages = Math.min(
+        Math.ceil(matching.length / size),
+        PAGE_ROWS_CAP / size,
+      );
+      const slice = matching.slice((page - 1) * size, page * size);
+      return json({
+        data: slice.map((id) => showRow(id, byShow.get(id) ?? new Set())),
+        meta: { totalPages },
+      });
+    }
+    return json({
       data: (url.searchParams.get('filter[id]') ?? '')
         .split(',')
         .flatMap((id) =>
-          state.shows.has(id)
-            ? [{ attributes: { name: state.shows.get(id) }, id, type: 'show' }]
-            : [],
+          state.shows.has(id) ? [showRow(id, byShow.get(id) ?? new Set())] : [],
         ),
     });
+  };
+
+  const watchRoute = (videoId: string) => {
+    const video = catalogue().byId.get(videoId);
+    if (!video) {
+      return error(404, 'not.found', 'Not found');
+    }
+    const season = seasonOf(video);
+    return json({
+      data: { id: `route-${video.id}`, type: 'route' },
+      included: [
+        {
+          attributes: {
+            episodeNumber: video.episodeNumber ?? undefined,
+            name: video.name,
+            seasonNumber: video.seasonNumber ?? undefined,
+            videoType: video.videoType,
+          },
+          id: video.id,
+          relationships: {
+            ...(season && { season: link(season, 'season') }),
+            ...(video.showId && { show: link(video.showId, 'show') }),
+          },
+          type: 'video',
+        },
+        ...(video.showId
+          ? [
+              {
+                attributes: { name: state.shows.get(video.showId) },
+                id: video.showId,
+                type: 'show',
+              },
+            ]
+          : []),
+      ],
+    });
+  };
 
   const markers = (url: URL, signedIn: boolean, market: string) => {
     const path = decodeURIComponent(
@@ -465,8 +544,8 @@ export const fakeHbo = () => {
     if (url.pathname === '/content/shows') {
       return shows(url);
     }
-    if (url.pathname === '/content/seasons') {
-      return seasons(url);
+    if (url.pathname.startsWith('/cms/routes/video/watch/')) {
+      return watchRoute(url.pathname.replace('/cms/routes/video/watch/', ''));
     }
     if (
       url.pathname === '/cms/collections/my-stuff-page-rail-continue-watching'

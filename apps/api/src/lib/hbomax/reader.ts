@@ -17,10 +17,10 @@ import {
 import { type SweepRead, sweptPages } from '@/lib/connections/sweptPages';
 
 import {
+  type CatalogueShow,
   type CatalogueVideo,
   prepareCatalogue,
-  prepareSeasonShows,
-  prepareShowNames,
+  prepareShows,
 } from './catalogue';
 import {
   type HboSession,
@@ -29,7 +29,7 @@ import {
   openHbo,
   readProfile,
 } from './client';
-import { listPageOf, nameShows, nameVideos, placeSeasons } from './content';
+import { listPageOf, listShowsPageOf, nameVideos } from './content';
 import { readContinueWatching, type Watching } from './continueWatching';
 import { readMarkers } from './markers';
 import { type Play, playsOf } from './plays';
@@ -114,62 +114,23 @@ const watchingShows = (
   return shows;
 };
 
-/**
- * The market's videos, each episode in its show: by its own link, or by its
- * season's show (the listing links only the season since 3 Dec 2026); null
- * while the seasons are being placed. Seasons that can't be placed leave
- * their episodes in no show: a night that finds none asks about every title
- * (../connections/candidates.ts), the safety net
- */
-const placedVideos = async (
-  session: HboSession,
-  profileId: string,
-  kids: boolean,
-  videos: ReadonlyArray<Listed<CatalogueVideo>>,
-  hasTime: () => boolean,
-  pace: () => Promise<void>,
-): Promise<ReadonlyArray<Listed<CatalogueVideo>> | null | ReadFailure> => {
-  if (!videos.some(({ entry }) => entry.season && !entry.show)) {
-    return videos;
-  }
-  const placed = await prepareSeasonShows({
-    builder: profileId,
-    hasTime,
-    kids,
-    market: session.market,
-    now: Date.now(),
-    placeSeasons: (ids) => placeSeasons(session, ids, pace),
-    videos,
-  });
-  if (!placed.ok) {
-    // Only the session's end stops the run: anything else (a refused or
-    // changed /content/seasons, an outage) leaves the night to ask about
-    // every title
-    if (placed.reason === 'signed-out') {
-      return placed;
-    }
-    console.error(
-      `[${LABEL}] the market's seasons unplaced (${placed.reason}): their episodes in no show`,
-    );
-    return videos;
-  }
-  if ('pending' in placed) {
-    return null;
-  }
-  return videos.map((listed) => {
-    const { season, show } = listed.entry;
-    const placedIn = !show && season ? placed.shows.get(season) : undefined;
-    return placedIn
-      ? { ...listed, entry: { id: listed.entry.id, show: placedIn } }
-      : listed;
-  });
-};
+type MarketShows = Readonly<{
+  own: ReadonlySet<string>;
+  showNames: ReadonlyMap<string, string>;
+  videos: ReadonlyArray<Listed<CatalogueVideo>>;
+}>;
 
 /**
- * The shows on the member's watchlist and In progress that HBO Max names
- * the same, from the market's show list; null while it's being named
+ * The market's series & miniseries (from `/content/shows`): places every
+ * season-only episode into its show AND matches the member's watchlist /
+ * In progress titles by name in one shared daily pass.
+ *
+ * Returns `null` while the listing is still being built (hands over to the
+ * next step). When the listing fails (other than `signed-out`), falls back to
+ * unplaced episodes and no watchlist shows so `candidatesOf` asks about every
+ * title rather than silently missing a play.
  */
-const ownShowsFor = async (
+const marketShowsFor = async (
   session: HboSession,
   profileId: string,
   kids: boolean,
@@ -177,38 +138,73 @@ const ownShowsFor = async (
   videos: ReadonlyArray<Listed<CatalogueVideo>>,
   hasTime: () => boolean,
   pace: () => Promise<void>,
-): Promise<ReadonlySet<string> | null | ReadFailure> => {
+): Promise<MarketShows | null | ReadFailure> => {
+  const hasSeasonOnly = videos.some(({ entry }) => entry.season && !entry.show);
   const wanted = new Set(plan.titles.map(titleKey).filter(Boolean));
-  if (plan.full || wanted.size === 0) {
-    return new Set();
+  const needsNames = !plan.full && wanted.size > 0;
+  if (!hasSeasonOnly && !needsNames) {
+    return { own: new Set(), showNames: new Map(), videos };
   }
-  const named = await prepareShowNames({
+  const listShowsPage = listShowsPageOf(session);
+  const prepared = await prepareShows({
     builder: profileId,
     hasTime,
     kids,
+    listShowsPage: async (showType, page) => {
+      await pace();
+      return listShowsPage(showType, page);
+    },
     market: session.market,
-    nameShows: (ids) => nameShows(session, ids, pace),
     now: Date.now(),
-    videos,
   });
-  if (!named.ok) {
-    if (named.reason === 'signed-out' || named.reason === 'unavailable') {
-      return named;
+  if (!prepared.ok) {
+    if (
+      prepared.reason === 'signed-out' ||
+      (!hasSeasonOnly && prepared.reason === 'unavailable')
+    ) {
+      return prepared;
     }
-    // Only the watchlist's shows go: the rest of the night still holds
     console.error(
-      `[${LABEL}] the market's shows unnamed (${named.reason}): no watchlist shows tonight`,
+      hasSeasonOnly
+        ? `[${LABEL}] the market's shows unreadable (${prepared.reason}): episodes unplaced`
+        : `[${LABEL}] the market's shows unnamed (${prepared.reason}): no watchlist shows tonight`,
     );
-    return new Set();
+    return { own: new Set(), showNames: new Map(), videos };
   }
-  if ('pending' in named) {
+  if ('pending' in prepared) {
     return null;
   }
-  return new Set(
-    named.shows.flatMap(({ id, name }) =>
-      wanted.has(titleKey(name)) ? [id] : [],
-    ),
-  );
+  return applyMarketShows(prepared.shows, videos, wanted, needsNames);
+};
+
+const applyMarketShows = (
+  shows: ReadonlyArray<CatalogueShow>,
+  videos: ReadonlyArray<Listed<CatalogueVideo>>,
+  wanted: ReadonlySet<string>,
+  needsNames: boolean,
+): MarketShows => {
+  const seasonShow = new Map<string, string>();
+  const showNames = new Map<string, string>();
+  const own = new Set<string>();
+  for (const show of shows) {
+    if (show.name) {
+      showNames.set(show.id, show.name);
+      if (needsNames && wanted.has(titleKey(show.name))) {
+        own.add(show.id);
+      }
+    }
+    for (const season of show.seasons) {
+      seasonShow.set(season, show.id);
+    }
+  }
+  const placed = videos.map((listed) => {
+    const { season, show } = listed.entry;
+    const placedIn = !show && season ? seasonShow.get(season) : undefined;
+    return placedIn
+      ? { ...listed, entry: { id: listed.entry.id, show: placedIn } }
+      : listed;
+  });
+  return { own, showNames, videos: placed };
 };
 
 /** The step's sweep: every played id the plan asks about, or why not yet */
@@ -238,35 +234,22 @@ const sweep = async (
   if ('pending' in catalogue) {
     return { ok: true, pending: 'listed' };
   }
-  const videos = await placedVideos(
-    session,
-    profileId,
-    kids,
-    catalogue.videos,
-    hasTime,
-    pace,
-  );
-  if (videos === null) {
-    return { ok: true, pending: 'listed' };
-  }
-  if ('ok' in videos) {
-    return videos;
-  }
-  const own = await ownShowsFor(
+  const market = await marketShowsFor(
     session,
     profileId,
     kids,
     plan,
-    videos,
+    catalogue.videos,
     hasTime,
     pace,
   );
-  if (own === null) {
+  if (market === null) {
     return { ok: true, pending: 'listed' };
   }
-  if ('ok' in own) {
-    return own;
+  if ('ok' in market) {
+    return market;
   }
+  const { own, showNames, videos } = market;
   if (!hasTime()) {
     return STALLED;
   }
@@ -303,10 +286,11 @@ const sweep = async (
   if (!read.ok || 'outOfTime' in read) {
     return read.ok ? STALLED : read;
   }
-  // Each play keeps its show, for naming one whose answer links none
+  // Each play keeps its show (and name when listed), for naming one whose answer links none
   const items = playsOf(read.markers).map((play) => {
     const show = showOf.get(play.videoId);
-    return show ? { ...play, show } : play;
+    const showName = show ? showNames.get(show) : undefined;
+    return show ? { ...play, show, ...(showName && { showName }) } : play;
   });
   return {
     invalid: read.invalid,
@@ -334,6 +318,11 @@ const entriesOf = async (
     pace,
     new Map(
       plays.flatMap(({ show, videoId }) => (show ? [[videoId, show]] : [])),
+    ),
+    new Map(
+      plays.flatMap(({ show, showName }) =>
+        show && showName ? [[show, showName]] : [],
+      ),
     ),
   );
   if (!named.ok) {

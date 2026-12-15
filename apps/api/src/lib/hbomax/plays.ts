@@ -25,6 +25,8 @@ export type Play = Readonly<{
   key: string;
   /** Its show, as the catalogue placed it: for naming a video whose answer links none */
   show?: string;
+  /** Its show's name, when the market's shows listing already gave it */
+  showName?: string;
   videoId: string;
   /** Epoch ms: the marker's date, also for an import (it orders the history) */
   watchedAt: number;

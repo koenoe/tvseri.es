@@ -535,14 +535,17 @@ describe('hbomaxReader.readPage', () => {
   });
 
   // The listing's way before 3 Dec 2026, should it come back
-  it('asks about no season when the listing links each episode’s show', async () => {
+  it('skips the shows listing when the listing links each episode’s show and no watchlist titles are asked', async () => {
     hbo.state.listingLinks = 'show';
     catalogue(10);
     played(episode('hg-1', 'show-hg', 1, 1), 2895, 2916, T0);
     const { entries } = await entriesOf();
     expect(entries.map(({ key }) => key)).toEqual(['urn:hbo:episode:hg-1']);
     expect(
-      hbo.state.calls.some(({ pathname }) => pathname === '/content/seasons'),
+      hbo.state.calls.some(
+        ({ pathname, searchParams }) =>
+          pathname === '/content/shows' && searchParams.has('filter[showType]'),
+      ),
     ).toBe(false);
   });
 
@@ -557,8 +560,11 @@ describe('hbomaxReader.readPage', () => {
       showId: null,
       videoType: 'MOVIE',
     };
-    const placings = () =>
-      hbo.state.calls.filter(({ pathname }) => pathname === '/content/seasons');
+    const showListings = () =>
+      hbo.state.calls.filter(
+        ({ pathname, searchParams }) =>
+          pathname === '/content/shows' && searchParams.has('filter[showType]'),
+      );
     /** The market listed, then a night of candidates: what it found */
     const night = async (withEpisode = true) => {
       if (withEpisode) {
@@ -587,59 +593,55 @@ describe('hbomaxReader.readPage', () => {
       catalogue(10);
     });
 
-    it('asks only about the candidates once the seasons are placed', async () => {
+    it('asks only about the candidates once the market’s shows place the seasons', async () => {
       expect(await night()).toEqual(['urn:hbo:episode:hg-1']);
-      expect(placings()).not.toHaveLength(0);
+      expect(showListings()).not.toHaveLength(0);
       expect(error).not.toHaveBeenCalled();
     });
 
-    // By-id rows may link their show but not their season: the episode
-    // asked stands for its season
-    it('places a season by its episode’s own show link', async () => {
-      hbo.state.idRowsLinkShow = true;
-      hbo.state.idRowsLinkSeason = false;
-      hbo.state.seasonsLinkShow = false;
+    it('places miniseries seasons too', async () => {
+      hbo.state.miniseries.add('show-hg');
       expect(await night()).toEqual(['urn:hbo:episode:hg-1']);
+      expect(error).not.toHaveBeenCalled();
     });
 
-    // The safety net: a season answer in another shape places no episode,
+    // The safety net: a shows answer without season links places no episode,
     // so the night asks about every title, loudly, rather than miss a play
-    it('asks about every title when no season can be placed in its show', async () => {
-      hbo.state.seasonsLinkShow = false;
-      // 30 seasons more: two requests' worth
+    it('asks about every title when /content/shows carries no season links', async () => {
+      hbo.state.showsLinkSeasons = false;
+      // 30 shows more: two pages' worth
       for (let n = 0; n < 30; n++) {
         hbo.state.videos.push(episode(`s-${n}`, `show-${n}`, 1, 1));
       }
-      // Its episodes can't be named either (that read is changed): a film
       expect(await night(false)).toEqual(['urn:hbo:feature:old-film']);
       expect(error).toHaveBeenCalledWith(
-        expect.stringContaining('seasons unplaced (changed)'),
+        expect.stringContaining('shows unreadable (changed)'),
       );
       expect(error).toHaveBeenCalledWith(
         expect.stringContaining('the catalogue names no show'),
       );
-      // One request a run finds the answer unplaceable, not one a batch
-      expect(placings()).toHaveLength(2);
+      // Fails fast on page 1 per run, not every page
+      expect(showListings()).toHaveLength(2);
     });
 
     it.each([
       ['refused', 400, '{"errors":[{"code":"invalid.parameter"}]}'],
       ['down', 503, ''],
     ])(
-      'asks about every title when the seasons’ lookup is %s',
+      'asks about every title when the shows listing is %s',
       async (_, status, text) => {
-        // Every try of the market listing's run, then the night's
         for (let n = 0; n < 4; n++) {
           hbo.state.failNext.push({
-            match: ({ pathname }) => pathname === '/content/seasons',
+            match: ({ pathname, searchParams }) =>
+              pathname === '/content/shows' &&
+              searchParams.has('filter[showType]'),
             status,
             text,
           });
         }
-        // No episode played: naming would ask the seasons too
         expect(await night(false)).toEqual(['urn:hbo:feature:old-film']);
         expect(error).toHaveBeenCalledWith(
-          expect.stringContaining('seasons unplaced'),
+          expect.stringContaining('shows unreadable'),
         );
       },
     );
@@ -972,28 +974,18 @@ describe('a nightly HBO Max run', () => {
     ]);
   });
 
-  it('places the market’s seasons in their shows once, for every member', async () => {
-    const placings = () =>
-      hbo.state.calls.filter(({ pathname }) => pathname === '/content/seasons')
-        .length;
-    // The market's 4 seasons, placed with its listing before tonight
-    const placed = placings();
-    expect(placed).toBe(1);
-    await readPage(0, undefined, NIGHTLY);
-    await readPage(0, undefined, NIGHTLY);
-    expect(placings()).toBe(placed);
-  });
-
-  it('names the market’s shows once, for every member', async () => {
+  it('lists and names the market’s shows once per day, for every member', async () => {
     const shows = () =>
-      hbo.state.calls.filter(({ pathname }) => pathname === '/content/shows')
-        .length;
+      hbo.state.calls.filter(
+        ({ pathname, searchParams }) =>
+          pathname === '/content/shows' && searchParams.has('filter[showType]'),
+      ).length;
     const plan = { ...NIGHTLY, titles: ['Other'] };
     await readPage(0, undefined, plan);
-    const named = shows();
-    expect(named).toBeGreaterThan(0);
+    const listed = shows();
+    expect(listed).toBeGreaterThan(0);
     await readPage(0, undefined, plan);
-    expect(shows()).toBe(named);
+    expect(shows()).toBe(listed);
   });
 
   // The documented lag: started and finished between two nights, on no

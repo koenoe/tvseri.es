@@ -103,13 +103,17 @@ const idsOf = (url: URL) =>
 const link = (id: string, type: string) => ({ data: { id, type } });
 
 /**
- * The production answer of 3-4 Dec 2026 to `/content/videos` by id with
- * `include=season`: rows that link only their season, and the default
- * resources sent along, no season among them
+ * The production answer of 3-4 Dec 2026 to `/content/videos` by id:
+ * rows that link only their season, no show sent along
  */
 const linkingOnlySeasons = (ids: ReadonlyArray<string>) => ({
   data: ids.map((id) => ({
-    attributes: { videoType: 'EPISODE' },
+    attributes: {
+      episodeNumber: 1,
+      name: `Episode ${id}`,
+      seasonNumber: 1,
+      videoType: 'EPISODE',
+    },
     id,
     relationships: {
       creditGroups: { data: [] },
@@ -124,24 +128,7 @@ const linkingOnlySeasons = (ids: ReadonlyArray<string>) => ({
   included: [
     { attributes: {}, id: 'route-1', type: 'route' },
     { attributes: {}, id: 'image-1', type: 'image' },
-    {
-      attributes: {},
-      id: 'rating-1',
-      relationships: { contentRatingSystem: link('system-1', 'system') },
-      type: 'contentRating',
-    },
-    { attributes: {}, id: 'descriptor-1', type: 'contentDescriptor' },
   ],
-});
-
-/** `/content/seasons` by id as JSON:API would send it (inferred: never seen) */
-const seasonsLinkingShows = (url: URL) => ({
-  data: idsOf(url).map((id) => ({
-    attributes: { seasonNumber: 1 },
-    id,
-    relationships: { show: link(`show-of-${id}`, 'show') },
-    type: 'season',
-  })),
 });
 
 let calls: URL[];
@@ -164,17 +151,13 @@ const answering = (answers: Answers) => {
 const asked = (pathname: string) =>
   calls.filter((url) => url.pathname === pathname);
 
-const videosById = {
-  '/content/videos': (url: URL) => ({ body: linkingOnlySeasons(idsOf(url)) }),
-};
-
 const unpaced = async () => {};
 
 beforeEach(async () => {
   calls = [];
   error = vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
-  // Each test a fresh instance: what `/content/seasons` sends is logged once an instance
+  // Each test a fresh instance: shape errors are logged once an instance
   vi.resetModules();
   content = await import('./content');
 });
@@ -184,198 +167,100 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('placeSeasons', () => {
-  const placeSeasons: typeof content.placeSeasons = (...args) =>
-    content.placeSeasons(...args);
-
-  it('places episodes that link only their season by asking the seasons by id', async () => {
+describe('listShowsPageOf', () => {
+  it('lists shows with their names and season ids', async () => {
     answering({
-      ...videosById,
-      '/content/seasons': (url) => ({ body: seasonsLinkingShows(url) }),
+      '/content/shows': () => ({
+        body: {
+          data: [
+            {
+              attributes: { name: 'Succession', showType: 'SERIES' },
+              id: 'show-1',
+              relationships: {
+                seasons: {
+                  data: [
+                    { id: 'season-1', type: 'season' },
+                    { id: 'season-2', type: 'season' },
+                  ],
+                },
+              },
+              type: 'show',
+            },
+          ],
+          meta: { totalPages: 3 },
+        },
+      }),
     });
-    const placed = await placeSeasons(session(), ['ep-1', 'ep-2'], unpaced);
-    expect(placed).toEqual({
-      found: new Map([
-        ['ep-1', 'show-of-season-of-ep-1'],
-        ['ep-2', 'show-of-season-of-ep-2'],
-      ]),
+    const listPage = content.listShowsPageOf(session());
+    expect(await listPage('SERIES', 1)).toEqual({
       ok: true,
+      shows: [
+        {
+          id: 'show-1',
+          name: 'Succession',
+          seasons: ['season-1', 'season-2'],
+        },
+      ],
+      totalPages: 3,
     });
-    const [seasons] = asked('/content/seasons');
-    expect(seasons?.searchParams.get('filter[id]')).toBe(
-      'season-of-ep-1,season-of-ep-2',
-    );
+    const [req] = asked('/content/shows');
+    expect(req?.searchParams.get('filter[showType]')).toBe('SERIES');
+    expect(req?.searchParams.get('page[size]')).toBe('20');
     expect(error).not.toHaveBeenCalled();
   });
 
-  // The safety net: the night falls back to asking about every title
-  it('fails as changed, logging the seasons’ keys once, when no season links its show', async () => {
+  // The safety net: a changed shows listing with no seasons fails fast and logs once
+  it('fails as changed, logging once, when no show on a non-empty page carries seasons', async () => {
     answering({
-      ...videosById,
-      '/content/seasons': (url) => ({
+      '/content/shows': () => ({
         body: {
-          data: idsOf(url).map((id) => ({
-            attributes: { name: 'A season' },
-            id,
-            relationships: { images: { data: [] } },
-            type: 'season',
-          })),
+          data: [
+            {
+              attributes: { name: 'Succession' },
+              id: 'show-1',
+              relationships: { images: { data: [] } },
+              type: 'show',
+            },
+          ],
+          meta: { totalPages: 1 },
         },
       }),
     });
-    for (const ids of [['ep-1'], ['ep-2']]) {
-      expect(await placeSeasons(session(), ids, unpaced)).toEqual({
-        ok: false,
-        reason: 'changed',
-      });
-    }
+    const listPage = content.listShowsPageOf(session());
+    expect(await listPage('SERIES', 1)).toEqual({
+      ok: false,
+      reason: 'changed',
+    });
+    expect(await listPage('MINISERIES', 1)).toEqual({
+      ok: false,
+      reason: 'changed',
+    });
     expect(error).toHaveBeenCalledTimes(1);
     const [line] = error.mock.calls[0] ?? [];
     expect(line).toBe(
-      '[HBO MAX SYNC] /content/seasons places no season in a show: row keys attributes,id,relationships,type; relationships images; included none',
+      '[HBO MAX SYNC] /content/shows links no season: row keys attributes,id,relationships,type; relationships images; included none',
     );
-    expect(line).not.toMatch(/ep-1|season-of|A season/);
+    expect(line).not.toMatch(/show-1|Succession/);
   });
 
-  it.each([
-    ['refused', 404, 'read-failed'],
-    ['down', 503, 'unavailable'],
-  ] as const)(
-    'fails as it came, logging once, when the seasons’ request is %s',
-    async (_, status, reason) => {
-      answering({
-        ...videosById,
-        '/content/seasons': () => ({ status }),
-      });
-      for (const ids of [['ep-1'], ['ep-2']]) {
-        expect(await placeSeasons(session(), ids, unpaced)).toEqual({
-          ok: false,
-          reason,
-        });
-      }
-      expect(error).toHaveBeenCalledTimes(1);
-      expect(error).toHaveBeenCalledWith(
-        `[HBO MAX SYNC] /content/seasons places no season in a show: the request failed (${reason})`,
-      );
-    },
-  );
-
-  // A filter it ignores, or seasons it doesn't know: the seasons' line, not
-  // the episodes', says what came back
-  it.each([
-    ['no rows', () => ({ data: [] }), 'no rows'],
-    [
-      'other seasons',
-      () => ({
-        data: [
-          {
-            id: 'season-elsewhere',
-            relationships: { show: link('show-elsewhere', 'show') },
-            type: 'season',
-          },
-        ],
-      }),
-      'row keys id,relationships,type; relationships show; included none',
-    ],
-  ] as const)(
-    'fails as changed, logging once, when the seasons answer %s',
-    async (_, body, shape) => {
-      answering({
-        ...videosById,
-        '/content/seasons': () => ({ body: body() }),
-      });
-      expect(await placeSeasons(session(), ['ep-1'], unpaced)).toEqual({
-        ok: false,
-        reason: 'changed',
-      });
-      expect(error).toHaveBeenCalledTimes(1);
-      expect(error).toHaveBeenCalledWith(
-        `[HBO MAX SYNC] /content/seasons places no season in a show: ${shape}`,
-      );
-    },
-  );
-
-  it('asks no season of an episode that links its own show', async () => {
+  it('handles an empty show type cleanly', async () => {
     answering({
-      '/content/videos': () => ({
-        body: {
-          data: [
-            {
-              id: 'ep-1',
-              relationships: {
-                season: link('season-1', 'season'),
-                show: link('show-1', 'show'),
-              },
-            },
-          ],
-        },
-      }),
+      '/content/shows': () => ({ body: { data: [], meta: { totalPages: 0 } } }),
     });
-    expect(await placeSeasons(session(), ['ep-1'], unpaced)).toEqual({
-      found: new Map([['ep-1', 'show-1']]),
+    const listPage = content.listShowsPageOf(session());
+    expect(await listPage('MINISERIES', 1)).toEqual({
       ok: true,
+      shows: [],
+      totalPages: 0,
     });
-    expect(asked('/content/seasons')).toEqual([]);
-  });
-
-  it('paces every request, the seasons’ too', async () => {
-    answering({
-      ...videosById,
-      '/content/seasons': (url) => ({ body: seasonsLinkingShows(url) }),
-    });
-    let paced = 0;
-    await placeSeasons(session(), ['ep-1'], async () => {
-      paced += 1;
-    });
-    expect(paced).toBe(calls.length);
-    expect(paced).toBe(2);
-  });
-
-  // Ids go into the query unencoded: anything else is never asked
-  it('never asks a season id that isn’t URL-safe', async () => {
-    answering({
-      '/content/seasons': (url) => ({ body: seasonsLinkingShows(url) }),
-      '/content/videos': () => ({
-        body: {
-          data: [
-            { id: 'ep-1', relationships: { season: link('a&b=c', 'season') } },
-            {
-              id: 'ep-2',
-              relationships: { season: link('season-2', 'season') },
-            },
-          ],
-        },
-      }),
-    });
-    expect(await placeSeasons(session(), ['ep-1', 'ep-2'], unpaced)).toEqual({
-      found: new Map([['ep-2', 'show-of-season-2']]),
-      ok: true,
-    });
-    expect(asked('/content/seasons')[0]?.searchParams.get('filter[id]')).toBe(
-      'season-2',
-    );
+    expect(error).not.toHaveBeenCalled();
   });
 });
 
 describe('nameVideos', () => {
-  /** Naming's answer: rows that link only their season, no show sent along */
-  const namingOnlySeasons = (url: URL) => {
-    const body = linkingOnlySeasons(idsOf(url));
-    return {
-      body: {
-        ...body,
-        data: body.data.map((row) => ({
-          ...row,
-          attributes: {
-            episodeNumber: 1,
-            name: `Episode ${row.id}`,
-            seasonNumber: 1,
-            videoType: 'EPISODE',
-          },
-        })),
-      },
-    };
-  };
+  const namingOnlySeasons = (url: URL) => ({
+    body: linkingOnlySeasons(idsOf(url)),
+  });
   const showNames = (url: URL) => ({
     body: {
       data: idsOf(url).map((id) => ({
@@ -386,19 +271,91 @@ describe('nameVideos', () => {
     },
   });
 
-  it('names a video that links only its season by its season’s show', async () => {
+  it('names an uncatalogued episode via its watch route, once per season', async () => {
     answering({
-      '/content/seasons': (url) => ({ body: seasonsLinkingShows(url) }),
-      '/content/shows': showNames,
+      '/cms/routes/video/watch/ep-1': () => ({
+        body: {
+          data: { id: 'route-1', type: 'route' },
+          included: [
+            {
+              id: 'ep-1',
+              relationships: { show: link('show-of-ep-1', 'show') },
+              type: 'video',
+            },
+            {
+              attributes: { name: 'Athletes To Watch' },
+              id: 'show-of-ep-1',
+              type: 'show',
+            },
+          ],
+        },
+      }),
+      '/content/videos': () => ({
+        body: {
+          data: [
+            {
+              attributes: {
+                episodeNumber: 1,
+                name: 'Episode ep-1',
+                seasonNumber: 1,
+                videoType: 'EPISODE',
+              },
+              id: 'ep-1',
+              relationships: { season: link('shared-season', 'season') },
+              type: 'video',
+            },
+            {
+              attributes: {
+                episodeNumber: 2,
+                name: 'Episode ep-2',
+                seasonNumber: 1,
+                videoType: 'EPISODE',
+              },
+              id: 'ep-2',
+              relationships: { season: link('shared-season', 'season') },
+              type: 'video',
+            },
+          ],
+          included: [],
+        },
+      }),
+    });
+    const named = await content.nameVideos(
+      session(),
+      ['ep-1', 'ep-2'],
+      unpaced,
+    );
+    expect(named.ok && named.videos.get('ep-1')?.showName).toBe(
+      'Athletes To Watch',
+    );
+    expect(named.ok && named.videos.get('ep-2')?.showName).toBe(
+      'Athletes To Watch',
+    );
+    expect(
+      calls.filter((u) => u.pathname.startsWith('/cms/routes/video/watch/')),
+    ).toHaveLength(1);
+    expect(asked('/content/shows')).toEqual([]);
+  });
+
+  it('uses known show names without calling /content/shows or watch routes', async () => {
+    answering({
       '/content/videos': namingOnlySeasons,
     });
-    const named = await content.nameVideos(session(), ['ep-1'], unpaced);
-    expect(named.ok && named.videos.get('ep-1')?.showName).toBe(
-      'Name of show-of-season-of-ep-1',
+    const named = await content.nameVideos(
+      session(),
+      ['ep-1'],
+      unpaced,
+      new Map([['ep-1', 'show-1']]),
+      new Map([['show-1', 'Succession']]),
+    );
+    expect(named.ok && named.videos.get('ep-1')?.showName).toBe('Succession');
+    expect(asked('/content/shows')).toEqual([]);
+    expect(calls.filter((u) => u.pathname.startsWith('/cms/routes/'))).toEqual(
+      [],
     );
   });
 
-  it('asks no season of a video the catalogue placed', async () => {
+  it('asks /content/shows when placed by catalogue without a cached show name', async () => {
     answering({
       '/content/shows': showNames,
       '/content/videos': namingOnlySeasons,
@@ -412,14 +369,15 @@ describe('nameVideos', () => {
     expect(named.ok && named.videos.get('ep-1')?.showName).toBe(
       'Name of show-1',
     );
-    expect(asked('/content/seasons')).toEqual([]);
+    expect(calls.filter((u) => u.pathname.startsWith('/cms/routes/'))).toEqual(
+      [],
+    );
   });
 
-  // Naming worked before the seasons were asked: a failed lookup leaves
-  // the video showless, as then, rather than fail the page
-  it('leaves a video showless when its season can’t be placed', async () => {
+  // A failed watch-route fallback leaves the video showless rather than fail the page
+  it('leaves a video showless when its watch route fails', async () => {
     answering({
-      '/content/seasons': () => ({ status: 404 }),
+      '/cms/routes/video/watch/ep-1': () => ({ status: 404 }),
       '/content/videos': namingOnlySeasons,
     });
     const named = await content.nameVideos(session(), ['ep-1'], unpaced);
@@ -441,9 +399,9 @@ describe('nameVideos', () => {
     expect(error).toHaveBeenCalledTimes(1);
   });
 
-  it('is signed out when the seasons’ lookup refuses the bearer', async () => {
+  it('is signed out when the watch route refuses the bearer', async () => {
     answering({
-      '/content/seasons': () => ({
+      '/cms/routes/video/watch/ep-1': () => ({
         body: { errors: [{ code: 'invalid.token' }] },
         status: 400,
       }),
@@ -453,7 +411,6 @@ describe('nameVideos', () => {
       ok: false,
       reason: 'signed-out',
     });
-    // A session's end is no news about the seasons' shape
     expect(error).not.toHaveBeenCalled();
   });
 });

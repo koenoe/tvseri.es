@@ -183,14 +183,14 @@ describe('one member’s night, in requests', () => {
       });
     }
     vi.setSystemTime(NIGHT);
-    await night(hbomaxReader, BEARER, FULL, calls, true);
+    // The market's shows (names + season links) refresh once a day alongside the
+    // video listing: 20 shows a request, shared across every member
+    const refresh = await night(hbomaxReader, BEARER, FULL, calls, true);
+    expect(refresh).toBeGreaterThan(FILLER_SHOWS / 20);
     const plan = nightly(
       MEMBER_SHOWS.map((show) => `show-${show}`),
       WATCHLIST,
     );
-    // The market's shows named, shared: 20 a request, once a month
-    const naming = await night(hbomaxReader, BEARER, plan, calls, true);
-    expect(naming).toBeGreaterThan(FILLER_SHOWS / 20);
 
     const before = await night(hbomaxReader, BEARER, FULL, calls);
     const from = calls();

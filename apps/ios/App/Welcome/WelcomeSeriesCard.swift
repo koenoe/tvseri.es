@@ -54,37 +54,14 @@ struct WelcomeSeriesCard: View {
                 .padding(.bottom, Spacing.s24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 .containerBackground(.clear, for: .navigation)
-                .navigationTitle(Text(verbatim: (!wide && pickingUpTo) ? (resolvedSeries?.title ?? tile.title) : ""))
-                .toolbarTitleDisplayMode(.inline)
                 .sheetChrome()
                 .toolbar {
-                    if !wide && pickingUpTo {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button {
-                                withAnimation(swapAnimation) { pickingUpTo = false }
-                            } label: {
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
-                                    .foregroundStyle(.primary)
-                            }
-                            .buttonStyle(.glassCircle(SheetClose.diameter))
-                            .accessibilityLabel(Text(verbatim: welcome.actions.back))
-                        }
-                        .sharedBackgroundVisibility(.hidden)
-
-                        ToolbarItem(placement: .confirmationAction) {
-                            CloseCircleButton { dismiss() }
-                        }
-                        .sharedBackgroundVisibility(.hidden)
-                    } else {
-                        SheetClose { dismiss() }
-                    }
+                    SheetClose { dismiss() }
                 }
         }
         .presentationDetents(detents)
         .presentationSizing(.page)
         .presentationDragIndicator(.visible)
-        .presentationContentInteraction(pickingUpTo ? .scrolls : .automatic)
         .presentationBackground {
             GeometryReader { proxy in
                 ZStack(alignment: .top) {
@@ -97,9 +74,6 @@ struct WelcomeSeriesCard: View {
                         height: heroHeight(for: proxy.size.height)
                     )
                     .environment(\.windowSize, proxy.size)
-                    groundColor
-                        .opacity(pickingUpTo ? (wide ? 0.72 : 0.92) : 0)
-                        .animation(swapAnimation, value: pickingUpTo)
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
             }
@@ -142,14 +116,9 @@ struct WelcomeSeriesCard: View {
     private var cardStage: some View {
         ZStack(alignment: .bottomLeading) {
             if pickingUpTo {
-                ScrollView {
-                    upToStage
-                        .padding(.top, pose == .wide ? Spacing.s16 : Spacing.s8)
-                }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize)
-                .id("picker")
-                .transition(swapTransition)
+                upToStage
+                    .id("picker")
+                    .transition(swapTransition)
             } else {
                 richStage
                     .id("rich")
@@ -204,24 +173,21 @@ struct WelcomeSeriesCard: View {
     }
 
     private var upToStage: some View {
-        let wide = pose == .wide
-        return VStack(alignment: .leading, spacing: Spacing.s12) {
-            if wide {
-                HStack(spacing: Spacing.s12) {
-                    Button {
-                        withAnimation(swapAnimation) { pickingUpTo = false }
-                    } label: {
-                        CapsuleLabel(verbatim: welcome.actions.back, glyph: .chevronLeft16, size: .xs)
-                    }
-                    .buttonStyle(.borderedCapsule(.xs))
-
-                    Text(verbatim: resolvedSeries?.title ?? tile.title)
-                        .kitFont(.title3)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-
-                    Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            HStack(spacing: Spacing.s12) {
+                Button {
+                    withAnimation(swapAnimation) { pickingUpTo = false }
+                } label: {
+                    CapsuleLabel(verbatim: welcome.actions.back, glyph: .chevronLeft16, size: .xs)
                 }
+                .buttonStyle(.borderedCapsule(.xs))
+
+                Text(verbatim: resolvedSeries?.title ?? tile.title)
+                    .kitFont(.title3)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+
+                Spacer(minLength: 0)
             }
 
             if part == .watching {
@@ -230,25 +196,43 @@ struct WelcomeSeriesCard: View {
                     history: page?.history,
                     failed: historyFailed,
                     groundColor: groundColor,
-                    framed: wide,
                     selectedSeason: $selectedSeason,
                     onRetry: retryHistory,
                     onPick: { submit(.upTo($0)) }
                 )
             } else {
-                seasonStopPanel(framed: wide)
+                seasonStopPanel
             }
         }
     }
 
-    /// In-place season grid for Watched shows with 6+ seasons: glass card over
-    /// the backdrop on Wide, borderless directly on the tinted sheet on portrait.
-    private func seasonStopPanel(framed: Bool) -> some View {
+    /// In-place glass season grid for Watched shows with 6+ seasons.
+    private var seasonStopPanel: some View {
         let shape = RoundedRectangle(cornerRadius: 16)
         let stopSeasons = Array(offeredSeasons.dropLast())
         let columns = [GridItem(.adaptive(minimum: 88), spacing: Spacing.s8)]
+        let grid = LazyVGrid(columns: columns, spacing: Spacing.s8) {
+            ForEach(stopSeasons, id: \.self) { season in
+                Button {
+                    submit(.season(season))
+                } label: {
+                    Text(verbatim: "Season \(season)")
+                        .kitFont(.bodySm, weight: .medium)
+                        .monospacedDigit()
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 40)
+                        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 10)
+                                .strokeBorder(.white.opacity(0.1), lineWidth: 1)
+                        }
+                }
+                .buttonStyle(.plain)
+            }
+        }
 
-        let content = VStack(alignment: .leading, spacing: Spacing.s16) {
+        return VStack(alignment: .leading, spacing: Spacing.s16) {
             VStack(alignment: .leading, spacing: Spacing.s4) {
                 Text(verbatim: welcome.watched.question)
                     .kitFont(.title3)
@@ -259,40 +243,20 @@ struct WelcomeSeriesCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            LazyVGrid(columns: columns, spacing: Spacing.s8) {
-                ForEach(stopSeasons, id: \.self) { season in
-                    Button {
-                        submit(.season(season))
-                    } label: {
-                        Text(verbatim: "Season \(season)")
-                            .kitFont(.bodySm, weight: .medium)
-                            .monospacedDigit()
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 40)
-                            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 10)
-                                    .strokeBorder(.white.opacity(0.1), lineWidth: 1)
-                            }
-                    }
-                    .buttonStyle(.plain)
+            ViewThatFits(in: .vertical) {
+                grid
+                ScrollView {
+                    grid
                 }
+                .scrollIndicators(.hidden)
             }
+            .frame(maxHeight: 180)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-
-        return Group {
-            if framed {
-                content
-                    .padding(Spacing.s16)
-                    .background(.white.opacity(0.08), in: shape)
-                    .overlay {
-                        shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
-                    }
-            } else {
-                content
-            }
+        .padding(Spacing.s16)
+        .background(.white.opacity(0.08), in: shape)
+        .overlay {
+            shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
         }
     }
 

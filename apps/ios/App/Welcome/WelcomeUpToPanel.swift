@@ -8,7 +8,6 @@ struct WelcomeUpToPanel: View {
     let history: SeriesHistory?
     let failed: Bool
     let groundColor: Color
-    var framed = true
     @Binding var selectedSeason: Int
     let onRetry: () async -> Void
     let onPick: (Episode.Ref) -> Void
@@ -46,7 +45,7 @@ struct WelcomeUpToPanel: View {
 
                 if let active {
                     let columns = [GridItem(.adaptive(minimum: 58), spacing: Spacing.s8)]
-                    LazyVGrid(columns: columns, spacing: Spacing.s12) {
+                    let grid = LazyVGrid(columns: columns, spacing: Spacing.s12) {
                         ForEach(active.episodes) { episode in
                             let ref = Episode.Ref(seasonNumber: active.seasonNumber, episodeNumber: episode.episodeNumber)
                             let baseState = MarkChip.State.from(episode, isNextUp: false)
@@ -68,6 +67,15 @@ struct WelcomeUpToPanel: View {
                     .id(active.seasonNumber)
                     .transition(.opacity)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: active.seasonNumber)
+
+                    ViewThatFits(in: .vertical) {
+                        grid
+                        ScrollView {
+                            grid
+                        }
+                        .scrollIndicators(.hidden)
+                    }
+                    .frame(maxHeight: 180)
                 }
             } else if failed {
                 RetryLine(message: "Episodes didn’t load right now.") {
@@ -86,15 +94,11 @@ struct WelcomeUpToPanel: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
-        if framed {
-            bodyContent
-                .padding(Spacing.s16)
-                .background(.white.opacity(0.08), in: shape)
-                .overlay {
-                    shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
-                }
-        } else {
-            bodyContent
-        }
+        bodyContent
+            .padding(Spacing.s16)
+            .background(.white.opacity(0.08), in: shape)
+            .overlay {
+                shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
+            }
     }
 }

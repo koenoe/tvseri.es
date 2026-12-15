@@ -114,26 +114,11 @@ export default function PicksBar({
                 });
                 const handleOpen = onOpen ? () => onOpen(tile) : undefined;
                 const handleRemove = () => onRemove(tile);
-                const chipClass = cn(
-                  'inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 pr-1 text-caption text-white',
-                  tile.poster ? 'pl-1.5' : 'pl-3',
-                );
                 return (
-                  <li className={chipClass} key={tile.seriesId}>
-                    {tile.poster ? (
-                      <span
-                        aria-hidden="true"
-                        className="relative h-[22px] w-[15px] shrink-0 overflow-hidden rounded-[4px] bg-white/10"
-                      >
-                        <Image
-                          alt=""
-                          className="object-cover"
-                          fill
-                          sizes="16px"
-                          src={tile.poster}
-                        />
-                      </span>
-                    ) : null}
+                  <li
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 pl-3 pr-1 text-caption text-white"
+                    key={tile.seriesId}
+                  >
                     {handleOpen ? (
                       <button
                         className="max-w-[180px] cursor-pointer truncate hover:underline"

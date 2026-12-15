@@ -86,22 +86,20 @@ describe('connectOrder', () => {
     });
   });
 
-  it('shows every picked one that syncs, past three', () => {
+  it('caps lead to three cards so the step fits on screen and keeps extra picked services first in More', () => {
     const picked = [
       provider(350, 'Apple TV+'),
       provider(531, 'Paramount+'),
       provider(38, 'BBC iPlayer'),
       provider(8, 'Netflix'),
     ];
-    expect(connectOrder(picked).lead).toEqual([
-      'appletv',
-      'paramount',
-      'bbc',
-      'netflix',
-    ]);
+    expect(connectOrder(picked)).toEqual({
+      lead: ['appletv', 'paramount', 'bbc'],
+      more: ['netflix', 'prime', 'hbomax'],
+    });
   });
 
-  it('folds a single leftover service into lead instead of showing More services · 1', () => {
+  it('orders all five picked services before the unpicked one, keeping three visible at rest', () => {
     const picked = [
       provider(531, 'Paramount+'),
       provider(350, 'Apple TV+'),
@@ -110,8 +108,8 @@ describe('connectOrder', () => {
       provider(38, 'BBC iPlayer'),
     ];
     expect(connectOrder(picked)).toEqual({
-      lead: ['paramount', 'appletv', 'prime', 'netflix', 'bbc', 'hbomax'],
-      more: [],
+      lead: ['paramount', 'appletv', 'prime'],
+      more: ['netflix', 'bbc', 'hbomax'],
     });
   });
 

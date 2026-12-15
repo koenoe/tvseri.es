@@ -186,14 +186,7 @@ struct WelcomeGridStep: View {
         if picksExpanded, !items.isEmpty {
             FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8, alignment: alignment) {
                 ForEach(items) { tile in
-                    let hasPoster = !(tile.poster ?? "").isEmpty
                     HStack(spacing: Spacing.s6) {
-                        if hasPoster {
-                            Picture(tile.poster ?? "", .poster, radius: 4)
-                                .frame(width: 15, height: 22)
-                                .clipShape(.rect(cornerRadius: 4))
-                                .accessibilityHidden(true)
-                        }
                         Button {
                             focusedTile = tile
                         } label: {
@@ -223,7 +216,7 @@ struct WelcomeGridStep: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(verbatim: "Remove \(tile.title)"))
                     }
-                    .padding(.leading, hasPoster ? 6 : Spacing.s12)
+                    .padding(.leading, Spacing.s12)
                     .padding(.trailing, Spacing.s4)
                     .frame(height: 32)
                     .background(.white.opacity(0.1), in: .capsule)

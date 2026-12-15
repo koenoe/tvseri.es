@@ -57,8 +57,8 @@ final class MotionCaptureTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedIn"]
         app.launch()
-        XCTAssertTrue(app.buttons["Library"].firstMatch.waitForExistence(timeout: 30))
-        app.buttons["Library"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["You"].firstMatch.waitForExistence(timeout: 30))
+        app.buttons["You"].firstMatch.tap()
         let calendar = app.buttons["Calendar"].firstMatch
         XCTAssertTrue(calendar.waitForExistence(timeout: 10))
         calendar.tap()

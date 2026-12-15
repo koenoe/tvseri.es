@@ -14,8 +14,8 @@ final class EditProfileTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedIn"]
         app.launch()
-        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 30))
-        app.buttons["Library"].tap()
+        XCTAssertTrue(app.buttons["You"].waitForExistence(timeout: 30))
+        app.buttons["You"].tap()
 
         XCTAssertFalse(app.buttons["Edit profile"].exists, "an Edit profile button besides Settings")
         app.openLibrarySettings()

@@ -23,7 +23,7 @@ final class LaunchTests: XCTestCase {
         let app = launch("signedOut")
 
         XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
-        for tab in ["Home", "Discover", "Library"] {
+        for tab in ["Home", "Discover", "You"] {
             XCTAssertTrue(app.buttons[tab].exists, "\(tab) tab")
         }
         // Home is open to all: no Sign in and no circles up top.
@@ -36,7 +36,7 @@ final class LaunchTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Duration"].firstMatch.waitForExistence(timeout: 5))
         shoot("discover")
 
-        app.buttons["Library"].tap()
+        app.buttons["You"].tap()
         XCTAssertTrue(app.staticTexts["S04E01"].waitForExistence(timeout: 5))
         // Apple's button beside Keep browsing, and the line to the other ways.
         for way in ["Continue with Apple", "Keep browsing", "Other ways to sign in"] {
@@ -81,7 +81,7 @@ final class LaunchTests: XCTestCase {
     func testLibraryHasAGearForSettingsAndYourDataAsksBeforeDeleting() {
         let app = launch("signedIn")
 
-        app.buttons["Library"].tap()
+        app.buttons["You"].tap()
         // Signed in, Settings is the menu's own bar item.
         shoot("library")
         app.openLibrarySettings()
@@ -112,7 +112,7 @@ final class LaunchTests: XCTestCase {
     @MainActor
     func testSigningOutKeepsLibraryAndShowsItSignedOut() {
         let app = launch("signedIn")
-        app.buttons["Library"].tap()
+        app.buttons["You"].tap()
         app.openLibrarySettings()
 
         app.buttons["Sign out"].firstMatch.tap()
@@ -123,7 +123,7 @@ final class LaunchTests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["S04E01"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Continue with Apple"].exists)
-        XCTAssertTrue(app.buttons["Library"].isSelected)
+        XCTAssertTrue(app.buttons["You"].isSelected)
     }
 
     @MainActor

@@ -31,7 +31,7 @@ extension WindowSuites {
                 switch tab {
                 case .home: "Home"
                 case .discover: "Discover"
-                case .library, .search: "Library"
+                case .library, .search: "You"
                 }
             }
         }

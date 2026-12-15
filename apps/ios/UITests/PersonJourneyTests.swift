@@ -162,8 +162,8 @@ final class PersonJourneyTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedIn"]
         app.launch()
-        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 10))
-        app.buttons["Library"].tap()
+        XCTAssertTrue(app.buttons["You"].waitForExistence(timeout: 10))
+        app.buttons["You"].tap()
         app.openLibraryRow("Watching")
         let opened = app.openFirstLibraryTile()
         XCTAssertNotNil(opened, "no series on Watching")
@@ -173,7 +173,7 @@ final class PersonJourneyTests: XCTestCase {
         let series = app.buttons["More actions for \(page)"].firstMatch
         XCTAssertTrue(series.waitForExistence(timeout: 10), "the series didn't open from Watching")
         let name = openPersonFromSeriesCast(app)
-        opensTheSpouse(app, over: name, "Library")
+        opensTheSpouse(app, over: name, "You")
         back(app)
         XCTAssertTrue(series.waitForExistence(timeout: 5), "Library: the second Back didn't return to the series")
     }
@@ -260,8 +260,8 @@ final class PersonJourneyTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedIn"]
         app.launch()
-        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 10))
-        app.buttons["Library"].tap()
+        XCTAssertTrue(app.buttons["You"].waitForExistence(timeout: 10))
+        app.buttons["You"].tap()
         app.openLibraryRow("Watching")
         let opened = app.openFirstLibraryTile()
         XCTAssertNotNil(opened, "no series on Watching")

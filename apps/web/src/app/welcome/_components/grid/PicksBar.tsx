@@ -51,8 +51,8 @@ export default function PicksBar({
     .slice(0, 3);
   const toggle = () => setOpen((value) => !value);
   const pillClass = cn(
-    'inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-white/6 pr-3.5 text-body-sm font-medium text-white tabular-nums shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] transition-colors hover:bg-white/10',
-    faces.length > 0 ? 'pl-1.5' : 'pl-3.5',
+    'inline-flex h-10 cursor-pointer items-center gap-2.5 rounded-full bg-white/6 pr-3.5 text-body-sm font-medium text-white tabular-nums shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] transition-colors hover:bg-white/10',
+    faces.length > 0 ? 'pl-2.5' : 'pl-3.5',
   );
   const pill =
     items.length > 0 ? (
@@ -67,8 +67,8 @@ export default function PicksBar({
             {faces.map((tile, index) => (
               <span
                 className={cn(
-                  'relative h-[30px] w-5 overflow-hidden rounded-[5px] bg-white/10 ring-2 ring-[#0e1213]',
-                  index > 0 && '-ml-2',
+                  'relative h-6 w-4 overflow-hidden rounded-[4px] bg-white/10 ring-[1.5px] ring-[#0e1213]',
+                  index > 0 && '-ml-1.5',
                 )}
                 key={tile.seriesId}
               >
@@ -77,7 +77,7 @@ export default function PicksBar({
                     alt=""
                     className="object-cover"
                     fill
-                    sizes="20px"
+                    sizes="16px"
                     src={tile.poster}
                   />
                 ) : null}

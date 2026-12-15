@@ -144,14 +144,15 @@ struct WelcomeGridStep: View {
             } label: {
                 HStack(spacing: Spacing.s8) {
                     if !posterTiles.isEmpty {
-                        // Prototype `.pfaces`: up to 3 overlapping mini posters.
-                        HStack(spacing: -8) {
+                        // Prototype `.pfaces`: up to 3 overlapping mini posters,
+                        // inset comfortably clear of the 40 pt capsule's curve.
+                        HStack(spacing: -6) {
                             ForEach(posterTiles) { tile in
-                                Picture(tile.poster ?? "", .poster, radius: 5)
-                                    .frame(width: 20, height: 30)
-                                    .clipShape(.rect(cornerRadius: 5))
+                                Picture(tile.poster ?? "", .poster, radius: 4)
+                                    .frame(width: 16, height: 24)
+                                    .clipShape(.rect(cornerRadius: 4))
                                     .overlay {
-                                        RoundedRectangle(cornerRadius: 5)
+                                        RoundedRectangle(cornerRadius: 4)
                                             .strokeBorder(Color(.ground), lineWidth: 1.5)
                                     }
                             }
@@ -165,7 +166,7 @@ struct WelcomeGridStep: View {
                         .foregroundStyle(.white.opacity(0.6))
                         .rotationEffect(.degrees(picksExpanded ? 180 : 0))
                 }
-                .padding(.leading, posterTiles.isEmpty ? 14 : 6)
+                .padding(.leading, posterTiles.isEmpty ? 14 : 10)
                 .padding(.trailing, 14)
                 .frame(height: 40)
                 .background(.white.opacity(picksExpanded ? 0.12 : 0.06), in: .capsule)

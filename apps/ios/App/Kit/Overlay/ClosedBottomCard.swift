@@ -171,6 +171,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                     .padding(.leading, Spacing.s8)
                     .padding(.trailing, trailingPadding)
                     .padding(.bottom, Spacing.s8)
+                    .modifier(HorizontalSafeAreaBypass(enabled: trailingBarInset != nil))
                     .environment(\.colorScheme, isLight ? .light : .dark)
                     .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: expanded)
                     .accessibilityAddTraits(.isModal)
@@ -188,7 +189,6 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
         // iPhone other than the Duo) the bar draws over the tab's content,
         // so the card stays above it instead.
         .ignoresSafeArea(.container, edges: keepsClearOfFootBar ? [] : .bottom)
-        .modifier(HorizontalSafeAreaBypass(enabled: trailingBarInset != nil))
         .allowsHitTesting(item != nil)
         .onChange(of: item) { _, next in
             if next != nil {
@@ -208,7 +208,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
         maxHeight: CGFloat,
         mediumHeight: CGFloat
     ) -> some View {
-        let maxContentHeight = max(160, maxHeight - (grabberOverlaid ? 0 : 72))
+        let maxContentHeight = max(160, maxHeight - 72)
         let drag = sheetDrag(for: sizing)
         switch sizing {
         case .fit:
@@ -217,8 +217,10 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
             // expanding shorter content like `.frame(maxHeight:)` does.
             CappedHeightLayout(maxHeight: maxHeight) {
                 if grabberOverlaid {
+                    // The welcome's series card: no header and the grabber
+                    // over its art, so its content may take the whole height.
                     ZStack(alignment: .top) {
-                        content(item, maxContentHeight)
+                        content(item, max(160, maxHeight))
                         if dragEnabled {
                             grabber(lightSurface: lightSurface)
                                 .gesture(drag)

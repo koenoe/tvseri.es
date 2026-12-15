@@ -90,7 +90,10 @@ struct ServiceTileFace: View {
         let logoSize: CGFloat = compactToggle ? 52 : (wideToggle ? 48 : 56)
         let shape = RoundedRectangle(cornerRadius: 16)
 
-        VStack(spacing: (compactToggle || wideToggle) ? Spacing.s6 : Spacing.s8) {
+        // Settings' tile keeps its 6; the welcome's held tall breathes at 8.
+        let gap = isToggle && !compactToggle && !wideToggle ? Spacing.s8 : Spacing.s6
+
+        VStack(spacing: gap) {
             ServiceLogo(service: service, size: logoSize)
                 .opacity(isToggle && !isPicked ? 0.78 : 1)
             // `ServiceTile`'s label: `text-caption font-medium`.

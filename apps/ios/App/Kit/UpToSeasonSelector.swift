@@ -1,15 +1,18 @@
 import Core
 import SwiftUI
 
-/// Single-row horizontally scrollable season selector shared by Welcome's
-/// `WelcomeUpToPanel` and the series page's `UpToSheet`: keeps every season on
-/// one clean row with watched-progress dots and auto-scrolls the active season
-/// into view without popping a floating dropdown over the card.
+/// The web's `UpToTabs`: a dark `bg-black/25` strip of seasons with 6 pt
+/// progress dots, one scrolling row, shared by the series page's `UpToSheet`
+/// and the welcome's `WelcomeUpToPanel`.
 struct UpToSeasonSelector: View {
     static let compactLimit = 5
 
     let seasons: [SeriesHistory.SeasonGroup]
     let activeNumber: Int
+    /// Keeps the active season in view (centred as it opens and on each
+    /// pick) and the row still when it fits. Off by default, as the series
+    /// page's row; the welcome's panel turns it on.
+    var followsActive = false
     let onSelect: (Int) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -49,11 +52,13 @@ struct UpToSeasonSelector: View {
                 .background(.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 10))
             }
             .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
+            .scrollBounceBehavior(followsActive ? .basedOnSize : .automatic)
             .onAppear {
+                guard followsActive else { return }
                 proxy.scrollTo(activeNumber, anchor: .center)
             }
             .onChange(of: activeNumber) { _, next in
+                guard followsActive else { return }
                 withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
                     proxy.scrollTo(next, anchor: .center)
                 }

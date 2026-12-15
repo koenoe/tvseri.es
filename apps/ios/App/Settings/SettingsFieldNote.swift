@@ -1,31 +1,50 @@
 import SwiftUI
 
-/// The caption under a field: plain white/60 for general notes, or the
-/// username hint's icon + colour (spinner checking, cyan check available,
-/// danger × refused, link saved).
+/// The caption under a field: white/60, or the username hint's tone.
+/// Settings draws the words alone (`.settings`); the welcome's username step
+/// leads them with the tone's glyph and colour (`.welcome`: a spinner while
+/// checking, a cyan check when free, a danger × when refused, a link
+/// otherwise).
 struct SettingsFieldNote: View {
     let text: String
-    var tone: UsernameTone = .plain
+    var tone: UsernameTone = .neutral
+    var style: SettingsFieldStyle = .settings
 
     enum UsernameTone {
-        case plain, neutral, checking, ok, bad
+        case neutral, checking, ok, bad
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.s6) {
-            icon
-            Text(text)
-                .kitFont(.caption)
-                .foregroundStyle(textColor)
-                .fixedSize(horizontal: false, vertical: true)
+        switch style {
+        case .settings:
+            words
+                .foregroundStyle(.white.opacity(opacity))
+        case .welcome:
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.s6) {
+                welcomeGlyph
+                words
+                    .foregroundStyle(welcomeColour)
+            }
+        }
+    }
+
+    private var words: some View {
+        Text(text)
+            .kitFont(.caption)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var opacity: Double {
+        switch tone {
+        case .neutral, .checking: 0.6
+        case .ok: 0.85
+        case .bad: 1
         }
     }
 
     @ViewBuilder
-    private var icon: some View {
+    private var welcomeGlyph: some View {
         switch tone {
-        case .plain:
-            EmptyView()
         case .checking:
             ProgressView()
                 .controlSize(.mini)
@@ -46,9 +65,9 @@ struct SettingsFieldNote: View {
         }
     }
 
-    private var textColor: Color {
+    private var welcomeColour: Color {
         switch tone {
-        case .plain, .neutral, .checking: .white.opacity(0.6)
+        case .neutral, .checking: .white.opacity(0.6)
         case .ok: .white
         case .bad: Color(.danger)
         }

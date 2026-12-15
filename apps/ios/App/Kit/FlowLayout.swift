@@ -5,7 +5,6 @@ import SwiftUI
 struct FlowLayout: Layout {
     var spacing: CGFloat = Spacing.s8
     var lineSpacing: CGFloat = Spacing.s8
-    var alignment: HorizontalAlignment = .leading
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = rows(width: proposal.width ?? .infinity, subviews: subviews)
@@ -17,15 +16,7 @@ struct FlowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var y = bounds.minY
         for row in rows(width: bounds.width, subviews: subviews) {
-            let leadingOffset: CGFloat = switch alignment {
-            case .center:
-                max(0, (bounds.width - row.width) / 2)
-            case .trailing:
-                max(0, bounds.width - row.width)
-            default:
-                0
-            }
-            var x = bounds.minX + leadingOffset
+            var x = bounds.minX
             for index in row.indices {
                 let size = subviews[index].sizeThatFits(.unspecified)
                 subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: ProposedViewSize(size))

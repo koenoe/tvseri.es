@@ -76,12 +76,14 @@ struct UsernameField: View {
     var focus: FocusState<Bool>.Binding
     var showLabel = true
     var submitLabel: SubmitLabel = .done
+    /// Settings' quiet field by default; the welcome's step opts in.
+    var style: SettingsFieldStyle = .settings
     var onRetry: (() -> Void)? = nil
     let onSubmit: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
-            SettingsTextField(label: String(localized: .fieldUsername), showLabel: showLabel, invalid: isRefused, focused: focus.wrappedValue) {
+            SettingsTextField(label: String(localized: .fieldUsername), showLabel: showLabel, invalid: isRefused, focused: focus.wrappedValue, style: style) {
                 Text(verbatim: "tvseri.es/u/")
                     .foregroundStyle(.white.opacity(0.6))
                     .accessibilityHidden(true)
@@ -110,7 +112,7 @@ struct UsernameField: View {
                 .ghostPulse()
         case .failed:
             HStack(spacing: Spacing.s8) {
-                SettingsFieldNote(text: hintText ?? "", tone: .bad)
+                SettingsFieldNote(text: hintText ?? "", tone: .bad, style: style)
                 if let onRetry {
                     Button(action: onRetry) {
                         Text(.tryAgain)
@@ -125,7 +127,7 @@ struct UsernameField: View {
             }
             .accessibilityAddTraits(.updatesFrequently)
         case .checking, .checked:
-            SettingsFieldNote(text: hintText ?? "", tone: tone)
+            SettingsFieldNote(text: hintText ?? "", tone: tone, style: style)
                 .accessibilityAddTraits(.updatesFrequently)
         }
     }
@@ -141,7 +143,7 @@ struct UsernameField: View {
 
     private var tone: SettingsFieldNote.UsernameTone {
         switch hint {
-        case .pending: .plain
+        case .pending: .neutral
         case .checking: .checking
         case .failed: .bad
         case let .checked(check):

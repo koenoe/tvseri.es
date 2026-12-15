@@ -41,6 +41,7 @@ struct WelcomeUpToPanel: View {
                     UpToSeasonSelector(
                         seasons: seasons,
                         activeNumber: active?.seasonNumber ?? 1,
+                        followsActive: true,
                         onSelect: { selectedSeason = $0 }
                     )
                 }

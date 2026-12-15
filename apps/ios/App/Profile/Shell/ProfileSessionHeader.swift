@@ -38,10 +38,9 @@ struct ProfileSessionHeader: View {
     }
 
     private func header(_ known: ProfileIdentity?) -> some View {
-        let isOwner = session.isOwnProfile(model: model)
         let shown = known ?? ProfileHeaderPlaceholder.identity(
             username: session.username,
-            owner: isOwner
+            owner: session.isOwnProfile(model: model)
         )
         return ProfileHeaderView(identity: shown)
             .placeholderState(known == nil)

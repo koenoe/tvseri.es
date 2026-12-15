@@ -146,13 +146,16 @@ struct ToastOverlay: View {
     /// next toast for a quarter second beside the modal's (12 Dec: two
     /// toasts mounted after a Settings save, in every pose).
     var isCovered = false
-    /// Overrides the default `Spacing.page` side margin when a full-width
-    /// cover (Welcome) aligns to its own horizontal grid.
+    /// The side margins; nil is the page's (`Spacing.page`). Welcome's cover
+    /// passes its own grid's inset.
     var horizontalPadding: CGFloat? = nil
-    /// Alignment inside the right pane when wide (`kitWide`). Defaults to
-    /// `.center`; full-width covers with a trailing action bar (Welcome) use
-    /// `.trailing` so the toast lines up flush with the primary pill.
+    /// Open wide, where the toast sits in the right pane: centred by default;
+    /// Welcome's cover sets `.trailing` to end flush with its action bar.
     var wideAlignment: Alignment = .center
+    /// Closed, the capsule runs the content width with its actions at the
+    /// trailing end. Off by default (the toast hugs its words); Welcome's
+    /// cover turns it on.
+    var fillsClosedWidth = false
 
     @Environment(\.pose) private var pose
     @Environment(\.windowSafeTop) private var windowSafeTop
@@ -176,14 +179,12 @@ struct ToastOverlay: View {
         VStack {
             Spacer(minLength: 0)
             if !isCovered, let item = center.current {
-                let fullWidth = pose == .closed
-                let hasAction = item.undo != nil || item.extra != nil
-                let hasMultipleLines = (item.undo != nil && item.extra != nil) || (typeSize.isAccessibilitySize && hasAction)
+                let hasMultipleLines = (item.undo != nil && item.extra != nil) || (typeSize.isAccessibilitySize && (item.undo != nil || item.extra != nil))
                 let shape = hasMultipleLines ? AnyShape(RoundedRectangle(cornerRadius: 20)) : AnyShape(Capsule())
-                let trailingPad: CGFloat = (!hasMultipleLines && hasAction) ? Spacing.s16 : Spacing.s24
+                let fullWidth = fillsClosedWidth && pose == .closed
                 toastSurface(toastBody(item, stackActions: hasMultipleLines, fullWidth: fullWidth)
-                    .padding(.leading, Spacing.s24)
-                    .padding(.trailing, trailingPad)
+                    .padding(.horizontal, Spacing.s16)
+                    .padding(.vertical, Spacing.s12)
                     .frame(maxWidth: fullWidth ? .infinity : nil, alignment: .leading), shape: shape)
                     .shadow(color: .black.opacity(0.32), radius: 16, y: 8)
                     .recordsSnapshotFrame("toast")
@@ -253,12 +254,11 @@ struct ToastOverlay: View {
     private func toastBody(_ item: ToastItem, stackActions: Bool, fullWidth: Bool) -> some View {
         let lines: Int? = typeSize.isAccessibilitySize ? nil : 2
         if stackActions {
-            VStack(alignment: .leading, spacing: Spacing.s2) {
+            VStack(alignment: .leading, spacing: Spacing.s6) {
                 Text(item.message)
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(.white)
                     .lineLimit(lines)
-                    .padding(.top, Spacing.s12)
                 HStack(spacing: Spacing.s12) {
                     if let extra = item.extra, let extraLabel = item.extraLabel {
                         actionButton(extraLabel, itemID: item.id, action: extra)
@@ -267,7 +267,6 @@ struct ToastOverlay: View {
                         actionButton(item.undoLabel ?? "Undo", itemID: item.id, action: action(of: item, undo: undo))
                     }
                 }
-                .padding(.bottom, Spacing.s4)
             }
         } else {
             HStack(spacing: Spacing.s12) {
@@ -275,7 +274,6 @@ struct ToastOverlay: View {
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(.white)
                     .lineLimit(lines)
-                    .padding(.vertical, Spacing.s12)
                 if fullWidth, item.extra != nil || item.undo != nil {
                     Spacer(minLength: 0)
                 }

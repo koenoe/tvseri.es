@@ -172,6 +172,7 @@ struct WelcomeServicesStep: View {
                         prompt: String(localized: .filterServices),
                         query: $query,
                         findFocus: $filterFocused,
+                        style: .welcome(),
                         onSubmitQuery: { _ in }
                     )
                     .padding(.top, Spacing.s4)

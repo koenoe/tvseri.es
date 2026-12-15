@@ -217,7 +217,7 @@ struct UpToPanelBody: View {
             if seasons.count > 1 {
                 UpToSeasonSelector(
                     seasons: seasons,
-                    activeNumber: activeSeason?.seasonNumber ?? selectedSeason,
+                    activeNumber: selectedSeason,
                     onSelect: { number in
                         selectionTapTick += 1
                         selectedSeason = number

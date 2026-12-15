@@ -77,6 +77,7 @@ struct WelcomeUsernameStep: View {
                         focus: $fieldFocused,
                         showLabel: false,
                         submitLabel: .continue,
+                        style: .welcome,
                         onRetry: {
                             let name = draft.username
                             Task {
@@ -87,7 +88,7 @@ struct WelcomeUsernameStep: View {
                         onSubmit: submit
                     )
 
-                    FlowLayout(spacing: Spacing.s12, lineSpacing: Spacing.s8, alignment: .leading) {
+                    FlowLayout(spacing: Spacing.s12, lineSpacing: Spacing.s8) {
                         if !welcome.username.alternatives.isEmpty {
                             Button {
                                 pickAnother()

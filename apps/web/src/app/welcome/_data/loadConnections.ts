@@ -51,7 +51,8 @@ function recentSeriesFrom(
 /**
  * Loads the member's Plex status (every browser) plus syncable streaming
  * service statuses and recently brought-in series (desktop Chromium).
- * Manual-sync services (Disney+) stay out of Welcome, matching `connectOrder`.
+ * Manual-sync services (Disney+) stay out of Welcome, matching `serviceOrder`'s
+ * `manual: false`.
  */
 export async function loadWelcomeConnections(
   accessToken: string,

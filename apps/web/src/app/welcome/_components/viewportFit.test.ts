@@ -113,7 +113,7 @@ describe('viewportFit CSS ↔ JS parity', () => {
         isVisibleAt(historySlotClass(i), 1280, height),
       ).filter(Boolean).length;
       expect(cssCount, `history h=${height}`).toBe(
-        historyFitCount(height, 3, HISTORY_MAX_SLOTS),
+        historyFitCount(height, HISTORY_MAX_SLOTS),
       );
     }
   });

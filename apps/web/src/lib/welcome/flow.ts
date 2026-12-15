@@ -1,11 +1,4 @@
-import {
-  CONNECTION_SERVICES,
-  type ConnectionService,
-  isManualSync,
-  type SetupPart,
-  type WatchProvider,
-} from '@tvseri.es/schemas';
-import { connectionServiceOf } from '@tvseri.es/utils';
+import type { SetupPart } from '@tvseri.es/schemas';
 
 import { toSafeReturnTo } from '@/auth/returnTo';
 
@@ -50,33 +43,4 @@ export function primaryAction({
     return actions.continue;
   }
   return count > 0 ? fill(actions.continueWith, { n: count }) : actions.skip;
-}
-
-/** Offered first, after the picked services that sync: three fit on screen */
-const LEAD: ReadonlyArray<ConnectionService> = ['netflix', 'prime', 'hbomax'];
-const VISIBLE_AT_REST = 3;
-
-/**
- * The Bring in the rest cards: the picked services that sync first, filled out
- * by Netflix, Prime Video and HBO Max. Three cards show at rest so the step
- * fits cleanly on screen; the remaining services (any additional picked ones
- * first) sit behind "More services · n". Disney+ syncs only by hand
- * (`MANUAL_SYNC_SERVICES`), so it is never offered here.
- */
-export function connectOrder(
-  picked: ReadonlyArray<Pick<WatchProvider, 'id' | 'name'>>,
-): Readonly<{
-  lead: ReadonlyArray<ConnectionService>;
-  more: ReadonlyArray<ConnectionService>;
-}> {
-  const syncs = (
-    service: ConnectionService | null,
-  ): service is ConnectionService => service !== null && !isManualSync(service);
-  const mine = picked.map(connectionServiceOf).filter(syncs);
-  const ordered = [
-    ...new Set([...mine, ...LEAD, ...CONNECTION_SERVICES.filter(syncs)]),
-  ];
-  const lead = ordered.slice(0, VISIBLE_AT_REST);
-  const more = ordered.slice(VISIBLE_AT_REST);
-  return { lead, more };
 }

@@ -126,3 +126,48 @@ describe('serviceOrder: the streaming services, problems first, then in the memb
     );
   });
 });
+
+describe('serviceOrder without manual-sync services: the welcome’s Bring in the rest', () => {
+  const provider = (id: number, name: string) => ({ id, name });
+  const welcome = (
+    picked: ReadonlyArray<Readonly<{ id: number; name: string }>>,
+  ) => serviceOrder({}, picked, { manual: false }).order;
+
+  it('offers Netflix, Prime Video and HBO Max first with nothing picked', () => {
+    expect(welcome([])).toEqual([
+      'netflix',
+      'prime',
+      'hbomax',
+      'paramount',
+      'appletv',
+      'bbc',
+    ]);
+  });
+
+  it('leads with the picked services that sync, in the member’s order', () => {
+    expect(welcome([provider(38, 'BBC iPlayer')])).toEqual([
+      'bbc',
+      'netflix',
+      'prime',
+      'hbomax',
+      'paramount',
+      'appletv',
+    ]);
+    expect(
+      welcome([
+        provider(350, 'Apple TV+'),
+        provider(531, 'Paramount+'),
+        provider(38, 'BBC iPlayer'),
+        provider(8, 'Netflix'),
+      ]),
+    ).toEqual(['appletv', 'paramount', 'bbc', 'netflix', 'prime', 'hbomax']);
+  });
+
+  it('never offers Disney+, picked or not', () => {
+    expect(welcome([provider(337, 'Disney+')])).not.toContain('disney');
+  });
+
+  it('leaves out a picked service that can’t sync', () => {
+    expect(welcome([provider(9999, 'ITVX')])).toEqual(welcome([]));
+  });
+});

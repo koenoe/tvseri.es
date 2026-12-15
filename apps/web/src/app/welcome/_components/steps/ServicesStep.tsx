@@ -38,7 +38,7 @@ import { droppedNote } from '@/lib/welcome/words';
 
 import { useTiles } from '../../_lib/TilesContext';
 import type { WelcomeView } from '../../_lib/types';
-import { useViewportSize } from '../../_lib/useViewportSize';
+import { useViewportFit } from '../../_lib/useViewportFit';
 import { CENTERED_WIDE_COLUMN } from '../layout';
 import StepHead from '../StepHead';
 import TopPill from '../TopPill';
@@ -226,8 +226,7 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
 
   const loadingGrid = <ServiceGhostGrid />;
 
-  const { height, width } = useViewportSize();
-  const restingCount = serviceRestingCount(width, height);
+  const restingCount = useViewportFit(serviceRestingCount);
 
   const changeLinkClass = `${HIT_Y[12]} relative cursor-pointer text-meta font-medium text-white/80 underline decoration-white/30 underline-offset-3 transition-colors hover:text-white`;
 

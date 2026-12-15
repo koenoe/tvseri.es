@@ -123,12 +123,12 @@ export const HISTORY_SLOT_INDICES: ReadonlyArray<number> = Array.from(
 
 export const HISTORY_MORE_CLASS = '[@media(min-height:1060px)]:hidden';
 
-export function historyFitCount(
-  height: number,
-  minCount: number,
-  total: number,
-): number {
-  const fit = clamp(Math.floor((height - 480) / 116), minCount, total);
+/** Three cards always show: the step fits a short screen with them */
+const HISTORY_AT_REST = 3;
+
+export function historyFitCount(height: number, total: number): number {
+  const least = Math.min(HISTORY_AT_REST, total);
+  const fit = clamp(Math.floor((height - 480) / 116), least, total);
   // Never leave a single orphan card behind "More services"
   return total - fit === 1 ? total : fit;
 }

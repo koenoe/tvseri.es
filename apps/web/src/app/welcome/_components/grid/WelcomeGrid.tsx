@@ -13,7 +13,7 @@ import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 
 import { isHeldOnWatching } from '../../_lib/TilesContext';
 import type { Grid } from '../../_lib/useSuggestions';
-import { useViewportSize } from '../../_lib/useViewportSize';
+import { useViewportFit } from '../../_lib/useViewportFit';
 import type { SearchState } from '../../_lib/useWelcomeSearch';
 import { WELCOME_POSTER_GRID } from '../layout';
 import {
@@ -118,8 +118,7 @@ export default function WelcomeGrid({
   welcome,
 }: Props) {
   const trimmed = query.trim();
-  const { height, width } = useViewportSize();
-  const targetCount = posterTargetCount(width, height);
+  const targetCount = useViewportFit(posterTargetCount);
 
   const visibleSuggestions =
     mode === 'watched'

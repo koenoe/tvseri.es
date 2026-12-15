@@ -17,11 +17,11 @@ import ExpandButton, {
 } from '@/components/ui/fold/ExpandButton';
 import cn from '@/lib/cn';
 import type { ServiceCardStatus } from '@/lib/connections/serviceCard';
+import { serviceOrder } from '@/lib/connections/serviceOrder';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
-import { connectOrder } from '@/lib/welcome/flow';
 
 import type { WelcomeConnections } from '../../_lib/types';
-import { useViewportSize } from '../../_lib/useViewportSize';
+import { useViewportFit } from '../../_lib/useViewportFit';
 import ProfileRail, { type RailTile } from '../ProfileRail';
 import {
   HISTORY_MORE_CLASS,
@@ -91,7 +91,6 @@ export default function HistoryChromiumPanel({
 }: Props) {
   const connections = isPromise(source) ? use(source) : source;
   const [expanded, setExpanded] = useState(false);
-  const { height } = useViewportSize();
 
   const connectedCount = useMemo(() => {
     const serviceCount = Object.values(connections.services).filter(
@@ -104,12 +103,16 @@ export default function HistoryChromiumPanel({
     onConnectedCount(connectedCount);
   }, [connectedCount, onConnectedCount]);
 
-  const { all, more } = useMemo(() => {
-    const base = connectOrder(picked);
-    const ordered = [...base.lead, ...base.more];
-    const fitCount = historyFitCount(height, base.lead.length, ordered.length);
-    return { all: ordered, more: ordered.slice(fitCount) };
-  }, [height, picked]);
+  // Settings' order without the services that sync only by hand; the
+  // statuses don't rank here, so no card moves while the step is open
+  const all = useMemo(
+    () => serviceOrder({}, picked, { manual: false }).order,
+    [picked],
+  );
+  const fitCount = useViewportFit((_, height) =>
+    historyFitCount(height, all.length),
+  );
+  const more = all.slice(fitCount);
 
   const unconnectable = useMemo(
     () =>

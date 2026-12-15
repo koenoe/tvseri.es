@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { connectOrder, nextPathOf, primaryAction, stepOf } from './flow';
+import { nextPathOf, primaryAction, stepOf } from './flow';
 
 const STEPS = [
   'services',
@@ -66,64 +66,5 @@ describe('primaryAction', () => {
     expect(primaryAction({ count: 1, last: true, step: 'history' })).toBe(
       'Done',
     );
-  });
-});
-
-describe('connectOrder', () => {
-  const provider = (id: number, name: string) => ({ id, logo: '', name });
-
-  it('offers Netflix, Prime Video and HBO Max with nothing picked, the rest behind More', () => {
-    expect(connectOrder([])).toEqual({
-      lead: ['netflix', 'prime', 'hbomax'],
-      more: ['paramount', 'appletv', 'bbc'],
-    });
-  });
-
-  it('leads with the picked services that sync, at least three', () => {
-    expect(connectOrder([provider(38, 'BBC iPlayer')])).toEqual({
-      lead: ['bbc', 'netflix', 'prime'],
-      more: ['hbomax', 'paramount', 'appletv'],
-    });
-  });
-
-  it('caps lead to three cards so the step fits on screen and keeps extra picked services first in More', () => {
-    const picked = [
-      provider(350, 'Apple TV+'),
-      provider(531, 'Paramount+'),
-      provider(38, 'BBC iPlayer'),
-      provider(8, 'Netflix'),
-    ];
-    expect(connectOrder(picked)).toEqual({
-      lead: ['appletv', 'paramount', 'bbc'],
-      more: ['netflix', 'prime', 'hbomax'],
-    });
-  });
-
-  it('orders all five picked services before the unpicked one, keeping three visible at rest', () => {
-    const picked = [
-      provider(531, 'Paramount+'),
-      provider(350, 'Apple TV+'),
-      provider(9, 'Prime Video'),
-      provider(8, 'Netflix'),
-      provider(38, 'BBC iPlayer'),
-    ];
-    expect(connectOrder(picked)).toEqual({
-      lead: ['paramount', 'appletv', 'prime'],
-      more: ['netflix', 'bbc', 'hbomax'],
-    });
-  });
-
-  it('never offers Disney+, picked or not', () => {
-    const { lead, more } = connectOrder([provider(337, 'Disney+')]);
-    expect([...lead, ...more]).not.toContain('disney');
-    expect(lead).toEqual(['netflix', 'prime', 'hbomax']);
-  });
-
-  it('leaves out a picked service that can’t sync', () => {
-    expect(connectOrder([provider(9999, 'ITVX')]).lead).toEqual([
-      'netflix',
-      'prime',
-      'hbomax',
-    ]);
   });
 });

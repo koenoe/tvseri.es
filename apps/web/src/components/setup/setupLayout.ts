@@ -17,7 +17,7 @@ export const SETUP_CARD = cn(
 export const SETUP_LEFT =
   'relative z-2 flex min-w-0 flex-col items-start justify-center gap-4';
 
-export const SETUP_EYEBROW = 'flex flex-wrap items-center gap-3';
+export const SETUP_EYEBROW = 'flex flex-wrap items-center gap-x-3 gap-y-2';
 
 export const SETUP_COPY_WRAP = 'flex flex-col gap-1.5';
 

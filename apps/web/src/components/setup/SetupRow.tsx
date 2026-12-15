@@ -56,10 +56,10 @@ export default function SetupRow({
 
         <div className={SETUP_LEFT}>
           <div className={SETUP_EYEBROW}>
-            <span className="inline-flex items-center gap-2 text-body-sm font-medium text-white/90">
+            <span className="inline-flex items-center gap-2.5 text-title-3 whitespace-nowrap text-white">
               <span
                 aria-hidden="true"
-                className="size-[7px] shrink-0 rounded-full bg-cyan shadow-[0_0_9px_rgb(0_255_255/0.75)]"
+                className="size-2 shrink-0 rounded-full bg-cyan shadow-[0_0_9px_rgb(0_255_255/0.75)]"
               />
               {setup.title}
             </span>

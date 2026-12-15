@@ -59,8 +59,8 @@ export default function SetupRowGhost({
       <div className={SETUP_CARD}>
         <div className={SETUP_LEFT}>
           <div className={SETUP_EYEBROW}>
-            <span className="inline-flex items-center gap-2 text-body-sm font-medium text-white/90">
-              <span className="size-[7px] shrink-0 rounded-full bg-white/15" />
+            <span className="inline-flex items-center gap-2.5 text-title-3 whitespace-nowrap text-white">
+              <span className="size-2 shrink-0 rounded-full bg-white/15" />
               {SETUP_COPY.title}
             </span>
             <TextLine className="text-body-sm" width="w-20" />

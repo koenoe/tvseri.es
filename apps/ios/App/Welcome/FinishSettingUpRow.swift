@@ -98,24 +98,36 @@ struct FinishSettingUpRow: View {
     }
 
     private func eyebrow(doneLabel: String, isGhost: Bool) -> some View {
-        HStack(spacing: Spacing.s12) {
-            HStack(spacing: Spacing.s8) {
-                Circle()
-                    .fill(isGhost ? Color.white.opacity(0.15) : Color.cyan)
-                    .frame(width: 7, height: 7)
-                    .shadow(color: isGhost ? .clear : Color.cyan.opacity(0.75), radius: 5)
-                Text(verbatim: setup.title)
-                    .kitFont(.bodySm, weight: .medium)
-                    .foregroundStyle(.white.opacity(0.9))
-            }
+        let title = HStack(spacing: 10) {
+            Circle()
+                .fill(isGhost ? Color.white.opacity(0.15) : Color.cyan)
+                .frame(width: 8, height: 8)
+                .shadow(color: isGhost ? .clear : Color.cyan.opacity(0.75), radius: 5)
+            Text(verbatim: setup.title)
+                .kitFont(.title3)
+                .foregroundStyle(.white)
+                .fixedSize()
+        }
 
+        let progress = HStack(spacing: Spacing.s12) {
             Text(verbatim: doneLabel)
                 .kitFont(.bodySm)
                 .foregroundStyle(.white.opacity(0.56))
+                .fixedSize()
 
             SetupBars(bars: setup.bars, next: setup.next, isGhost: isGhost)
         }
-        .lineLimit(1)
+
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.s12) {
+                title
+                progress
+            }
+            VStack(alignment: .leading, spacing: Spacing.s8) {
+                title
+                progress
+            }
+        }
     }
 }
 

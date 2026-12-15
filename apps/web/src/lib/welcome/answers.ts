@@ -1,8 +1,7 @@
-import {
-  type AppWelcomeState,
-  type EpisodeRef,
-  episodeCode,
-  type LibraryIds,
+import type {
+  AppWelcomeState,
+  EpisodeRef,
+  LibraryIds,
 } from '@tvseri.es/schemas';
 
 import type { MarkingCommands } from '@/lib/marking/commands';
@@ -18,40 +17,47 @@ import {
 } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
 
-import { fill, WELCOME_COPY } from './copy';
 import { welcomeStateOf } from './state';
+
+/** Where an answer leaves the series, before its marks are read */
+function controlStateOf(answer: WelcomeAnswer): ControlState {
+  const watching = (next: EpisodeRef): ControlState => ({
+    kind: 'watching',
+    next,
+    onWatchlist: false,
+    seasonTotal: null,
+    seasonWatched: null,
+  });
+  switch (answer.kind) {
+    case 'started':
+      return watching({ episodeNumber: 2, seasonNumber: 1 });
+    case 'upTo':
+      return watching({
+        episodeNumber: answer.ref.episodeNumber + 1,
+        seasonNumber: answer.ref.seasonNumber,
+      });
+    case 'season':
+      return watching({
+        episodeNumber: 1,
+        seasonNumber: answer.seasonNumber + 1,
+      });
+    case 'seenAll':
+      return { kind: 'finished', onWatchlist: false };
+    case 'watchlist':
+      return { kind: 'watchlist', onWatchlist: true };
+    case 'remove':
+      return NEW_TO_YOU;
+  }
+}
 
 /**
  * The optimistic tile state an answer stands for while the series seeds and
- * saves, so every tap flips the poster and step CTA count on frame 1.
+ * saves, so every tap flips the poster and step CTA count on frame 1. Worded
+ * as the settled marks are (`welcomeStateOf`), so the words never change
+ * when they land.
  */
-export function provisionalState(answer: WelcomeAnswer): AppWelcomeState {
-  switch (answer.kind) {
-    case 'started':
-      return { kind: 'watching', label: WELCOME_COPY.watching.answers.started };
-    case 'seenAll':
-      return { kind: 'finished', label: WELCOME_COPY.watching.answers.seenAll };
-    case 'watchlist':
-      return {
-        kind: 'watchlist',
-        label: WELCOME_COPY.watching.answers.watchlist,
-      };
-    case 'remove':
-      return null;
-    case 'upTo':
-      return {
-        kind: 'watching',
-        label: fill(WELCOME_COPY.states.upTo, {
-          code: episodeCode(answer.ref),
-        }),
-      };
-    case 'season':
-      return {
-        kind: 'watching',
-        label: fill(WELCOME_COPY.states.upToSeason, { n: answer.seasonNumber }),
-      };
-  }
-}
+export const provisionalState = (answer: WelcomeAnswer): AppWelcomeState =>
+  welcomeStateOf(controlStateOf(answer));
 
 /**
  * What a welcome card answers for one series: the watching step's ("I'm up
@@ -160,7 +166,7 @@ export function applyAnswer(
  * tab's marks are read against (`liveControlState`). The server words the
  * tile; this tab only knows better once it has seeded the series.
  */
-export function baselineOf(state: AppWelcomeState): ControlState {
+function baselineOf(state: AppWelcomeState): ControlState {
   switch (state?.kind) {
     case undefined:
       return NEW_TO_YOU;

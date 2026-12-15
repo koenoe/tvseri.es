@@ -173,4 +173,14 @@ describe('provisionalState', () => {
     });
     expect(provisionalState({ kind: 'remove' })).toBeNull();
   });
+
+  it('words an answer as its settled marks will, so the tile never changes its words', () => {
+    // up to the first episode is what Just started marks
+    expect(
+      provisionalState({
+        kind: 'upTo',
+        ref: { episodeNumber: 1, seasonNumber: 1 },
+      }),
+    ).toEqual({ kind: 'watching', label: 'Just started' });
+  });
 });

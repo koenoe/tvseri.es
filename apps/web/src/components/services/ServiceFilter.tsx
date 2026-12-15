@@ -14,10 +14,12 @@ const CLEAR_BUTTON = cn(
 /** Popular's filter: Escape or × empties it */
 export default function ServiceFilter({
   className,
+  iconClassName,
   onQuery,
   query,
 }: Readonly<{
   className: string;
+  iconClassName?: string;
   onQuery: (query: string) => void;
   query: string;
 }>) {
@@ -32,7 +34,11 @@ export default function ServiceFilter({
   const clear = () => onQuery('');
   return (
     <InputShell className={className}>
-      <Icon className="shrink-0" glyph={searchGlyph} size={16} />
+      <Icon
+        className={cn('shrink-0', iconClassName)}
+        glyph={searchGlyph}
+        size={16}
+      />
       <input
         aria-label="Filter services"
         autoComplete="off"

@@ -10,7 +10,7 @@ import {
   POPULAR_HEAD_CLASS,
   POPULAR_MORE_CLASS,
   POPULAR_TITLE_CLASS,
-} from '@/components/services/PopularCard';
+} from '@/components/services/popularStyles';
 import { CARD_PAD } from '@/components/ui/card/cardStyles';
 import InputShell from '@/components/ui/field/InputShell';
 import { ButtonFace, FLAT, PULSE } from '@/components/ui/ghost/ghosts';

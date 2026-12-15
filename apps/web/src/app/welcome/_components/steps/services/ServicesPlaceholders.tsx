@@ -1,4 +1,4 @@
-import { POPULAR_GRID_CLASS } from '@/components/services/PopularCard';
+import { POPULAR_GRID_CLASS } from '@/components/services/popularStyles';
 import Button from '@/components/ui/button/Button';
 import { CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import { PULSE } from '@/components/ui/ghost/ghosts';

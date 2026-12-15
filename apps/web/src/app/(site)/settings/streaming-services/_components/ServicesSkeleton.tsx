@@ -5,7 +5,7 @@ import {
   POPULAR_HEAD_CLASS,
   POPULAR_MORE_CLASS,
   POPULAR_TITLE_CLASS,
-} from '@/components/services/PopularCard';
+} from '@/components/services/popularStyles';
 import { TILE_LOOK } from '@/components/services/ServiceTile';
 import InputShell from '@/components/ui/field/InputShell';
 import { FLAT } from '@/components/ui/ghost/ghosts';

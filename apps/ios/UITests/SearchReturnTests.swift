@@ -28,7 +28,7 @@ final class SearchReturnTests: XCTestCase {
         case .discover:
             app.buttons["Discover"].tap()
         case .library:
-            app.buttons["You"].tap()
+            app.buttons["Library"].tap()
             app.openLibraryRow("Watching")
             XCTAssertTrue(app.buttons["Select"].waitForExistence(timeout: 10), "the Watching page didn't open")
         }

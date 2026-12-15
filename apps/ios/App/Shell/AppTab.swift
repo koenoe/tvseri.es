@@ -9,7 +9,7 @@ enum AppTab: CaseIterable, Hashable {
         switch self {
         case .home: .home22
         case .discover: .layoutGrid22
-        case .library: .userRound22
+        case .library: .library22
         case .search: .search22
         }
     }

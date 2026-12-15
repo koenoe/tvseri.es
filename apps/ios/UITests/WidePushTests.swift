@@ -33,8 +33,8 @@ final class WidePushTests: XCTestCase {
         app.launchArguments = ["-TVSDemo", "signedIn"]
         app.launch()
         try turnWide(app)
-        XCTAssertTrue(app.buttons["You"].waitForExistence(timeout: 10))
-        app.buttons["You"].tap()
+        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 10))
+        app.buttons["Library"].tap()
         app.openLibraryRow("Watching")
         let identity = app.buttons["library-landing"].firstMatch
         XCTAssertTrue(identity.waitForExistence(timeout: 10) && identity.isHittable, "no sidebar beside Watching")

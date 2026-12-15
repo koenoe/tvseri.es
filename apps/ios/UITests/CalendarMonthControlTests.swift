@@ -143,7 +143,7 @@ final class CalendarMonthControlTests: XCTestCase {
             app.launch()
             return app
         }()
-        let library = app.buttons["You"]
+        let library = app.buttons["Library"]
         XCTAssertTrue(library.waitForExistence(timeout: 10))
         library.tap()
         app.openLibraryRow("Calendar")

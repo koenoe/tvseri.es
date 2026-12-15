@@ -16,7 +16,7 @@ final class SearchPushTests: XCTestCase {
     @MainActor
     func testAResultOpensItsSeriesPageOnEveryTabSignedOut() {
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
-            for tab in ["Home", "Discover", "You"] {
+            for tab in ["Home", "Discover", "Library"] {
                 let app = launch(signedIn: false, orientation: orientation, tab: tab)
                 openSeries(in: app, label: "\(tab), signed out, \(orientation.rawValue)")
                 app.terminate()
@@ -27,7 +27,7 @@ final class SearchPushTests: XCTestCase {
     @MainActor
     func testAResultAndAMemberOpenOnEveryTabSignedIn() {
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
-            for tab in ["Home", "Discover", "You"] {
+            for tab in ["Home", "Discover", "Library"] {
                 let label = "\(tab), signed in, \(orientation.rawValue)"
                 var app = launch(signedIn: true, orientation: orientation, tab: tab)
                 openSeries(in: app, label: label)

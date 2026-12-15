@@ -90,7 +90,7 @@ final class MemberLinksTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedIn"]
         app.launch()
-        let library = app.buttons["You"]
+        let library = app.buttons["Library"]
         XCTAssertTrue(library.waitForExistence(timeout: 30))
         // A tap while launch settles can be lost: tap until it's chosen.
         for _ in 0..<3 where !library.isSelected {

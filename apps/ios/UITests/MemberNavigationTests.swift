@@ -76,7 +76,7 @@ final class MemberNavigationTests: XCTestCase {
     func testReselectingTheTabLeavesTheMember() {
         for orientation in orientations {
             guard let app = openMara(orientation) else { continue }
-            app.buttons["You"].firstMatch.tap()
+            app.buttons["Library"].firstMatch.tap()
             XCTAssertTrue(yourCircle(in: app).waitForExistence(timeout: 5), "the reselected tab kept mara's Library (\(orientation.rawValue))")
             XCTAssertFalse(maraShown(app))
 
@@ -120,7 +120,7 @@ final class MemberNavigationTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedIn"]
         app.launch()
-        XCTAssertTrue(app.buttons["You"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 30))
         let window = app.windows.firstMatch
         let sideways = orientation.isLandscape
         for _ in 0..<10 where sideways != (window.frame.width > window.frame.height) {
@@ -144,7 +144,7 @@ final class MemberNavigationTests: XCTestCase {
     @MainActor
     private func openMaraFromYourCircle(_ orientation: UIDeviceOrientation) -> (app: XCUIApplication, row: CGRect)? {
         guard let app = launch(orientation) else { return nil }
-        let library = app.buttons["You"].firstMatch
+        let library = app.buttons["Library"].firstMatch
         // A tap while launch settles can be lost: tap until it's chosen.
         for _ in 0..<3 where !library.isSelected {
             library.tap()

@@ -43,7 +43,7 @@ extension WindowSuites {
                 #expect(leaked.isEmpty, "\(page) \(pose.name): a tab not on show holds \(leaked)")
 
                 // Back on the Library, the page's items are there again.
-                ShellTabs.select("You", in: window)
+                ShellTabs.select("Library", in: window)
                 #expect(await SnapshotWindow.frames(until: shown, limit: 400), "\(page) \(pose.name): \(label) didn't come back with the Library: \(ToolbarItems.describe(window))")
             }
         }

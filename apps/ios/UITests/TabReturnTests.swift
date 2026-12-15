@@ -22,7 +22,7 @@ final class TabReturnTests: XCTestCase {
         let before = gap(continueHeader, weekHeader)
         XCTAssertGreaterThan(before, 150, "This week sits \(before) pt under Continue watching at launch: Home's sections are piled")
 
-        for tab in ["You", "Home", "Discover", "Home", "You", "Home"] {
+        for tab in ["Library", "Home", "Discover", "Home", "Library", "Home"] {
             app.buttons[tab].tap()
             sleep(2)
             shoot("2-\(tab.lowercased())")
@@ -44,7 +44,7 @@ final class TabReturnTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-TVSDemo", "signedIn"]
         app.launch()
-        XCTAssertTrue(app.buttons["You"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 10))
         let pages: [(row: String, items: [String])] = [
             ("Your year", ["Filter", "Share"]),
             ("Calendar", ["Previous month", "Next month", "Filter"]),
@@ -52,7 +52,7 @@ final class TabReturnTests: XCTestCase {
             ("Watching", ["Filter", "Select"]),
         ]
         for page in pages {
-            app.buttons["You"].tap()
+            app.buttons["Library"].tap()
             app.openLibraryRow(page.row)
             let first = barItem(page.items[0], in: app)
             XCTAssertTrue(first.waitForExistence(timeout: 10), "\(page.row): no \(page.items[0]) on the page")

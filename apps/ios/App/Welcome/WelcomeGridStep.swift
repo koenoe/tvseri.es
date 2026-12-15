@@ -70,9 +70,9 @@ struct WelcomeGridStep: View {
                 gridContent
             }
             .padding(.horizontal, pose == .closed ? Spacing.s24 : Spacing.page)
-            .padding(.top, pose == .closed ? 88 : 52)
+            .padding(.top, pose == .closed ? 88 : 68)
             .padding(.bottom, 96)
-            .frame(maxWidth: pose == .wide ? 960 : 720)
+            .frame(maxWidth: pose == .wide ? 960 : .infinity)
             .frame(maxWidth: .infinity)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)

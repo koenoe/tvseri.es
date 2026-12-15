@@ -3,9 +3,8 @@ import SwiftUI
 
 /// Full-screen Welcome cover (Final · D · Stage): full-bleed opening styled
 /// like `SignedOutScreen`, then the server's five steps one at a time, each
-/// saving as it goes. Uses a native `NavigationStack` toolbar so iPhone Duo
-/// renders Later / Close in its native vertical Liquid Glass action rail
-/// (closed & open wide) and top-trailing on held tall / standard iPhone.
+/// saving as it goes. Shares one horizontal layout grid across top chrome,
+/// step content, and the floating bottom bar on every pose.
 struct WelcomeCover: View {
     let startPart: SetupPart?
     let onClose: () -> Void
@@ -59,23 +58,24 @@ struct WelcomeCover: View {
         activeColorHex.isEmpty ? Color(.ground) : Color(ink: activeColorHex)
     }
 
+    /// Shared horizontal margin for top chrome, step content, and bottom bar so
+    /// Later, posters/cards, search pill and Continue share one vertical grid.
+    private var horizontalInset: CGFloat {
+        pose == .closed ? Spacing.s24 : Spacing.page
+    }
+
+    /// Shared wide max-width so top bar, grid, and bottom bar never diverge on
+    /// displays wider than Duo Open Wide.
+    private var wideMaxWidth: CGFloat {
+        pose == .wide ? 960 : .infinity
+    }
+
     var body: some View {
         Group {
             if pose == .closed {
                 closedShell
             } else {
-                NavigationStack {
-                    stageContent
-                        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
-                        .toolbarTitleDisplayMode(.inline)
-                        .toolbar(removing: .title)
-                        .toolbarMinimizationBehavior(.never, for: .navigationBar)
-                        .toolbar {
-                            if let welcome = session.welcome {
-                                coverToolbar(welcome)
-                            }
-                        }
-                }
+                stageContent
             }
         }
         .overlay(alignment: .topLeading) {
@@ -111,19 +111,10 @@ struct WelcomeCover: View {
     /// Duo Closed has no tab bar inside Welcome's full-screen cover: ignore the
     /// horizontal safe area reserved for the vertical tab rail so cards, grids
     /// and the floating bottom bar use the full 466 pt display width, while
-    /// keeping Back / Close and the step pill clear of the top-right camera and
+    /// keeping Back / Later and the step pill clear of the top-right camera and
     /// vertical status bar.
     private var closedShell: some View {
         stageContent
-            .overlay(alignment: .topTrailing) {
-                if session.flow.isOpening, let welcome = session.welcome {
-                    laterGlassPill(label: "Later", accessibilityLabel: welcome.actions.later)
-                        .padding(.top, closedTopControlTop)
-                        .padding(.trailing, closedCameraClearance)
-                        .ignoresSafeArea(.container, edges: .top)
-                        .transition(.opacity)
-                }
-            }
             .ignoresSafeArea(.container, edges: .horizontal)
     }
 
@@ -142,13 +133,19 @@ struct WelcomeCover: View {
                 }
             }
             .overlay(alignment: .top) {
-                if !session.flow.isOpening, let index = session.flow.index {
-                    topChrome(
-                        index: index,
-                        total: session.flow.steps.count,
-                        label: session.flow.stepLabel ?? ""
-                    )
-                    .transition(.opacity)
+                if let welcome = session.welcome {
+                    if session.flow.isOpening {
+                        introTopChrome(welcome)
+                            .transition(.opacity)
+                    } else if let index = session.flow.index {
+                        topChrome(
+                            welcome: welcome,
+                            index: index,
+                            total: session.flow.steps.count,
+                            label: session.flow.stepLabel ?? ""
+                        )
+                        .transition(.opacity)
+                    }
                 }
             }
             .overlay(alignment: .bottom) {
@@ -173,7 +170,7 @@ struct WelcomeCover: View {
     private var scrollEdgeMask: some View {
         VStack(spacing: 0) {
             Color.clear
-                .frame(height: pose == .closed ? closedTopControlTop + SheetClose.diameter + 4 : 44)
+                .frame(height: pose == .closed ? topControlTop + SheetClose.diameter + 4 : 60)
             LinearGradient(
                 colors: [.clear, .white],
                 startPoint: .top,
@@ -193,20 +190,32 @@ struct WelcomeCover: View {
         .ignoresSafeArea()
     }
 
-    /// Top inset aligning 44 pt glass controls with Duo Closed's camera line
-    /// (or below the status bar on standard upright iPhones).
-    private var closedTopControlTop: CGFloat {
-        if windowSafeTop > 0 {
-            return windowSafeTop + Spacing.s6
+    /// Top inset aligning the 44 pt top chrome row with each pose's hardware /
+    /// status anchor (`FloatingWordmark` line on Duo Open Wide, Held Tall, and
+    /// Duo Closed; below the top safe area on upright iPhones).
+    private var topControlTop: CGFloat {
+        switch pose {
+        case .wide:
+            FloatingWordmark.top(pose: .wide, windowSafeTop: windowSafeTop, height: SheetClose.diameter)
+        case .tall:
+            FloatingWordmark.top(pose: .tall, windowSafeTop: windowSafeTop, height: SheetClose.diameter)
+        case .closed:
+            if windowSafeTop > 0 {
+                windowSafeTop + Spacing.s6
+            } else {
+                max(Spacing.s16, (windowCameraLine ?? FloatingWordmark.closedCameraLine) - SheetClose.diameter / 2)
+            }
         }
-        return max(Spacing.s16, (windowCameraLine ?? FloatingWordmark.closedCameraLine) - SheetClose.diameter / 2)
     }
 
-    /// Clears the outer camera capsule on Duo Closed (starts ~75 pt from the
-    /// physical right edge, so 84 pt tucks `Later` 9 pt left of it without
-    /// double-counting safe area); standard 20 pt on upright iPhones.
-    private var closedCameraClearance: CGFloat {
-        windowSafeTop > 0 ? Spacing.s20 : 84
+    /// Trailing inset for `Later` / `Set up later`: clears the outer camera
+    /// capsule on Duo Closed (`windowSafeTop == 0`), and aligns exactly with
+    /// `horizontalInset` (posters, cards & Continue button) on every other pose.
+    private var topTrailingInset: CGFloat {
+        if pose == .closed && windowSafeTop == 0 {
+            return 84
+        }
+        return horizontalInset
     }
 
     private func laterGlassPill(label: String, accessibilityLabel: String) -> some View {
@@ -248,33 +257,6 @@ struct WelcomeCover: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-
-    // MARK: Native Toolbar (Duo Vertical Action Rail + Top Bar)
-
-    @ToolbarContentBuilder
-    private func coverToolbar(_ welcome: Welcome) -> some ToolbarContent {
-        if session.flow.canGoBack {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    goBack()
-                } label: {
-                    Label(welcome.actions.back, systemImage: "chevron.left")
-                }
-            }
-        }
-
-        if !session.flow.isLast {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    onClose()
-                } label: {
-                    Text(verbatim: welcome.actions.later)
-                        .kitFont(.bodySm, weight: .medium)
-                }
-            }
-            .visibilityPriority(.high)
-        }
     }
 
     // MARK: Content
@@ -366,11 +348,30 @@ struct WelcomeCover: View {
 
     private static let chromeVeil = Color(red: 10 / 255, green: 13 / 255, blue: 14 / 255)
 
-    /// Fixed top step indicator over a soft edge fade (prototype `.edgeblur` +
-    /// `.stepind.dots`). On Duo Closed (full width without the vertical rail),
-    /// carries the 44 pt glass Back and Close circles at top-leading, aligned
-    /// with the camera line and clear of the top-right status bar.
-    private func topChrome(index: Int, total: Int, label: String) -> some View {
+    /// Intro top bar: places `Later` / `Set up later` on the exact same
+    /// trailing margin and vertical line as steps 1–4.
+    private func introTopChrome(_ welcome: Welcome) -> some View {
+        HStack {
+            Spacer(minLength: 0)
+            laterGlassPill(
+                label: pose == .closed ? "Later" : welcome.actions.later,
+                accessibilityLabel: welcome.actions.later
+            )
+        }
+        .padding(.leading, horizontalInset)
+        .padding(.trailing, topTrailingInset)
+        .frame(maxWidth: wideMaxWidth)
+        .frame(height: SheetClose.diameter)
+        .padding(.top, topControlTop)
+        .ignoresSafeArea(.container, edges: .top)
+        .frame(maxWidth: .infinity, alignment: .top)
+    }
+
+    /// Fixed top chrome over a soft edge fade: centres `WelcomeStepIndicator`
+    /// on the exact same 44 pt vertical axis as Back and `Later` / `Set up
+    /// later`, aligning leading/trailing controls to the same grid as posters,
+    /// cards, and the floating bottom bar on every pose.
+    private func topChrome(welcome: Welcome, index: Int, total: Int, label: String) -> some View {
         ZStack(alignment: .top) {
             LinearGradient(
                 stops: [
@@ -381,54 +382,47 @@ struct WelcomeCover: View {
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .frame(height: pose == .closed ? 88 : 68)
+            .frame(height: pose == .closed ? 88 : 76)
             .ignoresSafeArea(.container, edges: [.top, .horizontal])
             .allowsHitTesting(false)
 
-            if pose == .closed {
-                ZStack {
-                    WelcomeStepIndicator(
-                        index: index,
-                        total: total,
-                        label: label
-                    )
-                    .allowsHitTesting(false)
-
-                    HStack(spacing: Spacing.s8) {
-                        if session.flow.canGoBack, let welcome = session.welcome {
-                            Button {
-                                goBack()
-                            } label: {
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
-                                    .foregroundStyle(.primary)
-                            }
-                            .buttonStyle(.glassCircle(SheetClose.diameter))
-                            .accessibilityLabel(Text(verbatim: welcome.actions.back))
-                        }
-
-                        Spacer(minLength: 0)
-
-                        if !session.flow.isLast, let welcome = session.welcome {
-                            laterGlassPill(label: "Later", accessibilityLabel: welcome.actions.later)
-                        }
-                    }
-                    .padding(.leading, Spacing.s20)
-                    .padding(.trailing, closedCameraClearance)
-                }
-                .frame(height: SheetClose.diameter)
-                .padding(.top, closedTopControlTop)
-                .ignoresSafeArea(.container, edges: .top)
-            } else {
+            ZStack {
                 WelcomeStepIndicator(
                     index: index,
                     total: total,
                     label: label
                 )
-                .padding(.top, FloatingWordmark.top(pose: pose, windowSafeTop: windowSafeTop, height: 24, cameraLine: windowCameraLine))
-                .ignoresSafeArea(.container, edges: .top)
                 .allowsHitTesting(false)
+
+                HStack(spacing: Spacing.s8) {
+                    if session.flow.canGoBack {
+                        Button {
+                            goBack()
+                        } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
+                                .foregroundStyle(.primary)
+                        }
+                        .buttonStyle(.glassCircle(SheetClose.diameter))
+                        .accessibilityLabel(Text(verbatim: welcome.actions.back))
+                    }
+
+                    Spacer(minLength: 0)
+
+                    if !session.flow.isLast {
+                        laterGlassPill(
+                            label: pose == .closed ? "Later" : welcome.actions.later,
+                            accessibilityLabel: welcome.actions.later
+                        )
+                    }
+                }
+                .padding(.leading, horizontalInset)
+                .padding(.trailing, topTrailingInset)
+                .frame(maxWidth: wideMaxWidth)
             }
+            .frame(height: SheetClose.diameter)
+            .padding(.top, topControlTop)
+            .ignoresSafeArea(.container, edges: .top)
         }
         .frame(maxWidth: .infinity, alignment: .top)
     }
@@ -490,8 +484,9 @@ struct WelcomeCover: View {
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: gridSearchFocused)
         .animation(stepAnimation, value: withSearch)
+        .padding(.horizontal, horizontalInset)
+        .frame(maxWidth: wideMaxWidth)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, pose == .closed ? Spacing.s24 : Spacing.page)
         .padding(.top, Spacing.s8)
         .padding(.bottom, Spacing.s12)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toast.pinnedBarTop = $0 }

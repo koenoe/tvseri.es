@@ -46,9 +46,9 @@ struct WelcomeServicesStep: View {
                     }
                 }
                 .padding(.horizontal, pose == .closed ? Spacing.s24 : Spacing.page)
-                .padding(.top, pose == .closed ? 88 : (pose == .tall ? 52 : 44))
+                .padding(.top, pose == .closed ? 88 : 68)
                 .padding(.bottom, 84)
-                .frame(maxWidth: pose == .wide ? 860 : 640)
+                .frame(maxWidth: pose == .wide ? 960 : .infinity)
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)
             }
             .scrollEdgeEffectStyle(.soft, for: .top)

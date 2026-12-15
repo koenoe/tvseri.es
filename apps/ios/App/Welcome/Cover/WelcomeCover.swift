@@ -66,7 +66,8 @@ struct WelcomeCover: View {
                 ToastOverlay(
                     center: run.toast,
                     horizontalPadding: WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide),
-                    wideAlignment: .trailing
+                    wideAlignment: .trailing,
+                    fillsClosedWidth: true
                 )
                 .ignoresSafeArea(.container, edges: ignoredSides)
             }

@@ -30,7 +30,15 @@ struct WelcomeBottomBar: View {
         GlassEffectContainer(spacing: Spacing.s8) {
             HStack(spacing: Spacing.s8) {
                 if withSearch {
-                    WelcomeSearchPill(search: run.search, prompt: welcome.grid.search, height: barHeight, focus: $searchFocused)
+                    @Bindable var search = run.search
+                    ProfileLibraryFindField(
+                        title: welcome.grid.search,
+                        prompt: welcome.grid.search,
+                        query: $search.query,
+                        findFocus: $searchFocused,
+                        style: .welcome(height: barHeight, floating: true),
+                        onSubmitQuery: { _ in }
+                    )
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .leading)))
                 } else if part == .history {
                     finishButton

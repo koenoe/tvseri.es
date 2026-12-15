@@ -101,6 +101,8 @@ export const WELCOME_COPY = {
     offline: 'Search needs a connection',
     offlineBody:
       'You’re offline. The suggestions still work; search comes back with the connection.',
+    /** One search result; `results` for any other count */
+    result: '1 result',
     results: '{n} results',
     retry: 'Try again',
     searching: 'Searching…',
@@ -150,6 +152,8 @@ export const WELCOME_COPY = {
     /** The card's button when the seasons don't fit as buttons */
     pickSeason: 'Pick a season',
     question: 'How far did you get?',
+    /** A season's tab in the card's picker */
+    season: 'Season {n}',
     seasonNote: 'Marks every episode up to the end of that season as seen.',
     /** Web: the layers button on a tile */
     seasons: '{title}: seen up to a season',

@@ -192,7 +192,7 @@ export default function WelcomeGrid({
     const countLabel =
       search.kind === 'results'
         ? search.items.length === 1
-          ? '1 result'
+          ? WELCOME_COPY.search.result
           : fill(WELCOME_COPY.search.results, { n: search.items.length })
         : null;
     return (

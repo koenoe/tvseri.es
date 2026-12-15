@@ -119,6 +119,7 @@ export function welcomeAnswer({
       onWatching: copy.watched.onWatching,
       pickSeason: copy.watched.pickSeason,
       question: copy.watched.question,
+      season: copy.watched.season,
       seasonNote: copy.watched.seasonNote,
       tabs: watchedTabs(hasServices),
       title: copy.watched.title,

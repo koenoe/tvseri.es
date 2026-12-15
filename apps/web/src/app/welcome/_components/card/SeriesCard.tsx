@@ -24,6 +24,7 @@ import {
   useMarkingStoreApi,
 } from '@/lib/marking/MarkingProvider';
 import { seasonsToOffer, type WelcomeAnswer } from '@/lib/welcome/answers';
+import { fill } from '@/lib/welcome/copy';
 
 import useSeriesCard from '../../_lib/useSeriesCard';
 import SeriesCardAnswers from './SeriesCardAnswers';
@@ -201,7 +202,9 @@ export default function SeriesCard({
                                 onClick={pick}
                                 type="button"
                               >
-                                {`Season ${seasonNumber}`}
+                                {fill(welcome.watched.season, {
+                                  n: seasonNumber,
+                                })}
                               </button>
                             );
                           })}

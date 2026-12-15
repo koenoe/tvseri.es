@@ -275,6 +275,8 @@ export const AppWelcomeSchema = v.strictObject({
     pickSeason: v.string(),
     /** The season card: "How far did you get?" */
     question: v.string(),
+    /** "Season {n}": a season's tab in the card's picker */
+    season: v.string(),
     seasonNote: v.string(),
     tabs: v.array(AppWelcomeTabSchema),
     /** "Up to season {n}" */

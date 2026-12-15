@@ -77,5 +77,9 @@ export function connectOrder(
   const more = CONNECTION_SERVICES.filter(
     (service) => syncs(service) && !lead.includes(service),
   );
+  // Don't hide a single leftover service behind a "More services · 1" button
+  if (more.length === 1) {
+    return { lead: [...lead, ...more], more: [] };
+  }
   return { lead, more };
 }

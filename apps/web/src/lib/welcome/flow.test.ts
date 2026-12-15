@@ -101,6 +101,20 @@ describe('connectOrder', () => {
     ]);
   });
 
+  it('folds a single leftover service into lead instead of showing More services · 1', () => {
+    const picked = [
+      provider(531, 'Paramount+'),
+      provider(350, 'Apple TV+'),
+      provider(9, 'Prime Video'),
+      provider(8, 'Netflix'),
+      provider(38, 'BBC iPlayer'),
+    ];
+    expect(connectOrder(picked)).toEqual({
+      lead: ['paramount', 'appletv', 'prime', 'netflix', 'bbc', 'hbomax'],
+      more: [],
+    });
+  });
+
   it('never offers Disney+, picked or not', () => {
     const { lead, more } = connectOrder([provider(337, 'Disney+')]);
     expect([...lead, ...more]).not.toContain('disney');

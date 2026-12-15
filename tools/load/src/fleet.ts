@@ -27,6 +27,8 @@ type BudgetModule = Readonly<{
 }>;
 
 export type FleetStats = Readonly<{
+  /** Summed time instances spent on requests: Lambda's billed duration */
+  busyMs: number;
   peakBusy: number;
   served: number;
   throttled: number;
@@ -53,6 +55,7 @@ export const createFleet = async (size: number) => {
   // (a warm-up shortcut: never during a measured run)
   let shareWhenBusy = false;
   let busy = 0;
+  let busyMs = 0;
   let peakBusy = 0;
   let served = 0;
   let throttled = 0;
@@ -71,6 +74,7 @@ export const createFleet = async (size: number) => {
     instance.busy = true;
     busy++;
     peakBusy = Math.max(peakBusy, busy);
+    const started = performance.now();
     try {
       const response = await instance.app.request(path, init);
       served++;
@@ -82,13 +86,20 @@ export const createFleet = async (size: number) => {
     } catch {
       return { body: '', cacheControl: 'no-store', status: 502 };
     } finally {
+      busyMs += performance.now() - started;
       instance.busy = false;
       busy--;
     }
   };
 
-  const stats = (): FleetStats => ({ peakBusy, served, throttled });
+  const stats = (): FleetStats => ({
+    busyMs: Math.round(busyMs),
+    peakBusy,
+    served,
+    throttled,
+  });
   const resetStats = () => {
+    busyMs = 0;
     peakBusy = busy;
     served = 0;
     throttled = 0;

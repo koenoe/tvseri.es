@@ -270,7 +270,7 @@ const toTile = (candidate: Candidate): AppWelcomeTile => ({
 });
 
 /** A public answer, and whether a read behind it failed */
-export type Suggested = Readonly<{
+type Suggested = Readonly<{
   answer: AppWelcomeSuggestions;
   degraded: boolean;
 }>;

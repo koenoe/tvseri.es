@@ -215,6 +215,17 @@ const hashOf = (text: string) =>
   [...text].reduce((hash, char) => mix(hash + char.charCodeAt(0)), 7);
 
 const ok = (body: unknown) => ({ body, status: 200 });
+
+/** A region's services (`/watch/providers/tv`), the same list everywhere */
+export const PROVIDER_IDS = [
+  8, 9, 337, 350, 15, 531, 1899, 386, 283, 2303, 39, 38, 103, 41, 29,
+];
+const REGION_PROVIDERS = PROVIDER_IDS.map((id, index) => ({
+  display_priority: index + 1,
+  logo_path: `/w${id}.png`,
+  provider_id: id,
+  provider_name: `Service ${id}`,
+}));
 const missing = { body: { status_message: 'Not found' }, status: 404 };
 
 const tmdb = (url: URL) => {
@@ -294,6 +305,9 @@ const tmdb = (url: URL) => {
   }
   if (kind === 'keyword') return ok({ id, name: 'keyword' });
   if (kind === 'configuration') return ok([]);
+  if (kind === 'watch' && rawId === 'providers') {
+    return ok({ results: REGION_PROVIDERS });
+  }
   if (kind === 'watch') return ok({ results: [] });
   return missing;
 };

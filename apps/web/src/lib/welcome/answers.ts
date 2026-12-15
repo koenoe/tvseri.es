@@ -75,7 +75,7 @@ export type WelcomeAnswer = Readonly<
 >;
 
 /** The marking command an answer runs; every mark is undated ("I don't remember") */
-export type WelcomeWrite = Readonly<
+type WelcomeWrite = Readonly<
   | { kind: 'markSeen' }
   | { kind: 'markUpTo'; ref: EpisodeRef }
   | { kind: 'unmarkScope' }

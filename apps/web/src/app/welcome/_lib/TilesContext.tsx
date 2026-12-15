@@ -2,6 +2,7 @@
 
 import {
   type AppWelcomeState,
+  type AppWelcomeStates,
   AppWelcomeStatesSchema,
   type AppWelcomeSuggestions,
   AppWelcomeSuggestionsSchema,
@@ -22,6 +23,7 @@ import { useStore } from 'zustand';
 import { readAs } from '@/lib/api/readAs';
 import { useLoadLibraryIds } from '@/lib/marking/hooks';
 import { useMarkingStoreApi } from '@/lib/marking/MarkingProvider';
+import type { MarkingStoreApi } from '@/lib/marking/store';
 import { liveTileState } from '@/lib/welcome/answers';
 import { type WelcomeCard, WelcomeCardSchema } from '@/lib/welcome/card';
 import {
@@ -34,16 +36,14 @@ import { createGridPages } from './gridPages';
 import { createKnownTiles } from './knownTiles';
 import { createMarks } from './marks';
 import { onceEach } from './onceEach';
+import { trackedIds } from './trackedIds';
 
-/**
- * A public read: no cookie goes with it (it never reads the session), so
- * the CDN's copy is everyone's
- */
+/** A public read: the route never reads the session, so the CDN's copy is everyone's */
 const readPublic = <S extends Parameters<typeof readAs>[1]>(
   url: string,
   schema: S,
   signal?: AbortSignal,
-) => readAs(fetch(url, { credentials: 'omit', signal }), schema);
+) => readAs(fetch(url, { signal }), schema);
 
 /** A page of the public grid (`/api/welcome/suggestions`) */
 export const readSuggestions = (search: string, signal?: AbortSignal) =>
@@ -56,14 +56,25 @@ export const readSuggestions = (search: string, signal?: AbortSignal) =>
 const readPage = (scope: WelcomeScope, list: WelcomeList, page: number) =>
   readSuggestions(suggestionsSearch({ ...scope, list, page }));
 
-/** The viewer's layer: their states of these series (private) */
-const readStates = (ids: ReadonlyArray<number>) =>
-  readAs(
-    fetch(`/api/me/welcome/states?ids=${ids.join(',')}`, {
-      credentials: 'same-origin',
-    }),
-    AppWelcomeStatesSchema,
-  );
+/**
+ * The viewer's layer: their states of these series (private), asked only
+ * for series in their library; a new member's tiles need no read at all
+ */
+const statesReader =
+  (marking: MarkingStoreApi) =>
+  async (ids: ReadonlyArray<number>): Promise<AppWelcomeStates | null> => {
+    const tracked = await trackedIds(marking);
+    const asked = tracked ? ids.filter((id) => tracked.has(id)) : ids;
+    if (asked.length === 0) {
+      return { states: [] };
+    }
+    return readAs(
+      fetch(`/api/me/welcome/states?ids=${asked.join(',')}`, {
+        credentials: 'same-origin',
+      }),
+      AppWelcomeStatesSchema,
+    );
+  };
 
 /**
  * The welcome's stores, one set per visit: the grids' pages, the series
@@ -71,8 +82,8 @@ const readStates = (ids: ReadonlyArray<number>) =>
  * series cards read so far (they name where a series streams, so a new
  * scope reads them again)
  */
-function createTileStores(scope: WelcomeScope) {
-  const known = createKnownTiles(readStates);
+function createTileStores(scope: WelcomeScope, marking: MarkingStoreApi) {
+  const known = createKnownTiles(statesReader(marking));
   const cards = onceEach((key) =>
     readPublic(`/api/welcome/series/${key}`, WelcomeCardSchema),
   );
@@ -110,8 +121,9 @@ export function TilesProvider({
   children,
   scope,
 }: Readonly<{ children: ReactNode; scope: WelcomeScope }>) {
+  const marking = useMarkingStoreApi();
   useLoadLibraryIds();
-  const [stores] = useState(() => createTileStores(scope));
+  const [stores] = useState(() => createTileStores(scope, marking));
   return <TilesContext value={stores}>{children}</TilesContext>;
 }
 

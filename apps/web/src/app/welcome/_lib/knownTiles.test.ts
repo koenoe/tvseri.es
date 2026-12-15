@@ -72,11 +72,23 @@ describe('createKnownTiles', () => {
     expect(store.getState().known.get(1)?.title).toBe('Series 1');
   });
 
-  it('a failed read leaves the tiles unpicked, never hidden', async () => {
-    const store = createKnownTiles(async () => null);
+  it('a failed read leaves the tiles unpicked, and the next answer asks again', async () => {
+    const readStates = vi
+      .fn<(ids: ReadonlyArray<number>) => Promise<AppWelcomeStates | null>>()
+      .mockResolvedValueOnce(null)
+      .mockImplementation(async (ids) => statesOf(ids));
+    const store = createKnownTiles(readStates);
     await store.getState().remember(answer([1399]));
     expect(store.getState().known.has(1399)).toBe(true);
-    expect(store.getState().server.get(1399)).toBeNull();
+    expect(store.getState().server.has(1399)).toBe(false);
+    await store.getState().remember(answer([1399]));
+    expect(store.getState().server.get(1399)).toEqual(WATCHING);
+  });
+
+  it('a series the read left out is unpicked', async () => {
+    const store = createKnownTiles(async () => ({ states: [] }));
+    await store.getState().remember(answer([1]));
+    expect(store.getState().server.get(1)).toBeNull();
   });
 
   it('nothing new: no read, the same maps', async () => {

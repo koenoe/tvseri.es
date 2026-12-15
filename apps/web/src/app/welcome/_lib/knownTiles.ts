@@ -31,7 +31,8 @@ const chunks = (ids: ReadonlyArray<number>) =>
 /**
  * The series the welcome has shown and the viewer's state of each: the
  * public grid's tiles carry none, so the states route layers them on. A
- * tile and its state arrive together; a failed read leaves it unpicked.
+ * tile and its state arrive together; a failed read leaves it unpicked
+ * until a later answer asks again.
  */
 export function createKnownTiles(readStates: ReadStates) {
   return createStore<KnownTiles>()((set, get) => ({
@@ -44,12 +45,22 @@ export function createKnownTiles(readStates: ReadStates) {
       if (ids.length === 0) {
         return;
       }
-      const read = await Promise.all(chunks(ids).map(readStates));
-      const worded = new Map(
-        read.flatMap((part) =>
-          (part?.states ?? []).map(({ seriesId, state }) => [seriesId, state]),
-        ),
-      );
+      const parts = chunks(ids);
+      const read = await Promise.all(parts.map(readStates));
+      const worded = new Map<number, AppWelcomeState>();
+      parts.forEach((part, index) => {
+        const answer = read[index];
+        // a failed read leaves its series unasked, so the next page asks again
+        if (!answer) {
+          return;
+        }
+        const states = new Map(
+          answer.states.map(({ seriesId, state }) => [seriesId, state]),
+        );
+        for (const seriesId of part) {
+          worded.set(seriesId, states.get(seriesId) ?? null);
+        }
+      });
       set(({ known, server }) => {
         const nextKnown = new Map(known);
         const nextServer = new Map(server);
@@ -58,8 +69,9 @@ export function createKnownTiles(readStates: ReadStates) {
           if (!nextKnown.has(tile.seriesId)) {
             nextKnown.set(tile.seriesId, tile);
           }
-          if (!nextServer.has(tile.seriesId)) {
-            nextServer.set(tile.seriesId, worded.get(tile.seriesId) ?? null);
+          const state = worded.get(tile.seriesId);
+          if (state !== undefined && !nextServer.has(tile.seriesId)) {
+            nextServer.set(tile.seriesId, state);
           }
         }
         return { known: nextKnown, server: nextServer };

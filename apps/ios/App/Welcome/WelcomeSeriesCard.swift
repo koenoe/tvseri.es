@@ -208,7 +208,9 @@ struct WelcomeSeriesCard: View {
     private var seasonStopPanel: some View {
         let shape = RoundedRectangle(cornerRadius: 16)
         let stopSeasons = Array(offeredSeasons.dropLast())
-        let columns = [GridItem(.adaptive(minimum: 88), spacing: Spacing.s8)]
+        let columnCount = pose == .closed ? 3 : 4
+        let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s8), count: columnCount)
+        let rowCount = max(1, (stopSeasons.count + columnCount - 1) / columnCount)
         let grid = LazyVGrid(columns: columns, spacing: Spacing.s8) {
             ForEach(stopSeasons, id: \.self) { season in
                 Button {
@@ -241,14 +243,16 @@ struct WelcomeSeriesCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            ViewThatFits(in: .vertical) {
+            if rowCount <= 4 {
                 grid
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
                 ScrollView {
                     grid
                 }
                 .scrollIndicators(.hidden)
+                .frame(height: 196)
             }
-            .frame(maxHeight: 196)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s20)

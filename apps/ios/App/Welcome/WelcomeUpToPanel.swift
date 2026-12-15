@@ -95,14 +95,17 @@ struct WelcomeUpToPanel: View {
                     .transition(.opacity)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: active.seasonNumber)
 
-                    ViewThatFits(in: .vertical) {
+                    let rowCount = max(1, (active.episodes.count + columnCount - 1) / columnCount)
+                    if rowCount <= 4 {
                         grid
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
                         ScrollView {
                             grid
                         }
                         .scrollIndicators(.hidden)
+                        .frame(height: 196)
                     }
-                    .frame(maxHeight: 196)
 
                     if let firstUnaired = active.episodes.first(where: { !$0.isAired }) {
                         let when = firstUnaired.airDateText.isEmpty

@@ -204,7 +204,7 @@ struct WelcomeSessionTests {
         let session = WelcomeSession()
         session.watchedList = .onYourServices
 
-        await session.servicesChanged(model: model)
+        await session.servicesChanged(nil, model: model)
 
         #expect(session.watchedList == .topRated)
     }
@@ -287,7 +287,7 @@ struct WelcomeSessionTests {
         let (_, model) = try await signedIn { _ in (500, [:], Data()) }
         let session = WelcomeSession()
 
-        await session.servicesChanged(model: model)
+        await session.servicesChanged(nil, model: model)
 
         let grid = session.grid(.watching)
         #expect(!grid.loading)

@@ -158,7 +158,7 @@ struct WelcomeServicesStep: View {
                             pendingSwitchSelected = page.selected
                         }
                         editor.choose(code, announce: true, data: settingsData, model: model, toast: toast) {
-                            await session.servicesChanged(model: model)
+                            await session.servicesChanged(settingsData.services, model: model)
                         }
                     }
                     .padding(.top, Spacing.s4)
@@ -321,7 +321,7 @@ struct WelcomeServicesStep: View {
             ? page.selected.filter { $0.id != service.id }
             : page.selected + [service]
         editor.save(next, data: settingsData, model: model, toast: toast, message: nil) {
-            await session.servicesChanged(model: model)
+            await session.servicesChanged(settingsData.services, model: model)
         }
     }
 }

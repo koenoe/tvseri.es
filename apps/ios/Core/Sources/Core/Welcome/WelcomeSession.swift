@@ -47,6 +47,8 @@ public final class WelcomeSession {
     private var answeredIn: [Int: SetupPart] = [:]
     /// The series last tapped: the ground's art follows it.
     public var lastTapped: Int?
+    /// What the grids are asked for: the member's region and services.
+    public private(set) var catalogue: WelcomeCatalogue?
 
     private var tilesByID: [Int: WelcomeTile] = [:]
     @ObservationIgnored private var undoSnapshots: [Int: (state: WelcomeState?, hadBefore: Bool, stepBefore: SetupPart?)] = [:]
@@ -76,12 +78,60 @@ public final class WelcomeSession {
         if welcome == nil, let cached = model.cached(.welcome) {
             applyWelcome(cached)
         }
+        // Services unknown: what a prewarm whose services read failed asked for.
+        let catalogue = currentCatalogue(model: model)
+            ?? Self.catalogue(words: welcome, chosen: nil, kept: nil, stored: nil)
+        guard let catalogue else { return }
         for list in [WelcomeList.watching, watchedList, .topRated, .onYourServices] {
             if grids[list]?.tiles.isEmpty != false,
-               let cached = model.cached(.welcomeSuggestions(list, page: 1)) {
+               let cached = model.cached(.welcomeSuggestions(list, page: 1, catalogue: catalogue)) {
                 receive(cached, list: list, page: 1)
             }
         }
+    }
+
+    /// What the grids are asked for (`WelcomeCatalogue`): the region the
+    /// member picked on the services step, else the welcome's; the services
+    /// they picked there, else the ones the server last kept, else the
+    /// Streaming services page's.
+    static func catalogue(
+        words: Welcome?,
+        chosen: SettingsServices?,
+        kept: [StreamingService]?,
+        stored: SettingsServices?
+    ) -> WelcomeCatalogue? {
+        guard let region = chosen?.region.code ?? words?.region.code ?? stored?.region.code else { return nil }
+        let services = chosen?.selected ?? kept ?? stored?.selected ?? []
+        return WelcomeCatalogue(region: region, services: services.map(\.id))
+    }
+
+    /// The catalogue from what's in memory, kept for the session's grids
+    /// once both the region and the member's services are known.
+    private func currentCatalogue(model: AppModel) -> WelcomeCatalogue? {
+        if let catalogue { return catalogue }
+        let kept = model.profileStore.liveWatchesOn?.services
+        let stored = model.cached(.settingsServices())
+        guard kept != nil || stored != nil else { return nil }
+        catalogue = Self.catalogue(words: welcome ?? model.cached(.welcome), chosen: nil, kept: kept, stored: stored)
+        return catalogue
+    }
+
+    /// The catalogue, reading the welcome's words and the member's services
+    /// first when nothing in memory names the region.
+    private func loadCatalogue(model: AppModel) async -> WelcomeCatalogue? {
+        if let known = currentCatalogue(model: model) { return known }
+        async let words = try? model.load(.welcome)
+        async let page = try? model.load(.settingsServices())
+        let (loadedWords, loadedPage) = await (words, page)
+        if catalogue == nil {
+            catalogue = Self.catalogue(
+                words: welcome ?? loadedWords,
+                chosen: nil,
+                kept: model.profileStore.liveWatchesOn?.services,
+                stored: loadedPage
+            )
+        }
+        return catalogue
     }
 
     /// Prewarms the welcome words, services and first suggestion pages while
@@ -97,18 +147,24 @@ public final class WelcomeSession {
         let needed = model.welcomePrewarms.needed(for: target, session: session, account: account)
         guard !needed.isEmpty else { return }
         var warmed: Set<WelcomePrewarms.Part> = []
-        var words = model.cached(.welcome)
-        if needed.contains(.base) {
-            async let loadedWords: Welcome? = try? model.load(.welcome)
-            async let services: SettingsServices? = try? model.load(.settingsServices())
-            async let watching: WelcomeSuggestions? = try? model.load(.welcomeSuggestions(.watching, page: 1))
-            words = await loadedWords
-            _ = await (services, watching)
-            if words != nil { warmed.insert(.base) }
+        async let loadedWords: Welcome? = try? model.load(.welcome)
+        async let loadedPage: SettingsServices? = try? model.load(.settingsServices())
+        let (words, page) = await (loadedWords, loadedPage)
+        // The suggestions are asked for the catalogue the welcome will ask
+        // for, so its first frame finds them in memory.
+        guard let words, let catalogue = Self.catalogue(
+            words: words,
+            chosen: nil,
+            kept: model.profileStore.liveWatchesOn?.services,
+            stored: page
+        ) else { return }
+        if needed.contains(.base),
+           (try? await model.load(.welcomeSuggestions(.watching, page: 1, catalogue: catalogue))) != nil {
+            warmed.insert(.base)
         }
-        if needed.contains(.watched), let words {
+        if needed.contains(.watched) {
             let watchedList = words.watched.tabs.first?.list ?? .topRated
-            if (try? await model.load(.welcomeSuggestions(watchedList, page: 1))) != nil {
+            if (try? await model.load(.welcomeSuggestions(watchedList, page: 1, catalogue: catalogue))) != nil {
                 warmed.insert(.watched)
             }
         }
@@ -117,10 +173,14 @@ public final class WelcomeSession {
     }
 
     /// The words and the watching step's first page, side by side.
+    /// The grid waits for the region only when nothing kept names it.
     public func load(model: AppModel) async {
         failed = false
         if welcome == nil, let kept = await model.restore(.welcome) {
             applyWelcome(kept)
+        }
+        if catalogue == nil, model.cached(.settingsServices()) == nil {
+            _ = await model.restore(.settingsServices())
         }
         async let words = try? model.load(.welcome)
         async let first: Void = loadPage(.watching, model: model)
@@ -160,9 +220,13 @@ public final class WelcomeSession {
         grid.failed = false
         grids[list] = grid
         do throws(LoadError) {
-            let answer = try await model.load(.welcomeSuggestions(list, page: page))
+            guard let catalogue = await loadCatalogue(model: model) else {
+                throw LoadError.api(.notFound)
+            }
+            let answer = try await model.load(.welcomeSuggestions(list, page: page, catalogue: catalogue))
             guard epoch == servicesGeneration else { return }
             receive(answer, list: list, page: page)
+            await loadStates(answer.items.map(\.seriesId), model: model)
         } catch {
             guard epoch == servicesGeneration else { return }
             grids[list]?.loading = false
@@ -196,11 +260,15 @@ public final class WelcomeSession {
         }
         search[part] = .searching(q)
         do throws(LoadError) {
-            let answer = try await model.load(.welcomeSearch(q))
+            guard let region = await loadCatalogue(model: model)?.region else {
+                throw LoadError.api(.notFound)
+            }
+            let answer = try await model.load(.welcomeSearch(q, region: region))
             guard search[part] == .searching(q) else { return }
             let merged = mergeInSessionStates(answer.items)
             remember(merged)
             search[part] = .results(q, merged)
+            await loadStates(answer.items.map(\.seriesId), model: model)
         } catch {
             guard search[part] == .searching(q), !error.isCancellation else { return }
             search[part] = error.isOffline ? .offline(q) : .failed(q)
@@ -211,18 +279,34 @@ public final class WelcomeSession {
         search[part] ?? .idle
     }
 
-    /// The member picked services: the watching grid (their catalogues
-    /// first), Today's top and the watched step's tabs (On your services
-    /// once one is picked) follow them.
-    public func servicesChanged(model: AppModel) async {
+    /// The member picked services or a region (`page`, the Streaming
+    /// services page as the save left it): the grids are asked for the new
+    /// catalogue, Watching's at once, the others as they show; Today's top
+    /// and the watched step's tabs (On your services once one is picked)
+    /// follow the words.
+    public func servicesChanged(_ page: SettingsServices?, model: AppModel) async {
         servicesGeneration &+= 1
         let epoch = servicesGeneration
-        grids[.onYourServices] = nil
+        let next = Self.catalogue(
+            words: welcome,
+            chosen: page,
+            kept: model.profileStore.liveWatchesOn?.services,
+            stored: model.cached(.settingsServices())
+        )
+        if next != catalogue {
+            catalogue = next
+            // Asked for the old catalogue: each reads again as it shows.
+            grids = grids.filter { $0.key == .watching }
+        }
         async let words = try? model.load(.welcome, joining: false)
-        async let first = try? model.load(.welcomeSuggestions(.watching), joining: false)
-        if let answer = await first {
+        var answer: WelcomeSuggestions?
+        if let next {
+            answer = try? await model.load(.welcomeSuggestions(.watching, catalogue: next), joining: false)
+        }
+        if let answer {
             if epoch == servicesGeneration {
                 receive(answer, list: .watching, page: 1)
+                await loadStates(answer.items.map(\.seriesId), model: model)
             }
         } else if epoch == servicesGeneration {
             var grid = grids[.watching] ?? Grid()
@@ -340,12 +424,43 @@ public final class WelcomeSession {
         }
     }
 
+    /// The viewer's states for tiles a public page brought (its tiles carry
+    /// none): a series answered in this session keeps its answer.
+    private func loadStates(_ ids: [Int], model: AppModel) async {
+        guard model.phase == .signedIn, !ids.isEmpty,
+              let answer = try? await model.load(.welcomeStates(ids)) else { return }
+        adopt(answer)
+    }
+
+    /// A states read for tiles a page brought: a state is an earlier run's
+    /// (or the web's), so seen counts as watched and anything else as
+    /// watching; an answer made in this session stands over it.
+    func adopt(_ answer: WelcomeStates) {
+        for entry in answer.states where answerRevisions[entry.seriesId] == nil {
+            let id = entry.seriesId
+            update(id) { $0.state = entry.state }
+            if let state = entry.state {
+                if !answered.contains(id) {
+                    answered.append(id)
+                    answeredIn[id] = state.isSeen ? .watched : .watching
+                }
+            } else if answeredIn[id] != nil {
+                answered.removeAll { $0 == id }
+                answeredIn[id] = nil
+            }
+        }
+    }
+
     // MARK: Private
 
-    /// Preserves any in-session answer over stale cached/server suggestion states.
+    /// Preserves any in-session answer over stale cached/server suggestion
+    /// states, and a state already read over a page's none (the public
+    /// pages carry no states: `loadStates` reads them).
     private func mergeInSessionStates(_ tiles: [WelcomeTile]) -> [WelcomeTile] {
         tiles.map { tile in
-            guard answerRevisions[tile.seriesId] != nil, let existing = tilesByID[tile.seriesId] else {
+            guard let existing = tilesByID[tile.seriesId],
+                  answerRevisions[tile.seriesId] != nil || tile.state == nil
+            else {
                 return tile
             }
             var copy = tile
@@ -480,22 +595,30 @@ extension WelcomeSession {
     }
 
     /// The optimistic state an answer stands for while it saves, covering
-    /// every answer kind so taps never wait on the network.
+    /// every answer kind so taps never wait on the network. Worded as the
+    /// server words the state the marks leave (the web's `welcomeStateOf`),
+    /// so the label doesn't change when the states read lands: up to S01E01
+    /// is "Just started".
     private func provisional(_ answer: WelcomeAnswer) -> WelcomeState? {
-        let words = welcome?.watching.answers
+        Self.provisional(answer, words: welcome)
+    }
+
+    static func provisional(_ answer: WelcomeAnswer, words: Welcome?) -> WelcomeState? {
+        let answers = words?.watching.answers
+        let states = words?.states
         return switch answer {
-        case .started:
-            WelcomeState(kind: .watching, label: words?.started ?? "Just started")
+        case .started, .upTo(Episode.Ref(seasonNumber: 1, episodeNumber: 1)):
+            WelcomeState(kind: .watching, label: answers?.started ?? "")
         case .seenAll:
-            WelcomeState(kind: .finished, label: words?.seenAll ?? "Seen it all")
+            WelcomeState(kind: .finished, label: answers?.seenAll ?? "")
         case .watchlist:
-            WelcomeState(kind: .watchlist, label: words?.watchlist ?? "Watchlist")
+            WelcomeState(kind: .watchlist, label: answers?.watchlist ?? "")
         case .remove:
             nil
         case let .upTo(ref):
-            WelcomeState(kind: .watching, label: "Up to \(ref.code)")
+            WelcomeState(kind: .watching, label: Welcome.fill(states?.upTo ?? "", ["code": ref.code]))
         case let .season(season):
-            WelcomeState(kind: .watching, label: "Up to S\(season)")
+            WelcomeState(kind: .watching, label: Welcome.fill(states?.upToSeason ?? "", ["n": String(season)]))
         }
     }
 }

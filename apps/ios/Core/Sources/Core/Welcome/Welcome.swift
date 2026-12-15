@@ -4,23 +4,19 @@ import Foundation
 /// member's starting point (`AppWelcomeSchema`). The server words each step,
 /// answer and hint; the app keeps only its toolbar's own labels.
 public struct Welcome: Decodable, Sendable, Equatable {
-    public struct Head: Decodable, Sendable, Equatable {
-        public var title: String
-        public var body: String
-
-        public init(title: String, body: String) {
-            self.title = title
-            self.body = body
-        }
-    }
-
     public struct Actions: Decodable, Sendable, Equatable {
         public var back: String
         public var `continue`: String
         /// "Continue with {n}"
         public var continueWith: String
         public var done: String
+        /// "Done for now": the last step's primary with nothing connected.
+        public var doneForNow: String
+        /// "Skip & finish": ends the welcome for good without connecting.
+        public var finishWithoutConnecting: String
         public var later: String
+        /// Over the steps while the device is offline.
+        public var offline: String
         public var skip: String
     }
 
@@ -44,6 +40,56 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var body: String
         /// The website's link: the app names no services.
         public var link: Link
+        /// "On your profile so far · {n}": the rail of what the steps picked.
+        public var onProfile: String
+    }
+
+    /// Where the member is (`code`, ISO 3166-1 alpha-2: what the
+    /// suggestions are asked for) and the services step's region line.
+    public struct Region: Decodable, Sendable, Equatable {
+        /// After a region switch left picked services out: `{services}`, `{country}`.
+        public struct Dropped: Decodable, Sendable, Equatable {
+            public var one: String
+            public var many: String
+        }
+
+        public var change: String
+        /// "Change region, currently {country}", for VoiceOver.
+        public var changeLabel: String
+        public var code: String
+        public var dropped: Dropped
+        public var failed: String
+        /// `{origin}` in `line` when the member chose the region.
+        public var fromAccount: String
+        /// `{origin}` in `line` when the region was guessed.
+        public var fromDevice: String
+        /// "Services in {country} · {origin}"
+        public var line: String
+        /// The picker's title when the region has no services of its own.
+        public var popular: String
+    }
+
+    /// A grid's search and loading, as it goes.
+    public struct Search: Decodable, Sendable, Equatable {
+        public var error: String
+        public var errorBody: String
+        /// Show more failed.
+        public var moreFailed: String
+        public var offline: String
+        public var offlineBody: String
+        public var retry: String
+        public var searching: String
+        public var suggestionsFailed: String
+    }
+
+    /// A tile's state worded, for the app's own optimistic states.
+    public struct States: Decodable, Sendable, Equatable {
+        /// "Up to {code}" (S02E05)
+        public var upTo: String
+        public var upToDate: String
+        /// "Up to S{n}": a season stop.
+        public var upToSeason: String
+        public var watching: String
     }
 
     public struct Intro: Decodable, Sendable, Equatable {
@@ -61,13 +107,27 @@ public struct Welcome: Decodable, Sendable, Equatable {
     }
 
     public struct Username: Decodable, Sendable, Equatable {
+        /// The profile preview's line, parts joined with " · " (`{n}` each).
+        public struct Picked: Decodable, Sendable, Equatable {
+            public var caughtUp: String
+            public var watching: String
+            public var watchlist: String
+        }
+
         public var title: String
         public var body: String
+        /// "tvseri.es/u/": before the field, the profile's address.
+        public var address: String
         /// Handles to offer with "Another one", in order.
         public var alternatives: [String]
         public var another: String
         public var current: String
+        /// The profile preview before anything is picked.
+        public var nothingPicked: String
+        public var picked: Picked
         public var rules: String
+        /// Someone took the handle between the check and the save.
+        public var taken: String
     }
 
     public struct Tab: Decodable, Sendable, Equatable, Identifiable {
@@ -83,6 +143,8 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var allOfIt: String
         /// A series picked on Watching, shown held on Watched: "Watching · {label}"
         public var onWatching: String
+        /// "Pick a season": when the seasons don't fit as buttons.
+        public var pickSeason: String
         /// "How far did you get?"
         public var question: String
         public var seasonNote: String
@@ -91,7 +153,7 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var upToSeason: String
 
         private enum CodingKeys: String, CodingKey {
-            case title, body, allOfIt, onWatching, question, seasonNote, tabs, upToSeason
+            case title, body, allOfIt, onWatching, pickSeason, question, seasonNote, tabs, upToSeason
         }
 
         public init(from decoder: any Decoder) throws {
@@ -99,7 +161,8 @@ public struct Welcome: Decodable, Sendable, Equatable {
             title = try c.decode(String.self, forKey: .title)
             body = try c.decode(String.self, forKey: .body)
             allOfIt = try c.decode(String.self, forKey: .allOfIt)
-            onWatching = try c.decodeIfPresent(String.self, forKey: .onWatching) ?? "Watching · {label}"
+            onWatching = try c.decode(String.self, forKey: .onWatching)
+            pickSeason = try c.decode(String.self, forKey: .pickSeason)
             question = try c.decode(String.self, forKey: .question)
             seasonNote = try c.decode(String.self, forKey: .seasonNote)
             // A list this build can't ask for is left out of the tabs.
@@ -124,15 +187,30 @@ public struct Welcome: Decodable, Sendable, Equatable {
         /// "Not out yet: {premiere}. It goes on your calendar."
         public var notOut: String
         public var question: String
-        public var upTo: Head
+        public var upTo: UpTo
+    }
+
+    /// The up-to picker's words.
+    public struct UpTo: Decodable, Sendable, Equatable {
+        public var title: String
+        public var body: String
+        /// The season's episodes didn't load.
+        public var failed: String
+        /// "E{n} isn’t out yet; …": under the chips.
+        public var notOut: String
+        /// "E{n} is out {date}; …": `{date}` like "Dec 18".
+        public var outOn: String
     }
 
     public var actions: Actions
     public var grid: Grid
     public var history: History
     public var intro: Intro
+    public var region: Region
+    public var search: Search
     public var services: Services
     public var setup: AppSetup?
+    public var states: States
     /// The flow's order, the parts this build draws: a step it doesn't know
     /// is left out.
     public var steps: [SetupPart]
@@ -143,7 +221,7 @@ public struct Welcome: Decodable, Sendable, Equatable {
     public var watching: Watching
 
     private enum CodingKeys: String, CodingKey {
-        case actions, grid, history, intro, services, setup, steps, top, username, watched, watching
+        case actions, grid, history, intro, region, search, services, setup, states, steps, top, username, watched, watching
     }
 
     public init(from decoder: any Decoder) throws {
@@ -152,8 +230,11 @@ public struct Welcome: Decodable, Sendable, Equatable {
         grid = try c.decode(Grid.self, forKey: .grid)
         history = try c.decode(History.self, forKey: .history)
         intro = try c.decode(Intro.self, forKey: .intro)
+        region = try c.decode(Region.self, forKey: .region)
+        search = try c.decode(Search.self, forKey: .search)
         services = try c.decode(Services.self, forKey: .services)
         setup = c.section(AppSetup.self, forKey: .setup)
+        states = try c.decode(States.self, forKey: .states)
         steps = try c.decode([SetupPart].self, forKey: .steps).filter { $0 != .unknown }
         top = c.section(WelcomeTop.self, forKey: .top)
         username = try c.decode(Username.self, forKey: .username)
@@ -193,23 +274,37 @@ extension Screen where Value == Welcome {
 }
 
 extension Screen where Value == WelcomeSuggestions {
-    /// One page of a step's grid. Only the first page of a list is kept on
-    /// the device; later pages are merged into it.
-    public static func welcomeSuggestions(_ list: WelcomeList, page: Int = 1) -> Screen {
-        Screen(
-            key: "welcome-\(list.rawValue)-\(page)",
+    /// One page of a step's grid for `catalogue`: public, asked without the
+    /// member's token so the CDN keeps one answer per region and services.
+    /// Its tiles carry no states (`welcomeStates`). Only the first page of
+    /// a list is kept on the device; later pages are merged into it.
+    public static func welcomeSuggestions(_ list: WelcomeList, page: Int = 1, catalogue: WelcomeCatalogue) -> Screen {
+        var query = [
+            URLQueryItem(name: "list", value: list.rawValue),
+            URLQueryItem(name: "page", value: String(page)),
+            URLQueryItem(name: "region", value: catalogue.region),
+        ]
+        if let services = catalogue.servicesQuery {
+            query.append(URLQueryItem(name: "services", value: services))
+        }
+        return Screen(
+            key: "welcome-\(list.rawValue)-\(page)-\(catalogue.region)-\(catalogue.servicesQuery ?? "")",
             path: "/api/app/welcome/suggestions",
-            query: ["list": list.rawValue, "page": String(page)],
+            access: .public,
+            queryItems: query,
             persists: page == 1
         )
     }
 
-    /// A search over every series, for both grids.
-    public static func welcomeSearch(_ query: String) -> Screen {
-        Screen(
-            key: "welcome-search-\(query)",
+    /// A search over every series, for both grids: public, and the same
+    /// whatever the member's services.
+    public static func welcomeSearch(_ query: String, region: String) -> Screen {
+        let region = region.uppercased()
+        return Screen(
+            key: "welcome-search-\(region)-\(query)",
             path: "/api/app/welcome/suggestions",
-            query: ["q": query],
+            access: .public,
+            query: ["q": query, "region": region],
             persists: false
         )
     }

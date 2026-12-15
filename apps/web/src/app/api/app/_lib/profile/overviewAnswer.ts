@@ -389,14 +389,12 @@ async function buildOwnerOverview(
           }),
         )
       : Promise.resolve(null),
-    checkGetStarted
-      ? optionalProfileRead(
-          apiFetch('/me/setup', {
-            accessToken: token,
-            schema: SetupStatusSchema,
-          }),
-        )
-      : Promise.resolve(null),
+    optionalProfileRead(
+      apiFetch('/me/setup', {
+        accessToken: token,
+        schema: SetupStatusSchema,
+      }),
+    ),
     optionalProfileRead(apiFetch<Circle>('/me/circle', { accessToken: token })),
     optionalProfileRead(apiFetch<Ledger>('/me/ledger', { accessToken: token })),
     optionalProfileRead(

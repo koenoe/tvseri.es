@@ -138,9 +138,32 @@ describe('Setup status', () => {
     expect(await status()).toMatchObject({ parts: { history: true } });
   });
 
-  it('hides the row 30 days after sign-up, done or not', async () => {
+  it('keeps the row open for existing members without connected apps and hides it once dismissed or connected', async () => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
-    seedUser({ createdAt: new Date(NOW - 31 * DAY).toISOString() });
+    seedUser({
+      createdAt: new Date(NOW - 31 * DAY).toISOString(),
+      username: 'alice',
+    });
+    expect(await status()).toMatchObject({
+      doneCount: 1,
+      hidden: false,
+      parts: { ...NONE, username: true },
+    });
+
+    // An existing member who already connected a service before welcome stays hidden
+    db.seed('WebhookTokens', [plexToken]);
+    expect(await status()).toMatchObject({
+      hidden: true,
+      parts: { history: true },
+    });
+  });
+
+  it('hides the row once dismissed without connecting apps', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    newUser();
+    const response = await welcome({ dismissed: true });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ welcomeDismissedAt: NOW });
     expect(await status()).toMatchObject({ doneCount: 0, hidden: true });
   });
 });

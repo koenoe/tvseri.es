@@ -23,9 +23,8 @@ import { userState } from './show/store.ts';
 import { stateOf } from './show/viewerState.ts';
 
 const DAY = 86_400_000;
-
-/** Finish setting up stays this long after sign-up (the API's rule) */
-const SHOWN_AFTER_SIGNUP = 30 * DAY;
+const ESTABLISHED_ACCOUNT_MS = 30 * DAY;
+const GENERATED_USERNAME = /^[a-z]+-[a-z]+-[1-9]\d{0,2}$/;
 
 const setupOf = (userId: string): SetupStatus | null => {
   const settings = settingsOf(userId);
@@ -39,10 +38,19 @@ const setupOf = (userId: string): SetupStatus | null => {
         (id) => stateOf(marks, id).state,
       )
     : [];
+  const established =
+    Date.now() - Date.parse(user.createdAt) > ESTABLISHED_ACCOUNT_MS;
+  const history =
+    Boolean(settings.plex) ||
+    Boolean(settings.lastImport && !settings.lastImport.undoneAt);
   const parts = {
-    history: Boolean(settings.lastImport && !settings.lastImport.undoneAt),
+    history,
     services: (user.watchProviders?.length ?? 0) > 0,
-    username: user.usernameChosenAt !== undefined,
+    username:
+      user.usernameChosenAt !== undefined ||
+      (established &&
+        user.welcomeSeenAt === undefined &&
+        !GENERATED_USERNAME.test(user.username)),
     watched: states.some(
       (state) => state === 'finished' || state === 'up-to-date',
     ),
@@ -55,8 +63,9 @@ const setupOf = (userId: string): SetupStatus | null => {
   return {
     doneCount,
     hidden:
+      user.welcomeDismissedAt !== undefined ||
       doneCount === SETUP_PARTS.length ||
-      Date.now() - Date.parse(user.createdAt) > SHOWN_AFTER_SIGNUP,
+      (history && user.welcomeSeenAt === undefined),
     parts,
     welcomeSeen: user.welcomeSeenAt !== undefined,
   };
@@ -89,12 +98,19 @@ export const routes: readonly StubRoute[] = [
         return fail(404, 'User not found');
       }
       const now = Date.now();
-      const stamps: { usernameChosenAt?: number; welcomeSeenAt?: number } = {};
+      const stamps: {
+        usernameChosenAt?: number;
+        welcomeDismissedAt?: number;
+        welcomeSeenAt?: number;
+      } = {};
       if (input.output.seen) {
         stamps.welcomeSeenAt = settings.user.welcomeSeenAt ?? now;
       }
       if (input.output.usernameChosen) {
         stamps.usernameChosenAt = settings.user.usernameChosenAt ?? now;
+      }
+      if (input.output.dismissed) {
+        stamps.welcomeDismissedAt = settings.user.welcomeDismissedAt ?? now;
       }
       settings.user = { ...settings.user, ...stamps };
       return ok(stamps);

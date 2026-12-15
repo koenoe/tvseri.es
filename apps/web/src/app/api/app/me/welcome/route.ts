@@ -28,6 +28,7 @@ export const PUT = appRoute(
         : appError('Failed', 502);
     }
     return {
+      dismissed: stamped.data.welcomeDismissedAt !== undefined,
       usernameChosen: stamped.data.usernameChosenAt !== undefined,
       welcomeSeen: stamped.data.welcomeSeenAt !== undefined,
     };

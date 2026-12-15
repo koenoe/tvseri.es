@@ -47,6 +47,7 @@ beforeEach(async () => {
       ...settings.user,
       usernameChosenAt: undefined,
       watchProviders: [],
+      welcomeDismissedAt: undefined,
       welcomeSeenAt: undefined,
     };
   }
@@ -100,13 +101,31 @@ describe('PUT /api/app/me/welcome', () => {
     const res = await stamp({ seen: true });
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toEqual({ usernameChosen: false, welcomeSeen: true });
+    expect(body).toEqual({
+      dismissed: false,
+      usernameChosen: false,
+      welcomeSeen: true,
+    });
     await expectContract('welcome-stamped', 'seen', body);
 
     const after = await (
       await ME(appRequest('/me', { viewer: nina }), undefined)
     ).json();
     expect(after.welcomeSeen).toBe(true);
+  });
+
+  it('hides setup once dismissed without connecting apps', async () => {
+    const res = await stamp({ dismissed: true });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      dismissed: true,
+      usernameChosen: false,
+      welcomeSeen: false,
+    });
+    const after = await (
+      await GET(appRequest('/welcome', { viewer: nina }), undefined)
+    ).json();
+    expect(after.setup).toBeNull();
   });
 
   it('counts keeping the username in the setup', async () => {

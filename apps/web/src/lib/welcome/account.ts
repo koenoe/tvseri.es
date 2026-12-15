@@ -14,6 +14,7 @@ export const readSetup = (accessToken: string) =>
 
 const WelcomeStampsSchema = v.object({
   usernameChosenAt: v.optional(v.number()),
+  welcomeDismissedAt: v.optional(v.number()),
   welcomeSeenAt: v.optional(v.number()),
 });
 

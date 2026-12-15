@@ -121,14 +121,12 @@ export async function answerHomeMe(
           }),
         )
       : Promise.resolve(null),
-    checkGetStarted
-      ? optionalProfileRead(
-          apiFetch('/me/setup', {
-            accessToken: viewer.accessToken,
-            schema: SetupStatusSchema,
-          }),
-        )
-      : Promise.resolve(null),
+    optionalProfileRead(
+      apiFetch('/me/setup', {
+        accessToken: viewer.accessToken,
+        schema: SetupStatusSchema,
+      }),
+    ),
     optionalProfileRead(
       apiFetch<Overview>('/me/overview', {
         accessToken: viewer.accessToken,

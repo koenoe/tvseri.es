@@ -233,6 +233,7 @@ export type AppWelcome = v.InferOutput<typeof AppWelcomeSchema>;
 
 /** `PUT /api/app/me/welcome` (`WelcomeUpdateSchema`): where the stamps stand after it */
 export const AppWelcomeStampedSchema = v.strictObject({
+  dismissed: v.boolean(),
   usernameChosen: v.boolean(),
   welcomeSeen: v.boolean(),
 });

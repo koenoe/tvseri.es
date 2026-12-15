@@ -132,6 +132,11 @@ export const UserSchema = v.object({
   version: v.number(),
   watchProviders: v.optional(v.array(WatchProviderSchema)),
   /**
+   * When the member explicitly finished onboarding without connecting apps
+   * (epoch ms): hides Finish setting up everywhere, stamped once by the server
+   */
+  welcomeDismissedAt: v.optional(v.number()),
+  /**
    * When the welcome after sign-up was first shown (epoch ms): it opens by
    * itself only while this is unset, on the web and in the app alike
    */
@@ -259,11 +264,15 @@ export type SetupStatus = Readonly<
  */
 export const WelcomeUpdateSchema = v.pipe(
   v.strictObject({
+    dismissed: v.optional(v.literal(true)),
     seen: v.optional(v.literal(true)),
     usernameChosen: v.optional(v.literal(true)),
   }),
   v.check(
-    (input) => input.seen === true || input.usernameChosen === true,
+    (input) =>
+      input.dismissed === true ||
+      input.seen === true ||
+      input.usernameChosen === true,
     'Nothing to update',
   ),
 );

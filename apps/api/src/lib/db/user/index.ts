@@ -84,6 +84,7 @@ export const findUser = async (
     createdAt,
     updatedAt,
     usernameChosenAt,
+    welcomeDismissedAt,
     welcomeSeenAt,
     email,
     followerCount,
@@ -120,6 +121,7 @@ export const findUser = async (
     usernameChosenAt,
     version,
     watchProviders: readWatchProviders(watchProviders),
+    welcomeDismissedAt,
     welcomeSeenAt,
   };
 };
@@ -403,12 +405,14 @@ export const updateUser = async (
 
 /** The welcome's stamps, by what the member did */
 const WELCOME_STAMPS = {
+  dismissed: 'welcomeDismissedAt',
   seen: 'welcomeSeenAt',
   usernameChosen: 'usernameChosenAt',
 } as const;
 
 export type WelcomeStamps = Readonly<{
   usernameChosenAt?: number;
+  welcomeDismissedAt?: number;
   welcomeSeenAt?: number;
 }>;
 
@@ -420,7 +424,7 @@ export type WelcomeStamps = Readonly<{
  */
 export const stampWelcome = async (
   userId: string,
-  done: Readonly<{ seen?: true; usernameChosen?: true }>,
+  done: Readonly<{ dismissed?: true; seen?: true; usernameChosen?: true }>,
   now: number,
 ): Promise<WelcomeStamps | null> => {
   const fields = (Object.keys(WELCOME_STAMPS) as Array<keyof typeof done>)

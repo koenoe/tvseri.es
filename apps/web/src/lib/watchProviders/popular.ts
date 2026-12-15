@@ -1,7 +1,9 @@
 import type { WatchProvider } from '@tvseri.es/schemas';
-import { connectionServiceOf, countryInSentence } from '@tvseri.es/utils';
+import { countryInSentence } from '@tvseri.es/utils';
 
 import { type Fold, foldOf } from '@/lib/fold';
+
+import { holdsService } from './sameService';
 
 /** How many unselected services show before "Show all N". */
 const VISIBLE_RESTING = 7;
@@ -39,15 +41,7 @@ export function restOf({
   showAll: boolean;
 }>): Rest {
   const needle = query.trim().toLowerCase();
-  const taken = new Set(selected.map((p) => p.id));
-  // A connectable service is one service under any of its ids
-  const takenServices = new Set(
-    selected.flatMap((p) => connectionServiceOf(p) ?? []),
-  );
-  const isTaken = (p: WatchProvider) => {
-    const service = connectionServiceOf(p);
-    return taken.has(p.id) || (service !== null && takenServices.has(service));
-  };
+  const isTaken = holdsService(selected);
   const matching = providers.filter(
     (p) => !isTaken(p) && (!needle || p.name.toLowerCase().includes(needle)),
   );

@@ -12,7 +12,7 @@ struct WelcomeCardOverlay: @MainActor DuoOverlay {
 
     var id: Int { tile.seriesId }
     var wideForm: DuoWideForm { .modal }
-    var cardStyle: ClosedCardStyle { ClosedCardStyle(sizing: .large, overlayGrabber: true) }
+    var cardStyle: ClosedCardStyle { ClosedCardStyle(sizing: .fit, overlayGrabber: true) }
 }
 
 /// Native series focus card for Watching ("I'm up to…", "Just started",
@@ -31,6 +31,9 @@ struct WelcomeSeriesCard: View {
     /// Provided when hosted inside `ClosedBottomCard` (Closed Duo) or
     /// `WideModalOverlay` (Open Wide); `nil` when presented via `.sheet` on Held Tall.
     var onClose: (() -> Void)? = nil
+    /// Provided inside `ClosedBottomCard` (`sizing: .fit`) so the card hugs its
+    /// content height up to `maxCardHeight` instead of stretching full height.
+    var maxCardHeight: CGFloat? = nil
 
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -68,11 +71,27 @@ struct WelcomeSeriesCard: View {
     var body: some View {
         Group {
             if let onClose {
-                VStack(spacing: 0) {
-                    closedBar(onClose: onClose)
-                    scrollableCardStage
+                if let maxCardHeight {
+                    CappedScroll(maxHeight: maxCardHeight) {
+                        ClosedCardDragSurface {
+                            VStack(alignment: .leading, spacing: 0) {
+                                closedBar(onClose: onClose)
+                                cardStage
+                                    .padding(.horizontal, Spacing.page)
+                                    .padding(.top, 112)
+                                    .padding(.bottom, Spacing.s24)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .background { backdropLayer }
+                } else {
+                    VStack(spacing: 0) {
+                        closedBar(onClose: onClose)
+                        scrollableCardStage
+                    }
+                    .background { backdropLayer }
                 }
-                .background { backdropLayer }
             } else {
                 NavigationStack {
                     scrollableCardStage

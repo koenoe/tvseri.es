@@ -105,7 +105,7 @@ struct WelcomeCover: View {
                     }
                 },
                 cardHeader: { _ in EmptyView() },
-                cardBody: { target, _ in
+                cardBody: { target, maxContentHeight in
                     if let welcome = session.welcome {
                         WelcomeSeriesCard(
                             part: target.part,
@@ -117,7 +117,8 @@ struct WelcomeCover: View {
                             onAnswer: { answer, page in
                                 Task { await runAnswer(answer, for: target.tile, in: target.part, page: page) }
                             },
-                            onClose: { cardPresenter.close() }
+                            onClose: { cardPresenter.close() },
+                            maxCardHeight: maxContentHeight
                         )
                     }
                 },

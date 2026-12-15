@@ -208,7 +208,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
         maxHeight: CGFloat,
         mediumHeight: CGFloat
     ) -> some View {
-        let maxContentHeight = max(160, maxHeight - 72)
+        let maxContentHeight = max(160, maxHeight - (grabberOverlaid ? 0 : 72))
         let drag = sheetDrag(for: sizing)
         switch sizing {
         case .fit:
@@ -216,15 +216,25 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
             // (with height proposal = nil) and caps it at `maxHeight` without
             // expanding shorter content like `.frame(maxHeight:)` does.
             CappedHeightLayout(maxHeight: maxHeight) {
-                VStack(spacing: 0) {
-                    if dragEnabled {
-                        grabber(lightSurface: lightSurface)
-                            .gesture(drag)
+                if grabberOverlaid {
+                    ZStack(alignment: .top) {
+                        content(item, maxContentHeight)
+                        if dragEnabled {
+                            grabber(lightSurface: lightSurface)
+                                .gesture(drag)
+                        }
                     }
-                    header(item)
-                        .contentShape(.rect)
-                        .modifier(OptionalDragGesture(enabled: dragEnabled, gesture: drag))
-                    content(item, maxContentHeight)
+                } else {
+                    VStack(spacing: 0) {
+                        if dragEnabled {
+                            grabber(lightSurface: lightSurface)
+                                .gesture(drag)
+                        }
+                        header(item)
+                            .contentShape(.rect)
+                            .modifier(OptionalDragGesture(enabled: dragEnabled, gesture: drag))
+                        content(item, maxContentHeight)
+                    }
                 }
             }
         case .expandable:

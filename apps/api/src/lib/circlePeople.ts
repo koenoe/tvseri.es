@@ -19,7 +19,7 @@ import { createLimiter } from '@/utils/limit';
  * library read per person (two Queries of their Lists partition) for the
  * level, shared count and the proof line's titles; what they are watching
  * is their Up next's first series, read as the follow lists read it
- * (`readWatchingNowMany`), so the two never differ.
+ * (`readWatchingNowMany`).
  */
 
 /** Rows at most (following first); more is `capped` */

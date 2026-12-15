@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prefSk, userPk } from '@/lib/db/list/keys';
 
 import { db } from './db';
+import { requestedUrls, resetRequests } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
 import {
   personId as id,
@@ -125,6 +126,28 @@ describe('?include=watching on the follow lists', () => {
       slug: 'show-1',
       title: 'Show 1',
     });
+  });
+
+  it('asks TMDB at most 20 times for a page of people whose series it has no facts of', async () => {
+    seedUser({ id: OWNER });
+    seedUser({ id: VIEWER });
+    for (let index = 0; index < 24; index++) {
+      const name = `cold${index}`;
+      seedUser({ id: id(name), username: name });
+      // two series each, none stored yet: 48 to read, 20 asked
+      seedWatching(id(name), 100 + index * 2, AT + index * HOUR);
+      seedWatching(id(name), 101 + index * 2, AT + index * HOUR - 1);
+      seedFollow(OWNER, id(name), 10 + index);
+    }
+    resetRequests();
+    const { items } = await page(
+      `/user/${OWNER}/following?include=watching&limit=24`,
+    );
+    const tmdbDetails = requestedUrls().filter((url) =>
+      /^\/3\/tv\/\d+$/.test(url.pathname),
+    );
+    expect(tmdbDetails.length).toBeLessThanOrEqual(20);
+    expect(items).toHaveLength(24);
   });
 
   it('leaves the answer as it was without include', async () => {

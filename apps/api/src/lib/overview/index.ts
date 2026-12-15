@@ -386,7 +386,7 @@ const NOTHING_WAITING: WaitingFor = { items: [] };
  * Up next's series: the most recent In progress ones (`MAX_IN_PROGRESS`),
  * each analysed from its facts, prefs and watched items; one TMDB doesn't
  * know is left out. The overview and what someone is watching now both
- * start here, so they can't differ.
+ * start here, by the same rule (`upNextStates`).
  */
 const analyzeTracked = (
   tracked: ReadonlyArray<Readonly<{ id: number }>>,
@@ -415,8 +415,10 @@ const analyzeTracked = (
 
 /**
  * TMDB calls one follow list page or Circle may make for the facts of the
- * people's series (cached facts are free; a member's own views keep theirs
- * warm): a series past it is left out until a later view
+ * people's series. Stored facts are free (stale ones are served) and a
+ * member's own views keep theirs stored; only a series with none stored
+ * past the cap is left out of that view, as it would be from their Up next
+ * if TMDB couldn't be read, until a later view stores it.
  */
 const MAX_WATCHING_TMDB_CALLS = 20;
 const WATCHING_CONCURRENCY = 10;

@@ -94,7 +94,7 @@ export async function loadHistoryPage({
   };
 }
 
-/** `include=watching` reads two small items per row: the API takes at most 24 a page */
+/** `include=watching` reads each row's Up next: the API takes at most 24 a page */
 const WATCHING_PAGE = 24;
 
 /**

@@ -86,7 +86,6 @@ struct WelcomeCover: View {
             .duoOverlays(
                 cardPresenter,
                 toast: nil,
-                trailingBarInset: 0,
                 sheet: { target in
                     if let welcome = session.welcome {
                         WelcomeSeriesCard(

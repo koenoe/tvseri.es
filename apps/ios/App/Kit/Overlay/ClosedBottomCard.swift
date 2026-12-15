@@ -171,7 +171,6 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                     .padding(.leading, Spacing.s8)
                     .padding(.trailing, trailingPadding)
                     .padding(.bottom, Spacing.s8)
-                    .modifier(HorizontalSafeAreaBypass(enabled: trailingBarInset != nil))
                     .environment(\.colorScheme, isLight ? .light : .dark)
                     .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: expanded)
                     .accessibilityAddTraits(.isModal)
@@ -189,6 +188,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
         // iPhone other than the Duo) the bar draws over the tab's content,
         // so the card stays above it instead.
         .ignoresSafeArea(.container, edges: keepsClearOfFootBar ? [] : .bottom)
+        .modifier(HorizontalSafeAreaBypass(enabled: trailingBarInset != nil))
         .allowsHitTesting(item != nil)
         .onChange(of: item) { _, next in
             if next != nil {

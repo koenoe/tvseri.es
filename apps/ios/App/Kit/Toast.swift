@@ -149,6 +149,10 @@ struct ToastOverlay: View {
     /// Overrides the default `Spacing.page` side margin when a full-width
     /// cover (Welcome) aligns to its own horizontal grid.
     var horizontalPadding: CGFloat? = nil
+    /// Alignment inside the right pane when wide (`kitWide`). Defaults to
+    /// `.center`; full-width covers with a trailing action bar (Welcome) use
+    /// `.trailing` so the toast lines up flush with the primary pill.
+    var wideAlignment: Alignment = .center
 
     @Environment(\.pose) private var pose
     @Environment(\.windowSafeTop) private var windowSafeTop
@@ -205,7 +209,7 @@ struct ToastOverlay: View {
                             }
                     )
                     .padding(.leading, kitWide ? (leadingPane ?? 0) + Spacing.foldGap : 0)
-                    .frame(maxWidth: .infinity, alignment: .center)
+                    .frame(maxWidth: .infinity, alignment: kitWide ? wideAlignment : .center)
                     .padding(.horizontal, horizontalPadding ?? Spacing.page)
                     .padding(.bottom, (pose.tabBarAtFoot(windowSafeTop: windowSafeTop) ? Spacing.s24 : Spacing.s16) + barClearance)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))

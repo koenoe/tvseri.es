@@ -149,7 +149,8 @@ struct WelcomeCover: View {
             .overlay {
                 ToastOverlay(
                     center: toast,
-                    horizontalPadding: horizontalInset
+                    horizontalPadding: horizontalInset,
+                    wideAlignment: .trailing
                 )
                 .ignoresSafeArea(.container, edges: pose == .tall ? [] : .horizontal)
             }

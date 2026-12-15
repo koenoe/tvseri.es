@@ -5,6 +5,7 @@ import {
 import {
   CIRCLE_HINT_KEY,
   CIRCLE_HINT_VERSION,
+  HINT_KEYS,
   LIBRARY_HINT_KEY,
   LIBRARY_HINT_VERSION,
 } from '../../src/lib/viewer/htmlHints';
@@ -331,6 +332,20 @@ export async function setCircleHint(
     u: viewer,
     v: CIRCLE_HINT_VERSION,
   });
+}
+
+/**
+ * Puts the up-next hint on this browser before the first page
+ * (`persistUpNextHint`): the profiles whose Watching now (or the viewer's own
+ * Up next) loaded as the empty line on a visit here before.
+ */
+export async function setUpNextHint(
+  context: BrowserContext,
+  viewer: StubViewer,
+  profiles: ReadonlyArray<string>,
+): Promise<void> {
+  const [key, version] = HINT_KEYS.upNext;
+  await setStoredHint(context, key, { n: profiles, u: viewer, v: version });
 }
 
 /** What the auth stub counted for one rotating session (`stub-auth/rotation.ts`). */

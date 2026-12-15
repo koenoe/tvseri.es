@@ -52,12 +52,9 @@ describe('WeekTickets', () => {
   it('wider than a phone (and before hydration) draws every ticket in the rail', () => {
     viewport(false);
     render(<WeekTickets railId="this-week-rail" tickets={tickets(5)} />);
-    expect(shown()).toHaveLength(5);
     // until the script knows the width, a phone's CSS keeps the rest folded
-    const folded = screen
-      .getAllByRole('listitem')
-      .filter((item) => item.className.includes('max-md:hidden'));
-    expect(folded).toHaveLength(2);
+    // (`foldedOnPhone`, thisWeekLayout.test.ts)
+    expect(shown()).toHaveLength(5);
   });
 
   it('has no fold with three or fewer', () => {

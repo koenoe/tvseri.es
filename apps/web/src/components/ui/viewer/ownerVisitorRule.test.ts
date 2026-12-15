@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { profileRole } from '@/lib/viewer/profileRole';
+
 import {
   applyOwnerVisitor,
-  isVisitorOf,
   OWNER_VISITOR_SHEET,
   VISITOR_RULE,
 } from './ownerVisitorRule';
@@ -18,21 +19,11 @@ function run(pathname: string, viewer: string | null): string | null {
     VISITOR_RULE,
     OWNER_VISITOR_SHEET,
     win,
+    profileRole,
   );
   const made = win[OWNER_VISITOR_SHEET] as { css: string } | undefined;
   return made ? made.css : null;
 }
-
-describe('isVisitorOf', () => {
-  it('is false when signed out or on your own profile, whatever the case', () => {
-    expect(isVisitorOf('alex', null)).toBe(false);
-    expect(isVisitorOf('Alex', 'alex')).toBe(false);
-  });
-
-  it('is true on someone else’s profile', () => {
-    expect(isVisitorOf('juno', 'alex')).toBe(true);
-  });
-});
 
 describe('the pre-paint script', () => {
   it('turns the visitor rule on for someone else’s profile', () => {

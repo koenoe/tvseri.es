@@ -20,10 +20,12 @@ import {
   SHELVES_HINT_KEY,
   SLOT_HINT_KEY,
   SLOT_HINT_VERSION,
+  UP_NEXT_HINT_KEY,
   VIEWER_HINT_KEYS,
   WEEK_HINT_KEY,
   WEEK_HINT_VERSION,
 } from './htmlHints';
+import { profileRole } from './profileRole';
 
 const COOKIE = '__tvseries_user';
 
@@ -86,6 +88,7 @@ function run(
     keys: HINT_KEYS,
     newAccount: options.newAccount ?? false,
     path,
+    role: profileRole,
     root,
     storage,
     user: readDisplayUsername(options.cookie ?? `${COOKIE}=kit`),
@@ -194,6 +197,7 @@ describe('show library hint (the first-tracking prompt)', () => {
       SLOT_HINT_KEY,
       CIRCLE_HINT_KEY,
       SHELVES_HINT_KEY,
+      UP_NEXT_HINT_KEY,
       // search's recents are the viewer's too (`lib/search/recentsKeys`)
       VIEWER_RECENTS_KEY,
       LEGACY_RECENTS_KEY,
@@ -495,6 +499,27 @@ describe('Continue watching slot hint', () => {
         slot: slot('continue', 'kit', { y: 1 }),
         stored: hint(),
       }).attributes['data-home-sync'],
+    ).toBeUndefined();
+  });
+
+  it('sets data-home-passkey only when Get started kept p: 1 for this viewer', () => {
+    expect(
+      run('/', { slot: slot('get-started', 'kit', { p: 1 }), stored: hint() })
+        .attributes,
+    ).toEqual({
+      'data-home': 'member',
+      'data-home-passkey': '',
+      'data-home-slot': 'get-started',
+    });
+    expect(
+      run('/', { slot: slot('get-started', 'rae', { p: 1 }), stored: hint() })
+        .attributes['data-home-passkey'],
+    ).toBeUndefined();
+    expect(
+      run('/discover', {
+        slot: slot('get-started', 'kit', { p: 1 }),
+        stored: hint(),
+      }).attributes['data-home-passkey'],
     ).toBeUndefined();
   });
 });

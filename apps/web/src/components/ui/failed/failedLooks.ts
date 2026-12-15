@@ -13,3 +13,10 @@ export type FailedLook = Readonly<{
 }>;
 
 export type TryAgainLook = Readonly<{ className: string; glyph: IconSize }>;
+
+/**
+ * Every failed card's ground: the page colour a step lighter, so the card
+ * reads as raised on any series' or the site's own colour
+ */
+export const FAILED_TINT =
+  'bg-[color-mix(in_srgb,var(--color-page)_96%,white)]';

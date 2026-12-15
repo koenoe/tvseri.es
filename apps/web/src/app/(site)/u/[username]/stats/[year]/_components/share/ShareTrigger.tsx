@@ -12,6 +12,7 @@ import { createLoader } from '@/lib/lazy/createLoader';
 import { useLoader } from '@/lib/lazy/useLoader';
 import { PHONE } from '@/lib/media/breakpoints';
 import { matchesNow } from '@/lib/media/useMediaQuery';
+import { profileRole } from '@/lib/viewer/profileRole';
 
 import { liftIntoCard } from './liftIntoCard';
 import type { ShareCard } from './shareCard';
@@ -59,8 +60,8 @@ export default function ShareTrigger({
   const isOwner = useSyncExternalStore(
     subscribeNoop,
     () =>
-      readDisplayUsername(document.cookie)?.toLowerCase() ===
-      card.username.toLowerCase(),
+      profileRole(card.username, readDisplayUsername(document.cookie)) ===
+      'owner',
     getServerOwner,
   );
   const [open, setOpen] = useState(false);

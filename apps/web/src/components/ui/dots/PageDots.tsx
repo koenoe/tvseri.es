@@ -51,7 +51,13 @@ type Props = Readonly<{
    * box's left edge below lg and at its right edge from lg: Home's cards)
    */
   tipAlign?: 'responsive' | 'end' | 'start-until-lg';
-  /** Each dot's title, over it on hover (fine pointers) or keyboard focus */
+  /**
+   * Which side of the dots the title opens on: above them (a row at its
+   * box's foot), or below them (a row at the top of a card that clips what
+   * leaves it: Did you know's)
+   */
+  tipSide?: 'above' | 'below';
+  /** Each dot's title, by the dot on hover (fine pointers) or keyboard focus */
   titles: ReadonlyArray<string>;
 }>;
 
@@ -82,12 +88,12 @@ const SOLID_FILL = (
 );
 
 /**
- * The title over the hovered dot: hovering the row waits a moment before it
+ * The title by the hovered dot: hovering the row waits a moment before it
  * shows (`tip-group`); from dot to dot it moves at once. Keyboard focus
  * shows it at once.
  */
 const TIP = cn(
-  'pointer-events-none invisible absolute bottom-[calc(50%+12px)] whitespace-nowrap rounded-8 bg-[rgb(15_20_20/0.55)] px-2.5 py-1 text-caption text-white opacity-0 transition-[opacity,visibility] duration-150 group-focus-visible/dots:visible group-focus-visible/dots:opacity-100 pointer-fine:group-hover/dots:visible pointer-fine:group-hover/dots:opacity-100 pointer-fine:group-hover/dots:tip-wait group-focus-visible/dots:delay-0',
+  'pointer-events-none invisible absolute whitespace-nowrap rounded-8 bg-[rgb(15_20_20/0.55)] px-2.5 py-1 text-caption text-white opacity-0 transition-[opacity,visibility] duration-150 group-focus-visible/dots:visible group-focus-visible/dots:opacity-100 pointer-fine:group-hover/dots:visible pointer-fine:group-hover/dots:opacity-100 pointer-fine:group-hover/dots:tip-wait group-focus-visible/dots:delay-0',
   GLASS,
 );
 
@@ -101,6 +107,12 @@ const TIP_AT = {
     TIP,
     'left-(--tip-start) lg:left-(--tip-end) lg:-translate-x-full',
   ),
+} as const;
+
+/** 12px clear of the drawn dots, either side of the row's middle */
+const TIP_SIDE = {
+  above: 'bottom-[calc(50%+12px)]',
+  below: 'top-[calc(50%+12px)]',
 } as const;
 
 const WINDOW_STYLE = {
@@ -127,6 +139,7 @@ export default function PageDots({
   onPressCurrent,
   onSelect,
   tipAlign = 'end',
+  tipSide = 'above',
   titles,
 }: Props) {
   const count = titles.length;
@@ -147,6 +160,7 @@ export default function PageDots({
   const tipAt = pointer.hover ?? current;
   const tipLeft = slotStart(tipAt, current) - before + ROW_PAD_PX;
   const tipWidth = tipAt === current ? PILL_PX : DOT_PX;
+  const tipClass = `${TIP_AT[tipAlign]} ${TIP_SIDE[tipSide]}`;
   const rowStyle = {
     ...(count > DOT_WINDOW ? WINDOW_STYLE : {}),
     '--tip-end': `${tipLeft + tipWidth}px`,
@@ -233,7 +247,7 @@ export default function PageDots({
           );
         })}
       </span>
-      <span aria-hidden="true" className={TIP_AT[tipAlign]}>
+      <span aria-hidden="true" className={tipClass}>
         {titles[tipAt]}
       </span>
       {hint ? (

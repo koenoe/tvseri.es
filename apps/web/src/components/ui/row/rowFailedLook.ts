@@ -1,7 +1,8 @@
 import { HIT_Y } from '@/components/ui/button/hitArea';
-import type {
-  FailedLook,
-  TryAgainLook,
+import {
+  FAILED_TINT,
+  type FailedLook,
+  type TryAgainLook,
 } from '@/components/ui/failed/failedLooks';
 
 /**
@@ -9,7 +10,7 @@ import type {
  */
 export const ROW_FAILED: FailedLook = {
   body: 'mt-1 text-body-sm text-white/80',
-  box: 'flex w-full flex-col items-start gap-3 rounded-16 bg-[color-mix(in_srgb,var(--color-page)_96%,white)] p-4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08),0_16px_32px_-12px_rgb(0_0_0/0.5)] @min-[560px]:w-fit @min-[560px]:flex-row @min-[560px]:items-center @min-[560px]:gap-6 @min-[560px]:p-6',
+  box: `flex w-full flex-col items-start gap-3 rounded-16 ${FAILED_TINT} p-4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08),0_16px_32px_-12px_rgb(0_0_0/0.5)] @min-[560px]:w-fit @min-[560px]:flex-row @min-[560px]:items-center @min-[560px]:gap-6 @min-[560px]:p-6`,
   text: 'flex flex-col',
   title: 'text-title-3 text-balance text-white',
 };

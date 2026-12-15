@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { forgetViewer } from '@/components/menu/displayCookie';
+import { profileRole } from '@/lib/viewer/profileRole';
 import { setCookie } from '@/test/setCookie';
 import {
   applyHtmlHints,
@@ -31,6 +32,7 @@ const newDocument = async () => {
     keys: HINT_KEYS,
     newAccount: false,
     path: '/',
+    role: profileRole,
     root: document.documentElement,
     storage: window.localStorage,
     user: document.cookie.includes('__tvseries_user=kit') ? 'kit' : null,

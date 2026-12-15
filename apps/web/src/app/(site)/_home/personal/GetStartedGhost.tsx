@@ -18,9 +18,9 @@ import {
 
 const COUNT = cn('h-5.5 w-12 rounded-full', GHOST_LOOK.loading);
 const CIRCLE = cn(STEP_CIRCLE, GHOST_LOOK.loading);
-/** Shown only when the viewer's last Home visit drew the passkey offer (`data-home-sync`) */
+/** Shown only when the viewer's last Home visit drew the passkey offer (`data-home-passkey`) */
 const OFFER_GHOST = cn(
-  'hidden [html[data-home-sync]_&]:flex',
+  'hidden [html[data-home-passkey]_&]:flex',
   PASSKEY_OFFER_BOX,
 );
 const OFFER_ICON = cn('size-5 shrink-0 rounded-full', GHOST_LOOK.loading);

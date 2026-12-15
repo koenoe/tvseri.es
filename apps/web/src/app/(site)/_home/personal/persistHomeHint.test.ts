@@ -9,7 +9,7 @@ import {
   VIEWER_HINT_KEYS,
   WEEK_HINT_KEY,
 } from '@/lib/viewer/htmlHints';
-
+import { profileRole } from '@/lib/viewer/profileRole';
 import { persistHomeHint } from './persistHomeHint';
 
 afterEach(() => {
@@ -24,6 +24,7 @@ const home = () => {
     keys: HINT_KEYS,
     newAccount: false,
     path: '/',
+    role: profileRole,
     root,
     storage: window.localStorage,
     user: 'kit',
@@ -32,6 +33,7 @@ const home = () => {
   });
   return {
     lane: root.getAttribute('data-home-lane'),
+    passkey: root.hasAttribute('data-home-passkey'),
     slot: root.getAttribute('data-home-slot'),
     sync: root.hasAttribute('data-home-sync'),
     week: root.getAttribute('data-home-week'),
@@ -60,7 +62,7 @@ describe('persistHomeHint: This week for you', () => {
 });
 
 describe('persistHomeHint: Continue watching’s slot', () => {
-  it.each(['continue', 'get-started', 'none'] as const)(
+  it.each(['continue', 'none'] as const)(
     'the next first paint holds what the slot drew: %s',
     (slot) => {
       persistHomeHint('kit', { slot });
@@ -68,10 +70,16 @@ describe('persistHomeHint: Continue watching’s slot', () => {
     },
   );
 
+  it('the next first paint holds what the slot drew: get-started', () => {
+    persistHomeHint('kit', { passkeyOffer: false, slot: 'get-started' });
+    expect(home().slot).toBe('get-started');
+  });
+
   it('tracks data-home-sync when syncNote is known and preserves it when omitted', () => {
     persistHomeHint('kit', { slot: 'continue', syncNote: true });
     expect(home()).toEqual({
       lane: null,
+      passkey: false,
       slot: 'continue',
       sync: true,
       week: null,
@@ -80,6 +88,7 @@ describe('persistHomeHint: Continue watching’s slot', () => {
     persistHomeHint('kit', { slot: 'none' });
     expect(home()).toEqual({
       lane: null,
+      passkey: false,
       slot: 'none',
       sync: true,
       week: null,
@@ -88,19 +97,42 @@ describe('persistHomeHint: Continue watching’s slot', () => {
     persistHomeHint('kit', { slot: 'continue', syncNote: false });
     expect(home()).toEqual({
       lane: null,
+      passkey: false,
       slot: 'continue',
       sync: false,
       week: null,
     });
 
     persistHomeHint('kit', { slot: 'continue', syncNote: true });
-    persistHomeHint('kit', { slot: 'get-started', syncNote: false });
+    persistHomeHint('kit', { passkeyOffer: false, slot: 'get-started' });
     expect(home()).toEqual({
       lane: null,
+      passkey: false,
       slot: 'get-started',
       sync: false,
       week: null,
     });
+  });
+});
+
+describe('persistHomeHint: Get started’s passkey offer', () => {
+  it('holds the offer’s space on the next first paint only while it shows', () => {
+    persistHomeHint('kit', { passkeyOffer: true, slot: 'get-started' });
+    expect(home()).toMatchObject({ passkey: true, sync: false });
+
+    persistHomeHint('kit', { passkeyOffer: false, slot: 'get-started' });
+    expect(home().passkey).toBe(false);
+  });
+
+  // one flag held both: Continue watching's ghost reserved a sync note for
+  // an offer, and Get started's an offer for a sync note
+  it('is not the sync note, either way', () => {
+    persistHomeHint('kit', { slot: 'continue', syncNote: true });
+    persistHomeHint('kit', { passkeyOffer: true, slot: 'get-started' });
+    expect(home()).toMatchObject({ passkey: true, sync: false });
+
+    persistHomeHint('kit', { slot: 'continue' });
+    expect(home()).toMatchObject({ passkey: false, sync: false });
   });
 });
 

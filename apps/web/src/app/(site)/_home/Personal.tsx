@@ -70,7 +70,7 @@ export async function ContinueOrGetStarted() {
           username={viewer.user.username}
         />
         {offersPasskey ? null : (
-          <HomeHint slot="get-started" syncNote={false} />
+          <HomeHint passkeyOffer={false} slot="get-started" />
         )}
       </>
     );

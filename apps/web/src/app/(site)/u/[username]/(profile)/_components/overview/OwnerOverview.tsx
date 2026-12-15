@@ -28,7 +28,7 @@ export default function OwnerOverview({
           never pushes the page down after the fact */}
       <Hole
         className="flex flex-col gap-12"
-        fallback={<UpNextSkeleton title="Up next" />}
+        fallback={<UpNextSkeleton visitor={false} />}
         title="Up next"
       >
         {/* its own failure: the profile's centred card over its ghost */}

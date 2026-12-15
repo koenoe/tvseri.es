@@ -9,10 +9,16 @@ export type HomeSlot = 'continue' | 'get-started' | 'none';
 
 export type HomeHintValue = Readonly<
   | {
-      slot: HomeSlot;
+      slot: Exclude<HomeSlot, 'get-started'>;
+      /** a sync note showed (`data-home-sync`); unknown: as it was */
       syncNote?: boolean;
       /** the In progress rows the lane drew (`liveContinue`'s `laneRows`) */
       laneRows?: number;
+    }
+  | {
+      slot: 'get-started';
+      /** the passkey offer showed under it (`data-home-passkey`) */
+      passkeyOffer: boolean;
     }
   | { weekCount: number }
 >;
@@ -39,7 +45,14 @@ export function persistHomeHint(
     return;
   }
   const storage = browserStorage();
-  if ('slot' in hint) {
+  if ('passkeyOffer' in hint) {
+    writeHint(
+      storage,
+      HINT_KEYS.slot,
+      { s: hint.slot, ...(hint.passkeyOffer && { p: 1 }) },
+      username,
+    );
+  } else if ('slot' in hint) {
     const keepSync =
       hint.syncNote === undefined
         ? Boolean(

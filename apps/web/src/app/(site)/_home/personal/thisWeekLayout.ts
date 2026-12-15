@@ -8,6 +8,10 @@ export const THIS_WEEK_LINK = 'Calendar';
 /** On a phone the first three; the rest behind "N more this week" */
 export const PHONE_SHOWN = 3;
 
+/** A ticket a phone keeps folded (`WEEK_ITEM_FOLDED`) until the pill opens them */
+export const foldedOnPhone = (index: number, open: boolean) =>
+  !open && index >= PHONE_SHOWN;
+
 /**
  * The tickets sit on Home's ground: their punched notches show it
  * (`Ticket`'s `--ticket-ground`)

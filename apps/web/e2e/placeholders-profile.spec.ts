@@ -10,7 +10,7 @@ import {
   VIEWPORTS,
   type ViewportName,
 } from './helpers/placeholders';
-import { signInAs, stubFault } from './helpers/session';
+import { setUpNextHint, signInAs, stubFault } from './helpers/session';
 import { answerTmdbImages, expect, test } from './helpers/test';
 
 // Shell mechanism: JavaScript off (`helpers/placeholders.ts`): the fallback depends on viewer hints a pre-paint script sets, so it is read raw.
@@ -213,8 +213,10 @@ for (const viewport of SIZES) {
 
     // nina has nothing in progress and no services: her identity keeps Watches
     // on's row (blank), while empty Watching now collapses to its compact
-    // EmptyState height (#1021) instead of holding the full hero card height
-    test('someone else’s overview with nothing in progress and no services', async ({
+    // EmptyState height (#1021) instead of holding the full hero card height.
+    // A first visit: nothing here knows it will be empty, so the card's
+    // placeholder gives way to the shorter line (the next visit's hint below)
+    test('someone else’s overview with nothing in progress and no services, a first visit', async ({
       browser,
     }) => {
       const names = ['profile-identity', 'watching-now'];
@@ -239,6 +241,23 @@ for (const viewport of SIZES) {
         expect(Math.abs(slot.width - ph.width)).toBeLessThanOrEqual(2);
         expect(slot.height).toBeLessThan(ph.height);
       }
+    });
+
+    // 15 Dec 2026: the visit after, the hint (`data-up-next`) draws the empty
+    // line as the placeholder, so nothing moves
+    test('someone else’s overview with nothing in progress, seen here before', async ({
+      browser,
+    }) => {
+      const measured = await measureNoScriptParity(browser, {
+        hints: { 'data-up-next': 'empty' },
+        names: ['profile-identity', 'watching-now'],
+        path: '/u/nina',
+        prepare: (context) => setUpNextHint(context, 'alex', ['nina']),
+        viewer: 'alex',
+        viewport,
+        visitor: true,
+      });
+      expectParity(measured, { maxShift: 0.02 });
     });
 
     // The Library: a full first page (24 shows) is exact, and its parts each

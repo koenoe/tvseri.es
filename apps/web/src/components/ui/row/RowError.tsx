@@ -15,10 +15,14 @@ import RowHeader, { type RowHeading } from './RowHeader';
 import { ROW_FAILED, ROW_TRY_AGAIN } from './rowFailedLook';
 import {
   ROW_INSET,
+  ROW_SLOTS_RAIL,
   type RowInset,
   type RowLook,
   type RowTiles,
 } from './rowLayout';
+
+/** Its slots sit where the row's cards do (`ROW_SLOTS_RAIL`) */
+const SLOTS_RAIL = cn('relative', ROW_SLOTS_RAIL);
 
 type State =
   | Readonly<{ onRetry?: () => void; state: 'failed' }>
@@ -94,12 +98,7 @@ export default function RowError({
       titleId={titleId}
     >
       <RowHeader {...heading} titleId={titleId} />
-      {/*
-        the slots start where the row's cards do (its look's rail offset, as
-        Row and RowSkeleton), so a row that fails after its skeleton was on
-        screen moves nothing below it
-      */}
-      <div className="relative pt-[var(--row-rail-pt,24px)] pb-6">
+      <div className={SLOTS_RAIL}>
         <div className={slotsClass}>
           <RowGhosts caption={caption} look={ghostLook} />
           {card}

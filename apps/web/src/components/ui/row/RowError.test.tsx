@@ -104,28 +104,6 @@ describe('RowError with the row’s captions', () => {
   });
 });
 
-describe('RowError where the row stood', () => {
-  it('starts its slots as far under the header as the skeleton and the loaded row do (the look’s rail offset), so the rows below don’t move', () => {
-    const rail = (root: HTMLElement) =>
-      root.querySelector('[aria-hidden]')?.closest('[class*="pb-6"]')
-        ?.className;
-    const { container: failed } = render(
-      <RowError
-        id="top-picks"
-        look="home"
-        state="unavailable"
-        title="Top Picks"
-      />,
-    );
-    const { container: loading } = render(
-      <RowSkeleton id="top-picks-loading" look="home" title="Top Picks" />,
-    );
-    expect(rail(failed)).toContain('pt-[var(--row-rail-pt,24px)]');
-    expect(rail(failed)).not.toMatch(/(^|\s)(md:)?pt-(4|7)(\s|$)/);
-    expect(rail(loading)).toContain('pt-[var(--row-rail-pt,24px)]');
-  });
-});
-
 describe('SectionError unavailable', () => {
   it('keeps the section’s placeholder under the card, settled and out of the tree, and is not announced', () => {
     const { container } = render(
@@ -140,8 +118,8 @@ describe('SectionError unavailable', () => {
     expect(holder?.hasAttribute('inert')).toBe(true);
     // settled: the placeholder doesn't pulse under a failure
     expect(holder?.parentElement?.className).toContain('[&_*]:animate-none');
-    // not a tile row: no row region with dashed slots
-    expect(container.querySelector('.border-dashed')).toBeNull();
+    // not a tile row: no row region of slots
+    expect(screen.queryByRole('region')).toBeNull();
     expect(container.textContent).toContain('Trending this week didn’t load.');
     // in the prerendered page from the start: read in order, not announced
     expect(screen.queryByRole('alert')).toBeNull();

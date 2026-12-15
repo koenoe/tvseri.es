@@ -205,7 +205,7 @@ struct WelcomeLoadingSkeleton: View {
         .padding(.bottom, Spacing.s24)
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .safeAreaBar(edge: .bottom) { skeletonBottomBar(withSearch: false) }
+        .safeAreaBar(edge: .bottom) { skeletonBottomBar(withSearch: false, withDismiss: true) }
         .ghostPulse()
         .accessibilityHidden(true)
     }
@@ -228,13 +228,16 @@ struct WelcomeLoadingSkeleton: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func skeletonBottomBar(withSearch: Bool) -> some View {
+    private func skeletonBottomBar(withSearch: Bool, withDismiss: Bool = false) -> some View {
         let barHeight = CapsuleSize.lg.scaledHeight(at: typeSize)
         return HStack(spacing: Spacing.s8) {
             if withSearch {
                 Ghost(shape: Capsule())
                     .frame(height: barHeight)
                     .frame(maxWidth: .infinity)
+            } else if withDismiss {
+                GhostLine(.caption, width: .points(148))
+                Spacer(minLength: 0)
             } else {
                 Spacer(minLength: 0)
             }

@@ -101,26 +101,30 @@ function FootGhost({
   last = false,
   withBack = true,
 }: Readonly<{ last?: boolean; withBack?: boolean }>) {
+  const barClass = cn(
+    'pointer-events-none absolute inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 flex flex-col items-start gap-2.5 px-gutter pt-3 md:bottom-12 md:flex-row md:items-center md:gap-2',
+    last ? 'md:justify-between' : 'md:justify-end',
+  );
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-2 px-gutter pt-3 md:bottom-12 md:justify-end"
-    >
-      {withBack ? (
-        <ButtonFace icon={arrowLeftGlyph} size="lg" variant="glass">
-          {WELCOME_COPY.actions.back}
+    <div aria-hidden="true" className={barClass}>
+      {last ? <span className={cn(BAR, 'h-4 w-40')} /> : null}
+      <div className="flex w-full items-center justify-between gap-2 md:w-auto md:justify-end">
+        {withBack ? (
+          <ButtonFace icon={arrowLeftGlyph} size="lg" variant="glass">
+            {WELCOME_COPY.actions.back}
+          </ButtonFace>
+        ) : (
+          <span className="md:hidden" />
+        )}
+        <ButtonFace
+          className="min-w-0 flex-1 justify-center sm:min-w-[176px] sm:flex-none"
+          size="lg"
+          trailingIcon={last ? undefined : arrowRightGlyph}
+          variant="primary"
+        >
+          {last ? WELCOME_COPY.actions.doneForNow : WELCOME_COPY.actions.skip}
         </ButtonFace>
-      ) : (
-        <span className="md:hidden" />
-      )}
-      <ButtonFace
-        className="min-w-0 flex-1 justify-center sm:min-w-[176px] sm:flex-none"
-        size="lg"
-        trailingIcon={last ? undefined : arrowRightGlyph}
-        variant="primary"
-      >
-        {last ? WELCOME_COPY.actions.doneForNow : WELCOME_COPY.actions.skip}
-      </ButtonFace>
+      </div>
     </div>
   );
 }
@@ -445,9 +449,6 @@ export default function WelcomeSkeleton() {
                       </div>
                     </div>
                   </div>
-                </div>
-                <div className="flex justify-center pt-2">
-                  <span className={cn(BAR, 'h-4 w-44')} />
                 </div>
               </div>
             </WelcomeScroll>

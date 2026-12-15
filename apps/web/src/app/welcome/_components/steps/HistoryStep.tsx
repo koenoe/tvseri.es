@@ -1,7 +1,7 @@
 'use client';
 
 import type { AppWelcome, WatchProvider } from '@tvseri.es/schemas';
-import { Suspense, use, useEffect, useMemo, useState } from 'react';
+import { Suspense, use, useEffect, useMemo } from 'react';
 
 import { APP_CARD_CLASS } from '@/components/connections/AppCard';
 import AppGroup from '@/components/connections/AppGroup';
@@ -14,7 +14,6 @@ import PlexNote from '@/components/connections/PlexNote';
 import PlexPanel from '@/components/connections/PlexPanel';
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import CopyButton from '@/components/ui/button/CopyButton';
-import { HIT_Y } from '@/components/ui/button/hitArea';
 import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import { PULSE } from '@/components/ui/ghost/ghosts';
 import { externalGlyph, laptopGlyph } from '@/components/ui/icon/glyphs';
@@ -50,7 +49,6 @@ const COMPUTER_CARD_CLASS = cn(
 const BAR = cn('block rounded-4', GHOST_FILL);
 const BAR_OVER = cn('block rounded-4', GHOST_FILL_OVER);
 const PLEX_NOTE = <PlexNote />;
-const DISMISS_CLASS = `${HIT_Y[12]} relative cursor-pointer text-caption text-white/60 underline decoration-white/25 underline-offset-3 transition-colors hover:text-white disabled:pointer-events-none disabled:opacity-50`;
 
 function isPromise(
   value: WelcomeConnections | Promise<WelcomeConnections>,
@@ -216,11 +214,9 @@ function RailSection({
 }
 
 type Props = Readonly<{
-  connectedCount: number;
   connections: WelcomeConnections | Promise<WelcomeConnections>;
   device: WelcomeDevice;
   onConnectedCount: (count: number) => void;
-  onFinishWithoutConnecting: () => Promise<void>;
   picked: ReadonlyArray<WatchProvider>;
   welcome: AppWelcome;
 }>;
@@ -233,17 +229,14 @@ type Props = Readonly<{
  * still offering Plex right here.
  */
 export default function HistoryStep({
-  connectedCount,
   connections,
   device,
   onConnectedCount,
-  onFinishWithoutConnecting,
   picked,
   welcome,
 }: Props) {
   const isChromium = device === 'chromium';
   const [HistoryChromiumPanel] = useLoader(chromiumPanelLoader, isChromium);
-  const [dismissing, setDismissing] = useState(false);
   const { known, states } = useTiles();
   const pickedTiles = useMemo<ReadonlyArray<RailTile>>(() => {
     const list: RailTile[] = [];
@@ -261,11 +254,6 @@ export default function HistoryStep({
   const onProfileHeading = fill(WELCOME_COPY.history.onProfile, {
     n: pickedTiles.length,
   });
-
-  const handleDismiss = () => {
-    setDismissing(true);
-    void onFinishWithoutConnecting().finally(() => setDismissing(false));
-  };
 
   return (
     <div className="relative h-full">
@@ -305,18 +293,6 @@ export default function HistoryStep({
               <RailSection heading={onProfileHeading} tiles={pickedTiles} />
             </>
           )}
-          {connectedCount === 0 ? (
-            <div className="flex justify-center pt-2">
-              <button
-                className={DISMISS_CLASS}
-                disabled={dismissing}
-                onClick={handleDismiss}
-                type="button"
-              >
-                {WELCOME_COPY.actions.finishWithoutConnecting}
-              </button>
-            </div>
-          ) : null}
         </main>
       </WelcomeScroll>
     </div>

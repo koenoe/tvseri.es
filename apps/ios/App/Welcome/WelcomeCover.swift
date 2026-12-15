@@ -30,6 +30,7 @@ struct WelcomeCover: View {
     @State private var cardPresenter = OverlayPresenter<WelcomeCardOverlay>()
     @State private var gridQuery = ""
     @State private var isOffline = false
+    @State private var dismissing = false
     @FocusState private var gridSearchFocused: Bool
     @Namespace private var posterZoom
 
@@ -423,18 +424,7 @@ struct WelcomeCover: View {
                     onSaved: advanceOrClose
                 )
             case .history:
-                WelcomeHistoryStep(
-                    welcome: welcome,
-                    session: session,
-                    onFinishWithoutConnecting: {
-                        let ok = await model.dismissWelcome()
-                        if ok {
-                            onClose()
-                        } else {
-                            toast.show(String(localized: .saveFailed), isError: true)
-                        }
-                    }
-                )
+                WelcomeHistoryStep(welcome: welcome, session: session)
             case .unknown, nil:
                 Color.clear
             }
@@ -528,6 +518,7 @@ struct WelcomeCover: View {
 
     private func bottomActionBar(_ welcome: Welcome) -> some View {
         let isUsername = session.flow.part == .username
+        let isHistory = session.flow.part == .history
         let label = session.flow.primaryLabel(picked: currentPickedCount, actions: welcome.actions)
         let disabled = isUsername && usernameAction.disabled
         let withSearch = hasGridSearch
@@ -542,6 +533,32 @@ struct WelcomeCover: View {
                                 ? .opacity
                                 : .opacity.combined(with: .move(edge: .leading))
                         )
+                } else if isHistory {
+                    Button {
+                        dismissing = true
+                        Task {
+                            let ok = await model.dismissWelcome()
+                            dismissing = false
+                            if ok {
+                                onClose()
+                            } else {
+                                toast.show(String(localized: .saveFailed), isError: true)
+                            }
+                        }
+                    } label: {
+                        Text(verbatim: "Finish without connecting")
+                            .kitFont(.caption)
+                            .foregroundStyle(.white.opacity(0.6))
+                            .underline(true, color: .white.opacity(0.25))
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                            .frame(minHeight: 44, alignment: .leading)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(dismissing)
+                    .transition(.opacity)
+                    Spacer(minLength: 0)
                 } else {
                     Spacer(minLength: 0)
                 }

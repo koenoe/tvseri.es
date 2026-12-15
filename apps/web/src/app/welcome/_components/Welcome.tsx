@@ -76,6 +76,7 @@ function WelcomeStage(view: WelcomeView) {
     setArt(artOf(welcome.top));
   }
   const [usernameDisabled, setUsernameDisabled] = useState(false);
+  const [dismissing, setDismissing] = useState(false);
   const [connectedCount, setConnectedCount] = useState(() => {
     if ('then' in view.connections) {
       return 0;
@@ -193,17 +194,22 @@ function WelcomeStage(view: WelcomeView) {
     welcome.setup,
   ]);
 
-  const finishWithoutConnecting = useCallback(async () => {
-    const result = await dismissWelcome().catch(() => null);
-    if (!result?.ok) {
-      showToast({
-        title: SAVE_FAILED,
-        tone: 'error',
+  const finishWithoutConnecting = useCallback(() => {
+    setDismissing(true);
+    void dismissWelcome()
+      .catch(() => null)
+      .then((result) => {
+        if (!result?.ok) {
+          setDismissing(false);
+          showToast({
+            title: SAVE_FAILED,
+            tone: 'error',
+          });
+          return;
+        }
+        persistSetupHint(savedProfile.username, null);
+        router.push(next);
       });
-      return;
-    }
-    persistSetupHint(savedProfile.username, null);
-    router.push(next);
   }, [next, router, savedProfile.username]);
 
   const nav = useMemo<StepNav>(() => {
@@ -282,11 +288,9 @@ function WelcomeStage(view: WelcomeView) {
     case 'history':
       body = (
         <HistoryStep
-          connectedCount={connectedCount}
           connections={view.connections}
           device={view.device}
           onConnectedCount={setConnectedCount}
-          onFinishWithoutConnecting={finishWithoutConnecting}
           picked={services.selected}
           welcome={welcome}
         />
@@ -301,6 +305,7 @@ function WelcomeStage(view: WelcomeView) {
   const pageStyle = {
     '--color-page': pageColor,
   } as CSSProperties;
+  const showFinishQuietly = step === 'history' && connectedCount === 0;
   return (
     <div
       className="relative isolate flex h-dvh items-center justify-center overflow-hidden"
@@ -342,6 +347,13 @@ function WelcomeStage(view: WelcomeView) {
             last={nav.last}
             onBack={nav.back}
             onPrimary={handlePrimary}
+            onQuiet={showFinishQuietly ? finishWithoutConnecting : null}
+            quietDisabled={dismissing}
+            quietLabel={
+              showFinishQuietly
+                ? WELCOME_COPY.actions.finishWithoutConnecting
+                : undefined
+            }
           />
         ) : null}
       </div>

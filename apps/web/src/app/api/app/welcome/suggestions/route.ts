@@ -1,36 +1,12 @@
-import {
-  type AppWelcomeSuggestions,
-  WelcomeListSchema,
-} from '@tvseri.es/schemas';
+import type { AppWelcomeSuggestions } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
 import { ApiError } from '@/lib/api/client';
 import { resolveRegionFromHeaders } from '@/lib/geo';
 import { loadWelcomeSuggestions } from '@/lib/welcome/suggestions';
+import { WelcomeSuggestionsQuerySchema } from '@/lib/welcome/suggestionsQuery';
 
 import { appError, appRoute } from '../../_lib/appRoute';
-
-/** As far as Show more can page (12 a page) */
-const MAX_PAGE = 20;
-
-const QuerySchema = v.union([
-  v.strictObject({
-    list: WelcomeListSchema,
-    page: v.optional(
-      v.pipe(
-        v.string(),
-        v.toNumber(),
-        v.integer(),
-        v.minValue(1),
-        v.maxValue(MAX_PAGE),
-      ),
-      '1',
-    ),
-  }),
-  v.strictObject({
-    q: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(100)),
-  }),
-]);
 
 /**
  * `GET /api/app/welcome/suggestions?list=&page=` or `?q=`: one page of a
@@ -41,7 +17,7 @@ const QuerySchema = v.union([
 export const GET = appRoute(
   async (viewer, req): Promise<AppWelcomeSuggestions | Response> => {
     const query = v.safeParse(
-      QuerySchema,
+      WelcomeSuggestionsQuerySchema,
       Object.fromEntries(req.nextUrl.searchParams),
     );
     if (!query.success) {

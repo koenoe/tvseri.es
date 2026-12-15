@@ -4,12 +4,14 @@ import {
   type AppWelcomeSuggestions,
   type AppWelcomeTile,
   type AppWelcomeTop,
+  SERIES_STATES_MAX_IDS,
   SeriesStatesSchema,
   type TvSeries,
   type WatchProvider,
   type WelcomeList,
 } from '@tvseri.es/schemas';
 import { cacheTag } from 'next/cache';
+import * as v from 'valibot';
 
 import { apiFetch } from '@/lib/api/client';
 import { tags } from '@/lib/cache/tags';
@@ -20,8 +22,10 @@ import {
   type Unavailable,
 } from '@/lib/cache/unavailable';
 import { dayMonth, utcParts } from '@/lib/format/date';
+import { seriesSeasons } from '@/lib/format/status';
 import { toControlState } from '@/lib/marking/controlState';
-import { readSearch } from '@/lib/search/readSearch';
+import { searchKey } from '@/lib/search/searchKey';
+import { loadShow } from '@/lib/series/pageLoaders';
 import { loadTopRatedShows } from '@/lib/series/topRated';
 import { loadTrendingShows } from '@/lib/series/trending';
 import { serviceName } from '@/lib/watchProviders/serviceName';
@@ -39,6 +43,7 @@ type Candidate = Readonly<{
   hasAired: boolean;
   id: number;
   poster: string | null;
+  seasons: number | null;
   slug: string;
   subline: string | null;
   title: string;
@@ -50,6 +55,24 @@ type Candidate = Readonly<{
  * never repeat or skip a series
  */
 const CATALOGUE_PAGES = 2;
+
+/** Cap fan-out when a member has many saved services (providers arrive in priority order) */
+const MAX_CATALOGUE_PROVIDERS = 12;
+
+/** Slim schema for welcome search results (preserves `firstAirDate` for unaired shows) */
+const WelcomeSearchSchema = v.object({
+  series: v.array(
+    v.object({
+      firstAirDate: v.optional(v.string()),
+      hasAired: v.optional(v.boolean()),
+      id: v.number(),
+      posterImage: v.string(),
+      releaseYear: v.string(),
+      slug: v.string(),
+      title: v.string(),
+    }),
+  ),
+});
 
 /** At least this many votes before a series counts as top rated on a service */
 const RATED_FLOOR = '500';
@@ -70,6 +93,7 @@ const toCandidate = (
   hasAired: series.hasAired,
   id: series.id,
   poster: series.posterImage || null,
+  seasons: series.numberOfSeasons > 0 ? series.numberOfSeasons : null,
   slug: series.slug,
   subline,
   title: series.title,
@@ -135,7 +159,7 @@ async function servicesCatalogue(
   order: 'popular' | 'rated',
 ): Promise<ReadonlyArray<Candidate>> {
   const lists = await Promise.all(
-    providers.map(async (provider) => {
+    providers.slice(0, MAX_CATALOGUE_PROVIDERS).map(async (provider) => {
       const pages = await Promise.all(
         Array.from({ length: CATALOGUE_PAGES }, (_, index) =>
           loadServicePage(provider.id, region, index + 1, order),
@@ -167,18 +191,11 @@ async function loadHotCandidates(): Promise<ReadonlyArray<Candidate>> {
 
 /** A list's whole order; a page is cut from it */
 async function candidatesOf(
-  list: WelcomeList,
+  list: Exclude<WelcomeList, 'watching'>,
   providers: ReadonlyArray<WatchProvider>,
   region: string,
 ): Promise<ReadonlyArray<Candidate>> {
   switch (list) {
-    case 'watching': {
-      const [mine, hot] = await Promise.all([
-        servicesCatalogue(providers, region, 'popular'),
-        loadHotCandidates(),
-      ]);
-      return aired(orderWatchingCandidates({ hot, mine }));
-    }
     case 'top-rated':
       return aired(
         orEmpty(await loadTopRatedShows()).map((series) => toCandidate(series)),
@@ -189,6 +206,23 @@ async function candidatesOf(
       return aired(await servicesCatalogue(providers, region, 'rated'));
   }
 }
+
+const topFromCandidates = (
+  hot: ReadonlyArray<Candidate>,
+  mine: ReadonlyArray<Candidate>,
+): AppWelcomeTop | null => {
+  const pick = pickWelcomeTop({ hot, mine });
+  if (!pick?.candidate.backdrop) {
+    return null;
+  }
+  return {
+    backdrop: pick.candidate.backdrop,
+    backdropColor: pick.candidate.backdropColor,
+    label: pick.onServices ? WELCOME_COPY.top.mine : WELCOME_COPY.top.region,
+    seriesId: pick.candidate.id,
+    title: pick.candidate.title,
+  };
+};
 
 /**
  * Today's top series: always chosen from currently trending & popular-this-month
@@ -205,17 +239,7 @@ async function topOf(
       ? servicesCatalogue(providers, region, 'popular')
       : Promise.resolve<ReadonlyArray<Candidate>>([]),
   ]);
-  const pick = pickWelcomeTop({ hot, mine });
-  if (!pick?.candidate.backdrop) {
-    return null;
-  }
-  return {
-    backdrop: pick.candidate.backdrop,
-    backdropColor: pick.candidate.backdropColor,
-    label: pick.onServices ? WELCOME_COPY.top.mine : WELCOME_COPY.top.region,
-    seriesId: pick.candidate.id,
-    title: pick.candidate.title,
-  };
+  return topFromCandidates(hot, mine);
 }
 
 /** The member's state of each tile, worded; a failed read leaves them unpicked */
@@ -223,17 +247,18 @@ export async function readWelcomeStates(
   accessToken: string,
   ids: ReadonlyArray<number>,
 ): Promise<ReadonlyMap<number, AppWelcomeTile['state']>> {
-  if (ids.length === 0) {
+  const bounded = ids.slice(0, SERIES_STATES_MAX_IDS);
+  if (bounded.length === 0) {
     return new Map();
   }
   try {
     const { states } = await apiFetch('/me/series-states', {
       accessToken,
-      query: { ids: ids.join(',') },
+      query: { ids: bounded.join(',') },
       schema: SeriesStatesSchema,
     });
     return new Map(
-      ids.map((id) => {
+      bounded.map((id) => {
         const state = states[String(id)];
         return [id, state ? welcomeStateOf(toControlState(state)) : null];
       }),
@@ -251,6 +276,35 @@ const premiereOf = (candidate: Candidate): string | null => {
   return Number.isNaN(date.getTime()) ? null : dayMonth(utcParts(date));
 };
 
+/**
+ * Fill `seasons` for tiles from raw TMDB list/search endpoints (which omit
+ * `number_of_seasons`) via the cached per-show loader, so 1-season shows hide
+ * the multi-season picker icon on Watched. Only runs on the current page slice.
+ */
+async function enrichSeasons(
+  candidates: ReadonlyArray<Candidate>,
+): Promise<ReadonlyArray<Candidate>> {
+  return Promise.all(
+    candidates.map(async (candidate) => {
+      if (candidate.seasons !== null) {
+        return candidate;
+      }
+      try {
+        const show = await loadShow(candidate.id);
+        if (isUnavailable(show) || show.status === 'not-found') {
+          return candidate;
+        }
+        const airedSeasons = seriesSeasons(show.series).airedSeasons;
+        const count =
+          airedSeasons > 0 ? airedSeasons : show.series.numberOfSeasons;
+        return count > 0 ? { ...candidate, seasons: count } : candidate;
+      } catch {
+        return candidate;
+      }
+    }),
+  );
+}
+
 const toTile = (
   candidate: Candidate,
   state: AppWelcomeTile['state'],
@@ -258,6 +312,7 @@ const toTile = (
   backdropColor: candidate.backdropColor,
   poster: candidate.poster,
   premiere: premiereOf(candidate),
+  seasons: candidate.seasons,
   seriesId: candidate.id,
   slug: candidate.slug,
   state,
@@ -281,26 +336,34 @@ export async function loadWelcomeSuggestions(
   request: Readonly<{ list: WelcomeList; page: number } | { q: string }>,
 ): Promise<AppWelcomeSuggestions> {
   if ('q' in request) {
-    const results = await readSearch(request.q);
+    const query = searchKey(request.q) || request.q;
+    const results = await apiFetch('/search', {
+      query: { q: query },
+      schema: WelcomeSearchSchema,
+    });
     const candidates = results.series.map(
       (series): Candidate => ({
         backdrop: null,
         backdropColor: null,
-        firstAirDate: '',
+        firstAirDate: series.firstAirDate ?? '',
         hasAired: series.hasAired ?? true,
         id: series.id,
         poster: series.posterImage || null,
+        seasons: null,
         slug: series.slug,
         subline: series.releaseYear || null,
         title: series.title,
       }),
     );
-    const states = await readWelcomeStates(
-      viewer.accessToken,
-      candidates.map((candidate) => candidate.id),
-    );
+    const [enriched, states] = await Promise.all([
+      enrichSeasons(candidates),
+      readWelcomeStates(
+        viewer.accessToken,
+        candidates.map((candidate) => candidate.id),
+      ),
+    ]);
     return {
-      items: candidates.map((candidate) =>
+      items: enriched.map((candidate) =>
         toTile(candidate, states.get(candidate.id) ?? null),
       ),
       nextPage: null,
@@ -308,19 +371,31 @@ export async function loadWelcomeSuggestions(
     };
   }
   const { list, page } = request;
-  const [all, top] = await Promise.all([
-    candidatesOf(list, viewer.providers, viewer.region),
-    list === 'watching' && page === 1
-      ? topOf(viewer.providers, viewer.region)
-      : null,
-  ]);
+  let all: ReadonlyArray<Candidate>;
+  let top: AppWelcomeTop | null = null;
+  if (list === 'watching') {
+    const [mine, hot] = await Promise.all([
+      servicesCatalogue(viewer.providers, viewer.region, 'popular'),
+      loadHotCandidates(),
+    ]);
+    all = aired(orderWatchingCandidates({ hot, mine }));
+    if (page === 1) {
+      top = topFromCandidates(hot, mine);
+    }
+  } else {
+    all = await candidatesOf(list, viewer.providers, viewer.region);
+  }
   const { items, nextPage } = pageOf(all, page);
-  const states = await readWelcomeStates(
-    viewer.accessToken,
-    items.map((candidate) => candidate.id),
-  );
+  const needsSeasons = list === 'on-your-services';
+  const [resolved, states] = await Promise.all([
+    needsSeasons ? enrichSeasons(items) : Promise.resolve(items),
+    readWelcomeStates(
+      viewer.accessToken,
+      items.map((candidate) => candidate.id),
+    ),
+  ]);
   return {
-    items: items.map((candidate) =>
+    items: resolved.map((candidate) =>
       toTile(candidate, states.get(candidate.id) ?? null),
     ),
     nextPage,

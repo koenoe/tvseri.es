@@ -30,6 +30,11 @@ describe('welcomeStateOf', () => {
     expect(watching(3, 1)).toEqual({ kind: 'watching', label: 'Up to S2' });
   });
 
+  // e.g. S01E02 marked without S01E01: never "Up to S0"
+  it('falls back to Watching when the next episode is still S01E01', () => {
+    expect(watching(1, 1)).toEqual({ kind: 'watching', label: 'Watching' });
+  });
+
   it('words the rest by their place', () => {
     expect(welcomeStateOf({ kind: 'finished', onWatchlist: false })).toEqual({
       kind: 'finished',

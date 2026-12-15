@@ -37,7 +37,9 @@ export function welcomeStateOf(state: ControlState): AppWelcomeState {
       const label =
         next.episodeNumber > 1
           ? `Up to ${episodeCode({ episodeNumber: next.episodeNumber - 1, seasonNumber: next.seasonNumber })}`
-          : `Up to S${next.seasonNumber - 1}`;
+          : next.seasonNumber > 1
+            ? `Up to S${next.seasonNumber - 1}`
+            : 'Watching';
       return { kind: 'watching', label };
     }
   }

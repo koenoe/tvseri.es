@@ -163,6 +163,8 @@ const MODULES = {
   'lib/welcome/rank': () => import('@/lib/welcome/rank'),
   'lib/welcome/setup': () => import('@/lib/welcome/setup'),
   'lib/welcome/state': () => import('@/lib/welcome/state'),
+  'lib/welcome/suggestionsQuery': () =>
+    import('@/lib/welcome/suggestionsQuery'),
 } as const;
 
 const SRC = path.resolve(import.meta.dirname, '..');

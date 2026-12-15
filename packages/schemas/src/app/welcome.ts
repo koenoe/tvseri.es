@@ -88,6 +88,8 @@ export const AppWelcomeTileSchema = v.strictObject({
   poster: v.nullable(v.string()),
   /** No episode out yet: only the watchlist, with its first air day ("Dec 18") */
   premiere: v.nullable(v.string()),
+  /** Aired regular seasons when known; null when unknown */
+  seasons: v.nullable(v.number()),
   seriesId: v.number(),
   slug: v.string(),
   state: AppWelcomeStateSchema,

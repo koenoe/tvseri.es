@@ -732,6 +732,18 @@ html:not([data-shelves]) .ph-owner [data-ghost-shelf=stopped] {
  * dragged vertically. In the components layer, so a utility that makes the
  * rail visible again at a breakpoint still wins.
  */
+@keyframes setup-wire-pulse {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
 @layer components {
   .overflow-x-auto {
     overflow-y: hidden;

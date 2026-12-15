@@ -65,10 +65,7 @@ test.describe('welcome (/welcome)', () => {
 
     await page.waitForURL((url) => url.pathname === '/');
     await expect(page.locator('[data-slot="setup"]')).toBeVisible();
-    await page
-      .locator('[data-slot="setup"]')
-      .getByRole('link', { name: 'Continue' })
-      .click();
+    await page.locator('[data-slot="setup"]').getByRole('link').click();
     await page.waitForURL((url) => url.pathname === '/welcome');
   });
 });

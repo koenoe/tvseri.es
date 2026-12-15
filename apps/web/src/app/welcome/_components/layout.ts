@@ -1,17 +1,14 @@
 import cn from '@/lib/cn';
 
 /**
- * Centered Welcome stage over the full-bleed viewport Ground: caps width to
- * `max-w-page` (1280px, matching the rest of the site) and caps height to
- * `960px` on tall desktop monitors so TopBar, centered steps, and the pinned
- * bottom-right Back/Continue bar stay tightly composed at one consistent
- * coordinate across all five steps.
+ * Centered Welcome stage over the full-bleed viewport Ground: fills the full
+ * viewport height (natural full-viewport scrolling) and caps width to
+ * `max-w-page` (1280px, matching the rest of the site).
  */
-export const WELCOME_STAGE =
-  'relative h-full w-full max-w-page md:max-h-[960px]';
+export const WELCOME_STAGE = 'relative h-full w-full max-w-page';
 
 export const TOP_BAR =
-  'pointer-events-none absolute inset-x-0 top-0 z-20 grid h-16 w-full grid-cols-[1fr_auto_1fr] items-center gap-3 px-gutter md:h-20';
+  'pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto grid h-16 w-full max-w-page grid-cols-[1fr_auto_1fr] items-center gap-3 px-gutter md:h-20';
 
 export const SCROLL_BASE =
   'h-full overflow-y-auto overflow-x-clip overscroll-y-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';

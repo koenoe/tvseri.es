@@ -63,6 +63,7 @@ export default function ServicePicker({
   onToggle,
   picked,
   providers,
+  restingCount = RESTING,
   title,
 }: Readonly<{
   children?: ReactNode;
@@ -73,6 +74,8 @@ export default function ServicePicker({
   onToggle: (provider: WatchProvider) => void;
   picked: ReadonlySet<number>;
   providers: ReadonlyArray<WatchProvider>;
+  /** Initial collapsed tile cap (defaults to 14; Welcome adapts to viewport height) */
+  restingCount?: number;
   title: string;
 }>) {
   const [order, setOrder] = useState(() => ({
@@ -91,7 +94,7 @@ export default function ServicePicker({
         provider.name.toLowerCase().includes(needle),
       )
     : order.list;
-  const resting = Math.max(RESTING, picked.size);
+  const resting = Math.max(restingCount, picked.size);
   const folded = !needle && matches.length > resting + 3 && !showAll;
   const shown = folded ? matches.slice(0, resting) : matches;
   const toggleAll = () => setShowAll((value) => !value);

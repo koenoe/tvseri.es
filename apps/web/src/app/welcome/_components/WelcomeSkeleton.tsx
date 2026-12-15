@@ -100,7 +100,7 @@ function FootGhost({
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-2 px-gutter pt-3 md:bottom-8 md:justify-end"
+      className="pointer-events-none absolute inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-2 px-gutter pt-3 md:bottom-12 md:justify-end"
     >
       {withBack ? (
         <ButtonFace icon={arrowLeftGlyph} size="lg" variant="glass">
@@ -140,7 +140,7 @@ function GridSkeletonBody({
               className={`mx-auto block h-12 w-full max-w-[560px] rounded-full ${GHOST_FILL}`}
             />
             {withTabs ? (
-              <div className="flex min-h-10 w-full justify-center md:justify-start">
+              <div className="flex min-h-10 w-full justify-center">
                 <span
                   className={`block h-10 w-72 rounded-full ${GHOST_FILL}`}
                 />
@@ -189,25 +189,24 @@ export default function WelcomeSkeleton() {
         PULSE,
       )}
     >
-      <div className={WELCOME_STAGE}>
-        <div className={TOP_BAR}>
-          <Logo className="max-md:h-5 max-md:w-[103.4px]" size={24} />
-          <div className="hidden h-6 items-center justify-self-center rounded-full bg-white/5 px-2.5 md:h-7 md:px-3 [html[data-welcome-step=history]_&]:inline-flex [html[data-welcome-step=services]_&]:inline-flex [html[data-welcome-step=username]_&]:inline-flex [html[data-welcome-step=watched]_&]:inline-flex [html[data-welcome-step=watching]_&]:inline-flex">
-            <span className="flex items-center gap-1.5 md:gap-1">
-              {DOT_STEPS.map((step) => (
-                <span
-                  className={cn(
-                    'block h-1.5 w-1.5 rounded-full bg-white/20 md:h-1 md:w-[18px]',
-                    DOT_ACTIVE_SELECTOR[step],
-                  )}
-                  key={step}
-                />
-              ))}
-            </span>
-          </div>
-          <span />
+      <div className={TOP_BAR}>
+        <Logo className="max-md:h-5 max-md:w-[103.4px]" size={24} />
+        <div className="hidden h-6 items-center justify-self-center rounded-full bg-white/5 px-2.5 md:h-7 md:px-3 [html[data-welcome-step=history]_&]:inline-flex [html[data-welcome-step=services]_&]:inline-flex [html[data-welcome-step=username]_&]:inline-flex [html[data-welcome-step=watched]_&]:inline-flex [html[data-welcome-step=watching]_&]:inline-flex">
+          <span className="flex items-center gap-1.5 md:gap-1">
+            {DOT_STEPS.map((step) => (
+              <span
+                className={cn(
+                  'block h-1.5 w-1.5 rounded-full bg-white/20 md:h-1 md:w-[18px]',
+                  DOT_ACTIVE_SELECTOR[step],
+                )}
+                key={step}
+              />
+            ))}
+          </span>
         </div>
-
+        <span />
+      </div>
+      <div className={WELCOME_STAGE}>
         {/* Default / Intro (redirect after login or `/welcome` with no `?step=`) */}
         <div className="mx-auto flex h-full w-full max-w-page flex-col justify-end px-gutter pt-20 pb-20 md:pt-24 md:pb-28 [html[data-welcome-step=history]_&]:hidden [html[data-welcome-step=services]_&]:hidden [html[data-welcome-step=username]_&]:hidden [html[data-welcome-step=watched]_&]:hidden [html[data-welcome-step=watching]_&]:hidden">
           <div className="flex w-full max-w-[600px] flex-col items-start gap-5">

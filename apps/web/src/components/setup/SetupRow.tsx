@@ -1,19 +1,34 @@
 import type { AppSetup } from '@tvseri.es/schemas';
+import Link from 'next/link';
 
-import ButtonLink from '@/components/ui/button/ButtonLink';
-import EmptyState from '@/components/ui/empty/EmptyState';
-import { seasonGlyph } from '@/components/ui/icon/glyphs';
+import { buttonStyles } from '@/components/ui/button/buttonStyles';
+import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
+import Icon from '@/components/ui/icon/Icon';
+import { fill, SETUP_COPY } from '@/lib/welcome/copy';
 import { welcomePath } from '@/lib/welcome/link';
+import { SetupAura, SetupStage } from './SetupPreview';
+import {
+  SETUP_BARS,
+  SETUP_CARD,
+  SETUP_COPY_WRAP,
+  SETUP_EYEBROW,
+  SETUP_LEFT,
+  SETUP_SLOT,
+  SETUP_STAGE,
+  setupBar,
+} from './setupLayout';
 
-import { SETUP_BARS, SETUP_LINE, SETUP_SLOT, setupBar } from './setupLayout';
+const CTA_CLASS = buttonStyles({
+  className: 'group mt-0.5 font-semibold max-md:w-full max-md:justify-center',
+  size: 'md',
+  variant: 'primary',
+});
 
 /**
- * Finish setting up, while any part is open: a quiet status line (the calm
- * `EmptyState` line, the layers glyph), what's next and how far along, a bar
- * per part and Continue into the welcome at the first open step. On Home
- * above Continue watching, and on the owner's profile above Up next; `next`
- * is where the welcome lands after (the profile; Home is its default).
- * Presentational: each page reads `setup` and decides where it goes.
+ * Finish setting up, while any part is open: `BAR_GLASS` card (matching Home's
+ * `In progress` lane) with a soft poster/brand colour aura blooming behind the
+ * right-hand preview stage, five progress pills up top, step heading & copy,
+ * and one solid white primary CTA into `/welcome` at the first open step.
  */
 export default function SetupRow({
   className,
@@ -25,35 +40,75 @@ export default function SetupRow({
   setup: AppSetup;
 }>) {
   const href = welcomePath({ next, step: setup.next });
-  const action = (
-    <ButtonLink href={href} size="sm">
-      {setup.action}
-    </ButtonLink>
-  );
-  const line = <span className={SETUP_LINE}>{setup.line}</span>;
+  const doneLabel = fill(SETUP_COPY.doneLabel, {
+    done: setup.doneCount,
+    total: setup.total,
+  });
+
   return (
     <section
       aria-label={setup.title}
       className={className}
       data-slot={SETUP_SLOT}
     >
-      <EmptyState
-        action={action}
-        glyph={seasonGlyph}
-        sub={line}
-        title={setup.title}
-      >
-        {/* the line says the count: the bars only draw it */}
-        <span aria-hidden="true" className={SETUP_BARS}>
-          {setup.bars.map((bar) => {
-            const barClass = setupBar(bar.done);
-            const barState = bar.done ? 'done' : 'open';
-            return (
-              <span className={barClass} data-bar={barState} key={bar.part} />
-            );
-          })}
-        </span>
-      </EmptyState>
+      <div className={SETUP_CARD}>
+        <SetupAura next={setup.next} posters={setup.posters} />
+
+        <div className={SETUP_LEFT}>
+          <div className={SETUP_EYEBROW}>
+            <span className="inline-flex items-center gap-2 text-body-sm font-medium text-white/90">
+              <span
+                aria-hidden="true"
+                className="size-[7px] shrink-0 rounded-full bg-cyan shadow-[0_0_9px_rgb(0_255_255/0.75)]"
+              />
+              {setup.title}
+            </span>
+            <span className="text-body-sm text-white/56 tabular-nums">
+              {doneLabel}
+            </span>
+            <span aria-hidden="true" className={SETUP_BARS}>
+              {setup.bars.map((bar) => {
+                const isNext = !bar.done && bar.part === setup.next;
+                const barClass = setupBar(bar.done, isNext);
+                const barState = bar.done ? 'done' : isNext ? 'next' : 'open';
+                return (
+                  <span
+                    className={barClass}
+                    data-bar={barState}
+                    key={bar.part}
+                  />
+                );
+              })}
+            </span>
+          </div>
+
+          <div className={SETUP_COPY_WRAP}>
+            <h2 className="text-title-2 text-balance text-white md:text-[26px] md:leading-8 md:tracking-[-0.018em]">
+              {setup.heading}
+            </h2>
+            <p className="max-w-[470px] text-body-sm text-pretty text-white/76">
+              {setup.body}
+            </p>
+          </div>
+
+          <Link className={CTA_CLASS} href={href}>
+            <span>{setup.action}</span>
+            <Icon
+              className="transition-transform duration-150 ease-out group-hover:translate-x-0.5"
+              glyph={arrowRightGlyph}
+              size={14}
+            />
+          </Link>
+        </div>
+
+        <div aria-hidden="true" className={SETUP_STAGE}>
+          <SetupStage
+            handle={setup.handle}
+            next={setup.next}
+            posters={setup.posters}
+          />
+        </div>
+      </div>
     </section>
   );
 }

@@ -124,7 +124,7 @@ extension WindowSuites {
         func finishSettingUpRowRendersCleanlyAcrossDuoPoses(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
             let setup = AppSetup(
-                action: "Continue",
+                action: "Bring in watch history",
                 bars: [
                     .init(done: true, part: .services),
                     .init(done: true, part: .watching),
@@ -132,6 +132,7 @@ extension WindowSuites {
                     .init(done: true, part: .username),
                     .init(done: false, part: .history),
                 ],
+                body: "Connect a service and every episode you’ve watched there comes in, with its date, and keeps coming in.",
                 count: "4 of 5",
                 doneCount: 4,
                 empty: .init(
@@ -148,8 +149,11 @@ extension WindowSuites {
                         title: "Nothing coming up yet"
                     )
                 ),
+                handle: "koen",
+                heading: "Bring in your watch history",
                 line: "Bring in your history next · 4 of 5 done",
                 next: .history,
+                posters: [],
                 title: "Finish setting up",
                 total: 5
             )

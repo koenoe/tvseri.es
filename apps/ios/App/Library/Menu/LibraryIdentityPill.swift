@@ -29,10 +29,6 @@ struct LibraryIdentityPill: View {
             owner: isOwner,
             wholeLine: !dynamicTypeSize.isAccessibilitySize
         )
-        let hasOpenSetup = isOwner && (
-            session.overview?.owner?.setup != nil
-                || model.cached(.homeMe(region: model.me?.region ?? Locale.appRegion))?.setup != nil
-        )
         let handle = "@\(session.username)"
         Button {
             navigation.select(.overview)
@@ -40,8 +36,7 @@ struct LibraryIdentityPill: View {
             LibraryIdentityPillLabel(
                 handle: handle,
                 subtitle: subtitle,
-                pulses: session.overviewError == nil,
-                hasOpenSetup: hasOpenSetup
+                pulses: session.overviewError == nil
             )
                 .contentShape(.capsule)
         }

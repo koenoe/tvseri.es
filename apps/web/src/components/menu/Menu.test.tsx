@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MotionGlobalConfig } from 'motion/react';
 import {
@@ -16,7 +16,6 @@ import {
 import { USER_DISPLAY_COOKIE_NAME as COOKIE } from '@/auth/cookies';
 import { HeaderStoreProvider } from '@/components/header/HeaderStoreProvider';
 import { OPEN_SEARCH_EVENT } from '@/lib/search/openSearch';
-import { persistSetupHint } from '@/lib/welcome/setupHint';
 import { setCookie } from '@/test/setCookie';
 import Menu from './Menu';
 
@@ -194,42 +193,12 @@ describe('the menu', () => {
     expect(home.className).toContain('lowercase');
   });
 
-  it('shows a cyan dot and white account popover with Finish setting up while setup is open, and only Your profile + Settings once done', async () => {
+  it('links the header username directly to the profile with no cyan dot or popover', () => {
     signIn('avery');
-    window.history.replaceState(null, '', '/discover');
-    persistSetupHint('avery', {
-      count: '1 of 5',
-      next: 'watching',
-      title: 'Finish setting up',
-    });
     renderMenu();
-    expect(screen.getByTestId('setup-dot')).toBeTruthy();
-
-    const trigger = screen.getByRole('button', { name: 'avery' });
-    await userEvent.click(trigger);
-
-    const popover = screen.getByRole('menu', { hidden: true, name: 'avery' });
-    expect(popover.className).toContain('remote-surface');
-    expect(
-      within(popover)
-        .getAllByRole('menuitem', { hidden: true })
-        .map((item) => item.textContent),
-    ).toEqual(['Finish setting up1 of 5', 'Your profile', 'Settings']);
-    expect(
-      within(popover)
-        .getByRole('menuitem', { hidden: true, name: /Finish setting up/ })
-        .getAttribute('href'),
-    ).toBe('/welcome?step=watching&next=%2Fdiscover');
-
-    act(() => {
-      persistSetupHint('avery', null);
-    });
+    const link = screen.getByRole('link', { name: 'avery' });
+    expect(link.getAttribute('href')).toBe('/u/avery');
     expect(screen.queryByTestId('setup-dot')).toBeNull();
-    expect(
-      within(popover)
-        .getAllByRole('menuitem', { hidden: true })
-        .map((item) => item.textContent),
-    ).toEqual(['Your profile', 'Settings']);
   });
 
   it('has the blur fallback on its glass', async () => {
@@ -261,19 +230,16 @@ describe('the menu is a non-modal dialog', () => {
     expect(document.documentElement.style.overflow).toBe('hidden');
   });
 
-  it('keeps the username clickable while open; opening its popover closes the menu', async () => {
+  it('keeps the username clickable while open; following it closes the menu', async () => {
     signIn('avery');
     renderMenu();
     await open();
 
-    const username = screen.getByRole('button', { name: 'avery' });
+    const username = screen.getByRole('link', { name: 'avery' });
     expect(username.closest('[inert]')).toBeNull();
     await userEvent.click(username);
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(
-      screen.getByRole('menu', { hidden: true, name: 'avery' }),
-    ).toBeTruthy();
     expect(document.querySelector('main')?.hasAttribute('inert')).toBe(false);
     expect(document.documentElement.style.overflow).toBe('');
   });

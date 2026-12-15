@@ -51,7 +51,8 @@ import {
   type ShowSummary,
   summaryIds,
 } from '@/lib/series/summaries';
-import { setupAnswer } from '@/lib/welcome/setup';
+import { nextSetupPart, setupAnswer } from '@/lib/welcome/setup';
+import { loadSetupPosters } from '@/lib/welcome/setupPreview';
 
 import { optionalProfileRead } from '../profile/profileUser';
 import { connectedByOf } from './homeMoments';
@@ -132,7 +133,13 @@ export async function answerHomeMe(
     getHomeConnections(viewer.accessToken),
   ]);
 
-  const setup = setupRaw ? setupAnswer(setupRaw) : null;
+  const setup =
+    setupRaw && !setupRaw.hidden
+      ? setupAnswer(setupRaw, {
+          handle: user?.username ?? null,
+          posters: await loadSetupPosters(nextSetupPart(setupRaw)),
+        })
+      : null;
 
   let continueWatching: AppHomeMe['continueWatching'] = null;
   const upNextAll = overviewRaw?.upNext ?? [];

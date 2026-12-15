@@ -28,6 +28,7 @@ import { connectOrder } from '@/lib/welcome/flow';
 import type { WelcomeDevice } from '../../_data/loadWelcome';
 import { useTiles } from '../../_lib/TilesContext';
 import type { WelcomeConnections } from '../../_lib/types';
+import { clampInt, useViewportSize } from '../../_lib/useViewportSize';
 import { NARROW_COLUMN, SETTINGS_COLUMN } from '../layout';
 import ProfileRail, { type RailTile } from '../ProfileRail';
 import StepHead from '../StepHead';
@@ -126,8 +127,18 @@ export default function HistoryStep({
   welcome,
 }: Props) {
   const [expanded, setExpanded] = useState(false);
+  const { height } = useViewportSize();
   const { known, states } = useTiles();
-  const { lead, more } = useMemo(() => connectOrder(picked), [picked]);
+  const { lead, more } = useMemo(() => {
+    const base = connectOrder(picked);
+    const all = [...base.lead, ...base.more];
+    const fitCount = clampInt(
+      Math.floor((height - 480) / 116),
+      base.lead.length,
+      all.length,
+    );
+    return { lead: all.slice(0, fitCount), more: all.slice(fitCount) };
+  }, [height, picked]);
   const unconnectable = useMemo(
     () =>
       picked

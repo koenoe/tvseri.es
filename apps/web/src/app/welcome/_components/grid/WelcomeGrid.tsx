@@ -5,12 +5,14 @@ import type {
   AppWelcomeState,
   AppWelcomeTile,
 } from '@tvseri.es/schemas';
+import { useEffect } from 'react';
 
 import Button from '@/components/ui/button/Button';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 
 import type { Grid } from '../../_lib/useSuggestions';
+import { clampInt, useViewportSize } from '../../_lib/useViewportSize';
 import type { SearchState } from '../../_lib/useWelcomeSearch';
 import { WELCOME_POSTER_GRID } from '../layout';
 import WelcomeTile from './WelcomeTile';
@@ -97,6 +99,32 @@ export default function WelcomeGrid({
   welcome,
 }: Props) {
   const trimmed = query.trim();
+  const { height, width } = useViewportSize();
+  const cols = width >= 1024 ? 6 : width >= 768 ? 4 : 3;
+  const fitRows = clampInt(Math.ceil((height - 340) / 310), 2, 4);
+  const targetCount = cols * fitRows;
+
+  // On tall viewports where 3–4 full poster rows fit cleanly above the fold,
+  // auto-fetch the next page once so the grid fills the available space.
+  useEffect(() => {
+    if (
+      trimmed ||
+      grid.status !== 'ready' ||
+      grid.nextPage === null ||
+      grid.items.length === 0 ||
+      grid.items.length >= targetCount
+    ) {
+      return;
+    }
+    onMore();
+  }, [
+    grid.items.length,
+    grid.nextPage,
+    grid.status,
+    onMore,
+    targetCount,
+    trimmed,
+  ]);
   if (trimmed) {
     if (search.kind === 'loading' && search.ghosts) {
       return (

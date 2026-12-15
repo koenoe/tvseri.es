@@ -15,8 +15,6 @@ struct WelcomeGridStep: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.toastCenter) private var toast
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var picksExpanded = false
     @State private var focusedTile: WelcomeTile?
     @Namespace private var posterZoom
 
@@ -41,7 +39,7 @@ struct WelcomeGridStep: View {
                 )
 
                 if part == .watched, welcome.watched.tabs.count > 1 {
-                    let tabs = SegmentedSwitch(
+                    SegmentedSwitch(
                         items: welcome.watched.tabs.map { .init(id: $0.list.rawValue, label: $0.label) },
                         selection: session.watchedList.rawValue,
                         label: welcome.watched.title
@@ -49,22 +47,7 @@ struct WelcomeGridStep: View {
                         guard let next = WelcomeList(rawValue: raw) else { return }
                         session.watchedList = next
                     }
-                    VStack(spacing: Spacing.s16) {
-                        if pose == .closed {
-                            tabs
-                            picksBar
-                        } else {
-                            HStack(spacing: Spacing.s12) {
-                                tabs
-                                Spacer(minLength: Spacing.s12)
-                                picksPill
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 40)
-                            picksChips(alignment: .trailing)
-                        }
-                    }
-                } else {
-                    picksBar
+                    .frame(maxWidth: .infinity, alignment: .center)
                 }
 
                 gridContent
@@ -80,6 +63,13 @@ struct WelcomeGridStep: View {
         .scrollDismissesKeyboard(.interactively)
         .task(id: activeList) {
             if session.grid(activeList).tiles.isEmpty {
+                await session.loadPage(activeList, model: model)
+            }
+            if pose != .closed,
+               session.grid(activeList).tiles.count < 18,
+               session.grid(activeList).nextPage != nil,
+               !session.grid(activeList).loading
+            {
                 await session.loadPage(activeList, model: model)
             }
         }
@@ -111,134 +101,6 @@ struct WelcomeGridStep: View {
             )
             .environment(\.toastCenter, toast)
             .navigationTransition(.zoom(sourceID: tile.seriesId, in: posterZoom))
-        }
-    }
-
-    // MARK: Picks bar
-
-    @ViewBuilder
-    private var picksBar: some View {
-        if !pickedTiles.isEmpty {
-            VStack(spacing: Spacing.s8) {
-                picksPill
-                picksChips(alignment: .center)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var picksPill: some View {
-        let items = pickedTiles
-        if !items.isEmpty {
-            let pillTitle = part == .watching
-                ? Welcome.fill(welcome.watching.picked, ["n": String(items.count)])
-                : Welcome.fill(welcome.watched.seen, ["n": String(items.count)])
-
-            let posterTiles = Array(
-                items.filter { !($0.poster ?? "").isEmpty }.prefix(3)
-            )
-
-            Button {
-                withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
-                    picksExpanded.toggle()
-                }
-            } label: {
-                HStack(spacing: Spacing.s8) {
-                    if !posterTiles.isEmpty {
-                        // Prototype `.pfaces`: up to 3 overlapping mini posters,
-                        // inset comfortably clear of the 40 pt capsule's curve.
-                        HStack(spacing: -6) {
-                            ForEach(posterTiles) { tile in
-                                Picture(tile.poster ?? "", .poster, radius: 4)
-                                    .frame(width: 16, height: 24)
-                                    .clipShape(.rect(cornerRadius: 4))
-                                    .overlay {
-                                        RoundedRectangle(cornerRadius: 4)
-                                            .strokeBorder(Color(.ground), lineWidth: 1.5)
-                                    }
-                            }
-                        }
-                    }
-                    Text(verbatim: pillTitle)
-                        .kitFont(.bodySm, weight: .medium)
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
-                    GlyphIcon(glyph: .chevronDown15, size: 13)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .rotationEffect(.degrees(picksExpanded ? 180 : 0))
-                }
-                .padding(.leading, posterTiles.isEmpty ? 14 : 10)
-                .padding(.trailing, 14)
-                .frame(height: 40)
-                .background(.white.opacity(picksExpanded ? 0.12 : 0.06), in: .capsule)
-                .overlay {
-                    Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 1)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(Text(picksExpanded ? "Collapse picks" : "Expand picks"))
-        }
-    }
-
-    @ViewBuilder
-    private func picksChips(alignment: HorizontalAlignment) -> some View {
-        let items = pickedTiles
-        if picksExpanded, !items.isEmpty {
-            FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8, alignment: alignment) {
-                ForEach(items) { tile in
-                    HStack(spacing: Spacing.s6) {
-                        Button {
-                            focusedTile = tile
-                        } label: {
-                            HStack(spacing: Spacing.s4) {
-                                Text(verbatim: tile.title)
-                                    .kitFont(.caption, weight: .medium)
-                                    .foregroundStyle(.white)
-                                    .lineLimit(1)
-                                if let label = (session.state(tile.seriesId) ?? tile.state)?.label {
-                                    Text(verbatim: label)
-                                        .kitFont(.caption)
-                                        .foregroundStyle(.white.opacity(0.6))
-                                        .lineLimit(1)
-                                }
-                            }
-                        }
-                        .buttonStyle(.plain)
-
-                        Button {
-                            Task { await removeTile(tile) }
-                        } label: {
-                            GlyphIcon(glyph: .close16, size: 12)
-                                .foregroundStyle(.white.opacity(0.7))
-                                .frame(width: 24, height: 24)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text(verbatim: "Remove \(tile.title)"))
-                    }
-                    .padding(.leading, Spacing.s12)
-                    .padding(.trailing, Spacing.s4)
-                    .frame(height: 32)
-                    .background(.white.opacity(0.1), in: .capsule)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .transition(
-                reduceMotion
-                    ? .opacity
-                    : .opacity.combined(with: .scale(scale: 0.96, anchor: .top))
-            )
-        }
-    }
-
-    private var pickedTiles: [WelcomeTile] {
-        if part == .watching {
-            return session.watchingTiles
-        }
-        return session.answered.compactMap { id in
-            guard let tile = session.tile(id), let state = tile.state else { return nil }
-            let counted = state.isSeen || session.answeredStep(id) == .watched
-            return counted ? tile : nil
         }
     }
 
@@ -408,11 +270,6 @@ struct WelcomeGridStep: View {
                 onFocusArt(series.art.backdrop, series.art.backdropColor)
             }
         }
-    }
-
-    private func removeTile(_ tile: WelcomeTile) async {
-        let page = SeriesPage(id: tile.seriesId, region: currentRegion, model: model)
-        await runAnswer(.remove, for: tile, page: page)
     }
 
     private func runAnswer(_ answer: WelcomeAnswer, for tile: WelcomeTile, page: SeriesPage) async {

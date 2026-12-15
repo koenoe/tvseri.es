@@ -30,9 +30,10 @@ describe('setupAnswer', () => {
       welcomeSeen: true,
     });
     expect(setup).toMatchObject({
-      action: 'Continue',
+      action: 'Add watching',
       count: '2 of 5',
       doneCount: 2,
+      heading: 'Say what you’re watching',
       line: 'What you’re watching next · 2 of 5 done',
       next: 'watching',
       title: 'Finish setting up',

@@ -10,16 +10,14 @@ import { useCallback, useMemo, useState } from 'react';
 import { Segmented, SegmentedItem } from '@/components/ui/button/Segmented';
 import { watchedTabs } from '@/lib/welcome/answer';
 import type { WelcomeAnswer } from '@/lib/welcome/answers';
-import { fill } from '@/lib/welcome/copy';
 
-import { isSeenState, useTiles } from '../../_lib/TilesContext';
+import { useTiles } from '../../_lib/TilesContext';
 import useAnswer from '../../_lib/useAnswer';
 import { useLatestArt } from '../../_lib/useSeriesCard';
 import useSuggestions from '../../_lib/useSuggestions';
 import useWelcomeSearch from '../../_lib/useWelcomeSearch';
 import SeriesCard from '../card/SeriesCard';
 import type { Art } from '../Ground';
-import PicksBar, { type PickItem } from '../grid/PicksBar';
 import WelcomeGrid from '../grid/WelcomeGrid';
 import WelcomeSearch from '../grid/WelcomeSearch';
 import { WIDE_COLUMN } from '../layout';
@@ -46,7 +44,7 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
     : (tabs[0]?.list ?? 'top-rated');
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState<AppWelcomeTile | null>(null);
-  const { known, remember, seenHere, states } = useTiles();
+  const { remember, seenHere, states } = useTiles();
   const { grid, more, retry: retryGrid } = useSuggestions(list, remember);
   const search = useWelcomeSearch(query, remember);
   const runAnswer = useAnswer();
@@ -96,40 +94,6 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
     },
     [openCard, runAnswer, seenHere, states, updateArt],
   );
-  const handleRemove = useCallback(
-    (tile: AppWelcomeTile) => {
-      void runAnswer(tile, { kind: 'remove' }, 'watched');
-    },
-    [runAnswer],
-  );
-
-  const seenItems = useMemo<ReadonlyArray<PickItem>>(() => {
-    const items: PickItem[] = [];
-    for (const tile of known.values()) {
-      const state = states.get(tile.seriesId) ?? tile.state;
-      if (isSeenState(state, seenHere.has(tile.seriesId)) && state) {
-        items.push({ label: state.label, tile });
-      }
-    }
-    return items;
-  }, [known, seenHere, states]);
-
-  const seenLabel = fill(welcome.watched.seen, { n: seenItems.length });
-
-  const tabsControl =
-    tabs.length > 1 ? (
-      <Segmented label={welcome.watched.title}>
-        {tabs.map((tab) => {
-          const pressed = tab.list === list;
-          const select = () => setSelectedList(tab.list);
-          return (
-            <SegmentedItem key={tab.list} onClick={select} pressed={pressed}>
-              {tab.label}
-            </SegmentedItem>
-          );
-        })}
-      </Segmented>
-    ) : undefined;
 
   return (
     <div className="relative h-full">
@@ -143,13 +107,25 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
               query={query}
               state={search.state}
             />
-            <PicksBar
-              items={seenItems}
-              label={seenLabel}
-              leading={tabsControl}
-              onOpen={openCard}
-              onRemove={handleRemove}
-            />
+            {tabs.length > 1 ? (
+              <div className="flex justify-center">
+                <Segmented label={welcome.watched.title}>
+                  {tabs.map((tab) => {
+                    const pressed = tab.list === list;
+                    const select = () => setSelectedList(tab.list);
+                    return (
+                      <SegmentedItem
+                        key={tab.list}
+                        onClick={select}
+                        pressed={pressed}
+                      >
+                        {tab.label}
+                      </SegmentedItem>
+                    );
+                  })}
+                </Segmented>
+              </div>
+            ) : null}
           </div>
           <WelcomeGrid
             grid={grid}

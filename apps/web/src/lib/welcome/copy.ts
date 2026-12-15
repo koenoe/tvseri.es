@@ -150,10 +150,11 @@ export const fill = (
     key in values ? String(values[key]) : match,
   );
 
-/** Finish setting up's words: the row, the menu's item and the empty states */
+/** Finish setting up's words: the card, the empty states and the placeholder */
 export const SETUP_COPY = {
   action: 'Continue',
   count: '{done} of {total}',
+  doneLabel: '{done} of {total} done',
   empty: {
     continueWatching: {
       action: 'Pick what you’re watching',
@@ -176,5 +177,38 @@ export const SETUP_COPY = {
     watched: 'What you’ve watched',
     watching: 'What you’re watching',
   } satisfies Readonly<Record<SetupPart, string>>,
+  steps: {
+    history: {
+      action: 'Bring in watch history',
+      body: 'Connect a service and every episode you’ve watched there comes in, with its date, and keeps coming in.',
+      heading: 'Bring in your watch history',
+    },
+    services: {
+      action: 'Pick your services',
+      body: 'Choose where you watch so availability and recommendations start from yours.',
+      heading: 'Pick your streaming services',
+    },
+    username: {
+      action: 'Choose username',
+      body: 'Keep your generated handle or pick your own short address at tvseri.es/u/you.',
+      heading: 'Choose your username',
+    },
+    watched: {
+      action: 'Mark what you’ve seen',
+      body: 'Tap series you’ve already finished so your library is organised and recommendations stay fresh.',
+      heading: 'Mark what you’ve seen',
+    },
+    watching: {
+      action: 'Add watching',
+      body: 'Mark where you’re up to in the series on your screen. Your next episodes appear on Home and Up next.',
+      heading: 'Say what you’re watching',
+    },
+  } satisfies Readonly<
+    Record<
+      SetupPart,
+      Readonly<{ action: string; body: string; heading: string }>
+    >
+  >,
   title: 'Finish setting up',
+  usernameAvailable: 'Available · yours immediately',
 } as const;

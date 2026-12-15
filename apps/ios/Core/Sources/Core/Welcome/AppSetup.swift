@@ -8,7 +8,7 @@ public enum SetupPart: String, OpenEnum, CaseIterable {
 }
 
 /// Finish setting up (`AppSetupSchema`), while any part is open within 30
-/// days of sign-up: the row on Home and the profile, and the empty states
+/// days of sign-up: the card on Home and the profile, and the empty states
 /// that lead back into the welcome. Every word is the server's.
 public struct AppSetup: Decodable, Sendable, Equatable {
     public struct Bar: Decodable, Sendable, Equatable {
@@ -46,17 +46,25 @@ public struct AppSetup: Decodable, Sendable, Equatable {
         }
     }
 
-    /// "Continue"
+    /// Step-specific CTA label, e.g. "Add watching", "Pick your services".
     public var action: String
     public var bars: [Bar]
+    /// Short explanation of what the next step unlocks.
+    public var body: String
     /// "2 of 5"
     public var count: String
     public var doneCount: Int
     public var empty: Empties
+    /// Current username shown in the username preview stage (when known).
+    public var handle: String?
+    /// Next step headline, e.g. "Say what you’re watching".
+    public var heading: String
     /// "What you’re watching next · 2 of 5 done"
     public var line: String
-    /// The first open part: where Continue opens the welcome.
+    /// The first open part: where the CTA opens the welcome.
     public var next: SetupPart
+    /// Up to 3 poster URLs for the Watching / Watched preview stage.
+    public var posters: [String]
     /// "Finish setting up"
     public var title: String
     public var total: Int
@@ -64,21 +72,29 @@ public struct AppSetup: Decodable, Sendable, Equatable {
     public init(
         action: String,
         bars: [Bar],
+        body: String = "",
         count: String,
         doneCount: Int,
         empty: Empties,
+        handle: String? = nil,
+        heading: String = "",
         line: String,
         next: SetupPart,
+        posters: [String] = [],
         title: String,
         total: Int
     ) {
         self.action = action
         self.bars = bars
+        self.body = body
         self.count = count
         self.doneCount = doneCount
         self.empty = empty
+        self.handle = handle
+        self.heading = heading
         self.line = line
         self.next = next
+        self.posters = posters
         self.title = title
         self.total = total
     }

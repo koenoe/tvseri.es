@@ -41,11 +41,11 @@ struct WelcomeServicesStep: View {
                     }
 
                     if let page = settingsData.services {
-                        servicesContent(page)
+                        servicesContent(page, viewportHeight: proxy.size.height)
                     } else if settingsData.servicesFailed {
                         failedServicesCard
                     } else {
-                        servicesContent(.placeholder)
+                        servicesContent(.placeholder, viewportHeight: proxy.size.height)
                             .placeholderState()
                     }
                 }
@@ -73,7 +73,7 @@ struct WelcomeServicesStep: View {
     }
 
     @ViewBuilder
-    private func servicesContent(_ page: SettingsServices) -> some View {
+    private func servicesContent(_ page: SettingsServices, viewportHeight: CGFloat) -> some View {
         let selectedIDs = Set(page.selected.map(\.id))
         let ordered = resolvedOrder(page)
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -81,10 +81,11 @@ struct WelcomeServicesStep: View {
             ? ordered
             : ordered.filter { $0.name.localizedCaseInsensitiveContains(needle) }
         let cols = columnCount
-        // Prototype line 2979: two full rows (6 closed, 8 tall, 12 wide),
-        // growing in full rows only if more are already picked.
+        // Adapt full rows cleanly to available vertical viewport space (2 on
+        // compact closed phones, 3–4 on tall Pro Max / unfolded Duo).
+        let fitRows = min(max(Int((viewportHeight - 460) / 128), 2), 4)
         let pickedRows = (selectedIDs.count + cols - 1) / cols
-        let resting = max(cols * 2, pickedRows * cols)
+        let resting = max(cols * fitRows, pickedRows * cols)
         let canFold = needle.isEmpty && matches.count > resting
         let shown = canFold && !showAll ? Array(matches.prefix(resting)) : matches
         let countText = selectedIDs.isEmpty

@@ -9,8 +9,6 @@ struct LibraryIdentityPillLabel: View {
     /// Nil while it's to come: a ghost line, still once the profile failed.
     let subtitle: String?
     var pulses = true
-    /// Cyan dot beside the owner's username while Finish setting up is open.
-    var hasOpenSetup = false
 
     /// The pill hugs its text up to this; long handles and lines truncate.
     @ScaledMetric(relativeTo: .caption) private var maxTextWidth: CGFloat = 184
@@ -26,18 +24,10 @@ struct LibraryIdentityPillLabel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: Spacing.s6) {
-                Text(verbatim: handle)
-                    .kitFont(.tileTitle, lineHeight: 18)
-                    .foregroundStyle(.white)
-                    .recordsSnapshotFrame("identity-pill-title")
-                if hasOpenSetup {
-                    Circle()
-                        .fill(Color.cyan)
-                        .frame(width: 7, height: 7)
-                        .accessibilityHidden(true)
-                }
-            }
+            Text(verbatim: handle)
+                .kitFont(.tileTitle, lineHeight: 18)
+                .foregroundStyle(.white)
+                .recordsSnapshotFrame("identity-pill-title")
             line
         }
         .lineLimit(1)

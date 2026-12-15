@@ -35,7 +35,7 @@
     "title": "Which services do you use?"
   },
   "setup": {
-    "action": "Continue",
+    "action": "Pick your services",
     "bars": [
       {
         "done": false,
@@ -58,6 +58,7 @@
         "part": "history"
       }
     ],
+    "body": "Choose where you watch so availability and recommendations start from yours.",
     "count": "0 of 5",
     "doneCount": 0,
     "empty": {
@@ -74,8 +75,11 @@
         "title": "Nothing coming up yet"
       }
     },
+    "handle": "nina",
+    "heading": "Pick your streaming services",
     "line": "Your services next · 0 of 5 done",
     "next": "services",
+    "posters": [],
     "title": "Finish setting up",
     "total": 5
   },

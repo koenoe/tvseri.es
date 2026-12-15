@@ -43,11 +43,7 @@ struct ProfileSessionHeader: View {
             username: session.username,
             owner: isOwner
         )
-        let hasOpenSetup = isOwner && (
-            session.overview?.owner?.setup != nil
-                || model.cached(.homeMe(region: model.me?.region ?? Locale.appRegion))?.setup != nil
-        )
-        return ProfileHeaderView(identity: shown, hasOpenSetup: hasOpenSetup)
+        return ProfileHeaderView(identity: shown)
             .placeholderState(known == nil)
             .recordsSnapshotFrame("profile-header")
             .snapshotFramePrefix(known == nil ? "placeholder-" : "")

@@ -72,7 +72,8 @@ import { loadSeasonForWrite } from '@/lib/series/forWrite';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 import { sentenceText, yearSentence } from '@/lib/stats/sentence';
 import { loadYearSoFar } from '@/lib/stats/yearSoFar';
-import { setupAnswer } from '@/lib/welcome/setup';
+import { nextSetupPart, setupAnswer } from '@/lib/welcome/setup';
+import { loadSetupPosters } from '@/lib/welcome/setupPreview';
 
 import { continueItemOf, thisWeekItemOf } from '../home/itemMappers';
 import { buildLedgerAnswer } from './ledgerAnswer';
@@ -325,6 +326,7 @@ export async function answerProfileOverview(
   if (isOwner) {
     ownerBlock = await buildOwnerOverview(
       viewer,
+      user.username,
       user.createdAt,
       overviewRaw,
       now,
@@ -352,6 +354,7 @@ export async function answerProfileOverview(
 
 async function buildOwnerOverview(
   viewer: ViewerContext,
+  username: string,
   createdAt: string,
   overview: Overview | null,
   now: number,
@@ -760,7 +763,13 @@ async function buildOwnerOverview(
     }
   }
 
-  const setup = setupRaw ? setupAnswer(setupRaw) : null;
+  const setup =
+    setupRaw && !setupRaw.hidden
+      ? setupAnswer(setupRaw, {
+          handle: username,
+          posters: await loadSetupPosters(nextSetupPart(setupRaw)),
+        })
+      : null;
 
   // a lane whose read failed is null: its failed block, never an empty lane
   return {

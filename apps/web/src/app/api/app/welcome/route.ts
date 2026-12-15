@@ -30,7 +30,7 @@ export const GET = appRoute(async (viewer, req): Promise<AppWelcome> => {
   return welcomeAnswer({
     generate: generateUsername,
     hasServices: providers.length > 0,
-    setup: setupAnswer(status),
+    setup: setupAnswer(status, { handle: user.username }),
     top,
     username: user.username,
   });

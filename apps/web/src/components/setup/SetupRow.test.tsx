@@ -19,8 +19,12 @@ const status = (done: ReadonlyArray<string>): SetupStatus => ({
   welcomeSeen: true,
 });
 
-const draw = (done: ReadonlyArray<string>, next?: string) => {
-  const setup = setupAnswer(status(done));
+const draw = (
+  done: ReadonlyArray<string>,
+  next?: string,
+  options?: { handle?: string; posters?: ReadonlyArray<string> },
+) => {
+  const setup = setupAnswer(status(done), options);
   if (!setup) {
     throw new Error('open setup expected');
   }
@@ -29,20 +33,25 @@ const draw = (done: ReadonlyArray<string>, next?: string) => {
 };
 
 describe('SetupRow', () => {
-  it('says what is next and how far along, and Continue opens that step', () => {
+  it('shows the next step heading, count, and step-specific CTA into welcome', () => {
     const row = draw(['services', 'watching']);
-    expect(row.textContent).toContain('What you’ve watched next · 2 of 5 done');
+    expect(row.textContent).toContain('2 of 5 done');
     expect(
-      within(row).getByRole('link', { name: 'Continue' }).getAttribute('href'),
+      within(row).getByRole('heading', { name: 'Mark what you’ve seen' }),
+    ).toBeTruthy();
+    expect(
+      within(row)
+        .getByRole('link', { name: 'Mark what you’ve seen' })
+        .getAttribute('href'),
     ).toBe('/welcome?step=watched');
   });
 
-  it('draws one bar per part, the done ones filled', () => {
+  it('draws five progress pills: done, next, and open', () => {
     const row = draw(['services', 'username']);
     const bars = row.querySelectorAll('[data-bar]');
     expect([...bars].map((bar) => bar.getAttribute('data-bar'))).toEqual([
       'done',
-      'open',
+      'next',
       'open',
       'done',
       'open',
@@ -52,7 +61,25 @@ describe('SetupRow', () => {
   it('comes back to where it was opened from', () => {
     const row = draw([], '/u/nina');
     expect(
-      within(row).getByRole('link', { name: 'Continue' }).getAttribute('href'),
+      within(row)
+        .getByRole('link', { name: 'Pick your services' })
+        .getAttribute('href'),
     ).toBe('/welcome?step=services&next=%2Fu%2Fnina');
+  });
+
+  it('renders real poster artwork and colour aura on the watching stage', () => {
+    const row = draw(['services'], undefined, {
+      posters: [
+        'https://img.test/center.jpg',
+        'https://img.test/left.jpg',
+        'https://img.test/right.jpg',
+      ],
+    });
+    const imgs = [...row.querySelectorAll('img')].map((img) =>
+      img.getAttribute('src'),
+    );
+    expect(imgs).toContain('https://img.test/center.jpg');
+    expect(imgs).toContain('https://img.test/left.jpg');
+    expect(imgs).toContain('https://img.test/right.jpg');
   });
 });

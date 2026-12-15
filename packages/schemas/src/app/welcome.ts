@@ -29,9 +29,11 @@ const AppSetupEmptySchema = v.strictObject({
  * states that lead back into the welcome. null once done or gone.
  */
 export const AppSetupSchema = v.strictObject({
-  /** "Continue" */
+  /** Step-specific CTA label, e.g. "Add watching", "Pick your services" */
   action: v.string(),
   bars: v.array(AppSetupBarSchema),
+  /** Short explanation of what the next step unlocks */
+  body: v.string(),
   /** "2 of 5" */
   count: v.string(),
   doneCount: v.number(),
@@ -39,10 +41,16 @@ export const AppSetupSchema = v.strictObject({
     continueWatching: AppSetupEmptySchema,
     thisWeek: AppSetupEmptySchema,
   }),
+  /** Current username shown in the username preview stage (when known) */
+  handle: v.nullable(v.string()),
+  /** Next step headline, e.g. "Say what you’re watching" */
+  heading: v.string(),
   /** "What you’re watching next · 2 of 5 done" */
   line: v.string(),
-  /** The first open part: where Continue opens the welcome */
+  /** The first open part: where the CTA opens the welcome */
   next: SetupPartSchema,
+  /** Up to 3 poster URLs for the Watching / Watched preview stage */
+  posters: v.array(v.string()),
   /** "Finish setting up" */
   title: v.string(),
   total: v.number(),

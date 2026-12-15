@@ -224,26 +224,26 @@ function WelcomeStage(view: WelcomeView) {
         className="pointer-events-none absolute inset-0 -z-20 bg-(--color-page) transition-colors duration-500"
       />
       <Ground art={art} sharp={isIntro} />
-      <div className={WELCOME_STAGE}>
-        <TopBar indicator={indicator} onLater={last ? null : leave} />
-        {!isIntro && !online ? (
-          <div
-            className="pointer-events-none absolute inset-x-0 top-[76px] z-20 flex justify-center px-gutter"
-            role="status"
-          >
-            <div className="pointer-events-auto inline-flex max-w-[min(560px,100%)] items-center gap-2 rounded-full bg-[rgb(15_20_20/0.86)] px-3.5 py-2 text-caption text-white/85 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] backdrop-blur-md">
-              <Icon
-                className="shrink-0 text-white/70"
-                glyph={historyGlyph}
-                size={14}
-              />
-              <span>
-                You’re offline. Keep going: your picks stay here and save when
-                you’re back.
-              </span>
-            </div>
+      <TopBar indicator={indicator} onLater={last ? null : leave} />
+      {!isIntro && !online ? (
+        <div
+          className="pointer-events-none absolute inset-x-0 top-[76px] z-20 flex justify-center px-gutter"
+          role="status"
+        >
+          <div className="pointer-events-auto inline-flex max-w-[min(560px,100%)] items-center gap-2 rounded-full bg-[rgb(15_20_20/0.86)] px-3.5 py-2 text-caption text-white/85 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] backdrop-blur-md">
+            <Icon
+              className="shrink-0 text-white/70"
+              glyph={historyGlyph}
+              size={14}
+            />
+            <span>
+              You’re offline. Keep going: your picks stay here and save when
+              you’re back.
+            </span>
           </div>
-        ) : null}
+        </div>
+      ) : null}
+      <div className={WELCOME_STAGE}>
         <div className="relative h-full overflow-hidden">
           <PageSlide className="h-full" direction={direction} pageKey={step}>
             {body}

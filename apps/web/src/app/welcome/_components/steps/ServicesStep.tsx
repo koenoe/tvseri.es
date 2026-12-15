@@ -35,6 +35,7 @@ import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 import type { WelcomeView } from '../../_lib/types';
 import { forgetSeriesCards } from '../../_lib/useSeriesCard';
 import { forgetSuggestions } from '../../_lib/useSuggestions';
+import { clampInt, useViewportSize } from '../../_lib/useViewportSize';
 import { CENTERED_WIDE_COLUMN } from '../layout';
 import StepHead from '../StepHead';
 import TopPill from '../TopPill';
@@ -211,6 +212,11 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
     </div>
   );
 
+  const { height, width } = useViewportSize();
+  const cols = width >= 1024 ? 7 : width >= 768 ? 5 : 3;
+  const rows = clampInt(Math.floor((height - 500) / 138), 2, 5);
+  const restingCount = cols * rows;
+
   const changeLinkClass = `${HIT_Y[12]} relative cursor-pointer text-meta font-medium text-white/80 underline decoration-white/30 underline-offset-3 transition-colors hover:text-white`;
 
   return (
@@ -228,6 +234,7 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
             onToggle={services.toggle}
             picked={pickedIds}
             providers={view.providers}
+            restingCount={restingCount}
             title={pickerTitle}
           >
             <div className="flex flex-col gap-3.5">

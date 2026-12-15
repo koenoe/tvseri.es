@@ -1,19 +1,17 @@
 'use client';
 
 import type { AppWelcome, AppWelcomeTile } from '@tvseri.es/schemas';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import type { WelcomeAnswer } from '@/lib/welcome/answers';
-import { fill } from '@/lib/welcome/copy';
 
-import { isWatchingState, useTiles } from '../../_lib/TilesContext';
+import { useTiles } from '../../_lib/TilesContext';
 import useAnswer from '../../_lib/useAnswer';
 import { useLatestArt } from '../../_lib/useSeriesCard';
 import useSuggestions from '../../_lib/useSuggestions';
 import useWelcomeSearch from '../../_lib/useWelcomeSearch';
 import SeriesCard from '../card/SeriesCard';
 import type { Art } from '../Ground';
-import PicksBar, { type PickItem } from '../grid/PicksBar';
 import WelcomeGrid from '../grid/WelcomeGrid';
 import WelcomeSearch from '../grid/WelcomeSearch';
 import { WIDE_COLUMN } from '../layout';
@@ -31,7 +29,7 @@ type Props = Readonly<{
  * "Watchlist" for upcoming series).
  */
 export default function WatchingStep({ onArt, welcome }: Props) {
-  const { known, remember, seenHere, states } = useTiles();
+  const { remember, states } = useTiles();
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState<AppWelcomeTile | null>(null);
   const { grid, more, retry: retryGrid } = useSuggestions('watching', remember);
@@ -53,28 +51,6 @@ export default function WatchingStep({ onArt, welcome }: Props) {
     },
     [runAnswer],
   );
-  const handleRemove = useCallback(
-    (tile: AppWelcomeTile) => {
-      void runAnswer(tile, { kind: 'remove' }, 'watching');
-    },
-    [runAnswer],
-  );
-
-  const picks = useMemo<ReadonlyArray<PickItem>>(() => {
-    const list: PickItem[] = [];
-    for (const tile of known.values()) {
-      if (seenHere.has(tile.seriesId)) {
-        continue;
-      }
-      const state = states.get(tile.seriesId) ?? tile.state;
-      if (isWatchingState(state) && state) {
-        list.push({ label: state.label, tile });
-      }
-    }
-    return list;
-  }, [known, seenHere, states]);
-
-  const picksLabel = fill(welcome.watching.picked, { n: picks.length });
 
   return (
     <div className="relative h-full">
@@ -84,20 +60,12 @@ export default function WatchingStep({ onArt, welcome }: Props) {
             body={welcome.watching.body}
             title={welcome.watching.title}
           />
-          <div className="flex flex-col gap-5">
-            <WelcomeSearch
-              label={welcome.grid.search}
-              onChange={setQuery}
-              query={query}
-              state={search.state}
-            />
-            <PicksBar
-              items={picks}
-              label={picksLabel}
-              onOpen={openCard}
-              onRemove={handleRemove}
-            />
-          </div>
+          <WelcomeSearch
+            label={welcome.grid.search}
+            onChange={setQuery}
+            query={query}
+            state={search.state}
+          />
           <WelcomeGrid
             grid={grid}
             mode="watching"

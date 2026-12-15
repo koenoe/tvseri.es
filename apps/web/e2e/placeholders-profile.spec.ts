@@ -1,3 +1,4 @@
+import { SETUP_HINT_KEY } from '../src/lib/viewer/htmlHints';
 import {
   type Box,
   expectParity,
@@ -10,7 +11,8 @@ import {
   VIEWPORTS,
   type ViewportName,
 } from './helpers/placeholders';
-import { expect, test } from './helpers/test';
+import { type StubViewer, signInAs } from './helpers/session';
+import { type Browser, expect, test } from './helpers/test';
 
 // Shell mechanism: JavaScript off (`helpers/placeholders.ts`): the fallback depends on viewer hints a pre-paint script sets, so it is read raw.
 
@@ -24,6 +26,7 @@ import { expect, test } from './helpers/test';
 const OWNER_BLOCKS = [
   'profile-identity',
   'profile-blocks',
+  'setup',
   'up-next',
   'almost-done',
   'season-ledger',
@@ -118,6 +121,37 @@ function belowTheSidebar(parity: Parity, viewport: ViewportName): Parity {
   };
 }
 
+/**
+ * What the pre-paint script sets for an owner whose Finish setting up is
+ * open: their profile, drawn once with JavaScript on, stores the hint
+ * (`persistSetupHint`), and its next step names the placeholder's body lines
+ * (`data-setup`, `htmlHints.ts`). The no-script shell can't run the script.
+ */
+async function setupHints(
+  browser: Browser,
+  viewer: StubViewer,
+  viewport: ViewportName,
+): Promise<Readonly<Record<string, string>>> {
+  const context = await browser.newContext({ viewport: VIEWPORTS[viewport] });
+  await signInAs(context, viewer);
+  const page = await context.newPage();
+  await page.goto(`/u/${viewer}`);
+  await expect(page.locator('[data-slot="setup"]')).toBeVisible();
+  let step = '';
+  await expect
+    .poll(async () => {
+      step = await page.evaluate((key) => {
+        const raw = window.localStorage.getItem(key);
+        const hint = raw ? JSON.parse(raw) : null;
+        return hint?.c ? String(hint.n) : '';
+      }, SETUP_HINT_KEY);
+      return step;
+    })
+    .not.toBe('');
+  await context.close();
+  return { 'data-setup': step };
+}
+
 for (const viewport of SIZES) {
   test.describe(`profile placeholders at ${VIEWPORTS[viewport].width}px`, () => {
     // The placeholders are the capped lanes of an established library
@@ -128,14 +162,36 @@ for (const viewport of SIZES) {
     // blocks are compared after its difference. Between md and xl a block's
     // height steps with the width its rows wrap at; the placeholders are the
     // lanes' own rows, so they wrap with them at every width.
+    // marathonwatcher has no service connected, so Finish setting up sits
+    // above Up next in its own hole, held as the script holds it
     test('your own overview, a busy library', async ({ browser }) => {
       const measured = await measureNoScriptParity(browser, {
+        hints: await setupHints(browser, 'marathonwatcher-2026', viewport),
         names: onScreen(OWNER_BLOCKS, viewport, 'owner'),
         path: '/u/marathonwatcher-2026',
         viewer: 'marathonwatcher-2026',
         viewport,
       });
       expectParity(belowTheSidebar(measured, viewport), { maxShift: 0.02 });
+    });
+
+    // A new member's card (nina: the services step, the body's two lines);
+    // her empty Up next is its own spec's
+    test('Finish setting up on your own overview holds its place', async ({
+      browser,
+    }) => {
+      const measured = await measureNoScriptParity(browser, {
+        hints: await setupHints(browser, 'nina', viewport),
+        names: ['setup'],
+        path: '/u/nina',
+        viewer: 'nina',
+        viewport,
+      });
+      console.log(parityTable(measured, `/u/nina setup ${viewport}`));
+      expectParity(belowTheSidebar(measured, viewport), {
+        ignoreShift: true,
+        names: ['setup'],
+      });
     });
 
     // 6 Dec 2026: Watching's filter row arrived under a ghost without one

@@ -88,9 +88,10 @@ for (const viewport of VIEWPORTS) {
       await routeTrendingLogos(context);
       await page.goto('/');
       await expect(page.locator('[data-slot="setup"]')).toBeVisible();
+      // open, at nina's next step (`persistSetupHint`'s count and step)
       await expect
-        .poll(async () => (await storedHint(page, SETUP_HINT_KEY))?.t)
-        .toBe('Finish setting up');
+        .poll(async () => (await storedHint(page, SETUP_HINT_KEY))?.n)
+        .toBe('services');
       const parity = await measureParity(page, {
         baseURL,
         goto: () => page.goto('/'),

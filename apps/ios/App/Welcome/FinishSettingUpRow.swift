@@ -265,6 +265,8 @@ private struct SetupPreviewStage: View {
                     Circle().fill(.white.opacity(0.08)).frame(width: 5, height: 5)
                     Circle().fill(.white.opacity(0.08)).frame(width: 5, height: 5)
                     Circle().fill(.white.opacity(0.08)).frame(width: 5, height: 5)
+                    GlyphIcon(glyph: .arrowRight16, size: 13)
+                        .foregroundStyle(.white.opacity(0.12))
                 }
                 RoundedRectangle(cornerRadius: 16)
                     .fill(.white.opacity(0.1))

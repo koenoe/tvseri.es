@@ -1,6 +1,10 @@
 'use client';
 
-import type { AppWelcomeTop, SetupPart } from '@tvseri.es/schemas';
+import {
+  type AppWelcomeTop,
+  SETUP_PARTS,
+  type SetupPart,
+} from '@tvseri.es/schemas';
 import { useRouter } from 'next/navigation';
 import {
   type CSSProperties,
@@ -16,9 +20,9 @@ import useOnline from '@/components/ui/error/useOnline';
 import { historyGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
-import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
+import { fill, SETUP_COPY, WELCOME_COPY } from '@/lib/welcome/copy';
 import { primaryAction } from '@/lib/welcome/flow';
-import { persistSetupHint, setupHintOf } from '@/lib/welcome/setupHint';
+import { persistSetupHint } from '@/lib/welcome/setupHint';
 
 import {
   isSeenState,
@@ -59,20 +63,18 @@ function WelcomeStage(view: WelcomeView) {
   const services = useSelectedServices(view.picked, { undo: false });
   const { known, seenHere, states } = useTiles();
   const [savedProfile, setSavedProfile] = useState(view.saved);
+  const [usernameConfirmed, setUsernameConfirmed] = useState(false);
   const [top, setTop] = useState(welcome.top);
   const [art, setArt] = useState<Art | null>(() => artOf(welcome.top));
   const [usernameDisabled, setUsernameDisabled] = useState(false);
   const usernameSubmitRef = useRef<(() => void) | null>(null);
 
-  const leave = useCallback(() => {
-    persistSetupHint(savedProfile.username, setupHintOf(welcome.setup));
-    router.push(next);
-  }, [next, router, savedProfile.username, welcome.setup]);
   const changeTop = useCallback((fresh: AppWelcomeTop | null) => {
     setTop(fresh);
     setArt(artOf(fresh));
   }, []);
   const updateSavedUsername = useCallback((username: string) => {
+    setUsernameConfirmed(true);
     setSavedProfile((current) => ({ ...current, username }));
   }, []);
   const syncUsernameBar = useCallback((bar: UsernameBarState) => {
@@ -93,14 +95,6 @@ function WelcomeStage(view: WelcomeView) {
         : -1
       : travel.direction;
   const last = index === steps.length - 1;
-  const nav = useMemo<StepNav>(
-    () => ({
-      back: index > 0 ? () => go(steps[index - 1] as SetupPart) : null,
-      forward: last ? leave : () => go(steps[index + 1] as SetupPart),
-      last,
-    }),
-    [go, index, last, leave, steps],
-  );
   const label = fill(WELCOME_COPY.actions.step, {
     n: index + 1,
     total: steps.length,
@@ -133,6 +127,61 @@ function WelcomeStage(view: WelcomeView) {
         (entry) => entry?.status.connected,
       ).length,
     [view.connections.services],
+  );
+
+  // Derive live setup status on leave so Home/Profile's frame-0 skeleton
+  // mirrors the exact step the viewer just cleared or left open.
+  const leave = useCallback(() => {
+    if (!welcome.setup) {
+      persistSetupHint(savedProfile.username, null);
+      router.push(next);
+      return;
+    }
+    const base = new Map(
+      welcome.setup.bars.map((bar) => [bar.part, bar.done] as const),
+    );
+    const live: Readonly<Record<SetupPart, boolean>> = {
+      history: (base.get('history') ?? false) || connectedCount > 0,
+      services: hasServices,
+      username: (base.get('username') ?? false) || usernameConfirmed,
+      watched:
+        seenCount > 0 || (states.size === 0 && (base.get('watched') ?? false)),
+      watching:
+        watchingCount > 0 ||
+        (states.size === 0 && (base.get('watching') ?? false)),
+    };
+    const nextOpen = SETUP_PARTS.find((part) => !live[part]);
+    if (!nextOpen) {
+      persistSetupHint(savedProfile.username, null);
+    } else {
+      const done = SETUP_PARTS.filter((part) => live[part]).length;
+      persistSetupHint(savedProfile.username, {
+        count: fill(SETUP_COPY.count, { done, total: SETUP_PARTS.length }),
+        next: nextOpen,
+        title: welcome.setup.title,
+      });
+    }
+    router.push(next);
+  }, [
+    connectedCount,
+    hasServices,
+    next,
+    router,
+    savedProfile.username,
+    seenCount,
+    states.size,
+    usernameConfirmed,
+    watchingCount,
+    welcome.setup,
+  ]);
+
+  const nav = useMemo<StepNav>(
+    () => ({
+      back: index > 0 ? () => go(steps[index - 1] as SetupPart) : null,
+      forward: last ? leave : () => go(steps[index + 1] as SetupPart),
+      last,
+    }),
+    [go, index, last, leave, steps],
   );
 
   const actionCount =

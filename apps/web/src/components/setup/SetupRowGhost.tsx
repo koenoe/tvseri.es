@@ -2,6 +2,7 @@ import { SETUP_PARTS } from '@tvseri.es/schemas';
 
 import { ButtonFace, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
+import Icon from '@/components/ui/icon/Icon';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 import { SETUP_COPY } from '@/lib/welcome/copy';
@@ -134,11 +135,14 @@ export default function SetupRowGhost({
               <span className={cn(HISTORY_TILE, '-ml-3 translate-y-1')} />
               <span className={cn(HISTORY_TILE, '-ml-3 -translate-y-1')} />
             </div>
-            <span className="flex items-center gap-1.5">
-              <span className={cn('size-[5px] rounded-full', GHOST_FILL)} />
-              <span className={cn('size-[5px] rounded-full', GHOST_FILL)} />
-              <span className={cn('size-[5px] rounded-full', GHOST_FILL)} />
-            </span>
+            <div className="flex items-center gap-1.5 text-white/15">
+              <span className="flex items-center gap-1.5">
+                <span className={cn('size-[5px] rounded-full', GHOST_FILL)} />
+                <span className={cn('size-[5px] rounded-full', GHOST_FILL)} />
+                <span className={cn('size-[5px] rounded-full', GHOST_FILL)} />
+              </span>
+              <Icon glyph={arrowRightGlyph} size={14} />
+            </div>
             <span className={cn('size-15 rounded-16', GHOST_FILL)} />
           </div>
         </div>

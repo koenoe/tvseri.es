@@ -3,7 +3,7 @@ import Foundation
 /// One part of a member's setup, in the welcome's order. A part a later
 /// server adds is `unknown`: the welcome leaves its step out and the row's
 /// bars still count it.
-public enum SetupPart: String, OpenEnum, CaseIterable {
+public enum SetupPart: String, OpenEnum, Encodable, CaseIterable {
     case services, watching, watched, username, history, unknown
 }
 

@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+
 import type { Profile } from '../../_data/profile';
 
 import Hole from '../blocks/Hole';
@@ -7,11 +9,11 @@ import ComingUp, { ComingUpSkeleton } from './ComingUp';
 import Favourites, { FavouritesSkeleton } from './Favourites';
 import FromYourCircle, { FromYourCircleSkeleton } from './FromYourCircle';
 import OutNow, { OutNowSkeleton } from './OutNow';
-import OwnerSetup from './OwnerSetup';
+import OwnerSetup, { OwnerSetupSkeleton } from './OwnerSetup';
 import Paused, { PausedSkeleton } from './Paused';
 import RecentlyWatched, { RecentlyWatchedSkeleton } from './RecentlyWatched';
 import SeasonLedger, { SeasonLedgerSkeleton } from './SeasonLedger';
-import UpNext, { OWNER_UP_NEXT, OwnerUpNextSkeleton } from './UpNext';
+import UpNext, { OwnerUpNextSkeleton } from './UpNext';
 
 /**
  * The overview is fetched once per render (`loadOverview`); every block streams
@@ -22,14 +24,12 @@ export default function OwnerOverview({
 }: Readonly<{ profile: Profile }>) {
   return (
     <>
-      {/* One hole: Finish setting up arrives with Up next, so it never
-          pushes the page down after the fact */}
-      <Hole
-        className={OWNER_UP_NEXT}
-        fallback={<OwnerUpNextSkeleton />}
-        title="Up next"
-      >
+      {/* its own hole, so its read never holds Up next back; closed, it
+          draws nothing and leaves no gap in the column */}
+      <Suspense fallback={<OwnerSetupSkeleton />}>
         <OwnerSetup profile={profile} />
+      </Suspense>
+      <Hole fallback={<OwnerUpNextSkeleton />} title="Up next">
         <UpNext profile={profile} />
       </Hole>
       {/* two lanes from 1280px, where each is 416px; below that

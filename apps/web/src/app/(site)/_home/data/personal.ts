@@ -19,7 +19,7 @@ import {
 } from '@/lib/discover/data/summaries';
 import { apiDate } from '@/lib/home/day';
 import type { ContinueWatchingData } from '@/lib/home/order';
-import { viewerSetup } from '@/lib/welcome/viewerSetup';
+import { type SetupFacts, viewerSetup } from '@/lib/welcome/viewerSetup';
 import { thisWeekOf } from './thisWeek';
 
 /**
@@ -143,11 +143,15 @@ export async function getContinueWatching(
 
 /**
  * Finish setting up, while it is open (`viewerSetup`): one read per request
- * (`apiFetch` dedupes it) for the row and both empty states. It follows the
- * profile, as it needs the account's age; a failed read draws nothing.
+ * (`apiFetch` dedupes it) for the row and This week's empty state, and none
+ * once the profile or the connections (`getHomeConnections`) say it's closed
+ * (`setupKnownClosed`); a failed read draws nothing.
  */
-export const getSetup = (session: ViewerSession): Promise<AppSetup | null> =>
-  viewerSetup(session.accessToken, session.user.username);
+export const getSetup = (
+  session: ViewerSession,
+  connections?: SetupFacts['connections'],
+): Promise<AppSetup | null> =>
+  viewerSetup(session.accessToken, { connections, user: session.user });
 
 /** Because you watched X: the API's picks, planned on the page in `rows.ts` */
 export const readBecauseYouWatched = (accessToken: string, day: string) =>

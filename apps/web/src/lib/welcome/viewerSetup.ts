@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { AppSetup } from '@tvseri.es/schemas';
+import type { AppSetup, User } from '@tvseri.es/schemas';
 
 import { ApiError } from '@/lib/api/client';
 
@@ -8,19 +8,43 @@ import { readSetup } from './account';
 import { resolveSetupAnswer } from './setupPreview';
 
 /**
+ * What the page already read about the member before `GET /me/setup`: the
+ * profile (`GET /me`) and, where the page reads them anyway (Home), their
+ * connected services (`GET /me/connections`). null or left out: not known.
+ */
+export type SetupFacts = Readonly<{
+  user: Pick<User, 'username' | 'welcomeDismissedAt'>;
+  connections?: ReadonlyArray<unknown> | null;
+}>;
+
+/**
+ * Finish setting up is known to be closed for good without asking the API:
+ * dismissed (Skip & finish), or a streaming service connected (any stored
+ * connection, signed out or not, as the API's rule counts it). One way only:
+ * an open answer is always the API's (`hidden`), and Plex, which isn't in the
+ * connections list, still asks.
+ */
+export const setupKnownClosed = ({ connections, user }: SetupFacts): boolean =>
+  user.welcomeDismissedAt !== undefined || (connections?.length ?? 0) > 0;
+
+/**
  * Finish setting up for the signed-in viewer, worded (`setupAnswer`): the
  * web's card on Home and the profile, and Home's empty states. Open for every
  * member without connected apps until done or dismissed (the API decides
- * `hidden`). Quiet by design: a failed or broken read draws no card, never a
- * failed state, so what sits under it still draws.
+ * `hidden`); no read at all once the page knows it's closed
+ * (`setupKnownClosed`). Quiet by design: a failed or broken read draws no
+ * card, never a failed state, so what sits under it still draws.
  */
 export async function viewerSetup(
   accessToken: string,
-  handle?: string | null,
+  facts: SetupFacts,
 ): Promise<AppSetup | null> {
+  if (setupKnownClosed(facts)) {
+    return null;
+  }
   try {
     const status = await readSetup(accessToken);
-    return await resolveSetupAnswer(status, handle);
+    return await resolveSetupAnswer(status, facts.user.username);
   } catch (error) {
     if (error instanceof ApiError) {
       return null;

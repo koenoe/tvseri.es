@@ -1,3 +1,5 @@
+import { cache } from 'react';
+
 import { cookieViewer } from '@/auth/viewerContext';
 import SetupHint from '@/components/setup/SetupHint';
 import SetupRow from '@/components/setup/SetupRow';
@@ -37,14 +39,79 @@ import ThisWeekRow from './personal/ThisWeekRow';
  */
 
 /**
- * Finish setting up while it is open, then Continue watching: its tile and
- * lane, else nothing. Once setup is closed on an account's first day, the
- * quiet passkey offer sits below Continue watching (avoiding an above-the-fold
- * hydration shift). The row's reads start at once from the token, side by
- * side with the profile (`GET /me`), instead of one after the other; the setup
- * and passkey reads follow the profile (they need the account's age). What it
- * drew is the next visit's placeholder (`HomeHint`, `SetupHint`; Continue
- * watching keeps its own, as marks can empty it).
+ * Home's one Finish setting up decision per request, for the card, the
+ * passkey offer and This week's empty state: the profile and the
+ * connections first (`GET /me`, `GET /me/connections`, both shared with
+ * Continue watching), then `GET /me/setup` only while they don't say it's
+ * closed (`setupKnownClosed`). null signed out or when the profile can't be
+ * read: nothing is known, so nothing draws and no hint is written.
+ */
+const homeSetup = cache(async () => {
+  const ctx = await cookieViewer();
+  if (!ctx) {
+    return null;
+  }
+  const [user, connections] = await Promise.all([
+    ctx.user(),
+    getHomeConnections(ctx.accessToken),
+  ]);
+  if (!user) {
+    return null;
+  }
+  const session = { accessToken: ctx.accessToken, user };
+  return { session, setup: await getSetup(session, connections) };
+});
+
+/**
+ * Finish setting up while it is open, in its own hole above Continue
+ * watching, so its read never holds that row back. What it drew is the next
+ * visit's placeholder (`SetupHint`), closed too.
+ */
+export async function SetupSlot() {
+  const read = await homeSetup();
+  if (!read) {
+    return null;
+  }
+  const { setup } = read;
+  return (
+    <>
+      {setup ? <SetupRow className={PAGE_COLUMN} setup={setup} /> : null}
+      <SetupHint setup={setupHintOf(setup)} />
+    </>
+  );
+}
+
+/**
+ * The quiet passkey offer below Continue watching, on an account's first
+ * day once setup is closed: its own hole (the client draws it after
+ * hydration, so it holds no space before). Its read starts beside setup's.
+ */
+export async function PasskeySlot() {
+  const ctx = await cookieViewer();
+  const user = ctx ? await ctx.user() : null;
+  if (!ctx || !user) {
+    return null;
+  }
+  const [read, offersPasskey] = await Promise.all([
+    homeSetup(),
+    passkeyOfferFor(ctx, user.createdAt),
+  ]);
+  if (!read || read.setup || !offersPasskey) {
+    return null;
+  }
+  return (
+    <div className={PAGE_COLUMN}>
+      <PasskeyOffer userId={user.id} />
+    </div>
+  );
+}
+
+/**
+ * Continue watching: its tile and lane, else nothing (or the sync note
+ * alone). The row's reads start at once from the token, side by side with
+ * the profile (`GET /me`), instead of one after the other. What it drew is
+ * the next visit's placeholder (`HomeHint`; Continue watching keeps its
+ * own, as marks can empty it).
  */
 export async function ContinueWatchingSlot() {
   const ctx = await cookieViewer();
@@ -59,22 +126,7 @@ export async function ContinueWatchingSlot() {
   if (!viewer) {
     return null;
   }
-  const [setup, offersPasskey, data, summary] = await Promise.all([
-    getSetup(viewer),
-    passkeyOfferFor(viewer, viewer.user.createdAt),
-    continueWatching,
-    connections,
-  ]);
-  const hint = setupHintOf(setup);
-  const setupRow = setup ? (
-    <SetupRow className={PAGE_COLUMN} setup={setup} />
-  ) : null;
-  const passkeyOffer =
-    !setup && offersPasskey ? (
-      <div className={PAGE_COLUMN}>
-        <PasskeyOffer userId={viewer.user.id} />
-      </div>
-    ) : null;
+  const [data, summary] = await Promise.all([continueWatching, connections]);
   const now = Date.now();
   const syncNote = summary
     ? planSyncNote({
@@ -88,35 +140,27 @@ export async function ContinueWatchingSlot() {
   if (!data) {
     return (
       <>
-        {setupRow}
-        {passkeyOffer}
         {syncNote ? (
           <div className={STANDALONE_SYNC_FRAME} data-slot="continue-sync-only">
             <SyncNoteLink className={STANDALONE_SYNC_NOTE} note={syncNote} />
           </div>
         ) : null}
         <HomeHint slot="none" syncNote={hasSyncNote} />
-        <SetupHint setup={hint} />
       </>
     );
   }
   const syncNoteNode = syncNote ? <SyncNoteLink note={syncNote} /> : null;
   return (
-    <>
-      {setupRow}
-      <ContinueWatching
-        count={data.count}
-        first={data.first}
-        hasSyncNote={hasSyncNote}
-        items={data.items}
-        now={now}
-        second={data.second}
-        syncNote={syncNoteNode}
-        username={viewer.user.username}
-      />
-      {passkeyOffer}
-      <SetupHint setup={hint} />
-    </>
+    <ContinueWatching
+      count={data.count}
+      first={data.first}
+      hasSyncNote={hasSyncNote}
+      items={data.items}
+      now={now}
+      second={data.second}
+      syncNote={syncNoteNode}
+      username={viewer.user.username}
+    />
   );
 }
 
@@ -124,7 +168,8 @@ export async function ContinueWatchingSlot() {
  * Its read starts from the token beside the profile, as Continue watching's
  * does; signed out, or with nothing airing this week, nothing at all (and the
  * week's hint says so for the next visit), but its empty state while Finish
- * setting up is open (the same read as the row's, deduped)
+ * setting up is open: setup is read only then (`homeSetup`, shared with the
+ * card), so it never holds the tickets back
  */
 export async function ThisWeekSection() {
   const ctx = await cookieViewer();
@@ -138,8 +183,9 @@ export async function ThisWeekSection() {
   if (!viewer) {
     return null;
   }
-  const [items, setup] = await Promise.all([week, getSetup(viewer)]);
+  const items = await week;
   if (items.length === 0) {
+    const setup = (await homeSetup())?.setup;
     // the next first paint holds no space for it (`persistHomeHint.ts`), or
     // its empty state while setup is open (`data-setup`)
     return (

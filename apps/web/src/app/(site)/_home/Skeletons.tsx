@@ -171,19 +171,21 @@ export const CONTINUE_RESERVE =
   'min-h-[590px] md:min-h-[822px] lg:min-h-[420px]';
 
 /**
+ * Finish setting up's place before it streams in: held while it was open on
+ * the viewer's last visit here (`data-setup`, `SetupRowGhost`), else nothing
+ */
+export const SetupSkeleton = () => <SetupRowGhost className={PAGE_COLUMN} />;
+
+/**
  * What the slot drew on the viewer's last visit here (`htmlHints.ts`; else as
- * their library says), shown before the first paint: Finish setting up while
- * it was open (`data-setup`), then Continue watching, its empty state (an
- * empty Up next while setup is open), or nothing (an empty Up next, and
- * everyone signed out). Each is its own block in the page's column, as the
+ * their library says), shown before the first paint: Continue watching, or
+ * nothing (an empty Up next, and everyone signed out), with the sync note
+ * alone when it drew one. Each is its own block in the page's column, as the
  * slot draws them.
  */
 export function ContinueSkeleton() {
   return (
     <>
-      <div className="hidden [html[data-setup]_&]:block">
-        <SetupRowGhost className={PAGE_COLUMN} />
-      </div>
       <div className="hidden [html[data-home-slot=continue]_&]:block">
         <ContinueGhost />
       </div>

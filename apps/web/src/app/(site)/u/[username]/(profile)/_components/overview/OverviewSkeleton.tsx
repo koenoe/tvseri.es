@@ -10,6 +10,7 @@ import { ComingUpSkeleton } from './ComingUp';
 import { FavouritesSkeleton } from './Favourites';
 import { FromYourCircleSkeleton } from './FromYourCircle';
 import { OutNowSkeleton } from './OutNow';
+import { OwnerSetupSkeleton } from './OwnerSetup';
 import { PausedSkeleton } from './Paused';
 import { RecentlyWatchedSkeleton } from './RecentlyWatched';
 import { SeasonLedgerSkeleton } from './SeasonLedger';
@@ -47,6 +48,7 @@ function Ph({
 function OwnerSkeleton() {
   return (
     <>
+      <OwnerSetupSkeleton />
       <Ph name="up-next">
         <OwnerUpNextSkeleton />
       </Ph>

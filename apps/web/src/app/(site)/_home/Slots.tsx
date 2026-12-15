@@ -1,5 +1,5 @@
 import { isIfYouLikedDay } from '@tvseri.es/utils';
-import type { ReactNode } from 'react';
+import { type ReactNode, Suspense } from 'react';
 
 import GuardedSection from '@/components/ui/row/GuardedSection';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
@@ -11,6 +11,8 @@ import {
   BecauseYouWatchedSection,
   ContinueWatchingSlot,
   MoreGenreSection,
+  PasskeySlot,
+  SetupSlot,
   ThisWeekSection,
 } from './Personal';
 import { PremieresSkeleton } from './premieres/PremieresRow';
@@ -32,6 +34,7 @@ import {
   FeatureSkeleton,
   MoreGenreSkeleton,
   PickSkeleton,
+  SetupSkeleton,
   SIGNED_IN_ROW_CAPTION,
   SpotlightSkeleton,
   ThisWeekSkeleton,
@@ -115,15 +118,26 @@ export function homeSlots(day: string): Readonly<Record<HomeSlot, ReactNode>> {
         <BecauseYouWatchedSection day={day} />
       </GuardedSection>
     ),
+    // Finish setting up and the passkey offer each in their own hole, so
+    // neither read holds Continue watching back; each draws nothing when
+    // closed, so no gap is left in the column
     'continue-watching': (
-      <GuardedSection
-        fallback={<ContinueSkeleton />}
-        id="continue-watching"
-        reserve={CONTINUE_RESERVE}
-        title={HOME_TITLE['continue-watching']}
-      >
-        <ContinueWatchingSlot />
-      </GuardedSection>
+      <>
+        <Suspense fallback={<SetupSkeleton />}>
+          <SetupSlot />
+        </Suspense>
+        <GuardedSection
+          fallback={<ContinueSkeleton />}
+          id="continue-watching"
+          reserve={CONTINUE_RESERVE}
+          title={HOME_TITLE['continue-watching']}
+        >
+          <ContinueWatchingSlot />
+        </GuardedSection>
+        <Suspense fallback={null}>
+          <PasskeySlot />
+        </Suspense>
+      </>
     ),
     feature: <FeatureSlot day={day} />,
     'hidden-gems': (

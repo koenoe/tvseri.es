@@ -1,3 +1,4 @@
+import { cookieViewer } from '@/auth/viewerContext';
 import SetupHint from '@/components/setup/SetupHint';
 import SetupRow from '@/components/setup/SetupRow';
 import SetupRowGhost from '@/components/setup/SetupRowGhost';
@@ -10,6 +11,9 @@ import type { Profile } from '../../_data/profile';
 /**
  * Finish setting up on the owner's overview, above Up next, while it is open
  * (Home's rule, `viewerSetup`): Continue comes back here after the welcome.
+ * Its own hole, so its read never holds Up next back. The owner's account
+ * (`GET /me`, shared with the profile read) says when it's dismissed; their
+ * connections aren't read here just to skip it (Home reads them anyway).
  * Nothing for a visitor, and no space kept once it closed. Quiet: a failed
  * read draws nothing.
  */
@@ -19,19 +23,20 @@ export default async function OwnerSetup({
   if (profile.viewer !== 'owner') {
     return null;
   }
-  const setup = await viewerSetup(profile.accessToken, profile.user.username);
-  const hint = setupHintOf(setup);
+  const user = await (await cookieViewer())?.user();
+  if (!user) {
+    return null;
+  }
+  const setup = await viewerSetup(profile.accessToken, { user });
   return (
     <>
       {setup ? (
         <SetupRow next={profilePath(profile.user.username)} setup={setup} />
       ) : null}
-      <SetupHint setup={hint} />
+      <SetupHint setup={setupHintOf(setup)} />
     </>
   );
 }
 
-/** Its place before it streams in, held while it was open here last (`data-setup`) */
-export function OwnerSetupSkeleton() {
-  return <SetupRowGhost className="hidden [html[data-setup]_&]:block" />;
-}
+/** Its place before it streams in, held while it was open here last (`SetupRowGhost`) */
+export const OwnerSetupSkeleton = SetupRowGhost;

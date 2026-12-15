@@ -122,6 +122,14 @@ describe('getSetup', () => {
     expect(fetch).toHaveBeenCalled();
   });
 
+  it('reads nothing once Home’s connections show a connected service', async () => {
+    const fetch = answer(OPEN);
+    await expect(
+      getSetup(fresh, [{ service: 'netflix', status: 'ok' }]),
+    ).resolves.toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   // Quiet by design: Continue watching below it still draws
   it('a failed or broken read draws nothing, never the slot’s failed state', async () => {
     answer({ error: 'boom' }, 500);

@@ -11,7 +11,6 @@ import { loadSeriesOrNull } from '@/lib/series/loaders';
 import { loadViewerLibrary } from '../../_data/library';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
-import { OwnerSetupSkeleton } from './OwnerSetup';
 import LiveOwnerHero from './up-next/LiveOwnerHero';
 import { type HeroPick, loadPicks } from './up-next/loadUpNext';
 import PickHero from './up-next/PickHero';
@@ -146,15 +145,5 @@ export function UpNextSkeleton({ title }: Readonly<{ title: string }>) {
   );
 }
 
-/** The owner's Up next hole: Finish setting up above Up next */
-export const OWNER_UP_NEXT = 'flex flex-col gap-12';
-
-/** The owner's hole before it streams in: the setup row's place (while it was open here), then Up next */
-export function OwnerUpNextSkeleton() {
-  return (
-    <div className={OWNER_UP_NEXT}>
-      <OwnerSetupSkeleton />
-      <UpNextSkeleton title="Up next" />
-    </div>
-  );
-}
+/** The owner's Up next before it streams in */
+export const OwnerUpNextSkeleton = () => <UpNextSkeleton title="Up next" />;

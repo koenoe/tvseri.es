@@ -164,6 +164,7 @@ export {
   waitingSeason,
   waitingSeasonAt,
 } from './series/wait';
+export { type SetupFacts, setupStatusOf } from './setup/status';
 export { sleep } from './sleep';
 export { formatGrouped, plural, pluralNoun } from './text/count';
 export { sentenceCase } from './text/sentenceCase';

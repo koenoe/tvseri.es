@@ -35,16 +35,21 @@ const { GET: ME } = await import('../me/route');
 
 const nina = VIEWERS.nina.id;
 
+/** Before renames were stamped: a handle of their own was chosen */
+const LEGACY = '2025-06-01T00:00:00.000Z';
+
 beforeEach(async () => {
   await useStubApi();
-  // nina signed up today (the stub's today): her setup is open
-  vi.setSystemTime(Date.parse('2026-11-12T12:00:00Z'));
+  // nina signs up today, after renames began stamping the username (13 Dec
+  // 2026): her own handle counts only once she keeps or changes it
+  vi.setSystemTime(Date.parse('2026-12-20T12:00:00Z'));
   authClient.verify.mockImplementation(verifyStubToken);
   reset('nina');
   const settings = settingsOf(nina);
   if (settings) {
     settings.user = {
       ...settings.user,
+      createdAt: '2026-12-20T08:00:00.000Z',
       usernameChosenAt: undefined,
       watchProviders: [],
       welcomeDismissedAt: undefined,
@@ -133,6 +138,35 @@ describe('PUT /api/app/me/welcome', () => {
     const res = await GET(appRequest('/welcome', { viewer: nina }), undefined);
     const { setup } = await res.json();
     expect(setup.bars).toContainEqual({ done: true, part: 'username' });
+  });
+
+  it('answers with every stamp made, the earlier ones too', async () => {
+    await stamp({ usernameChosen: true });
+    expect(await (await stamp({ seen: true })).json()).toEqual({
+      dismissed: false,
+      usernameChosen: true,
+      welcomeSeen: true,
+    });
+  });
+
+  // Finish setting up opens the welcome, which stamps it seen: an older
+  // member's own handle must stay a chosen one
+  it('keeps an older member’s username step done once the welcome is seen', async () => {
+    const settings = settingsOf(nina);
+    if (settings) {
+      settings.user = { ...settings.user, createdAt: LEGACY };
+    }
+    const usernameBar = async () =>
+      (
+        await (
+          await GET(appRequest('/welcome', { viewer: nina }), undefined)
+        ).json()
+      ).setup.bars.find(
+        ({ part }: Readonly<{ part: string }>) => part === 'username',
+      );
+    expect(await usernameBar()).toEqual({ done: true, part: 'username' });
+    expect((await stamp({ seen: true })).status).toBe(200);
+    expect(await usernameBar()).toEqual({ done: true, part: 'username' });
   });
 
   it('refuses a stamp it doesn’t know', async () => {

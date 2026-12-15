@@ -7,9 +7,10 @@ import {
   UpdateItemCommand,
 } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
-import type { User, WatchProvider } from '@tvseri.es/schemas';
+import { type User, UserSchema, type WatchProvider } from '@tvseri.es/schemas';
 import { DAY_MS, handleClaimKey, userKey, usernameKey } from '@tvseri.es/utils';
 import { Resource } from 'sst';
+import * as v from 'valibot';
 import { readWatchProviders } from '@/lib/watchProviders';
 import client from '../client';
 import { isConditionFailure, writeIf } from '../conditional';
@@ -410,17 +411,20 @@ const WELCOME_STAMPS = {
   usernameChosen: 'usernameChosenAt',
 } as const;
 
-export type WelcomeStamps = Readonly<{
-  usernameChosenAt?: number;
-  welcomeDismissedAt?: number;
-  welcomeSeenAt?: number;
-}>;
+const WelcomeStampsSchema = v.pick(UserSchema, [
+  'usernameChosenAt',
+  'welcomeDismissedAt',
+  'welcomeSeenAt',
+]);
+
+export type WelcomeStamps = Readonly<v.InferOutput<typeof WelcomeStampsSchema>>;
 
 /**
  * Stamps what the member did in the welcome, each the first time only (a
  * later call keeps the first time). Never rewrites the item or bumps
  * `updatedAt`, so a profile save in another tab doesn't clash with it.
- * Returns the stamps as stored; null when the user is gone.
+ * Returns every stamp stored, the earlier ones too; null when the user is
+ * gone.
  */
 export const stampWelcome = async (
   userId: string,
@@ -436,18 +440,19 @@ export const stampWelcome = async (
         ConditionExpression: 'attribute_exists(pk)',
         ExpressionAttributeValues: marshall({ ':now': now }),
         Key: marshall({ pk: userKey(userId) }),
-        ReturnValues: 'UPDATED_NEW',
+        // The whole item back at no read cost: the stamps made before this
+        // call are the answer's too
+        ReturnValues: 'ALL_NEW',
         TableName: Resource.Users.name,
         UpdateExpression: `SET ${fields
           .map((field) => `${field} = if_not_exists(${field}, :now)`)
           .join(', ')}`,
       }),
     );
-    const stored = result.Attributes ? unmarshall(result.Attributes) : {};
-    // Only the stamps asked for, whatever else the write answers with
-    return Object.fromEntries(
-      fields.map((field) => [field, Number(stored[field] ?? now)]),
-    ) as WelcomeStamps;
+    return v.parse(
+      WelcomeStampsSchema,
+      result.Attributes ? unmarshall(result.Attributes) : {},
+    );
   } catch (error) {
     if (isConditionFailure(error)) {
       return null;

@@ -9,8 +9,8 @@ import { fill, SETUP_COPY } from './copy';
 /**
  * Finish setting up, worded: the row on Home and the profile, the account
  * menu's item and the empty states that lead back into the welcome. One
- * builder for the web and the app's answers. null once every part is done
- * or 30 days after sign-up (`hidden`, the API's rule).
+ * builder for the web and the app's answers. null once the API says hidden
+ * (a connected app, or Skip & finish: `setupStatusOf`).
  */
 export function setupAnswer(status: SetupStatus): AppSetup | null {
   if (status.hidden) {

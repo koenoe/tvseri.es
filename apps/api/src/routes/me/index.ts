@@ -147,7 +147,7 @@ app.get('/get-started', async (c) => {
 // Finish setting up: the five parts and whether the welcome was shown
 app.get('/setup', async (c) => {
   const { user } = c.get('auth');
-  return c.json(await getSetupStatus(user, Date.now()));
+  return c.json(await getSetupStatus(user));
 });
 
 // What the member just did in the welcome; the server stamps the time, once

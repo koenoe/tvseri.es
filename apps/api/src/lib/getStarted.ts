@@ -1,10 +1,6 @@
-import {
-  CONNECTION_SERVICES,
-  type GetStartedStatus,
-  type User,
-} from '@tvseri.es/schemas';
+import type { GetStartedStatus, User } from '@tvseri.es/schemas';
 import { DAY_MS } from '@tvseri.es/utils';
-import { getConnection } from '@/lib/db/connections';
+import { hasLinkedService } from '@/lib/db/connections/linked';
 import { hasListItems } from '@/lib/db/list';
 import { markGetStartedDone } from '@/lib/db/user';
 import { findWebhookTokenByUserAndType } from '@/lib/db/webhooks';
@@ -13,13 +9,6 @@ import { findWebhookTokenByUserAndType } from '@/lib/db/webhooks';
 const SHOWN_AFTER_DONE_MS = 3 * DAY_MS;
 /** ...and never longer than this after sign-up */
 const SHOWN_AFTER_SIGNUP_MS = 30 * DAY_MS;
-
-const hasConnection = async (userId: string) =>
-  (
-    await Promise.all(
-      CONNECTION_SERVICES.map((service) => getConnection(userId, service)),
-    )
-  ).some(Boolean);
 
 /**
  * The Get started card's steps come from what the user already has, so nothing
@@ -43,7 +32,7 @@ export const getGetStartedStatus = async (
     history:
       Boolean(plexToken) ||
       Boolean(user.lastImport && !user.lastImport.undoneAt) ||
-      (await hasConnection(user.id)),
+      (await hasLinkedService(user.id)),
     services: (user.watchProviders?.length ?? 0) > 0,
   };
   const doneCount = Object.values(steps).filter(Boolean).length;

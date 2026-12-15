@@ -329,9 +329,10 @@ const featureBoxes = (kind: string) => {
     }
     if (kind === 'binge') {
       const card = heading?.parentElement?.parentElement;
+      const right = card?.children[2];
       parts.hero = box(card?.children[1] ?? null);
-      parts.ladder = box(card?.children[2] ?? null);
-      parts.controls = box(card?.children[3] ?? null);
+      parts.ladder = box(right?.children[0] ?? null);
+      parts.controls = box(right?.children[1] ?? null);
     }
     return parts;
   };

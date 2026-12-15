@@ -52,6 +52,7 @@ import {
   BINGE_INTRO,
   BINGE_OPEN,
   BINGE_POSTER,
+  BINGE_RIGHT,
   BINGE_SHOW,
   BINGE_SHOW_FACTS,
   BINGE_SHOW_TITLE,
@@ -175,14 +176,16 @@ export default function BingeGhost({
           <div className={BINGE_HERO}>
             <span className={BINGE_HERO_KICKER}>{DONE_LABEL}</span>
             <TextLine
-              bar="h-7 lg:h-10"
+              bar="h-7 lg:h-9 xl:h-10"
               className={BINGE_HERO_DATE}
-              width="w-56 lg:w-80"
+              width="w-56 lg:w-64 xl:w-80"
             />
             <TextLine className={BINGE_HERO_FACTS} width="w-52" />
           </div>
-          <Ladder seasons={seasons} />
-          <Controls />
+          <div className={BINGE_RIGHT}>
+            <Ladder seasons={seasons} />
+            <Controls />
+          </div>
           <ButtonFace
             className={BINGE_OPEN}
             icon={arrowRightGlyph}

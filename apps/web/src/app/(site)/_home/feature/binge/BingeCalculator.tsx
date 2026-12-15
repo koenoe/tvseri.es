@@ -27,7 +27,7 @@ import BingeControls from './BingeControls';
 import BingeHead from './BingeHead';
 import BingeHero from './BingeHero';
 import BingeLadder from './BingeLadder';
-import { BINGE_CARD, BINGE_INTRO, BINGE_OPEN } from './layout';
+import { BINGE_CARD, BINGE_INTRO, BINGE_OPEN, BINGE_RIGHT } from './layout';
 
 /**
  * Any day stands in until the viewer's is known: with Every night (the only
@@ -95,14 +95,16 @@ export default function BingeCalculator({
         <BingeHead choice={choice} next={next} onNext={showNext} />
       </div>
       <BingeHero dated={dated} facts={facts} plan={plan} />
-      <BingeLadder dated={dated} plan={plan} seasons={choice.seasons} />
-      <BingeControls
-        landings={dated ? landings : null}
-        mode={mode}
-        onMode={setMode}
-        onPerNight={setPerNight}
-        perNight={perNight}
-      />
+      <div className={BINGE_RIGHT}>
+        <BingeLadder dated={dated} plan={plan} seasons={choice.seasons} />
+        <BingeControls
+          landings={dated ? landings : null}
+          mode={mode}
+          onMode={setMode}
+          onPerNight={setPerNight}
+          perNight={perNight}
+        />
+      </div>
       <ButtonLink className={BINGE_OPEN} href={href} icon={arrowRightGlyph}>
         {open}
       </ButtonLink>

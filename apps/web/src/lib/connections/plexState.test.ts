@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { plexStateFrom, plexStateOf } from '@/lib/connections/plexState';
+import { plexStateFrom, plexStateOf } from './plexState';
 
 describe('plexStateOf', () => {
   it('is none until connected', () => {

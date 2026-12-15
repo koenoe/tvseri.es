@@ -55,7 +55,7 @@ type Consent = Readonly<{
 }>;
 
 const extensionFile = (file: string) =>
-  new URL(`../../../../../../../extension/${file}`, import.meta.url);
+  new URL(`../../../../../extension/${file}`, import.meta.url);
 
 const { SERVICE_IDS, SERVICES } = (await import(
   extensionFile('services.js').href
@@ -183,10 +183,7 @@ describe('the extension and the site', () => {
   // read prefers that client's keys, and it renews as the API's reads ask
   it('renews Disney+ as the client the API reads with', () => {
     const client = readFileSync(
-      new URL(
-        '../../../../../../../api/src/lib/disney/client.ts',
-        import.meta.url,
-      ),
+      new URL('../../../../../api/src/lib/disney/client.ts', import.meta.url),
       'utf8',
     );
     const renewal = SERVICES.disney?.renewal;

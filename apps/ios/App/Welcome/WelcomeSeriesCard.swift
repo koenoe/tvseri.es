@@ -19,6 +19,7 @@ struct WelcomeSeriesCard: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page: SeriesPage?
@@ -59,7 +60,7 @@ struct WelcomeSeriesCard: View {
                     SheetClose { dismiss() }
                 }
         }
-        .presentationDetents(detents)
+        .presentationDetents([.custom(WelcomeCardDetent.self)])
         .presentationSizing(.page)
         .presentationDragIndicator(.visible)
         .presentationBackground {
@@ -128,16 +129,6 @@ struct WelcomeSeriesCard: View {
         .animation(swapAnimation, value: pickingUpTo)
     }
 
-    /// Fixed detent per pose so the sheet never jumps as metadata loads or
-    /// when swapping between the rich card and the season/episode picker.
-    private var detents: Set<PresentationDetent> {
-        switch pose {
-        case .closed: [.height(600)]
-        case .tall: [.height(640)]
-        case .wide: [.large]
-        }
-    }
-
     private var richStage: some View {
         let compact = pose == .closed
         let titleBox = compact ? CGSize(width: 240, height: 60) : CGSize(width: 300, height: 74)
@@ -161,15 +152,14 @@ struct WelcomeSeriesCard: View {
         }
     }
 
-    /// Sizes the backdrop dissolve to the fitted portrait sheet (so the art
-    /// reaches cleanly into the title with no dead olive gap) and full height
-    /// on Duo Open Wide.
+    /// Full-bleed backdrop dissolve on regular-width `.page` sheets (Duo Open
+    /// portrait and landscape), and fitted height on compact-width sheets
+    /// (iPhone / Duo Closed) so the art reaches cleanly into the title.
     private func heroHeight(for sheetHeight: CGFloat) -> CGFloat {
-        switch pose {
-        case .closed: min(sheetHeight * 0.56, 330)
-        case .tall: min(sheetHeight * 0.6, 380)
-        case .wide: max(sheetHeight, 520)
+        if horizontalSizeClass == .regular {
+            return max(sheetHeight, 520)
         }
+        return min(sheetHeight * 0.58, 360)
     }
 
     private var upToStage: some View {
@@ -465,5 +455,17 @@ struct WelcomeSeriesCard: View {
         let target = page ?? SeriesPage(id: tile.seriesId, region: region, model: model)
         onAnswer(answer, target)
         dismiss()
+    }
+}
+
+/// Static custom detent so `presentationDetents` never mutates across Duo
+/// rotation or fold/unfold (mutating detent sets on a `.page` sheet triggers
+/// a UIKit sheet layout deadlock on orientation change).
+private struct WelcomeCardDetent: CustomPresentationDetent {
+    static func height(in context: Context) -> CGFloat? {
+        if context.horizontalSizeClass == .regular {
+            return nil
+        }
+        return min(620, context.maxDetentValue)
     }
 }

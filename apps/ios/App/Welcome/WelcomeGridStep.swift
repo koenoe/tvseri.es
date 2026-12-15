@@ -16,7 +16,6 @@ struct WelcomeGridStep: View {
     @Environment(\.pose) private var pose
     @Environment(\.toastCenter) private var toast
     @State private var focusedTile: WelcomeTile?
-    @Namespace private var posterZoom
 
     private var activeList: WelcomeList {
         part == .watching ? .watching : session.watchedList
@@ -99,7 +98,6 @@ struct WelcomeGridStep: View {
                 }
             )
             .environment(\.toastCenter, toast)
-            .navigationTransition(.zoom(sourceID: tile.seriesId, in: posterZoom))
         }
     }
 
@@ -193,7 +191,6 @@ struct WelcomeGridStep: View {
                     state: liveState,
                     mode: part,
                     heldOnWatching: part == .watched && session.isWatching(tile.seriesId),
-                    zoom: posterZoom,
                     onTap: { handleTap(tile) },
                     onSeasons: { focusedTile = tile }
                 )

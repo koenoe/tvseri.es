@@ -10,7 +10,6 @@ struct WelcomePosterTile: View {
     let state: WelcomeState?
     let mode: SetupPart
     let heldOnWatching: Bool
-    let zoom: Namespace.ID
     let onTap: () -> Void
     let onSeasons: () -> Void
 
@@ -89,7 +88,6 @@ struct WelcomePosterTile: View {
             }
             .buttonStyle(TileButton())
             .accessibilityLabel(Text(verbatim: answered ? "\(tile.title), \(answerLabel)" : tile.title))
-            .matchedTransitionSource(id: tile.seriesId, in: zoom)
             .overlay(alignment: .topTrailing) {
                 let multipleSeasons = tile.seasons.map { $0 > 1 } ?? true
                 if mode == .watched && !heldOnWatching && tile.premiere == nil && multipleSeasons {

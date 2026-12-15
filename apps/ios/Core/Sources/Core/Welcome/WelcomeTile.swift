@@ -33,6 +33,8 @@ public struct WelcomeTile: Decodable, Sendable, Equatable, Identifiable {
     public var poster: String?
     /// No episode out yet: only the watchlist, with its first air day ("Dec 18").
     public var premiere: String?
+    /// Number of regular aired seasons when known; nil when unknown.
+    public var seasons: Int?
     public var seriesId: Int
     public var slug: String
     public var state: WelcomeState?
@@ -46,6 +48,7 @@ public struct WelcomeTile: Decodable, Sendable, Equatable, Identifiable {
         backdropColor: String? = nil,
         poster: String? = nil,
         premiere: String? = nil,
+        seasons: Int? = nil,
         seriesId: Int,
         slug: String,
         state: WelcomeState? = nil,
@@ -55,6 +58,7 @@ public struct WelcomeTile: Decodable, Sendable, Equatable, Identifiable {
         self.backdropColor = backdropColor
         self.poster = poster
         self.premiere = premiere
+        self.seasons = seasons
         self.seriesId = seriesId
         self.slug = slug
         self.state = state
@@ -63,7 +67,7 @@ public struct WelcomeTile: Decodable, Sendable, Equatable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case backdropColor, poster, premiere, seriesId, slug, state, subline, title
+        case backdropColor, poster, premiere, seasons, seriesId, slug, state, subline, title
     }
 
     public init(from decoder: any Decoder) throws {
@@ -71,6 +75,7 @@ public struct WelcomeTile: Decodable, Sendable, Equatable, Identifiable {
         backdropColor = c.section(String.self, forKey: .backdropColor)
         poster = c.section(String.self, forKey: .poster)
         premiere = c.section(String.self, forKey: .premiere)
+        seasons = c.section(Int.self, forKey: .seasons)
         seriesId = try c.decode(Int.self, forKey: .seriesId)
         slug = try c.decode(String.self, forKey: .slug)
         // A state this build can't read shows the tile unpicked, never drops it.

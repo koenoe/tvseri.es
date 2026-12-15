@@ -70,6 +70,11 @@ const WelcomeTile = memo(function WelcomeTile({
   const loading = eager ? 'eager' : 'lazy';
   const tileAria = answered ? `${tile.title}, ${answerLabel}` : tile.title;
   const layersAria = fill(WELCOME_COPY.watched.seasons, { title: tile.title });
+  const showSeasons =
+    mode === 'watched' &&
+    !heldWatching &&
+    !tile.premiere &&
+    (tile.seasons === null || tile.seasons > 1);
   const handleTap = () => onTap(tile);
   const handleLayers = () => onOpen(tile);
 
@@ -117,7 +122,7 @@ const WelcomeTile = memo(function WelcomeTile({
             </MarkSwap>
           ) : null}
         </button>
-        {mode === 'watched' && !heldWatching ? (
+        {showSeasons ? (
           <button
             aria-label={layersAria}
             className={LAYERS_BUTTON}

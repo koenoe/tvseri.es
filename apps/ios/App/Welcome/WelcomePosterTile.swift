@@ -91,7 +91,8 @@ struct WelcomePosterTile: View {
             .accessibilityLabel(Text(verbatim: answered ? "\(tile.title), \(answerLabel)" : tile.title))
             .matchedTransitionSource(id: tile.seriesId, in: zoom)
             .overlay(alignment: .topTrailing) {
-                if mode == .watched && !heldOnWatching && tile.premiere == nil {
+                let multipleSeasons = tile.seasons.map { $0 > 1 } ?? true
+                if mode == .watched && !heldOnWatching && tile.premiere == nil && multipleSeasons {
                     Button(action: onSeasons) {
                         ZStack {
                             Circle()

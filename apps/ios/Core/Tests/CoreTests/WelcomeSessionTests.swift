@@ -244,4 +244,14 @@ struct WelcomeSessionTests {
         }
         #expect(items.first(where: { $0.seriesId == 136_315 })?.state?.label == "Just started")
     }
+
+    @Test func welcomeExcerptCutsAtWholeSentenceNeverMidWord() {
+        let long = "Pryce Cahill was headed for golf greatness when an on-course meltdown derailed his career. Now struggling to stay afloat, he goes all in to mentor Santi—a teenage phenom with immense potential—and discovers a second chance at life."
+        #expect(
+            Welcome.excerpt(long)
+                == "Pryce Cahill was headed for golf greatness when an on-course meltdown derailed his career."
+        )
+        let short = "A young chef returns home to Chicago. He tries to save his family's sandwich shop."
+        #expect(Welcome.excerpt(short) == short)
+    }
 }

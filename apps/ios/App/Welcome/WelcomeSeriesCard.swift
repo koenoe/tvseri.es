@@ -50,7 +50,7 @@ struct WelcomeSeriesCard: View {
         NavigationStack {
             cardStage
                 .frame(maxWidth: wide ? 560 : .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .padding(.horizontal, wide ? Spacing.s32 : Spacing.s20)
+                .padding(.horizontal, Spacing.page)
                 .padding(.bottom, Spacing.s24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 .containerBackground(.clear, for: .navigation)
@@ -72,8 +72,10 @@ struct WelcomeSeriesCard: View {
                         kind: .show,
                         backdrop: backdropPath,
                         color: colorHex,
-                        height: wide ? max(proxy.size.height, 480) : min(proxy.size.height * 0.62, 420)
+                        includeReachInFrame: true,
+                        height: heroHeight(for: proxy.size.height)
                     )
+                    .environment(\.windowSize, proxy.size)
                 }
                 .ignoresSafeArea()
             }
@@ -134,9 +136,9 @@ struct WelcomeSeriesCard: View {
 
     private var richStage: some View {
         let compact = pose == .closed
-        let titleBox = compact ? CGSize(width: 220, height: 54) : CGSize(width: 300, height: 74)
-        let metaTop = compact ? Spacing.s12 : Spacing.s20
-        let blockTop = compact ? Spacing.s12 : Spacing.s16
+        let titleBox = compact ? CGSize(width: 240, height: 60) : CGSize(width: 300, height: 74)
+        let metaTop = compact ? Spacing.s16 : Spacing.s24
+        let blockTop = Spacing.s20
 
         return VStack(alignment: .leading, spacing: 0) {
             TitleArt(
@@ -151,7 +153,17 @@ struct WelcomeSeriesCard: View {
             metadataSection(metaTop: metaTop, blockTop: blockTop)
 
             answersSection
-                .padding(.top, compact ? Spacing.s16 : Spacing.s24)
+                .padding(.top, blockTop)
+        }
+    }
+
+    /// Matches `SeriesHero`'s art band heights (`520` closed, `720` tall, full
+    /// sheet height wide) so the backdrop dissolves cleanly into the title.
+    private func heroHeight(for sheetHeight: CGFloat) -> CGFloat {
+        switch pose {
+        case .closed: 520
+        case .tall: 720
+        case .wide: max(sheetHeight, 520)
         }
     }
 
@@ -211,19 +223,19 @@ struct WelcomeSeriesCard: View {
             let facts = series.meta.prefix(3).map { fact in
                 HeroFact(kind: fact.kind, icon: fact.icon, text: fact.text)
             }
-            if !facts.isEmpty || series.contentRating != nil || series.provider != nil {
+            if !facts.isEmpty || series.contentRating != nil || resolvedProvider != nil {
                 HeroMetaRow(
                     facts: facts,
                     rating: series.contentRating,
-                    provider: series.provider
+                    provider: resolvedProvider
                 )
                 .padding(.top, metaTop)
             }
-            if !series.description.isEmpty {
-                Text(verbatim: series.description)
+            let synopsis = Welcome.excerpt(series.description)
+            if !synopsis.isEmpty {
+                Text(verbatim: synopsis)
                     .kitFont(.synopsis)
                     .foregroundStyle(.white.opacity(pose == .wide ? 0.8 : 0.85))
-                    .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, blockTop)
             }
@@ -232,6 +244,10 @@ struct WelcomeSeriesCard: View {
                     .padding(.top, blockTop)
             }
         }
+    }
+
+    private var resolvedProvider: Series.Provider? {
+        page?.me?.provider ?? resolvedSeries?.provider
     }
 
     // MARK: Answers

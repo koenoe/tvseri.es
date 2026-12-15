@@ -170,6 +170,25 @@ extension Welcome {
     public static func fill(_ text: String, _ values: KeyValuePairs<String, String>) -> String {
         values.reduce(text) { $0.replacing("{\($1.key)}", with: $1.value) }
     }
+
+    /// Cuts an overview cleanly after a whole sentence once it passes `max`
+    /// characters (always keeping the first sentence), matching web `card.ts`'s
+    /// `excerpt()` so the focus card never slices mid-word with `...`.
+    public static func excerpt(_ text: String, max: Int = 210) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        let regex = /[^.!?]+[.!?]+(?:\s+|$)/
+        let sentences = trimmed.matches(of: regex).map { String(trimmed[$0.range]) }
+        guard !sentences.isEmpty else { return trimmed }
+        var out = ""
+        for sentence in sentences {
+            if !out.isEmpty, (out + sentence).trimmingCharacters(in: .whitespacesAndNewlines).count > max {
+                break
+            }
+            out += sentence
+        }
+        return out.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }
 
 extension Screen where Value == Welcome {

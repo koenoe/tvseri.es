@@ -12,22 +12,35 @@ import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 
 import type { Grid } from '../../_lib/useSuggestions';
-import { clampInt, useViewportSize } from '../../_lib/useViewportSize';
+import { useViewportSize } from '../../_lib/useViewportSize';
 import type { SearchState } from '../../_lib/useWelcomeSearch';
 import { WELCOME_POSTER_GRID } from '../layout';
+import {
+  POSTER_SLOT_INDICES,
+  posterSlotClass,
+  posterTargetCount,
+} from '../viewportFit';
 import WelcomeTile from './WelcomeTile';
 
-const GHOST_KEYS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
+const APPEND_GHOST_KEYS = [0, 1, 2, 3, 4, 5] as const;
 
-function GhostTiles() {
+function GhostTiles({ adaptive = false }: Readonly<{ adaptive?: boolean }>) {
+  const keys = adaptive ? POSTER_SLOT_INDICES : APPEND_GHOST_KEYS;
   return (
     <>
-      {GHOST_KEYS.map((key) => (
-        <div aria-hidden="true" className="flex flex-col gap-2" key={key}>
-          <span className={`aspect-2/3 rounded-12 ${GHOST_FILL}`} />
-          <span className={`h-4 w-3/4 rounded-4 ${GHOST_FILL}`} />
-        </div>
-      ))}
+      {keys.map((key) => {
+        const slot = adaptive ? posterSlotClass(key) : '';
+        return (
+          <div
+            aria-hidden="true"
+            className={`flex flex-col gap-2 ${slot}`}
+            key={key}
+          >
+            <span className={`aspect-2/3 rounded-12 ${GHOST_FILL}`} />
+            <span className={`h-4 w-3/4 rounded-4 ${GHOST_FILL}`} />
+          </div>
+        );
+      })}
     </>
   );
 }
@@ -35,7 +48,7 @@ function GhostTiles() {
 function GhostGrid() {
   return (
     <div aria-hidden="true" className={WELCOME_POSTER_GRID}>
-      <GhostTiles />
+      <GhostTiles adaptive />
     </div>
   );
 }
@@ -100,9 +113,7 @@ export default function WelcomeGrid({
 }: Props) {
   const trimmed = query.trim();
   const { height, width } = useViewportSize();
-  const cols = width >= 1024 ? 6 : width >= 768 ? 4 : 3;
-  const fitRows = clampInt(Math.ceil((height - 340) / 310), 2, 4);
-  const targetCount = cols * fitRows;
+  const targetCount = posterTargetCount(width, height);
 
   // On tall viewports where 3–4 full poster rows fit cleanly above the fold,
   // auto-fetch the next page once so the grid fills the available space.

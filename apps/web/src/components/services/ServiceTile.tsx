@@ -35,6 +35,7 @@ const TOGGLE_LOOK = {
 } as const;
 
 type Props = Readonly<{
+  className?: string;
   onToggle: (provider: WatchProvider) => void;
   /**
    * Picked or not, for a picker that toggles in place (the welcome); without
@@ -50,7 +51,7 @@ type Props = Readonly<{
  * services: an action, not a toggle, so no `aria-pressed`. With `pressed`
  * (the welcome) it is a toggle named by the service.
  */
-function ServiceTile({ onToggle, pressed, provider }: Props) {
+function ServiceTile({ className, onToggle, pressed, provider }: Props) {
   const look = TILE_LOOK;
   const toggle = pressed !== undefined;
   const name = serviceName(provider);
@@ -59,6 +60,7 @@ function ServiceTile({ onToggle, pressed, provider }: Props) {
     'group relative flex min-w-0 cursor-pointer flex-col items-center rounded-16 text-center transition-[background-color,box-shadow,color,scale] duration-150 ease-out active:scale-96',
     look.tile,
     toggle && TOGGLE_LOOK.tile,
+    className,
   );
   const imageClasses = cn(
     'aspect-square shrink-0',

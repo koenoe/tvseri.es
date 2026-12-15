@@ -60,10 +60,12 @@ export default function ServicePicker({
   children,
   count,
   empty,
+  maxRestingCount,
   onToggle,
   picked,
   providers,
   restingCount = RESTING,
+  slotClass,
   title,
 }: Readonly<{
   children?: ReactNode;
@@ -71,11 +73,15 @@ export default function ServicePicker({
   count: string;
   /** Shown instead of the grid when the region's services didn't load */
   empty?: ReactNode;
+  /** Upper bound rendered in the DOM while CSS `slotClass` folds rows before hydration */
+  maxRestingCount?: number;
   onToggle: (provider: WatchProvider) => void;
   picked: ReadonlySet<number>;
   providers: ReadonlyArray<WatchProvider>;
   /** Initial collapsed tile cap (defaults to 14; Welcome adapts to viewport height) */
   restingCount?: number;
+  /** Pure-CSS per-slot visibility class matching the static skeleton on frame 0 */
+  slotClass?: (index: number) => string;
   title: string;
 }>) {
   const [order, setOrder] = useState(() => ({
@@ -96,7 +102,10 @@ export default function ServicePicker({
     : order.list;
   const resting = Math.max(restingCount, picked.size);
   const folded = !needle && matches.length > resting + 3 && !showAll;
-  const shown = folded ? matches.slice(0, resting) : matches;
+  const renderedLimit = slotClass
+    ? Math.max(maxRestingCount ?? resting, picked.size)
+    : resting;
+  const shown = folded ? matches.slice(0, renderedLimit) : matches;
   const toggleAll = () => setShowAll((value) => !value);
   const onQuery = (event: ChangeEvent<HTMLInputElement>) =>
     setQuery(event.target.value);
@@ -175,14 +184,21 @@ export default function ServicePicker({
         </p>
       ) : (
         <div className={POPULAR_GRID_CLASS}>
-          {shown.map((provider) => (
-            <ServiceTile
-              key={provider.id}
-              onToggle={onToggle}
-              pressed={picked.has(provider.id)}
-              provider={provider}
-            />
-          ))}
+          {shown.map((provider, index) => {
+            const tileClass =
+              folded && slotClass && index >= picked.size
+                ? slotClass(index)
+                : undefined;
+            return (
+              <ServiceTile
+                className={tileClass}
+                key={provider.id}
+                onToggle={onToggle}
+                pressed={picked.has(provider.id)}
+                provider={provider}
+              />
+            );
+          })}
         </div>
       )}
       {!needle && order.list.length > resting + 3 ? (

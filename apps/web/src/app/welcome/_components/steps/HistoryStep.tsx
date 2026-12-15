@@ -28,10 +28,15 @@ import { connectOrder } from '@/lib/welcome/flow';
 import type { WelcomeDevice } from '../../_data/loadWelcome';
 import { useTiles } from '../../_lib/TilesContext';
 import type { WelcomeConnections } from '../../_lib/types';
-import { clampInt, useViewportSize } from '../../_lib/useViewportSize';
+import { useViewportSize } from '../../_lib/useViewportSize';
 import { NARROW_COLUMN, SETTINGS_COLUMN } from '../layout';
 import ProfileRail, { type RailTile } from '../ProfileRail';
 import StepHead from '../StepHead';
+import {
+  HISTORY_MORE_CLASS,
+  historyFitCount,
+  historySlotClass,
+} from '../viewportFit';
 import WelcomeScroll from '../WelcomeScroll';
 
 const MORE_LAYOUT: ExpandLayout = {
@@ -129,15 +134,11 @@ export default function HistoryStep({
   const [expanded, setExpanded] = useState(false);
   const { height } = useViewportSize();
   const { known, states } = useTiles();
-  const { lead, more } = useMemo(() => {
+  const { all, more } = useMemo(() => {
     const base = connectOrder(picked);
-    const all = [...base.lead, ...base.more];
-    const fitCount = clampInt(
-      Math.floor((height - 480) / 116),
-      base.lead.length,
-      all.length,
-    );
-    return { lead: all.slice(0, fitCount), more: all.slice(fitCount) };
+    const ordered = [...base.lead, ...base.more];
+    const fitCount = historyFitCount(height, base.lead.length, ordered.length);
+    return { all: ordered, more: ordered.slice(fitCount) };
   }, [height, picked]);
   const unconnectable = useMemo(
     () =>
@@ -155,7 +156,7 @@ export default function HistoryStep({
     }
     return list;
   }, [known, states]);
-  const shown = expanded ? [...lead, ...more] : lead;
+  const shown = all;
   const isChromium = device === 'chromium';
 
   // Auto-open a service that just paired and is waiting for its first sync
@@ -200,16 +201,20 @@ export default function HistoryStep({
                 <ExtensionStatusLine browser="supported" />
                 <AppsAccordion needsYou={needsYou}>
                   <div className="flex flex-col gap-4">
-                    {shown.map((service) => {
+                    {shown.map((service, index) => {
                       const entry = connections.services[service];
+                      const slotClass = expanded
+                        ? undefined
+                        : historySlotClass(index);
                       return (
-                        <ServicePanel
-                          browser="supported"
-                          key={service}
-                          service={service}
-                          status={entry?.status ?? IDLE_STATUS}
-                          syncNow={entry?.syncNow ?? false}
-                        />
+                        <div className={slotClass} key={service}>
+                          <ServicePanel
+                            browser="supported"
+                            service={service}
+                            status={entry?.status ?? IDLE_STATUS}
+                            syncNow={entry?.syncNow ?? false}
+                          />
+                        </div>
                       );
                     })}
                   </div>
@@ -218,7 +223,12 @@ export default function HistoryStep({
                   <p className="text-meta text-white/60">{unconnectableNote}</p>
                 ) : null}
                 {more.length > 0 ? (
-                  <div className="flex justify-center pt-3">
+                  <div
+                    className={cn(
+                      'flex justify-center pt-3',
+                      !expanded && HISTORY_MORE_CLASS,
+                    )}
+                  >
                     <ExpandButton
                       label={moreLabel}
                       layout={MORE_LAYOUT}

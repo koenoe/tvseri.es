@@ -30,12 +30,18 @@ import {
   WELCOME_STAGE,
   WIDE_COLUMN,
 } from './layout';
+import {
+  HISTORY_MORE_CLASS,
+  HISTORY_SLOT_INDICES,
+  historySlotClass,
+  POSTER_SLOT_INDICES,
+  posterSlotClass,
+  SERVICE_SLOT_INDICES,
+  serviceSlotClass,
+} from './viewportFit';
 import WelcomeScroll from './WelcomeScroll';
 
-const SERVICE_GHOSTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] as const;
-const POSTER_GHOSTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
 const RAIL_GHOSTS = [0, 1, 2, 3, 4, 5] as const;
-const HISTORY_GHOSTS = [0, 1, 2] as const;
 
 const DOT_STEPS = [
   'services',
@@ -148,15 +154,20 @@ function GridSkeletonBody({
             ) : null}
           </div>
           <div className={WELCOME_POSTER_GRID}>
-            {POSTER_GHOSTS.map((key) => (
-              <div className="flex flex-col gap-2" key={key}>
-                <span className={`block aspect-2/3 rounded-12 ${GHOST_FILL}`} />
-                <div className="flex flex-col gap-1.5 px-0.5">
-                  <span className={cn(BAR, 'h-4 w-3/4')} />
-                  {subline ? <span className={cn(BAR, 'h-3 w-1/2')} /> : null}
+            {POSTER_SLOT_INDICES.map((key) => {
+              const slotClass = cn('flex flex-col gap-2', posterSlotClass(key));
+              return (
+                <div className={slotClass} key={key}>
+                  <span
+                    className={`block aspect-2/3 rounded-12 ${GHOST_FILL}`}
+                  />
+                  <div className="flex flex-col gap-1.5 px-0.5">
+                    <span className={cn(BAR, 'h-4 w-3/4')} />
+                    {subline ? <span className={cn(BAR, 'h-3 w-1/2')} /> : null}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </WelcomeScroll>
@@ -262,20 +273,21 @@ export default function WelcomeSkeleton() {
                     </div>
                   </div>
                   <div className={POPULAR_GRID_CLASS}>
-                    {SERVICE_GHOSTS.map((key) => (
-                      <span
-                        className={cn(
-                          'flex flex-col items-center gap-2 rounded-16 px-2 pt-4 pb-3 max-md:[&:nth-child(n+7)]:hidden',
-                          GHOST_FILL_OVER,
-                        )}
-                        key={key}
-                      >
-                        <span
-                          className={`size-14 rounded-14 max-md:size-11 ${GHOST_FILL_OVER}`}
-                        />
-                        <span className={cn(BAR_OVER, 'h-3.5 w-14')} />
-                      </span>
-                    ))}
+                    {SERVICE_SLOT_INDICES.map((key) => {
+                      const tileClass = cn(
+                        'flex flex-col items-center gap-2 rounded-16 px-2 pt-4 pb-3',
+                        GHOST_FILL_OVER,
+                        serviceSlotClass(key),
+                      );
+                      return (
+                        <span className={tileClass} key={key}>
+                          <span
+                            className={`size-14 rounded-14 max-md:size-11 ${GHOST_FILL_OVER}`}
+                          />
+                          <span className={cn(BAR_OVER, 'h-3.5 w-14')} />
+                        </span>
+                      );
+                    })}
                   </div>
                   <span className={cn(POPULAR_MORE_CLASS, 'self-center pt-1')}>
                     <span className={cn(BAR_OVER, 'h-4 w-24')} />
@@ -352,33 +364,44 @@ export default function WelcomeSkeleton() {
                     <span className={cn(BAR, 'h-3.5 w-64 max-w-full')} />
                   </div>
                   <div className="flex flex-col gap-4">
-                    {HISTORY_GHOSTS.map((key) => (
-                      <div className={serviceCardGhost} key={key}>
-                        <div className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 p-6 md:flex md:gap-4">
-                          <span
-                            className={`size-12 shrink-0 rounded-12 ${GHOST_FILL_OVER}`}
-                          />
-                          <span className="flex min-w-0 flex-col gap-2 max-md:col-span-2">
-                            <span className={cn(BAR_OVER, 'h-5 w-28')} />
-                            <span className="flex items-center gap-2">
-                              <span
-                                className={`size-2 shrink-0 rounded-full ${GHOST_FILL_OVER}`}
-                              />
-                              <span className={cn(BAR_OVER, 'h-3.5 w-24')} />
+                    {HISTORY_SLOT_INDICES.map((key) => {
+                      const cardClass = cn(
+                        serviceCardGhost,
+                        historySlotClass(key),
+                      );
+                      return (
+                        <div className={cardClass} key={key}>
+                          <div className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 p-6 md:flex md:gap-4">
+                            <span
+                              className={`size-12 shrink-0 rounded-12 ${GHOST_FILL_OVER}`}
+                            />
+                            <span className="flex min-w-0 flex-col gap-2 max-md:col-span-2">
+                              <span className={cn(BAR_OVER, 'h-5 w-28')} />
+                              <span className="flex items-center gap-2">
+                                <span
+                                  className={`size-2 shrink-0 rounded-full ${GHOST_FILL_OVER}`}
+                                />
+                                <span className={cn(BAR_OVER, 'h-3.5 w-24')} />
+                              </span>
                             </span>
-                          </span>
-                          <span
-                            className={cn(
-                              'ml-auto block w-20 rounded-full max-md:ml-0',
-                              APP_TOGGLE_CLASS,
-                              GHOST_FILL_OVER,
-                            )}
-                          />
+                            <span
+                              className={cn(
+                                'ml-auto block w-20 rounded-full max-md:ml-0',
+                                APP_TOGGLE_CLASS,
+                                GHOST_FILL_OVER,
+                              )}
+                            />
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
-                  <div className="flex justify-center pt-3">
+                  <div
+                    className={cn(
+                      'flex justify-center pt-3',
+                      HISTORY_MORE_CLASS,
+                    )}
+                  >
                     <span
                       className={`block h-9 w-36 rounded-full ${GHOST_FILL}`}
                     />

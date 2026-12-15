@@ -38,7 +38,3 @@ const getServerSnapshot = (): ViewportSize => SSR_VIEWPORT;
 export function useViewportSize(): ViewportSize {
   return useSyncExternalStore(subscribe, readViewport, getServerSnapshot);
 }
-
-/** Clamps `value` between `min` and `max`. */
-export const clampInt = (value: number, min: number, max: number): number =>
-  Math.max(min, Math.min(max, value));

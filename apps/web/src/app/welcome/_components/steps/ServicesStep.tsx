@@ -35,16 +35,19 @@ import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 import type { WelcomeView } from '../../_lib/types';
 import { forgetSeriesCards } from '../../_lib/useSeriesCard';
 import { forgetSuggestions } from '../../_lib/useSuggestions';
-import { clampInt, useViewportSize } from '../../_lib/useViewportSize';
+import { useViewportSize } from '../../_lib/useViewportSize';
 import { CENTERED_WIDE_COLUMN } from '../layout';
 import StepHead from '../StepHead';
 import TopPill from '../TopPill';
+import {
+  SERVICE_MAX_SLOTS,
+  SERVICE_SLOT_INDICES,
+  serviceRestingCount,
+  serviceSlotClass,
+} from '../viewportFit';
 import WelcomeScroll from '../WelcomeScroll';
 
 const NullableTopSchema = v.nullable(AppWelcomeTopSchema);
-const FAILED_GHOST_KEYS = [
-  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
-] as const;
 
 const formatNames = (names: ReadonlyArray<string>): string => {
   if (names.length <= 1) {
@@ -199,9 +202,9 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
         </Button>
       </div>
       <div aria-hidden="true" className={POPULAR_GRID_CLASS}>
-        {FAILED_GHOST_KEYS.map((key) => (
+        {SERVICE_SLOT_INDICES.map((key) => (
           <span
-            className="flex flex-col items-center gap-2.5 rounded-16 bg-white/4 px-2 py-4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] max-md:[&:nth-child(n+7)]:hidden"
+            className={`flex flex-col items-center gap-2.5 rounded-16 bg-white/4 px-2 py-4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] ${serviceSlotClass(key)}`}
             key={key}
           >
             <span className={`size-14 rounded-12 ${GHOST_FILL}`} />
@@ -213,9 +216,7 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
   );
 
   const { height, width } = useViewportSize();
-  const cols = width >= 1024 ? 7 : width >= 768 ? 5 : 3;
-  const rows = clampInt(Math.floor((height - 500) / 138), 2, 5);
-  const restingCount = cols * rows;
+  const restingCount = serviceRestingCount(width, height);
 
   const changeLinkClass = `${HIT_Y[12]} relative cursor-pointer text-meta font-medium text-white/80 underline decoration-white/30 underline-offset-3 transition-colors hover:text-white`;
 
@@ -231,10 +232,12 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
           <ServicePicker
             count={count}
             empty={empty}
+            maxRestingCount={SERVICE_MAX_SLOTS}
             onToggle={services.toggle}
             picked={pickedIds}
             providers={view.providers}
             restingCount={restingCount}
+            slotClass={serviceSlotClass}
             title={pickerTitle}
           >
             <div className="flex flex-col gap-3.5">

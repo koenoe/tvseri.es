@@ -53,7 +53,11 @@ export function FootGhost({
 }: Readonly<{ last?: boolean; withBack?: boolean }>) {
   const barClass = actionBarClass('absolute', last);
   return (
-    <div aria-hidden="true" className={barClass}>
+    <div
+      aria-hidden="true"
+      className={barClass}
+      data-quiet={last ? '' : undefined}
+    >
       {last ? (
         <span className="inline-flex h-11 items-center gap-1.5 px-1.5">
           <span className={cn(BAR, 'size-3.5 rounded-full')} />

@@ -59,7 +59,11 @@ export default function ActionBar({
   const submits = typeof primary !== 'function';
   const onPrimary = blocked || submits ? undefined : primary;
   return (
-    <div className={barClass} ref={clearToastOverPageBar}>
+    <div
+      className={barClass}
+      data-quiet={quiet ? '' : undefined}
+      ref={clearToastOverPageBar}
+    >
       {quiet ? (
         <button
           className={QUIET_CLASS}

@@ -19,18 +19,28 @@ export const SCROLL_BASE =
  * and fade cleanly behind the floating bottom pills into the live backdrop.
  */
 const MASK_GRADIENT =
-  'h-full [mask-image:linear-gradient(to_bottom,transparent_0,transparent_calc(var(--welcome-top)-16px),#000_calc(var(--welcome-top)+24px),#000_calc(100%-var(--welcome-foot)),transparent_100%)]';
+  'h-full [mask-image:linear-gradient(to_bottom,transparent_0,transparent_calc(var(--welcome-top)-16px),#000_calc(var(--welcome-top)+24px),#000_calc(100%-var(--welcome-foot)),transparent_calc(100%-var(--welcome-clear,0px)))]';
+
+/**
+ * On phones the bar's quiet action (`data-quiet`) stacks over Back and the
+ * primary with no surface of its own, so content is gone (`--welcome-clear`)
+ * before it reaches that row, and the room under the last row grows by it
+ */
+const QUIET_FOOT =
+  'max-md:[:root:has([data-quiet])_&]:[--welcome-foot:176px] max-md:[:root:has([data-quiet])_&]:[--welcome-clear:120px]';
 
 export const SCROLL_MASK = cn(
   MASK_GRADIENT,
   '[--welcome-top:64px] [--welcome-foot:88px] md:[--welcome-top:80px] md:[--welcome-foot:96px]',
+  QUIET_FOOT,
 );
 
 const COLUMN =
   'relative mx-auto flex w-full flex-col items-stretch gap-8 px-gutter pt-24 md:gap-11 md:pt-28';
 
 /** Room under the last row for the pinned bottom pills and fade */
-export const FOOT_ROOM = 'pb-32 md:pb-36';
+const FOOT_ROOM =
+  'pb-32 md:pb-36 max-md:[:root:has([data-quiet])_&]:pb-[184px]';
 
 /** Short steps (Services, Username, History) centre vertically when they fit */
 const CENTERED = cn('min-h-full justify-center', FOOT_ROOM);

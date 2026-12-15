@@ -21,7 +21,7 @@ struct FinishSettingUpRow: View {
         let posters = effectivePosters
         let handle = effectiveHandle
 
-        HStack(alignment: .center, spacing: Spacing.s24) {
+        HStack(alignment: .center, spacing: Spacing.s32) {
             VStack(alignment: .leading, spacing: Spacing.s16) {
                 eyebrow(doneLabel: doneLabel, isGhost: isGhost)
 
@@ -36,6 +36,7 @@ struct FinishSettingUpRow: View {
                             .kitFont(.bodySm)
                             .foregroundStyle(.white.opacity(0.76))
                             .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: kitWide ? 420 : .infinity, alignment: .leading)
                     }
                 }
 
@@ -172,11 +173,10 @@ private struct SetupAuraView: View {
     var body: some View {
         GeometryReader { proxy in
             if (next == .watching || next == .watched), let heroPoster, !heroPoster.isEmpty {
-                Picture(heroPoster, .poster, radius: 0, title: "")
+                Picture(HeroShade.ambientSource(heroPoster), .ambient, radius: 0, title: "")
                     .frame(width: proxy.size.width * 0.72, height: proxy.size.height * 1.65)
-                    .saturation(1.7)
+                    .saturation(1.5)
                     .brightness(-0.18)
-                    .blur(radius: 44)
                     .opacity(0.72)
                     .position(x: proxy.size.width * 0.76, y: proxy.size.height * 0.5)
                     .mask {
@@ -202,6 +202,7 @@ private struct SetupAuraView: View {
                 )
             }
         }
+        .drawingGroup()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -541,32 +542,40 @@ private struct SetupPreviewStage: View {
     }
 }
 
-/// Pulsing cyan sync dots flowing left → right into tvseri.es (static when Reduce Motion is on).
+/// Pulsing cyan sync dots flowing left → right into tvseri.es (pure GPU
+/// repeatForever animation with zero main-thread timer wakeups; static when
+/// Reduce Motion is on).
 private struct SetupSyncWire: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var activeIndex = 0
+    @State private var pulsing = false
 
     var body: some View {
         HStack(spacing: 5) {
             ForEach(0..<3, id: \.self) { index in
-                let lit = reduceMotion ? true : activeIndex == index
                 Circle()
                     .fill(Color.cyan)
                     .frame(width: 5, height: 5)
-                    .opacity(reduceMotion ? 0.7 : (lit ? 1 : 0.25))
-                    .scaleEffect(reduceMotion ? 1 : (lit ? 1.15 : 0.9))
+                    .opacity(reduceMotion ? 0.7 : (pulsing ? 1 : 0.25))
+                    .scaleEffect(reduceMotion ? 1 : (pulsing ? 1.15 : 0.9))
+                    .animation(
+                        reduceMotion
+                            ? nil
+                            : .easeInOut(duration: 0.72)
+                                .repeatForever(autoreverses: true)
+                                .delay(Double(index) * 0.22),
+                        value: pulsing
+                    )
             }
             GlyphIcon(glyph: .arrowRight16, size: 13)
                 .foregroundStyle(Color.cyan)
         }
-        .task(id: reduceMotion) {
-            guard !reduceMotion else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(420))
-                withAnimation(.easeInOut(duration: 0.35)) {
-                    activeIndex = (activeIndex + 1) % 3
-                }
+        .onAppear {
+            if !reduceMotion {
+                pulsing = true
             }
+        }
+        .onChange(of: reduceMotion) { _, reduced in
+            pulsing = !reduced
         }
     }
 }

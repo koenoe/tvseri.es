@@ -79,7 +79,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        // A slot from an older build (Get started's) reads as none.
+        // A slot from an older build (its retired setup card's) reads as none.
         topSlot = (try? c.decode(TopSlot.self, forKey: .topSlot)) ?? .none
         hasSetup = try c.decodeIfPresent(Bool.self, forKey: .hasSetup) ?? false
         setupNext = try c.decodeIfPresent(SetupPart.self, forKey: .setupNext)

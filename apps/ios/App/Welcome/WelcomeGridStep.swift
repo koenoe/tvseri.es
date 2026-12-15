@@ -9,7 +9,7 @@ struct WelcomeGridStep: View {
     let part: SetupPart
     let welcome: Welcome
     let session: WelcomeSession
-    let query: String
+    let search: WelcomeGridSearch
     let posterZoom: Namespace.ID
     let onFocusArt: (String, String?) -> Void
     let onOpenCard: (WelcomeTile) -> Void
@@ -62,7 +62,7 @@ struct WelcomeGridStep: View {
             }
             .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
             .padding(.top, WelcomeLayout.stepTopPadding)
-            .padding(.bottom, 108)
+            .padding(.bottom, Spacing.s24)
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
@@ -79,8 +79,8 @@ struct WelcomeGridStep: View {
                 await session.loadPage(activeList, model: model)
             }
         }
-        .task(id: query) {
-            let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        .task(id: search.query) {
+            let trimmed = search.query.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.isEmpty {
                 await session.search("", for: part, model: model)
                 return
@@ -98,7 +98,7 @@ struct WelcomeGridStep: View {
 
     @ViewBuilder
     private var gridContent: some View {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = search.query.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty {
             switch searchState {
             case .idle, .searching:

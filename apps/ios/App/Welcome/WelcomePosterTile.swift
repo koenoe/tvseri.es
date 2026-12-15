@@ -105,7 +105,8 @@ struct WelcomePosterTile: View {
                         }
                         .frame(width: 28, height: 28)
                         .padding(Spacing.s6)
-                        .contentShape(.rect)
+                        // 44 pt to touch; the disc stays 6 in from the corner.
+                        .contentShape(Rectangle().inset(by: -2))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text(verbatim: "\(tile.title): seen up to a season"))

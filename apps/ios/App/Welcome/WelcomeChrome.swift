@@ -4,7 +4,9 @@ import SwiftUI
 /// Shared horizontal grid geometry across Welcome's top chrome, step content,
 /// floating bottom bar, and toast overlay.
 enum WelcomeLayout {
-    static let stepTopPadding: CGFloat = 96
+    /// The gap between the top row's room (`WelcomeTopChrome.reserved`,
+    /// the steps' top bar) and a step's first line.
+    static let stepTopPadding: CGFloat = Spacing.s16
 
     static func horizontalInset(for pose: Pose, kitWide: Bool) -> CGFloat {
         if kitWide { return Spacing.s64 + Spacing.s32 }

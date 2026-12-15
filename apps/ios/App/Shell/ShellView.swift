@@ -37,7 +37,7 @@ struct ShellView: View {
     /// window was black under Search and after it closed (owner, 12 Dec, on
     /// the Duo closed; `SearchCloseKeepsPageTests`).
     @State private var searchTabTaps = 0
-    @State private var welcomePresentation: WelcomePresentation?
+    @State private var welcomePresentation: WelcomeRun?
 
     init(
         initialTab: AppTab = .home,
@@ -148,10 +148,8 @@ struct ShellView: View {
                 SearchTabInterceptor(onSearchTap: toggleSearch)
             }
         }
-        .fullScreenCover(item: $welcomePresentation) { presentation in
-            WelcomeCover(startPart: presentation.part, model: model) {
-                closeWelcome()
-            }
+        .fullScreenCover(item: $welcomePresentation) { run in
+            WelcomeCover(run: run, onClose: closeWelcome)
         }
         .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabInsets.trailing) { overlay in
             switch overlay {
@@ -410,7 +408,7 @@ struct ShellView: View {
     private func openWelcome(at part: SetupPart?) {
         search.close()
         overlays.close()
-        welcomePresentation = WelcomePresentation(part: part)
+        welcomePresentation = WelcomeRun(at: part, model: model)
     }
 
     private func closeWelcome() {
@@ -484,11 +482,6 @@ struct ShellView: View {
     private var showsNotice: Binding<Bool> {
         Binding { model.notice != nil && overlays.activeTarget == nil } set: { if !$0 { model.dismissNotice() } }
     }
-}
-
-private struct WelcomePresentation: Identifiable {
-    let id = UUID()
-    let part: SetupPart?
 }
 
 #if DEBUG

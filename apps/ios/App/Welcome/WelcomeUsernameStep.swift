@@ -47,7 +47,6 @@ struct WelcomeUsernameStep: View {
     @State private var checker = UsernameChecker()
     @State private var altIndex = 0
     @State private var ownerID = UUID()
-    @State private var visibleHeight: CGFloat = 0
     @FocusState private var fieldFocused: Bool
 
     init(
@@ -110,15 +109,13 @@ struct WelcomeUsernameStep: View {
             }
             .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
             .padding(.top, WelcomeLayout.stepTopPadding)
-            .padding(.bottom, 96)
+            .padding(.bottom, Spacing.s24)
             .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .center)
+            .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-            visibleHeight = max(0, height)
-        }
+        .defaultScrollAnchor(.center, for: .alignment)
         .onAppear {
             let currentUsername = action.submittedUsername ?? model.me?.username
             if let currentUsername, draft.savedUsername == welcome.username.current {

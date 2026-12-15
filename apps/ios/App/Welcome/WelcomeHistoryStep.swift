@@ -11,7 +11,6 @@ struct WelcomeHistoryStep: View {
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.openURL) private var openURL
-    @State private var visibleHeight: CGFloat = 0
 
     var body: some View {
         ScrollView {
@@ -67,14 +66,12 @@ struct WelcomeHistoryStep: View {
             }
             .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
             .padding(.top, WelcomeLayout.stepTopPadding)
-            .padding(.bottom, 108)
+            .padding(.bottom, Spacing.s24)
             .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .center)
+            .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-            visibleHeight = max(0, height)
-        }
+        .defaultScrollAnchor(.center, for: .alignment)
     }
 
     private var linkBadge: some View {

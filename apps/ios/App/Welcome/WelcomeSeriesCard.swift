@@ -36,6 +36,7 @@ struct WelcomeSeriesCard: View {
     var maxCardHeight: CGFloat? = nil
 
     @Environment(AppModel.self) private var model
+    @Environment(\.pose) private var pose
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dismiss) private var dismiss
     @Environment(\.closedCardDrag) private var closedCardDrag
@@ -44,7 +45,8 @@ struct WelcomeSeriesCard: View {
     @State private var pickingUpTo = false
     @State private var selectedSeason = 1
     @State private var historyFailed = false
-    @State private var visibleHeight: CGFloat = 0
+    /// Held tall, the card's height under the sheet's bar (`FittedSheet`).
+    @State private var measuredHeight: CGFloat = 0
 
     private var isRegular: Bool {
         horizontalSizeClass == .regular
@@ -85,6 +87,7 @@ struct WelcomeSeriesCard: View {
                         }
                     }
                     .background { backdropLayer }
+                    .recordsSnapshotFrame("welcome-card")
                 } else {
                     VStack(spacing: 0) {
                         closedBar(onClose: onClose)
@@ -101,9 +104,9 @@ struct WelcomeSeriesCard: View {
                             SheetClose { dismiss() }
                         }
                 }
-                .presentationDetents([.custom(WelcomeCardDetent.self)])
-                .presentationSizing(.page)
+                .presentationDetents(detents)
                 .presentationDragIndicator(.visible)
+                .duoSheetPlacement()
                 .presentationContentInteraction(.scrolls)
                 .presentationBackground { backdropLayer }
             }
@@ -137,6 +140,24 @@ struct WelcomeSeriesCard: View {
         }
     }
 
+    /// Held tall the sheet fits the card (DESIGN.md, Sheets: one measured
+    /// detent, no larger one); before the first measure, the medium height.
+    private var detents: Set<PresentationDetent> {
+        measuredHeight > 0 ? [FittedSheet.detent(content: measuredHeight)] : [.medium]
+    }
+
+    /// The card's height, measured only held tall: a turn or an unfold
+    /// moves the card to another form (`DuoOverlayHost`), and a detent
+    /// changed while the sheet rotates held UIKit's layout for good
+    /// (`bb710872a`).
+    private var measuring: Binding<CGFloat>? {
+        Self.measuresAsSheet(pose: pose, isSheet: onClose == nil) ? $measuredHeight : nil
+    }
+
+    static func measuresAsSheet(pose: Pose, isSheet: Bool) -> Bool {
+        isSheet && pose == .tall
+    }
+
     private var scrollableCardStage: some View {
         ScrollView {
             cardStage
@@ -144,13 +165,12 @@ struct WelcomeSeriesCard: View {
                 .padding(.horizontal, Spacing.page)
                 .padding(.top, Spacing.s16)
                 .padding(.bottom, Spacing.s24)
-                .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .bottomLeading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .measuresSheetContent(measuring)
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-            visibleHeight = max(0, height)
-        }
+        .defaultScrollAnchor(.bottom, for: .alignment)
     }
 
     private func closedBar(onClose: @escaping () -> Void) -> some View {
@@ -257,7 +277,8 @@ struct WelcomeSeriesCard: View {
                 }
                 .foregroundStyle(.white.opacity(0.8))
                 .padding(.vertical, Spacing.s4)
-                .contentShape(.rect)
+                // 44 pt to touch without moving the line (HIG, hit targets).
+                .contentShape(Rectangle().inset(by: -Spacing.s12))
             }
             .buttonStyle(.plain)
 
@@ -293,7 +314,7 @@ struct WelcomeSeriesCard: View {
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.9))
                         .frame(maxWidth: .infinity)
-                        .frame(height: 40)
+                        .frame(height: 44)
                         .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
                         .overlay {
                             RoundedRectangle(cornerRadius: 10)
@@ -542,17 +563,5 @@ struct WelcomeSeriesCard: View {
         } else {
             dismiss()
         }
-    }
-}
-
-/// Static custom detent so `presentationDetents` never mutates across Duo
-/// rotation or fold/unfold (mutating detent sets on a `.page` sheet triggers
-/// a UIKit sheet layout deadlock on orientation change).
-private struct WelcomeCardDetent: CustomPresentationDetent {
-    static func height(in context: Context) -> CGFloat? {
-        if context.horizontalSizeClass == .regular {
-            return nil
-        }
-        return min(620, context.maxDetentValue)
     }
 }

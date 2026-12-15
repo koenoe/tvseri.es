@@ -17,7 +17,6 @@ struct WelcomeServicesStep: View {
     @Environment(\.windowSize) private var windowSize
     @Environment(\.toastCenter) private var toast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var visibleHeight: CGFloat = 0
     @State private var pickingRegion = false
     @State private var showAll = false
     @State private var query = ""
@@ -53,14 +52,12 @@ struct WelcomeServicesStep: View {
             }
             .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
             .padding(.top, WelcomeLayout.stepTopPadding)
-            .padding(.bottom, 96)
-            .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .center)
+            .padding(.bottom, Spacing.s24)
+            .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-            visibleHeight = max(0, height)
-        }
+        .defaultScrollAnchor(.center, for: .alignment)
         .onChange(of: settingsData.services?.region.code, initial: true) { _, _ in
             syncOrder()
         }
@@ -138,7 +135,7 @@ struct WelcomeServicesStep: View {
                     }
                     .buttonStyle(.plain)
                     .padding(.vertical, Spacing.s4)
-                    .contentShape(.rect)
+                    .contentShape(Rectangle().inset(by: -Spacing.s12))
                     .accessibilityLabel(Text(verbatim: "Change region, currently \(page.region.inSentence)"))
                     Spacer(minLength: 0)
                 }
@@ -218,7 +215,7 @@ struct WelcomeServicesStep: View {
                     }
                     .foregroundStyle(.white.opacity(0.8))
                     .padding(.vertical, Spacing.s4)
-                    .contentShape(.rect)
+                    .contentShape(Rectangle().inset(by: -Spacing.s12))
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity, alignment: .center)

@@ -10,13 +10,13 @@ extension WindowSuites {
     /// floating bottom primary capsule.
     @MainActor
     struct WelcomeViewTests {
-        @Test(arguments: ["closed", "tall", "wide"])
+        @Test(arguments: ["closed", "tall", "wide", "promax"])
         func openingRendersAcrossEveryDuoPose(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let window = try SnapshotWindow.show(
-                WelcomeCover(startPart: nil, onClose: {}).environment(model),
+                WelcomeCover(run: WelcomeRun(at: nil, model: model), onClose: {}).environment(model),
                 in: pose
             )
             defer { window.isHidden = true }
@@ -42,9 +42,9 @@ extension WindowSuites {
             }
         }
 
-        @Test(arguments: ["closed", "tall", "wide"])
+        @Test(arguments: ["closed", "tall", "wide", "promax"])
         func eachStepOpensDirectlyAcrossEveryDuoPose(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
             let steps: [(SetupPart, String, String)] = [
                 (.services, "Which services do you use?", "services"),
                 (.watching, "What are you watching?", "watching"),
@@ -57,7 +57,7 @@ extension WindowSuites {
                 let model = DemoServices.model(.signedIn)
                 await model.refresh()
                 let window = try SnapshotWindow.show(
-                    WelcomeCover(startPart: part, onClose: {}).environment(model),
+                    WelcomeCover(run: WelcomeRun(at: part, model: model), onClose: {}).environment(model),
                     in: pose
                 )
                 defer { window.isHidden = true }
@@ -77,9 +77,9 @@ extension WindowSuites {
             }
         }
 
-        @Test(arguments: ["closed", "wide"])
+        @Test(arguments: ["closed", "wide", "promax"])
         func seriesCardFollowsSeriesHeroOrder(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let welcome = try JSONDecoder().decode(Welcome.self, from: Data(DemoWelcomeData.welcome.utf8))
@@ -120,9 +120,9 @@ extension WindowSuites {
             }
         }
 
-        @Test(arguments: ["closed", "tall", "wide"])
+        @Test(arguments: ["closed", "tall", "wide", "promax"])
         func finishSettingUpRowRendersCleanlyAcrossDuoPoses(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
             let setup = AppSetup(
                 action: "Bring in watch history",
                 bars: [

@@ -50,7 +50,7 @@ public final class ProfileStore {
         pendingFollow[Self.key(username)] = nil
     }
 
-    /// Records updated streaming providers saved from the Get Started or Settings pickers.
+    /// Records updated streaming providers saved from the welcome or Settings pickers.
     public func recordWatchesOn(_ result: ProfileWatchProvidersResult) {
         liveWatchesOn = result
     }

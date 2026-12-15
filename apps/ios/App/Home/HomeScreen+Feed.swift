@@ -240,7 +240,7 @@ extension HomeScreen {
                 }
             }
             if weekFailed {
-                failedRow(title: "This week for you") {
+                failedRow(title: ThisWeekSection.title) {
                     ThisWeekGhost(count: max(model.homeViewer.slotHint.thisWeekCount, 1))
                 }
                 .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
@@ -264,8 +264,8 @@ extension HomeScreen {
                 // head and the calm empty state (the web's `ThisWeekEmpty`).
                 VStack(alignment: .leading, spacing: Spacing.headGap) {
                     SectionHeader(
-                        verbatim: "This week for you",
-                        subtitle: "From the series you follow",
+                        verbatim: ThisWeekSection.title,
+                        subtitle: ThisWeekSection.subtitle,
                         subtitleGlyph: .calendar13,
                         style: .row
                     )

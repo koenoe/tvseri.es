@@ -11,6 +11,14 @@ struct WelcomeLoadingSkeleton: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    /// The step dots before the words arrive: the part's place among the
+    /// parts this build draws, in their order.
+    static func stepIndex(for part: SetupPart?) -> (index: Int, total: Int)? {
+        let parts = SetupPart.allCases.filter { $0 != .unknown }
+        guard let part, let index = parts.firstIndex(of: part) else { return nil }
+        return (index, parts.count)
+    }
+
     private var horizontalInset: CGFloat {
         WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide)
     }

@@ -12,7 +12,6 @@ struct WelcomeIntroView: View {
 
     @Environment(\.pose) private var pose
     @Environment(\.leadingPane) private var leadingPane
-    @State private var visibleHeight: CGFloat = 0
 
     var body: some View {
         ScrollView {
@@ -50,13 +49,13 @@ struct WelcomeIntroView: View {
             .frame(maxWidth: wordsWidth, alignment: .leading)
             .padding(.horizontal, horizontalPadding)
             .padding(.bottom, bottomPadding)
-            .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .bottomLeading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-            visibleHeight = max(0, height)
-        }
+        // Words shorter than the window rest on its foot, in one layout
+        // pass: no measured height fed back as a minimum.
+        .defaultScrollAnchor(.bottom, for: .alignment)
     }
 
     private var horizontalPadding: CGFloat {

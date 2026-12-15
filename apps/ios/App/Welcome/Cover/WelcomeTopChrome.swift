@@ -1,0 +1,124 @@
+import Core
+import SwiftUI
+
+/// The cover's top row, on the hardware's line in each pose (the status
+/// clock open wide and held tall, the outer camera closed): Back and the
+/// step dots on a step, `Later` everywhere but the last step. It stands in
+/// from a camera that reaches it, wherever the system reports one.
+struct WelcomeTopChrome: View {
+    /// Nil on the opening, which has only `Later`.
+    let step: Step?
+    let laterLabel: String
+    let laterAccessibilityLabel: String
+    let showsLater: Bool
+    let onBack: () -> Void
+    let onLater: () -> Void
+
+    struct Step: Equatable {
+        let index: Int
+        let total: Int
+        let label: String
+        let canGoBack: Bool
+        let backLabel: String
+    }
+
+    @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
+    @Environment(\.windowSafeTop) private var windowSafeTop
+    @Environment(\.windowCameraLine) private var windowCameraLine
+    @State private var camera = WelcomeCameraClearance()
+
+    var body: some View {
+        let insets = clearance.insets(base: baseInset)
+        ZStack {
+            if let step {
+                WelcomeStepIndicator(index: step.index, total: step.total, label: step.label)
+                    .allowsHitTesting(false)
+            }
+            HStack(spacing: Spacing.s8) {
+                if let step, step.canGoBack {
+                    Button(step.backLabel, systemImage: "chevron.left", action: onBack)
+                        .labelStyle(.iconOnly)
+                        .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .buttonStyle(.glassCircle(SheetClose.diameter))
+                }
+                Spacer(minLength: 0)
+                if showsLater {
+                    WelcomeLaterPill(label: laterLabel, accessibilityLabel: laterAccessibilityLabel, action: onLater)
+                }
+            }
+            .padding(.leading, insets.leading)
+            .padding(.trailing, insets.trailing)
+        }
+        .frame(height: SheetClose.diameter)
+        .frame(maxWidth: .infinity)
+        .background {
+            Color.clear.onGeometryChange(for: WelcomeCameraClearance.self) { proxy in
+                let cameras = proxy.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame)
+                return WelcomeCameraClearance(cameras: cameras, row: CGRect(origin: .zero, size: proxy.size))
+            } action: { camera = $0 }
+        }
+        .padding(.top, Self.top(pose: pose, windowSafeTop: windowSafeTop, cameraLine: windowCameraLine))
+        .ignoresSafeArea(.container, edges: .top)
+        .frame(maxWidth: .infinity, alignment: .top)
+    }
+
+    /// The measured clearance; closed upright with no region reported at
+    /// all (the window's own read found none either), the outer camera's
+    /// usual reach, so `Later` never sits where touches are suppressed.
+    private var clearance: WelcomeCameraClearance {
+        guard camera == WelcomeCameraClearance(), pose == .closed, windowSafeTop == 0, windowCameraLine == nil else {
+            return camera
+        }
+        return WelcomeCameraClearance(trailing: WelcomeCameraClearance.unreportedClosedTrailing)
+    }
+
+    private var baseInset: CGFloat {
+        step == nil
+            ? WelcomeLayout.introHorizontalInset(for: pose)
+            : WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide)
+    }
+
+    /// The row's top in the window: centred on the wordmark's line, the
+    /// status clock's open wide and held tall and the outer camera's closed;
+    /// under the status bar on an upright iPhone.
+    static func top(pose: Pose, windowSafeTop: CGFloat, cameraLine: CGFloat?) -> CGFloat {
+        switch pose {
+        case .wide, .tall:
+            FloatingWordmark.top(pose: pose, windowSafeTop: windowSafeTop, height: SheetClose.diameter)
+        case .closed:
+            if windowSafeTop > 0 {
+                windowSafeTop + Spacing.s6
+            } else {
+                max(Spacing.s16, (cameraLine ?? FloatingWordmark.closedCameraLine) - SheetClose.diameter / 2)
+            }
+        }
+    }
+
+    /// How much of the window, below its safe top, the row covers: the
+    /// steps' scroll views keep their content clear of it.
+    static func reserved(pose: Pose, windowSafeTop: CGFloat, cameraLine: CGFloat?) -> CGFloat {
+        max(0, top(pose: pose, windowSafeTop: windowSafeTop, cameraLine: cameraLine) + SheetClose.diameter - windowSafeTop)
+    }
+}
+
+/// `Later`: the cover's way out, a glass capsule as tall as Back.
+private struct WelcomeLaterPill: View {
+    let label: String
+    let accessibilityLabel: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(verbatim: label)
+                .kitFont(.bodySm, weight: .medium)
+                .foregroundStyle(.white.opacity(0.9))
+                .padding(.horizontal, Spacing.s16)
+                .frame(height: SheetClose.diameter)
+                .glassEffect(.regular.interactive(), in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: accessibilityLabel))
+    }
+}

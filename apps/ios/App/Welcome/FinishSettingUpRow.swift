@@ -22,16 +22,15 @@ struct FinishSettingUpRow: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12)
         let isGhost = redactionReasons.isGhost
-        let doneLabel = "\(setup.doneCount) of \(setup.total) done"
-        let posters = effectivePosters
-        let handle = effectiveHandle
+        // Every word, the posters and the handle are the server's.
+        let doneLabel = setup.count
 
         HStack(alignment: .center, spacing: Spacing.s32) {
             VStack(alignment: .leading, spacing: Spacing.s16) {
                 eyebrow(doneLabel: doneLabel, isGhost: isGhost)
 
                 VStack(alignment: .leading, spacing: Spacing.s6) {
-                    Text(verbatim: setup.heading.isEmpty ? setup.title : setup.heading)
+                    Text(verbatim: setup.heading)
                         .kitFont(kitWide ? .title1 : .title2, weight: .semibold)
                         .foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
@@ -62,8 +61,8 @@ struct FinishSettingUpRow: View {
             if kitWide {
                 SetupPreviewStage(
                     next: setup.next,
-                    posters: posters,
-                    handle: handle,
+                    posters: setup.posters,
+                    handle: setup.handle,
                     isGhost: isGhost
                 )
                 .frame(width: 248, height: 172)
@@ -75,7 +74,7 @@ struct FinishSettingUpRow: View {
         .background {
             ZStack {
                 if !isGhost {
-                    SetupAuraView(next: setup.next, heroPoster: posters.first)
+                    SetupAuraView(next: setup.next, heroPoster: setup.posters.first)
                         .clipShape(shape)
                 }
                 WebGlassChrome(shape: shape, tintOpacity: WebGlass.barTintOpacity, includeDropShadow: true)
@@ -87,21 +86,6 @@ struct FinishSettingUpRow: View {
             guard !isGhost else { return }
             await WelcomeSession.prewarm(model: model, target: setup.next)
         }
-    }
-
-    private var effectivePosters: [String] {
-        if !setup.posters.isEmpty { return setup.posters }
-        guard setup.next == .watching || setup.next == .watched else { return [] }
-        let home = model.cached(.home)
-        let preferred: Home.Kind = setup.next == .watching ? .spotlight : .topPicks
-        let primary = home?.sections.first { $0.kind == preferred }?.items ?? []
-        let pool = primary.count >= 3 ? primary : (home?.sections.flatMap(\.items) ?? [])
-        return Array(pool.map(\.poster).filter { !$0.isEmpty }.prefix(3))
-    }
-
-    private var effectiveHandle: String? {
-        if let handle = setup.handle, !handle.isEmpty { return handle }
-        return model.me?.username
     }
 
     private func eyebrow(doneLabel: String, isGhost: Bool) -> some View {

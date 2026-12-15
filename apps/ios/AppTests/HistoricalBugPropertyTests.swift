@@ -272,7 +272,7 @@ struct HistoricalBugPropertyTests {
 
     // MARK: - bdddd53ab & 8b1c038bd: Day zero's setup copy
 
-    /// Finish setting up (Get started's successor) never offers a CSV or
+    /// Finish setting up never offers a CSV or
     /// Trakt import, in its row or its empty states.
     @Test func demoDayZeroNeverOffersCsvOrTrakt() throws {
         let dayZero = try JSONDecoder().decode(ProfileOverview.self, from: Data(DemoProfileData.overviewDayZero.utf8))

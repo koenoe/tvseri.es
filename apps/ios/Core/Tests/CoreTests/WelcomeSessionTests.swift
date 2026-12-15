@@ -188,4 +188,60 @@ struct WelcomeSessionTests {
         #expect(session.flow.part == .watching)
         #expect(session.grid(.watching).tiles.count == 12)
     }
+
+    @Test func servicesChangedResetsWatchedListWhenOnYourServicesDisappears() async throws {
+        let welcomeNoServices = try Contract.data("app/welcome/new-member.json")
+        let watching = try Self.page("watching", 1)
+        let (_, model) = try await signedIn { request in
+            switch request.url?.path() {
+            case "/api/app/welcome": (200, [:], welcomeNoServices)
+            case "/api/app/welcome/suggestions": (200, [:], watching)
+            default: (404, [:], Data())
+            }
+        }
+        let session = WelcomeSession()
+        session.watchedList = .onYourServices
+
+        await session.servicesChanged(model: model)
+
+        #expect(session.watchedList == .topRated)
+    }
+
+    @Test func inSessionAnswerIsPreservedAcrossStalePagesAndSearch() async throws {
+        let seriesJSON = try Contract.data("app/series/the-bear.json")
+        let historyJSON = try Contract.data("app/series-history/new.json")
+        let searchJSON = try Contract.data("app/welcome-suggestions/search.json")
+        let (_, model) = try await signedIn { request in
+            switch request.url?.path() {
+            case "/api/app/series/136315": (200, [:], seriesJSON)
+            case "/api/app/series/136315/history": (200, [:], historyJSON)
+            case "/api/app/welcome/suggestions": (200, [:], searchJSON)
+            default: (200, [:], Data(#"{"states":[]}"#.utf8))
+            }
+        }
+        let session = WelcomeSession()
+        let initial = WelcomeSuggestions(
+            items: [WelcomeTile(seriesId: 136_315, slug: "the-bear", title: "The Bear")],
+            nextPage: nil,
+            top: nil
+        )
+        session.receive(initial, list: .watching, page: 1)
+
+        let page = SeriesPage(id: 136_315, region: "GB", model: model)
+        _ = await session.answer(.started, page: page, in: .watching, model: model)
+        #expect(session.state(136_315)?.label == "Just started")
+
+        // A stale page from another list carrying state: nil must not wipe the in-session answer.
+        session.receive(initial, list: .topRated, page: 1)
+        #expect(session.state(136_315)?.label == "Just started")
+        #expect(session.grid(.topRated).tiles.first?.state?.label == "Just started")
+
+        // Same for search results returning state: nil.
+        await session.search("the bear", for: .watched, model: model)
+        guard case let .results(_, items) = session.searchState(.watched) else {
+            Issue.record("expected search results")
+            return
+        }
+        #expect(items.first(where: { $0.seriesId == 136_315 })?.state?.label == "Just started")
+    }
 }

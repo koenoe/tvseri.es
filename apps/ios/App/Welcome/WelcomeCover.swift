@@ -516,6 +516,7 @@ struct WelcomeCover: View {
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .submitLabel(.search)
+            .onSubmit { gridSearchFocused = false }
             .focused($gridSearchFocused)
             if !gridQuery.isEmpty {
                 Button {

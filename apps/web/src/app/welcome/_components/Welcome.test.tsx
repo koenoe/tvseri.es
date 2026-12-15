@@ -385,4 +385,22 @@ describe('Welcome flow', () => {
     );
     expect(refreshMock).toHaveBeenCalledTimes(1);
   });
+
+  it('derives the Watched step On your services tab from live picked services', () => {
+    setSearch('step=watched');
+    renderWelcome({ picked: [] });
+    expect(
+      screen.queryByRole('button', {
+        name: WELCOME_COPY.watched.tabs['on-your-services'],
+      }),
+    ).toBeNull();
+
+    cleanup();
+    renderWelcome({ picked: [PROVIDERS[0]!] });
+    expect(
+      screen.getByRole('button', {
+        name: WELCOME_COPY.watched.tabs['on-your-services'],
+      }),
+    ).toBeTruthy();
+  });
 });

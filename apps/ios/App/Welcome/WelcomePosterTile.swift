@@ -88,6 +88,7 @@ struct WelcomePosterTile: View {
                     .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: answerLabel)
             }
             .buttonStyle(TileButton())
+            .accessibilityLabel(Text(verbatim: answered ? "\(tile.title), \(answerLabel)" : tile.title))
             .matchedTransitionSource(id: tile.seriesId, in: zoom)
             .overlay(alignment: .topTrailing) {
                 if mode == .watched && !heldOnWatching && tile.premiere == nil {
@@ -120,6 +121,7 @@ struct WelcomePosterTile: View {
                         .lineLimit(1)
                 }
             }
+            .accessibilityHidden(true)
         }
     }
 }

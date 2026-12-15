@@ -169,7 +169,9 @@ extension WindowSuites {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Color(.ground))
 
-            let window = try SnapshotWindow.show(sample, in: pose)
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let window = try SnapshotWindow.show(sample.environment(model), in: pose)
             defer { window.isHidden = true }
             AccessibilityTree.enable()
 

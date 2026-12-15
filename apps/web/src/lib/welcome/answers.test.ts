@@ -9,6 +9,7 @@ import { flush, SERIES, setup } from '@/lib/marking/testing/commandsHarness';
 import {
   applyAnswer,
   liveTileState,
+  provisionalState,
   seasonsToOffer,
   writeFor,
 } from './answers';
@@ -140,5 +141,36 @@ describe('a tile’s state: the server’s until this tab marks the series', () 
       kind: 'finished',
       label: 'Seen it all',
     });
+  });
+});
+
+describe('provisionalState', () => {
+  it('words every answer kind optimistically with canonical episode codes', () => {
+    expect(provisionalState({ kind: 'started' })).toEqual({
+      kind: 'watching',
+      label: 'Just started',
+    });
+    expect(
+      provisionalState({
+        kind: 'upTo',
+        ref: { episodeNumber: 5, seasonNumber: 2 },
+      }),
+    ).toEqual({
+      kind: 'watching',
+      label: 'Up to S02E05',
+    });
+    expect(provisionalState({ kind: 'season', seasonNumber: 3 })).toEqual({
+      kind: 'watching',
+      label: 'Up to S3',
+    });
+    expect(provisionalState({ kind: 'seenAll' })).toEqual({
+      kind: 'finished',
+      label: 'Seen it all',
+    });
+    expect(provisionalState({ kind: 'watchlist' })).toEqual({
+      kind: 'watchlist',
+      label: 'Watchlist',
+    });
+    expect(provisionalState({ kind: 'remove' })).toBeNull();
   });
 });

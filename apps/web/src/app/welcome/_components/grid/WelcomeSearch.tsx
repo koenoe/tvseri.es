@@ -1,6 +1,6 @@
 'use client';
 
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, KeyboardEvent } from 'react';
 
 import InputShell, { INPUT_CLASS } from '@/components/ui/field/InputShell';
 import { closeGlyph, searchGlyph } from '@/components/ui/icon/glyphs';
@@ -26,6 +26,12 @@ export default function WelcomeSearch({
 }>) {
   const handleInput = (event: ChangeEvent<HTMLInputElement>) =>
     onChange(event.target.value);
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape' && query) {
+      event.preventDefault();
+      onChange('');
+    }
+  };
   const clear = () => onChange('');
   const status =
     state.kind === 'loading'
@@ -49,6 +55,7 @@ export default function WelcomeSearch({
           enterKeyHint="search"
           inputMode="search"
           onChange={handleInput}
+          onKeyDown={handleKeyDown}
           placeholder={label}
           type="text"
           value={query}

@@ -175,6 +175,7 @@ struct WelcomeGridStep: View {
                 }
             }
             .buttonStyle(.plain)
+            .accessibilityHint(Text(picksExpanded ? "Collapse picks" : "Expand picks"))
         }
     }
 

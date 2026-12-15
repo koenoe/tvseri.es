@@ -117,6 +117,7 @@ struct WelcomeServicesStep: View {
                     .buttonStyle(.plain)
                     .padding(.vertical, Spacing.s4)
                     .contentShape(.rect)
+                    .accessibilityLabel(Text(verbatim: "Change region, currently \(page.region.inSentence)"))
                     Spacer(minLength: 0)
                 }
 

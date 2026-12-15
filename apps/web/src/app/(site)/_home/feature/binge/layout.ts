@@ -122,7 +122,7 @@ export const LADDER_BAR_HEIGHT = 'h-2 lg:h-2.5';
 export const LADDER_HALF_ROW = 'mt-1 h-6';
 
 export const BINGE_CONTROLS =
-  'mt-8 flex flex-col gap-5 lg:mt-0 lg:gap-3.5 xl:grid xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:items-end xl:gap-4';
+  'mt-8 flex flex-col gap-5 lg:mt-0 lg:gap-3.5 xl:grid xl:grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)] xl:items-end xl:gap-4';
 
 export const BINGE_OPEN = cn(
   LEFT,

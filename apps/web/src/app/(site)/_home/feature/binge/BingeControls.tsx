@@ -23,7 +23,7 @@ import { BINGE_CONTROLS } from './layout';
  * without overlap. The chosen fill is its `::before`, so it glides to the next
  * option chosen (`ChoiceButton`).
  */
-export const BINGE_OPTION = `${FILL_BEFORE} h-9 xl:h-12 cursor-pointer after:absolute after:-inset-x-0.5 after:-inset-y-1 rounded-8 px-1.5 text-center text-body-sm font-medium max-[389px]:px-1 max-[389px]:text-[13px] max-[359px]:px-0.5 max-[359px]:text-[12px] whitespace-nowrap text-white/60 tabular-nums transition-colors duration-150 hover:text-white aria-pressed:text-white aria-pressed:before:bg-white/16`;
+export const BINGE_OPTION = `${FILL_BEFORE} h-9 xl:h-12 cursor-pointer after:absolute after:-inset-x-0.5 after:-inset-y-1 rounded-8 px-1.5 text-center text-body-sm xl:text-[13px] font-medium max-[389px]:px-1 max-[389px]:text-[13px] max-[359px]:px-0.5 max-[359px]:text-[12px] whitespace-nowrap text-white/60 tabular-nums transition-colors duration-150 hover:text-white aria-pressed:text-white aria-pressed:before:bg-white/16`;
 
 export const BINGE_PACE_OPTION = cn(
   BINGE_OPTION,

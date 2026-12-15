@@ -28,10 +28,10 @@ export const DECK_LABEL =
 
 /**
  * The dots (`PageDots`), the deck's only control, top right opposite the label
- * (`DECK_LABEL` sits 24px from top at 16px tall → centred at 32px; the 44px
- * dots row at `top-2.5` (10px) centres on the same 32px line).
+ * (`DECK_LABEL` sits 24px from top at 20px tall → centred at 34px; the 44px
+ * dots row at `top-3` (12px) centres on the same 34px line).
  */
-export const DECK_DOTS = 'absolute top-2.5 right-1 z-3 flex lg:right-4';
+export const DECK_DOTS = 'absolute top-3 right-1 z-3 flex lg:right-4';
 
 /**
  * One fact's text: the number column beside the sentence column (stacked

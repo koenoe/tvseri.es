@@ -41,16 +41,27 @@ struct WelcomeGridStep: View {
                 )
 
                 if part == .watched, welcome.watched.tabs.count > 1 {
+                    let tabs = SegmentedSwitch(
+                        items: welcome.watched.tabs.map { .init(id: $0.list.rawValue, label: $0.label) },
+                        selection: session.watchedList.rawValue,
+                        label: welcome.watched.title
+                    ) { raw in
+                        guard let next = WelcomeList(rawValue: raw) else { return }
+                        session.watchedList = next
+                    }
                     VStack(spacing: Spacing.s12) {
-                        SegmentedSwitch(
-                            items: welcome.watched.tabs.map { .init(id: $0.list.rawValue, label: $0.label) },
-                            selection: session.watchedList.rawValue,
-                            label: welcome.watched.title
-                        ) { raw in
-                            guard let next = WelcomeList(rawValue: raw) else { return }
-                            session.watchedList = next
+                        if pose == .closed {
+                            tabs
+                            picksBar
+                        } else {
+                            HStack(spacing: Spacing.s12) {
+                                tabs
+                                Spacer(minLength: Spacing.s12)
+                                picksPill
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            picksChips(alignment: .trailing)
                         }
-                        picksBar
                     }
                 } else {
                     picksBar
@@ -109,7 +120,7 @@ struct WelcomeGridStep: View {
         if !pickedTiles.isEmpty {
             VStack(spacing: Spacing.s8) {
                 picksPill
-                picksChips
+                picksChips(alignment: .center)
             }
         }
     }
@@ -168,10 +179,10 @@ struct WelcomeGridStep: View {
     }
 
     @ViewBuilder
-    private var picksChips: some View {
+    private func picksChips(alignment: HorizontalAlignment) -> some View {
         let items = pickedTiles
         if picksExpanded, !items.isEmpty {
-            FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8, alignment: .center) {
+            FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8, alignment: alignment) {
                 ForEach(items) { tile in
                     HStack(spacing: Spacing.s6) {
                         Button {

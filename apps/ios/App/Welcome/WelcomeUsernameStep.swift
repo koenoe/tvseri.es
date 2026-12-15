@@ -145,9 +145,9 @@ struct WelcomeUsernameStep: View {
         let caughtUp = tiles.count { $0.state?.isSeen == true }
         let watchlist = tiles.count { $0.state?.kind == .watchlist }
         let parts = [
-            watching > 0 ? "\(watching) Watching" : nil,
-            caughtUp > 0 ? "\(caughtUp) caught up" : nil,
-            watchlist > 0 ? "\(watchlist) on Watchlist" : nil,
+            watching > 0 ? Welcome.fill(welcome.username.picked.watching, ["n": String(watching)]) : nil,
+            caughtUp > 0 ? Welcome.fill(welcome.username.picked.caughtUp, ["n": String(caughtUp)]) : nil,
+            watchlist > 0 ? Welcome.fill(welcome.username.picked.watchlist, ["n": String(watchlist)]) : nil,
         ].compactMap { $0 }
         let shownHandle = canSubmit ? draft.username : draft.savedUsername
 
@@ -158,7 +158,7 @@ struct WelcomeUsernameStep: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                 if parts.isEmpty {
-                    Text(verbatim: "Nothing picked yet. Your profile starts empty and fills as you watch.")
+                    Text(verbatim: welcome.username.nothingPicked)
                         .kitFont(.bodySm)
                         .foregroundStyle(.white.opacity(0.6))
                         .fixedSize(horizontal: false, vertical: true)
@@ -207,6 +207,7 @@ struct WelcomeUsernameStep: View {
         let currentModel = model
         let currentToast = toast
         let currentAction = action
+        let takenMessage = welcome.username.taken
         if chosen != saved {
             currentAction.submittedUsername = chosen
         }
@@ -223,7 +224,7 @@ struct WelcomeUsernameStep: View {
                 if currentAction.submittedUsername == chosen {
                     currentAction.submittedUsername = nil
                 }
-                currentToast?.show("That username was just taken. Change it in Settings.", isError: true)
+                currentToast?.show(takenMessage, isError: true)
             case .signedOut:
                 if currentAction.submittedUsername == chosen {
                     currentAction.submittedUsername = nil

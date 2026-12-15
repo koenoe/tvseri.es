@@ -9,7 +9,7 @@ import Testing
 struct SettingsTests {
     // MARK: Rows
 
-    /// Get started's "Your history" step opens Connected apps through the
+    /// The welcome's history step opens Connected apps through the
     /// same link Settings lists, there before the config is read.
     @Test func connectedAppsIsALinkFromTheFirstFrame() throws {
         let url = try #require(AppConfig.bundled.webLink(.connectedApps)?.url(host: "www.tvseri.es"))

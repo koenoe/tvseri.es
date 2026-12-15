@@ -50,7 +50,7 @@ struct WelcomeFlowTests {
         #expect(flow.stepLabel == label)
     }
 
-    /// 572f4709b's rule, kept from Get started: every way back into the
+    /// 572f4709b's rule: every way back into the
     /// setup opens where its part can be done.
     @Test(arguments: SetupPart.allCases)
     func everySetupPartOpensItsOwnStep(_ part: SetupPart) {
@@ -74,7 +74,8 @@ struct WelcomeFlowTests {
         #expect(flow.part == .username)
         #expect(flow.primaryLabel(picked: 0, actions: actions) == "Continue")
         flow.advance()
-        #expect(flow.primaryLabel(picked: 0, actions: actions) == "Done")
+        #expect(flow.primaryLabel(picked: 0, actions: actions) == "Done for now")
+        #expect(flow.primaryLabel(picked: 1, actions: actions) == "Done")
     }
 
     @Test func swipeForwardTracksVisitedAndCompletedSteps() {

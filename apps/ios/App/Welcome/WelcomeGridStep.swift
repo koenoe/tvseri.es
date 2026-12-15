@@ -101,7 +101,7 @@ struct WelcomeGridStep: View {
             switch searchState {
             case .idle, .searching:
                 VStack(alignment: .leading, spacing: Spacing.s12) {
-                    Text("Searching…")
+                    Text(verbatim: welcome.search.searching)
                         .kitFont(.meta)
                         .foregroundStyle(.white.opacity(0.6))
                     ghostGrid
@@ -124,25 +124,25 @@ struct WelcomeGridStep: View {
             case .offline:
                 VStack(spacing: Spacing.s12) {
                     emptyMessage(
-                        title: "Search needs a connection",
-                        body: "You’re offline. The suggestions still work; search comes back with the connection."
+                        title: welcome.search.offline,
+                        body: welcome.search.offlineBody
                     )
                     Button {
                         Task { await session.search(trimmed, for: part, model: model) }
                     } label: {
-                        Text(.tryAgain)
+                        Text(verbatim: welcome.search.retry)
                     }
                     .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
                 }
             case .failed:
-                RetryLine(message: "Search isn’t working right now.") {
+                RetryLine(message: welcome.search.error) {
                     await session.search(trimmed, for: part, model: model)
                 }
             }
         } else if grid.loading && grid.tiles.isEmpty {
             ghostGrid
         } else if grid.failed && grid.tiles.isEmpty {
-            RetryLine(message: "The suggestions didn’t load.") {
+            RetryLine(message: welcome.search.suggestionsFailed) {
                 await session.loadPage(activeList, model: model)
             }
         } else {
@@ -154,7 +154,7 @@ struct WelcomeGridStep: View {
                     }
                 }
                 if grid.failed && !grid.tiles.isEmpty {
-                    RetryLine(message: "More suggestions didn’t load.") {
+                    RetryLine(message: welcome.search.moreFailed) {
                         await session.loadPage(activeList, model: model)
                     }
                 } else if grid.nextPage != nil {

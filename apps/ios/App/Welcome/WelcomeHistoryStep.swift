@@ -54,7 +54,7 @@ struct WelcomeHistoryStep: View {
                 let picked = session.answered.compactMap { session.tile($0) }.filter { $0.state != nil }
                 if !picked.isEmpty {
                     VStack(alignment: .leading, spacing: Spacing.s16) {
-                        Text(verbatim: "ON YOUR PROFILE SO FAR · \(picked.count)")
+                        Text(verbatim: Welcome.fill(welcome.history.onProfile, ["n": String(picked.count)]).uppercased())
                             .kitFont(.overline)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))

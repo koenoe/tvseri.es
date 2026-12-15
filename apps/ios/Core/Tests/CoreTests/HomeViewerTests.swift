@@ -140,7 +140,7 @@ struct HomeViewerTests {
     }
 
     /// Finish setting up's row and empty states hold their place on the next
-    /// launch's first frame; a hint from the Get started build reads as no
+    /// launch's first frame; a hint from a build before it (`getStarted`) reads as no
     /// slot rather than failing the whole hint.
     @Test func theSlotHintRemembersFinishSettingUp() async throws {
         let h = Harness()

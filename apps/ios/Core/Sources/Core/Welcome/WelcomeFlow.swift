@@ -40,9 +40,14 @@ public struct WelcomeFlow: Equatable, Sendable {
 
     public var isLast: Bool { index == steps.count - 1 }
 
-    /// "Step 2 of 5", for VoiceOver; nil on the opening.
+    /// "Step 2 of 5", for VoiceOver; nil on the opening. The App API's
+    /// welcome carries no step words yet (the web's `actions.step`).
     public var stepLabel: String? {
-        index.map { "Step \($0 + 1) of \(steps.count)" }
+        index.map { Self.stepLabel(index: $0, total: steps.count) }
+    }
+
+    public static func stepLabel(index: Int, total: Int) -> String {
+        "Step \(index + 1) of \(total)"
     }
 
     /// Every step has Back; the first step's goes to the opening.
@@ -80,7 +85,9 @@ public struct WelcomeFlow: Equatable, Sendable {
     /// poster): Skip this step with nothing picked, Continue with n once
     /// picked, Continue on the username, Done on the last.
     public func primaryLabel(picked: Int, actions: Welcome.Actions) -> String {
-        if isLast { return actions.done }
+        // The web's `primaryAction`: the last step ends for now until
+        // something is connected (only the web connects).
+        if isLast { return picked > 0 ? actions.done : actions.doneForNow }
         switch part {
         case .username, .history, .unknown, nil:
             return actions.continue

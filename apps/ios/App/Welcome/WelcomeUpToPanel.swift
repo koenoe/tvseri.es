@@ -110,17 +110,18 @@ struct WelcomeUpToPanel: View {
                     }
 
                     if let firstUnaired = active.episodes.first(where: { !$0.isAired }) {
-                        let when = firstUnaired.airDateText.isEmpty
-                            ? "isn’t out yet"
-                            : "is out \(firstUnaired.airDateText)"
-                        Text(verbatim: "E\(firstUnaired.episodeNumber) \(when); the episodes after it aren’t either.")
+                        let n = String(firstUnaired.episodeNumber)
+                        let line = firstUnaired.airDateText.isEmpty
+                            ? Welcome.fill(welcome.watching.upTo.notOut, ["n": n])
+                            : Welcome.fill(welcome.watching.upTo.outOn, ["n": n, "date": firstUnaired.airDateText])
+                        Text(verbatim: line)
                             .kitFont(.caption)
                             .foregroundStyle(Color.pinkLight)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             } else if failed {
-                RetryLine(message: "Episodes didn’t load right now.") {
+                RetryLine(message: welcome.watching.upTo.failed) {
                     await onRetry()
                 }
             } else {

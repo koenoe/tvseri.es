@@ -78,8 +78,7 @@ struct WelcomeBottomBar: View {
     }
 
     private var primaryLabel: String {
-        if session.flow.part == .history { return "Done for now" }
-        return session.flow.primaryLabel(picked: pickedCount, actions: welcome.actions)
+        session.flow.primaryLabel(picked: pickedCount, actions: welcome.actions)
     }
 
     private var pickedCount: Int {
@@ -96,7 +95,7 @@ struct WelcomeBottomBar: View {
             HStack(spacing: Spacing.s6) {
                 GlyphIcon(glyph: .check16, size: 14)
                     .foregroundStyle(.white.opacity(0.65))
-                Text(verbatim: "Skip & finish")
+                Text(verbatim: welcome.actions.finishWithoutConnecting)
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(.white.opacity(0.66))
             }

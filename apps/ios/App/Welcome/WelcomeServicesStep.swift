@@ -114,12 +114,12 @@ struct WelcomeServicesStep: View {
 
                 // Quiet inline region line matching prototype `.regionLine` + `.tlink`.
                 let fromAccount = regionChosen || page.region.line.hasPrefix("Chosen by you")
-                let origin = fromAccount ? "from your account" : "from your device’s language"
+                let origin = fromAccount ? welcome.region.fromAccount : welcome.region.fromDevice
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
                     Text(verbatim: CountryFlag.emoji(page.region.code))
                         .font(.system(size: 14))
                         .accessibilityHidden(true)
-                    Text(verbatim: "Services in \(page.region.inSentence) · \(origin)")
+                    Text(verbatim: Welcome.fill(welcome.region.line, ["country": page.region.inSentence, "origin": origin]))
                         .kitFont(.meta)
                         .foregroundStyle(.white.opacity(0.6))
                         .lineLimit(1)
@@ -128,7 +128,7 @@ struct WelcomeServicesStep: View {
                             pickingRegion.toggle()
                         }
                     } label: {
-                        Text(.regionChange)
+                        Text(verbatim: welcome.region.change)
                             .kitFont(.meta, weight: .medium)
                             .foregroundStyle(.white.opacity(0.8))
                             .underline(true, color: .white.opacity(0.3))
@@ -136,15 +136,14 @@ struct WelcomeServicesStep: View {
                     .buttonStyle(.plain)
                     .padding(.vertical, Spacing.s4)
                     .contentShape(Rectangle().inset(by: -Spacing.s12))
-                    .accessibilityLabel(Text(verbatim: "Change region, currently \(page.region.inSentence)"))
+                    .accessibilityLabel(Text(verbatim: Welcome.fill(welcome.region.changeLabel, ["country": page.region.inSentence])))
                     Spacer(minLength: 0)
                 }
 
                 if !droppedServices.isEmpty {
                     let names = droppedServices.formatted(.list(type: .and))
-                    let verb = droppedServices.count > 1 ? "aren’t" : "isn’t"
-                    let pronoun = droppedServices.count > 1 ? "they’re" : "it’s"
-                    Text(verbatim: "\(names) \(verb) offered in \(page.region.inSentence), so \(pronoun) left out.")
+                    let template = droppedServices.count > 1 ? welcome.region.dropped.many : welcome.region.dropped.one
+                    Text(verbatim: Welcome.fill(template, ["services": names, "country": page.region.inSentence]))
                         .kitFont(.meta)
                         .foregroundStyle(.white.opacity(0.6))
                         .fixedSize(horizontal: false, vertical: true)
@@ -232,7 +231,7 @@ struct WelcomeServicesStep: View {
     private var failedServicesCard: some View {
         let count = columnCount * 2
         return VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s20 : Spacing.s24) {
-            Text(verbatim: "Popular where you are")
+            Text(verbatim: welcome.region.popular)
                 .kitFont(pose == .closed ? .tileTitle : .body, weight: .semibold)
                 .foregroundStyle(.white)
 
@@ -240,7 +239,7 @@ struct WelcomeServicesStep: View {
                 GlyphIcon(glyph: .close16, size: 16)
                     .foregroundStyle(.white.opacity(0.75))
                     .accessibilityHidden(true)
-                Text(verbatim: "The services for your region didn’t load.")
+                Text(verbatim: welcome.region.failed)
                     .kitFont(.bodySm)
                     .foregroundStyle(.white.opacity(0.8))
                     .fixedSize(horizontal: false, vertical: true)

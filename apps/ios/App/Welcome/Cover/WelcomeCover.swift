@@ -167,7 +167,7 @@ struct WelcomeCover: View {
                 Color.clear
                     .frame(height: WelcomeTopChrome.reserved(pose: pose, windowSafeTop: windowSafeTop, cameraLine: windowCameraLine))
                 if isOffline {
-                    WelcomeOfflineBanner(text: "You’re offline. Reconnect to save your picks.")
+                    WelcomeOfflineBanner(text: offlineText)
                         .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
@@ -215,7 +215,7 @@ struct WelcomeCover: View {
                 .transition(.opacity)
             }
         } else if !session.failed, let skeleton = WelcomeLoadingSkeleton.stepIndex(for: run.startPart) {
-            WelcomeStepIndicator(index: skeleton.index, total: skeleton.total, label: "Step \(skeleton.index + 1) of \(skeleton.total)")
+            WelcomeStepIndicator(index: skeleton.index, total: skeleton.total, label: WelcomeFlow.stepLabel(index: skeleton.index, total: skeleton.total))
                 .allowsHitTesting(false)
                 .frame(height: SheetClose.diameter)
                 .padding(.top, WelcomeTopChrome.top(pose: pose, windowSafeTop: windowSafeTop, cameraLine: windowCameraLine))
@@ -226,7 +226,11 @@ struct WelcomeCover: View {
     }
 
     private func laterLabel(_ welcome: Welcome) -> String {
-        pose == .closed ? "Later" : welcome.actions.later
+        welcome.actions.later
+    }
+
+    private var offlineText: String {
+        session.welcome?.actions.offline ?? ""
     }
 
     // MARK: Ground
@@ -264,23 +268,22 @@ struct WelcomeCover: View {
     private var stepSwipe: some Gesture {
         DragGesture(minimumDistance: 24, coordinateSpace: .global)
             .onEnded { value in
-                guard !run.search.isFocused, !railScrollGuard.shouldBlockSwipe else { return }
-                let dx = value.translation.width
-                let dy = value.translation.height
-                let predicted = value.predictedEndTranslation.width
-                guard abs(dx) > abs(dy) * 1.5, abs(dx) >= 56 || abs(predicted) >= 96 else { return }
-                if dx > 0, session.flow.canGoBack {
-                    swipeHaptic &+= 1
-                    goBack()
-                } else if dx < 0, session.flow.canSwipeForward {
-                    if session.flow.part == .username {
-                        guard !run.usernameAction.disabled else { return }
-                        swipeHaptic &+= 1
-                        run.usernameAction.triggerSubmit()
-                    } else {
-                        swipeHaptic &+= 1
-                        advanceOrClose()
-                    }
+                let action = WelcomeSwipe.decide(
+                    translation: value.translation,
+                    predicted: value.predictedEndTranslation,
+                    canGoBack: session.flow.canGoBack,
+                    canSwipeForward: session.flow.canSwipeForward,
+                    searchFocused: run.search.isFocused,
+                    railBlocking: railScrollGuard.shouldBlockSwipe,
+                    usernameDisabled: run.usernameAction.disabled,
+                    isUsername: session.flow.part == .username
+                )
+                guard let action else { return }
+                swipeHaptic &+= 1
+                switch action {
+                case .back: goBack()
+                case .forward: advanceOrClose()
+                case .submitUsername: run.usernameAction.triggerSubmit()
                 }
             }
     }

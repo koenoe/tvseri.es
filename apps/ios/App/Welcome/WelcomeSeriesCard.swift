@@ -478,7 +478,7 @@ struct WelcomeSeriesCard: View {
                         submit(.seenAll)
                     }
                     if seasons.count > UpToSeasonSelector.compactLimit {
-                        answerButton("Pick a season", glyph: .season13, primary: false) {
+                        answerButton(welcome.watched.pickSeason, glyph: .season13, primary: false) {
                             withAnimation(swapAnimation) { pickingUpTo = true }
                         }
                     } else {

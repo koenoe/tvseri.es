@@ -56,11 +56,13 @@ const viewIn = (
   connections: EMPTY_WELCOME_CONNECTIONS,
   detected: null,
   device: 'chromium',
+  historyDone: false,
   picked: [BBC, NETFLIX],
   providers,
   region,
   regionFrom: 'account',
   saved: { name: 'Nina', username: 'nina' },
+  siteUrl: 'https://www.tvseri.es',
   welcome: WELCOME,
 });
 

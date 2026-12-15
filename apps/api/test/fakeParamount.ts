@@ -58,6 +58,7 @@ type Failure = Readonly<{
 }>;
 
 const LIST_PAGE_CAP = 48;
+const SHOW_ALIAS_CAP = 20;
 
 export const fakeParamount = () => {
   const state = {
@@ -119,10 +120,25 @@ export const fakeParamount = () => {
       });
     }
     const userId = Number(variables.userId);
+    const matches = [
+      ...query.matchAll(/(\w+): showHome\(slug: \$(\w+), userId: \$userId\)/g),
+    ];
+    if (matches.length > SHOW_ALIAS_CAP) {
+      return json(
+        {
+          errors: [
+            {
+              extensions: { code: 'GRAPHQL_VALIDATION_FAILED' },
+              locations: [{ column: -1, line: -1 }],
+              message: 'An internal error occurred',
+            },
+          ],
+        },
+        400,
+      );
+    }
     const data: Record<string, unknown> = {};
-    for (const [, alias, variable] of query.matchAll(
-      /(\w+): showHome\(slug: \$(\w+), userId: \$userId\)/g,
-    )) {
+    for (const [, alias, variable] of matches) {
       const show = state.shows.find(
         ({ slug }) => slug === variables[variable as string],
       );

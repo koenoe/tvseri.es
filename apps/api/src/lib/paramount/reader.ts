@@ -22,7 +22,7 @@ import { entriesOf, type Play, type Run, sweep } from './history';
  * answer for that user id only.
  *
  * There is no list of plays: the history is the market's shows and films
- * asked about (./history.ts), about 20 requests a member, so every night
+ * asked about (./history.ts), about 35 requests a member, so every night
  * reads it whole, as Disney+'s does: no lag, no candidates. Page 0 of a step
  * first makes sure the market is listed (a step that lists hands over to a
  * fresh one, `walking`), then reads every record once, paged by
@@ -32,7 +32,7 @@ import { entriesOf, type Play, type Run, sweep } from './history';
 /**
  * Plays a page: the sync writes and checkpoints a page at a time. A page may
  * name each of its plays through a show's episode list not read before (a
- * first sync's), after page 0's sweep of about 20 requests: 20 keeps that
+ * first sync's), after page 0's sweep of about 35 requests: 20 keeps that
  * well inside a step's last two minutes (`safetyMs`), timeouts included.
  */
 const PAGE_PLAYS = 20;

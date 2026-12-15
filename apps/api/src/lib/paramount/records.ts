@@ -16,8 +16,8 @@ import { LABEL, postGraph } from './client';
  * video, so the market's shows and films are asked about in aliased batches.
  */
 
-/** Shows a show query asks about (measured: 50 aliases a request) */
-const SHOWS_PER_CALL = 50;
+/** Shows a show query asks about (measured: 20 aliases a request; 21+ fails validation) */
+const SHOWS_PER_CALL = 20;
 /** Videos a date query asks about (measured: 100 a POST) */
 const DATES_PER_CALL = 100;
 

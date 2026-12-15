@@ -338,6 +338,43 @@ describe('a Paramount+ history', () => {
     expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
   });
 
+  it('reads a 400 GraphQL validation error as changed and logs the error code', async () => {
+    seedHistory();
+    paramount.state.failNext.push({
+      match: ({ pathname }) => pathname.includes('app-shell/graphql'),
+      status: 400,
+      text: JSON.stringify({
+        errors: [
+          {
+            extensions: { code: 'GRAPHQL_VALIDATION_FAILED' },
+            locations: [{ column: -1, line: -1 }],
+            message: 'An internal error occurred',
+          },
+        ],
+      }),
+    });
+    expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
+    const lines = vi
+      .mocked(console.error)
+      .mock.calls.map((call) => call.join(' '));
+    expect(lines).toContain(
+      '[PARAMOUNT+ SYNC] app-shell rejected the query (400) (GRAPHQL_VALIDATION_FAILED)',
+    );
+  });
+
+  it('batches show queries to 20 aliases per request', async () => {
+    for (let i = 0; i < 25; i++) {
+      paramount.addShow(`show-${i}`, `Show ${i}`, 2);
+    }
+    paramount.state.films.push('film-a');
+    paramount.play('show-24-e1', 2700, NOW - DAY);
+    const read = await readAll();
+    expect(read.ok && read.entries.map(({ key }) => key)).toEqual([
+      'show-24-e1',
+    ]);
+    expect(callsTo(/app-shell\/graphql/)).toBe(2);
+  });
+
   // A page instead of the list's JSON (a region's or a VPN notice): the log
   // names the step and the page's title, never its body
   it('says which list answered with a page instead of JSON, and its title', async () => {

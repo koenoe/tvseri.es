@@ -170,6 +170,22 @@ export const postGraph = async (
     return readFailure('unavailable');
   }
   if (answer.status < 200 || answer.status >= 300) {
+    if (answer.status === 400 && !isBotCheck(answer.text)) {
+      const parsed = parseJson(answer.text);
+      const rejected = v.safeParse(GraphErrorSchema, parsed);
+      if (rejected.success) {
+        const codes = [
+          ...new Set(
+            rejected.output.errors
+              .map((error) => error.extensions?.code)
+              .filter((code): code is string => typeof code === 'string'),
+          ),
+        ];
+        const detail = codes.length > 0 ? ` (${codes.join(', ')})` : '';
+        console.error(`[${LABEL}] ${app} rejected the query (400)${detail}`);
+        return readFailure('changed');
+      }
+    }
     return refusalOf(answer);
   }
   const parsed = parseJson(answer.text);
@@ -187,6 +203,21 @@ export const postGraph = async (
 const GraphAnswerSchema = v.object({
   data: v.record(v.string(), v.unknown()),
   errors: v.optional(v.nullable(v.array(v.unknown()))),
+});
+
+const GraphErrorSchema = v.object({
+  errors: v.pipe(
+    v.array(
+      v.object({
+        extensions: v.nullish(
+          v.object({
+            code: v.nullish(v.string()),
+          }),
+        ),
+      }),
+    ),
+    v.minLength(1),
+  ),
 });
 
 const ProfileSchema = v.object({

@@ -281,12 +281,12 @@ describe('one member’s night, in requests', () => {
 
   /**
    * Paramount+'s market as measured (UK, 30 Nov 2026): 504 shows, 625 films.
-   * A night is the profile, every show's records 50 a request, and one date
-   * query per 100 started episodes and films: no lag, nothing to candidate.
-   * The episode lists that name the plays are shared and kept, read again
-   * only for a new episode.
+   * A night is the profile, every show's records 20 a request (the server's
+   * alias cap), and one date query per 100 started episodes and films: no lag,
+   * nothing to candidate. The episode lists that name the plays are shared and
+   * kept, read again only for a new episode.
    */
-  it('Paramount+: 19 every night, a full read; the first sync 50', async () => {
+  it('Paramount+: 34 every night, a full read; the first sync 65', async () => {
     const paramount = fakeParamount();
     vi.stubGlobal('fetch', paramount.fetch);
     for (let n = 0; n < 501; n++) {
@@ -334,12 +334,12 @@ describe('one member’s night, in requests', () => {
       false,
       profile,
     );
-    // Profile 1 + shows 11 (504 by 50) + dates 7 (12 episodes and 625 films by 100)
-    expect(tonight).toBe(19);
-    expect(withPlan).toBe(19);
+    // Profile 1 + shows 26 (504 by 20) + dates 7 (12 episodes and 625 films by 100)
+    expect(tonight).toBe(34);
+    expect(withPlan).toBe(34);
     // A step that lists hands over: profile 1 + listing 27 (shows 1 + 11,
-    // films 1 + 14), then the night's 19 + the 3 played shows' episode lists
-    expect(first).toBe(50);
+    // films 1 + 14), then the night's 34 + the 3 played shows' episode lists
+    expect(first).toBe(65);
 
     // A heavy member: 1,000 episodes started across 501 shows. Their first
     // read names them through each show's episode list (shared, kept);
@@ -359,7 +359,7 @@ describe('one member’s night, in requests', () => {
       false,
       profile,
     );
-    expect(heavyFirst).toBe(29 + 501);
+    expect(heavyFirst).toBe(44 + 501);
     const heavy = await night(
       paramountReader,
       secret,
@@ -368,6 +368,6 @@ describe('one member’s night, in requests', () => {
       false,
       profile,
     );
-    expect(heavy).toBe(29);
+    expect(heavy).toBe(44);
   });
 });

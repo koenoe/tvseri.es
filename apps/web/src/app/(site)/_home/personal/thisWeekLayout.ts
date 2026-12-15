@@ -15,8 +15,10 @@ export const PHONE_SHOWN = 3;
 const ON_HOME_GROUND = '[--ticket-ground:var(--home-ground,var(--color-page))]';
 
 /**
- * Desktop: 400px tickets, as Premieres; 400 keeps a watchlist tag on the date's
- * line, so the tickets keep their ghosts' height.
+ * Desktop: 394px tickets so three fit the 1216px column without scrolling
+ * (3 × 394 + 2 × 16 = 1214); 394 still leaves 214px for the text column,
+ * keeping a watchlist tag on the date's line so tickets match their ghosts'
+ * height.
  */
 export const WEEK_RAIL = cn(
   ON_HOME_GROUND,
@@ -27,7 +29,7 @@ export const WEEK_RAIL = cn(
 );
 /** In the rail every ticket takes the row's height */
 export const WEEK_ITEM =
-  'max-md:pt-3 max-md:first:pt-0 md:flex md:w-[400px] md:shrink-0 md:snap-start md:*:flex-1';
+  'max-md:pt-3 max-md:first:pt-0 md:flex md:w-[394px] md:shrink-0 md:snap-start md:*:flex-1';
 export const WEEK_ITEM_FOLDED = cn(WEEK_ITEM, 'max-md:hidden');
 
 /** The fold pill under the stack: 12px under the last ticket; the rail's 24 below it */

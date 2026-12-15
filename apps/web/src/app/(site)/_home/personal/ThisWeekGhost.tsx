@@ -56,12 +56,12 @@ const CALENDAR = <RowLinkGhost label={THIS_WEEK_LINK} />;
 
 /**
  * The arrows' held place, as the row keeps it before its rail is measured
- * (`reserve`, for three tickets and more), so the Calendar pill stands
- * where the link will. The rail id names no element: the pair stays held,
- * unseen and inert. A week of one or two holds none, as the row doesn't.
+ * (`reserve`, for four tickets and more), so the Calendar pill stands where
+ * the link will. The rail id names no element: the pair stays held, unseen
+ * and inert. A week of three or fewer holds none, as the row doesn't.
  */
 const ARROWS_HELD =
-  "contents [html[data-home-week='1']_&]:hidden [html[data-home-week='2']_&]:hidden";
+  "contents [html[data-home-week='1']_&]:hidden [html[data-home-week='2']_&]:hidden [html[data-home-week='3']_&]:hidden";
 const ARROWS = (
   <span className={ARROWS_HELD}>
     <RowArrows

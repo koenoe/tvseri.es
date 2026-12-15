@@ -58,10 +58,10 @@ export default function ThisWeekRow({
         title={HOME_TITLE['this-week']}
         titleId={THIS_WEEK_TITLE_ID}
       >
-        {/* three 400px tickets already pass the 1216 column; two fit */}
+        {/* three 394px tickets fit the 1216 column; four scroll */}
         <RowArrows
           railId={RAIL_ID}
-          reserve={items.length > 2}
+          reserve={items.length > 3}
           title={HOME_TITLE['this-week']}
         />
       </RowHeader>

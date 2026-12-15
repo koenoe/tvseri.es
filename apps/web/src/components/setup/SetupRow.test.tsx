@@ -1,29 +1,14 @@
 // @vitest-environment jsdom
 
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { SETUP_PARTS, type SetupStatus } from '@tvseri.es/schemas';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { setupAnswer } from '@/lib/welcome/setup';
 
 import SetupRow from './SetupRow';
 
-const dismissWelcomeMock = vi.fn(async () => ({ data: undefined, ok: true }));
-
-vi.mock('@/lib/welcome/actions', () => ({
-  dismissWelcome: () => dismissWelcomeMock(),
-}));
-
-afterEach(() => {
-  cleanup();
-  dismissWelcomeMock.mockClear();
-});
+afterEach(cleanup);
 
 const status = (done: ReadonlyArray<string>): SetupStatus => ({
   doneCount: done.length,
@@ -96,17 +81,5 @@ describe('SetupRow', () => {
     expect(imgs).toContain('https://img.test/center.jpg');
     expect(imgs).toContain('https://img.test/left.jpg');
     expect(imgs).toContain('https://img.test/right.jpg');
-  });
-
-  it('offers Finish without connecting on the final step and hides the card when clicked', () => {
-    const row = draw(['services', 'watching', 'watched', 'username']);
-    const dismiss = within(row).getByRole('button', {
-      name: 'Finish without connecting',
-    });
-    fireEvent.click(dismiss);
-    expect(dismissWelcomeMock).toHaveBeenCalledTimes(1);
-    expect(
-      screen.queryByRole('region', { name: 'Finish setting up' }),
-    ).toBeNull();
   });
 });

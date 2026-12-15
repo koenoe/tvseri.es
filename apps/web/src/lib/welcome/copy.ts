@@ -150,8 +150,6 @@ export const fill = (
 /** Finish setting up's words: the card, the empty states and the placeholder */
 export const SETUP_COPY = {
   count: '{done} of {total}',
-  dismiss: 'Skip setup',
-  dismissHistory: 'Finish without connecting',
   doneLabel: '{done} of {total} done',
   empty: {
     thisWeek: {

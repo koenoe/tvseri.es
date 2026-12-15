@@ -13,9 +13,6 @@ struct FinishSettingUpRow: View {
     @Environment(\.openWelcome) private var openWelcome
     @Environment(\.kitWide) private var kitWide
     @Environment(\.redactionReasons) private var redactionReasons
-    @Environment(\.toastCenter) private var toast
-    @State private var dismissed = false
-    @State private var dismissing = false
 
     private struct PrewarmKey: Equatable {
         let next: SetupPart
@@ -23,22 +20,13 @@ struct FinishSettingUpRow: View {
     }
 
     var body: some View {
-        if dismissed {
-            EmptyView()
-        } else {
-            cardBody
-        }
-    }
-
-    private var cardBody: some View {
         let shape = RoundedRectangle(cornerRadius: 12)
         let isGhost = redactionReasons.isGhost
         let doneLabel = "\(setup.doneCount) of \(setup.total) done"
         let posters = effectivePosters
         let handle = effectiveHandle
-        let dismissLabel = setup.next == .history ? "Finish without connecting" : "Skip setup"
 
-        return HStack(alignment: .center, spacing: Spacing.s32) {
+        HStack(alignment: .center, spacing: Spacing.s32) {
             VStack(alignment: .leading, spacing: Spacing.s16) {
                 eyebrow(doneLabel: doneLabel, isGhost: isGhost)
 
@@ -57,17 +45,17 @@ struct FinishSettingUpRow: View {
                     }
                 }
 
-                if kitWide {
-                    HStack(spacing: Spacing.s16) {
-                        primaryCTA
-                        dismissButton(label: dismissLabel, isGhost: isGhost)
-                    }
-                } else {
-                    VStack(spacing: Spacing.s8) {
-                        primaryCTA
-                        dismissButton(label: dismissLabel, isGhost: isGhost)
+                Button {
+                    openWelcome(at: setup.next)
+                } label: {
+                    HStack(spacing: Spacing.s8) {
+                        Text(verbatim: setup.action)
+                        GlyphIcon(glyph: .arrowRight16, size: 14)
                     }
                 }
+                .buttonStyle(.primaryCapsule(.md, leadingIcon: false, fullWidth: !kitWide))
+                .accessibilityLabel(Text(verbatim: setup.action))
+                .accessibilityHint(Text(verbatim: setup.line))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -99,48 +87,6 @@ struct FinishSettingUpRow: View {
             guard !isGhost else { return }
             await WelcomeSession.prewarm(model: model, target: setup.next)
         }
-    }
-
-    private var primaryCTA: some View {
-        Button {
-            openWelcome(at: setup.next)
-        } label: {
-            HStack(spacing: Spacing.s8) {
-                Text(verbatim: setup.action)
-                GlyphIcon(glyph: .arrowRight16, size: 14)
-            }
-        }
-        .buttonStyle(.primaryCapsule(.md, leadingIcon: false, fullWidth: !kitWide))
-        .accessibilityLabel(Text(verbatim: setup.action))
-        .accessibilityHint(Text(verbatim: setup.line))
-    }
-
-    private func dismissButton(label: String, isGhost: Bool) -> some View {
-        Button {
-            dismissing = true
-            withAnimation(.snappy(duration: 0.24)) {
-                dismissed = true
-            }
-            Task {
-                let ok = await model.dismissWelcome()
-                dismissing = false
-                if !ok {
-                    withAnimation(.snappy(duration: 0.24)) {
-                        dismissed = false
-                    }
-                    toast?.show(String(localized: .saveFailed), isError: true)
-                }
-            }
-        } label: {
-            Text(verbatim: label)
-                .kitFont(.caption)
-                .foregroundStyle(.white.opacity(0.6))
-                .underline(!isGhost, color: .white.opacity(0.25))
-                .padding(.vertical, Spacing.s4)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .disabled(dismissing || isGhost)
     }
 
     private var effectivePosters: [String] {

@@ -14,23 +14,30 @@ const OVERVIEW_LENGTH = 210;
  * `GET /api/me/welcome/series/:id`, from the series page's cached loaders;
  * the page reads it back with this schema.
  */
-export const WelcomeCardSchema = v.object({
-  ageRating: v.nullable(v.string()),
-  backdrop: v.nullable(v.string()),
-  backdropColor: v.nullable(v.string()),
-  genres: v.string(),
-  id: v.number(),
-  imdbId: v.nullable(v.string()),
-  logo: v.nullable(v.string()),
-  overview: v.string(),
-  rating: v.nullable(v.object({ value: v.number(), votes: v.number() })),
-  seasons: v.number(),
-  service: v.nullable(v.object({ logo: v.string(), name: v.string() })),
-  title: v.string(),
-  year: v.string(),
-});
+export const WelcomeCardSchema = v.pipe(
+  v.object({
+    ageRating: v.nullable(v.string()),
+    backdrop: v.nullable(v.string()),
+    backdropColor: v.nullable(v.string()),
+    genres: v.string(),
+    id: v.number(),
+    imdbId: v.nullable(v.string()),
+    logo: v.nullable(v.string()),
+    overview: v.string(),
+    rating: v.nullable(
+      v.pipe(v.object({ value: v.number(), votes: v.number() }), v.readonly()),
+    ),
+    seasons: v.number(),
+    service: v.nullable(
+      v.pipe(v.object({ logo: v.string(), name: v.string() }), v.readonly()),
+    ),
+    title: v.string(),
+    year: v.string(),
+  }),
+  v.readonly(),
+);
 
-export type WelcomeCard = Readonly<v.InferOutput<typeof WelcomeCardSchema>>;
+export type WelcomeCard = v.InferOutput<typeof WelcomeCardSchema>;
 
 /**
  * The overview cut after a whole sentence once it passes `max` characters

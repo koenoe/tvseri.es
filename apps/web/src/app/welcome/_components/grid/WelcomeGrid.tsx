@@ -11,6 +11,7 @@ import Button from '@/components/ui/button/Button';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 
+import { isHeldOnWatching } from '../../_lib/TilesContext';
 import type { Grid } from '../../_lib/useSuggestions';
 import { useViewportSize } from '../../_lib/useViewportSize';
 import type { SearchState } from '../../_lib/useWelcomeSearch';
@@ -30,12 +31,11 @@ function GhostTiles({ adaptive = false }: Readonly<{ adaptive?: boolean }>) {
     <>
       {keys.map((key) => {
         const slot = adaptive ? posterSlotClass(key) : '';
+        const tileClass = slot
+          ? `flex flex-col gap-2 ${slot}`
+          : 'flex flex-col gap-2';
         return (
-          <div
-            aria-hidden="true"
-            className={`flex flex-col gap-2 ${slot}`}
-            key={key}
-          >
+          <div aria-hidden="true" className={tileClass} key={key}>
             <span className={`aspect-2/3 rounded-12 ${GHOST_FILL}`} />
             <span className={`h-4 w-3/4 rounded-4 ${GHOST_FILL}`} />
           </div>
@@ -65,8 +65,10 @@ function GridMessage({
   title: string;
 }>) {
   return (
-    <div className="mx-auto flex max-w-[400px] flex-col items-center gap-2 py-12 text-center">
-      <p className="text-body font-medium text-white">{title}</p>
+    <div className="mx-auto flex w-full max-w-[400px] flex-col items-center gap-2 py-12 text-center">
+      <p className="w-full break-words text-body font-medium text-white">
+        {title}
+      </p>
       {body ? <p className="text-body-sm text-white/60">{body}</p> : null}
       {action && onAction ? (
         <div className="pt-2">
@@ -84,11 +86,13 @@ type Props = Readonly<{
   mode: 'watched' | 'watching';
   onMore: () => void;
   onOpen: (tile: AppWelcomeTile) => void;
+  onPreloadCard?: () => void;
   onRetryGrid: () => void;
   onRetrySearch: () => void;
-  onTap: (tile: AppWelcomeTile) => void;
+  onTap: (tile: AppWelcomeTile, state: AppWelcomeState) => void;
   query: string;
   search: SearchState;
+  seenHere: ReadonlySet<number>;
   states: ReadonlyMap<number, AppWelcomeState>;
   welcome: AppWelcome;
 }>;
@@ -103,11 +107,13 @@ export default function WelcomeGrid({
   mode,
   onMore,
   onOpen,
+  onPreloadCard,
   onRetryGrid,
   onRetrySearch,
   onTap,
   query,
   search,
+  seenHere,
   states,
   welcome,
 }: Props) {
@@ -136,6 +142,7 @@ export default function WelcomeGrid({
     targetCount,
     trimmed,
   ]);
+
   if (trimmed) {
     if (search.kind === 'loading' && search.ghosts) {
       return (
@@ -168,11 +175,9 @@ export default function WelcomeGrid({
       );
     }
     if (search.kind === 'results' && search.items.length === 0) {
+      const noResultsTitle = fill(welcome.grid.noResults, { q: trimmed });
       return (
-        <GridMessage
-          body={welcome.grid.noResultsBody}
-          title={fill(welcome.grid.noResults, { q: trimmed })}
-        />
+        <GridMessage body={welcome.grid.noResultsBody} title={noResultsTitle} />
       );
     }
     const items = search.kind === 'results' ? search.items : grid.items;
@@ -193,17 +198,26 @@ export default function WelcomeGrid({
           </p>
         ) : null}
         <div className={WELCOME_POSTER_GRID}>
-          {items.map((tile, index) => (
-            <WelcomeTile
-              eager={index < 6}
-              key={tile.seriesId}
-              mode={mode}
-              onOpen={onOpen}
-              onTap={onTap}
-              state={states.get(tile.seriesId) ?? tile.state}
-              tile={tile}
-            />
-          ))}
+          {items.map((tile, index) => {
+            const tileState = states.get(tile.seriesId) ?? tile.state;
+            const heldWatching =
+              mode === 'watched' &&
+              isHeldOnWatching(tileState, seenHere.has(tile.seriesId));
+            const eager = index < 6;
+            return (
+              <WelcomeTile
+                eager={eager}
+                heldWatching={heldWatching}
+                key={tile.seriesId}
+                mode={mode}
+                onOpen={onOpen}
+                onPreloadCard={onPreloadCard}
+                onTap={onTap}
+                state={tileState}
+                tile={tile}
+              />
+            );
+          })}
         </div>
       </div>
     );
@@ -222,29 +236,36 @@ export default function WelcomeGrid({
     );
   }
 
+  const loadingMore = grid.status === 'more';
+
   return (
     <div className="flex flex-col gap-10">
       <div className={WELCOME_POSTER_GRID}>
-        {grid.items.map((tile, index) => (
-          <WelcomeTile
-            eager={index < 6}
-            key={tile.seriesId}
-            mode={mode}
-            onOpen={onOpen}
-            onTap={onTap}
-            state={states.get(tile.seriesId) ?? tile.state}
-            tile={tile}
-          />
-        ))}
-        {grid.status === 'more' ? <GhostTiles /> : null}
+        {grid.items.map((tile, index) => {
+          const tileState = states.get(tile.seriesId) ?? tile.state;
+          const heldWatching =
+            mode === 'watched' &&
+            isHeldOnWatching(tileState, seenHere.has(tile.seriesId));
+          const eager = index < 6;
+          return (
+            <WelcomeTile
+              eager={eager}
+              heldWatching={heldWatching}
+              key={tile.seriesId}
+              mode={mode}
+              onOpen={onOpen}
+              onPreloadCard={onPreloadCard}
+              onTap={onTap}
+              state={tileState}
+              tile={tile}
+            />
+          );
+        })}
+        {loadingMore ? <GhostTiles /> : null}
       </div>
       <div className="flex justify-center">
         {grid.nextPage ? (
-          <Button
-            onClick={onMore}
-            pending={grid.status === 'more'}
-            variant="tonal"
-          >
+          <Button onClick={onMore} pending={loadingMore} variant="tonal">
             {welcome.grid.showMore}
           </Button>
         ) : grid.status === 'ready' && grid.items.length > 0 ? (

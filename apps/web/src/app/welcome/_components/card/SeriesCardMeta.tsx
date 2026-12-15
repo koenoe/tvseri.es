@@ -19,7 +19,7 @@ import cn from '@/lib/cn';
 import { ratedLabel } from '@/lib/format/rating';
 import type { WelcomeCard } from '@/lib/welcome/card';
 
-const META_ROW = 'w-full gap-3 md:gap-4';
+const META_ROW = 'h-7 w-full gap-3 md:gap-4';
 const RATING_PROVIDER = 'flex shrink-0 gap-2 max-md:ml-auto md:ml-6';
 const SERVICE_ICON: ServiceIconLayout = {
   className: 'block size-7 rounded-4',
@@ -58,7 +58,7 @@ export default function SeriesCardMeta({
           width={300}
         />
       ) : (
-        <h3 className="font-display text-display text-balance text-white">
+        <h3 className="line-clamp-3 break-words font-display text-display text-balance text-white">
           {title}
         </h3>
       )}
@@ -88,7 +88,7 @@ export default function SeriesCardMeta({
         </div>
       ) : card ? (
         <>
-          <MetaRow className={META_ROW}>
+          <MetaRow className={META_ROW} fit="drop">
             <MetaItem icon={calendarGlyph}>{card.year}</MetaItem>
             <MetaItem icon={seasonGlyph}>{seasonWord}</MetaItem>
             <MetaItem icon={tagGlyph} shrink title={card.genres ?? undefined}>
@@ -98,7 +98,7 @@ export default function SeriesCardMeta({
               <span className={RATING_PROVIDER}>
                 {card.ageRating ? (
                   <span
-                    className="flex size-7 min-w-7 w-auto items-center justify-center rounded-6 border border-white/60 px-1.5 text-[12px] leading-5 opacity-60"
+                    className="flex h-7 min-w-7 items-center justify-center rounded-6 border border-white/60 px-1.5 text-caption opacity-60"
                     title={ratedTitle}
                   >
                     <span className="sr-only">Rated </span>
@@ -117,7 +117,7 @@ export default function SeriesCardMeta({
             ) : null}
           </MetaRow>
           {card.overview ? (
-            <p className="line-clamp-3 max-w-[560px] text-body-sm text-pretty text-white/85 md:text-body md:text-white/80">
+            <p className="line-clamp-3 max-w-[560px] text-body-sm text-pretty text-white/80 md:text-body">
               {card.overview}
             </p>
           ) : null}

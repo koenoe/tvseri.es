@@ -55,11 +55,11 @@ describe('setupAnswer', () => {
       parts: NONE,
       welcomeSeen: false,
     });
-    expect(setup?.empty.continueWatching).toEqual({
-      action: 'Pick what you’re watching',
-      body: 'Say where you’re up to and your next episodes show here.',
+    expect(setup?.empty.thisWeek).toEqual({
+      action: 'Add series you follow',
+      body: 'Follow a series and its next episodes and premieres land on your calendar.',
       part: 'watching',
-      title: 'Nothing on Watching yet',
+      title: 'Nothing coming up yet',
     });
     expect(setup?.empty.thisWeek.part).toBe('watching');
   });

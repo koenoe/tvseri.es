@@ -14,6 +14,7 @@ struct WelcomeGridStep: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
     @Environment(\.toastCenter) private var toast
     @State private var focusedTile: WelcomeTile?
 
@@ -51,9 +52,9 @@ struct WelcomeGridStep: View {
 
                 gridContent
             }
-            .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose))
-            .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
-            .padding(.bottom, 108)
+            .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
+            .padding(.top, WelcomeLayout.stepTopPadding)
+            .padding(.bottom, Spacing.s24)
             .frame(maxWidth: .infinity)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -110,7 +111,7 @@ struct WelcomeGridStep: View {
             switch searchState {
             case .idle, .searching:
                 VStack(alignment: .leading, spacing: Spacing.s12) {
-                    Text(verbatim: "Searching…")
+                    Text("Searching…")
                         .kitFont(.meta)
                         .foregroundStyle(.white.opacity(0.6))
                     ghostGrid
@@ -123,7 +124,7 @@ struct WelcomeGridStep: View {
                     )
                 } else {
                     VStack(alignment: .leading, spacing: Spacing.s12) {
-                        Text(verbatim: "\(items.count) \(items.count == 1 ? "result" : "results")")
+                        Text("^[\(items.count) result](inflect: true)")
                             .kitFont(.meta)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))
@@ -156,8 +157,17 @@ struct WelcomeGridStep: View {
             }
         } else {
             VStack(spacing: Spacing.s24) {
-                posterGrid(grid.tiles, loadingMore: grid.loading && !grid.tiles.isEmpty)
-                if grid.nextPage != nil {
+                VStack(spacing: max(pose.gutter, Spacing.s20)) {
+                    posterGrid(grid.tiles)
+                    if grid.loading && !grid.tiles.isEmpty {
+                        ghostGrid
+                    }
+                }
+                if grid.failed && !grid.tiles.isEmpty {
+                    RetryLine(message: "More suggestions didn’t load.") {
+                        await session.loadPage(activeList, model: model)
+                    }
+                } else if grid.nextPage != nil {
                     Button {
                         Task { await session.loadPage(activeList, model: model) }
                     } label: {
@@ -182,7 +192,7 @@ struct WelcomeGridStep: View {
         }
     }
 
-    private func posterGrid(_ tiles: [WelcomeTile], loadingMore: Bool = false) -> some View {
+    private func posterGrid(_ tiles: [WelcomeTile]) -> some View {
         LazyVGrid(columns: posterColumns, spacing: max(pose.gutter, Spacing.s20)) {
             ForEach(tiles) { tile in
                 let liveState = session.state(tile.seriesId) ?? tile.state
@@ -191,21 +201,10 @@ struct WelcomeGridStep: View {
                     state: liveState,
                     mode: part,
                     heldOnWatching: part == .watched && session.isWatching(tile.seriesId),
+                    onWatching: welcome.watched.onWatching,
                     onTap: { handleTap(tile) },
                     onSeasons: { focusedTile = tile }
                 )
-            }
-            if loadingMore {
-                ForEach(0..<12, id: \.self) { index in
-                    VStack(alignment: .leading, spacing: Spacing.s6) {
-                        Ghost(shape: RoundedRectangle(cornerRadius: 10))
-                            .aspectRatio(2 / 3, contentMode: .fit)
-                        GhostLine(.caption, width: .fraction(0.75))
-                    }
-                    .ghostPulse()
-                    .id("more-ghost-\(index)")
-                    .accessibilityHidden(true)
-                }
             }
         }
     }
@@ -225,11 +224,7 @@ struct WelcomeGridStep: View {
     }
 
     private var posterColumns: [GridItem] {
-        let count = switch pose {
-        case .closed: 3
-        case .tall: 4
-        case .wide: 5
-        }
+        let count = WelcomeLayout.posterColumnCount(for: pose, kitWide: kitWide)
         return Array(repeating: GridItem(.flexible(), spacing: pose.gutter, alignment: .top), count: count)
     }
 
@@ -285,11 +280,22 @@ struct WelcomeGridStep: View {
                 } else {
                     let currentPart = part
                     let currentModel = model
+                    let currentToast = toast
                     toast?.show(
                         message,
                         undoLabel: String(localized: .undo),
                         undo: {
-                            await session.undo(result, page: page, in: currentPart, model: currentModel)
+                            guard let undoResult = await session.undo(result, page: page, in: currentPart, model: currentModel) else {
+                                return
+                            }
+                            switch undoResult.outcome {
+                            case .signedOut:
+                                currentToast?.showSignIn()
+                            case .failed:
+                                currentToast?.show(undoResult.failureMessage ?? String(localized: .saveFailed), isError: true)
+                            case .saved, .savedUnread, .refused:
+                                break
+                            }
                         }
                     )
                 }

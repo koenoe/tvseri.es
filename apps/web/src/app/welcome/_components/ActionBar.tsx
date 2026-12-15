@@ -29,13 +29,13 @@ export default function ActionBar({
   const trailing = last ? undefined : arrowRightGlyph;
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-2 px-gutter pt-3 md:bottom-12 md:justify-end"
+      className="pointer-events-none fixed inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-20 mx-auto flex w-full max-w-page items-center justify-between gap-2 px-gutter pt-3 md:bottom-12 md:justify-end"
       ref={clearToastOver}
     >
       <div className="pointer-events-auto flex w-full items-center justify-between gap-2 md:w-auto md:justify-end">
         {onBack ? (
           <Button
-            className="shadow-tile-deep"
+            className="shrink-0 shadow-tile-deep"
             icon={arrowLeftGlyph}
             onClick={onBack}
             size="lg"
@@ -48,7 +48,7 @@ export default function ActionBar({
         )}
         <Button
           aria-disabled={blocked}
-          className="min-w-[176px] justify-center shadow-tile-deep"
+          className="min-w-0 flex-1 justify-center shadow-tile-deep sm:min-w-[176px] sm:flex-none"
           onClick={blocked ? undefined : onPrimary}
           pending={pending}
           size="lg"

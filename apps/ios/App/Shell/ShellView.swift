@@ -141,7 +141,7 @@ struct ShellView: View {
                 openSearch(with: query)
             })
             .environment(\.openSettings, OpenSettingsAction { openSettings(at: $0) })
-            .environment(\.openWelcome, OpenWelcomeAction { openWelcome(at: $0) })
+            .environment(\.openWelcome, OpenWelcomeAction(owner: ObjectIdentifier(overlays)) { openWelcome(at: $0) })
             // Settings' view types resolved before its first open.
             .background {
                 SettingsWarmup()
@@ -416,6 +416,11 @@ struct ShellView: View {
     private func closeWelcome() {
         welcomePresentation = nil
         model.profileStore.notifyLibraryChanged()
+        Task {
+            async let home: Void = model.homeViewer.load(model: model, force: true)
+            async let overview: Void = model.ownerProfile.loadOverview(model: model, force: true, joining: false)
+            _ = await (home, overview)
+        }
         Task {
             guard await model.takePasskeyOffer() else { return }
             shellToast.showNext(String(localized: .passkeyOffer), undoLabel: String(localized: .addPasskey)) {

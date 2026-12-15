@@ -20,10 +20,12 @@ import { POPULAR_GRID_CLASS } from '@/components/services/PopularCard';
 import ServicePicker from '@/components/services/ServicePicker';
 import Button from '@/components/ui/button/Button';
 import { HIT_Y } from '@/components/ui/button/hitArea';
+import { CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import { closeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { readAs } from '@/lib/api/readAs';
+import cn from '@/lib/cn';
 import { createLoader } from '@/lib/lazy/createLoader';
 import { useLoader } from '@/lib/lazy/useLoader';
 import useRouteRefresh from '@/lib/navigation/useRouteRefresh';
@@ -32,9 +34,8 @@ import { popularLabel } from '@/lib/watchProviders/popular';
 import type { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 
+import { useTiles } from '../../_lib/TilesContext';
 import type { WelcomeView } from '../../_lib/types';
-import { forgetSeriesCards } from '../../_lib/useSeriesCard';
-import { forgetSuggestions } from '../../_lib/useSuggestions';
 import { useViewportSize } from '../../_lib/useViewportSize';
 import { CENTERED_WIDE_COLUMN } from '../layout';
 import StepHead from '../StepHead';
@@ -79,7 +80,12 @@ type Props = Readonly<{
  */
 export default function ServicesStep({ onTop, services, top, view }: Props) {
   const { welcome } = view;
-  const { choose, region } = useSavedRegion(view.region);
+  const { resetCaches } = useTiles();
+  const {
+    choose,
+    committed: committedRegion,
+    region,
+  } = useSavedRegion(view.region);
   const [regionFrom, setRegionFrom] = useState<'account' | 'locale'>(
     view.regionFrom,
   );
@@ -112,19 +118,20 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
     () => new Set(services.selected.map((provider) => provider.id)),
     [services.selected],
   );
-  const selectionKey = useMemo(
-    () => `${region}:${services.selected.map((p) => p.id).join(',')}`,
-    [region, services.selected],
+  // Track committed (post-save) services & region so `/top` and cache resets
+  // run after DynamoDB writes land, never racing ahead of Server Actions.
+  const committedKey = useMemo(
+    () => `${committedRegion}:${services.committed.map((p) => p.id).join(',')}`,
+    [committedRegion, services.committed],
   );
-  const initialKey = useRef(selectionKey);
+  const initialKey = useRef(committedKey);
 
   useEffect(() => {
-    if (selectionKey === initialKey.current) {
+    if (committedKey === initialKey.current) {
       return;
     }
-    initialKey.current = selectionKey;
-    forgetSuggestions();
-    forgetSeriesCards();
+    initialKey.current = committedKey;
+    resetCaches();
     const controller = new AbortController();
     void readAs(
       fetch('/api/me/welcome/top', {
@@ -138,7 +145,7 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
       }
     });
     return () => controller.abort();
-  }, [onTop, selectionKey]);
+  }, [committedKey, onTop, resetCaches]);
 
   const toggleOpen = useCallback(() => setOpen((value) => !value), []);
   const close = useCallback(() => {
@@ -202,15 +209,19 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
         </Button>
       </div>
       <div aria-hidden="true" className={POPULAR_GRID_CLASS}>
-        {SERVICE_SLOT_INDICES.map((key) => (
-          <span
-            className={`flex flex-col items-center gap-2.5 rounded-16 bg-white/4 px-2 py-4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] ${serviceSlotClass(key)}`}
-            key={key}
-          >
-            <span className={`size-14 rounded-12 ${GHOST_FILL}`} />
-            <span className={`h-3 w-14 rounded-4 ${GHOST_FILL}`} />
-          </span>
-        ))}
+        {SERVICE_SLOT_INDICES.map((key) => {
+          const ghostClass = cn(
+            'flex flex-col items-center gap-2.5 px-2 py-4',
+            CARD_SURFACE,
+            serviceSlotClass(key),
+          );
+          return (
+            <span className={ghostClass} key={key}>
+              <span className={`size-14 rounded-12 ${GHOST_FILL}`} />
+              <span className={`h-3 w-14 rounded-4 ${GHOST_FILL}`} />
+            </span>
+          );
+        })}
       </div>
     </div>
   );
@@ -220,12 +231,14 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
 
   const changeLinkClass = `${HIT_Y[12]} relative cursor-pointer text-meta font-medium text-white/80 underline decoration-white/30 underline-offset-3 transition-colors hover:text-white`;
 
+  const regionLine = `Services in ${countryName} · ${regionOrigin}`;
+
   return (
     <div className="relative h-full">
-      <WelcomeScroll centered>
+      <WelcomeScroll>
         <main className={CENTERED_WIDE_COLUMN}>
           <StepHead body={welcome.services.body} title={welcome.services.title}>
-            <div className="pt-2">
+            <div className="max-w-full pt-2">
               <TopPill top={top} />
             </div>
           </StepHead>
@@ -244,8 +257,8 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
               <div className="flex flex-wrap items-center gap-2 text-meta text-white/60">
                 <span className="inline-flex min-w-0 items-center gap-2">
                   <Flag className="h-3.5 w-5 shrink-0" code={region} />
-                  <span className="truncate">
-                    {`Services in ${countryName} · ${regionOrigin}`}
+                  <span className="truncate" title={regionLine}>
+                    {regionLine}
                   </span>
                 </span>
                 <button

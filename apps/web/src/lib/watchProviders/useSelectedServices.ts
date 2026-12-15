@@ -120,5 +120,5 @@ export function useSelectedServices(
     [apply, ledger],
   );
 
-  return { reorder, selected, toggle };
+  return { committed, reorder, selected, toggle };
 }

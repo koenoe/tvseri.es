@@ -66,6 +66,14 @@ test.describe('welcome (/welcome)', () => {
     await page.waitForURL((url) => url.pathname === '/');
     await expect(page.locator('[data-slot="setup"]')).toBeVisible();
     await page.locator('[data-slot="setup"]').getByRole('link').click();
-    await page.waitForURL((url) => url.pathname === '/welcome');
+    await page.waitForURL(
+      (url) => url.pathname === '/welcome' && url.searchParams.has('step'),
+    );
+    await expect(
+      page.getByRole('heading', {
+        level: 1,
+        name: 'Which services do you use?',
+      }),
+    ).toBeVisible();
   });
 });

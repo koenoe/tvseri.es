@@ -53,7 +53,7 @@ const ONLY_SERVICES =
 export default function SetupRowGhost({
   className,
 }: Readonly<{ className?: string }>) {
-  const classes = cn(PULSE, className);
+  const classes = cn('@container', PULSE, className);
   return (
     <div aria-hidden className={classes} data-placeholder={SETUP_SLOT}>
       <div className={SETUP_CARD}>
@@ -72,16 +72,13 @@ export default function SetupRowGhost({
           </div>
 
           <div className={cn(SETUP_COPY_WRAP, 'w-full')}>
-            <TextLine
-              className="text-title-2 md:text-[26px] md:leading-8"
-              width="w-60 max-w-full"
-            />
+            <TextLine className="text-title-2" width="w-60 max-w-full" />
             <TextLine className="text-body-sm" width="w-[420px] max-w-full" />
             <TextLine className="text-body-sm" width="w-64 max-w-full" />
           </div>
 
           <ButtonFace
-            className="mt-0.5 max-md:w-full max-md:justify-center"
+            className="mt-0.5 w-full justify-center @[680px]:w-auto @[680px]:justify-start"
             size="md"
             trailingIcon={arrowRightGlyph}
             variant="primary"
@@ -128,13 +125,27 @@ export default function SetupRowGhost({
 
           {/* History: stacked sources + wire + TV hub */}
           <div
-            className={cn(ONLY_HISTORY, 'items-center justify-center gap-4')}
+            className={cn(
+              ONLY_HISTORY,
+              'items-center justify-center gap-2.5 @[820px]:gap-4',
+            )}
           >
             <div className="flex items-center">
               <span className={HISTORY_TILE} />
-              <span className={cn(HISTORY_TILE, '-ml-3 translate-y-1')} />
-              <span className={cn(HISTORY_TILE, '-ml-3 -translate-y-1')} />
+              <span
+                className={cn(
+                  HISTORY_TILE,
+                  '-ml-4 translate-y-1 @[820px]:-ml-3',
+                )}
+              />
+              <span
+                className={cn(
+                  HISTORY_TILE,
+                  '-ml-4 -translate-y-1 @[820px]:-ml-3',
+                )}
+              />
             </div>
+            {/* contrast-exempt: decorative arrow inside aria-hidden loading ghost */}
             <div className="flex items-center gap-1.5 text-white/15">
               <span className="flex items-center gap-1.5">
                 <span className={cn('size-[5px] rounded-full', GHOST_FILL)} />
@@ -143,7 +154,12 @@ export default function SetupRowGhost({
               </span>
               <Icon glyph={arrowRightGlyph} size={14} />
             </div>
-            <span className={cn('size-15 rounded-16', GHOST_FILL)} />
+            <span
+              className={cn(
+                'size-12 rounded-[13px] @[820px]:size-15 @[820px]:rounded-16',
+                GHOST_FILL,
+              )}
+            />
           </div>
         </div>
       </div>

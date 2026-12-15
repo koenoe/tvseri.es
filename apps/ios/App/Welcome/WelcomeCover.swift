@@ -12,20 +12,20 @@ struct WelcomeCover: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
     @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.windowCameraLine) private var windowCameraLine
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var session: WelcomeSession
-    @State private var settingsData = SettingsData()
+    @State private var settingsData: SettingsData
     @State private var servicesEditor = ServicesEditor()
     @State private var toast = ToastCenter()
     @State private var usernameAction = WelcomeUsernameAction()
     @State private var focusArt: (backdrop: String, color: String?)?
-    @State private var stepDirection = 1
+    @State private var stepDirection = WelcomeStepDirection()
     @State private var hasNavigated = false
-    @State private var swipeHaptic = 0
-    @State private var railFrame: CGRect = .null
+    @State private var trailingOcclusionInset: CGFloat = 0
     @State private var gridQuery = ""
     @State private var isOffline = false
     @FocusState private var gridSearchFocused: Bool
@@ -62,12 +62,21 @@ struct WelcomeCover: View {
     }
 
     private var horizontalInset: CGFloat {
-        WelcomeLayout.horizontalInset(for: pose)
+        WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide)
+    }
+
+    private var introHorizontalInset: CGFloat {
+        WelcomeLayout.introHorizontalInset(for: pose)
     }
 
     var body: some View {
         stageContent
-            .ignoresSafeArea(.container, edges: pose == .tall ? [] : .horizontal)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.reservedRegions(kind: .occlusion)
+                    .filter { $0.isActive && $0.frame.height > 0 && $0.frame.minY < 100 && $0.frame.midX > proxy.size.width / 2 }
+                    .map { max(0, proxy.size.width - $0.frame.minX) + Spacing.s12 }
+                    .max() ?? 0
+            } action: { trailingOcclusionInset = $0 }
             .overlay(alignment: .topLeading) {
                 if session.flow.isOpening, (session.welcome != nil || (!session.failed && startPart == nil)) {
                     FloatingWordmark()
@@ -79,10 +88,8 @@ struct WelcomeCover: View {
             .overlay {
                 ToastOverlay(
                     center: toast,
-                    horizontalPadding: horizontalInset,
-                    centeredOnWide: true
+                    horizontalPadding: horizontalInset
                 )
-                .ignoresSafeArea(.container, edges: pose == .tall ? [] : .horizontal)
             }
             .environment(\.toastCenter, toast)
             .environment(\.pageGroundSource, PageGroundSource(pageInk))
@@ -109,15 +116,14 @@ struct WelcomeCover: View {
     private var stageContent: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(.rect)
-            .simultaneousGesture(stepSwipe)
-            .onPreferenceChange(WelcomeProfileRailFrameKey.self) { railFrame = $0 }
-            .sensoryFeedback(.selection, trigger: swipeHaptic)
-            .mask {
-                if session.flow.isOpening {
-                    Color.white.ignoresSafeArea()
-                } else {
-                    scrollEdgeMask
+            .safeAreaBar(edge: .bottom) {
+                if !session.flow.isOpening, let welcome = session.welcome {
+                    bottomActionBar(welcome)
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .move(edge: .bottom).combined(with: .opacity)
+                        )
                 }
             }
             .overlay(alignment: .top) {
@@ -154,46 +160,9 @@ struct WelcomeCover: View {
                     .transition(.opacity)
                 }
             }
-            .overlay(alignment: .bottom) {
-                if !session.flow.isOpening, let welcome = session.welcome {
-                    bottomChrome(welcome)
-                        .transition(
-                            reduceMotion
-                                ? .opacity
-                                : .move(edge: .bottom).combined(with: .opacity)
-                        )
-                }
-            }
             .background { coverBackground }
             .containerBackground(.clear, for: .navigation)
             .animation(stepAnimation, value: session.flow.isOpening)
-    }
-
-    /// Prototype `mask-image` for scrolling steps: scrolling content fades to
-    /// transparent behind the top bar and behind the floating bottom pills all
-    /// the way to the bottom bezel, letting the blurred atmosphere breathe
-    /// cleanly with nothing peeking underneath the pills.
-    private var scrollEdgeMask: some View {
-        VStack(spacing: 0) {
-            Color.clear
-                .frame(height: pose == .closed ? topControlTop + SheetClose.diameter + 4 : 60)
-            LinearGradient(
-                colors: [.clear, .white],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: 28)
-            Color.white
-            LinearGradient(
-                colors: [.white, .clear],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: 52)
-            Color.clear
-                .frame(height: 54)
-        }
-        .ignoresSafeArea()
     }
 
     /// Top inset aligning the 44 pt top chrome row with each pose's hardware /
@@ -214,14 +183,10 @@ struct WelcomeCover: View {
         }
     }
 
-    /// Trailing inset for `Later` / `Set up later`: clears the outer camera
-    /// capsule on Duo Closed (`windowSafeTop == 0`), and aligns exactly with
-    /// `horizontalInset` (posters, cards & Continue button) on every other pose.
+    /// Trailing inset for `Later` / `Set up later`: clears any active hardware
+    /// occlusion reported inside the safe area while aligning with the step grid.
     private var topTrailingInset: CGFloat {
-        if pose == .closed && windowSafeTop == 0 {
-            return 84
-        }
-        return horizontalInset
+        max(horizontalInset, trailingOcclusionInset)
     }
 
     private func laterGlassPill(label: String, accessibilityLabel: String) -> some View {
@@ -279,12 +244,12 @@ struct WelcomeCover: View {
                     RetryLine(message: "Welcome didn’t load.") {
                         await session.load(model: model)
                     }
-                    Button("Close") { onClose() }
+                    Button("Close", action: onClose)
                         .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
                 }
                 .padding(Spacing.page)
             } else {
-                loadingSkeleton
+                WelcomeLoadingSkeleton(startPart: startPart)
             }
         }
         .animation(hasNavigated ? stepAnimation : nil, value: session.flow.index)
@@ -298,7 +263,7 @@ struct WelcomeCover: View {
                 top: session.top,
                 onStart: {
                     hasNavigated = true
-                    stepDirection = 1
+                    stepDirection.sign = 1
                     withAnimation(stepAnimation) {
                         _ = session.flow.advance()
                     }
@@ -352,8 +317,8 @@ struct WelcomeCover: View {
 
     private static let chromeVeil = Color(red: 10 / 255, green: 13 / 255, blue: 14 / 255)
 
-    /// Intro top bar: places `Later` / `Set up later` on the exact same
-    /// trailing margin and vertical line as steps 1–4.
+    /// Intro top bar: matches `WelcomeIntroView`'s horizontal padding so
+    /// loading skeleton and loaded intro share the exact same grid.
     private func introTopChrome(_ welcome: Welcome) -> some View {
         HStack {
             Spacer(minLength: 0)
@@ -362,8 +327,8 @@ struct WelcomeCover: View {
                 accessibilityLabel: welcome.actions.later
             )
         }
-        .padding(.leading, horizontalInset)
-        .padding(.trailing, topTrailingInset)
+        .padding(.leading, introHorizontalInset)
+        .padding(.trailing, max(introHorizontalInset, trailingOcclusionInset))
         .frame(height: SheetClose.diameter)
         .padding(.top, topControlTop)
         .ignoresSafeArea(.container, edges: .top)
@@ -389,51 +354,46 @@ struct WelcomeCover: View {
             .ignoresSafeArea(.container, edges: [.top, .horizontal])
             .allowsHitTesting(false)
 
-            ZStack {
-                WelcomeStepIndicator(
-                    index: index,
-                    total: total,
-                    label: label
-                )
-                .allowsHitTesting(false)
+            GlassEffectContainer(spacing: Spacing.s8) {
+                ZStack {
+                    WelcomeStepIndicator(
+                        index: index,
+                        total: total,
+                        label: label
+                    )
+                    .allowsHitTesting(false)
 
-                HStack(spacing: Spacing.s8) {
-                    if session.flow.canGoBack {
-                        Button {
-                            goBack()
-                        } label: {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
-                                .foregroundStyle(.primary)
+                    HStack(spacing: Spacing.s8) {
+                        if session.flow.canGoBack {
+                            Button {
+                                goBack()
+                            } label: {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
+                                    .foregroundStyle(.primary)
+                            }
+                            .buttonStyle(.glassCircle(SheetClose.diameter))
+                            .accessibilityLabel(Text(verbatim: welcome.actions.back))
                         }
-                        .buttonStyle(.glassCircle(SheetClose.diameter))
-                        .accessibilityLabel(Text(verbatim: welcome.actions.back))
-                    }
 
-                    Spacer(minLength: 0)
+                        Spacer(minLength: 0)
 
-                    if !session.flow.isLast {
-                        laterGlassPill(
-                            label: pose == .closed ? "Later" : welcome.actions.later,
-                            accessibilityLabel: welcome.actions.later
-                        )
+                        if !session.flow.isLast {
+                            laterGlassPill(
+                                label: pose == .closed ? "Later" : welcome.actions.later,
+                                accessibilityLabel: welcome.actions.later
+                            )
+                        }
                     }
+                    .padding(.leading, horizontalInset)
+                    .padding(.trailing, topTrailingInset)
                 }
-                .padding(.leading, horizontalInset)
-                .padding(.trailing, topTrailingInset)
             }
             .frame(height: SheetClose.diameter)
             .padding(.top, topControlTop)
             .ignoresSafeArea(.container, edges: .top)
         }
         .frame(maxWidth: .infinity, alignment: .top)
-    }
-
-    /// Floating bottom bar (prototype `.iosbar`), laid out inside `stageContent`
-    /// over `scrollEdgeMask` so scrolled content dissolves cleanly into the
-    /// blurred ground instead of peeking beneath the pills.
-    private func bottomChrome(_ welcome: Welcome) -> some View {
-        bottomActionBar(welcome)
     }
 
     private var hasGridSearch: Bool {
@@ -447,48 +407,50 @@ struct WelcomeCover: View {
         let withSearch = hasGridSearch
         let barHeight = CapsuleSize.lg.scaledHeight(at: typeSize)
 
-        return HStack(spacing: Spacing.s8) {
-            if withSearch {
-                bottomSearchPill(prompt: welcome.grid.search, height: barHeight)
-                    .transition(
-                        reduceMotion
-                            ? .opacity
-                            : .opacity.combined(with: .move(edge: .leading))
-                    )
-            } else {
-                Spacer(minLength: 0)
-            }
+        return GlassEffectContainer(spacing: Spacing.s8) {
+            HStack(spacing: Spacing.s8) {
+                if withSearch {
+                    bottomSearchPill(prompt: welcome.grid.search, height: barHeight)
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .opacity.combined(with: .move(edge: .leading))
+                        )
+                } else {
+                    Spacer(minLength: 0)
+                }
 
-            if withSearch && gridSearchFocused {
-                Button {
-                    gridQuery = ""
-                    gridSearchFocused = false
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
-                        .foregroundStyle(.primary)
-                }
-                .buttonStyle(.glassCircle(barHeight))
-                .accessibilityLabel(Text(.cancel))
-                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
-            } else {
-                Button {
-                    if isUsername {
-                        usernameAction.triggerSubmit()
-                    } else {
-                        advanceOrClose()
+                if withSearch && gridSearchFocused {
+                    Button {
+                        gridQuery = ""
+                        gridSearchFocused = false
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
+                            .foregroundStyle(.primary)
                     }
-                } label: {
-                    Text(verbatim: label)
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                        .frame(minWidth: withSearch ? 124 : 136)
+                    .buttonStyle(.glassCircle(barHeight))
+                    .accessibilityLabel(Text(.cancel))
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
+                } else {
+                    Button {
+                        if isUsername {
+                            usernameAction.triggerSubmit()
+                        } else {
+                            advanceOrClose()
+                        }
+                    } label: {
+                        Text(verbatim: label)
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                            .frame(minWidth: withSearch ? 124 : 136)
+                    }
+                    .buttonStyle(.primaryCapsule(.lg, fullWidth: false))
+                    .disabled(disabled)
+                    .shadow(color: .black.opacity(0.55), radius: 14, y: 8)
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: label)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
                 }
-                .buttonStyle(.primaryCapsule(.lg, fullWidth: false))
-                .disabled(disabled)
-                .shadow(color: .black.opacity(0.55), radius: 14, y: 8)
-                .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: label)
-                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
             }
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: gridSearchFocused)
@@ -501,8 +463,7 @@ struct WelcomeCover: View {
         .onDisappear { toast.pinnedBarTop = nil }
     }
 
-    /// Floating glass search pill beside the step's white capsule on Steps 2 & 3
-    /// (prototype `.iosbar > .ios-search`). Expands full width when focused.
+    /// Floating Liquid Glass search pill beside the step's white capsule on Steps 2 & 3.
     private func bottomSearchPill(prompt: String, height barHeight: CGFloat) -> some View {
         HStack(spacing: Spacing.s8) {
             GlyphIcon(glyph: .search16, size: 16)
@@ -539,11 +500,7 @@ struct WelcomeCover: View {
         .padding(.trailing, gridQuery.isEmpty ? Spacing.s16 : Spacing.s2)
         .frame(height: barHeight)
         .frame(maxWidth: .infinity)
-        .background(.ultraThinMaterial, in: .capsule)
-        .background(Color(red: 28 / 255, green: 34 / 255, blue: 35 / 255).opacity(0.55), in: .capsule)
-        .overlay {
-            Capsule().strokeBorder(.white.opacity(gridSearchFocused ? 0.35 : 0.14), lineWidth: 1)
-        }
+        .glassEffect(.regular.interactive(), in: .capsule)
         .shadow(color: .black.opacity(0.55), radius: 14, y: 8)
     }
 
@@ -565,69 +522,30 @@ struct WelcomeCover: View {
         reduceMotion ? nil : .timingCurve(0.32, 0.72, 0, 1, duration: 0.32)
     }
 
-    /// Directional horizontal step transition matching prototype `.fx-step` /
-    /// `.fx-step-back` and web `PageSlide`; falls back to pure fade with
-    /// Reduce Motion.
+    /// Directional horizontal step transition matching web `PageSlide`; reads
+    /// the live `stepDirection` box so reversing Forward ↔ Back slides the
+    /// exiting view out in the new direction rather than colliding.
     private var stepTransition: AnyTransition {
         if reduceMotion {
             return .opacity
         }
-        let dx: CGFloat = stepDirection >= 0 ? 28 : -28
-        return .asymmetric(
-            insertion: .opacity.combined(with: .offset(x: dx)),
-            removal: .opacity.combined(with: .offset(x: -dx * 0.65))
-        )
+        return AnyTransition(WelcomeStepSlideTransition(direction: stepDirection, distance: 28))
     }
 
-    /// Deliberate horizontal swipe across the stage: swipe right to go Back,
-    /// swipe left to return forward across steps already visited or completed.
-    /// Ignores drags starting inside the horizontal poster rail or while search
-    /// is focused so vertical/rail scrolling never triggers a step change.
-    private var stepSwipe: some Gesture {
-        DragGesture(minimumDistance: 24, coordinateSpace: .global)
-            .onEnded { value in
-                guard !gridSearchFocused else { return }
-                if !railFrame.isNull, railFrame.contains(value.startLocation) { return }
-                let dx = value.translation.width
-                let dy = value.translation.height
-                let predicted = value.predictedEndTranslation.width
-                guard abs(dx) > abs(dy) * 1.5,
-                      abs(dx) >= 56 || abs(predicted) >= 96 else { return }
-                if dx > 0, session.flow.canGoBack {
-                    swipeHaptic &+= 1
-                    goBack()
-                } else if dx < 0, session.flow.canSwipeForward {
-                    if session.flow.part == .username {
-                        guard !usernameAction.disabled else { return }
-                        swipeHaptic &+= 1
-                        usernameAction.triggerSubmit()
-                    } else {
-                        swipeHaptic &+= 1
-                        advanceOrClose()
-                    }
-                }
-            }
-    }
-
-    /// Prototype `r2Banner` (`err-offline`): floating pill beneath top chrome
-    /// while the device is offline during steps 1–5.
+    /// Floating Liquid Glass pill beneath top chrome while the device is offline.
     private var offlineBanner: some View {
         HStack(spacing: Spacing.s8) {
             GlyphIcon(glyph: .history13, size: 14)
                 .foregroundStyle(.white.opacity(0.75))
                 .accessibilityHidden(true)
-            Text(verbatim: "You’re offline. Keep going: your picks stay here and save when you’re back.")
+            Text("You’re offline. Reconnect to save your picks.")
                 .kitFont(.caption)
                 .foregroundStyle(.white.opacity(0.9))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, Spacing.s16)
         .padding(.vertical, Spacing.s8)
-        .background(.ultraThinMaterial, in: .capsule)
-        .background(Self.chromeVeil.opacity(0.78), in: .capsule)
-        .overlay {
-            Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1)
-        }
+        .glassEffect(.regular, in: .capsule)
         .padding(.horizontal, horizontalInset)
     }
 
@@ -656,228 +574,9 @@ struct WelcomeCover: View {
         }
     }
 
-    /// Step-aware skeleton while `GET /api/app/welcome` loads so both post-login
-    /// opens (Intro) and deep-links from Finish setting up paint the exact
-    /// step's layout immediately instead of a generic spinner.
-    @ViewBuilder
-    private var loadingSkeleton: some View {
-        switch startPart {
-        case nil, .unknown:
-            VStack(alignment: .leading, spacing: Spacing.s16) {
-                Spacer(minLength: 0)
-                Ghost(shape: Capsule())
-                    .frame(width: 196, height: 24)
-                GhostLine(.display, width: .points(220))
-                VStack(alignment: .leading, spacing: Spacing.s6) {
-                    GhostLine(.bodySm, width: .fraction(0.92))
-                    GhostLine(.bodySm, width: .fraction(0.68))
-                }
-                .frame(maxWidth: 420, alignment: .leading)
-                Ghost(shape: Capsule())
-                    .frame(width: pose == .closed ? nil : 156, height: CapsuleSize.lg.scaledHeight(at: typeSize))
-                    .frame(maxWidth: pose == .closed ? .infinity : 156)
-                    .padding(.top, Spacing.s8)
-            }
-            .padding(.horizontal, horizontalInset)
-            .padding(.bottom, pose == .closed ? 36 : pose == .tall ? Spacing.s40 : Spacing.s48)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-            .ghostPulse()
-            .accessibilityHidden(true)
-
-        case .services:
-            let cols = pose == .wide ? 6 : pose == .tall ? 4 : 3
-            let gridColumns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s12), count: cols)
-            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
-                Spacer(minLength: 0)
-                skeletonHead(withPill: true, bodyLines: 1)
-                VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s20 : Spacing.s24) {
-                    VStack(alignment: .leading, spacing: Spacing.s12) {
-                        HStack {
-                            GhostLine(.body, width: .points(160))
-                            Spacer()
-                            GhostLine(.meta, width: .points(64))
-                        }
-                        GhostLine(.meta, width: .points(210))
-                        Ghost(shape: Capsule())
-                            .frame(height: 44)
-                            .padding(.top, Spacing.s4)
-                    }
-                    LazyVGrid(columns: gridColumns, spacing: Spacing.s12) {
-                        ForEach(0..<(cols * 2), id: \.self) { _ in
-                            VStack(spacing: Spacing.s8) {
-                                Ghost(shape: RoundedRectangle(cornerRadius: 12))
-                                    .frame(width: 56, height: 56)
-                                GhostLine(.caption, width: .points(54))
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, Spacing.s16)
-                            .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16))
-                        }
-                    }
-                    GhostLine(.bodySm, width: .points(92))
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.top, Spacing.s4)
-                }
-                .padding(WelcomeLayout.cardPadding(for: pose))
-                .settingsCard()
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, horizontalInset)
-            .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
-            .padding(.bottom, 96)
-            .overlay(alignment: .bottom) { skeletonBottomBar(withSearch: false) }
-            .ghostPulse()
-            .accessibilityHidden(true)
-
-        case .watching, .watched:
-            let colCount = pose == .wide ? 5 : pose == .tall ? 4 : 3
-            let cols = Array(repeating: GridItem(.flexible(), spacing: pose.gutter, alignment: .top), count: colCount)
-            ScrollView {
-                VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
-                    skeletonHead(withPill: false, bodyLines: startPart == .watched ? 2 : 1)
-                    if startPart == .watched {
-                        Ghost(shape: Capsule())
-                            .frame(width: 248, height: 36)
-                            .frame(maxWidth: .infinity, alignment: pose == .closed ? .center : .leading)
-                    }
-                    LazyVGrid(columns: cols, spacing: max(pose.gutter, Spacing.s20)) {
-                        ForEach(0..<12, id: \.self) { _ in
-                            VStack(alignment: .leading, spacing: Spacing.s6) {
-                                Ghost(shape: RoundedRectangle(cornerRadius: 10))
-                                    .aspectRatio(2 / 3, contentMode: .fit)
-                                GhostLine(.caption, width: .fraction(0.75))
-                                if startPart == .watching {
-                                    GhostLine(.meta, width: .fraction(0.5))
-                                }
-                            }
-                        }
-                    }
-                }
-                .padding(.horizontal, horizontalInset)
-                .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
-                .padding(.bottom, 108)
-            }
-            .scrollIndicators(.hidden)
-            .overlay(alignment: .bottom) { skeletonBottomBar(withSearch: true) }
-            .ghostPulse()
-            .accessibilityHidden(true)
-
-        case .username:
-            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
-                Spacer(minLength: 0)
-                skeletonHead(withPill: false, bodyLines: 1)
-                VStack(alignment: .leading, spacing: Spacing.s20) {
-                    VStack(alignment: .leading, spacing: Spacing.s8) {
-                        Ghost(shape: RoundedRectangle(cornerRadius: 12))
-                            .frame(height: 48)
-                        HStack(spacing: Spacing.s6) {
-                            Ghost(shape: Circle()).frame(width: 13, height: 13)
-                            GhostLine(.caption, width: .points(196))
-                        }
-                    }
-                    HStack(spacing: Spacing.s12) {
-                        Ghost(shape: Capsule()).frame(width: 112, height: 32)
-                        GhostLine(.caption, width: .points(160))
-                    }
-                }
-                .padding(WelcomeLayout.cardPadding(for: pose))
-                .settingsCard()
-                VStack(alignment: .leading, spacing: Spacing.s16) {
-                    VStack(alignment: .leading, spacing: Spacing.s6) {
-                        GhostLine(.tileTitle, width: .points(116))
-                        GhostLine(.meta, width: .points(164))
-                    }
-                    HStack(spacing: Spacing.s8) {
-                        ForEach(0..<5, id: \.self) { _ in
-                            Ghost(shape: RoundedRectangle(cornerRadius: 8))
-                                .frame(width: 56, height: 84)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(WelcomeLayout.cardPadding(for: pose))
-                .settingsCard()
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, horizontalInset)
-            .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
-            .padding(.bottom, 96)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .bottom) { skeletonBottomBar(withSearch: false) }
-            .ghostPulse()
-            .accessibilityHidden(true)
-
-        case .history:
-            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
-                Spacer(minLength: 0)
-                skeletonHead(withPill: false, bodyLines: 2)
-                HStack(spacing: Spacing.s16) {
-                    Ghost(shape: RoundedRectangle(cornerRadius: 12))
-                        .frame(width: 44, height: 44)
-                    VStack(alignment: .leading, spacing: Spacing.s6) {
-                        GhostLine(.body, width: .points(170))
-                        GhostLine(.meta, width: .points(220))
-                        GhostLine(.meta, width: .points(150))
-                    }
-                    Spacer(minLength: 0)
-                    Ghost(shape: RoundedRectangle(cornerRadius: 4))
-                        .frame(width: 16, height: 16)
-                }
-                .padding(WelcomeLayout.cardPadding(for: pose))
-                .settingsCard()
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, horizontalInset)
-            .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
-            .padding(.bottom, 108)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .bottom) { skeletonBottomBar(withSearch: false) }
-            .ghostPulse()
-            .accessibilityHidden(true)
-        }
-    }
-
-    private func skeletonHead(withPill: Bool, bodyLines: Int = 1) -> some View {
-        VStack(spacing: Spacing.s12) {
-            GhostLine(.display, width: .points(240))
-            VStack(spacing: Spacing.s6) {
-                GhostLine(.bodySm, width: .points(250))
-                if bodyLines > 1 {
-                    GhostLine(.bodySm, width: .points(180))
-                }
-            }
-            if withPill {
-                Ghost(shape: Capsule())
-                    .frame(width: 196, height: 24)
-                    .padding(.top, Spacing.s4)
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func skeletonBottomBar(withSearch: Bool) -> some View {
-        let barHeight = CapsuleSize.lg.scaledHeight(at: typeSize)
-        return HStack(spacing: Spacing.s8) {
-            if withSearch {
-                Ghost(shape: Capsule())
-                    .frame(height: barHeight)
-                    .frame(maxWidth: .infinity)
-            } else {
-                Spacer(minLength: 0)
-            }
-            Ghost(shape: Capsule())
-                .frame(width: withSearch ? 124 : 136, height: barHeight)
-        }
-        .padding(.horizontal, horizontalInset)
-        .padding(.top, Spacing.s8)
-        .padding(.bottom, Spacing.s12)
-    }
-
     private func goBack() {
         hasNavigated = true
-        stepDirection = -1
+        stepDirection.sign = -1
         withAnimation(stepAnimation) {
             session.flow.back()
         }
@@ -885,11 +584,33 @@ struct WelcomeCover: View {
 
     private func advanceOrClose() {
         hasNavigated = true
-        stepDirection = 1
+        stepDirection.sign = 1
         withAnimation(stepAnimation) {
             if !session.flow.advance() {
                 onClose()
             }
         }
+    }
+}
+
+@MainActor
+private final class WelcomeStepDirection {
+    var sign: CGFloat = 1
+}
+
+private struct WelcomeStepSlideTransition: Transition {
+    let direction: WelcomeStepDirection
+    let distance: CGFloat
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        let sign = direction.sign
+        let offset: CGFloat = switch phase {
+        case .identity: 0
+        case .willAppear: sign * distance
+        case .didDisappear: -sign * distance * 0.65
+        }
+        content
+            .opacity(phase.isIdentity ? 1 : 0)
+            .offset(x: offset)
     }
 }

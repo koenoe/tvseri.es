@@ -8,7 +8,7 @@ import cn from '@/lib/cn';
 export const WELCOME_STAGE = 'relative h-full w-full max-w-page';
 
 export const TOP_BAR =
-  'pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto grid h-16 w-full max-w-page grid-cols-[1fr_auto_1fr] items-center gap-3 px-gutter md:h-20';
+  'pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto grid h-16 w-full max-w-page grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-gutter md:h-20 md:gap-3';
 
 export const SCROLL_BASE =
   'h-full overflow-y-auto overflow-x-clip overscroll-y-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
@@ -26,11 +26,6 @@ export const SCROLL_MASK = cn(
   '[--welcome-top:64px] [--welcome-foot:88px] md:[--welcome-top:80px] md:[--welcome-foot:96px]',
 );
 
-export const CENTERED_SCROLL_MASK = cn(
-  MASK_GRADIENT,
-  '[--welcome-top:64px] [--welcome-foot:88px] md:[--welcome-top:80px] md:[--welcome-foot:96px]',
-);
-
 const COLUMN =
   'relative mx-auto flex w-full flex-col items-stretch gap-8 px-gutter pt-24 md:gap-11 md:pt-28';
 
@@ -38,7 +33,7 @@ const COLUMN =
 export const FOOT_ROOM = 'pb-32 md:pb-36';
 
 /** Short steps (Services, Username, History) centre vertically when they fit */
-const CENTERED = 'min-h-full justify-center pb-24 md:pb-28';
+const CENTERED = cn('min-h-full justify-center', FOOT_ROOM);
 
 export const WIDE_COLUMN = cn(COLUMN, FOOT_ROOM, 'max-w-page');
 export const CENTERED_WIDE_COLUMN = cn(COLUMN, CENTERED, 'max-w-page');
@@ -53,4 +48,4 @@ export const HEAD_BODY =
 
 /** Shared poster grid for Watching, Watched, and their skeletons */
 export const WELCOME_POSTER_GRID =
-  'grid grid-cols-3 gap-x-3 gap-y-5 md:grid-cols-4 md:gap-x-5 md:gap-y-7 lg:grid-cols-6';
+  'grid grid-cols-2 gap-x-3 gap-y-5 min-[380px]:grid-cols-3 md:grid-cols-4 md:gap-x-5 md:gap-y-7 lg:grid-cols-6';

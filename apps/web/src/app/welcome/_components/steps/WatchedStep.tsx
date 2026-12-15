@@ -2,12 +2,15 @@
 
 import type {
   AppWelcome,
+  AppWelcomeState,
   AppWelcomeTile,
   WelcomeList,
 } from '@tvseri.es/schemas';
 import { useCallback, useMemo, useState } from 'react';
 
 import { Segmented, SegmentedItem } from '@/components/ui/button/Segmented';
+import { createLoader } from '@/lib/lazy/createLoader';
+import { useLoader } from '@/lib/lazy/useLoader';
 import { watchedTabs } from '@/lib/welcome/answer';
 import type { WelcomeAnswer } from '@/lib/welcome/answers';
 
@@ -16,13 +19,16 @@ import useAnswer from '../../_lib/useAnswer';
 import { useLatestArt } from '../../_lib/useSeriesCard';
 import useSuggestions from '../../_lib/useSuggestions';
 import useWelcomeSearch from '../../_lib/useWelcomeSearch';
-import SeriesCard from '../card/SeriesCard';
 import type { Art } from '../Ground';
 import WelcomeGrid from '../grid/WelcomeGrid';
 import WelcomeSearch from '../grid/WelcomeSearch';
 import { WIDE_COLUMN } from '../layout';
 import StepHead from '../StepHead';
 import WelcomeScroll from '../WelcomeScroll';
+
+const seriesCardLoader = createLoader(() =>
+  import('../card/SeriesCard').then((module) => module.default),
+);
 
 type Props = Readonly<{
   hasServices: boolean;
@@ -31,8 +37,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * Step 3 (Watched): tap any poster to toggle "Seen it all", or tap the
- * layers button to open its Series Focus Card and pick a season stop.
+ * Step 3 (Watched): tap an unmarked poster to mark "Seen it all", tap an
+ * already marked poster to reset it with an Undo toast, or tap the layers
+ * button to pick a season stop.
  */
 export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
   const tabs = useMemo(() => watchedTabs(hasServices), [hasServices]);
@@ -44,14 +51,16 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
     : (tabs[0]?.list ?? 'top-rated');
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState<AppWelcomeTile | null>(null);
-  const { remember, states } = useTiles();
-  const { grid, more, retry: retryGrid } = useSuggestions(list, remember);
-  const search = useWelcomeSearch(query, remember);
+  const [SeriesCard] = useLoader(seriesCardLoader, focused !== null);
+  const { remember, seenHere, states } = useTiles();
+  const { grid, more, retry: retryGrid } = useSuggestions(list);
+  const search = useWelcomeSearch(query, 'watched', remember);
   const runAnswer = useAnswer();
 
   const updateArt = useLatestArt(onArt);
   const openCard = useCallback(
     (tile: AppWelcomeTile) => {
+      seriesCardLoader.preload();
       setFocused(tile);
       updateArt(tile.seriesId);
     },
@@ -65,8 +74,7 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
     [runAnswer],
   );
   const handleTap = useCallback(
-    (tile: AppWelcomeTile) => {
-      const current = states.get(tile.seriesId) ?? tile.state;
+    (tile: AppWelcomeTile, current: AppWelcomeState) => {
       if (current) {
         void runAnswer(tile, { kind: 'remove' }, 'watched');
         return;
@@ -78,7 +86,7 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
       updateArt(tile.seriesId);
       void runAnswer(tile, { kind: 'seenAll' }, 'watched');
     },
-    [openCard, runAnswer, states, updateArt],
+    [openCard, runAnswer, updateArt],
   );
 
   return (
@@ -94,22 +102,25 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
               state={search.state}
             />
             {tabs.length > 1 ? (
-              <div className="flex justify-center">
-                <Segmented label={welcome.watched.title}>
-                  {tabs.map((tab) => {
-                    const pressed = tab.list === list;
-                    const select = () => setSelectedList(tab.list);
-                    return (
-                      <SegmentedItem
-                        key={tab.list}
-                        onClick={select}
-                        pressed={pressed}
-                      >
-                        {tab.label}
-                      </SegmentedItem>
-                    );
-                  })}
-                </Segmented>
+              <div className="flex max-w-full justify-center">
+                <div className="max-w-full overflow-x-auto overscroll-x-contain scrollbar-none">
+                  <Segmented label={welcome.watched.title}>
+                    {tabs.map((tab) => {
+                      const pressed = tab.list === list;
+                      const select = () => setSelectedList(tab.list);
+                      return (
+                        <SegmentedItem
+                          className="max-sm:px-2.5"
+                          key={tab.list}
+                          onClick={select}
+                          pressed={pressed}
+                        >
+                          {tab.label}
+                        </SegmentedItem>
+                      );
+                    })}
+                  </Segmented>
+                </div>
               </div>
             ) : null}
           </div>
@@ -118,23 +129,27 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
             mode="watched"
             onMore={more}
             onOpen={openCard}
+            onPreloadCard={seriesCardLoader.preload}
             onRetryGrid={retryGrid}
             onRetrySearch={search.retry}
             onTap={handleTap}
             query={query}
             search={search.state}
+            seenHere={seenHere}
             states={states}
             welcome={welcome}
           />
         </main>
       </WelcomeScroll>
-      <SeriesCard
-        mode="watched"
-        onAnswer={handleAnswer}
-        onClose={closeCard}
-        tile={focused}
-        welcome={welcome}
-      />
+      {SeriesCard ? (
+        <SeriesCard
+          mode="watched"
+          onAnswer={handleAnswer}
+          onClose={closeCard}
+          tile={focused}
+          welcome={welcome}
+        />
+      ) : null}
     </div>
   );
 }

@@ -6,19 +6,21 @@ import SwiftUI
 /// saves; the API's answer replaces it and a refusal puts the last one
 /// back. One per screen, so its write counters belong to that screen.
 @MainActor
-@Observable
 final class ServicesEditor {
     /// The newest services write: an older one's answer never lands over it.
-    @ObservationIgnored private var writes = 0
+    private var writes = 0
+    /// The last selection confirmed by the server: what a failed concurrent
+    /// write rolls back to, instead of an unconfirmed optimistic selection.
+    private var heldSelected: [StreamingService]?
     /// Region picks in flight (the web's `useRegion`): the card shows a pick
     /// at once, and quick picks settle on the latest one the server took.
-    @ObservationIgnored private var regions: SaveLedger<String>?
+    private var regions: SaveLedger<String>?
     /// The page for the region the server holds: what a failed pick goes
     /// back to.
-    @ObservationIgnored private var heldPage: SettingsServices?
+    private var heldPage: SettingsServices?
 
     /// Shows `next` at once and saves it; the list the API kept replaces
-    /// it, and a refusal puts the last one back.
+    /// it, and a refusal puts the last confirmed one back.
     func save(
         _ next: [StreamingService],
         data: SettingsData,
@@ -28,23 +30,28 @@ final class ServicesEditor {
         onSaved: (@MainActor () async -> Void)? = nil
     ) {
         guard let before = data.services?.selected, before != next else { return }
+        if heldSelected == nil { heldSelected = before }
         writes += 1
         let ticket = writes
         withAnimation(.snappy(duration: 0.24)) { data.services?.selected = next }
         if let message {
-            toast?.show(message, undoLabel: String(localized: .undo), undo: { self.save(before, data: data, model: model, toast: nil, message: nil, onSaved: onSaved) })
+            toast?.show(message, undoLabel: String(localized: .undo), undo: { self.save(before, data: data, model: model, toast: toast, message: nil, onSaved: onSaved) })
         }
         Task {
             do {
                 let kept = try await model.saveWatchProviders(next.map(\.id))
                 model.profileStore.recordWatchesOn(kept)
                 model.profileStore.notifyLibraryChanged()
+                heldSelected = kept.services
                 guard ticket == writes else { return }
                 data.services?.selected = kept.services
+                heldSelected = nil
                 await onSaved?()
             } catch {
                 guard ticket == writes else { return }
-                withAnimation(.snappy(duration: 0.24)) { data.services?.selected = before }
+                let rollback = heldSelected ?? before
+                heldSelected = nil
+                withAnimation(.snappy(duration: 0.24)) { data.services?.selected = rollback }
                 Self.failed(error, toast: toast)
             }
         }

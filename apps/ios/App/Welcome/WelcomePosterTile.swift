@@ -10,6 +10,7 @@ struct WelcomePosterTile: View {
     let state: WelcomeState?
     let mode: SetupPart
     let heldOnWatching: Bool
+    let onWatching: String
     let onTap: () -> Void
     let onSeasons: () -> Void
 
@@ -23,7 +24,7 @@ struct WelcomePosterTile: View {
     private var answerLabel: String {
         guard let state else { return "" }
         if heldOnWatching {
-            return "On Watching · \(state.label)"
+            return Welcome.fill(onWatching, ["label": state.label])
         }
         return state.label
     }
@@ -95,12 +96,15 @@ struct WelcomePosterTile: View {
                         ZStack {
                             Circle()
                                 .fill(Color(red: 15 / 255, green: 20 / 255, blue: 20 / 255).opacity(0.72))
-                                .overlay(Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1))
+                                .overlay {
+                                    Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1)
+                                }
                             GlyphIcon(glyph: .season13, size: 12)
                                 .foregroundStyle(.white)
                         }
                         .frame(width: 28, height: 28)
                         .padding(Spacing.s6)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .topTrailing)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)

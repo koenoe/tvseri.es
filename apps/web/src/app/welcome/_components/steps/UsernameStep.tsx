@@ -21,7 +21,7 @@ import {
   pendingGlyph,
   shuffleGlyph,
 } from '@/components/ui/icon/glyphs';
-import Icon from '@/components/ui/icon/Icon';
+import IconSwap from '@/components/ui/icon/IconSwap';
 import { showToast } from '@/components/ui/toast/showToast';
 import { updateProfile } from '@/lib/account/updateProfile';
 import { usernameHint } from '@/lib/account/usernameHint';
@@ -52,7 +52,8 @@ export type UsernameBarState = Readonly<{
 type Props = Readonly<{
   nav: StepNav;
   onBarChange: (bar: UsernameBarState) => void;
-  onUsernameChange: (username: string) => void;
+  onUsernameChange: (username: string, confirmed: boolean) => void;
+  onUsernameConfirmed: () => void;
   saved: WelcomeView['saved'];
   welcome: AppWelcome;
 }>;
@@ -65,6 +66,7 @@ export default function UsernameStep({
   nav,
   onBarChange,
   onUsernameChange,
+  onUsernameConfirmed,
   saved,
   welcome,
 }: Props) {
@@ -111,11 +113,7 @@ export default function UsernameStep({
     oldLink: false,
     saved: saved.username,
   });
-  const checking =
-    isChecking(draft) ||
-    (draft !== saved.username &&
-      availability === 'unknown' &&
-      hint.tone === 'neutral');
+  const checking = isChecking(draft);
   const blocked = !hint.canSave || checking;
 
   const handleChange = useCallback(
@@ -151,18 +149,21 @@ export default function UsernameStep({
     const previous = saved.username;
     nav.forward();
     if (chosen === previous) {
+      onUsernameConfirmed();
       void keepUsername()
         .then((result) => {
           if (!result?.ok) {
+            onUsernameChange(previous, false);
             showToast({ title: SAVE_FAILED, tone: 'error' });
           }
         })
         .catch(() => {
+          onUsernameChange(previous, false);
           showToast({ title: SAVE_FAILED, tone: 'error' });
         });
       return;
     }
-    onUsernameChange(chosen);
+    onUsernameChange(chosen, true);
     void updateProfile({
       name: saved.name,
       username: chosen,
@@ -171,7 +172,7 @@ export default function UsernameStep({
         if (result?.ok) {
           return;
         }
-        onUsernameChange(previous);
+        onUsernameChange(previous, false);
         if (result && !result.ok && result.error === 'taken') {
           showToast({
             title: 'That username was just taken. Change it in Settings.',
@@ -182,10 +183,18 @@ export default function UsernameStep({
         showToast({ title: SAVE_FAILED, tone: 'error' });
       })
       .catch(() => {
-        onUsernameChange(previous);
+        onUsernameChange(previous, false);
         showToast({ title: SAVE_FAILED, tone: 'error' });
       });
-  }, [blocked, draft, nav, onUsernameChange, saved.name, saved.username]);
+  }, [
+    blocked,
+    draft,
+    nav,
+    onUsernameChange,
+    onUsernameConfirmed,
+    saved.name,
+    saved.username,
+  ]);
 
   useEffect(() => {
     onBarChange({ disabled: blocked, submit });
@@ -231,9 +240,11 @@ export default function UsernameStep({
     'flex flex-col gap-4 md:p-7',
   );
 
+  const handleLabel = `@${previewHandle}`;
+
   return (
     <div className="relative h-full">
-      <WelcomeScroll centered>
+      <WelcomeScroll>
         <main className={NARROW_COLUMN}>
           <StepHead
             body={welcome.username.body}
@@ -244,7 +255,7 @@ export default function UsernameStep({
               {welcome.username.title}
             </label>
             <InputShell className="h-12 px-4" invalid={invalid}>
-              <span className="shrink-0 text-body text-white/60 md:text-body-sm">
+              <span className="shrink-0 text-body-sm text-white/60">
                 tvseri.es/u/
               </span>
               <input
@@ -255,6 +266,7 @@ export default function UsernameStep({
                 autoCorrect="off"
                 className={INPUT_CLASS}
                 data-1p-ignore=""
+                enterKeyHint="next"
                 id={inputId}
                 onChange={handleChange}
                 spellCheck={false}
@@ -263,7 +275,7 @@ export default function UsernameStep({
               />
             </InputShell>
             <div className={hintClass} id={hintId}>
-              <Icon className={hintIconClass} glyph={hintGlyph} size={13} />
+              <IconSwap className={hintIconClass} glyph={hintGlyph} size={13} />
               <span>{hint.message}</span>
             </div>
             <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -287,8 +299,11 @@ export default function UsernameStep({
           </form>
           <div className={previewCardClass}>
             <div className="flex flex-col gap-1.5">
-              <span className="truncate text-body-sm font-semibold text-white">
-                {`@${previewHandle}`}
+              <span
+                className="truncate text-body-sm font-semibold text-white"
+                title={handleLabel}
+              >
+                {handleLabel}
               </span>
               {pickedSummary.tiles.length > 0 ? (
                 <p className="text-caption text-white/60 tabular-nums">

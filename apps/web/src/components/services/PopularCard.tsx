@@ -1,6 +1,7 @@
 import type { WatchProvider } from '@tvseri.es/schemas';
 import type { ChangeEvent } from 'react';
 import ExitGrid from '@/components/motion/ExitGrid';
+import { HIT_Y } from '@/components/ui/button/hitArea';
 import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import InputShell, { INPUT_CLASS } from '@/components/ui/field/InputShell';
 import ExpandButton, {
@@ -35,8 +36,10 @@ const PHONE_FOLDED = 'max-md:[&>:nth-child(n+8)]:hidden';
  */
 const FOLDED = '[&>:nth-child(n+8)]:hidden';
 /** "Show all 16" / "Show fewer": the fold control every Show all uses (`FoldLabel`, the chevron turns) */
-export const POPULAR_MORE_CLASS =
-  '-mt-2 flex cursor-pointer items-center gap-1 self-start text-body-sm font-medium whitespace-nowrap text-white/80 transition-colors hover:text-white';
+export const POPULAR_MORE_CLASS = cn(
+  HIT_Y[8],
+  'relative -mt-2 flex cursor-pointer select-none items-center gap-1 self-start text-body-sm font-medium whitespace-nowrap text-white/80 transition-[color,scale] duration-150 hover:text-white active:scale-96',
+);
 const POPULAR_MORE: ExpandLayout = {
   button: POPULAR_MORE_CLASS,
   chevron: 13,

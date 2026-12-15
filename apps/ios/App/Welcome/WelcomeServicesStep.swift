@@ -13,8 +13,11 @@ struct WelcomeServicesStep: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
+    @Environment(\.windowSize) private var windowSize
     @Environment(\.toastCenter) private var toast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var visibleHeight: CGFloat = 0
     @State private var pickingRegion = false
     @State private var showAll = false
     @State private var query = ""
@@ -27,36 +30,38 @@ struct WelcomeServicesStep: View {
     @State private var retryingFailed = false
 
     var body: some View {
-        GeometryReader { proxy in
-            ScrollView {
-                VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
-                    VStack(spacing: Spacing.s16) {
-                        WelcomeStepHead(
-                            title: welcome.services.title,
-                            bodyText: welcome.services.body
-                        )
-                        if let top = session.top {
-                            RankPill(text: "\(top.label) · \(top.title)")
-                        }
-                    }
-
-                    if let page = settingsData.services {
-                        servicesContent(page, viewportHeight: proxy.size.height)
-                    } else if settingsData.servicesFailed {
-                        failedServicesCard
-                    } else {
-                        servicesContent(.placeholder, viewportHeight: proxy.size.height)
-                            .placeholderState()
+        ScrollView {
+            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
+                VStack(spacing: Spacing.s16) {
+                    WelcomeStepHead(
+                        title: welcome.services.title,
+                        bodyText: welcome.services.body
+                    )
+                    if let top = session.top {
+                        RankPill(text: "\(top.label) · \(top.title)")
                     }
                 }
-                .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose))
-                .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
-                .padding(.bottom, 96)
-                .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)
+
+                if let page = settingsData.services {
+                    servicesContent(page)
+                } else if settingsData.servicesFailed {
+                    failedServicesCard
+                } else {
+                    servicesContent(.placeholder)
+                        .placeholderState()
+                }
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .scrollEdgeEffectStyle(.soft, for: .bottom)
-            .scrollIndicators(.hidden)
+            .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
+            .padding(.top, WelcomeLayout.stepTopPadding)
+            .padding(.bottom, Spacing.s24)
+            .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .center)
+        }
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
+        .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            visibleHeight = max(0, height)
         }
         .onChange(of: settingsData.services?.region.code, initial: true) { _, _ in
             syncOrder()
@@ -73,17 +78,17 @@ struct WelcomeServicesStep: View {
     }
 
     @ViewBuilder
-    private func servicesContent(_ page: SettingsServices, viewportHeight: CGFloat) -> some View {
+    private func servicesContent(_ page: SettingsServices) -> some View {
         let selectedIDs = Set(page.selected.map(\.id))
         let ordered = resolvedOrder(page)
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let matches = needle.isEmpty
             ? ordered
-            : ordered.filter { $0.name.localizedCaseInsensitiveContains(needle) }
+            : ordered.filter { $0.name.localizedStandardContains(needle) }
         let cols = columnCount
-        // Adapt full rows cleanly to available vertical viewport space (2 on
-        // compact closed phones, 3–4 on tall Pro Max / unfolded Duo).
-        let fitRows = min(max(Int((viewportHeight - 460) / 128), 2), 4)
+        // Derive resting row count from the stable window height (which ignores
+        // keyboard insets) so focusing the filter field never collapses rows.
+        let fitRows = min(max(Int((windowSize.height - 460) / 128), 2), 4)
         let pickedRows = (selectedIDs.count + cols - 1) / cols
         let resting = max(cols * fitRows, pickedRows * cols)
         let canFold = needle.isEmpty && matches.count > resting
@@ -115,7 +120,7 @@ struct WelcomeServicesStep: View {
                 // Quiet inline region line matching prototype `.regionLine` + `.tlink`.
                 let fromAccount = regionChosen || page.region.line.hasPrefix("Chosen by you")
                 let origin = fromAccount ? "from your account" : "from your device’s language"
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
+                HStack(alignment: .center, spacing: Spacing.s8) {
                     Text(verbatim: CountryFlag.emoji(page.region.code))
                         .font(.system(size: 14))
                         .accessibilityHidden(true)
@@ -132,16 +137,16 @@ struct WelcomeServicesStep: View {
                             .kitFont(.meta, weight: .medium)
                             .foregroundStyle(.white.opacity(0.8))
                             .underline(true, color: .white.opacity(0.3))
+                            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                            .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .padding(.vertical, Spacing.s4)
-                    .contentShape(.rect)
                     .accessibilityLabel(Text(verbatim: "Change region, currently \(page.region.inSentence)"))
                     Spacer(minLength: 0)
                 }
 
                 if !droppedServices.isEmpty {
-                    let names = Self.formatNames(droppedServices)
+                    let names = droppedServices.formatted(.list(type: .and))
                     let verb = droppedServices.count > 1 ? "aren’t" : "isn’t"
                     let pronoun = droppedServices.count > 1 ? "they’re" : "it’s"
                     Text(verbatim: "\(names) \(verb) offered in \(page.region.inSentence), so \(pronoun) left out.")
@@ -212,12 +217,11 @@ struct WelcomeServicesStep: View {
                             .accessibilityHidden(true)
                     }
                     .foregroundStyle(.white.opacity(0.8))
-                    .padding(.vertical, Spacing.s4)
+                    .frame(minWidth: 44, minHeight: 44)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.top, Spacing.s4)
             }
         }
         .padding(WelcomeLayout.cardPadding(for: pose))
@@ -281,21 +285,8 @@ struct WelcomeServicesStep: View {
         .settingsCard()
     }
 
-    private static func formatNames(_ names: [String]) -> String {
-        switch names.count {
-        case 0: ""
-        case 1: names[0]
-        case 2: "\(names[0]) and \(names[1])"
-        default: "\(names.dropLast().joined(separator: ", ")) and \(names.last ?? "")"
-        }
-    }
-
     private var columnCount: Int {
-        switch pose {
-        case .closed: 3
-        case .tall: 4
-        case .wide: 6
-        }
+        WelcomeLayout.serviceColumnCount(for: pose, kitWide: kitWide)
     }
 
     private func gridColumns(gap: CGFloat) -> [GridItem] {
@@ -327,7 +318,7 @@ struct WelcomeServicesStep: View {
         let next = isPicked
             ? page.selected.filter { $0.id != service.id }
             : page.selected + [service]
-        editor.save(next, data: settingsData, model: model, toast: nil, message: nil) {
+        editor.save(next, data: settingsData, model: model, toast: toast, message: nil) {
             await session.servicesChanged(model: model)
         }
     }

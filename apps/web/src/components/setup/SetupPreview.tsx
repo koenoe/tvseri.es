@@ -6,7 +6,9 @@ import type { AppBrand } from '@/components/brand/appNames';
 import { arrowRightGlyph, checkGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
+import { isTmdbImage } from '@/lib/media/isTmdbImage';
 import { SETUP_COPY } from '@/lib/welcome/copy';
+import SetupWireDots from './SetupWireDots';
 
 /** Balanced 3×2 grid for the Services preview (alternating dark & vivid tones) */
 const SERVICE_PREVIEW: ReadonlyArray<
@@ -63,6 +65,7 @@ export function SetupAura({
     (next === 'watching' || next === 'watched') && posters[0]
       ? posters[0]
       : null;
+  const heroUnoptimized = heroPoster ? !isTmdbImage(heroPoster) : undefined;
 
   return (
     <div
@@ -74,8 +77,9 @@ export function SetupAura({
           alt=""
           className={POSTER_AURA_IMG}
           height={450}
+          sizes="(max-width: 767px) 100vw, 480px"
           src={heroPoster}
-          unoptimized
+          unoptimized={heroUnoptimized}
           width={300}
         />
       ) : (
@@ -132,6 +136,10 @@ function PosterFanStage({
     'w-[84px] translate-x-[62px] translate-y-2 rotate-9 opacity-90 lg:w-[92px] lg:translate-x-[74px]',
   );
 
+  const leftUnoptimized = left ? !isTmdbImage(left) : undefined;
+  const rightUnoptimized = right ? !isTmdbImage(right) : undefined;
+  const centerUnoptimized = !isTmdbImage(center);
+
   return (
     <div className="relative flex h-[156px] w-[240px] items-center justify-center lg:w-[264px]">
       {left ? (
@@ -140,8 +148,9 @@ function PosterFanStage({
             alt=""
             className="size-full object-cover"
             height={138}
+            sizes="92px"
             src={left}
-            unoptimized
+            unoptimized={leftUnoptimized}
             width={92}
           />
         </div>
@@ -152,8 +161,9 @@ function PosterFanStage({
             alt=""
             className="size-full object-cover"
             height={138}
+            sizes="92px"
             src={right}
-            unoptimized
+            unoptimized={rightUnoptimized}
             width={92}
           />
         </div>
@@ -163,13 +173,14 @@ function PosterFanStage({
           alt=""
           className="size-full object-cover"
           height={156}
+          sizes="104px"
           src={center}
-          unoptimized
+          unoptimized={centerUnoptimized}
           width={104}
         />
         {mode === 'watching' ? (
           <>
-            <span className="absolute top-1.5 left-1.5 rounded-6 bg-[rgb(14_19_20/0.8)] px-1.5 py-0.5 text-[10px] leading-none font-bold tracking-[0.04em] text-cyan tabular-nums shadow-[inset_0_0_0_1px_rgb(0_255_255/0.35)] backdrop-blur-sm">
+            <span className="absolute top-1.5 left-1.5 rounded-6 bg-[rgb(14_19_20/0.8)] px-1.5 py-0.5 text-overline leading-none font-bold text-cyan tabular-nums shadow-[inset_0_0_0_1px_rgb(0_255_255/0.35)] backdrop-blur-sm">
               S02E05
             </span>
             <span className="absolute inset-x-0 bottom-0 flex h-[42%] flex-col justify-end bg-[linear-gradient(180deg,transparent,rgb(12_16_17/0.92))] p-2">
@@ -191,15 +202,17 @@ function PosterFanStage({
 function UsernameStage({ handle }: Readonly<{ handle: string | null }>) {
   const shownHandle = handle || 'you';
   return (
-    <div className="flex flex-col items-center gap-2.5">
-      <div className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-white/7 px-4.5 py-2.5 text-[15px] font-semibold shadow-[inset_0_0_0_1px_rgb(0_255_255/0.34),0_14px_30px_-10px_rgb(0_0_0/0.65)] backdrop-blur-md">
-        <span className="font-medium text-white/50">tvseri.es/u/</span>
-        <span className="truncate text-white">{shownHandle}</span>
+    <div className="flex min-w-0 max-w-full flex-col items-center gap-2.5">
+      <div className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-white/7 px-4.5 py-2.5 text-body-sm font-semibold shadow-[inset_0_0_0_1px_rgb(0_255_255/0.34),0_14px_30px_-10px_rgb(0_0_0/0.65)] backdrop-blur-md">
+        <span className="shrink-0 font-medium whitespace-nowrap text-white/60">
+          tvseri.es/u/
+        </span>
+        <span className="min-w-0 truncate text-white">{shownHandle}</span>
         <span className="ml-2.5 grid size-5 shrink-0 place-items-center rounded-full bg-cyan/16 text-cyan">
           <Icon glyph={checkGlyph} size={11} />
         </span>
       </div>
-      <span className="text-caption text-white/55">
+      <span className="text-caption text-white/60">
         {SETUP_COPY.usernameAvailable}
       </span>
     </div>
@@ -208,14 +221,14 @@ function UsernameStage({ handle }: Readonly<{ handle: string | null }>) {
 
 function HistoryStage() {
   return (
-    <div className="flex items-center justify-center gap-4">
+    <div className="flex items-center justify-center gap-2.5 @[820px]:gap-4">
       <div className="flex items-center">
         {HISTORY_PREVIEW.map((app, index) => {
           const stackClass = cn(
             'relative',
             index === 0 && 'z-3',
-            index === 1 && 'z-2 -ml-3 translate-y-1',
-            index === 2 && 'z-1 -ml-3 -translate-y-1',
+            index === 1 && 'z-2 -ml-4 translate-y-1 @[820px]:-ml-3',
+            index === 2 && 'z-1 -ml-4 -translate-y-1 @[820px]:-ml-3',
           );
           return (
             <div className={stackClass} key={app}>
@@ -225,19 +238,15 @@ function HistoryStage() {
         })}
       </div>
 
-      <div className="flex items-center gap-1.5 text-cyan">
-        <span className="flex items-center gap-1.5">
-          <span className="size-[5px] rounded-full bg-cyan animate-[setup-wire-pulse_1.4s_ease-in-out_infinite] motion-reduce:animate-none motion-reduce:opacity-70" />
-          <span className="size-[5px] rounded-full bg-cyan animate-[setup-wire-pulse_1.4s_ease-in-out_220ms_infinite] motion-reduce:animate-none motion-reduce:opacity-70" />
-          <span className="size-[5px] rounded-full bg-cyan animate-[setup-wire-pulse_1.4s_ease-in-out_440ms_infinite] motion-reduce:animate-none motion-reduce:opacity-70" />
-        </span>
+      <div className="flex shrink-0 items-center gap-1.5 text-cyan">
+        <SetupWireDots />
         <Icon glyph={arrowRightGlyph} size={14} />
       </div>
 
-      <div className="relative grid size-15 place-items-center rounded-16 bg-white/9 text-white shadow-[inset_0.5px_0.5px_0.5px_rgb(255_255_255/0.25),inset_0_0_0_1px_rgb(0_255_255/0.4),0_14px_28px_-8px_rgb(0_0_0/0.72)]">
+      <div className="relative grid size-12 shrink-0 place-items-center rounded-[13px] bg-white/9 text-white shadow-[inset_0.5px_0.5px_0.5px_rgb(255_255_255/0.25),inset_0_0_0_1px_rgb(0_255_255/0.4),0_14px_28px_-8px_rgb(0_0_0/0.72)] @[820px]:size-15 @[820px]:rounded-16">
         <svg
           aria-hidden="true"
-          className="size-6.5"
+          className="size-6 @[820px]:size-6.5"
           fill="currentColor"
           viewBox={LOGO_MARK_VIEWBOX}
         >
@@ -245,7 +254,7 @@ function HistoryStage() {
             <path d={LOGO_MARK_PATH} />
           </g>
         </svg>
-        <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-cyan text-[#062828] shadow-[0_3px_10px_rgb(0_0_0/0.6)]">
+        <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-cyan text-ink shadow-[0_3px_10px_rgb(0_0_0/0.6)]">
           <Icon glyph={checkGlyph} size={11} />
         </span>
       </div>

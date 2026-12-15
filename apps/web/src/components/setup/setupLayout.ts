@@ -10,7 +10,7 @@ import cn from '@/lib/cn';
  * Home's `In progress` lane right below it.
  */
 export const SETUP_CARD = cn(
-  'relative isolate grid grid-cols-1 overflow-hidden rounded-12 px-5 py-6 md:grid-cols-[minmax(0,1.24fr)_minmax(260px,0.92fr)] md:gap-7 md:px-8 md:py-7',
+  'relative isolate grid grid-cols-1 overflow-hidden rounded-12 px-5 py-6 @[680px]:grid-cols-[minmax(0,1.24fr)_minmax(260px,0.92fr)] @[680px]:gap-7 @[680px]:px-8 @[680px]:py-7',
   BAR_GLASS,
 );
 
@@ -22,7 +22,7 @@ export const SETUP_EYEBROW = 'flex flex-wrap items-center gap-x-3 gap-y-2';
 export const SETUP_COPY_WRAP = 'flex flex-col gap-1.5';
 
 export const SETUP_STAGE =
-  'relative z-2 hidden min-h-[186px] items-center justify-center md:flex';
+  'relative z-2 hidden min-h-[186px] min-w-0 items-center justify-center @[680px]:flex';
 
 /** Five progress pills in the top eyebrow highlighting what is done vs left */
 export const SETUP_BARS = 'inline-flex items-center gap-1.5';

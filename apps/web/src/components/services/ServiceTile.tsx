@@ -28,7 +28,7 @@ export const TILE_LOOK = {
  */
 const TOGGLE_LOOK = {
   badge:
-    'bg-white/10 text-white/80 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-aria-pressed:opacity-100 group-aria-pressed:bg-white group-aria-pressed:text-ink',
+    'bg-white/10 text-white/80 group-aria-pressed:bg-white group-aria-pressed:text-ink',
   image:
     'image-outline rounded-14 opacity-75 transition-opacity group-hover:opacity-100 group-aria-pressed:opacity-100',
   tile: 'aria-pressed:bg-white/8 aria-pressed:shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.55)]',
@@ -57,7 +57,7 @@ function ServiceTile({ className, onToggle, pressed, provider }: Props) {
   const name = serviceName(provider);
   const label = toggle ? name : `Add ${name}`;
   const classes = cn(
-    'group relative flex min-w-0 cursor-pointer flex-col items-center rounded-16 text-center transition-[background-color,box-shadow,color,scale] duration-150 ease-out active:scale-96',
+    'group relative flex min-w-0 cursor-pointer select-none flex-col items-center rounded-16 text-center transition-[background-color,box-shadow,color,scale] duration-150 ease-out active:scale-96',
     look.tile,
     toggle && TOGGLE_LOOK.tile,
     className,
@@ -68,7 +68,7 @@ function ServiceTile({ className, onToggle, pressed, provider }: Props) {
     toggle ? TOGGLE_LOOK.image : look.imageClass,
   );
   const badgeClasses = cn(
-    'absolute top-2 right-2 flex size-5 items-center justify-center rounded-full transition-colors duration-150',
+    'absolute top-2 right-2 flex size-5 items-center justify-center rounded-full transition-[background-color,color,opacity] duration-150',
     toggle && 'max-md:top-1.5 max-md:right-1.5 max-md:size-[18px]',
     toggle ? TOGGLE_LOOK.badge : look.badge,
   );

@@ -60,9 +60,9 @@ nonisolated enum DemoWelcomeData {
       "watched": {
         "allOfIt": "All of it",
         "body": "Tap every series you’ve seen all of. Pick a season for the ones you stopped.",
+        "onWatching": "Watching · {label}",
         "question": "How far did you get?",
         "seasonNote": "Marks every episode up to the end of that season as seen.",
-        "seen": "{n} seen",
         "tabs": [
           { "label": "Top rated", "list": "top-rated" },
           { "label": "Trending", "list": "trending" }
@@ -72,7 +72,6 @@ nonisolated enum DemoWelcomeData {
       },
       "watching": {
         "answers": {
-          "remove": "Remove",
           "seenAll": "Seen it all",
           "started": "Just started",
           "upTo": "I’m up to…",
@@ -81,7 +80,6 @@ nonisolated enum DemoWelcomeData {
         "body": "Say where you’re up to. Your next episodes go on Home.",
         "datesLater": "You can add dates later in your watch history.",
         "notOut": "Not out yet: {premiere}. It goes on your calendar.",
-        "picked": "Watching · {n}",
         "question": "Are you watching this?",
         "title": "What are you watching?",
         "upTo": {

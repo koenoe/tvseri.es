@@ -34,7 +34,7 @@ export const GET = appRoute(
         region: resolveRegionFromHeaders(user, req.headers),
       },
       'q' in query.output
-        ? { q: query.output.q }
+        ? { q: query.output.q, step: query.output.step }
         : { list: query.output.list, page: query.output.page },
     );
   },

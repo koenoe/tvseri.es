@@ -64,32 +64,30 @@ struct WelcomeGround: View {
     private static let veilInk = Color(red: 10 / 255, green: 13 / 255, blue: 14 / 255)
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                Self.veilInk
-                if !backdrop.isEmpty {
-                    // Prototype `.atmo`: `brightness(.5)` dims bright backdrops
-                    // (like yellow Bad Monkey) into a rich cinema glow before
-                    // the vertical `.atmo-fade` gradient.
-                    Picture(HeroShade.ambientSource(backdrop), .ambient)
-                        .id(backdrop)
-                        .frame(width: proxy.size.width, height: proxy.size.height)
-                        .scaleEffect(1.18)
-                        .clipped()
-                        .opacity(0.5)
-                        .transition(.opacity)
-                }
-                LinearGradient(
-                    stops: [
-                        .init(color: Self.veilInk.opacity(0.22), location: 0),
-                        .init(color: Self.veilInk.opacity(0.58), location: 0.65),
-                        .init(color: Self.veilInk.opacity(0.84), location: 1),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+        ZStack {
+            Self.veilInk
+            if !backdrop.isEmpty {
+                // Prototype `.atmo`: `brightness(.5)` dims bright backdrops
+                // (like yellow Bad Monkey) into a rich cinema glow before
+                // the vertical `.atmo-fade` gradient.
+                Picture(HeroShade.ambientSource(backdrop), .ambient)
+                    .id(backdrop)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .scaleEffect(1.18)
+                    .clipped()
+                    .opacity(0.5)
+                    .transition(.opacity)
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: backdrop)
+            LinearGradient(
+                stops: [
+                    .init(color: Self.veilInk.opacity(0.22), location: 0),
+                    .init(color: Self.veilInk.opacity(0.58), location: 0.65),
+                    .init(color: Self.veilInk.opacity(0.84), location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
         }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: backdrop)
     }
 }

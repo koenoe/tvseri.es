@@ -9,70 +9,73 @@ struct WelcomeHistoryStep: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
     @Environment(\.openURL) private var openURL
+    @State private var visibleHeight: CGFloat = 0
 
     var body: some View {
-        GeometryReader { proxy in
-            ScrollView {
-                VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
-                    WelcomeStepHead(
-                        title: welcome.history.title,
-                        bodyText: welcome.history.body
-                    )
+        ScrollView {
+            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
+                WelcomeStepHead(
+                    title: welcome.history.title,
+                    bodyText: welcome.history.body
+                )
 
-                    Button {
-                        if let url = model.webURL(welcome.history.link.path) {
-                            openURL(url)
-                        }
-                    } label: {
-                        HStack(spacing: Spacing.s16) {
-                            linkBadge
-
-                            VStack(alignment: .leading, spacing: Spacing.s6) {
-                                Text(verbatim: welcome.history.link.title)
-                                    .kitFont(.body, weight: .semibold)
-                                    .foregroundStyle(.white)
-                                    .multilineTextAlignment(.leading)
-                                Text(verbatim: welcome.history.link.subtitle)
-                                    .kitFont(.meta)
-                                    .foregroundStyle(.white.opacity(0.65))
-                                    .multilineTextAlignment(.leading)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                            GlyphIcon(glyph: .external16, size: 16)
-                                .foregroundStyle(.white.opacity(0.6))
-                                .accessibilityHidden(true)
-                        }
-                        .padding(WelcomeLayout.cardPadding(for: pose))
-                        .settingsCard()
+                Button {
+                    if let url = model.webURL(welcome.history.link.path) {
+                        openURL(url)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(.isLink)
+                } label: {
+                    HStack(spacing: Spacing.s16) {
+                        linkBadge
 
-                    let picked = session.answered.compactMap { session.tile($0) }.filter { $0.state != nil }
-                    if !picked.isEmpty {
-                        VStack(alignment: .leading, spacing: Spacing.s16) {
-                            Text(verbatim: "ON YOUR PROFILE SO FAR · \(picked.count)")
-                                .kitFont(.overline)
-                                .monospacedDigit()
-                                .foregroundStyle(.white.opacity(0.6))
-                            WelcomeProfileRail(tiles: picked)
+                        VStack(alignment: .leading, spacing: Spacing.s6) {
+                            Text(verbatim: welcome.history.link.title)
+                                .kitFont(.body, weight: .semibold)
+                                .foregroundStyle(.white)
+                                .multilineTextAlignment(.leading)
+                            Text(verbatim: welcome.history.link.subtitle)
+                                .kitFont(.meta)
+                                .foregroundStyle(.white.opacity(0.65))
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, Spacing.s12)
+
+                        GlyphIcon(glyph: .external16, size: 16)
+                            .foregroundStyle(.white.opacity(0.6))
+                            .accessibilityHidden(true)
                     }
+                    .padding(WelcomeLayout.cardPadding(for: pose))
+                    .settingsCard()
                 }
-                .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose))
-                .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
-                .padding(.bottom, 108)
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(.isLink)
+
+                let picked = session.answered.compactMap { session.tile($0) }.filter { $0.state != nil }
+                if !picked.isEmpty {
+                    VStack(alignment: .leading, spacing: Spacing.s16) {
+                        Text(verbatim: "ON YOUR PROFILE SO FAR · \(picked.count)")
+                            .kitFont(.overline)
+                            .monospacedDigit()
+                            .foregroundStyle(.white.opacity(0.6))
+                        WelcomeProfileRail(tiles: picked)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, Spacing.s12)
+                }
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .scrollEdgeEffectStyle(.soft, for: .bottom)
-            .scrollIndicators(.hidden)
+            .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
+            .padding(.top, WelcomeLayout.stepTopPadding)
+            .padding(.bottom, Spacing.s24)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .center)
+        }
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
+        .scrollIndicators(.hidden)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            visibleHeight = max(0, height)
         }
     }
 

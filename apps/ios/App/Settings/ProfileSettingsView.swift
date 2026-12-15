@@ -79,6 +79,10 @@ struct ProfileSettingsView: View {
             draft: formDraft,
             email: model.me?.email,
             hint: hint,
+            onRetryUsername: {
+                guard let username = draft?.username else { return }
+                Task { await checker.recheck(username, model: model) }
+            },
             onSave: { formActions?.runSave(reduceMotion: reduceMotion) }
         )
         .placeholderState(draft == nil)

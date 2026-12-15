@@ -1,7 +1,7 @@
 'use client';
 
 import type { AppWelcomeTile } from '@tvseri.es/schemas';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import {
@@ -61,8 +61,10 @@ export default function useCardMotion(
     setShown(tile);
   }
   const current = tile ?? shown;
-  const currentId = useRef<number | null>(null);
-  currentId.current = current?.seriesId ?? null;
+  const currentId = useRef<number | null>(current?.seriesId ?? null);
+  useEffect(() => {
+    currentId.current = current?.seriesId ?? null;
+  }, [current]);
 
   const close = useCallback(
     (open: boolean) => {

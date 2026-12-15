@@ -41,14 +41,14 @@ public final class WelcomeSession {
     /// The watched step's tab.
     public var watchedList: WelcomeList = .topRated
     /// Every series answered on the way, in the order answered, and the
-    /// step it was answered in: the steps' counts and the Watching chips
+    /// step it was answered in: the steps' counts and profile preview
     /// follow each one's state from the server.
     public private(set) var answered: [Int] = []
-    @ObservationIgnored private var answeredIn: [Int: SetupPart] = [:]
+    private var answeredIn: [Int: SetupPart] = [:]
     /// The series last tapped: the ground's art follows it.
     public var lastTapped: Int?
 
-    @ObservationIgnored private var tilesByID: [Int: WelcomeTile] = [:]
+    private var tilesByID: [Int: WelcomeTile] = [:]
     @ObservationIgnored private var undoSnapshots: [Int: (state: WelcomeState?, hadBefore: Bool, stepBefore: SetupPart?)] = [:]
     @ObservationIgnored private var answerRevisions: [Int: Int] = [:]
     @ObservationIgnored private var servicesGeneration = 0
@@ -204,8 +204,17 @@ public final class WelcomeSession {
         grids[.onYourServices] = nil
         async let words = try? model.load(.welcome, joining: false)
         async let first = try? model.load(.welcomeSuggestions(.watching), joining: false)
-        if let answer = await first, epoch == servicesGeneration {
-            receive(answer, list: .watching, page: 1)
+        if let answer = await first {
+            if epoch == servicesGeneration {
+                receive(answer, list: .watching, page: 1)
+            }
+        } else if epoch == servicesGeneration {
+            var grid = grids[.watching] ?? Grid()
+            grid.loading = false
+            if grid.tiles.isEmpty {
+                grid.failed = true
+            }
+            grids[.watching] = grid
         }
         if let answer = await words, epoch == servicesGeneration {
             welcome = answer
@@ -248,7 +257,7 @@ public final class WelcomeSession {
         answeredIn[id]
     }
 
-    /// The watching step's picks, in the order answered: the Watching chips.
+    /// The watching step's picks, in the order answered.
     public var watchingTiles: [WelcomeTile] {
         answered.compactMap { id in
             guard answeredIn[id] == .watching, let tile = tilesByID[id], let kind = tile.state?.kind else { return nil }
@@ -290,8 +299,10 @@ public final class WelcomeSession {
         if state == nil {
             answered.removeAll { $0 == id }
             answeredIn[id] = nil
-        } else if !answered.contains(id) {
-            answered.append(id)
+        } else {
+            if !answered.contains(id) {
+                answered.append(id)
+            }
             answeredIn[id] = part
         }
     }
@@ -329,8 +340,11 @@ public final class WelcomeSession {
             tilesByID[id] = tile
         }
         for list in grids.keys {
-            guard let index = grids[list]?.tiles.firstIndex(where: { $0.seriesId == id }) else { continue }
-            change(&grids[list]!.tiles[index])
+            guard var grid = grids[list],
+                  let index = grid.tiles.firstIndex(where: { $0.seriesId == id })
+            else { continue }
+            change(&grid.tiles[index])
+            grids[list] = grid
         }
         for (part, state) in search {
             guard case let .results(q, tiles) = state, let index = tiles.firstIndex(where: { $0.seriesId == id }) else { continue }
@@ -363,13 +377,16 @@ extension WelcomeSession {
         let history: SeriesHistory
         if let loaded = page.history {
             history = loaded
-        } else if let loaded = try? await page.loadHistory() {
-            history = loaded
         } else {
-            if answerRevisions[id] == revision {
-                restore(before, hadBefore: hadBefore, stepBefore: stepBefore, for: id)
+            do throws(LoadError) {
+                history = try await page.loadHistory()
+            } catch {
+                if answerRevisions[id] == revision {
+                    restore(before, hadBefore: hadBefore, stepBefore: stepBefore, for: id)
+                }
+                if error.isCancellation { return nil }
+                return SeriesStore.PressResult(outcome: error.endedSession ? .signedOut : .failed(savedSome: false))
             }
-            return nil
         }
         let watchlisted = page.me?.lists.watchlist ?? (before?.kind == .watchlist)
         guard let plan = history.welcomePlan(answer, watchlisted: watchlisted) else {
@@ -410,21 +427,23 @@ extension WelcomeSession {
     /// when" suffix from undated mark toasts ("Marked up to S02E08").
     public static func welcomeToast(_ message: String) -> String {
         message
-            .replacingOccurrences(of: " · I don’t remember when", with: "")
-            .replacingOccurrences(of: " · I don't remember when", with: "")
+            .replacing(" · I don’t remember when", with: "")
+            .replacing(" · I don't remember when", with: "")
     }
 
     /// Puts back what an answer wrote (the toast's Undo) optimistically on the
     /// first frame, then reconciles with the server.
-    public func undo(_ result: SeriesStore.PressResult, page: SeriesPage, in part: SetupPart, model: AppModel) async {
-        guard !result.undo.isEmpty else { return }
+    @discardableResult
+    public func undo(_ result: SeriesStore.PressResult, page: SeriesPage, in part: SetupPart, model: AppModel) async -> SeriesStore.PressResult? {
+        guard !result.undo.isEmpty else { return nil }
         let revision = (answerRevisions[page.id] ?? 0) + 1
         answerRevisions[page.id] = revision
         if let snap = undoSnapshots.removeValue(forKey: page.id) {
             restore(snap.state, hadBefore: snap.hadBefore, stepBefore: snap.stepBefore, for: page.id)
         }
-        await page.undo(result.undo)
+        let undoResult = await page.undo(result.undo)
         await refreshStates([page.id], in: part, model: model, expectedRevisions: [page.id: revision])
+        return undoResult
     }
 
     /// The optimistic state an answer stands for while it saves, covering
@@ -441,10 +460,7 @@ extension WelcomeSession {
         case .remove:
             nil
         case let .upTo(ref):
-            WelcomeState(
-                kind: .watching,
-                label: String(format: "Up to S%02dE%02d", ref.seasonNumber, ref.episodeNumber)
-            )
+            WelcomeState(kind: .watching, label: "Up to \(ref.code)")
         case let .season(season):
             WelcomeState(kind: .watching, label: "Up to S\(season)")
         }

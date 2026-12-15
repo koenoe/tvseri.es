@@ -1,67 +1,95 @@
 'use client';
 
-import type {
-  AppWelcome,
-  ConnectionService,
-  WatchProvider,
-} from '@tvseri.es/schemas';
-import { connectionServiceOf } from '@tvseri.es/utils';
-import { useMemo, useState } from 'react';
+import type { AppWelcome, WatchProvider } from '@tvseri.es/schemas';
+import { Suspense, useMemo } from 'react';
 
-import { AppsAccordion } from '@/components/connections/AppsAccordion';
-import ExtensionStatusLine from '@/components/connections/ExtensionStatusLine';
-import ServicePanel from '@/components/connections/ServicePanel';
-import { HowItWorksDialog } from '@/components/extension/HowItWorks';
+import { APP_CARD_CLASS } from '@/components/connections/AppCard';
+import {
+  APP_TOGGLE_CLASS,
+  GROUP_NOTE_CLASS,
+} from '@/components/connections/layout';
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import CopyButton from '@/components/ui/button/CopyButton';
 import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
-import ExpandButton, {
-  type ExpandLayout,
-} from '@/components/ui/fold/ExpandButton';
+import { PULSE } from '@/components/ui/ghost/ghosts';
 import { externalGlyph, laptopGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import { GHOST_FILL, GHOST_FILL_OVER } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
-import type { ServiceCardStatus } from '@/lib/connections/serviceCard';
+import { createLoader } from '@/lib/lazy/createLoader';
+import { useLoader } from '@/lib/lazy/useLoader';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
-import { connectOrder } from '@/lib/welcome/flow';
 
 import type { WelcomeDevice } from '../../_data/loadWelcome';
 import { useTiles } from '../../_lib/TilesContext';
 import type { WelcomeConnections } from '../../_lib/types';
-import { useViewportSize } from '../../_lib/useViewportSize';
 import { NARROW_COLUMN, SETTINGS_COLUMN } from '../layout';
 import ProfileRail, { type RailTile } from '../ProfileRail';
 import StepHead from '../StepHead';
 import {
   HISTORY_MORE_CLASS,
-  historyFitCount,
+  HISTORY_SLOT_INDICES,
   historySlotClass,
 } from '../viewportFit';
 import WelcomeScroll from '../WelcomeScroll';
 
-const MORE_LAYOUT: ExpandLayout = {
-  button:
-    'mx-auto inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-white/8 px-4 text-body-sm font-medium text-white/80 transition-colors hover:bg-white/14 hover:text-white',
-  chevron: 13,
-};
+const chromiumPanelLoader = createLoader(() =>
+  import('./HistoryChromiumPanel').then((module) => module.default),
+);
 
 const COMPUTER_CARD_CLASS = cn(
   CARD_SURFACE,
   CARD_PAD,
   'flex flex-col items-start gap-5 md:p-7',
 );
+const BAR = cn('block rounded-4', GHOST_FILL);
+const BAR_OVER = cn('block rounded-4', GHOST_FILL_OVER);
 
-const IDLE_STATUS: ServiceCardStatus = {
-  connected: false,
-  lastSyncedAt: null,
-  latest: null,
-  profileName: null,
-  resumeFrom: null,
-  status: null,
-  sync: null,
-  total: null,
-  unresolvedCount: 0,
-};
+function HistoryCardsGhost() {
+  const serviceCardGhost = cn(APP_CARD_CLASS, GHOST_FILL);
+  const moreClass = cn('flex justify-center pt-3', HISTORY_MORE_CLASS);
+  return (
+    <div aria-hidden="true" className={cn('flex flex-col gap-5', PULSE)}>
+      <div className={GROUP_NOTE_CLASS}>
+        <span className={cn(BAR, 'size-3.5 shrink-0')} />
+        <span className={cn(BAR, 'h-3.5 w-64 max-w-full')} />
+      </div>
+      <div className="flex flex-col gap-4">
+        {HISTORY_SLOT_INDICES.map((key) => {
+          const cardClass = cn(serviceCardGhost, historySlotClass(key));
+          return (
+            <div className={cardClass} key={key}>
+              <div className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 p-6 md:flex md:gap-4">
+                <span
+                  className={`size-12 shrink-0 rounded-12 ${GHOST_FILL_OVER}`}
+                />
+                <span className="flex min-w-0 flex-col gap-2 max-md:col-span-2">
+                  <span className={cn(BAR_OVER, 'h-5 w-28')} />
+                  <span className="flex items-center gap-2">
+                    <span
+                      className={`size-2 shrink-0 rounded-full ${GHOST_FILL_OVER}`}
+                    />
+                    <span className={cn(BAR_OVER, 'h-3.5 w-24')} />
+                  </span>
+                </span>
+                <span
+                  className={cn(
+                    'ml-auto block w-20 rounded-full max-md:ml-0',
+                    APP_TOGGLE_CLASS,
+                    GHOST_FILL_OVER,
+                  )}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className={moreClass}>
+        <span className={`block h-9 w-36 rounded-full ${GHOST_FILL}`} />
+      </div>
+    </div>
+  );
+}
 
 function ComputerCard({
   device,
@@ -80,7 +108,7 @@ function ComputerCard({
         </span>
         <h2 className="text-title-3 text-white">{computer.title}</h2>
       </div>
-      <p className="text-body-sm text-white/75">{computerBody}</p>
+      <p className="text-body-sm text-white/80">{computerBody}</p>
       <p className="text-caption text-white/60">{computer.waits}</p>
       <div className="flex flex-wrap items-center gap-2.5 pt-1">
         <CopyButton copied={computer.copied} text={linkUrl}>
@@ -112,41 +140,29 @@ function RailSection({
 }
 
 type Props = Readonly<{
-  connections: WelcomeConnections;
+  connections: WelcomeConnections | Promise<WelcomeConnections>;
   device: WelcomeDevice;
+  onConnectedCount: (count: number) => void;
   picked: ReadonlyArray<WatchProvider>;
   welcome: AppWelcome;
 }>;
 
 /**
- * Step 5 (Bring in the rest): on desktop Chromium, renders Connected apps'
- * live ServicePanel cards inline (picked syncable services first, at least
- * three, the rest behind "More services · n") plus the "Brought in · n" rail
- * once episodes sync; on phones and other browsers, explains how to connect
- * on a computer with a copyable link and shows picks made so far.
+ * Step 5 (Bring in the rest): on desktop Chromium, lazy-loads Connected apps'
+ * live ServicePanel cards inline and unwraps streamed statuses inside Suspense;
+ * on phones and other browsers, explains how to connect on a computer with a
+ * copyable link and shows picks made so far.
  */
 export default function HistoryStep({
   connections,
   device,
+  onConnectedCount,
   picked,
   welcome,
 }: Props) {
-  const [expanded, setExpanded] = useState(false);
-  const { height } = useViewportSize();
+  const isChromium = device === 'chromium';
+  const [HistoryChromiumPanel] = useLoader(chromiumPanelLoader, isChromium);
   const { known, states } = useTiles();
-  const { all, more } = useMemo(() => {
-    const base = connectOrder(picked);
-    const ordered = [...base.lead, ...base.more];
-    const fitCount = historyFitCount(height, base.lead.length, ordered.length);
-    return { all: ordered, more: ordered.slice(fitCount) };
-  }, [height, picked]);
-  const unconnectable = useMemo(
-    () =>
-      picked
-        .filter((provider) => connectionServiceOf(provider) === null)
-        .map((provider) => provider.name),
-    [picked],
-  );
   const pickedTiles = useMemo<ReadonlyArray<RailTile>>(() => {
     const list: RailTile[] = [];
     for (const tile of known.values()) {
@@ -156,93 +172,32 @@ export default function HistoryStep({
     }
     return list;
   }, [known, states]);
-  const shown = all;
-  const isChromium = device === 'chromium';
-
-  // Auto-open a service that just paired and is waiting for its first sync
-  const needsYou: ConnectionService | '' =
-    shown.find((service) => {
-      const entry = connections.services[service];
-      return (
-        entry?.status.connected &&
-        entry.status.lastSyncedAt === null &&
-        entry.status.sync === null
-      );
-    }) ?? '';
 
   const body = isChromium
     ? WELCOME_COPY.history.body
     : WELCOME_COPY.history.laterBody;
-  const moreLabel = expanded
-    ? WELCOME_COPY.history.fewer
-    : fill(WELCOME_COPY.history.more, { n: more.length });
-  const toggleMore = () => setExpanded((value) => !value);
-  const unconnectableNote =
-    unconnectable.length > 0
-      ? fill(WELCOME_COPY.history.unconnectable, {
-          services: unconnectable.join(', '),
-        })
-      : null;
-  const broughtInHeading = fill(WELCOME_COPY.history.broughtIn, {
-    n: connections.broughtIn.length,
-  });
+  const columnClass = isChromium ? SETTINGS_COLUMN : NARROW_COLUMN;
   const onProfileHeading = fill(WELCOME_COPY.history.onProfile, {
     n: pickedTiles.length,
   });
 
   return (
     <div className="relative h-full">
-      <WelcomeScroll centered>
-        <main className={isChromium ? SETTINGS_COLUMN : NARROW_COLUMN}>
+      <WelcomeScroll>
+        <main className={columnClass}>
           <StepHead body={body} title={welcome.history.title} />
           {isChromium ? (
-            <>
-              <div className="flex flex-col gap-5">
-                <ExtensionStatusLine browser="supported" />
-                <AppsAccordion needsYou={needsYou}>
-                  <div className="flex flex-col gap-4">
-                    {shown.map((service, index) => {
-                      const entry = connections.services[service];
-                      const slotClass = expanded
-                        ? undefined
-                        : historySlotClass(index);
-                      return (
-                        <div className={slotClass} key={service}>
-                          <ServicePanel
-                            browser="supported"
-                            service={service}
-                            status={entry?.status ?? IDLE_STATUS}
-                            syncNow={entry?.syncNow ?? false}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                </AppsAccordion>
-                {unconnectableNote ? (
-                  <p className="text-meta text-white/60">{unconnectableNote}</p>
-                ) : null}
-                {more.length > 0 ? (
-                  <div
-                    className={cn(
-                      'flex justify-center pt-3',
-                      !expanded && HISTORY_MORE_CLASS,
-                    )}
-                  >
-                    <ExpandButton
-                      label={moreLabel}
-                      layout={MORE_LAYOUT}
-                      onClick={toggleMore}
-                      open={expanded}
-                    />
-                  </div>
-                ) : null}
-              </div>
-              <RailSection
-                heading={broughtInHeading}
-                tiles={connections.broughtIn}
-              />
-            </>
+            HistoryChromiumPanel ? (
+              <Suspense fallback={<HistoryCardsGhost />}>
+                <HistoryChromiumPanel
+                  connections={connections}
+                  onConnectedCount={onConnectedCount}
+                  picked={picked}
+                />
+              </Suspense>
+            ) : (
+              <HistoryCardsGhost />
+            )
           ) : (
             <>
               <ComputerCard device={device} path={welcome.history.link.path} />
@@ -251,7 +206,6 @@ export default function HistoryStep({
           )}
         </main>
       </WelcomeScroll>
-      {isChromium ? <HowItWorksDialog /> : null}
     </div>
   );
 }

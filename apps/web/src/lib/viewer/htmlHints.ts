@@ -22,8 +22,8 @@ export { SETUP_HINT_KEY, SETUP_HINT_VERSION };
  * - `data-home-slot="continue|none"` on Home, for a signed-in viewer: what
  *   Continue watching's slot drew on their last visit here
  *   (`persistHomeHint`), so its placeholder is that one: Continue watching
- *   (454px) or nothing (an empty Up next; its empty state while setup is
- *   open, `data-setup`). Without a hint, as the library says (`new`:
+ *   (454px) or nothing (an empty Up next; Finish setting up takes the stage
+ *   while open, `data-setup`). Without a hint, as the library says (`new`:
  *   nothing).
  * - `data-setup` on Home and profiles, for a signed-in viewer whose Finish
  *   setting up was open when Home or their profile last drew it here
@@ -220,12 +220,10 @@ export function applyHtmlHints({
     ]) {
       root.removeAttribute(`data-${name}`);
     }
+    const stepRe = /^(services|watching|watched|username|history)$/;
     if (path === '/welcome') {
-      const welcomeStep =
-        /[?&]step=(services|watching|watched|username|history)(?:&|$)/.exec(
-          search,
-        )?.[1] ?? 'intro';
-      root.setAttribute('data-welcome-step', welcomeStep);
+      const m = /[?&]step=([^&]+)/.exec(search)?.[1];
+      root.setAttribute('data-welcome-step', m && stepRe.test(m) ? m : 'intro');
     }
     const stats = /^\/u\/([^/]+)\/stats\/(\d{4})(?:\/|$)/.exec(path);
     if (stats) {
@@ -281,13 +279,7 @@ export function applyHtmlHints({
     // Finish setting up, open when Home or the profile last drew it here; value
     // carries the next open step so SetupRowGhost mirrors that step's stage.
     const setup = home || /^\/u\//.test(path) ? read(keys.setup, user) : null;
-    const setupStep =
-      setup?.n &&
-      ['services', 'watching', 'watched', 'username', 'history'].indexOf(
-        setup.n,
-      ) > -1
-        ? setup.n
-        : 'services';
+    const setupStep = stepRe.test(setup?.n) ? setup.n : 'services';
     if (!home && !show) {
       setup?.c && root.setAttribute('data-setup', setupStep);
       return;

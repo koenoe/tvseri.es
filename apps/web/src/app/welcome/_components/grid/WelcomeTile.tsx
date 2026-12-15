@@ -22,20 +22,21 @@ import cn from '@/lib/cn';
 import useIntentSeed from '@/lib/marking/useIntentSeed';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 
-import { isWatchingState } from '../../_lib/TilesContext';
-import { preloadSeriesCard } from '../../_lib/useSeriesCard';
+import { useTiles } from '../../_lib/TilesContext';
 
 const TILE_SIZES =
   '(min-width: 1024px) 168px, (min-width: 768px) 22vw, (min-width: 640px) 30vw, 45vw';
-const LAYERS_BUTTON = `${HIT_ALL[6]} absolute top-2 right-2 z-10 flex size-8 cursor-pointer items-center justify-center rounded-full bg-[rgb(15_20_20/0.72)] text-white/85 backdrop-blur-md transition-colors hover:bg-[rgb(15_20_20/0.9)] hover:text-white`;
+const LAYERS_BUTTON = `${HIT_ALL[4]} absolute top-2 right-2 z-10 flex size-8 cursor-pointer select-none items-center justify-center rounded-full bg-ground-deep/75 text-white/80 backdrop-blur-md transition-[background-color,color,scale] duration-150 ease-out hover:bg-ground-deep/90 hover:text-white active:scale-96`;
 const PREMIERE_BADGE =
-  'absolute top-2 left-2 z-10 inline-flex h-[22px] items-center gap-1 rounded-full bg-[rgb(23_23_23/0.6)] px-2 text-caption font-medium text-white backdrop-blur-md shadow-[inset_0_0.5px_0.5px_0_rgb(255_255_255/0.06)]';
+  'absolute top-2 left-2 z-10 inline-flex h-[22px] max-w-[calc(100%-16px)] items-center gap-1 rounded-full bg-ink/60 px-2 text-caption font-medium text-white backdrop-blur-md shadow-[inset_0_0.5px_0.5px_0_rgb(255_255_255/0.06)]';
 
 type Props = Readonly<{
   eager?: boolean;
+  heldWatching?: boolean;
   mode: 'watched' | 'watching';
   onOpen: (tile: AppWelcomeTile) => void;
-  onTap: (tile: AppWelcomeTile) => void;
+  onPreloadCard?: () => void;
+  onTap: (tile: AppWelcomeTile, state: AppWelcomeState) => void;
   state: AppWelcomeState;
   tile: AppWelcomeTile;
 }>;
@@ -46,23 +47,26 @@ type Props = Readonly<{
  */
 const WelcomeTile = memo(function WelcomeTile({
   eager = false,
+  heldWatching = false,
   mode,
   onOpen,
+  onPreloadCard,
   onTap,
   state,
   tile,
 }: Props) {
+  const { preloadCard } = useTiles();
   const { intent } = useIntentSeed(tile.seriesId);
   const preload = () => {
     intent();
-    void preloadSeriesCard(tile.seriesId);
+    onPreloadCard?.();
+    void preloadCard(tile.seriesId);
   };
   const answered = Boolean(state);
-  const heldWatching =
-    mode === 'watched' && isWatchingState(state) && state !== null;
-  const answerLabel = heldWatching
-    ? fill(WELCOME_COPY.watched.onWatching, { label: state.label })
-    : (state?.label ?? '');
+  const answerLabel =
+    heldWatching && state
+      ? fill(WELCOME_COPY.watched.onWatching, { label: state.label })
+      : (state?.label ?? '');
   const imageClass = cn(
     'rounded-[inherit] object-cover transition-[filter,transform] duration-150 ease-out group-hover:scale-[1.02]',
     answered && SEEN_IMAGE,
@@ -75,7 +79,12 @@ const WelcomeTile = memo(function WelcomeTile({
     !heldWatching &&
     !tile.premiere &&
     (tile.seasons === null || tile.seasons > 1);
-  const handleTap = () => onTap(tile);
+  const overlayClass = cn(
+    SEEN_MARK,
+    'transition-opacity duration-150 ease-out',
+    answered ? 'opacity-100' : 'opacity-0',
+  );
+  const handleTap = () => onTap(tile, state);
   const handleLayers = () => onOpen(tile);
 
   return (
@@ -86,7 +95,7 @@ const WelcomeTile = memo(function WelcomeTile({
       <div className="relative aspect-2/3 overflow-hidden rounded-12 bg-white/6">
         <button
           aria-label={tileAria}
-          className="image-rim relative block size-full cursor-pointer rounded-[inherit] text-left transition-transform duration-150 ease-out active:scale-96"
+          className="image-rim relative block size-full cursor-pointer select-none rounded-[inherit] text-left transition-transform duration-150 ease-out active:scale-96"
           onClick={handleTap}
           onFocus={preload}
           onPointerEnter={preload}
@@ -107,20 +116,27 @@ const WelcomeTile = memo(function WelcomeTile({
           )}
           {!answered && tile.premiere ? (
             <span className={PREMIERE_BADGE}>
-              <Icon glyph={calendarGlyph} size={11} />
-              <span>{tile.premiere}</span>
+              <Icon className="shrink-0" glyph={calendarGlyph} size={11} />
+              <span className="truncate">{tile.premiere}</span>
             </span>
           ) : null}
-          {answered ? (
-            <MarkSwap className={SEEN_MARK} swapKey={answerLabel}>
-              <span className={SEEN_DISC}>
-                <Icon glyph={checkGlyph} size={13} />
-              </span>
-              <span className="max-w-[90%] truncate px-2 text-center text-white">
+          <span aria-hidden={!answered} className={overlayClass}>
+            <MarkSwap swapKey={answered ? 'on' : 'off'}>
+              {answered ? (
+                <span className={SEEN_DISC}>
+                  <Icon glyph={checkGlyph} size={13} />
+                </span>
+              ) : null}
+            </MarkSwap>
+            {answered ? (
+              <span
+                className="max-w-[90%] truncate px-2 text-center text-white"
+                title={answerLabel}
+              >
                 {answerLabel}
               </span>
-            </MarkSwap>
-          ) : null}
+            ) : null}
+          </span>
         </button>
         {showSeasons ? (
           <button

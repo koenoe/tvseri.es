@@ -38,8 +38,8 @@ export const EMPTY_WELCOME_CONNECTIONS: WelcomeConnections = {
  * starting point, never the session (the token stays on the server)
  */
 export type WelcomeView = Readonly<{
-  /** Syncable services' statuses and brought-in series (Chromium only) */
-  connections: WelcomeConnections;
+  /** Syncable services' statuses and brought-in series (Chromium only; may stream) */
+  connections: WelcomeConnections | Promise<WelcomeConnections>;
   /** The visitor's country from the geo header; null without one */
   detected: string | null;
   device: WelcomeDevice;

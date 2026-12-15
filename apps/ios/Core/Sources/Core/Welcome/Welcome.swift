@@ -81,17 +81,17 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var title: String
         public var body: String
         public var allOfIt: String
+        /// A series picked on Watching, shown held on Watched: "Watching · {label}"
+        public var onWatching: String
         /// "How far did you get?"
         public var question: String
         public var seasonNote: String
-        /// "{n} seen"
-        public var seen: String
         public var tabs: [Tab]
         /// "Up to season {n}"
         public var upToSeason: String
 
         private enum CodingKeys: String, CodingKey {
-            case title, body, allOfIt, question, seasonNote, seen, tabs, upToSeason
+            case title, body, allOfIt, onWatching, question, seasonNote, tabs, upToSeason
         }
 
         public init(from decoder: any Decoder) throws {
@@ -99,9 +99,9 @@ public struct Welcome: Decodable, Sendable, Equatable {
             title = try c.decode(String.self, forKey: .title)
             body = try c.decode(String.self, forKey: .body)
             allOfIt = try c.decode(String.self, forKey: .allOfIt)
+            onWatching = try c.decodeIfPresent(String.self, forKey: .onWatching) ?? "Watching · {label}"
             question = try c.decode(String.self, forKey: .question)
             seasonNote = try c.decode(String.self, forKey: .seasonNote)
-            seen = try c.decode(String.self, forKey: .seen)
             // A list this build can't ask for is left out of the tabs.
             tabs = try c.decode([Tab].self, forKey: .tabs).filter { $0.list != .unknown }
             upToSeason = try c.decode(String.self, forKey: .upToSeason)
@@ -109,7 +109,6 @@ public struct Welcome: Decodable, Sendable, Equatable {
     }
 
     public struct Answers: Decodable, Sendable, Equatable {
-        public var remove: String
         public var seenAll: String
         public var started: String
         public var upTo: String
@@ -124,8 +123,6 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var datesLater: String
         /// "Not out yet: {premiere}. It goes on your calendar."
         public var notOut: String
-        /// "Watching · {n}"
-        public var picked: String
         public var question: String
         public var upTo: Head
     }

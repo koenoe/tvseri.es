@@ -8,6 +8,8 @@ enum UsernameHint: Equatable {
     case pending
     /// A new username, while the server checks it.
     case checking(String)
+    /// The availability check couldn't complete (network/server failure).
+    case failed(String)
     case checked(UsernameCheck)
 }
 
@@ -18,6 +20,8 @@ enum UsernameHint: Equatable {
 @Observable
 final class UsernameChecker {
     private(set) var check: (draft: String, hint: UsernameCheck)?
+    /// The username whose latest availability check failed (non-cancellation error).
+    private(set) var failedUsername: String?
     /// Usernames a save found taken (409): "taken" even when the recheck fails.
     private(set) var taken: Set<String> = []
 
@@ -25,11 +29,12 @@ final class UsernameChecker {
         guard let draft else { return .pending }
         if let local = draft.localHint(taken: taken) { return .checked(local) }
         if let check, check.draft == draft.username { return .checked(check.hint) }
+        if failedUsername == draft.username { return .failed(draft.username) }
         return .checking(draft.username)
     }
 
     /// The hint `draft` can be saved on: the local rule's, else the server's
-    /// for this very username; nil while it checks.
+    /// for this very username; nil while it checks or when checking failed.
     func current(_ draft: ProfileDraft) -> UsernameCheck? {
         draft.localHint(taken: taken) ?? check.flatMap { $0.draft == draft.username ? $0.hint : nil }
     }
@@ -44,8 +49,17 @@ final class UsernameChecker {
     }
 
     func recheck(_ username: String, model: AppModel, oldLink: Bool = true) async {
-        guard let hint = try? await model.checkUsername(username, oldLink: oldLink) else { return }
-        check = (username, hint)
+        if failedUsername == username {
+            failedUsername = nil
+        }
+        do throws(LoadError) {
+            let hint = try await model.checkUsername(username, oldLink: oldLink)
+            failedUsername = nil
+            check = (username, hint)
+        } catch {
+            guard !error.isCancellation, !Task.isCancelled else { return }
+            failedUsername = username
+        }
     }
 
     /// A save found `username` taken: say so, and ask the server again.
@@ -62,6 +76,7 @@ struct UsernameField: View {
     var focus: FocusState<Bool>.Binding
     var showLabel = true
     var submitLabel: SubmitLabel = .done
+    var onRetry: (() -> Void)? = nil
     let onSubmit: () -> Void
 
     var body: some View {
@@ -93,6 +108,22 @@ struct UsernameField: View {
         case .pending:
             GhostLine(.caption, width: .points(200))
                 .ghostPulse()
+        case .failed:
+            HStack(spacing: Spacing.s8) {
+                SettingsFieldNote(text: hintText ?? "", tone: .bad)
+                if let onRetry {
+                    Button(action: onRetry) {
+                        Text(.tryAgain)
+                            .kitFont(.caption, weight: .medium)
+                            .foregroundStyle(.white.opacity(0.85))
+                            .underline(true, color: .white.opacity(0.35))
+                            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .accessibilityAddTraits(.updatesFrequently)
         case .checking, .checked:
             SettingsFieldNote(text: hintText ?? "", tone: tone)
                 .accessibilityAddTraits(.updatesFrequently)
@@ -103,6 +134,7 @@ struct UsernameField: View {
         switch hint {
         case .pending: nil
         case let .checking(username): String(localized: .checkingUsername(username))
+        case .failed: "Couldn’t check that username right now."
         case let .checked(check): check.message
         }
     }
@@ -111,6 +143,7 @@ struct UsernameField: View {
         switch hint {
         case .pending: .plain
         case .checking: .checking
+        case .failed: .bad
         case let .checked(check):
             switch check.tone {
             case .bad: .bad

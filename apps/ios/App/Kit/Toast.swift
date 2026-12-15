@@ -147,11 +147,8 @@ struct ToastOverlay: View {
     /// toasts mounted after a Settings save, in every pose).
     var isCovered = false
     /// Overrides the default `Spacing.page` side margin when a full-width
-    /// cover (Welcome) ignores the vertical bar's safe area.
+    /// cover (Welcome) aligns to its own horizontal grid.
     var horizontalPadding: CGFloat? = nil
-    /// Centres the toast across the full width on Duo Open Wide instead of
-    /// shifting it into the right pane (for single-column covers like Welcome).
-    var centeredOnWide = false
 
     @Environment(\.pose) private var pose
     @Environment(\.windowSafeTop) private var windowSafeTop
@@ -207,7 +204,7 @@ struct ToastOverlay: View {
                                 }
                             }
                     )
-                    .padding(.leading, (!centeredOnWide && kitWide) ? (leadingPane ?? 0) + Spacing.foldGap : 0)
+                    .padding(.leading, kitWide ? (leadingPane ?? 0) + Spacing.foldGap : 0)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.horizontal, horizontalPadding ?? Spacing.page)
                     .padding(.bottom, (pose.tabBarAtFoot(windowSafeTop: windowSafeTop) ? Spacing.s24 : Spacing.s16) + barClearance)

@@ -4,16 +4,36 @@ import SwiftUI
 /// Shared horizontal grid geometry across Welcome's top chrome, step content,
 /// floating bottom bar, and toast overlay.
 enum WelcomeLayout {
-    static func horizontalInset(for pose: Pose) -> CGFloat {
-        switch pose {
+    static let stepTopPadding: CGFloat = 96
+
+    static func horizontalInset(for pose: Pose, kitWide: Bool) -> CGFloat {
+        if kitWide { return Spacing.s64 + Spacing.s32 }
+        return switch pose {
         case .closed: Spacing.s24
-        case .tall: Spacing.page
-        case .wide: Spacing.s64 + Spacing.s32
+        case .tall, .wide: Spacing.page
         }
     }
 
-    static func stepTopPadding(for pose: Pose) -> CGFloat {
-        pose == .closed ? 96 : 96
+    static func introHorizontalInset(for pose: Pose) -> CGFloat {
+        pose == .closed ? Spacing.s24 : Spacing.page
+    }
+
+    static func serviceColumnCount(for pose: Pose, kitWide: Bool) -> Int {
+        if kitWide { return 6 }
+        return switch pose {
+        case .closed: 3
+        case .tall, .wide: 4
+        }
+    }
+
+    /// Even column counts on unfolded/wide displays so posters split cleanly
+    /// across the Duo centre fold.
+    static func posterColumnCount(for pose: Pose, kitWide: Bool) -> Int {
+        if kitWide { return 6 }
+        return switch pose {
+        case .closed: 3
+        case .tall, .wide: 4
+        }
     }
 
     static func stepSpacing(for pose: Pose) -> CGFloat {
@@ -27,7 +47,7 @@ enum WelcomeLayout {
 
 /// Glass pill step indicator matching prototype `.stepind.dots`: `16 × 6` white
 /// pill for the active step, `6 × 6` dots for completed (`white/60`) and open
-/// (`white/20`), inside a `24 pt` subtle glass capsule.
+/// (`white/20`), inside a `24 pt` Liquid Glass capsule.
 struct WelcomeStepIndicator: View {
     let index: Int
     let total: Int
@@ -55,11 +75,7 @@ struct WelcomeStepIndicator: View {
         )
         .padding(.horizontal, 10)
         .frame(height: 24)
-        .background(.ultraThinMaterial, in: .capsule)
-        .background(.white.opacity(0.05), in: .capsule)
-        .overlay {
-            Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 1)
-        }
+        .glassEffect(.regular, in: .capsule)
         .accessibilityElement()
         .accessibilityLabel(Text(verbatim: label))
     }

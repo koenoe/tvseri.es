@@ -54,5 +54,5 @@ export function useSavedRegion(initial: string) {
     [ledger, setOptimistic],
   );
 
-  return { choose, region };
+  return { choose, committed, region };
 }

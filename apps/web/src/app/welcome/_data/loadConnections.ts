@@ -8,7 +8,7 @@ import {
   isManualSync,
 } from '@tvseri.es/schemas';
 
-import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
+import { loadConnectionStatus } from '@/lib/connections/loadStatuses';
 import { toCardStatus } from '@/lib/connections/serviceCard';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 
@@ -53,13 +53,19 @@ export async function loadWelcomeConnections(
   accessToken: string,
   role: string | undefined,
 ): Promise<WelcomeConnections> {
-  const statuses = await loadConnectionStatuses(accessToken);
+  const syncable = CONNECTION_SERVICES.filter(
+    (service) => !isManualSync(service),
+  );
+  const entries = await Promise.all(
+    syncable.map(
+      async (service) =>
+        [service, await loadConnectionStatus(accessToken, service)] as const,
+    ),
+  );
+  const statuses: Partial<Record<ConnectionService, ConnectionStatus | null>> =
+    Object.fromEntries(entries);
   const services: Partial<Record<ConnectionService, WelcomeConnection>> = {};
-  for (const service of CONNECTION_SERVICES) {
-    if (isManualSync(service)) {
-      continue;
-    }
-    const loaded = statuses[service];
+  for (const [service, loaded] of entries) {
     if (!loaded) {
       continue;
     }

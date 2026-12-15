@@ -15,8 +15,10 @@ vi.mock('@/lib/marking/useIntentSeed', () => ({
   default: () => ({ intent: () => undefined }),
 }));
 
-vi.mock('../../_lib/useSeriesCard', () => ({
-  preloadSeriesCard: () => Promise.resolve(null),
+vi.mock('../../_lib/TilesContext', () => ({
+  useTiles: () => ({
+    preloadCard: () => Promise.resolve(null),
+  }),
 }));
 
 import WelcomeTile from './WelcomeTile';
@@ -77,6 +79,54 @@ describe('WelcomeTile seasons picker button on Watched', () => {
         tile={baseTile({ premiere: 'Dec 18', seasons: null })}
       />,
     );
+    expect(
+      screen.queryByRole('button', { name: /seen up to a season/i }),
+    ).toBeNull();
+  });
+});
+
+describe('WelcomeTile Watched state labels', () => {
+  it('labels up-to-date as Up to date rather than Watching', () => {
+    render(
+      <WelcomeTile
+        mode="watched"
+        onOpen={vi.fn()}
+        onTap={vi.fn()}
+        state={{ kind: 'up-to-date', label: 'Up to date' }}
+        tile={baseTile()}
+      />,
+    );
+    expect(screen.getByText('Up to date')).toBeTruthy();
+    expect(screen.queryByText(/Watching ·/)).toBeNull();
+  });
+
+  it('labels a Watched season stop without Watching prefix when not held on Watching', () => {
+    render(
+      <WelcomeTile
+        heldWatching={false}
+        mode="watched"
+        onOpen={vi.fn()}
+        onTap={vi.fn()}
+        state={{ kind: 'watching', label: 'Up to S02E10' }}
+        tile={baseTile()}
+      />,
+    );
+    expect(screen.getByText('Up to S02E10')).toBeTruthy();
+    expect(screen.queryByText(/Watching ·/)).toBeNull();
+  });
+
+  it('labels a show held on Watching with the Watching prefix and hides the seasons button', () => {
+    render(
+      <WelcomeTile
+        heldWatching
+        mode="watched"
+        onOpen={vi.fn()}
+        onTap={vi.fn()}
+        state={{ kind: 'watching', label: 'Up to S02E10' }}
+        tile={baseTile({ seriesId: 1396 })}
+      />,
+    );
+    expect(screen.getByText('Watching · Up to S02E10')).toBeTruthy();
     expect(
       screen.queryByRole('button', { name: /seen up to a season/i }),
     ).toBeNull();

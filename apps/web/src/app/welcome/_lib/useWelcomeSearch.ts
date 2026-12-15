@@ -22,10 +22,11 @@ export type SearchState = Readonly<
 
 /**
  * A step's search: the same grid, filtered in place by the server's search
- * (titles and original titles), each result with the member's state
+ * (titles and release year), each result with the member's state.
  */
 export default function useWelcomeSearch(
   query: string,
+  step: 'watched' | 'watching',
   onAnswer: (answer: AppWelcomeSuggestions) => void,
 ) {
   const q = query.trim();
@@ -55,7 +56,7 @@ export default function useWelcomeSearch(
     }, DEBOUNCE_MS + STALL_MS);
     const ask = setTimeout(async () => {
       const answer = await readSuggestions(
-        `/api/me/welcome/suggestions?q=${encodeURIComponent(q)}`,
+        `/api/me/welcome/suggestions?q=${encodeURIComponent(q)}&step=${step}`,
         controller.signal,
       );
       if (!live) {
@@ -75,7 +76,7 @@ export default function useWelcomeSearch(
       clearTimeout(ask);
       clearTimeout(stall);
     };
-  }, [attempt, onAnswer, online, q]);
+  }, [attempt, onAnswer, online, q, step]);
 
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
   return { retry, state };

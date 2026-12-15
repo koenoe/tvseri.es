@@ -18,7 +18,6 @@ struct WelcomeSeriesCard: View {
     let onAnswer: (WelcomeAnswer, SeriesPage) -> Void
 
     @Environment(AppModel.self) private var model
-    @Environment(\.pose) private var pose
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -26,6 +25,11 @@ struct WelcomeSeriesCard: View {
     @State private var pickingUpTo = false
     @State private var selectedSeason = 1
     @State private var historyFailed = false
+    @State private var visibleHeight: CGFloat = 0
+
+    private var isRegular: Bool {
+        horizontalSizeClass == .regular
+    }
 
     private var resolvedSeries: Series? {
         if let series = page?.series { return series }
@@ -46,19 +50,25 @@ struct WelcomeSeriesCard: View {
     }
 
     var body: some View {
-        let wide = pose == .wide
-
         NavigationStack {
-            cardStage
-                .frame(maxWidth: wide ? 640 : .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .padding(.horizontal, Spacing.page)
-                .padding(.bottom, Spacing.s24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .containerBackground(.clear, for: .navigation)
-                .sheetChrome()
-                .toolbar {
-                    SheetClose { dismiss() }
-                }
+            ScrollView {
+                cardStage
+                    .frame(maxWidth: isRegular ? 640 : .infinity, alignment: .bottomLeading)
+                    .padding(.horizontal, Spacing.page)
+                    .padding(.top, Spacing.s16)
+                    .padding(.bottom, Spacing.s24)
+                    .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .bottomLeading)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                visibleHeight = max(0, height)
+            }
+            .containerBackground(.clear, for: .navigation)
+            .sheetChrome()
+            .toolbar {
+                SheetClose { dismiss() }
+            }
         }
         .presentationDetents([.custom(WelcomeCardDetent.self)])
         .presentationSizing(.page)
@@ -130,7 +140,7 @@ struct WelcomeSeriesCard: View {
     }
 
     private var richStage: some View {
-        let compact = pose == .closed
+        let compact = !isRegular
         let titleBox = compact ? CGSize(width: 240, height: 60) : CGSize(width: 300, height: 74)
         let metaTop = compact ? Spacing.s16 : Spacing.s24
         let blockTop = Spacing.s20
@@ -141,7 +151,7 @@ struct WelcomeSeriesCard: View {
                 title: resolvedSeries?.title ?? tile.title,
                 variant: .hero,
                 box: titleBox,
-                lines: pose == .wide ? 2 : 1
+                lines: isRegular ? 2 : 1
             )
             .accessibilityAddTraits(.isHeader)
 
@@ -156,7 +166,7 @@ struct WelcomeSeriesCard: View {
     /// portrait and landscape), and fitted height on compact-width sheets
     /// (iPhone / Duo Closed) so the art reaches cleanly into the title.
     private func heroHeight(for sheetHeight: CGFloat) -> CGFloat {
-        if horizontalSizeClass == .regular {
+        if isRegular {
             return max(sheetHeight, 520)
         }
         return min(sheetHeight * 0.58, 360)
@@ -174,7 +184,7 @@ struct WelcomeSeriesCard: View {
                         .kitFont(.bodySm, weight: .medium)
                 }
                 .foregroundStyle(.white.opacity(0.8))
-                .padding(.vertical, Spacing.s4)
+                .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -198,7 +208,7 @@ struct WelcomeSeriesCard: View {
     private var seasonStopPanel: some View {
         let shape = RoundedRectangle(cornerRadius: 16)
         let stopSeasons = Array(offeredSeasons.dropLast())
-        let columnCount = pose == .closed ? 3 : 4
+        let columnCount = isRegular ? 4 : 3
         let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s8), count: columnCount)
         let rowCount = max(1, (stopSeasons.count + columnCount - 1) / columnCount)
         let grid = LazyVGrid(columns: columns, spacing: Spacing.s8) {
@@ -211,12 +221,13 @@ struct WelcomeSeriesCard: View {
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.9))
                         .frame(maxWidth: .infinity)
-                        .frame(height: 40)
+                        .frame(height: 44)
                         .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
                         .overlay {
                             RoundedRectangle(cornerRadius: 10)
                                 .strokeBorder(.white.opacity(0.14), lineWidth: 1)
                         }
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
             }
@@ -241,7 +252,7 @@ struct WelcomeSeriesCard: View {
                     grid
                 }
                 .scrollIndicators(.hidden)
-                .frame(height: 196)
+                .frame(height: 208)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -291,7 +302,7 @@ struct WelcomeSeriesCard: View {
             if !synopsis.isEmpty {
                 Text(verbatim: synopsis)
                     .kitFont(.synopsis)
-                    .foregroundStyle(.white.opacity(pose == .wide ? 0.8 : 0.85))
+                    .foregroundStyle(.white.opacity(isRegular ? 0.8 : 0.85))
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, blockTop)
             }

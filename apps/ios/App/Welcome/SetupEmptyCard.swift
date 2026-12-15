@@ -10,8 +10,15 @@ struct SetupEmptyCard: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.openWelcome) private var openWelcome
+    @Environment(\.redactionReasons) private var redactionReasons
+
+    private struct PrewarmKey: Equatable {
+        let part: SetupPart
+        let isGhost: Bool
+    }
 
     var body: some View {
+        let isGhost = redactionReasons.isGhost
         ProfileEmptyState(
             glyph: glyph,
             title: empty.title,
@@ -20,7 +27,8 @@ struct SetupEmptyCard: View {
             Button(empty.action) { openWelcome(at: empty.part) }
                 .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
         }
-        .task(id: empty.part) {
+        .task(id: PrewarmKey(part: empty.part, isGhost: isGhost)) {
+            guard !isGhost else { return }
             await WelcomeSession.prewarm(model: model, target: empty.part)
         }
     }

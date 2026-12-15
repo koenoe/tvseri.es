@@ -38,9 +38,9 @@ import ThisWeekRow from './personal/ThisWeekRow';
 
 /**
  * Finish setting up while it is open, then Continue watching: its tile and
- * lane, else (an empty Up next) its empty state while setup is open, else
- * nothing. Once setup is closed on an account's first day, the quiet passkey
- * offer sits here too. The row's reads start at once from the token, side by
+ * lane, else nothing. Once setup is closed on an account's first day, the
+ * quiet passkey offer sits below Continue watching (avoiding an above-the-fold
+ * hydration shift). The row's reads start at once from the token, side by
  * side with the profile (`GET /me`), instead of one after the other; the setup
  * and passkey reads follow the profile (they need the account's age). What it
  * drew is the next visit's placeholder (`HomeHint`, `SetupHint`; Continue
@@ -104,7 +104,6 @@ export async function ContinueWatchingSlot() {
   return (
     <>
       {setupRow}
-      {passkeyOffer}
       <ContinueWatching
         count={data.count}
         first={data.first}
@@ -115,6 +114,7 @@ export async function ContinueWatchingSlot() {
         syncNote={syncNoteNode}
         username={viewer.user.username}
       />
+      {passkeyOffer}
       <SetupHint setup={hint} />
     </>
   );

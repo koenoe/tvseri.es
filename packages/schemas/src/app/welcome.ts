@@ -38,7 +38,6 @@ export const AppSetupSchema = v.strictObject({
   count: v.string(),
   doneCount: v.number(),
   empty: v.strictObject({
-    continueWatching: AppSetupEmptySchema,
     thisWeek: AppSetupEmptySchema,
   }),
   /** Current username shown in the username preview stage (when known) */
@@ -101,7 +100,7 @@ export const AppWelcomeTileSchema = v.strictObject({
   seriesId: v.number(),
   slug: v.string(),
   state: AppWelcomeStateSchema,
-  /** Under the title: the service it streams on, or the original title a search matched */
+  /** Under the title: the service it streams on, or the release year on search results */
   subline: v.nullable(v.string()),
   title: v.string(),
 });
@@ -208,11 +207,11 @@ export const AppWelcomeSchema = v.strictObject({
   watched: v.strictObject({
     ...AppHeadSchema.entries,
     allOfIt: v.string(),
+    /** A series picked on Watching, shown held on Watched: "Watching · {label}" */
+    onWatching: v.string(),
     /** The season card: "How far did you get?" */
     question: v.string(),
     seasonNote: v.string(),
-    /** "{n} seen" */
-    seen: v.string(),
     tabs: v.array(AppWelcomeTabSchema),
     /** "Up to season {n}" */
     upToSeason: v.string(),
@@ -220,7 +219,6 @@ export const AppWelcomeSchema = v.strictObject({
   watching: v.strictObject({
     ...AppHeadSchema.entries,
     answers: v.strictObject({
-      remove: v.string(),
       seenAll: v.string(),
       started: v.string(),
       upTo: v.string(),
@@ -230,8 +228,6 @@ export const AppWelcomeSchema = v.strictObject({
     datesLater: v.string(),
     /** "Not out yet: {premiere}. It goes on your calendar." */
     notOut: v.string(),
-    /** "Watching · {n}" */
-    picked: v.string(),
     question: v.string(),
     upTo: AppHeadSchema,
   }),

@@ -72,8 +72,7 @@ import { loadSeasonForWrite } from '@/lib/series/forWrite';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 import { sentenceText, yearSentence } from '@/lib/stats/sentence';
 import { loadYearSoFar } from '@/lib/stats/yearSoFar';
-import { nextSetupPart, setupAnswer } from '@/lib/welcome/setup';
-import { loadSetupPosters } from '@/lib/welcome/setupPreview';
+import { resolveSetupAnswer } from '@/lib/welcome/setupPreview';
 
 import { continueItemOf, thisWeekItemOf } from '../home/itemMappers';
 import { buildLedgerAnswer } from './ledgerAnswer';
@@ -364,34 +363,32 @@ async function buildOwnerOverview(
   // Finish setting up is only for a new account (the API hides it after 30 days)
   const checkSetup = isNewAccount(createdAt, now);
 
-  const [
-    setupRaw,
-    circleRaw,
-    ledgerRaw,
-    watchlistRaw,
-    ownerLibrary,
-    trendingRaw,
-  ] = await Promise.all([
-    checkSetup
-      ? optionalProfileRead(
-          apiFetch('/me/setup', {
-            accessToken: token,
-            schema: SetupStatusSchema,
-          }),
-        )
-      : Promise.resolve(null),
-    optionalProfileRead(apiFetch<Circle>('/me/circle', { accessToken: token })),
-    optionalProfileRead(apiFetch<Ledger>('/me/ledger', { accessToken: token })),
-    optionalProfileRead(
-      apiFetch<ListPage>('/user/:id/list/:list', {
-        accessToken: token,
-        params: { id: viewer.id, list: 'watchlist' },
-        query: { include: 'facts', limit: 20 },
-      }),
-    ),
-    optionalProfileRead(fetchLibraryIds(token)),
-    readTrendingOrNull(),
-  ]);
+  const [setup, circleRaw, ledgerRaw, watchlistRaw, ownerLibrary, trendingRaw] =
+    await Promise.all([
+      checkSetup
+        ? optionalProfileRead(
+            apiFetch('/me/setup', {
+              accessToken: token,
+              schema: SetupStatusSchema,
+            }),
+          ).then((status) => resolveSetupAnswer(status, username))
+        : Promise.resolve(null),
+      optionalProfileRead(
+        apiFetch<Circle>('/me/circle', { accessToken: token }),
+      ),
+      optionalProfileRead(
+        apiFetch<Ledger>('/me/ledger', { accessToken: token }),
+      ),
+      optionalProfileRead(
+        apiFetch<ListPage>('/user/:id/list/:list', {
+          accessToken: token,
+          params: { id: viewer.id, list: 'watchlist' },
+          query: { include: 'facts', limit: 20 },
+        }),
+      ),
+      optionalProfileRead(fetchLibraryIds(token)),
+      readTrendingOrNull(),
+    ]);
 
   // Up next (or borrowed picks when empty); nothing when the overview failed
   const rawUpNext = overview?.upNext ?? [];
@@ -762,14 +759,6 @@ async function buildOwnerOverview(
       };
     }
   }
-
-  const setup =
-    setupRaw && !setupRaw.hidden
-      ? setupAnswer(setupRaw, {
-          handle: username,
-          posters: await loadSetupPosters(nextSetupPart(setupRaw)),
-        })
-      : null;
 
   // a lane whose read failed is null: its failed block, never an empty lane
   return {

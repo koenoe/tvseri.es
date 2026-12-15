@@ -272,6 +272,7 @@ public final class AppModel {
 
     private func signedOut() {
         me = nil
+        welcomePending = false
         seriesStore.reset()
         homeViewer.reset()
         profileStore.reset()

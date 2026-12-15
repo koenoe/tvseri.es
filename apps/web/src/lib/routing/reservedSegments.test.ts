@@ -184,6 +184,7 @@ describe('the static 404 under a reserved segment no route of its own serves', (
     '/discover/x',
     '/dev/x',
     '/sign-in/x',
+    '/welcome/x',
     '/genre/drama/x',
     '/network/hbo/x/y',
   ])('serves the static 404 for %s', (url) => {

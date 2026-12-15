@@ -5,6 +5,7 @@ import { memo, useEffect, useRef } from 'react';
 import { FILL_BEFORE } from '@/components/motion/fillBefore';
 import Badge from '@/components/ui/button/Badge';
 import ChoiceButton from '@/components/ui/button/ChoiceButton';
+import { HIT_ALL, HIT_Y } from '@/components/ui/button/hitArea';
 import {
   chevronLeftGlyph,
   chevronRightGlyph,
@@ -33,10 +34,16 @@ const DOT: Readonly<Record<SetState, string>> = {
  * season chosen along a line (`ChoiceButton`), and jumps to one the row
  * wrapped onto another line
  */
-const SEASON_TAB = `${FILL_BEFORE} flex h-7.5 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[7px] px-3 text-body-sm font-medium text-white/60 transition-colors aria-selected:text-white aria-selected:before:bg-white/15`;
+const SEASON_TAB = cn(
+  FILL_BEFORE,
+  HIT_Y[6],
+  'relative flex h-7.5 shrink-0 cursor-pointer select-none items-center gap-1.5 whitespace-nowrap rounded-[7px] px-3 text-body-sm font-medium text-white/60 transition-colors aria-selected:text-white aria-selected:before:bg-white/15',
+);
 
-const STEP_BTN =
-  'flex size-7.5 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-white/70';
+const STEP_BTN = cn(
+  HIT_ALL[6],
+  'relative flex size-7.5 shrink-0 cursor-pointer select-none items-center justify-center rounded-[7px] text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-white/70',
+);
 
 export const UpToTabs = memo(function UpToTabs({
   onPick,

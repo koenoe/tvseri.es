@@ -16,7 +16,11 @@ export default function TopPill({
   }
   const text = `${top.label} · ${top.title}`;
   return (
-    <Badge className="inline-flex items-center gap-1.5" variant="label">
+    <Badge
+      className="inline-flex max-w-full min-w-0 items-center gap-1.5"
+      title={text}
+      variant="label"
+    >
       <Icon className="shrink-0" glyph={trendingGlyph} size={12} />
       <span className="truncate">{text}</span>
     </Badge>

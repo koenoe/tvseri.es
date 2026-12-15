@@ -368,7 +368,7 @@ describe('GET /api/app/home/me', () => {
         )
       ).json();
       expect(body.setup).toMatchObject({ title: 'Finish setting up' });
-      expect(body.setup.empty.continueWatching.part).toBe('watching');
+      expect(body.setup.empty.thisWeek.part).toBe('watching');
       expect(body.continueWatchingFailed).toBe(true);
       expect(body.thisWeekFailed).toBe(true);
     } finally {

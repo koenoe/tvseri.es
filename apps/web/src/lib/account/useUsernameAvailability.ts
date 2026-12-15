@@ -1,7 +1,7 @@
 'use client';
 
 import { UsernameSchema } from '@tvseri.es/schemas';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as v from 'valibot';
 import type { UsernameAvailability } from '@/lib/account/usernameHint';
 import { fetchJson } from '@/lib/series/useCachedJson';
@@ -32,6 +32,14 @@ export function useUsernameAvailability(saved: string) {
   const [checking, setChecking] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const inFlight = useRef<AbortController | null>(null);
+
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      inFlight.current?.abort();
+    },
+    [],
+  );
 
   const onDraft = useCallback(
     (username: string) => {

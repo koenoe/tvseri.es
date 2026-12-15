@@ -51,8 +51,7 @@ import {
   type ShowSummary,
   summaryIds,
 } from '@/lib/series/summaries';
-import { nextSetupPart, setupAnswer } from '@/lib/welcome/setup';
-import { loadSetupPosters } from '@/lib/welcome/setupPreview';
+import { resolveSetupAnswer } from '@/lib/welcome/setupPreview';
 
 import { optionalProfileRead } from '../profile/profileUser';
 import { connectedByOf } from './homeMoments';
@@ -81,7 +80,7 @@ export async function answerHomeMe(
   const checkSetup = user !== null && isNewAccount(user.createdAt, now);
 
   const [
-    setupRaw,
+    setup,
     overviewRaw,
     becauseRaw,
     moreGenreRaw,
@@ -96,7 +95,7 @@ export async function answerHomeMe(
             accessToken: viewer.accessToken,
             schema: SetupStatusSchema,
           }),
-        )
+        ).then((status) => resolveSetupAnswer(status, user?.username ?? null))
       : Promise.resolve(null),
     optionalProfileRead(
       apiFetch<Overview>('/me/overview', {
@@ -132,14 +131,6 @@ export async function answerHomeMe(
     // null on failure: the note is secondary, as on the web's Home
     getHomeConnections(viewer.accessToken),
   ]);
-
-  const setup =
-    setupRaw && !setupRaw.hidden
-      ? setupAnswer(setupRaw, {
-          handle: user?.username ?? null,
-          posters: await loadSetupPosters(nextSetupPart(setupRaw)),
-        })
-      : null;
 
   let continueWatching: AppHomeMe['continueWatching'] = null;
   const upNextAll = overviewRaw?.upNext ?? [];

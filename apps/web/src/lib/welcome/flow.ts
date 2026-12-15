@@ -78,8 +78,5 @@ export function connectOrder(
   ];
   const lead = ordered.slice(0, VISIBLE_AT_REST);
   const more = ordered.slice(VISIBLE_AT_REST);
-  if (more.length === 1) {
-    return { lead: ordered, more: [] };
-  }
   return { lead, more };
 }

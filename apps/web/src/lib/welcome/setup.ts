@@ -41,7 +41,6 @@ export function setupAnswer(
     count: fill(SETUP_COPY.count, values),
     doneCount: status.doneCount,
     empty: {
-      continueWatching: { ...SETUP_COPY.empty.continueWatching },
       thisWeek: { ...SETUP_COPY.empty.thisWeek },
     },
     handle: options.handle ?? null,

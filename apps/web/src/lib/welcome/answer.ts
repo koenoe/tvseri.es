@@ -11,13 +11,20 @@ import { WELCOME_COPY } from './copy';
 /** "Another one" offers this many handles before it starts again */
 const ALTERNATIVES = 5;
 
+type WatchedTabList = Exclude<(typeof WELCOME_LISTS)[number], 'watching'>;
+
+const isWatchedTab = (
+  list: (typeof WELCOME_LISTS)[number],
+  hasServices: boolean,
+): list is WatchedTabList =>
+  list !== 'watching' && (hasServices || list !== 'on-your-services');
+
 /** The watched step's tabs: the services' own only once one is picked */
 export const watchedTabs = (hasServices: boolean) =>
-  WELCOME_LISTS.filter(
-    (list) =>
-      list !== 'watching' && (hasServices || list !== 'on-your-services'),
+  WELCOME_LISTS.filter((list): list is WatchedTabList =>
+    isWatchedTab(list, hasServices),
   ).map((list) => ({
-    label: WELCOME_COPY.watched.tabs[list as Exclude<typeof list, 'watching'>],
+    label: WELCOME_COPY.watched.tabs[list],
     list,
   }));
 
@@ -76,9 +83,9 @@ export function welcomeAnswer({
     watched: {
       allOfIt: copy.watched.allOfIt,
       body: copy.watched.body,
+      onWatching: copy.watched.onWatching,
       question: copy.watched.question,
       seasonNote: copy.watched.seasonNote,
-      seen: copy.watched.seen,
       tabs: watchedTabs(hasServices),
       title: copy.watched.title,
       upToSeason: copy.watched.upToSeason,
@@ -88,7 +95,6 @@ export function welcomeAnswer({
       body: copy.watching.body,
       datesLater: copy.watching.datesLater,
       notOut: copy.watching.notOut,
-      picked: copy.watching.picked,
       question: copy.watching.question,
       title: copy.watching.title,
       upTo: { ...copy.watching.upTo },

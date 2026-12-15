@@ -109,7 +109,6 @@ export const WELCOME_COPY = {
     seasonNote: 'Marks every episode up to the end of that season as seen.',
     /** Web: the layers button on a tile */
     seasons: '{title}: seen up to a season',
-    seen: '{n} seen',
     tabs: {
       'on-your-services': 'On your services',
       'top-rated': 'Top rated',
@@ -120,7 +119,6 @@ export const WELCOME_COPY = {
   },
   watching: {
     answers: {
-      remove: 'Remove',
       seenAll: 'Seen it all',
       started: 'Just started',
       upTo: 'I’m up to…',
@@ -129,10 +127,7 @@ export const WELCOME_COPY = {
     body: 'Say where you’re up to. Your next episodes go on Home.',
     datesLater: 'You can add dates later in your watch history.',
     notOut: 'Not out yet: {premiere}. It goes on your calendar.',
-    picked: 'Watching · {n}',
     question: 'Are you watching this?',
-    /** Web: the Watching pill's list, for assistive tech */
-    remove: 'Remove {title}',
     title: 'What are you watching?',
     upTo: {
       body: 'Marks it and everything before it.',
@@ -152,16 +147,9 @@ export const fill = (
 
 /** Finish setting up's words: the card, the empty states and the placeholder */
 export const SETUP_COPY = {
-  action: 'Continue',
   count: '{done} of {total}',
   doneLabel: '{done} of {total} done',
   empty: {
-    continueWatching: {
-      action: 'Pick what you’re watching',
-      body: 'Say where you’re up to and your next episodes show here.',
-      part: 'watching',
-      title: 'Nothing on Watching yet',
-    },
     thisWeek: {
       action: 'Add series you follow',
       body: 'Follow a series and its next episodes and premieres land on your calendar.',

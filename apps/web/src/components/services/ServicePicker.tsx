@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 
+import { HIT_ALL } from '@/components/ui/button/hitArea';
 import InputShell, { INPUT_CLASS } from '@/components/ui/field/InputShell';
 import ExpandButton, {
   type ExpandLayout,
@@ -37,8 +38,10 @@ const MORE: ExpandLayout = {
 };
 // Extra breathing room inside the Welcome card compared to Settings' denser PopularCard.
 const WELCOME_PICKER_CARD_CLASS = cn(POPULAR_CARD_CLASS, 'gap-7 md:p-7');
-const CLEAR_BUTTON =
-  'flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white';
+const CLEAR_BUTTON = cn(
+  HIT_ALL[8],
+  'relative flex size-7 shrink-0 cursor-pointer select-none items-center justify-center rounded-full text-white/60 transition-[background-color,color,scale] duration-150 hover:bg-white/10 hover:text-white active:scale-96',
+);
 
 /** Picked first, in the region's order: only when the picker opens */
 const pickedFirst = (
@@ -128,7 +131,7 @@ export default function ServicePicker({
           <span className={POPULAR_TITLE_CLASS}>
             <Dot colour="bg-white/35" />
             <h2
-              className="text-body font-semibold text-white"
+              className="min-w-0 break-words text-body font-semibold text-white"
               id="welcome-services"
             >
               {heading}

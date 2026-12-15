@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { buttonStyles } from '@/components/ui/button/buttonStyles';
 import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import cn from '@/lib/cn';
 import { fill, SETUP_COPY } from '@/lib/welcome/copy';
 import { welcomePath } from '@/lib/welcome/link';
 import { SetupAura, SetupStage } from './SetupPreview';
@@ -19,7 +20,8 @@ import {
 } from './setupLayout';
 
 const CTA_CLASS = buttonStyles({
-  className: 'group mt-0.5 font-semibold max-md:w-full max-md:justify-center',
+  className:
+    'group mt-0.5 w-full justify-center font-semibold @[680px]:w-auto @[680px]:justify-start',
   size: 'md',
   variant: 'primary',
 });
@@ -45,10 +47,12 @@ export default function SetupRow({
     total: setup.total,
   });
 
+  const sectionClass = cn('@container', className);
+
   return (
     <section
       aria-label={setup.title}
-      className={className}
+      className={sectionClass}
       data-slot={SETUP_SLOT}
     >
       <div className={SETUP_CARD}>
@@ -63,7 +67,7 @@ export default function SetupRow({
               />
               {setup.title}
             </span>
-            <span className="text-body-sm text-white/56 tabular-nums">
+            <span className="text-body-sm text-white/60 tabular-nums">
               {doneLabel}
             </span>
             <span aria-hidden="true" className={SETUP_BARS}>
@@ -83,10 +87,10 @@ export default function SetupRow({
           </div>
 
           <div className={SETUP_COPY_WRAP}>
-            <h2 className="text-title-2 text-balance text-white md:text-[26px] md:leading-8 md:tracking-[-0.018em]">
+            <h2 className="text-title-2 text-balance text-white">
               {setup.heading}
             </h2>
-            <p className="max-w-[470px] text-body-sm text-pretty text-white/76">
+            <p className="max-w-[470px] text-body-sm text-pretty text-white/80">
               {setup.body}
             </p>
           </div>

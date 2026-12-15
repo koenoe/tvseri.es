@@ -65,7 +65,7 @@ struct WelcomeUpToPanel: View {
                                                 : .white.opacity(0.9)
                                     )
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 40)
+                                    .frame(height: 44)
                                     .background(
                                         !aired
                                             ? .white.opacity(0.04)
@@ -85,6 +85,7 @@ struct WelcomeUpToPanel: View {
                                                 lineWidth: 1
                                             )
                                     }
+                                    .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
                             .disabled(!aired)
@@ -104,7 +105,7 @@ struct WelcomeUpToPanel: View {
                             grid
                         }
                         .scrollIndicators(.hidden)
-                        .frame(height: 196)
+                        .frame(height: 208)
                     }
 
                     if let firstUnaired = active.episodes.first(where: { !$0.isAired }) {

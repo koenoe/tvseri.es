@@ -28,7 +28,7 @@ export const GET = ownPagesRoute(async (viewer, req) => {
     await loadWelcomeSuggestions(
       member,
       'q' in query.output
-        ? { q: query.output.q }
+        ? { q: query.output.q, step: query.output.step }
         : { list: query.output.list, page: query.output.page },
     ),
   );

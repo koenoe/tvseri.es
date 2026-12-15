@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import type { AppWelcome, WatchProvider } from '@tvseri.es/schemas';
 import { useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -84,8 +91,19 @@ vi.mock('@/lib/marking/useMarking', () => ({
   }),
 }));
 
+const keepUsernameMock = vi.fn().mockResolvedValue({
+  data: undefined,
+  ok: true,
+});
+const persistSetupHintMock = vi.fn();
+
+vi.mock('@/lib/welcome/setupHint', () => ({
+  persistSetupHint: (...args: unknown[]) => persistSetupHintMock(...args),
+}));
+
 vi.mock('@/lib/watchProviders/useSelectedServices', () => ({
   useSelectedServices: (initial: ReadonlyArray<WatchProvider>) => ({
+    committed: initial,
     reorder: vi.fn(),
     selected: initial,
     toggle: vi.fn(),
@@ -95,12 +113,13 @@ vi.mock('@/lib/watchProviders/useSelectedServices', () => ({
 vi.mock('@/lib/region/useSavedRegion', () => ({
   useSavedRegion: (initial: string) => ({
     choose: vi.fn(),
+    committed: initial,
     region: initial,
   }),
 }));
 
 vi.mock('@/lib/welcome/actions', () => ({
-  keepUsername: vi.fn().mockResolvedValue({ data: undefined, ok: true }),
+  keepUsername: (...args: unknown[]) => keepUsernameMock(...args),
 }));
 
 vi.mock('@/lib/account/updateProfile', () => ({
@@ -166,9 +185,9 @@ const WELCOME: AppWelcome = {
   watched: {
     allOfIt: WELCOME_COPY.watched.allOfIt,
     body: WELCOME_COPY.watched.body,
+    onWatching: WELCOME_COPY.watched.onWatching,
     question: WELCOME_COPY.watched.question,
     seasonNote: WELCOME_COPY.watched.seasonNote,
-    seen: WELCOME_COPY.watched.seen,
     tabs: [
       { label: WELCOME_COPY.watched.tabs['top-rated'], list: 'top-rated' },
       { label: WELCOME_COPY.watched.tabs.trending, list: 'trending' },
@@ -181,7 +200,6 @@ const WELCOME: AppWelcome = {
     body: WELCOME_COPY.watching.body,
     datesLater: WELCOME_COPY.watching.datesLater,
     notOut: WELCOME_COPY.watching.notOut,
-    picked: WELCOME_COPY.watching.picked,
     question: WELCOME_COPY.watching.question,
     title: WELCOME_COPY.watching.title,
     upTo: WELCOME_COPY.watching.upTo,
@@ -194,11 +212,19 @@ function renderWelcome(
     device?: 'chromium' | 'computer' | 'phone';
     picked?: ReadonlyArray<WatchProvider>;
     providers?: ReadonlyArray<WatchProvider>;
+    setup?: AppWelcome['setup'];
   }> = {},
 ) {
+  const connections = Promise.resolve(
+    overrides.connections ?? EMPTY_WELCOME_CONNECTIONS,
+  );
+  const welcome =
+    overrides.setup !== undefined
+      ? { ...WELCOME, setup: overrides.setup }
+      : WELCOME;
   return render(
     <Welcome
-      connections={overrides.connections ?? EMPTY_WELCOME_CONNECTIONS}
+      connections={connections}
       detected="NL"
       device={overrides.device ?? 'chromium'}
       picked={overrides.picked ?? []}
@@ -206,7 +232,7 @@ function renderWelcome(
       region="NL"
       regionFrom="account"
       saved={{ name: 'Nina', username: 'nina' }}
-      welcome={WELCOME}
+      welcome={welcome}
     />,
   );
 }
@@ -217,6 +243,8 @@ beforeEach(() => {
   pushMock.mockReset();
   refreshMock.mockReset();
   replaceMock.mockReset();
+  keepUsernameMock.mockClear();
+  persistSetupHintMock.mockReset();
   window.scrollTo = vi.fn();
   window.history.pushState = (data, unused, url) => {
     origPushState(data, unused, url);
@@ -292,21 +320,25 @@ describe('Welcome flow', () => {
     expect(input.value).toBe('calm-owl');
   });
 
-  it('renders inline Connected apps panels on Chromium and computer copy card on phone', () => {
+  it('renders inline Connected apps panels on Chromium and computer copy card on phone', async () => {
     setSearch('step=history');
-    renderWelcome({
-      device: 'chromium',
-      picked: [
-        PROVIDERS[0]!,
-        {
-          id: 283,
-          logo: '/crunchyroll.png',
-          logoPath: '/crunchyroll.png',
-          name: 'Crunchyroll',
-        },
-      ],
+    await act(async () => {
+      renderWelcome({
+        device: 'chromium',
+        picked: [
+          PROVIDERS[0]!,
+          {
+            id: 283,
+            logo: '/crunchyroll.png',
+            logoPath: '/crunchyroll.png',
+            name: 'Crunchyroll',
+          },
+        ],
+      });
     });
-    const openNetflix = screen.getByRole('button', { name: 'Open Netflix' });
+    const openNetflix = await screen.findByRole('button', {
+      name: 'Open Netflix',
+    });
     expect(openNetflix.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(openNetflix);
     expect(openNetflix.getAttribute('aria-expanded')).toBe('true');
@@ -320,37 +352,39 @@ describe('Welcome flow', () => {
     ).toBeTruthy();
 
     cleanup();
-    renderWelcome({
-      connections: {
-        broughtIn: [
-          {
-            poster: 'https://image.tmdb.org/t/p/w342/bear.jpg',
-            seriesId: 136315,
-            title: 'The Bear',
-          },
-        ],
-        services: {
-          netflix: {
-            status: {
-              connected: true,
-              lastSyncedAt: 1_700_000_000_000,
-              latest: null,
-              profileName: 'Nina',
-              resumeFrom: null,
-              status: 'ok',
-              sync: null,
-              total: 42,
-              unresolvedCount: 0,
+    await act(async () => {
+      renderWelcome({
+        connections: {
+          broughtIn: [
+            {
+              poster: 'https://image.tmdb.org/t/p/w342/bear.jpg',
+              seriesId: 136315,
+              title: 'The Bear',
             },
-            syncNow: false,
+          ],
+          services: {
+            netflix: {
+              status: {
+                connected: true,
+                lastSyncedAt: 1_700_000_000_000,
+                latest: null,
+                profileName: 'Nina',
+                resumeFrom: null,
+                status: 'ok',
+                sync: null,
+                total: 42,
+                unresolvedCount: 0,
+              },
+              syncNow: false,
+            },
           },
         },
-      },
-      device: 'chromium',
-      picked: [PROVIDERS[0]!],
+        device: 'chromium',
+        picked: [PROVIDERS[0]!],
+      });
     });
     expect(
-      screen.getByRole('heading', { name: 'Brought in · 1' }),
+      await screen.findByRole('heading', { name: 'Brought in · 1' }),
     ).toBeTruthy();
     expect(
       screen.getByRole('button', { name: WELCOME_COPY.actions.done }),
@@ -440,5 +474,78 @@ describe('Welcome flow', () => {
         name: WELCOME_COPY.watched.tabs['on-your-services'],
       }),
     ).toBeTruthy();
+  });
+
+  it('calls keepUsername on Username Continue and persists setup hint on leave', async () => {
+    setSearch('step=username');
+    renderWelcome({
+      picked: [PROVIDERS[0]!],
+      setup: {
+        action: 'Pick what you’re watching',
+        bars: [
+          { done: true, part: 'services' },
+          { done: false, part: 'watching' },
+          { done: true, part: 'watched' },
+          { done: false, part: 'username' },
+          { done: true, part: 'history' },
+        ],
+        body: 'Say where you’re up to.',
+        count: '3 of 5',
+        doneCount: 3,
+        empty: {
+          thisWeek: {
+            action: 'Add what you’re watching',
+            body: 'Nothing here.',
+            part: 'watching',
+            title: 'Nothing this week yet',
+          },
+        },
+        handle: 'nina',
+        heading: 'Add what you’re watching',
+        line: 'Add what you’re watching.',
+        next: 'watching',
+        posters: [],
+        title: 'Finish setting up',
+        total: 5,
+      },
+    });
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: WELCOME_COPY.actions.continue }),
+      );
+    });
+    await waitFor(() => expect(keepUsernameMock).toHaveBeenCalledTimes(1));
+
+    const doneButton = await screen.findByRole('button', {
+      name: WELCOME_COPY.actions.doneForNow,
+    });
+    fireEvent.click(doneButton);
+    expect(persistSetupHintMock).toHaveBeenCalledWith('nina', {
+      count: '4 of 5',
+      next: 'watching',
+    });
+  });
+
+  it('does not lock out Continue when username availability check fails', async () => {
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = vi
+      .fn()
+      .mockRejectedValue(new Error('network')) as typeof fetch;
+    try {
+      setSearch('step=username');
+      renderWelcome();
+      const input = screen.getByRole('textbox') as HTMLInputElement;
+      fireEvent.change(input, { target: { value: 'quiet-reader' } });
+
+      await waitFor(() => {
+        expect(
+          screen
+            .getByRole('button', { name: WELCOME_COPY.actions.continue })
+            .getAttribute('aria-disabled'),
+        ).toBeNull();
+      });
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 });

@@ -4,7 +4,7 @@ import { browserStorage } from '@/lib/browserStorage';
 import { SETUP_HINT } from '@/lib/viewer/setupHintKey';
 
 /** What the browser keeps of an open Finish setting up for pre-paint holding */
-export type SetupHint = Readonly<Pick<AppSetup, 'count' | 'next' | 'title'>>;
+export type SetupHint = Readonly<Pick<AppSetup, 'count' | 'next'>>;
 
 /**
  * Keeps Finish setting up as the server last drew it, for one account: open
@@ -22,7 +22,7 @@ export function persistSetupHint(
   }
   const [key, version] = SETUP_HINT;
   const body = setup
-    ? { c: setup.count, n: setup.next, t: setup.title, u: username, v: version }
+    ? { c: setup.count, n: setup.next, u: username, v: version }
     : { u: username, v: version };
   try {
     browserStorage()?.setItem(key, JSON.stringify(body));
@@ -33,4 +33,4 @@ export function persistSetupHint(
 
 /** Only what the hint keeps crosses to the client (`SetupHint`), never the whole answer */
 export const setupHintOf = (setup: AppSetup | null): SetupHint | null =>
-  setup ? { count: setup.count, next: setup.next, title: setup.title } : null;
+  setup ? { count: setup.count, next: setup.next } : null;

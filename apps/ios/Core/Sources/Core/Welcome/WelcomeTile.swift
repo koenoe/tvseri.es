@@ -38,7 +38,7 @@ public struct WelcomeTile: Decodable, Sendable, Equatable, Identifiable {
     public var seriesId: Int
     public var slug: String
     public var state: WelcomeState?
-    /// Under the title: the service it streams on, or the original title a search matched.
+    /// Under the title: the service it streams on, or the release year on search results.
     public var subline: String?
     public var title: String
 

@@ -23,7 +23,7 @@ import { welcomeStateOf } from './state';
 
 /**
  * The optimistic tile state an answer stands for while the series seeds and
- * saves, so every tap flips the poster, pill count and chips on frame 1.
+ * saves, so every tap flips the poster and step CTA count on frame 1.
  */
 export function provisionalState(answer: WelcomeAnswer): AppWelcomeState {
   switch (answer.kind) {

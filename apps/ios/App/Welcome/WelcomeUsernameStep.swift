@@ -11,7 +11,19 @@ final class WelcomeUsernameAction {
     /// Optimistically holds the username submitted in this Welcome run so
     /// navigating Back from Step 5 before `saveProfile` settles still shows it.
     @ObservationIgnored var submittedUsername: String?
-    @ObservationIgnored var onSubmit: (() -> Void)?
+    @ObservationIgnored private(set) var ownerID: UUID?
+    @ObservationIgnored private var onSubmit: (() -> Void)?
+
+    func register(owner: UUID, submit: @escaping () -> Void) {
+        ownerID = owner
+        onSubmit = submit
+    }
+
+    func unregister(owner: UUID) {
+        guard ownerID == owner else { return }
+        ownerID = nil
+        onSubmit = nil
+    }
 
     func triggerSubmit() {
         onSubmit?()
@@ -29,10 +41,13 @@ struct WelcomeUsernameStep: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
     @Environment(\.toastCenter) private var toast
     @State private var draft: ProfileDraft
     @State private var checker = UsernameChecker()
     @State private var altIndex = 0
+    @State private var ownerID = UUID()
+    @State private var visibleHeight: CGFloat = 0
     @FocusState private var fieldFocused: Bool
 
     init(
@@ -49,65 +64,73 @@ struct WelcomeUsernameStep: View {
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            ScrollView {
-                VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
-                    WelcomeStepHead(
-                        title: welcome.username.title,
-                        bodyText: welcome.username.body
+        ScrollView {
+            VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
+                WelcomeStepHead(
+                    title: welcome.username.title,
+                    bodyText: welcome.username.body
+                )
+
+                VStack(alignment: .leading, spacing: Spacing.s20) {
+                    UsernameField(
+                        username: $draft.username,
+                        hint: hint,
+                        focus: $fieldFocused,
+                        showLabel: false,
+                        submitLabel: .continue,
+                        onRetry: {
+                            let name = draft.username
+                            Task {
+                                await checker.recheck(name, model: model, oldLink: false)
+                                syncAction()
+                            }
+                        },
+                        onSubmit: submit
                     )
 
-                    VStack(alignment: .leading, spacing: Spacing.s20) {
-                        UsernameField(
-                            username: $draft.username,
-                            hint: hint,
-                            focus: $fieldFocused,
-                            showLabel: false,
-                            submitLabel: .continue,
-                            onSubmit: submit
-                        )
-
-                        FlowLayout(spacing: Spacing.s12, lineSpacing: Spacing.s8, alignment: .leading) {
-                            if !welcome.username.alternatives.isEmpty {
-                                Button {
-                                    pickAnother()
-                                } label: {
-                                    CapsuleLabel(verbatim: welcome.username.another, glyph: .shuffle16, size: .sm)
-                                }
-                                .buttonStyle(.borderedCapsule(.sm))
+                    FlowLayout(spacing: Spacing.s12, lineSpacing: Spacing.s8, alignment: .leading) {
+                        if !welcome.username.alternatives.isEmpty {
+                            Button {
+                                pickAnother()
+                            } label: {
+                                CapsuleLabel(verbatim: welcome.username.another, glyph: .shuffle16, size: .sm)
                             }
-                            Text(verbatim: welcome.username.rules)
-                                .kitFont(.caption)
-                                .foregroundStyle(.white.opacity(0.6))
-                                .fixedSize(horizontal: false, vertical: true)
+                            .buttonStyle(.borderedCapsule(.sm))
                         }
+                        Text(verbatim: welcome.username.rules)
+                            .kitFont(.caption)
+                            .foregroundStyle(.white.opacity(0.6))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(WelcomeLayout.cardPadding(for: pose))
-                    .settingsCard()
-
-                    profilePreview
                 }
-                .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose))
-                .padding(.top, WelcomeLayout.stepTopPadding(for: pose))
-                .padding(.bottom, 96)
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)
+                .padding(WelcomeLayout.cardPadding(for: pose))
+                .settingsCard()
+
+                profilePreview
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .scrollEdgeEffectStyle(.soft, for: .bottom)
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.interactively)
+            .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
+            .padding(.top, WelcomeLayout.stepTopPadding)
+            .padding(.bottom, Spacing.s24)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .center)
+        }
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
+        .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            visibleHeight = max(0, height)
         }
         .onAppear {
             let currentUsername = action.submittedUsername ?? model.me?.username
             if let currentUsername, draft.savedUsername == welcome.username.current {
                 draft = ProfileDraft(name: model.me?.name ?? "", username: currentUsername)
             }
-            action.onSubmit = submit
+            action.register(owner: ownerID, submit: submit)
             syncAction()
         }
         .onDisappear {
-            action.onSubmit = nil
+            action.unregister(owner: ownerID)
         }
         .task(id: draft.username) {
             await checker.checkDraft(draft, model: model, oldLink: false)

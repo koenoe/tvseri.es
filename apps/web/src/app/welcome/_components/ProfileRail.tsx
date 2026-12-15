@@ -20,11 +20,12 @@ export default function ProfileRail({
     return null;
   }
   return (
-    <ul className="flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none]">
+    <ul className="flex gap-2.5 overflow-x-auto overscroll-x-contain pb-1 scrollbar-none">
       {tiles.slice(0, 12).map((tile) => (
         <li
-          className="relative aspect-2/3 w-14 shrink-0 overflow-hidden rounded-8 border border-white/10 bg-white/5"
+          className="image-rim relative aspect-2/3 w-14 shrink-0 overflow-hidden rounded-8 bg-white/5"
           key={tile.seriesId}
+          title={tile.title}
         >
           {tile.poster ? (
             <Image
@@ -35,7 +36,7 @@ export default function ProfileRail({
               src={tile.poster}
             />
           ) : (
-            <ArtPlaceholder title={tile.title} />
+            <ArtPlaceholder />
           )}
         </li>
       ))}

@@ -16,13 +16,9 @@ import {
 export default function SetupHint({ setup }: Readonly<{ setup: Hint | null }>) {
   const count = setup?.count ?? null;
   const next = setup?.next ?? null;
-  const title = setup?.title ?? null;
   useEffect(() => {
     const username = readDisplayUsername(document.cookie);
-    persistSetupHint(
-      username,
-      count && next && title ? { count, next, title } : null,
-    );
-  }, [count, next, title]);
+    persistSetupHint(username, count && next ? { count, next } : null);
+  }, [count, next]);
   return null;
 }

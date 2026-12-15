@@ -39,7 +39,7 @@ struct ProfileLibraryFindField: View {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 17))
                         .foregroundStyle(.white.opacity(0.6))
-                        .frame(width: 36, height: 36)
+                        .frame(width: 44, height: 44)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -47,7 +47,7 @@ struct ProfileLibraryFindField: View {
             }
         }
         .padding(.leading, Spacing.s16)
-        .padding(.trailing, query.isEmpty ? Spacing.s16 : Spacing.s4)
+        .padding(.trailing, query.isEmpty ? Spacing.s16 : 0)
         .frame(height: 44)
         .background(.white.opacity(0.06), in: .capsule)
         .overlay {

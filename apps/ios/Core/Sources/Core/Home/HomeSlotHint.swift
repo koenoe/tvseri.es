@@ -11,8 +11,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
 
     public var topSlot: TopSlot
     /// The last answer had Finish setting up: the row's ghost above the
-    /// slot, and the empty states' ghosts where nothing is in progress or
-    /// coming up.
+    /// slot, and the This week empty state's ghost when nothing is coming up.
     public var hasSetup: Bool
     /// The next open setup part when `hasSetup` is true, so the placeholder
     /// mirrors that exact step's preview stage on frame 0.

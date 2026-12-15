@@ -79,6 +79,7 @@ const OWN_SUBPATHS: Readonly<Record<string, ReadonlyArray<string> | 'slug'>> = {
   ],
   'sign-in': ['error'],
   theme: 'slug',
+  welcome: [],
 };
 
 export const RESERVED_SUBPATH_NOT_FOUND_REWRITES = Object.entries(

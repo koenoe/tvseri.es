@@ -160,12 +160,6 @@
       "count": "0 of 5",
       "doneCount": 0,
       "empty": {
-        "continueWatching": {
-          "action": "Pick what you’re watching",
-          "body": "Say where you’re up to and your next episodes show here.",
-          "part": "watching",
-          "title": "Nothing on Watching yet"
-        },
         "thisWeek": {
           "action": "Add series you follow",
           "body": "Follow a series and its next episodes and premieres land on your calendar.",

@@ -61,22 +61,39 @@ function WelcomeStage(view: WelcomeView) {
   const router = useRouter();
   const online = useOnline();
   const services = useSelectedServices(view.picked, { undo: false });
-  const { known, seenHere, states } = useTiles();
+  const { known, removedAny, seenHere, states } = useTiles();
   const [savedProfile, setSavedProfile] = useState(view.saved);
   const [usernameConfirmed, setUsernameConfirmed] = useState(false);
   const [top, setTop] = useState(welcome.top);
   const [art, setArt] = useState<Art | null>(() => artOf(welcome.top));
+  const [serverTop, setServerTop] = useState(welcome.top);
+  if (welcome.top !== serverTop) {
+    setServerTop(welcome.top);
+    setTop(welcome.top);
+    setArt(artOf(welcome.top));
+  }
   const [usernameDisabled, setUsernameDisabled] = useState(false);
+  const [connectedCount, setConnectedCount] = useState(() =>
+    'then' in view.connections
+      ? 0
+      : Object.values(view.connections.services).filter(
+          (entry) => entry?.status.connected,
+        ).length,
+  );
   const usernameSubmitRef = useRef<(() => void) | null>(null);
 
   const changeTop = useCallback((fresh: AppWelcomeTop | null) => {
     setTop(fresh);
     setArt(artOf(fresh));
   }, []);
-  const updateSavedUsername = useCallback((username: string) => {
-    setUsernameConfirmed(true);
-    setSavedProfile((current) => ({ ...current, username }));
-  }, []);
+  const updateSavedUsername = useCallback(
+    (username: string, confirmed: boolean) => {
+      setUsernameConfirmed(confirmed);
+      setSavedProfile((current) => ({ ...current, username }));
+    },
+    [],
+  );
+  const confirmUsername = useCallback(() => setUsernameConfirmed(true), []);
   const syncUsernameBar = useCallback((bar: UsernameBarState) => {
     setUsernameDisabled(bar.disabled);
     usernameSubmitRef.current = bar.submit;
@@ -103,7 +120,12 @@ function WelcomeStage(view: WelcomeView) {
     index < 0 ? null : (
       <StepIndicator index={index} label={label} total={steps.length} />
     );
-  const start = useCallback(() => go(steps[0] as SetupPart), [go, steps]);
+  const start = useCallback(() => {
+    const first = steps[0];
+    if (first) {
+      go(first);
+    }
+  }, [go, steps]);
   const hasServices = services.selected.length > 0;
 
   const { seenCount, watchingCount } = useMemo(() => {
@@ -121,14 +143,6 @@ function WelcomeStage(view: WelcomeView) {
     return { seenCount: seen, watchingCount: watching };
   }, [known, seenHere, states]);
 
-  const connectedCount = useMemo(
-    () =>
-      Object.values(view.connections.services).filter(
-        (entry) => entry?.status.connected,
-      ).length,
-    [view.connections.services],
-  );
-
   // Derive live setup status on leave so Home/Profile's frame-0 skeleton
   // mirrors the exact step the viewer just cleared or left open.
   const leave = useCallback(() => {
@@ -140,15 +154,14 @@ function WelcomeStage(view: WelcomeView) {
     const base = new Map(
       welcome.setup.bars.map((bar) => [bar.part, bar.done] as const),
     );
+    const keepPrior = !removedAny;
     const live: Readonly<Record<SetupPart, boolean>> = {
       history: (base.get('history') ?? false) || connectedCount > 0,
       services: hasServices,
       username: (base.get('username') ?? false) || usernameConfirmed,
-      watched:
-        seenCount > 0 || (states.size === 0 && (base.get('watched') ?? false)),
+      watched: seenCount > 0 || (keepPrior && (base.get('watched') ?? false)),
       watching:
-        watchingCount > 0 ||
-        (states.size === 0 && (base.get('watching') ?? false)),
+        watchingCount > 0 || (keepPrior && (base.get('watching') ?? false)),
     };
     const nextOpen = SETUP_PARTS.find((part) => !live[part]);
     if (!nextOpen) {
@@ -158,7 +171,6 @@ function WelcomeStage(view: WelcomeView) {
       persistSetupHint(savedProfile.username, {
         count: fill(SETUP_COPY.count, { done, total: SETUP_PARTS.length }),
         next: nextOpen,
-        title: welcome.setup.title,
       });
     }
     router.push(next);
@@ -166,23 +178,24 @@ function WelcomeStage(view: WelcomeView) {
     connectedCount,
     hasServices,
     next,
+    removedAny,
     router,
     savedProfile.username,
     seenCount,
-    states.size,
     usernameConfirmed,
     watchingCount,
     welcome.setup,
   ]);
 
-  const nav = useMemo<StepNav>(
-    () => ({
-      back: index > 0 ? () => go(steps[index - 1] as SetupPart) : null,
-      forward: last ? leave : () => go(steps[index + 1] as SetupPart),
+  const nav = useMemo<StepNav>(() => {
+    const prevStep = index > 0 ? steps[index - 1] : undefined;
+    const nextStep = !last ? steps[index + 1] : undefined;
+    return {
+      back: prevStep ? () => go(prevStep) : null,
+      forward: nextStep ? () => go(nextStep) : leave,
       last,
-    }),
-    [go, index, last, leave, steps],
-  );
+    };
+  }, [go, index, last, leave, steps]);
 
   const actionCount =
     step === 'services'
@@ -241,6 +254,7 @@ function WelcomeStage(view: WelcomeView) {
           nav={nav}
           onBarChange={syncUsernameBar}
           onUsernameChange={updateSavedUsername}
+          onUsernameConfirmed={confirmUsername}
           saved={savedProfile}
           welcome={welcome}
         />
@@ -251,6 +265,7 @@ function WelcomeStage(view: WelcomeView) {
         <HistoryStep
           connections={view.connections}
           device={view.device}
+          onConnectedCount={setConnectedCount}
           picked={services.selected}
           welcome={welcome}
         />
@@ -259,6 +274,8 @@ function WelcomeStage(view: WelcomeView) {
   }
 
   const isIntro = step === 'intro';
+  const showOfflineBanner = !isIntro && !online;
+  const actionDisabled = step === 'username' && usernameDisabled;
   const pageColor = toPageColor(art?.color ?? undefined);
   const pageStyle = {
     '--color-page': pageColor,
@@ -270,37 +287,36 @@ function WelcomeStage(view: WelcomeView) {
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-20 bg-(--color-page) transition-colors duration-500"
+        className="pointer-events-none absolute inset-0 -z-20 bg-(--color-page)"
       />
       <Ground art={art} sharp={isIntro} />
       <TopBar indicator={indicator} onLater={last ? null : leave} />
-      {!isIntro && !online ? (
-        <div
-          className="pointer-events-none absolute inset-x-0 top-[76px] z-20 flex justify-center px-gutter"
-          role="status"
-        >
-          <div className="pointer-events-auto inline-flex max-w-[min(560px,100%)] items-center gap-2 rounded-full bg-[rgb(15_20_20/0.86)] px-3.5 py-2 text-caption text-white/85 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] backdrop-blur-md">
-            <Icon
-              className="shrink-0 text-white/70"
-              glyph={historyGlyph}
-              size={14}
-            />
-            <span>
-              You’re offline. Keep going: your picks stay here and save when
-              you’re back.
-            </span>
-          </div>
-        </div>
-      ) : null}
       <div className={WELCOME_STAGE}>
-        <div className="relative h-full overflow-hidden">
-          <PageSlide className="h-full" direction={direction} pageKey={step}>
-            {body}
-          </PageSlide>
+        <div className="relative flex h-full flex-col overflow-hidden">
+          {showOfflineBanner ? (
+            <div
+              className="z-10 flex shrink-0 justify-center px-gutter pt-16 md:pt-20"
+              role="status"
+            >
+              <div className="inline-flex max-w-[min(560px,100%)] items-center gap-2 rounded-14 bg-ground-deep/90 px-3.5 py-2 text-caption text-white/80 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] backdrop-blur-md sm:rounded-full">
+                <Icon
+                  className="shrink-0 text-white/60"
+                  glyph={historyGlyph}
+                  size={14}
+                />
+                <span>You’re offline. Reconnect to save your picks.</span>
+              </div>
+            </div>
+          ) : null}
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <PageSlide className="h-full" direction={direction} pageKey={step}>
+              {body}
+            </PageSlide>
+          </div>
         </div>
         {!isIntro ? (
           <ActionBar
-            disabled={step === 'username' && usernameDisabled}
+            disabled={actionDisabled}
             label={actionLabel}
             last={nav.last}
             onBack={nav.back}

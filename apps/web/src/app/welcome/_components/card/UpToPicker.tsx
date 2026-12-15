@@ -6,6 +6,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { UpToTabs } from '@/components/marking/UpToParts';
 import SwapIn from '@/components/motion/SwapIn';
 import Button from '@/components/ui/button/Button';
+import { PULSE } from '@/components/ui/ghost/ghosts';
+import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 import { episodeLabel } from '@/lib/marking/copy';
 import { ensureSeries } from '@/lib/marking/ensureSeries';
@@ -24,6 +26,8 @@ const SHORT_DATE = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   timeZone: 'UTC',
 });
+const GHOST_CHIPS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+const GHOST_CHIP_CLASS = cn('h-10 w-full rounded-10', GHOST_FILL);
 
 function formatShortAirDate(iso: string | null | undefined): string | null {
   if (!iso) {
@@ -133,7 +137,7 @@ export default function UpToPicker({
         <p className="text-body-sm font-semibold text-white">
           {welcome.watching.upTo.title}
         </p>
-        <p className="text-caption text-white/65">
+        <p className="text-caption text-white/60">
           {welcome.watching.upTo.body}
         </p>
       </div>
@@ -142,7 +146,7 @@ export default function UpToPicker({
           {tabs.length > 1 ? (
             <UpToTabs onPick={setSelectedTab} seasons={tabs} tab={tab} />
           ) : null}
-          <div className="max-h-[196px] overflow-y-auto pr-1 [scrollbar-width:thin]">
+          <div className="max-h-[196px] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]">
             <SwapIn swapKey={tab}>
               <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-5">
                 {chips.map((chip) => {
@@ -150,21 +154,25 @@ export default function UpToPicker({
                   const watched = chip.state === 'w';
                   const aria = `Up to ${episodeLabel(chip.ref, titleOf(chip.ref))}`;
                   const choose = na ? undefined : () => pick(chip.ref);
+                  const ariaDisabled = na || undefined;
+                  const chipTabIndex = na ? -1 : undefined;
+                  const chipClass = cn(
+                    'flex h-10 w-full select-none items-center justify-center rounded-10 text-body-sm font-medium tabular-nums transition-[background-color,color,box-shadow,scale] duration-150',
+                    na
+                      ? // contrast-exempt: disabled unaired episode chip
+                        'cursor-default bg-white/4 text-white/30 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)]'
+                      : watched
+                        ? 'cursor-pointer bg-white/18 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.34)] hover:bg-white/24 active:scale-96'
+                        : 'cursor-pointer bg-white/6 text-white/90 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] hover:bg-white/14 hover:text-white active:scale-96',
+                  );
                   return (
                     <button
-                      aria-disabled={na || undefined}
+                      aria-disabled={ariaDisabled}
                       aria-label={aria}
-                      className={cn(
-                        'flex h-10 w-full items-center justify-center rounded-10 text-body-sm font-medium tabular-nums transition-[background-color,color,box-shadow,scale] duration-150',
-                        na
-                          ? 'cursor-default bg-white/4 text-white/30 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)]'
-                          : watched
-                            ? 'cursor-pointer bg-white/18 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.34)] hover:bg-white/24 active:scale-96'
-                            : 'cursor-pointer bg-white/6 text-white/90 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] hover:bg-white/14 hover:text-white active:scale-96',
-                      )}
+                      className={chipClass}
                       key={chip.ref.episodeNumber}
                       onClick={choose}
-                      tabIndex={na ? -1 : undefined}
+                      tabIndex={chipTabIndex}
                       type="button"
                     >
                       {chipLabel(chip.ref)}
@@ -180,7 +188,7 @@ export default function UpToPicker({
         </>
       ) : failed ? (
         <div className="flex items-center justify-between gap-3 py-2">
-          <p className="text-body-sm text-white/75">
+          <p className="text-body-sm text-white/80">
             Episodes didn’t load right now.
           </p>
           <Button onClick={retry} size="sm" variant="tonal">
@@ -188,7 +196,14 @@ export default function UpToPicker({
           </Button>
         </div>
       ) : (
-        <p className="py-3 text-body-sm text-white/60">Loading episodes…</p>
+        <div
+          aria-hidden="true"
+          className={cn('grid grid-cols-4 gap-2.5 sm:grid-cols-5', PULSE)}
+        >
+          {GHOST_CHIPS.map((index) => (
+            <span className={GHOST_CHIP_CLASS} key={index} />
+          ))}
+        </div>
       )}
       <p className="pt-1 text-caption text-white/60">
         {welcome.watching.datesLater}

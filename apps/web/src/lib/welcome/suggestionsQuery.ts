@@ -24,5 +24,7 @@ export const WelcomeSuggestionsQuerySchema = v.union([
   }),
   v.strictObject({
     q: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(100)),
+    /** When `watching`, skips per-result season enrichment (only Watched uses `seasons`). */
+    step: v.optional(v.picklist(['watched', 'watching'])),
   }),
 ]);

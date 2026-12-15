@@ -84,6 +84,26 @@ describe('GET /api/app/welcome/suggestions', () => {
     await expectContract('welcome-suggestions', 'search', body);
   });
 
+  it('skips season enrichment when searching with step=watching', async () => {
+    const body = await (await suggestions('q=the%20bear&step=watching')).json();
+    expect(body.nextPage).toBeNull();
+    expect(body.items.length).toBeGreaterThan(0);
+    for (const item of body.items) {
+      expect(item.seasons).toBeNull();
+    }
+  });
+
+  it('answers the watched step’s on-your-services tab when services are picked', async () => {
+    const settings = settingsOf(nina);
+    if (settings) {
+      settings.user = { ...settings.user, watchProviders: [netflix()] };
+    }
+    const body = await (await suggestions('list=on-your-services')).json();
+    expect(body.top).toBeNull();
+    expect(body.items.length).toBeGreaterThan(0);
+    expect(body.items[0]?.subline).toBe('Netflix');
+  });
+
   it('refuses a list or page it doesn’t know', async () => {
     expect((await suggestions('list=everything')).status).toBe(400);
     expect((await suggestions('list=watching&page=0')).status).toBe(400);

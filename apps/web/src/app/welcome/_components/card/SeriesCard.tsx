@@ -8,11 +8,11 @@ import type {
 import * as m from 'motion/react-m';
 import Image from 'next/image';
 import { type CSSProperties, useEffect, useState } from 'react';
-
-import { EASE_OUT } from '@/components/motion/ease';
+import { toPageColor } from '@/components/background/pageColor';
 import SwapIn from '@/components/motion/SwapIn';
+import { HIT_Y } from '@/components/ui/button/hitArea';
 import LargeDialog from '@/components/ui/dialog/LargeDialog';
-import { STILL_DIM, STILL_LAYER } from '@/components/ui/dialog/stillLayer';
+import { STILL_LAYER, WORDS_FADE_IN } from '@/components/ui/dialog/stillLayer';
 import { PULSE } from '@/components/ui/ghost/ghosts';
 import { chevronLeftGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
@@ -30,14 +30,6 @@ import SeriesCardAnswers from './SeriesCardAnswers';
 import SeriesCardMeta from './SeriesCardMeta';
 import UpToPicker from './UpToPicker';
 import useCardMotion from './useCardMotion';
-
-const PAGE_FALLBACK = '#1c2223';
-
-const FOCUS_WORDS_IN = {
-  animate: { opacity: 1 },
-  initial: { opacity: 0 },
-  transition: { duration: 0.18, ease: EASE_OUT },
-} as const;
 
 /**
  * Soft tinted vignette over the backdrop so the artwork breathes cleanly in the
@@ -87,9 +79,13 @@ export default function SeriesCard({
 
   const seriesId = current?.seriesId ?? null;
   const pickingUpTo = seriesId !== null && pickingUpToFor === seriesId;
-  const pageColor =
-    card?.backdropColor ?? current?.backdropColor ?? PAGE_FALLBACK;
+  const pageColor = toPageColor(card?.backdropColor ?? current?.backdropColor);
   const surfaceStyle = { '--color-page': pageColor } as CSSProperties;
+  const dialogTitle = current?.title ?? '';
+  const backButtonClass = cn(
+    'relative inline-flex cursor-pointer select-none items-center gap-1.5 py-1 text-body-sm font-medium text-white/80 transition-[color,scale] duration-150 hover:text-white active:scale-96',
+    HIT_Y[6],
+  );
 
   const choose = (answer: WelcomeAnswer) => {
     if (!current) {
@@ -121,7 +117,7 @@ export default function SeriesCard({
       onOpenChange={close}
       open={isOpen}
       restoreFocus={restoreFocus}
-      title={current?.title ?? ''}
+      title={dialogTitle}
     >
       {current ? (
         <div
@@ -151,7 +147,7 @@ export default function SeriesCard({
             )}
             <span
               aria-hidden="true"
-              className={STILL_DIM}
+              className="absolute inset-0"
               style={FOCUS_SCRIM_STYLE}
             />
             <span
@@ -160,8 +156,8 @@ export default function SeriesCard({
             />
           </div>
           <m.div
-            className="relative flex flex-1 flex-col pt-12 lg:pt-16 max-[56rem]:pt-16"
-            {...FOCUS_WORDS_IN}
+            className="relative flex flex-1 flex-col pt-16"
+            {...WORDS_FADE_IN}
           >
             <div className="relative mt-auto mb-8 ml-10 flex max-w-[660px] flex-col items-start gap-5 lg:mb-12 lg:ml-14 max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:max-w-none max-[56rem]:px-5 max-[56rem]:pb-[max(24px,env(safe-area-inset-bottom))]">
               <SwapIn
@@ -171,7 +167,7 @@ export default function SeriesCard({
                 {pickingUpTo && seriesId !== null ? (
                   <div className="flex w-full flex-col items-start gap-3.5">
                     <button
-                      className="inline-flex cursor-pointer items-center gap-1.5 py-1 text-body-sm font-medium text-white/75 transition-colors hover:text-white"
+                      className={backButtonClass}
                       onClick={backFromUpTo}
                       type="button"
                     >
@@ -190,17 +186,17 @@ export default function SeriesCard({
                           <p className="text-body-sm font-semibold text-white">
                             {welcome.watched.question}
                           </p>
-                          <p className="text-caption text-white/65">
+                          <p className="text-caption text-white/60">
                             {welcome.watched.seasonNote}
                           </p>
                         </div>
-                        <div className="grid max-h-[200px] grid-cols-3 gap-2.5 overflow-y-auto pr-1 [scrollbar-width:thin] sm:grid-cols-4">
+                        <div className="grid max-h-[200px] grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] min-[400px]:grid-cols-3 sm:grid-cols-4">
                           {seasons.slice(0, -1).map((seasonNumber) => {
                             const pick = () =>
                               choose({ kind: 'season', seasonNumber });
                             return (
                               <button
-                                className="flex h-10 cursor-pointer items-center justify-center rounded-10 bg-white/6 px-3 text-body-sm font-medium text-white/90 tabular-nums shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] transition-[background-color,color,scale] duration-150 hover:bg-white/14 hover:text-white active:scale-96"
+                                className="flex min-h-10 cursor-pointer select-none items-center justify-center rounded-10 bg-white/6 px-3 text-body-sm font-medium whitespace-nowrap text-white/90 tabular-nums shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] transition-[background-color,color,scale] duration-150 hover:bg-white/14 hover:text-white active:scale-96"
                                 key={seasonNumber}
                                 onClick={pick}
                                 type="button"

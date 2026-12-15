@@ -65,7 +65,7 @@ export default function SeriesCardAnswers({
   if (mode === 'watching') {
     return (
       <div className="flex w-full flex-col items-start gap-3">
-        <p className="text-body-sm font-medium text-white/75">
+        <p className="text-body-sm font-medium text-white/80">
           {welcome.watching.question}
         </p>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -108,7 +108,7 @@ export default function SeriesCardAnswers({
 
   return (
     <div className="flex flex-col items-start gap-3">
-      <p className="text-body-sm font-medium text-white/75">
+      <p className="text-body-sm font-medium text-white/80">
         {welcome.watched.question}
       </p>
       <div className="flex flex-wrap gap-2.5">

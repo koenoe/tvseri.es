@@ -11,8 +11,8 @@ struct ProfileEmptyState<Extra: View, Action: View>: View {
     var subtitle: String? = nil
     var minHeight: CGFloat = 88
     var cornerRadius: CGFloat = 12
-    @ViewBuilder let extra: () -> Extra
-    @ViewBuilder let action: () -> Action
+    let extra: Extra
+    let action: Action
 
     @Environment(\.pose) private var pose
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -23,16 +23,16 @@ struct ProfileEmptyState<Extra: View, Action: View>: View {
         subtitle: String? = nil,
         minHeight: CGFloat = 88,
         cornerRadius: CGFloat = 12,
-        @ViewBuilder extra: @escaping () -> Extra,
-        @ViewBuilder action: @escaping () -> Action
+        @ViewBuilder extra: () -> Extra,
+        @ViewBuilder action: () -> Action
     ) {
         self.glyph = glyph
         self.title = title
         self.subtitle = subtitle
         self.minHeight = minHeight
         self.cornerRadius = cornerRadius
-        self.extra = extra
-        self.action = action
+        self.extra = extra()
+        self.action = action()
     }
 
     var body: some View {
@@ -51,7 +51,7 @@ struct ProfileEmptyState<Extra: View, Action: View>: View {
                     iconDisc
                     copyStack(includeExtra: true)
                     Spacer(minLength: Spacing.s8)
-                    action()
+                    action
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
@@ -63,18 +63,18 @@ struct ProfileEmptyState<Extra: View, Action: View>: View {
                     if Extra.self != EmptyView.self {
                         ViewThatFits(in: .horizontal) {
                             HStack(alignment: .center, spacing: Spacing.s12) {
-                                extra()
+                                extra
                                 Spacer(minLength: 0)
-                                action()
+                                action
                             }
                             VStack(alignment: .leading, spacing: 10) {
-                                extra()
-                                action()
+                                extra
+                                action
                             }
                         }
                         .padding(.leading, 50)
                     } else {
-                        action()
+                        action
                             .padding(.leading, 50)
                     }
                 }
@@ -112,7 +112,7 @@ struct ProfileEmptyState<Extra: View, Action: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if includeExtra, Extra.self != EmptyView.self {
-                extra()
+                extra
                     .padding(.top, Spacing.s4)
             }
         }
@@ -126,7 +126,7 @@ extension ProfileEmptyState where Extra == EmptyView {
         subtitle: String? = nil,
         minHeight: CGFloat = 88,
         cornerRadius: CGFloat = 12,
-        @ViewBuilder action: @escaping () -> Action
+        @ViewBuilder action: () -> Action
     ) {
         self.init(
             glyph: glyph,

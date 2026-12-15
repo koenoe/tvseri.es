@@ -1,5 +1,7 @@
 import Core
 import Foundation
+import Observation
+import Synchronization
 import Testing
 
 /// The welcome's run: its words and grids from the server, Show more
@@ -253,5 +255,59 @@ struct WelcomeSessionTests {
         )
         let short = "A young chef returns home to Chicago. He tries to save his family's sandwich shop."
         #expect(Welcome.excerpt(short) == short)
+    }
+
+    @Test func reAnsweringInAnotherStepUpdatesAnsweredStepAndTriggersObservation() throws {
+        let page = try JSONDecoder().decode(WelcomeSuggestions.self, from: Contract.data("app/welcome-suggestions/watching.json"))
+        let session = WelcomeSession()
+        session.receive(page, list: .watching, page: 1)
+        let id = try #require(page.items.first?.seriesId)
+
+        session.apply(WelcomeState(kind: .watching, label: "Just started"), to: id, in: .watching)
+        #expect(session.answeredStep(id) == .watching)
+        #expect(session.count(.watching) == 1)
+        #expect(session.count(.watched) == 0)
+
+        let observedStateChange = Mutex(false)
+        withObservationTracking {
+            _ = session.count(.watched)
+            _ = session.state(id)
+        } onChange: {
+            observedStateChange.withLock { $0 = true }
+        }
+
+        session.apply(WelcomeState(kind: .watching, label: "Up to S2"), to: id, in: .watched)
+        #expect(observedStateChange.withLock { $0 })
+        #expect(session.answeredStep(id) == .watched)
+        #expect(session.count(.watching) == 0)
+        #expect(session.count(.watched) == 1)
+    }
+
+    @Test func servicesChangedFailureClearsWatchingLoadingAndMarksFailedWhenEmpty() async throws {
+        let (_, model) = try await signedIn { _ in (500, [:], Data()) }
+        let session = WelcomeSession()
+
+        await session.servicesChanged(model: model)
+
+        let grid = session.grid(.watching)
+        #expect(!grid.loading)
+        #expect(grid.failed)
+    }
+
+    @Test func answerReturnsFailedResultWhenHistoryFailsToLoad() async throws {
+        let (_, model) = try await signedIn { _ in (500, [:], Data()) }
+        let session = WelcomeSession()
+        let initial = WelcomeSuggestions(
+            items: [WelcomeTile(seriesId: 136_315, slug: "the-bear", title: "The Bear")],
+            nextPage: nil,
+            top: nil
+        )
+        session.receive(initial, list: .watching, page: 1)
+
+        let page = SeriesPage(id: 136_315, region: "GB", model: model)
+        let result = await session.answer(.started, page: page, in: .watching, model: model)
+
+        #expect(result?.outcome == .failed(savedSome: false))
+        #expect(session.state(136_315) == nil)
     }
 }

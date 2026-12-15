@@ -39,11 +39,9 @@ public struct AppSetup: Decodable, Sendable, Equatable {
     }
 
     public struct Empties: Decodable, Sendable, Equatable {
-        public var continueWatching: Empty
         public var thisWeek: Empty
 
-        public init(continueWatching: Empty, thisWeek: Empty) {
-            self.continueWatching = continueWatching
+        public init(thisWeek: Empty) {
             self.thisWeek = thisWeek
         }
     }

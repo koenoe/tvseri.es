@@ -119,6 +119,8 @@ export default function CountryCombobox({
           aria-label="Search countries"
           autoComplete="off"
           className={INPUT_CLASS}
+          enterKeyHint="search"
+          inputMode="search"
           onChange={onQuery}
           onKeyDown={onKeyDown}
           placeholder={SEARCH_PLACEHOLDER}
@@ -135,7 +137,7 @@ export default function CountryCombobox({
       <div>
         <div
           aria-label="Countries"
-          className="flex max-h-66 flex-col overflow-y-auto [scrollbar-width:thin]"
+          className="flex max-h-66 flex-col overflow-y-auto overscroll-contain [scrollbar-width:thin]"
           id={listId}
           role="listbox"
         >
@@ -187,7 +189,7 @@ const CountryOption = memo(function CountryOption({
 }>) {
   const handleClick = useCallback(() => onPick(country), [country, onPick]);
   const classes = cn(
-    'grid h-10 shrink-0 cursor-pointer grid-cols-[28px_minmax(0,1fr)_30px_18px] items-center gap-3 rounded-10 px-3 text-left text-body [contain-intrinsic-size:auto_40px] [content-visibility:auto] hover:bg-white/7',
+    'grid h-10 shrink-0 cursor-pointer select-none grid-cols-[28px_minmax(0,1fr)_30px_18px] items-center gap-3 rounded-10 px-3 text-left text-body [contain-intrinsic-size:auto_40px] [content-visibility:auto] hover:bg-white/7',
     isSelected && 'bg-white/10',
     // The keyboard row takes the hover/focus 7%; on the saved country
     // (10%) it needs a step more to stay visible.

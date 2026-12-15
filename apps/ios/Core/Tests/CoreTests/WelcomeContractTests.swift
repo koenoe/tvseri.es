@@ -40,12 +40,13 @@ struct WelcomeContractTests {
         #expect(welcome.username.current == "nina")
         #expect(welcome.username.alternatives == ["calm-otter-412", "brave-heron-118", "quiet-wren-903"])
         #expect(welcome.watched.tabs.map(\.list) == [.topRated, .trending])
+        #expect(welcome.watched.onWatching == "Watching · {label}")
         #expect(welcome.watching.answers.upTo == "I’m up to…")
         #expect(welcome.history.link.path == "/settings/connected-apps")
         let setup = try #require(welcome.setup)
         #expect(setup.next == .services)
         #expect(setup.bars.map(\.part) == [.services, .watching, .watched, .username, .history])
-        #expect(setup.empty.continueWatching.part == .watching)
+        #expect(setup.empty.thisWeek.part == .watching)
     }
 
     @Test func aStepALaterServerAddsIsLeftOut() throws {

@@ -23,8 +23,11 @@ export default function TopBar({
   const { later, laterShort } = WELCOME_COPY.actions;
   return (
     <header className={TOP_BAR}>
-      <span className="pointer-events-auto justify-self-start">
-        <Logo className="max-md:h-5 max-md:w-[103.4px]" size={24} />
+      <span className="pointer-events-auto min-w-0 justify-self-start">
+        <Logo
+          className="max-md:h-5 max-md:w-[103.4px] max-[380px]:h-4 max-[380px]:w-[83px]"
+          size={24}
+        />
       </span>
       {indicator ?? <span />}
       {onLater ? (

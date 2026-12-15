@@ -321,9 +321,17 @@
     cursor: pointer;
   }
 
+  button,
+  a,
+  [role='button'],
+  [role='option'] {
+    touch-action: manipulation;
+  }
+
   html {
     scrollbar-gutter: stable;
     color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
@@ -725,13 +733,6 @@ html:not([data-shelves]) .ph-owner [data-ghost-shelf=stopped] {
   animation-timing-function: var(--ease-sheet);
 }
 
-/*
- * A sideways scroller never scrolls up and down: `overflow-x: auto` alone
- * makes the other axis `auto` too, so a rail whose content is a few px
- * taller than its box (a numbered row's numerals, a tile's shadow) could be
- * dragged vertically. In the components layer, so a utility that makes the
- * rail visible again at a breakpoint still wins.
- */
 @keyframes setup-wire-pulse {
   0%,
   100% {
@@ -744,6 +745,13 @@ html:not([data-shelves]) .ph-owner [data-ghost-shelf=stopped] {
   }
 }
 
+/*
+ * A sideways scroller never scrolls up and down: `overflow-x: auto` alone
+ * makes the other axis `auto` too, so a rail whose content is a few px
+ * taller than its box (a numbered row's numerals, a tile's shadow) could be
+ * dragged vertically. In the components layer, so a utility that makes the
+ * rail visible again at a breakpoint still wins.
+ */
 @layer components {
   .overflow-x-auto {
     overflow-y: hidden;

@@ -6,8 +6,7 @@ import { ApiError } from '@/lib/api/client';
 import { isNewAccount } from '@/lib/profile/isNewAccount';
 
 import { readSetup } from './account';
-import { nextSetupPart, setupAnswer } from './setup';
-import { loadSetupPosters } from './setupPreview';
+import { resolveSetupAnswer } from './setupPreview';
 
 /**
  * Finish setting up for the signed-in viewer, worded (`setupAnswer`): the
@@ -26,11 +25,7 @@ export async function viewerSetup(
   }
   try {
     const status = await readSetup(accessToken);
-    if (status.hidden) {
-      return null;
-    }
-    const posters = await loadSetupPosters(nextSetupPart(status));
-    return setupAnswer(status, { handle, posters });
+    return await resolveSetupAnswer(status, handle);
   } catch (error) {
     if (error instanceof ApiError) {
       return null;

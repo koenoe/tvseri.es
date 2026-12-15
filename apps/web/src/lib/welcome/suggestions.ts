@@ -157,16 +157,19 @@ async function servicesCatalogue(
   providers: ReadonlyArray<WatchProvider>,
   region: string,
   order: 'popular' | 'rated',
+  pages = CATALOGUE_PAGES,
 ): Promise<ReadonlyArray<Candidate>> {
   const lists = await Promise.all(
     providers.slice(0, MAX_CATALOGUE_PROVIDERS).map(async (provider) => {
-      const pages = await Promise.all(
-        Array.from({ length: CATALOGUE_PAGES }, (_, index) =>
+      const results = await Promise.all(
+        Array.from({ length: pages }, (_, index) =>
           loadServicePage(provider.id, region, index + 1, order),
         ),
       );
       const name = serviceName(provider);
-      return pages.flatMap(orEmpty).map((series) => toCandidate(series, name));
+      return results
+        .flatMap(orEmpty)
+        .map((series) => toCandidate(series, name));
     }),
   );
   return mergeLists(lists);
@@ -236,7 +239,7 @@ async function topOf(
   const [hot, mine] = await Promise.all([
     loadHotCandidates(),
     providers.length
-      ? servicesCatalogue(providers, region, 'popular')
+      ? servicesCatalogue(providers, region, 'popular', 1)
       : Promise.resolve<ReadonlyArray<Candidate>>([]),
   ]);
   return topFromCandidates(hot, mine);
@@ -333,7 +336,10 @@ type Viewer = Readonly<{
  */
 export async function loadWelcomeSuggestions(
   viewer: Viewer,
-  request: Readonly<{ list: WelcomeList; page: number } | { q: string }>,
+  request: Readonly<
+    | { list: WelcomeList; page: number }
+    | { q: string; step?: 'watched' | 'watching' }
+  >,
 ): Promise<AppWelcomeSuggestions> {
   if ('q' in request) {
     const query = searchKey(request.q) || request.q;
@@ -355,8 +361,9 @@ export async function loadWelcomeSuggestions(
         title: series.title,
       }),
     );
+    const needsSeasons = request.step !== 'watching';
     const [enriched, states] = await Promise.all([
-      enrichSeasons(candidates),
+      needsSeasons ? enrichSeasons(candidates) : Promise.resolve(candidates),
       readWelcomeStates(
         viewer.accessToken,
         candidates.map((candidate) => candidate.id),

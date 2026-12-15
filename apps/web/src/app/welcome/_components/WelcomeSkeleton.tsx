@@ -41,8 +41,6 @@ import {
 } from './viewportFit';
 import WelcomeScroll from './WelcomeScroll';
 
-const RAIL_GHOSTS = [0, 1, 2, 3, 4, 5] as const;
-
 const DOT_STEPS = [
   'services',
   'watching',
@@ -116,7 +114,7 @@ function FootGhost({
         <span className="md:hidden" />
       )}
       <ButtonFace
-        className="min-w-[176px] justify-center"
+        className="min-w-0 flex-1 justify-center sm:min-w-[176px] sm:flex-none"
         size="lg"
         trailingIcon={last ? undefined : arrowRightGlyph}
         variant="primary"
@@ -148,7 +146,7 @@ function GridSkeletonBody({
             {withTabs ? (
               <div className="flex min-h-10 w-full justify-center">
                 <span
-                  className={`block h-10 w-72 rounded-full ${GHOST_FILL}`}
+                  className={`block h-10 w-72 max-w-full rounded-full ${GHOST_FILL}`}
                 />
               </div>
             ) : null}
@@ -245,7 +243,7 @@ export default function WelcomeSkeleton() {
         {/* Step 1: Services */}
         <div className="hidden h-full [html[data-welcome-step=services]_&]:block">
           <div className="relative h-full">
-            <WelcomeScroll centered>
+            <WelcomeScroll>
               <div className={CENTERED_WIDE_COLUMN}>
                 <HeadGhost pill titleWidth="w-[min(480px,82vw)]" />
                 <div className={popularCard}>
@@ -312,7 +310,7 @@ export default function WelcomeSkeleton() {
         {/* Step 4: Username */}
         <div className="hidden h-full [html[data-welcome-step=username]_&]:block">
           <div className="relative h-full">
-            <WelcomeScroll centered>
+            <WelcomeScroll>
               <div className={NARROW_COLUMN}>
                 <HeadGhost titleWidth="w-[min(360px,76vw)]" />
                 <div className={cn(CARD_GHOST, 'flex flex-col gap-4')}>
@@ -327,7 +325,7 @@ export default function WelcomeSkeleton() {
                   </div>
                   <div className="flex flex-wrap items-center gap-3 pt-2">
                     <span
-                      className={`block h-8 w-28 rounded-full ${GHOST_FILL_OVER}`}
+                      className={`block h-9 w-28 rounded-full ${GHOST_FILL_OVER}`}
                     />
                     <span className={cn(BAR_OVER, 'h-4 w-64 max-w-full')} />
                   </div>
@@ -335,15 +333,7 @@ export default function WelcomeSkeleton() {
                 <div className={cn(CARD_GHOST, 'flex flex-col gap-4')}>
                   <div className="flex flex-col gap-1.5">
                     <span className={cn(BAR_OVER, 'h-5 w-32')} />
-                    <span className={cn(BAR_OVER, 'h-4 w-48 max-w-full')} />
-                  </div>
-                  <div className="flex gap-2.5 overflow-hidden pb-1">
-                    {RAIL_GHOSTS.map((key) => (
-                      <span
-                        className={`aspect-2/3 w-14 shrink-0 rounded-8 ${GHOST_FILL_OVER}`}
-                        key={key}
-                      />
-                    ))}
+                    <span className={cn(BAR_OVER, 'h-4 w-56 max-w-full')} />
                   </div>
                 </div>
               </div>
@@ -355,7 +345,7 @@ export default function WelcomeSkeleton() {
         {/* Step 5: History */}
         <div className="hidden h-full [html[data-welcome-step=history]_&]:block">
           <div className="relative h-full">
-            <WelcomeScroll centered>
+            <WelcomeScroll>
               <div className={SETTINGS_COLUMN}>
                 <HeadGhost bodyLines={2} titleWidth="w-[min(380px,76vw)]" />
                 <div className="flex flex-col gap-5">

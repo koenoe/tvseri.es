@@ -277,7 +277,7 @@ struct HistoricalBugPropertyTests {
     @Test func demoDayZeroNeverOffersCsvOrTrakt() throws {
         let dayZero = try JSONDecoder().decode(ProfileOverview.self, from: Data(DemoProfileData.overviewDayZero.utf8))
         let setup = try #require(dayZero.owner?.setup)
-        let empties = [setup.empty.continueWatching, setup.empty.thisWeek]
+        let empties = [setup.empty.thisWeek]
         let words = [setup.title, setup.line, setup.action] + empties.flatMap { [$0.title, $0.body, $0.action] }
         for haystack in words {
             #expect(!haystack.localizedStandardContains("csv"))

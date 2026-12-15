@@ -23,23 +23,25 @@ export default function Intro({
   welcome: AppWelcome;
 }>) {
   return (
-    <main className="relative z-1 mx-auto flex h-full w-full max-w-page flex-col justify-end px-gutter pt-20 pb-20 md:pt-24 md:pb-28">
-      <div className="flex max-w-[600px] flex-col items-start gap-5">
-        <TopPill top={top} />
-        <h1 className={HEAD_TITLE}>{welcome.intro.title}</h1>
-        <p className={HEAD_BODY}>{welcome.intro.body}</p>
-        <div className="pt-3">
-          <Button
-            className="min-w-[160px] justify-center"
-            onClick={onStart}
-            size="lg"
-            trailingIcon={arrowRightGlyph}
-            variant="primary"
-          >
-            {welcome.intro.start}
-          </Button>
+    <div className="h-full overflow-y-auto overscroll-y-contain scrollbar-none">
+      <main className="relative z-1 mx-auto flex min-h-full w-full max-w-page flex-col px-gutter pt-20 pb-20 md:pt-24 md:pb-28">
+        <div className="mt-auto flex max-w-[600px] flex-col items-start gap-5">
+          <TopPill top={top} />
+          <h1 className={HEAD_TITLE}>{welcome.intro.title}</h1>
+          <p className={HEAD_BODY}>{welcome.intro.body}</p>
+          <div className="pt-3">
+            <Button
+              className="min-w-[160px] justify-center"
+              onClick={onStart}
+              size="lg"
+              trailingIcon={arrowRightGlyph}
+              variant="primary"
+            >
+              {welcome.intro.start}
+            </Button>
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

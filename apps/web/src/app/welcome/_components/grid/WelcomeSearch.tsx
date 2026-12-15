@@ -2,6 +2,7 @@
 
 import type { ChangeEvent, KeyboardEvent } from 'react';
 
+import { HIT_ALL } from '@/components/ui/button/hitArea';
 import InputShell, { INPUT_CLASS } from '@/components/ui/field/InputShell';
 import { closeGlyph, searchGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
@@ -61,7 +62,7 @@ export default function WelcomeSearch({
         {query ? (
           <button
             aria-label={WELCOME_COPY.search.clear}
-            className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+            className={`${HIT_ALL[8]} relative flex size-7 shrink-0 cursor-pointer select-none items-center justify-center rounded-full text-white/60 transition-[background-color,color,scale] duration-150 ease-out hover:bg-white/10 hover:text-white active:scale-96`}
             onClick={clear}
             type="button"
           >

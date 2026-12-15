@@ -11,6 +11,7 @@ struct ProfileForm: View {
     @Binding var draft: ProfileDraft
     let email: String?
     let hint: Hint
+    var onRetryUsername: (() -> Void)? = nil
     let onSave: () -> Void
 
     @FocusState private var nameFocused: Bool
@@ -28,7 +29,7 @@ struct ProfileForm: View {
                 }
                 SettingsFieldNote(text: String(localized: .fieldNameNote))
             }
-            UsernameField(username: $draft.username, hint: hint, focus: $usernameFocused, onSubmit: onSave)
+            UsernameField(username: $draft.username, hint: hint, focus: $usernameFocused, onRetry: onRetryUsername, onSubmit: onSave)
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 SettingsTextField(label: String(localized: .fieldEmail)) {
                     GlyphIcon(glyph: .lock16)

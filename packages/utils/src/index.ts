@@ -55,7 +55,6 @@ export {
   shelfDate,
   shelvesOf,
   toLibraryIds,
-  watchingNow,
 } from './library/entry';
 export { LibraryQueryError, queryShelf } from './library/shelf';
 export { initialOf, type LibraryLetter } from './library/title';
@@ -84,7 +83,7 @@ export {
   type ShowState,
   type WatchedEpisode,
 } from './overview/showState';
-export { buildUpNext, upNextStates } from './overview/upNext';
+export { buildUpNext, upNextStates, watchingNowOf } from './overview/upNext';
 export {
   seriesViewerState,
   viewerStateSeriesOf,

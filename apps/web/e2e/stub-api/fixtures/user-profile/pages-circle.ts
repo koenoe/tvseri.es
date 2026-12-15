@@ -1,6 +1,5 @@
 import type { CirclePeople, CircleRow } from '@tvseri.es/schemas';
-import { watchingNow } from '@tvseri.es/utils';
-import { entriesOf } from './pages-library.ts';
+import { watchingOf } from './overviews.ts';
 import { pgShows } from './pages-shows.ts';
 import { PEOPLE, type PersonName } from './people.ts';
 import { follows, followsOf, followsWritten, match } from './social.ts';
@@ -8,9 +7,8 @@ import { follows, followsOf, followsWritten, match } from './social.ts';
 /**
  * `GET /me/circle/people`, as the API answers it. Levels, rings and proof
  * titles are the ones the viewer sees on each person's profile (`match` in
- * `social.ts`), so the Circle and the match card agree; "Watching" comes from
- * each person's Library (`watchingNow`, the shared logic: their latest In
- * progress show they haven't stopped).
+ * `social.ts`), so the Circle and the match card agree; "Watching" is each
+ * person's Up next's first series (`watchingOf`), as the API answers it.
  *
  * alex follows eight people, one per level (juno super, tamsin very high,
  * oskar high, bea medium, leo low, rumi very low) and two with no level yet
@@ -52,7 +50,7 @@ const rowOf = (viewer: PersonName, name: PersonName): CircleRow => {
       })),
     },
     username: PEOPLE[name].user.username,
-    watching: watchingNow(entriesOf(name)),
+    watching: watchingOf(name),
   };
 };
 

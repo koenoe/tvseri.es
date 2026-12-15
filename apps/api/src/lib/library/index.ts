@@ -1,5 +1,4 @@
-import { QueryCommand } from '@aws-sdk/client-dynamodb';
-import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
+import { marshall } from '@aws-sdk/util-dynamodb';
 import {
   episodeCode,
   type LibraryCounts,
@@ -14,7 +13,6 @@ import {
   type SeriesPrefs,
   type StoppedAt,
   type WatchingFilter,
-  type WatchingNow,
 } from '@tvseri.es/schemas';
 import {
   airedEpisodesAt,
@@ -42,22 +40,19 @@ import {
 } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 import { bingeKey, readBingeDays } from '@/lib/bingeDay';
-import client from '@/lib/db/client';
 import { getTasteIds } from '@/lib/db/list';
 import {
   LIST_PREFIX,
-  listIndexPk,
   PREF_PREFIX,
   parseListItemSk,
   parsePrefSk,
   userPk,
 } from '@/lib/db/list/keys';
-import { EMPTY_PREFS, getSeriesPrefsMany, toSeriesPrefs } from '@/lib/db/prefs';
+import { EMPTY_PREFS, toSeriesPrefs } from '@/lib/db/prefs';
 import { queryAll } from '@/lib/db/query';
 import { renewalOfFacts } from '@/lib/nextSeason';
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts, peekSeriesFacts } from '@/lib/seriesFacts';
-import { createLimiter } from '@/utils/limit';
 
 /**
  * The profile Library: one user's lists and prefs read in two
@@ -68,8 +63,6 @@ import { createLimiter } from '@/utils/limit';
 
 /** "Most left" reads progress for at most this many watching shows (most recently active first) */
 const LEFT_SORT_CAP = 200;
-
-const WATCHED_CONCURRENCY = 10;
 
 const LISTS = {
   FAVORITES: 'favouriteAt',
@@ -123,29 +116,6 @@ const queryPrefix = async (
 
 type Draft = {
   -readonly [K in keyof LibraryEntry]: LibraryEntry[K];
-};
-
-const WAIT_DAY_MS = 86_400_000;
-
-/**
- * Whether a stored wait-to-binge still holds at `now` without a TMDB read:
- * undated waits hold until cleared by watching; dated ones hold through the
- * end of their UTC binge day.
- */
-const activeWaitAt = (
-  wait: SeriesPrefs['waitSeason'] | undefined,
-  now: number,
-): number | null => {
-  if (!wait) {
-    return null;
-  }
-  if (!wait.until) {
-    return wait.at;
-  }
-  const dayStart = Date.parse(wait.until);
-  return Number.isNaN(dayStart) || dayStart + WAIT_DAY_MS - 1 >= now
-    ? wait.at
-    : null;
 };
 
 /**
@@ -209,7 +179,6 @@ export const readLibrary = async (
       stoppedAt: null,
       title: '',
       upToDateAt: null,
-      waitingAt: null,
       watchlistAt: null,
     };
   for (const item of listItems) {
@@ -248,7 +217,6 @@ export const readLibrary = async (
       stoppedAt: isStopped(showPrefs)
         ? (showPrefs?.stoppedAt?.at ?? showPrefs?.pausedAt ?? 0)
         : null,
-      waitingAt: activeWaitAt(showPrefs?.waitSeason, now),
     };
   });
   return { entries, prefs };
@@ -730,70 +698,4 @@ export const getShelfPage = async (
     }),
     letters: [...result.letters],
   };
-};
-
-/** In progress items read per person: the first one not stopped or snoozed wins */
-const WATCHING_CANDIDATES = 5;
-
-/**
- * What someone is watching now, cheaply: their 5 most recent In progress
- * items (Lists `gsi2`, newest first) and those shows' prefs (one
- * BatchGetItem); the first not stopped, snoozed or waiting to binge wins.
- * null when nothing is in progress or all 5 are set aside.
- */
-const readWatchingNow = async (userId: string): Promise<WatchingNow | null> => {
-  const result = await client.send(
-    new QueryCommand({
-      ExpressionAttributeNames: {
-        '#createdAt': 'createdAt',
-        '#id': 'id',
-        '#slug': 'slug',
-        '#title': 'title',
-      },
-      ExpressionAttributeValues: marshall({
-        ':pk': listIndexPk(userId, 'IN_PROGRESS'),
-      }),
-      IndexName: 'gsi2',
-      KeyConditionExpression: 'gsi2pk = :pk',
-      Limit: WATCHING_CANDIDATES,
-      ProjectionExpression: '#id, #title, #slug, #createdAt',
-      ScanIndexForward: false,
-      TableName: Resource.Lists.name,
-    }),
-  );
-  const candidates = (result.Items ?? []).map(
-    (item) => unmarshall(item) as { id: number; title: string; slug: string },
-  );
-  if (candidates.length === 0) {
-    return null;
-  }
-  const prefs = await getSeriesPrefsMany(
-    userId,
-    candidates.map((candidate) => candidate.id),
-  );
-  const now = Date.now();
-  const show = candidates.find((candidate) => {
-    const showPrefs = prefs.get(candidate.id);
-    return (
-      !isStopped(showPrefs) &&
-      !isSnoozed(showPrefs, now) &&
-      activeWaitAt(showPrefs?.waitSeason, now) === null
-    );
-  });
-  return show
-    ? { seriesId: show.id, slug: show.slug, title: show.title }
-    : null;
-};
-
-export const readWatchingNowMany = async (
-  userIds: ReadonlyArray<string>,
-): Promise<ReadonlyMap<string, WatchingNow | null>> => {
-  const limit = createLimiter(WATCHED_CONCURRENCY);
-  return new Map(
-    await Promise.all(
-      userIds.map((id) =>
-        limit(async () => [id, await readWatchingNow(id)] as const),
-      ),
-    ),
-  );
 };

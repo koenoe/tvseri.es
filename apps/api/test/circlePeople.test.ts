@@ -2,8 +2,15 @@ import { CirclePeopleSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
+import { getSeriesFacts } from '@/lib/seriesFacts';
+
 import { db } from './db';
-import { personId as id, seedFollow } from './follows';
+import {
+  personId as id,
+  seedFollow,
+  seedRollups,
+  seedStarted,
+} from './follows';
 import { seedLibrary } from './library';
 import { measureReads } from './readUnits';
 import { request } from './request';
@@ -61,6 +68,16 @@ const setup = () => {
   });
   seedFollow(id('close'), ME, 2000);
   seedFollow(id('fan'), ME, 2001);
+  // what they are watching is their Up next: series out, episodes watched
+  const watching: ReadonlyArray<readonly [string, number, number]> = [
+    ['close', 40, 2],
+    ['close', 41, 1],
+    ['few', 42, 1],
+    ['fan', 43, 1],
+  ];
+  for (const [name, show, daysAgo] of watching) {
+    seedStarted(id(name), show, Date.now() - daysAgo * 86_400_000);
+  }
 };
 
 const circle = async (as = ME) => {
@@ -162,15 +179,22 @@ describe('GET /me/circle/people', () => {
     expect(people.following.some((row) => row.username === 'p000')).toBe(false);
   });
 
-  it('reads one library per person (measured)', async () => {
+  it('reads one library and one Up next per person (measured)', async () => {
     setup();
+    for (const name of ['close', 'few', 'fan']) {
+      await seedRollups(id(name));
+    }
+    // A first view stores the series' facts (shared by every member)
+    await request('/me/circle/people', { as: ME });
     const { report } = await measureReads(() =>
       request('/me/circle/people', { as: ME }),
     );
     console.info('circle reads per view', JSON.stringify(report));
-    // 2 follow Queries + my library (2) + 5 people × 2, one users BatchGet each list
-    expect(report.commands.QueryCommand).toBe(2 + 2 + 5 * 2);
-    expect(report.commands.BatchGetItemCommand).toBe(2);
+    // 2 follow Queries + my library (2) + 5 people × (library 2 + In
+    // progress 1); one users BatchGet each list, and for the 3 people with
+    // series in progress one of prefs, summaries and facts each
+    expect(report.commands.QueryCommand).toBe(2 + 2 + 5 * 3);
+    expect(report.commands.BatchGetItemCommand).toBe(2 + 3 * 3);
     expect(report.rru.Watched ?? 0).toBe(0);
   });
 
@@ -193,12 +217,36 @@ describe('GET /me/circle/people', () => {
         seedFollow(id(name), ME, 1000 + index);
       }
     }
+    // each In progress series started, out and summarised, as in production
+    for (let index = 0; index < 10; index++) {
+      const userId = id(`big${index}`);
+      for (const show of big(index * 20).IN_PROGRESS) {
+        seedStarted(userId, show, Date.now() - show * 60_000);
+      }
+      await seedRollups(userId);
+    }
+    // Their own views have stored the series' facts (shared by every member)
+    const started = [
+      ...new Set(
+        Array.from(
+          { length: 10 },
+          (_, index) => big(index * 20).IN_PROGRESS,
+        ).flat(),
+      ),
+    ];
+    for (let from = 0; from < started.length; from += 100) {
+      await getSeriesFacts(started.slice(from, from + 100));
+    }
     const { report, result } = await measureReads(() =>
       request('/me/circle/people', { as: ME }),
     );
     expect(result.status).toBe(200);
     console.info('circle reads, 8 + 2 people', JSON.stringify(report));
-    expect(report.commands.QueryCommand).toBe(2 + 2 + 10 * 2);
-    expect(report.totalRru).toBeLessThanOrEqual(150);
+    expect(report.commands.QueryCommand).toBe(2 + 2 + 10 * 3);
+    expect(report.rru.Watched ?? 0).toBe(0);
+    // the libraries (about 150) plus each person's 60 In progress series:
+    // summaries (about 300) and facts (300); a heavy Circle reads under
+    // 1,000 RRU, a fraction of a cent
+    expect(report.totalRru).toBeLessThanOrEqual(800);
   });
 });

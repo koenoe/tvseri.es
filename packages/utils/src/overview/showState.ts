@@ -56,7 +56,7 @@ export type ShowState = Readonly<{
   unwatched: ReadonlyArray<EpisodeRef>;
   /** Aired regular episodes watched, per season */
   watchedPerSeason: ReadonlyMap<number, number>;
-  /** The next episode to watch: the first aired episode with no mark (watched or skipped) */
+  /** The next episode to watch (`showProgress`'s `nextUp`): null exactly when nothing aired is open */
   nextUp: EpisodeRef | null;
   /**
    * The latest regular episode to have aired (by the aired rule), and when:

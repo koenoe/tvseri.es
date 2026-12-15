@@ -1,16 +1,19 @@
 import { WatchingNowSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { prefSk, userPk } from '@/lib/db/list/keys';
 
 import { db } from './db';
+import { fakeShow } from './fixtures/tmdb';
 import {
   personId as id,
   seedFollow,
+  seedRollups,
+  seedWatching,
   unplacedStopPref as stopped,
 } from './follows';
-import { listItem } from './library';
+import { listItem, tmdbEpisode } from './library';
 import { measureReads } from './readUnits';
 import { request } from './request';
 import { OTHER_USER_ID, seedUser, USER_ID } from './seed';
@@ -18,25 +21,40 @@ import { OTHER_USER_ID, seedUser, USER_ID } from './seed';
 const OWNER = USER_ID;
 const VIEWER = OTHER_USER_ID;
 
-/** The owner follows watcher (in progress), stopper (latest stopped), idle (nothing) and allstopped (5 stopped) */
+const AT = Date.parse('2026-11-01T20:00:00Z');
+const HOUR = 3_600_000;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-12T12:00:00Z'));
+});
+
+/**
+ * The owner follows watcher (watching 1, then 2), stopper (3, then 4,
+ * stopped), idle (finished 5) and allstopped (6 to 11, all but the oldest
+ * stopped)
+ */
 const setup = () => {
   seedUser({ id: OWNER });
   seedUser({ id: VIEWER });
   for (const name of ['watcher', 'stopper', 'idle', 'allstopped']) {
     seedUser({ id: id(name), username: name });
   }
+  seedWatching(id('watcher'), 1, AT + HOUR);
+  seedWatching(id('watcher'), 2, AT + 2 * HOUR);
+  seedWatching(id('stopper'), 3, AT + HOUR);
+  seedWatching(id('stopper'), 4, AT + 3 * HOUR);
   db.seed('Lists', [
-    listItem(id('watcher'), 'IN_PROGRESS', 1, 100),
-    listItem(id('watcher'), 'IN_PROGRESS', 2, 200),
-    listItem(id('stopper'), 'IN_PROGRESS', 3, 100),
-    listItem(id('stopper'), 'IN_PROGRESS', 4, 300),
     stopped(id('stopper'), 4),
-    listItem(id('idle'), 'WATCHED', 5, 100),
-    ...[6, 7, 8, 9, 10, 11].map((show, index) =>
-      listItem(id('allstopped'), 'IN_PROGRESS', show, 1000 - index),
-    ),
-    ...[6, 7, 8, 9, 10].map((show) => stopped(id('allstopped'), show)),
+    listItem(id('idle'), 'WATCHED', 5, AT),
   ]);
+  [6, 7, 8, 9, 10, 11].forEach((show, index) => {
+    seedWatching(id('allstopped'), show, AT + (10 - index) * HOUR);
+  });
+  db.seed(
+    'Lists',
+    [6, 7, 8, 9, 10].map((show) => stopped(id('allstopped'), show)),
+  );
   ['watcher', 'stopper', 'idle', 'allstopped'].forEach((name, index) => {
     seedFollow(OWNER, id(name), 10 + index);
   });
@@ -61,8 +79,8 @@ describe('?include=watching on the follow lists', () => {
       items.map((item) => [item.username, item.watching]),
     );
     expect(byName).toEqual({
-      // all five most recent are stopped: the API stops there
-      allstopped: null,
+      // Up next's first series: past the five most recent, all stopped
+      allstopped: { seriesId: 11, slug: 'show-11', title: 'Show 11' },
       idle: null,
       stopper: { seriesId: 3, slug: 'show-3', title: 'Show 3' },
       watcher: { seriesId: 2, slug: 'show-2', title: 'Show 2' },
@@ -78,16 +96,24 @@ describe('?include=watching on the follow lists', () => {
     ]);
   });
 
-  it('skips a show the person set to wait to binge (#1019)', async () => {
+  it('skips a series the person waits to binge while its season airs (#1019)', async () => {
     setup();
+    // Series 2's season is still airing, and its binge day has gone by: the
+    // wait holds until the season is all out, whatever day was named
+    fakeShow({
+      extra: { next_episode_to_air: tmdbEpisode(1, 3, '2026-11-20') },
+      id: 2,
+      seasons: [{ airDate: '2026-10-30', aired: 2, episodes: 3 }],
+      status: 'Returning Series',
+    });
     db.seed('Lists', [
       {
         pk: userPk(id('watcher')),
         seriesId: 2,
         sk: prefSk(2),
-        waitAt: 250,
+        waitAt: AT,
         waitSeason: 1,
-        waitUntil: '2099-12-31',
+        waitUntil: '2026-11-05',
       },
     ]);
     const { items } = await page(
@@ -125,16 +151,27 @@ describe('?include=watching on the follow lists', () => {
     ).toBe(200);
   });
 
-  it('costs a Query and a BatchGetItem per row (measured)', async () => {
+  it('reads each row’s Up next as Up next does (measured)', async () => {
     setup();
+    for (const name of ['watcher', 'stopper', 'allstopped']) {
+      await seedRollups(id(name));
+    }
+    // A first view stores the series' facts (shared by every member)
+    await request(`/user/${OWNER}/following?include=watching&limit=24`, {
+      as: VIEWER,
+    });
     const { report } = await measureReads(() =>
       request(`/user/${OWNER}/following?include=watching&limit=24`, {
         as: VIEWER,
       }),
     );
     console.info('following include=watching reads', JSON.stringify(report));
-    // the follow Query + one gsi2 Query per row; prefs BatchGets for rows with items
+    // the follow Query + one In progress Query per row; for the three rows
+    // with series in progress, one BatchGetItem each of prefs, summaries and
+    // facts; the users' BatchGets; never the Watched table
     expect(report.commands.QueryCommand).toBe(1 + 4);
-    expect(report.rru.Lists).toBeLessThanOrEqual(4 * 1.5);
+    expect(report.commands.BatchGetItemCommand).toBe(2 + 3 * 3);
+    expect(report.rru.Watched ?? 0).toBe(0);
+    expect(report.rru.Lists).toBeLessThanOrEqual(12);
   });
 });

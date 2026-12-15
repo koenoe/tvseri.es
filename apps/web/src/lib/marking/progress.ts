@@ -122,10 +122,9 @@ export const episodeTotalOf = (series: Pick<SeriesBase, 'seasons'>) =>
   );
 
 /**
- * Next up: the first aired regular episode with no mark (neither watched nor
- * skipped): "what you haven't seen comes first", the rule for
- * the whole product (the API's overview uses it too). `null` when every
- * aired episode is marked.
+ * Next up by the one rule for the whole product (`showProgress`'s `nextUp`,
+ * the API's overview uses it too). `null` exactly when every aired episode
+ * is marked.
  */
 export function nextEpisode(series: SeriesMarks): EpisodeRef | null {
   return progressOf(series).nextUp;

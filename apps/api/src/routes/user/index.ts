@@ -49,8 +49,8 @@ import {
   nearestWatchFrom,
   PROGRESS_ATTRIBUTES,
 } from '@/lib/db/watched';
-import { readWatchingNowMany } from '@/lib/library';
 import { withListFacts } from '@/lib/listFacts';
+import { readWatchingNowMany } from '@/lib/overview';
 import {
   getAllTimeSourceCounts,
   getAllTimeWatchedCount,
@@ -192,6 +192,7 @@ const withWatching = async <T extends Readonly<{ id?: string }>>(
   }
   const watching = await readWatchingNowMany(
     rows.flatMap((row) => (row.id ? [row.id] : [])),
+    Date.now(),
   );
   return rows.map((row) => ({
     ...row,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { DAY, day, ep, facts, NOW, range, state, watched } from './fixtures';
-import { buildUpNext } from './upNext';
+import { buildUpNext, watchingNowOf } from './upNext';
 
 describe('Up next', () => {
   it('is the first unwatched episode after the last watched one', () => {
@@ -175,5 +175,43 @@ describe('Up next', () => {
 
     const [plain] = buildUpNext([state()]);
     expect('lastWatchedSource' in (plain ?? {})).toBe(false);
+  });
+});
+
+describe('what someone is watching now', () => {
+  const series = (id: number, lastWatchedDaysAgo: number) =>
+    state({
+      facts: facts({ id, slug: `show-${id}`, title: `Show ${id}` }),
+      watched: watched(
+        [...range(1, 1, 8), ...range(2, 1, 5)],
+        NOW - lastWatchedDaysAgo * DAY,
+      ),
+    });
+
+  it('is Up next’s first series', () => {
+    const states = [series(1, 3), series(2, 1)];
+    expect(watchingNowOf(states)).toEqual({
+      seriesId: 2,
+      slug: 'show-2',
+      title: 'Show 2',
+    });
+    expect(watchingNowOf(states)?.seriesId).toBe(
+      buildUpNext(states)[0]?.seriesId,
+    );
+  });
+
+  it('passes over a series set aside, as Up next does', () => {
+    const snoozed = state({
+      facts: facts({ id: 2, slug: 'show-2', title: 'Show 2' }),
+      prefs: {
+        paused: 'snooze',
+        pausedAt: NOW - DAY,
+        skipped: [],
+        snoozedUntil: NOW + DAY,
+      },
+    });
+    expect(watchingNowOf([series(1, 3), snoozed])?.seriesId).toBe(1);
+    expect(watchingNowOf([snoozed])).toBeNull();
+    expect(watchingNowOf([])).toBeNull();
   });
 });

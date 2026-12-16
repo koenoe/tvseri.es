@@ -108,10 +108,12 @@ test.describe('theme landing (/theme/[slug])', () => {
     await expectDystopia(page, afterRelease());
     const tile = page.locator('[data-slot="landing-hero"] article');
     await expect(
-      tile.getByRole('button', { name: /^Add .+ to your watchlist$/ }),
+      tile.getByRole('button', {
+        name: /^Watchlist: add .+ to your watchlist$/,
+      }),
     ).toBeVisible();
     await expect(
-      tile.getByRole('button', { name: /^Mark .+ as seen$/ }),
+      tile.getByRole('button', { name: /^Seen it: mark .+ as seen$/ }),
     ).toBeVisible();
   });
 

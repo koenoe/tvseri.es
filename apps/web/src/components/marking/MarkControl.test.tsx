@@ -78,13 +78,15 @@ describe('MarkControl: the pair, or one button in the viewer’s state', () => {
     // Signed out, the pair is in the static shell: nothing streams in to fade
     expect(row(container)?.className).not.toContain('starting:opacity-0');
     fireEvent.click(
-      screen.getByRole('button', { name: 'Add The Pitt to your watchlist' }),
+      screen.getByRole('button', {
+        name: 'Watchlist: add The Pitt to your watchlist',
+      }),
     );
     expect(showToast).toHaveBeenCalledWith(
       expect.objectContaining({ title: SIGN_IN_MESSAGE }),
     );
     fireEvent.click(
-      screen.getByRole('button', { name: 'Mark The Pitt as seen' }),
+      screen.getByRole('button', { name: 'Seen it: mark The Pitt as seen' }),
     );
     expect(showToast).toHaveBeenCalledTimes(2);
   });
@@ -95,11 +97,11 @@ describe('MarkControl: the pair, or one button in the viewer’s state', () => {
       onWatchlist: false,
     });
     const add = screen.getByRole('button', {
-      name: 'Add The Pitt to your watchlist',
+      name: 'Watchlist: add The Pitt to your watchlist',
     });
     expect(add.textContent).toBe('Watchlist');
     expect(
-      screen.getByRole('button', { name: 'Mark The Pitt as seen' }),
+      screen.getByRole('button', { name: 'Seen it: mark The Pitt as seen' }),
     ).toBeTruthy();
     expect(shown(layerOf(container, 'pair'))).toBe(true);
     expect(layerOf(container, 'single')).toBeNull();
@@ -113,7 +115,7 @@ describe('MarkControl: the pair, or one button in the viewer’s state', () => {
       onWatchlist: true,
     });
     const button = screen.getByRole('button', {
-      name: 'Remove The Pitt from your watchlist',
+      name: 'On watchlist: remove The Pitt from your watchlist',
     });
     expect(button.textContent).toBe('On watchlist');
     expect(button.getAttribute('aria-pressed')).toBe('true');
@@ -143,12 +145,12 @@ describe('MarkControl: the pair, or one button in the viewer’s state', () => {
       onWatchlist: false,
     });
     const add = screen.getByRole('button', {
-      name: 'Add The Pitt to your watchlist',
+      name: 'Watchlist: add The Pitt to your watchlist',
     });
     add.focus();
     fireEvent.click(add);
     const remove = await screen.findByRole('button', {
-      name: 'Remove The Pitt from your watchlist',
+      name: 'On watchlist: remove The Pitt from your watchlist',
     });
     expect(shown(layerOf(container, 'single'))).toBe(true);
     expect(shown(layerOf(container, 'pair'))).toBe(false);
@@ -170,7 +172,7 @@ describe('MarkControl: the pair, or one button in the viewer’s state', () => {
       onWatchlist: false,
     });
     fireEvent.click(
-      screen.getByRole('button', { name: 'Mark The Pitt as seen' }),
+      screen.getByRole('button', { name: 'Seen it: mark The Pitt as seen' }),
     );
     expect(await screen.findByRole('link', { name: /Finished/ })).toBeTruthy();
     expect(row(container)?.dataset.markControl).toBe('finished');
@@ -184,7 +186,7 @@ describe('MarkControl: the pair, or one button in the viewer’s state', () => {
       onWatchlist: false,
     });
     fireEvent.click(
-      screen.getByRole('button', { name: 'Mark The Pitt as seen' }),
+      screen.getByRole('button', { name: 'Seen it: mark The Pitt as seen' }),
     );
     expect(
       await screen.findByRole('link', { name: /Up to date/ }),

@@ -12,7 +12,11 @@ import {
   isOnWatchlist,
   NEW_TO_YOU,
 } from '@/lib/marking/controlState';
-import { ON_WATCHLIST } from '@/lib/marking/faceWords';
+import {
+  ON_WATCHLIST,
+  WATCHLIST,
+  watchlistName,
+} from '@/lib/marking/faceWords';
 import { useMarkingStoreApi } from '@/lib/marking/MarkingProvider';
 import { useShowActions } from '@/lib/marking/showActions';
 import useControlState from '@/lib/marking/useControlState';
@@ -49,7 +53,7 @@ export default function WatchlistToggleRow({
   className,
   fadeIn = false,
   id,
-  label = 'Watchlist',
+  label = WATCHLIST,
   size = 'sm',
   streamed,
   title,
@@ -73,11 +77,9 @@ export default function WatchlistToggleRow({
   };
   const row = cn(ROW, fadeIn && LATE_FADE, className);
   const button = cn('w-full', on && ON_FILL);
-  const name = on
-    ? `Remove ${title} from your watchlist`
-    : `Add ${title} to your watchlist`;
   const icon = on ? bookmarkGlyph : plusGlyph;
   const text = on ? ON_WATCHLIST : label;
+  const name = watchlistName(text, on, title);
   const toggleState = on ? 'on' : 'off';
   return (
     <span className={row} data-watchlist-toggle={toggleState}>

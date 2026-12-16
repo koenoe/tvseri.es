@@ -34,7 +34,7 @@ test.describe('decade landing (/decade/2010s)', () => {
         await expect(page.getByText('Most rated of the decade')).toBeVisible();
         await expect(
           page.getByRole('button', {
-            name: 'Add Game of Thrones to your watchlist',
+            name: 'Watchlist: add Game of Thrones to your watchlist',
           }),
         ).toBeVisible();
         await expect(

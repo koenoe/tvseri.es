@@ -25,7 +25,9 @@ test('Seen it marks the show seen on the Start here tile, with Undo, and the til
 }) => {
   await signInAs(context, 'alex');
   await open(page, '/theme/dystopia');
-  const seen = tile(page).getByRole('button', { name: /^Mark .* as seen$/ });
+  const seen = tile(page).getByRole('button', {
+    name: /^Seen it: mark .* as seen$/,
+  });
   await expect(seen).toBeVisible();
   await expect(row(page)).toHaveAttribute('data-mark-control', 'new');
 

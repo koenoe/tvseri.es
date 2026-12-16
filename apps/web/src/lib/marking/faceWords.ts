@@ -12,6 +12,26 @@ import type { ControlState } from './controlState';
 /** The one button once the series is on the watchlist, and the toggle's on face */
 export const ON_WATCHLIST = 'On watchlist';
 
+/** The pair's two buttons, before the series is in any list */
+export const WATCHLIST = 'Watchlist';
+export const SEEN_IT = 'Seen it';
+
+/*
+ * A marking button's accessible name starts with the words it shows, so a
+ * voice user can say them (WCAG 2.5.3, label in name), then says what a press
+ * does to which series: a grid of them otherwise reads "Seen it" alone.
+ */
+
+/** "Seen it: mark The Bear as seen" */
+export const seenItName = (title: string) =>
+  `${SEEN_IT}: mark ${title} as seen`;
+
+/** "Watchlist: add The Bear to your watchlist", "On watchlist: remove …" */
+export const watchlistName = (shown: string, on: boolean, title: string) =>
+  on
+    ? `${shown}: remove ${title} from your watchlist`
+    : `${shown}: add ${title} to your watchlist`;
+
 /** A state the one button draws as a link to the series page */
 export type LinkState = Extract<
   ControlState,

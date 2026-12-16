@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/viewer/reveal';
 import cn from '@/lib/cn';
 import { NEW_TO_YOU } from '@/lib/marking/controlState';
+import { SEEN_IT, WATCHLIST } from '@/lib/marking/faceWords';
 import MarkControlRow from './MarkControlRow';
 import { BUTTON, ICON, type MarkLook, PAIR, ROW } from './markControlStyles';
 import type { MarkShow } from './singleFace';
@@ -46,7 +47,7 @@ export default function MarkControlFallback({
             size="md"
             variant="primary"
           >
-            Watchlist
+            {WATCHLIST}
           </ButtonFace>
           <ButtonFace
             className={BUTTON}
@@ -55,7 +56,7 @@ export default function MarkControlFallback({
             size="md"
             variant="outline"
           >
-            Seen it
+            {SEEN_IT}
           </ButtonFace>
         </span>
       </span>

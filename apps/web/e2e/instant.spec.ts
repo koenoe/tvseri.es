@@ -59,7 +59,9 @@ test.describe('home (/)', () => {
         await expect(
           page
             .locator('[data-slot="premieres"]')
-            .getByRole('button', { name: /^Add .+ to your watchlist$/ })
+            .getByRole('button', {
+              name: /^Watchlist: add .+ to your watchlist$/,
+            })
             .first(),
         ).toBeAttached();
       },

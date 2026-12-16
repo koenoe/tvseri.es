@@ -74,8 +74,9 @@ describe('Versus: tap the one you would start', () => {
       screen.getByRole('link', { name: 'Open Dark' }).getAttribute('href'),
     ).toBe('/1/dark');
     expect(
-      screen.getByRole('button', { name: 'Add Dark to your watchlist' })
-        .textContent,
+      screen.getByRole('button', {
+        name: 'Watchlist: add Dark to your watchlist',
+      }).textContent,
     ).toBe('Watchlist');
     expect(screen.getByText('You would start Dark')).toBeTruthy();
   });
@@ -112,7 +113,9 @@ describe('Versus: tap the one you would start', () => {
 
     fireEvent.click(poster('Dark'));
     fireEvent.click(
-      screen.getByRole('button', { name: 'Add Dark to your watchlist' }),
+      screen.getByRole('button', {
+        name: 'Watchlist: add Dark to your watchlist',
+      }),
     );
 
     expect(showToast).toHaveBeenCalledWith(
@@ -127,13 +130,16 @@ describe('Versus: tap the one you would start', () => {
 
     fireEvent.click(poster('Dark'));
     fireEvent.click(
-      screen.getByRole('button', { name: 'Add Dark to your watchlist' }),
+      screen.getByRole('button', {
+        name: 'Watchlist: add Dark to your watchlist',
+      }),
     );
 
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Remove Dark from your watchlist' })
-          .textContent,
+        screen.getByRole('button', {
+          name: 'On watchlist: remove Dark from your watchlist',
+        }).textContent,
       ).toBe('On watchlist'),
     );
     expect(poster('Dark').getAttribute('aria-pressed')).toBe('true');

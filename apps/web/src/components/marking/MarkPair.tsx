@@ -3,6 +3,12 @@
 import Button from '@/components/ui/button/Button';
 import { eyeGlyph, plusGlyph } from '@/components/ui/icon/glyphs';
 import cn from '@/lib/cn';
+import {
+  SEEN_IT,
+  seenItName,
+  WATCHLIST,
+  watchlistName,
+} from '@/lib/marking/faceWords';
 import { useShowActions } from '@/lib/marking/showActions';
 
 import { BUTTON, ICON, type MarkLook, PAIR, SOLID } from './markControlStyles';
@@ -24,8 +30,8 @@ export default function MarkPair({
   const add = () => actions.toggleWatchlist({ id, title });
   const seen = () => actions.markShowWatched({ id, title });
   const solid = cn(BUTTON, SOLID);
-  const addName = `Add ${title} to your watchlist`;
-  const seenName = `Mark ${title} as seen`;
+  const addName = watchlistName(WATCHLIST, false, title);
+  const seenName = seenItName(title);
   return (
     <span className={PAIR[look]}>
       <Button
@@ -38,7 +44,7 @@ export default function MarkPair({
         onPointerEnter={prepare}
         variant="primary"
       >
-        Watchlist
+        {WATCHLIST}
       </Button>
       <Button
         aria-label={seenName}
@@ -50,7 +56,7 @@ export default function MarkPair({
         onPointerEnter={prepare}
         variant="outline"
       >
-        Seen it
+        {SEEN_IT}
       </Button>
     </span>
   );

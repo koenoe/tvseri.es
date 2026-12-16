@@ -78,7 +78,7 @@ describe('WatchlistToggle: outlined, two states, one box', () => {
     expect(toggle().textContent).toBe('On watchlist');
     expect(toggle().getAttribute('aria-pressed')).toBe('true');
     expect(toggle().getAttribute('aria-label')).toBe(
-      'Remove Dept. Q from your watchlist',
+      'On watchlist: remove Dept. Q from your watchlist',
     );
   });
 
@@ -102,7 +102,7 @@ describe('WatchlistToggle: outlined, two states, one box', () => {
     fireEvent.click(toggle());
     expect(
       await screen.findByRole('button', {
-        name: 'Remove Dept. Q from your watchlist',
+        name: 'On watchlist: remove Dept. Q from your watchlist',
       }),
     ).toBeTruthy();
     const undo = showToast.mock.calls

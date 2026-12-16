@@ -22,12 +22,14 @@ const CARD_CLASS = cn(CARD_SURFACE, CARD_PAD, 'flex flex-col gap-4 md:p-7');
  * live, with alternatives to cycle (Another one). The draft is the stage's
  * (`useUsernameForm`): the bar's Continue submits this form from outside.
  */
-/** `text` cut after its last `separator` (kept on the head); all of it the tail without one */
+/**
+ * `text` cut at its last `separator`, which starts the tail; all of it the
+ * tail without one. Kept whole (nowrap), the tail takes the word before it
+ * along to the next line, never leaving its separator alone at a line start.
+ */
 const splitLast = (text: string, separator: string): [string, string] => {
   const at = text.lastIndexOf(separator);
-  return at === -1
-    ? ['', text]
-    : [text.slice(0, at + separator.length), text.slice(at + separator.length)];
+  return at === -1 ? ['', text] : [text.slice(0, at), text.slice(at)];
 };
 
 export default function UsernameStep({

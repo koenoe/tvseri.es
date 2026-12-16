@@ -58,3 +58,25 @@ it('gets an admin’s website sign-in past the guard on an admin route called wi
   // Past the guard (the read's own store isn't in the test double)
   expect([401, 403]).not.toContain(response.status);
 });
+
+describe.each([
+  '/metrics/web-vitals/routes',
+  '/metrics/web-vitals/countries',
+  '/metrics/api/endpoints',
+])('%s limit', (path) => {
+  const get = (limit: string) => {
+    seedUser({ role: 'admin' });
+    return request(`${path}?days=7&limit=${limit}`, {
+      admin: true,
+      as: USER_ID,
+    });
+  };
+
+  it.each(['abc', '-1', '0', '1.5', ''])('refuses %j', async (limit) => {
+    expect((await get(limit)).status).toBe(400);
+  });
+
+  it('takes a whole number from 1', async () => {
+    expect((await get('5')).status).not.toBe(400);
+  });
+});

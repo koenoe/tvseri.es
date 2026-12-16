@@ -407,6 +407,15 @@ const MetricsDaysSchema = v.optional(
   '7',
 );
 
+/** How many rows to answer at most: a whole number from 1, or every row */
+const MetricsLimitSchema = v.optional(
+  v.pipe(
+    v.string(),
+    v.regex(/^[1-9]\d{0,3}$/, 'limit must be a whole number from 1'),
+    v.transform(Number),
+  ),
+);
+
 export const MetricsSummaryQuerySchema = v.object({
   /** Country filter (ISO code) */
   country: v.optional(v.string()),
@@ -421,7 +430,7 @@ export const MetricsRoutesQuerySchema = v.object({
   days: MetricsDaysSchema,
   /** Device filter (mobile, tablet, desktop) */
   device: v.optional(v.string()),
-  limit: v.optional(v.pipe(v.string(), v.transform(Number))),
+  limit: MetricsLimitSchema,
   sortBy: v.optional(v.picklist(['pageviews', 'score', 'LCP', 'INP', 'CLS'])),
   sortDir: v.optional(v.picklist(['asc', 'desc'])),
 });
@@ -440,7 +449,7 @@ export const MetricsCountriesQuerySchema = v.object({
   days: MetricsDaysSchema,
   /** Device filter (mobile, tablet, desktop) */
   device: v.optional(v.string()),
-  limit: v.optional(v.pipe(v.string(), v.transform(Number))),
+  limit: MetricsLimitSchema,
   sortBy: v.optional(v.picklist(['pageviews', 'score', 'LCP', 'INP', 'CLS'])),
   sortDir: v.optional(v.picklist(['asc', 'desc'])),
 });
@@ -465,7 +474,7 @@ export const ApiMetricsEndpointsQuerySchema = v.object({
   /** Country filter (ISO code) */
   country: v.optional(v.string()),
   days: MetricsDaysSchema,
-  limit: v.optional(v.pipe(v.string(), v.transform(Number))),
+  limit: MetricsLimitSchema,
   /** Platform filter (ios, android, web) */
   platform: v.optional(v.string()),
   sortBy: v.optional(

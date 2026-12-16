@@ -1,5 +1,6 @@
 'use client';
 
+import { pluralNoun } from '@tvseri.es/utils';
 import RollingCount from '@/components/motion/RollingCount';
 import { useOwnEpisodeCount } from '@/lib/marking/hooks';
 
@@ -13,7 +14,7 @@ export default function EpisodesCount({
   username,
 }: Readonly<{ episodes: number; username: string }>) {
   const shown = useOwnEpisodeCount(username, episodes);
-  const noun = shown === 1 ? 'episode' : 'episodes';
+  const noun = pluralNoun(shown, 'episode');
   return (
     <>
       <RollingCount value={shown} /> {noun}

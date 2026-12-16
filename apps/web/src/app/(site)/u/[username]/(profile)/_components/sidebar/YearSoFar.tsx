@@ -1,11 +1,10 @@
-import { formatGrouped } from '@tvseri.es/utils';
+import { formatGrouped, pluralNoun } from '@tvseri.es/utils';
 import { REST_IS_FINE } from '@/components/ui/error/unavailableCopy';
 import { Ghost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import SectionHead from '@/components/ui/section/SectionHead';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import statsPath from '@/lib/routing/statsPath';
 import { loadYearSoFar, type YearSoFarStats } from '@/lib/stats/yearSoFar';
-import { joinAnd } from '@/lib/text/fitNames';
 import { TO_STATS } from '../../../_lib/yearWeeks';
 import type { Profile } from '../../_data/profile';
 import { formatWatchTime } from '../../_lib/format';
@@ -22,13 +21,12 @@ const Num = ({ children }: Readonly<{ children: React.ReactNode }>) => (
 
 /** "137 episodes, 5d 1h of TV. Mostly Crime and Drama, mostly on Netflix." */
 function Sentence({ stats }: Readonly<{ stats: YearSoFarStats }>) {
-  const noun = stats.episodes === 1 ? 'episode' : 'episodes';
-  const genres = joinAnd(stats.genres);
+  const noun = pluralNoun(stats.episodes, 'episode');
   return (
     <p className="m-0 text-body-sm text-white/60">
       <Num>{formatGrouped(stats.episodes)}</Num> {noun},{' '}
       <Num>{formatWatchTime(stats.runtime)}</Num> of TV.
-      {genres ? (
+      {stats.genres.length > 0 ? (
         <>
           {' '}
           Mostly{' '}

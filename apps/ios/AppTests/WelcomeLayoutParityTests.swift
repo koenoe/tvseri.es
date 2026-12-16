@@ -52,6 +52,17 @@ extension WindowSuites {
             #expect(abs(ghostPlain.height - plain.height) <= 0.5, "\(poseName): ghost \(ghostPlain.height) vs a tile without one \(plain.height)")
         }
 
+        /// The ghosts draw a subline where the list's tiles carry one (the
+        /// suggestions contracts): the service on the lists that read the
+        /// member's, the year on a search, none on Top rated and Trending.
+        @Test func theGhostsDrawASublineWhereTheListsTilesCarryOne() {
+            #expect(WelcomeLayout.posterSubline(.watching))
+            #expect(WelcomeLayout.posterSubline(.onYourServices))
+            #expect(!WelcomeLayout.posterSubline(.topRated))
+            #expect(!WelcomeLayout.posterSubline(.trending))
+            #expect(WelcomeLayout.searchSubline)
+        }
+
         @Test(arguments: ["closed", "wide"])
         func theTopRowHoldsLaterAtAnAccessibilitySize(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })

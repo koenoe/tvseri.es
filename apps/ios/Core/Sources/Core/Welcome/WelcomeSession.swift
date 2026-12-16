@@ -38,8 +38,10 @@ public final class WelcomeSession {
     public private(set) var top: WelcomeTop?
     public private(set) var grids: [WelcomeList: Grid] = [:]
     public private(set) var search: [SetupPart: Search] = [:]
+    /// Watched's list before the answer names its first tab.
+    public static let firstWatchedList: WelcomeList = .topRated
     /// The watched step's tab.
-    public var watchedList: WelcomeList = .topRated
+    public var watchedList: WelcomeList = WelcomeSession.firstWatchedList
     /// Every series answered on the way, in the order answered, and the
     /// step it was answered in: the steps' counts and profile preview
     /// follow each one's state from the server.

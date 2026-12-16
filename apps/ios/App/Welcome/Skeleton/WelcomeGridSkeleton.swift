@@ -21,7 +21,9 @@ struct WelcomeGridSkeleton: View {
                         .frame(width: 248, height: 36)
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
-                WelcomePosterGhostGrid(subline: WelcomeLayout.posterSubline(part))
+                // Before the answer names Watched's first tab: the list the
+                // step opens on until then.
+                WelcomePosterGhostGrid(subline: WelcomeLayout.posterSubline(part == .watching ? .watching : WelcomeSession.firstWatchedList))
             }
             .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
             .padding(.top, WelcomeLayout.stepTopPadding)

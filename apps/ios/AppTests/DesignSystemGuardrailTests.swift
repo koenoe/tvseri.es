@@ -58,6 +58,7 @@ struct DesignSystemGuardrailTests {
             "Profile/Overview/ProfileOwnerUpNextSection.swift": 1,
             "Profile/Overview/ProfileRecentlyWatchedSection.swift": 1,
             "Profile/Stats/ProfileStatsFirstAndLastSection.swift": 1,
+            "Welcome/WelcomePosterTile.swift": 1, // a series' premiere on its poster
             // Not a line's icon: the circle's mark beside faces and its
             // trailing chevron, the crumb's chevron, a face, the filter
             // menu's own 20 pt slot, the Gantt's direction arrows.
@@ -66,6 +67,8 @@ struct DesignSystemGuardrailTests {
             "Search/SearchResultsBody.swift": 1,
             "Library/Filter/LibraryFilterRow.swift": 1,
             "Profile/Stats/ProfileStatsShowsGanttSection.swift": 1,
+            // The failed services card's × beside its line and Try again.
+            "Welcome/WelcomeServicesFailedCard.swift": 1,
         ]
         let app = URL(filePath: #filePath)
             .deletingLastPathComponent() // AppTests

@@ -56,13 +56,17 @@ enum WelcomeLayout {
         Array(repeating: GridItem(.flexible(), spacing: pose.gutter, alignment: .top), count: count)
     }
 
-    /// Whether a step's poster tiles carry a subline (the service a
-    /// suggestion is on): Watching's start on the member's services,
-    /// Watched's lists are TMDB's (the web's `posterSubline`). Its ghosts
-    /// draw the line only there.
-    static func posterSubline(_ part: SetupPart?) -> Bool {
-        part == .watching
+    /// Whether a list's poster tiles carry a subline: the service a
+    /// suggestion is on, where the list reads the member's services
+    /// (Watching, On your services); Top rated and Trending have none. Its
+    /// ghosts draw the line only there. A search's tiles always carry their
+    /// year (`searchSubline`).
+    static func posterSubline(_ list: WelcomeList) -> Bool {
+        list.readsServices
     }
+
+    /// A search's tiles carry their first air year under the title.
+    static let searchSubline = true
 
     /// The poster grid's row gap: the gutter, never under 20.
     static func posterRowSpacing(for pose: Pose) -> CGFloat {

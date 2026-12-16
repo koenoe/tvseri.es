@@ -58,7 +58,7 @@ extension SeriesHistory {
     /// last aired season; Remove unmarks the regular episodes, or takes a series with
     /// none watched off the watchlist (the web's `writeFor`).
     public func welcomePlan(_ answer: WelcomeAnswer, watchlisted: Bool) -> MarkPlan? {
-        switch answer {
+        switch resolved(answer) {
         case .started:
             guard let first = airedRegular.first else { return nil }
             return upToPress(target: first, when: .unknown, omitWhen: true)
@@ -67,13 +67,10 @@ extension SeriesHistory {
         case .seenAll:
             return seenAll
         case let .season(number):
-            guard let last = airedRegular.last(where: { $0.seasonNumber == number }),
-                  number < (seasonsToOffer.last ?? 0)
-            else { return seenAll }
+            guard let last = airedRegular.last(where: { $0.seasonNumber == number }) else { return seenAll }
             return stopPlan(after: last)
         case let .stoppedAt(ref):
-            // Stopped after the last aired episode is all of it.
-            return ref == airedRegular.last ? seenAll : stopPlan(after: ref)
+            return stopPlan(after: ref)
         case .remove:
             if regularSeasons.contains(where: { $0.episodes.contains(where: \.isWatched) }) {
                 return MarkPlan(commands: [.unmarkScope(seasonNumber: nil)])
@@ -81,6 +78,21 @@ extension SeriesHistory {
             return watchlisted ? MarkPlan(commands: [.setInList(list: .watchlist, value: false)]) : nil
         case .watchlist:
             return watchlisted ? nil : MarkPlan(commands: [.setInList(list: .watchlist, value: true)])
+        }
+    }
+
+    /// The answer as it writes: a stop at the end of what has aired (the
+    /// last aired season, or its last episode) is All of it. The plan and
+    /// the tile drawn before the answer both follow it, so a stop that
+    /// writes All of it never shows as a stop.
+    public func resolved(_ answer: WelcomeAnswer) -> WelcomeAnswer {
+        switch answer {
+        case let .season(number) where number >= (seasonsToOffer.last ?? 0):
+            .seenAll
+        case let .stoppedAt(ref) where ref == airedRegular.last:
+            .seenAll
+        default:
+            answer
         }
     }
 

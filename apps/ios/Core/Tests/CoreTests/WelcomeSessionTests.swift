@@ -377,6 +377,48 @@ struct WelcomeSessionTests {
         #expect(session.count(.watched) == (before == nil ? 0 : 1))
     }
 
+    /// Stopped part way at the last aired episode writes All of it, so it
+    /// is drawn as All of it from the tap, never "Stopped after S05E09",
+    /// while the write is still out; a stop before it is drawn as a stop.
+    @Test(arguments: [
+        (Episode.Ref(seasonNumber: 5, episodeNumber: 9), WelcomeState(kind: .finished, label: "Seen it all"), "mark-scope"),
+        (Episode.Ref(seasonNumber: 5, episodeNumber: 8), WelcomeState(kind: .stopped, label: "Stopped after S05E08"), "stop-at"),
+    ])
+    func aStopAtTheLastAiredEpisodeIsDrawnAsAllOfIt(ref: Episode.Ref, drawn: WelcomeState, kind: String) async throws {
+        let seriesJSON = try Contract.data("app/series/the-bear.json")
+        let historyJSON = try Contract.data("app/series-history/new.json")
+        let markJSON = try Contract.data("app/series-marks/stop-at.json")
+        let gate = ManualGate()
+        let (h, model) = try await signedIn { request in
+            switch request.url?.path() {
+            case "/api/app/series/136315": (200, [:], seriesJSON)
+            case "/api/app/series/136315/history": (200, [:], historyJSON)
+            case "/api/app/series/136315/marks": (200, [:], markJSON)
+            default: (404, [:], Data())
+            }
+        }
+        await h.server.onAPIPath { path in
+            if path == "/api/app/series/136315/marks" { await gate.wait() }
+        }
+        let session = try Self.worded()
+        let tile = WelcomeTile(seriesId: 136_315, slug: "the-bear", title: "The Bear")
+        session.receive(WelcomeSuggestions(items: [tile], nextPage: nil, top: nil), list: .topRated, page: 1)
+        let page = SeriesPage(id: 136_315, region: "GB", model: model)
+        // The card's picker reads the history before an episode is picked.
+        _ = try await page.loadHistory()
+
+        let answer = Task { await session.answer(.stoppedAt(ref), page: page, in: .watched, model: model) }
+        await gate.waitUntilEntered()
+        #expect(session.state(136_315) == drawn)
+        #expect(session.standing(136_315, on: .watched) == .ticked)
+        let posted = await h.server.requests.filter { $0.url?.path() == "/api/app/series/136315/marks" }
+        let posting = try #require(posted.last?.httpBody)
+        let body = try #require(JSONSerialization.jsonObject(with: posting) as? [String: Any])
+        #expect(body["kind"] as? String == kind)
+        await gate.release()
+        _ = await answer.value
+    }
+
     @Test func servicesChangedFailureClearsWatchingLoadingAndMarksFailedWhenEmpty() async throws {
         let (_, model) = try await signedIn { _ in (500, [:], Data()) }
         let session = WelcomeSession()

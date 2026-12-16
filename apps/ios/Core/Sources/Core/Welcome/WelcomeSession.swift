@@ -522,7 +522,10 @@ extension WelcomeSession {
         let hadBefore = answered.contains(id)
         let stepBefore = answeredIn[id]
         undoSnapshots[id] = (before, hadBefore, stepBefore)
-        apply(provisional(answer), to: id, in: part)
+        // Drawn as it writes when the history is here (the card's picker
+        // needs it): a stop that is All of it shows as All of it.
+        let drawn = page.history?.resolved(answer) ?? answer
+        apply(provisional(drawn), to: id, in: part)
         let history: SeriesHistory
         if let loaded = page.history {
             history = loaded
@@ -536,6 +539,9 @@ extension WelcomeSession {
                 if error.isCancellation { return nil }
                 return SeriesStore.PressResult(outcome: error.endedSession ? .signedOut : .failed(savedSome: false))
             }
+        }
+        if history.resolved(answer) != drawn, answerRevisions[id] == revision {
+            apply(provisional(history.resolved(answer)), to: id, in: part)
         }
         let watchlisted = page.me?.lists.watchlist ?? (before?.kind == .watchlist)
         guard let plan = history.welcomePlan(answer, watchlisted: watchlisted) else {

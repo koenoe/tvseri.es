@@ -15,7 +15,7 @@ struct WelcomeFlowTests {
         var flow = WelcomeFlow(steps: [.services, .watching, .unknown, .watched, .username, .history])
 
         #expect(flow.isOpening)
-        #expect(flow.stepLabel == nil)
+        #expect(flow.stepLabel(actions) == nil)
         #expect(!flow.canGoBack)
 
         var seen: [SetupPart] = []
@@ -24,7 +24,7 @@ struct WelcomeFlowTests {
         }
         #expect(seen == [.services, .watching, .watched, .username, .history])
         #expect(flow.isLast)
-        #expect(flow.stepLabel == "Step 5 of 5")
+        #expect(flow.stepLabel(actions) == "Step 5 of 5")
     }
 
     @Test func backFromTheFirstStepReturnsToTheOpening() {
@@ -47,7 +47,7 @@ struct WelcomeFlowTests {
         let flow = WelcomeFlow(steps: Self.welcome.steps, at: part)
 
         #expect(flow.index == index)
-        #expect(flow.stepLabel == label)
+        #expect(flow.stepLabel(Self.welcome.actions) == label)
     }
 
     /// 572f4709b's rule: every way back into the

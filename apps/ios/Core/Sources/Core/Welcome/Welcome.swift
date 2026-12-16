@@ -18,6 +18,8 @@ public struct Welcome: Decodable, Sendable, Equatable {
         /// Over the steps while the device is offline.
         public var offline: String
         public var skip: String
+        /// "Step {n} of {total}": the indicator's label, for VoiceOver.
+        public var step: String
     }
 
     public struct Grid: Decodable, Sendable, Equatable {

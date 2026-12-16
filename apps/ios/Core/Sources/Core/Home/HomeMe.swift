@@ -296,6 +296,9 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     public var thisWeek: [ThisWeekItem]
     /// This week's read failed: its failed card, never an empty week.
     public var thisWeekFailed: Bool
+    /// The row's heading in the server's words; the bundled copy until an
+    /// answer brings them.
+    public var thisWeekHead: ThisWeekHead = .bundled
     /// The Up to date part of `watchedIds` (the rest is Finished): the web's
     /// five states for a series' mark pair. [] before the field.
     public var upToDateIds: [Int]
@@ -305,7 +308,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case becauseYouWatched, continueWatching, continueWatchingFailed, day, hiddenIds
         case ifYouLiked, inProgressIds, moreGenre, sections, setup, spotlightLines, startedIds, syncNote, thisWeek
-        case thisWeekFailed, upToDateIds, watchedIds, watchlistIds
+        case thisWeekFailed, thisWeekHead, upToDateIds, watchedIds, watchlistIds
     }
 
     public init(from decoder: any Decoder) throws {
@@ -330,7 +333,24 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         thisWeek = c.lossySection([ThisWeekItem].self, forKey: .thisWeek) ?? []
         continueWatchingFailed = c.section(Bool.self, forKey: .continueWatchingFailed) ?? false
         thisWeekFailed = c.section(Bool.self, forKey: .thisWeekFailed) ?? false
+        thisWeekHead = c.section(ThisWeekHead.self, forKey: .thisWeekHead) ?? .bundled
         upToDateIds = c.section([Int].self, forKey: .upToDateIds) ?? []
+    }
+
+    /// "This week for you" and the line beside it (`thisWeekHead`).
+    public struct ThisWeekHead: Decodable, Sendable, Equatable {
+        public var subtitle: String
+        public var title: String
+
+        public init(subtitle: String, title: String) {
+            self.subtitle = subtitle
+            self.title = title
+        }
+
+        /// The server's words, word for word, for the ghost and the failed
+        /// row before any answer: the contract's `home-me` answers are
+        /// checked against them.
+        public static let bundled = ThisWeekHead(subtitle: "From the series you follow", title: "This week for you")
     }
 
     public var watchedSet: Set<Int> { Set(watchedIds) }

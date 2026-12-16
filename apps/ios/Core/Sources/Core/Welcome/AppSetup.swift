@@ -21,6 +21,23 @@ public struct AppSetup: Decodable, Sendable, Equatable {
         }
     }
 
+    /// The preview art's words: the username stage's address and its
+    /// `you` until the handle is known, `available` under it, and the
+    /// watching stage's sample episode `code`.
+    public struct Preview: Decodable, Sendable, Equatable {
+        public var address: String
+        public var available: String
+        public var code: String
+        public var you: String
+
+        public init(address: String, available: String, code: String, you: String) {
+            self.address = address
+            self.available = available
+            self.code = code
+            self.you = you
+        }
+    }
+
     /// An empty state on Home that opens the welcome at one step.
     public struct Empty: Decodable, Sendable, Equatable {
         public var action: String
@@ -63,6 +80,7 @@ public struct AppSetup: Decodable, Sendable, Equatable {
     public var next: SetupPart
     /// Up to 3 poster URLs for the Watching / Watched preview stage.
     public var posters: [String]
+    public var preview: Preview
     /// "Finish setting up"
     public var title: String
     public var total: Int
@@ -79,6 +97,7 @@ public struct AppSetup: Decodable, Sendable, Equatable {
         line: String,
         next: SetupPart,
         posters: [String] = [],
+        preview: Preview,
         title: String,
         total: Int
     ) {
@@ -93,12 +112,13 @@ public struct AppSetup: Decodable, Sendable, Equatable {
         self.line = line
         self.next = next
         self.posters = posters
+        self.preview = preview
         self.title = title
         self.total = total
     }
 
     private enum CodingKeys: String, CodingKey {
-        case action, bars, body, count, doneCount, empty, handle, heading, line, next, posters, title, total
+        case action, bars, body, count, doneCount, empty, handle, heading, line, next, posters, preview, title, total
     }
 
     public init(from decoder: any Decoder) throws {
@@ -114,6 +134,7 @@ public struct AppSetup: Decodable, Sendable, Equatable {
         heading = try c.decode(String.self, forKey: .heading)
         line = try c.decode(String.self, forKey: .line)
         posters = try c.decode([String].self, forKey: .posters)
+        preview = try c.decode(Preview.self, forKey: .preview)
         title = try c.decode(String.self, forKey: .title)
         total = try c.decode(Int.self, forKey: .total)
     }

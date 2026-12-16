@@ -40,14 +40,10 @@ public struct WelcomeFlow: Equatable, Sendable {
 
     public var isLast: Bool { index == steps.count - 1 }
 
-    /// "Step 2 of 5", for VoiceOver; nil on the opening. The App API's
-    /// welcome carries no step words yet (the web's `actions.step`).
-    public var stepLabel: String? {
-        index.map { Self.stepLabel(index: $0, total: steps.count) }
-    }
-
-    public static func stepLabel(index: Int, total: Int) -> String {
-        "Step \(index + 1) of \(total)"
+    /// "Step 2 of 5", for VoiceOver, in the server's words
+    /// (`actions.step`); nil on the opening.
+    public func stepLabel(_ actions: Welcome.Actions) -> String? {
+        index.map { Welcome.fill(actions.step, ["n": String($0 + 1), "total": String(steps.count)]) }
     }
 
     /// Every step has Back; the first step's goes to the opening.

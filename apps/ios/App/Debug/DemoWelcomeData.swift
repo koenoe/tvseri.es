@@ -14,7 +14,8 @@ nonisolated enum DemoWelcomeData {
         "finishWithoutConnecting": "Skip & finish",
         "later": "Set up later",
         "offline": "You’re offline. Reconnect to save your picks.",
-        "skip": "Skip this step"
+        "skip": "Skip this step",
+        "step": "Step {n} of {total}"
       },
       "grid": {
         "end": "That’s all we suggest here. Search for anything else.",

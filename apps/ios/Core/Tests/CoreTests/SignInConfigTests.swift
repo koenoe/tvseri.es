@@ -22,6 +22,14 @@ struct SignInConfigTests {
         #expect(config.signIn.others == "Other ways to sign in")
         #expect(config.signIn.ways.map(\.id) == ["apple", "passkey", "google", "code"])
         #expect(config.signIn.ways.last?.detail == "We email you a code")
+        #expect(config.welcome == AppConfig.bundledWelcome)
+    }
+
+    /// An older server's config has no welcome words: the bundled ones.
+    @Test func aConfigWithoutWelcomeWordsKeepsTheBundledOnes() throws {
+        let config = try decode(#"{"settings":{"webLinks":[]}}"#)
+
+        #expect(config.welcome.failed == "Welcome didn\u{2019}t load.")
     }
 
     @Test func appleIsTheAppsButtonAndNeverAnotherWay() throws {

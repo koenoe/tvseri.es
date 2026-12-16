@@ -150,6 +150,7 @@ extension WindowSuites {
                 line: "Bring in your history next · 4 of 5 done",
                 next: .history,
                 posters: [],
+                preview: .init(address: "tvseri.es/u/", available: "Available · yours immediately", code: "S02E05", you: "you"),
                 title: "Finish setting up",
                 total: 5
             )

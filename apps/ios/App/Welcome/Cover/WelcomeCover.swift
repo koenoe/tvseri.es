@@ -139,9 +139,8 @@ struct WelcomeCover: View {
             .transition(hasNavigated ? stepTransition : .identity)
         } else if session.failed {
             VStack(spacing: Spacing.s16) {
-                // No answer, so no server words: the app's own failed line,
-                // as every screen's first read words it.
-                RetryLine(message: "Welcome didn’t load.") {
+                // No answer, so the config's words for it.
+                RetryLine(message: model.config.welcome.failed) {
                     await session.load(model: model)
                 }
                 Button(String(localized: .close), action: onClose)
@@ -198,7 +197,7 @@ struct WelcomeCover: View {
                     step: WelcomeTopChrome.Step(
                         index: index,
                         total: session.flow.steps.count,
-                        label: session.flow.stepLabel ?? "",
+                        label: session.flow.stepLabel(welcome.actions) ?? "",
                         canGoBack: session.flow.canGoBack,
                         backLabel: welcome.actions.back
                     ),
@@ -217,7 +216,8 @@ struct WelcomeCover: View {
                 step: WelcomeTopChrome.Step(
                     index: skeleton.index,
                     total: skeleton.total,
-                    label: WelcomeFlow.stepLabel(index: skeleton.index, total: skeleton.total),
+                    // Hidden from VoiceOver until the answer brings its words
+                    label: "",
                     canGoBack: true,
                     backLabel: ""
                 ),

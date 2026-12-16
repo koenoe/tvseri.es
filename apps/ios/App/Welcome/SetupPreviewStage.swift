@@ -61,6 +61,8 @@ struct SetupPreviewStage: View {
     let next: SetupPart
     let posters: [String]
     let handle: String?
+    /// The stage's words (`AppSetup.preview`).
+    let preview: AppSetup.Preview
     let isGhost: Bool
 
     var body: some View {
@@ -236,7 +238,7 @@ struct SetupPreviewStage: View {
                     if mode == .watching {
                         VStack {
                             HStack {
-                                Text(verbatim: "S02E05")
+                                Text(verbatim: preview.code)
                                     .font(.system(size: 9.5, weight: .bold))
                                     .foregroundStyle(Color.cyan)
                                     .padding(.horizontal, 6)
@@ -292,10 +294,10 @@ struct SetupPreviewStage: View {
     }
 
     private var usernamePill: some View {
-        let shown = (handle?.isEmpty == false ? handle : nil) ?? "you"
+        let shown = (handle?.isEmpty == false ? handle : nil) ?? preview.you
         return VStack(spacing: Spacing.s12) {
             HStack(spacing: 0) {
-                Text(verbatim: "tvseri.es/u/")
+                Text(verbatim: preview.address)
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(.white.opacity(0.5))
                 Text(verbatim: shown)
@@ -320,7 +322,7 @@ struct SetupPreviewStage: View {
                     .strokeBorder(Color.cyan.opacity(0.35), lineWidth: 1)
             }
 
-            Text("Available · yours immediately")
+            Text(verbatim: preview.available)
                 .kitFont(.caption)
                 .foregroundStyle(.white.opacity(0.56))
         }

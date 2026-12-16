@@ -6,6 +6,7 @@ import SwiftUI
 /// **More {genre}**, and the signed-in **If you liked X** Toy card.
 struct ThisWeekSection: View {
     let items: [HomeMe.ThisWeekItem]
+    var head: HomeMe.ThisWeekHead = .bundled
     var onOpenCalendar: () -> Void = {}
 
     @Environment(\.pose) private var pose
@@ -13,18 +14,12 @@ struct ThisWeekSection: View {
 
     private static let phoneShown = 3
 
-    /// The row's head, shared by its ghost and Home's empty and failed
-    /// states while setup is open. Home's answer carries no section words
-    /// yet, so these stay in the app (the web's `ThisWeekSection` heading).
-    static let title = "This week for you"
-    static let subtitle = "From the series you follow"
-
     var body: some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.headGap) {
                 SectionHeader(
-                    verbatim: Self.title,
-                    subtitle: Self.subtitle,
+                    verbatim: head.title,
+                    subtitle: head.subtitle,
                     subtitleGlyph: .calendar13
                 ) {
                     calendarButton
@@ -66,6 +61,7 @@ struct ThisWeekSection: View {
 /// unblinking Calendar pill ghost, neutral `ScheduleTicketGhost` rows.
 struct ThisWeekGhost: View {
     let count: Int
+    var head: HomeMe.ThisWeekHead = .bundled
 
     @Environment(\.pose) private var pose
 
@@ -74,8 +70,8 @@ struct ThisWeekGhost: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.headGap) {
             SectionHeader(
-                verbatim: ThisWeekSection.title,
-                subtitle: ThisWeekSection.subtitle,
+                verbatim: head.title,
+                subtitle: head.subtitle,
                 subtitleGlyph: .calendar13
             ) {
                 HeaderLinkGhost(title: "Calendar")

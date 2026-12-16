@@ -114,3 +114,30 @@ struct UpNextFactsLineTests {
         #expect(dexter.facts(wide: false).map(\.text) == ["58m", "Next Tue Nov 17"])
     }
 }
+
+/// The words the app once held now ride in the answers (`thisWeekHead`,
+/// `setup.preview`); the bundled heading is the server's, word for word.
+struct WelcomeWordsContractTests {
+    @Test(arguments: ["member", "member-synced", "continue-failed"])
+    func homeMeCarriesThisWeeksHeading(_ name: String) throws {
+        let me = try JSONDecoder().decode(HomeMe.self, from: Contract.data("app/home-me/\(name).json"))
+
+        #expect(me.thisWeekHead == HomeMe.ThisWeekHead.bundled)
+    }
+
+    @Test func aHomeMeWithoutTheHeadingKeepsTheBundledOne() throws {
+        var json = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/home-me/member.json")) as? [String: Any])
+        json["thisWeekHead"] = nil
+        let me = try JSONDecoder().decode(HomeMe.self, from: JSONSerialization.data(withJSONObject: json))
+
+        #expect(me.thisWeekHead == .bundled)
+    }
+
+    @Test func setupCarriesThePreviewWords() throws {
+        let welcome = try JSONDecoder().decode(Welcome.self, from: Contract.data("app/welcome/new-member.json"))
+        let preview = try #require(welcome.setup?.preview)
+
+        #expect(preview == AppSetup.Preview(address: "tvseri.es/u/", available: "Available · yours immediately", code: "S02E05", you: "you"))
+        #expect(welcome.actions.step == "Step {n} of {total}")
+    }
+}

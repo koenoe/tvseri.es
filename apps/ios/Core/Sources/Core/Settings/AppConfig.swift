@@ -23,18 +23,30 @@ public struct AppConfig: Decodable, Sendable, Equatable {
         }
     }
 
+    /// Words the app needs when the welcome's own answer can't be read.
+    public struct WelcomeWords: Decodable, Sendable, Equatable {
+        /// "Welcome didn’t load.": over its Retry.
+        public var failed: String
+
+        public init(failed: String) {
+            self.failed = failed
+        }
+    }
+
     public var settings: Settings
     /// The ways in (`SignInConfig`).
     public var signIn: SignInConfig
+    public var welcome: WelcomeWords
 
     /// The "On tvseri.es" link of a kind, as Settings lists it.
     public func webLink(_ kind: SettingsWebLink.Kind) -> SettingsWebLink? {
         settings.webLinks.first { $0.kind == kind }
     }
 
-    public init(settings: Settings, signIn: SignInConfig = .bundled) {
+    public init(settings: Settings, signIn: SignInConfig = .bundled, welcome: WelcomeWords = AppConfig.bundledWelcome) {
         self.settings = settings
         self.signIn = signIn
+        self.welcome = welcome
     }
 
     public init(from decoder: any Decoder) throws {
@@ -43,11 +55,15 @@ public struct AppConfig: Decodable, Sendable, Equatable {
         // An older server sends none, a broken one the wrong shape: either
         // way the bundled ways, so sign-in always has its buttons.
         signIn = (try? container.decodeIfPresent(SignInConfig.self, forKey: .signIn)).flatMap { $0 } ?? .bundled
+        welcome = (try? container.decodeIfPresent(WelcomeWords.self, forKey: .welcome)).flatMap { $0 } ?? Self.bundledWelcome
     }
 
     private enum CodingKeys: String, CodingKey {
-        case settings, signIn
+        case settings, signIn, welcome
     }
+
+    /// The server's welcome words (`config/default.json`), word for word.
+    public static let bundledWelcome = WelcomeWords(failed: "Welcome didn\u{2019}t load.")
 
     /// The server's defaults (`APP_CONFIG_DEFAULTS`), word for word: the
     /// contract's `config/default.json` is checked against them.

@@ -63,6 +63,7 @@ struct FinishSettingUpRow: View {
                     next: setup.next,
                     posters: setup.posters,
                     handle: setup.handle,
+                    preview: setup.preview,
                     isGhost: isGhost
                 )
                 .frame(width: 248, height: 172)

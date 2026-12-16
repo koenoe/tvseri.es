@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { HeroPick } from './loadUpNext';
@@ -19,10 +19,13 @@ const pick = (episodes: number): HeroPick => ({
 
 describe('PickHero', () => {
   it('counts one episode as one, and groups a long run', () => {
-    render(<PickHero pick={pick(1)} />);
-    expect(screen.getByText('1 episode')).toBeTruthy();
+    const one = render(<PickHero pick={pick(1)} />);
+    expect(one.container.textContent).toContain('Not started · 1 episode');
+    expect(one.container.textContent).not.toContain('1 episodes');
     cleanup();
-    render(<PickHero pick={pick(1155)} />);
-    expect(screen.getByText('1,155 episodes')).toBeTruthy();
+    const many = render(<PickHero pick={pick(1155)} />);
+    expect(many.container.textContent).toContain(
+      'Not started · 1,155 episodes',
+    );
   });
 });

@@ -53,7 +53,7 @@
           "season": 2
         },
         "poster": "https://assets.test/img/ds_penguin_p.jpg",
-        "recentSyncLabel": "S01E01 · BBC iPlayer, last night",
+        "recentSyncLabel": "BBC iPlayer, last night",
         "runtime": 58,
         "season": 2,
         "seasonDone": 1,
@@ -116,7 +116,7 @@
           "season": 4
         },
         "poster": "https://assets.test/img/ds_outlander_p.jpg",
-        "recentSyncLabel": "S01E01 · Netflix, Sun",
+        "recentSyncLabel": "Netflix, Sun",
         "runtime": 62,
         "season": 4,
         "seasonDone": 1,

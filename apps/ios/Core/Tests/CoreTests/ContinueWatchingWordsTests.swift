@@ -22,7 +22,7 @@ struct ContinueWatchingWordsTests {
         // synced from BBC iPlayer last night: the service and the night
         #expect(items[0].lastWatchedLine(now: now) == "S01E01 · BBC iPlayer, last night")
         // synced from Netflix three days ago: the row names the weekday
-        #expect(items[1].recentSyncLabel == "S01E01 · Netflix, Sun")
+        #expect(items[1].recentSyncLabel == "Netflix, Sun")
         // marked here: the pill says when, the row nothing
         #expect(items[2].lastWatchedLine(now: now) == "Last watched S01E01 yesterday")
         #expect(items[2].recentSyncLabel == nil)

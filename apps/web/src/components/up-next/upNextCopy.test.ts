@@ -323,12 +323,16 @@ describe('recentSyncLabel: an In progress row’s synced line', () => {
   const synced = { ...base, lastWatchedSource: 'bbc-sync' } as const;
 
   it('names the service and the day for a sync in the last week', () => {
-    expect(recentSyncLabel(synced, NOW)).toBe(
-      'S02E01 · BBC iPlayer, last night',
-    );
+    expect(recentSyncLabel(synced, NOW)).toBe('BBC iPlayer, last night');
     expect(
       recentSyncLabel({ ...synced, lastWatchedAt: NOW - 3 * 86_400_000 }, NOW),
-    ).toBe('S02E01 · BBC iPlayer, Mon');
+    ).toBe('BBC iPlayer, Mon');
+  });
+
+  // The row's badge already says where you are, so the line leaves the code
+  // out and fits beside it ("S03E03 · Prim…" cut off open wide, 16 Dec)
+  it('leaves the episode code to the row’s badge', () => {
+    expect(recentSyncLabel(synced, NOW)).not.toContain('S02E01');
   });
 
   it('says nothing once the sync is a week old', () => {

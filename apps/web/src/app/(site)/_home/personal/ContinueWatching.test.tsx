@@ -239,9 +239,7 @@ describe('Continue watching’s sync note and synced lane meta', () => {
       ]),
     );
 
-    expect(
-      within(lane()).getByText('S01E05 · Netflix, last night'),
-    ).toBeTruthy();
+    expect(within(lane()).getByText('Netflix, last night')).toBeTruthy();
     expect(within(lane()).queryByText(/Prime Video/)).toBeNull();
   });
 });

@@ -197,7 +197,7 @@ extension WindowSuites {
             var data = data
             data.items[0].lastWatchedLabel = "S01E03 · BBC iPlayer, last night"
             if data.items.count > 1 {
-                data.items[1].recentSyncLabel = "S02E05 · BBC iPlayer, Mon"
+                data.items[1].recentSyncLabel = "BBC iPlayer, Mon"
             }
             return data
         }

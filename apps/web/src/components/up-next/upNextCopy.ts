@@ -113,6 +113,22 @@ export const itemLabel = (item: UpNextItem) =>
 
 const RECENT_SYNC_TILE_MS = 7 * DAY_MS;
 
+/** "BBC iPlayer, last night": the service a synced watch came from, and when */
+function syncedWhenLabel(
+  item: Pick<UpNextItem, 'lastWatchedAt' | 'lastWatchedSource'>,
+  now: number,
+): string | null {
+  const service = item.lastWatchedSource
+    ? serviceOfSource(item.lastWatchedSource)
+    : null;
+  if (item.lastWatchedAt === null || service === null) {
+    return null;
+  }
+  const when = formatWhen(item.lastWatchedAt, now, { capital: false });
+  const syncedWhen = when === 'yesterday' ? 'last night' : when;
+  return `${APP_NAMES[service]}, ${syncedWhen}`;
+}
+
 /**
  * Synced watches name their service ("S02E04 · Netflix, last night" /
  * "S02E04 · Netflix, today" / "S02E04 · Netflix, Oct 26"); manual/CSV watches
@@ -125,36 +141,24 @@ export function lastWatchedSyncLabel(
   >,
   now: number,
 ): string | null {
-  const service = item.lastWatchedSource
-    ? serviceOfSource(item.lastWatchedSource)
-    : null;
-  if (
-    item.lastWatchedAt === null ||
-    item.lastWatchedCode === null ||
-    service === null
-  ) {
-    return null;
-  }
-  const when = formatWhen(item.lastWatchedAt, now, { capital: false });
-  const syncedWhen = when === 'yesterday' ? 'last night' : when;
-  return `${item.lastWatchedCode} · ${APP_NAMES[service]}, ${syncedWhen}`;
+  const synced = syncedWhenLabel(item, now);
+  return synced === null || item.lastWatchedCode === null
+    ? null
+    : `${item.lastWatchedCode} · ${synced}`;
 }
 
 /**
- * An In progress row's line: a synced watch of the last week, as the card's
- * pill words it ("S02E06 · BBC iPlayer, Mon"); null for an older or
- * unsynced one
+ * An In progress row's line: a synced watch of the last week ("BBC iPlayer,
+ * Mon"); null for an older or unsynced one. The row's badge already says
+ * where you are, so the line leaves the episode out and fits beside it.
  */
 export function recentSyncLabel(
-  item: Pick<
-    UpNextItem,
-    'lastWatchedAt' | 'lastWatchedCode' | 'lastWatchedSource'
-  >,
+  item: Pick<UpNextItem, 'lastWatchedAt' | 'lastWatchedSource'>,
   now: number,
 ): string | null {
   return item.lastWatchedAt !== null &&
     now - item.lastWatchedAt < RECENT_SYNC_TILE_MS
-    ? lastWatchedSyncLabel(item, now)
+    ? syncedWhenLabel(item, now)
     : null;
 }
 

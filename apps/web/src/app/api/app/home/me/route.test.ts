@@ -293,7 +293,7 @@ describe('GET /api/app/home/me', () => {
     });
     const [card, synced, marked] = body.continueWatching.items;
     expect(card.lastWatchedLabel).toBe('S01E01 · BBC iPlayer, last night');
-    expect(synced.recentSyncLabel).toBe('S01E01 · Netflix, Sun');
+    expect(synced.recentSyncLabel).toBe('Netflix, Sun');
     // marked here: the pill says when, the row says nothing
     expect(marked.lastWatchedLabel).toBe('Last watched S01E01 yesterday');
     expect(marked.recentSyncLabel).toBeNull();

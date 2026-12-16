@@ -263,11 +263,11 @@ test.describe('at 1440', () => {
       'href',
       '/settings/connected-apps?app=netflix',
     );
+    // the card's pill names the episode; a row's line leaves it to the badge
     await expect(continueRow).toContainText('S01E05 · Netflix, last night');
     if (second) {
-      await expect(continueRow).toContainText(
-        'S02E01 · Prime Video, last night',
-      );
+      await expect(continueRow).toContainText('Prime Video, last night');
+      await expect(continueRow).not.toContainText('S02E01 · Prime Video');
     }
   });
 

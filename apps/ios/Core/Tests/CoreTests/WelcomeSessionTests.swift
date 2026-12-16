@@ -15,6 +15,11 @@ struct WelcomeSessionTests {
         return (h, h.model())
     }
 
+    /// A session on the contract's words: the grids are asked for its region.
+    private static func worded() throws -> WelcomeSession {
+        WelcomeSession(welcome: try JSONDecoder().decode(Welcome.self, from: Contract.data("app/welcome/new-member.json")))
+    }
+
     private static func page(_ list: String, _ page: Int) throws -> Data {
         var json = try #require(JSONSerialization.jsonObject(with: Contract.data("app/welcome-suggestions/\(list).json")) as? [String: Any])
         guard page > 1 else { return try JSONSerialization.data(withJSONObject: json) }
@@ -60,7 +65,7 @@ struct WelcomeSessionTests {
             let page = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "page" }?.value
             return (200, [:], page == "2" ? second : first)
         }
-        let session = WelcomeSession()
+        let session = try Self.worded()
 
         await session.loadPage(.topRated, model: model)
         await session.loadPage(.topRated, model: model)
@@ -149,7 +154,7 @@ struct WelcomeSessionTests {
     @Test func aSearchShowsOnlyItsOwnLatestResults() async throws {
         let results = try Contract.data("app/welcome-suggestions/search.json")
         let (_, model) = try await signedIn { _ in (200, [:], results) }
-        let session = WelcomeSession()
+        let session = try Self.worded()
 
         await session.search("  pluri ", for: .watching, model: model)
         guard case let .results(q, tiles) = session.searchState(.watching) else {
@@ -221,7 +226,7 @@ struct WelcomeSessionTests {
             default: (200, [:], Data(#"{"states":[]}"#.utf8))
             }
         }
-        let session = WelcomeSession()
+        let session = try Self.worded()
         let initial = WelcomeSuggestions(
             items: [WelcomeTile(seriesId: 136_315, slug: "the-bear", title: "The Bear")],
             nextPage: nil,

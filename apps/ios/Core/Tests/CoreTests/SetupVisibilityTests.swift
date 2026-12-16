@@ -14,7 +14,7 @@ struct SetupVisibilityTests {
         return me
     }
 
-    private func model(dismiss status: Int) async throws -> AppModel {
+    private func makeModel(dismiss status: Int) async throws -> AppModel {
         let h = Harness()
         try await h.signIn()
         let stamped = Data(#"{"dismissed":true,"usernameChosen":false,"welcomeSeen":true}"#.utf8)
@@ -35,7 +35,7 @@ struct SetupVisibilityTests {
     }
 
     @Test func aRefusedDismissalKeepsTheRow() async throws {
-        let model = try await model(dismiss: 500)
+        let model = try await makeModel(dismiss: 500)
         model.homeViewer.apply(try Self.homeMe(setup: true))
 
         #expect(await model.dismissWelcome() == false)
@@ -43,7 +43,7 @@ struct SetupVisibilityTests {
     }
 
     @Test func aConfirmedDismissalHidesTheRowAtOnce() async throws {
-        let model = try await model(dismiss: 200)
+        let model = try await makeModel(dismiss: 200)
         model.homeViewer.apply(try Self.homeMe(setup: true))
 
         #expect(await model.dismissWelcome())

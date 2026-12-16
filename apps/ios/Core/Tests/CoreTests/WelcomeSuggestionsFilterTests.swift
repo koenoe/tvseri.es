@@ -4,6 +4,7 @@ import Testing
 /// The watched step leaves out what the watching step put on Watching or
 /// the Watchlist (`WelcomeSession.suggestions`). Guards commit 76ed7a685:
 /// before it the watched grid offered those series again.
+@MainActor
 struct WelcomeSuggestionsFilterTests {
     @Test func theWatchedStepNeverOffersAWatchingPick() {
         var rng = SeededGenerator(seed: 76)

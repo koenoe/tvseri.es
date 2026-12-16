@@ -380,7 +380,7 @@ public final class WelcomeSession {
     }
 
     /// `suggestions(_:for:)` on its own rule.
-    public static func suggestions(
+    nonisolated public static func suggestions(
         _ tiles: [WelcomeTile],
         for part: SetupPart,
         isWatching: (Int) -> Bool

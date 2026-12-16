@@ -8,12 +8,14 @@ import Testing
 /// all when every save failed.
 @MainActor
 struct ServicesEditorTests {
+    @MainActor
     final class Page: ServicesPageHolding {
         var services: SettingsServices?
         init(_ services: SettingsServices?) { self.services = services }
     }
 
     /// Writes the test answers by hand, in any order.
+    @MainActor
     final class Server {
         private(set) var pendingServices: [(ids: [Int], answer: CheckedContinuation<Result<[StreamingService], LoadError>, Never>)] = []
         private(set) var pendingRegions: [(code: String, answer: CheckedContinuation<Result<SettingsServices, LoadError>, Never>)] = []
@@ -241,7 +243,7 @@ struct ServicesEditorTests {
     /// save's kept list, else the list before them all); while saves are
     /// out it shows the latest edit. Fails against the editor before this
     /// one (`writes`/`heldSelected`).
-    @Test(arguments: 0..<200)
+    @Test(arguments: UInt64(0)..<200)
     func thePageEndsOnWhatTheServerHolds(seed: UInt64) async {
         var rng = SeededGenerator(seed: seed)
         let start = Array(Self.catalogue.shuffled(using: &rng).prefix(Int.random(in: 0...4, using: &rng)))

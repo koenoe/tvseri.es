@@ -320,16 +320,6 @@ export const laptopGlyph: Glyph = {
   ),
 };
 
-/** A phone held upright: the iPhone app */
-export const phoneGlyph: Glyph = {
-  outline: (
-    <>
-      <rect height="20" rx="3" width="12" x="6" y="2" />
-      <path d="M11 18h2" />
-    </>
-  ),
-};
-
 /** Books on a shelf, one leaning: the Library tab (the iOS app's books.vertical); the TV stays "a series" */
 export const libraryGlyph: Glyph = {
   outline: (
@@ -449,6 +439,16 @@ export const pendingGlyph: Glyph = {
       <circle cx="12" cy="12" opacity=".25" r="9" />
       <path d="M12 3a9 9 0 0 1 9 9" />
     </g>
+  ),
+};
+
+/** A phone held upright: the iPhone app */
+export const phoneGlyph: Glyph = {
+  outline: (
+    <>
+      <rect height="20" rx="3" width="12" x="6" y="2" />
+      <path d="M11 18h2" />
+    </>
   ),
 };
 

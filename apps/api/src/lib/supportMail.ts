@@ -33,7 +33,7 @@ const headersOf = (block: string): Header[] =>
       text,
     }));
 
-const valueOf = (header: Header) =>
+const headerValue = (header: Header) =>
   header.text
     .slice(header.text.indexOf(':') + 1)
     .replace(/\r\n[ \t]+/g, ' ')
@@ -60,7 +60,7 @@ export const forwardedMessage = (raw: string, support: string) => {
   const body = end === -1 ? '' : crlf.slice(end);
   const headers = headersOf(block);
   const from = headers.find((header) => header.name === 'from');
-  const sender = from ? valueOf(from) : support;
+  const sender = from ? headerValue(from) : support;
   const hasReplyTo = headers.some((header) => header.name === 'reply-to');
   const kept = headers
     .filter((header) => !DROPPED.has(header.name) && header.name !== 'from')

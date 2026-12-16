@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { PICKER_PANEL } from './surfaces';
+const PICKER_PANEL =
+  'flex w-full flex-col gap-4 rounded-16 bg-white/8 p-5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] backdrop-blur-md';
 
 /**
  * The focus card's picker panel (an episode on Watching, a season on

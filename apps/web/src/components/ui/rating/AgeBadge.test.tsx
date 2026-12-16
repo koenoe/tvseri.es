@@ -14,11 +14,13 @@ describe('AgeBadge', () => {
     expect(badge.textContent).toBe('Rated 15');
   });
 
-  // `opacity-60` inside a white/60 row made it 36% white: under 4.5:1
-  it('is white/60 once, never dimmed again', () => {
+  // The signed-off look: the row's colour, dimmed, with a white/60 edge
+  it('draws the meta line’s colour at 60% inside a white/60 edge', () => {
     render(<AgeBadge rating="15" />);
     const classes = screen.getByTitle('Rated 15').className.split(' ');
-    expect(classes).toContain('text-white/60');
-    expect(classes.some((name) => name.startsWith('opacity-'))).toBe(false);
+    expect(classes).toEqual(
+      expect.arrayContaining(['opacity-60', 'border-white/60', 'text-caption']),
+    );
+    expect(classes.some((name) => /^text-white/.test(name))).toBe(false);
   });
 });

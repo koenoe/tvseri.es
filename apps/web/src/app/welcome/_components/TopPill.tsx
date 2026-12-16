@@ -8,13 +8,6 @@ import cn from '@/lib/cn';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
 
 const PILL_CLASS = 'inline-flex max-w-full min-w-0 items-center gap-1.5';
-/**
- * Over the opening's sharp art, not Home's shaded spotlight: a dark fill
- * under the label's white/60, so it reads at 4.5:1 on a white sky
- * (`surfaces.test.ts`). Its box stays the ghost's.
- */
-const PILL_ON_ART = cn(PILL_CLASS, 'bg-ground-deep/80');
-
 const GHOST_CLASS = badgeStyles({
   className: cn(PILL_CLASS, FLAT),
   variant: 'label',
@@ -36,7 +29,7 @@ export default function TopPill({
   const text = `${top.label} · ${top.title}`;
   return (
     <Badge
-      className={PILL_ON_ART}
+      className={PILL_CLASS}
       data-slot="welcome-pill"
       title={text}
       variant="label"

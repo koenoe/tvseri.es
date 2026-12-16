@@ -153,8 +153,7 @@ export const WELCOME_COPY = {
   },
   watched: {
     allOfIt: 'All of it',
-    /** Pointer-neutral ("Pick", never "Tap" or "Click"): the web on a computer and the app read it */
-    body: 'Pick every series you’ve seen all of, and a season for the ones you stopped.',
+    body: 'Tap every series you’ve seen all of. Pick a season for the ones you stopped.',
     /** A season stop picked here lands on Watching and counts there: "Up to S2 · Watching" */
     countsOnWatching: '{label} · Watching',
     /** A series picked in the step before, held: "Watching · Up to S02E05" */
@@ -257,7 +256,7 @@ export const SETUP_COPY = {
     },
     watched: {
       action: 'Add finished series',
-      body: 'Pick the series you’ve seen. They go on your Finished or Up to date shelf.',
+      body: 'Tap the series you’ve seen. They go on your Finished or Up to date shelf.',
       heading: 'Mark what you’ve seen',
     },
     watching: {

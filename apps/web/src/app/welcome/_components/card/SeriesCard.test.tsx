@@ -166,12 +166,14 @@ describe('SeriesCard focus as its stages swap', () => {
 });
 
 describe('SeriesCard season stops', () => {
-  it('reach 44px for the pointer from a 40px stop', () => {
+  // The signed-off look: 40px stops, no reach that would grow the scroll
+  it('draw a 40px stop with nothing reaching past it', () => {
     renderCard('watched');
     pressWithKeyboard(screen.getByRole('button', { name: 'Pick a season' }));
-    const stop = screen.getByRole('button', { name: 'Season 1' });
-    expect(stop.className.split(' ')).toEqual(
-      expect.arrayContaining(['min-h-10', 'relative', 'after:-inset-y-0.5']),
-    );
+    const classes = screen
+      .getByRole('button', { name: 'Season 1' })
+      .className.split(' ');
+    expect(classes).toContain('min-h-10');
+    expect(classes.some((name) => name.startsWith('after:'))).toBe(false);
   });
 });

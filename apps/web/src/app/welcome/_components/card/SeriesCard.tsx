@@ -11,7 +11,6 @@ import { toPageColor } from '@/components/background/pageColor';
 import SwapIn from '@/components/motion/SwapIn';
 import LargeDialog from '@/components/ui/dialog/LargeDialog';
 import { WORDS_FADE_IN } from '@/components/ui/dialog/stillLayer';
-import cn from '@/lib/cn';
 import { seasonsToOffer, type WelcomeAnswer } from '@/lib/welcome/answers';
 import type { WelcomeCard } from '@/lib/welcome/card';
 
@@ -20,16 +19,13 @@ import CardStill from './CardStill';
 import PickerStage from './PickerStage';
 import SeriesCardAnswers from './SeriesCardAnswers';
 import SeriesCardMeta from './SeriesCardMeta';
-import { TEXT_SCRIM, TEXT_SCRIM_STYLE } from './surfaces';
 import useCardMotion from './useCardMotion';
 import useSeriesSeed from './useSeriesSeed';
 import useStageFocus from './useStageFocus';
 
 /** The words bottom-left over the still (from 56rem), under it on a phone */
-const WORDS_COLUMN = cn(
-  'relative mt-auto mb-8 ml-10 flex max-w-[660px] flex-col items-start gap-5 lg:mb-12 lg:ml-14 max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:max-w-none max-[56rem]:px-5 max-[56rem]:pb-[max(24px,env(safe-area-inset-bottom))]',
-  TEXT_SCRIM,
-);
+const WORDS_COLUMN =
+  'relative mt-auto mb-8 ml-10 flex max-w-[660px] flex-col items-start gap-5 lg:mb-12 lg:ml-14 max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:max-w-none max-[56rem]:px-5 max-[56rem]:pb-[max(24px,env(safe-area-inset-bottom))]';
 
 /** The seasons to offer: the viewer's (`seasonsToOffer`) once seeded, the card's count before */
 const cardSeasons = (
@@ -116,11 +112,7 @@ export default function SeriesCard({
             className="relative flex flex-1 flex-col pt-16"
             {...WORDS_FADE_IN}
           >
-            <div
-              className={WORDS_COLUMN}
-              ref={stage.ref}
-              style={TEXT_SCRIM_STYLE}
-            >
+            <div className={WORDS_COLUMN} ref={stage.ref}>
               <SwapIn
                 className="flex w-full flex-col items-start gap-5"
                 swapKey={stageKey}

@@ -6,7 +6,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import ArmedMaxMotion from '@/components/motion/ArmedMaxMotion';
 import type { DiaryRow as Row } from '@/lib/profile/diary';
+import { playFrames } from '@/test/playFrames';
 import DiaryRow from './DiaryRow';
+
+// Motion's clock is this file's (`playFrames`): a fold's middle lasts only
+// ~200ms of real time, which a loaded worker can sleep through between a
+// click and its check. Its frame loop takes requestAnimationFrame as it
+// loads, so the fake goes in before any import
+vi.hoisted(() => {
+  vi.useFakeTimers({
+    toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
+  });
+});
+
+/** Past the fold open (320ms) or shut (240ms) */
+const SETTLE = 400;
 
 // Motion's full features are in (the month arms them on a press)
 vi.mock('@/components/motion/useMaxFeatures', async () => {
@@ -79,16 +93,16 @@ describe('DiaryEpisodes', () => {
     const toggle = screen.getByRole('button', { name: /Show all 5/ });
 
     await user.click(toggle);
-    await vi.waitFor(() =>
-      expect(fold('Episode 5').className).toContain('overflow-hidden'),
-    );
+    // clipped while it folds open, not once it rests
+    expect(fold('Episode 5').className).toContain('overflow-hidden');
+    await playFrames(SETTLE);
+    expect(fold('Episode 5').className).not.toContain('overflow-hidden');
 
     await user.click(toggle);
     // still drawn while it folds shut, out of reach
     expect(fold('Episode 6').hasAttribute('inert')).toBe(true);
-    await vi.waitFor(() => expect(screen.queryByText('Episode 6')).toBeNull(), {
-      timeout: 2000,
-    });
+    await playFrames(SETTLE);
+    expect(screen.queryByText('Episode 6')).toBeNull();
     expect(screen.getByText('Episode 4')).toBeTruthy();
   });
 

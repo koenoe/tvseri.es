@@ -321,11 +321,7 @@ describe('keepInServices: Undo of "Also remove"', () => {
     );
     apiFetch.mockResolvedValueOnce(user([]));
     expect((await keepInServices('netflix', 0)).ok).toBe(true);
-    expect(saved()).toEqual([
-      'Netflix',
-      'Netflix Standard with Ads',
-      'Channel 4',
-    ]);
+    expect(saved()).toEqual([{ id: 8 }, { id: 1796 }, { id: 103 }]);
   });
 
   it('refuses a service it can’t connect, or a place that isn’t one', async () => {

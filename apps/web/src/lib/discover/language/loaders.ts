@@ -42,9 +42,6 @@ async function getRomanizedTitles(
     apiFetch<RomanizedTitles>('/series/romanized-titles', { query: { ids } }),
   );
   cacheLifeFor('long', titles);
-  if (isUnavailable(titles)) {
-    return titles;
-  }
   return titles;
 }
 

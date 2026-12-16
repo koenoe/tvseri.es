@@ -21,7 +21,6 @@ type Brand = Readonly<{
 const BRANDS: Readonly<Record<string, Brand>> = {
   'apple-tv': { ground: '#121214', strength: 0.07 },
   crunchyroll: { colour: '#f47521' },
-  hbo: { ground: '#0e0e10' },
   hulu: { colour: '#1ce783' },
   netflix: { colour: '#e50914', ground: '#110c0d' },
   nickelodeon: { colour: '#ff6600' },

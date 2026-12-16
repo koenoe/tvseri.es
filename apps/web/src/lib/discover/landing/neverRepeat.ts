@@ -86,8 +86,7 @@ export function visibleShows<T extends WithId>(
 }
 
 /**
- * The shows not already shown above, in their order (the hub's sections use
- * it too). A show a list names twice is kept once, the first: a row never
+ * The shows not already shown above, in their order. A show a list names twice is kept once, the first: a row never
  * draws one show twice, whatever a source sends.
  */
 export const withoutShown = <T extends WithId>(
@@ -99,11 +98,6 @@ export const withoutShown = <T extends WithId>(
     (show) => !shown.has(show.id) && !own.has(show.id) && own.add(show.id),
   );
 };
-
-export const idsOf = (
-  ...lists: ReadonlyArray<ReadonlyArray<WithId>>
-): ReadonlySet<number> =>
-  new Set(lists.flatMap((list) => list.map((show) => show.id)));
 
 const ids = <T extends WithId>(shows: ReadonlyArray<T>) =>
   shows.map((show) => show.id);

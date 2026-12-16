@@ -32,7 +32,7 @@ function standingSentence(feature: Archive): string {
 
 /**
  * The banner's two sentences: the show's own tagline, then why it is here
- * ("Five seasons, one city, every institution in it. The oldest show in the
+ * ("Five seasons, one city, every institution in it. The oldest series in the
  * all-time top 5, and the one nobody is talking about this week.").
  */
 export function archiveLine(feature: Archive): string {

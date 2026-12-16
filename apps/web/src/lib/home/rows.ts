@@ -42,7 +42,7 @@ import { endOf, startOf } from './viewerPaths';
  */
 
 const ROW_LIMIT = 20;
-const SPOTLIGHT_COUNT = 10;
+export const SPOTLIGHT_COUNT = 10;
 /** The cards dealt: the day's seven, or the first seven new to the viewer */
 const PICK_DEAL = 7;
 const IF_YOU_LIKED_SHOWN = 4;

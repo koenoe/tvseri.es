@@ -1,9 +1,6 @@
 import type { TvSeries } from '@tvseri.es/schemas';
 import { isOver, isSeasonPremiere, plural } from '@tvseri.es/utils';
-import { isValid, parseISO } from 'date-fns';
-import { DAY_MONTH_PATTERN } from '@/lib/format/date';
-
-import { formatLocalDate } from '@/lib/format/datePattern';
+import { formatAirDayMonth } from '@/lib/format/airDate';
 import { seasonPremieresText } from '@/lib/format/premiere';
 import { joinAnd } from '@/lib/text/fitNames';
 
@@ -62,23 +59,15 @@ const joinNames = (names: ReadonlyArray<string>): string =>
 /** "Season 4 premieres Nov 17", or "Season 4 is out" once the day has passed */
 function premiereLine(series: HookSource, day: string | undefined): string {
   const next = series.nextEpisodeToAir;
-  // a calendar date ('2026-11-17'): parsed and printed in the same zone
-  const airDate = next ? parseISO(next.airDate) : null;
-  if (
-    !next ||
-    !isSeasonPremiere(next, series.seasons ?? []) ||
-    !airDate ||
-    !isValid(airDate)
-  ) {
+  // '' for a date that doesn't parse
+  const dayMonth = next ? formatAirDayMonth(next.airDate) : '';
+  if (!next || !dayMonth || !isSeasonPremiere(next, series.seasons ?? [])) {
     return '';
   }
   // a cached show can name a premiere that has aired since
   return day && next.airDate < day
     ? `Season ${next.seasonNumber} is out`
-    : seasonPremieresText(
-        next.seasonNumber,
-        formatLocalDate(airDate, DAY_MONTH_PATTERN),
-      );
+    : seasonPremieresText(next.seasonNumber, dayMonth);
 }
 
 /** "From Bill Hader and Alec Berg": only when a creator also stars */

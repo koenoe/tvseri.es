@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  idsOf,
   neverRepeat,
   type PlannedRow,
   type PressedTabs,
@@ -195,7 +194,7 @@ const titled = (id: number) => ({ id, title: `Show ${id}` });
 
 describe('withoutShown', () => {
   it('drops the shows the section above already shows, keeping the order', () => {
-    const above = idsOf([titled(2), titled(4)]);
+    const above = new Set([2, 4]);
     expect(
       withoutShown([titled(1), titled(2), titled(3), titled(4)], above),
     ).toEqual([titled(1), titled(3)]);
@@ -203,13 +202,5 @@ describe('withoutShown', () => {
 
   it('keeps everything when nothing is shown above', () => {
     expect(withoutShown([titled(1)], new Set())).toEqual([titled(1)]);
-  });
-});
-
-describe('idsOf', () => {
-  it('collects ids from several lists', () => {
-    expect([...idsOf([titled(1)], [titled(2), titled(1)])].sort()).toEqual([
-      1, 2,
-    ]);
   });
 });

@@ -1,5 +1,5 @@
 import type { DidYouKnowFact } from '@tvseri.es/schemas';
-import { formatGrouped, isOver, plural } from '@tvseri.es/utils';
+import { formatGrouped, isOver, plural, pluralNoun } from '@tvseri.es/utils';
 import { DAY_MONTH_YEAR_PATTERN } from '@/lib/format/date';
 
 import { formatDay } from '@/lib/format/datePattern';
@@ -25,10 +25,6 @@ const inWords = (count: number) => WORDS[count] ?? formatGrouped(count);
 
 /** At the start of a sentence: 2 → "Two", 13 → "13" */
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
-/** The word alone: "hour", "hours" */
-const noun = (count: number, one: string, many = `${one}s`) =>
-  count === 1 ? one : many;
 
 /** Past tense once nothing is left to air (a cancelled show may still air) */
 const hasFinished = (fact: DidYouKnowFact) => isOver(fact.series);
@@ -72,7 +68,7 @@ function nightsSpan(nights: number): string {
 
 /** "nine seasons", "one season" */
 const seasonsOf = (fact: DidYouKnowFact) =>
-  `${inWords(fact.series.numberOfSeasons)} ${noun(fact.series.numberOfSeasons, 'season')}`;
+  `${inWords(fact.series.numberOfSeasons)} ${pluralNoun(fact.series.numberOfSeasons, 'season')}`;
 
 /**
  * Minutes per episode: the one the hours were timed by (the episodes'
@@ -190,7 +186,7 @@ const YEARS: ReadonlyArray<Phrasing> = [
     fits: hasEpisodes,
     id: 'years-separate',
     text: (fact) =>
-      `${capital(inWords(fact.value))} ${noun(fact.value, 'year separates', 'years separate')} the first and ${lastOrLatest(fact)} episode of ${fact.series.title}.`,
+      `${capital(inWords(fact.value))} ${pluralNoun(fact.value, 'year separates', 'years separate')} the first and ${lastOrLatest(fact)} episode of ${fact.series.title}.`,
   },
   {
     // Only when no other fits (no dates, one episode)
@@ -208,9 +204,9 @@ const PHRASINGS: Readonly<
 const UNIT: Readonly<
   Record<DidYouKnowFact['type'], (value: number) => string>
 > = {
-  episodes: (value) => noun(value, 'episode'),
-  hours: (value) => noun(value, 'hour'),
-  years: (value) => `${noun(value, 'year')} on air`,
+  episodes: (value) => pluralNoun(value, 'episode'),
+  hours: (value) => pluralNoun(value, 'hour'),
+  years: (value) => `${pluralNoun(value, 'year')} on air`,
 };
 
 /**

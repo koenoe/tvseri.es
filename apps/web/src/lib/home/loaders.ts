@@ -36,7 +36,12 @@ import { loadTrendingShows } from '@/lib/series/trending';
 import { bingeChoices } from './bingeChoices';
 import { apiDate } from './day';
 import { onDay } from './premiereDays';
-import { type HomeRows, planHome, type SharedSources } from './rows';
+import {
+  type HomeRows,
+  planHome,
+  type SharedSources,
+  SPOTLIGHT_COUNT,
+} from './rows';
 
 /**
  * The shared half of the home page: the same for
@@ -54,8 +59,6 @@ import { type HomeRows, planHome, type SharedSources } from './rows';
  * Content of the day takes the day as an argument (`getHomeDay()`, UTC), so
  * every instance shows the same "of the day" and a new day is a new entry.
  */
-
-const SPOTLIGHT_COUNT = 10;
 
 type Shows = ReadonlyArray<TvSeries>;
 

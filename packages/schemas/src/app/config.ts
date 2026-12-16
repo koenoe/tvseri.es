@@ -52,17 +52,11 @@ const SettingsSchema = v.object({ webLinks: v.array(WebLinkSchema) });
 /**
  * The On tvseri.es rows of the app's Settings until the record is edited.
  * The copy is the server's so a wording change never waits on an App Store
- * release.
+ * release. Connecting a service is the app's own page now (Connected apps);
+ * `connected-apps` stays a row id a stored record may still name.
  */
 const SETTINGS_DEFAULTS: v.InferOutput<typeof SettingsSchema> = {
   webLinks: [
-    {
-      id: 'connected-apps',
-      path: '/settings/connected-apps',
-      subtitle:
-        'Sync what you watch automatically, with the tvseri.es browser extension',
-      title: 'Connect streaming services',
-    },
     {
       id: 'import',
       path: '/settings/import',

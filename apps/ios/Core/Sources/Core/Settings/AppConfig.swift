@@ -66,11 +66,6 @@ public struct AppConfig: Decodable, Sendable, Equatable {
     public var signIn: SignInConfig
     public var welcome: WelcomeWords
 
-    /// The "On tvseri.es" link of a kind, as Settings lists it.
-    public func webLink(_ kind: SettingsWebLink.Kind) -> SettingsWebLink? {
-        settings.webLinks.first { $0.kind == kind }
-    }
-
     public init(settings: Settings, signIn: SignInConfig = .bundled, welcome: WelcomeWords = AppConfig.bundledWelcome) {
         self.settings = settings
         self.signIn = signIn
@@ -106,12 +101,6 @@ public struct AppConfig: Decodable, Sendable, Equatable {
     /// The server's defaults (`APP_CONFIG_DEFAULTS`), word for word: the
     /// contract's `config/default.json` is checked against them.
     public static let bundled = AppConfig(settings: Settings(webLinks: [
-        SettingsWebLink(
-            kind: .connectedApps,
-            title: "Connect streaming services",
-            subtitle: "Sync what you watch automatically, with the tvseri.es browser extension",
-            path: "/settings/connected-apps"
-        ),
         SettingsWebLink(
             kind: .importHistory,
             title: "Import from a CSV file",

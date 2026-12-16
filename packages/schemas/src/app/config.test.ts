@@ -33,13 +33,6 @@ describe('AppConfigSchema', () => {
   it('holds the On tvseri.es rows, in the order the app shows them', () => {
     expect(APP_CONFIG_DEFAULTS.settings.webLinks).toEqual([
       {
-        id: 'connected-apps',
-        path: '/settings/connected-apps',
-        subtitle:
-          'Sync what you watch automatically, with the tvseri.es browser extension',
-        title: 'Connect streaming services',
-      },
-      {
         id: 'import',
         path: '/settings/import',
         subtitle: 'Bring your watch history in',

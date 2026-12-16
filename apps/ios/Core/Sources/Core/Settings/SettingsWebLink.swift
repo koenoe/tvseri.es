@@ -1,14 +1,12 @@
 import Foundation
 
 /// A row of Settings' On tvseri.es: a feature that lives on the website
-/// (connecting a streaming service, importing, exporting), opened there in
-/// one tap. Its words and path come from the server's config record, so the
+/// (importing, exporting), opened there in one tap. Its words and path come from the server's config record, so the
 /// copy changes without an App Store release.
 public struct SettingsWebLink: Decodable, Sendable, Equatable, Identifiable {
     /// Which row: it picks the row's icon. A kind a later server adds is
     /// `unknown`, and this build leaves that row out.
     public enum Kind: String, OpenEnum {
-        case connectedApps = "connected-apps"
         case importHistory = "import"
         case exportHistory = "export"
         case unknown

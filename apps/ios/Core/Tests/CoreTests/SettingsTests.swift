@@ -9,20 +9,27 @@ import Testing
 struct SettingsTests {
     // MARK: Rows
 
-    /// The welcome's history step opens Connected apps through the
-    /// same link Settings lists, there before the config is read.
-    @Test func connectedAppsIsALinkFromTheFirstFrame() throws {
-        let url = try #require(AppConfig.bundled.webLink(.connectedApps)?.url(host: "www.tvseri.es"))
-        #expect(url.absoluteString.hasSuffix("/settings/connected-apps"))
-        let none = AppConfig(settings: AppConfig.Settings(webLinks: []))
-        #expect(none.webLink(.connectedApps) == nil)
+    /// Connecting a service is the app's own page now, never a web row:
+    /// a stored record that still names the row leaves it out.
+    @Test func connectedAppsIsASectionNotAWebRow() throws {
+        let config = try decode(#"""
+        {"settings":{"webLinks":[
+          {"id":"connected-apps","title":"Connect streaming services","subtitle":"","path":"/settings/connected-apps"},
+          {"id":"import","title":"Import","subtitle":"","path":"/settings/import"}
+        ]}}
+        """#)
+
+        let rows = SettingsRows(signedIn: true, config: config)
+
+        #expect(rows.sections.contains(.connectedApps))
+        #expect(rows.webLinks.map(\.kind) == [.importHistory])
     }
 
     @Test func signedInShowsTheAccountsSectionsTheWebRowsAndSignOut() {
         let rows = SettingsRows(signedIn: true, config: .bundled)
 
-        #expect(rows.sections == [.profile, .passkeys, .services, .yourData, .acknowledgements])
-        #expect(rows.webLinks.map(\.kind) == [.connectedApps, .importHistory, .exportHistory])
+        #expect(rows.sections == [.profile, .passkeys, .services, .connectedApps, .yourData, .acknowledgements])
+        #expect(rows.webLinks.map(\.kind) == [.importHistory, .exportHistory])
         #expect(rows.showsSignOut)
         #expect(!rows.showsSignIn)
     }
@@ -39,8 +46,7 @@ struct SettingsTests {
     // MARK: Where the web rows lead
 
     @Test(arguments: [
-        (SettingsWebLink.Kind.connectedApps, "https://www.tvseri.es/settings/connected-apps"),
-        (.importHistory, "https://www.tvseri.es/settings/import"),
+        (SettingsWebLink.Kind.importHistory, "https://www.tvseri.es/settings/import"),
         (.exportHistory, "https://www.tvseri.es/settings/data"),
     ])
     func eachWebRowOpensItsOwnPage(_ kind: SettingsWebLink.Kind, _ expected: String) throws {
@@ -52,9 +58,8 @@ struct SettingsTests {
     @Test func theBundledCopyIsThePrototypes() {
         let links = AppConfig.bundled.settings.webLinks
 
-        #expect(links.map(\.title) == ["Connect streaming services", "Import from a CSV file", "Export your history"])
+        #expect(links.map(\.title) == ["Import from a CSV file", "Export your history"])
         #expect(links.map(\.subtitle) == [
-            "Sync what you watch automatically, with the tvseri.es browser extension",
             "Bring your watch history in",
             "Download everything you\u{2019}ve tracked",
         ])
@@ -73,14 +78,14 @@ struct SettingsTests {
         let config = try decode(#"""
         {"settings":{"webLinks":[
           {"id":"export","title":"Download your history","subtitle":"A CSV of every mark","path":"/settings/data"},
-          {"id":"connected-apps","title":"Connect a service","subtitle":"Sync it each night","path":"/settings/connected-apps"}
+          {"id":"import","title":"Bring it in","subtitle":"A CSV file","path":"/settings/import"}
         ]}}
         """#)
 
         let rows = SettingsRows(signedIn: true, config: config)
 
-        #expect(rows.webLinks.map(\.kind) == [.exportHistory, .connectedApps])
-        #expect(rows.webLinks.map(\.title) == ["Download your history", "Connect a service"])
+        #expect(rows.webLinks.map(\.kind) == [.exportHistory, .importHistory])
+        #expect(rows.webLinks.map(\.title) == ["Download your history", "Bring it in"])
     }
 
     @Test func aRowTheServerDoesntKnowOrALinkOffTheSiteFallsBack() throws {

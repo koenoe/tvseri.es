@@ -164,6 +164,33 @@ describe('per-show summaries', () => {
     }
   });
 
+  it('a consistent read of a show without a summary reads the base table consistently (an index never is)', async () => {
+    seedUser();
+    db.seed('Watched', [
+      watchedItem(9701, 1, 2, Date.UTC(2025, 0, 2)),
+      watchedItem(9701, 1, 1, Date.UTC(2025, 0, 1)),
+    ]);
+    const from = db.calls.length;
+
+    const items = (
+      await readShowItems(USER_ID, [9701], { consistent: true })
+    ).get(9701);
+
+    expect(items).toEqual([
+      expect.objectContaining({ episodeNumber: 2, seasonNumber: 1 }),
+      expect.objectContaining({ episodeNumber: 1, seasonNumber: 1 }),
+    ]);
+    const watchedReads = db.calls
+      .slice(from)
+      .map((command) => command.input as Record<string, unknown>)
+      .filter((input) => input.TableName === 'Watched');
+    expect(watchedReads.length).toBeGreaterThan(0);
+    for (const input of watchedReads) {
+      expect(input).toMatchObject({ ConsistentRead: true });
+      expect(input.IndexName).toBeUndefined();
+    }
+  });
+
   it('a mark through the API writes its show’s summary in the request', async () => {
     seedUser();
     setupShows();

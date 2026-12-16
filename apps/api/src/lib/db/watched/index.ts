@@ -311,14 +311,28 @@ type AttributesOption<K extends keyof WatchedItem> = Readonly<{
 }>;
 
 // A series' episodes are on gsi1 under `USER#<userId>#SERIES#<seriesId>`,
-// sorted by `S<season>#E<episode>`
-const seriesKeyCondition = (input: SeriesInput) => ({
-  ExpressionAttributeValues: marshall({
-    ':pk': seriesIndexPk(input.userId, input.tvSeriesId),
-  }),
-  IndexName: 'gsi1',
-  KeyConditionExpression: 'gsi1pk = :pk',
-});
+// sorted by `S<season>#E<episode>`. An index can't be read consistently, so
+// a read right after a write takes the same range from the base table.
+const seriesKeyCondition = (
+  input: SeriesInput & Readonly<{ consistent?: boolean }>,
+) =>
+  input.consistent
+    ? {
+        ConsistentRead: true,
+        ExpressionAttributeValues: marshall({
+          ':from': seriesSkRange(input.tvSeriesId, 0).from,
+          ':pk': watchedPk(input.userId),
+          ':to': seriesSkRange(input.tvSeriesId, 0).to,
+        }),
+        KeyConditionExpression: 'pk = :pk AND sk BETWEEN :from AND :to',
+      }
+    : {
+        ExpressionAttributeValues: marshall({
+          ':pk': seriesIndexPk(input.userId, input.tvSeriesId),
+        }),
+        IndexName: 'gsi1',
+        KeyConditionExpression: 'gsi1pk = :pk',
+      };
 
 const toReadWatchedItems = <K extends keyof WatchedItem>(
   items: ReadonlyArray<Record<string, AttributeValue>> | undefined,
@@ -382,7 +396,11 @@ const inEpisodeOrder = async <T extends object>(
 export const getAllWatchedForTvSeries = <
   K extends keyof WatchedItem = keyof WatchedItem,
 >(
-  input: SeriesInput & AttributesOption<K>,
+  input: SeriesInput &
+    AttributesOption<K> &
+    Readonly<{
+      /** Read your own writes (the base table) */ consistent?: boolean;
+    }>,
 ) =>
   inEpisodeOrder(
     input.attributes,

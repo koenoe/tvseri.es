@@ -371,6 +371,7 @@ export const readShowItems = async (
             'importId',
             'watchProviderName',
           ],
+          consistent: options.consistent,
           tvSeriesId: id,
           userId,
         });

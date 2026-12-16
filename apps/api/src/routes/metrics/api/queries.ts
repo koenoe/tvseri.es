@@ -15,27 +15,13 @@ import {
 import { Resource } from 'sst';
 
 import { batchGet } from '@/lib/db/batch';
+import { metricsPk } from '@/lib/metrics/keys';
 import { toPercent } from '@/lib/metrics/percent';
-
 import {
   metricsDynamo,
   queryByPkAndPrefix as queryItemsByPrefix,
   queryTimeSeries,
 } from '../reads';
-
-export const buildPk = (
-  date: string,
-  filters?: { country?: string; platform?: string },
-): string => {
-  let pk = date;
-  if (filters?.platform) {
-    pk += `#P#${filters.platform}`;
-  }
-  if (filters?.country) {
-    pk += `#C#${filters.country}`;
-  }
-  return pk;
-};
 
 export const queryByPkAndPrefix = (pk: string, skPrefix: string) =>
   queryItemsByPrefix<ApiMetricAggregate>(
@@ -55,7 +41,7 @@ export const getSummaries = async (
   const items = await batchGet(
     Resource.MetricsApiAggregated.name,
     dates.map((date) => ({
-      pk: { S: buildPk(date, filters) },
+      pk: { S: metricsPk(date, filters) },
       sk: { S: 'SUMMARY' },
     })),
     {},

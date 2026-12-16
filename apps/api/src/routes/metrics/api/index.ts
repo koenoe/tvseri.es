@@ -8,15 +8,13 @@ import {
   ApiMetricsSummaryQuerySchema,
 } from '@tvseri.es/schemas';
 import { Hono } from 'hono';
-
+import { metricsPk } from '@/lib/metrics/keys';
 import { requireAuthAdmin, type Variables } from '@/middleware/auth';
 import { cacheHeader } from '@/utils/cacheHeader';
-
 import { getDateRange } from '../reads';
 import {
   aggregateDependencyOperationsWithSeries,
   aggregateSummaries,
-  buildPk,
   dayErrorRate,
   getSummaries,
   queryByPkAndPrefix,
@@ -88,7 +86,7 @@ app.get(
     const allEndpointItems: ApiMetricAggregate[] = [];
     await Promise.all(
       dates.map(async (date) => {
-        const pk = buildPk(date, { country, platform });
+        const pk = metricsPk(date, { country, platform });
         const items = await queryByPkAndPrefix(pk, 'E#');
         allEndpointItems.push(...items);
       }),

@@ -20,6 +20,7 @@ import {
   normalizeDependencyEndpoint,
 } from '@/lib/metrics/dependencyEndpoint';
 import { toPercent } from '@/lib/metrics/percent';
+import { metricsPk } from './keys';
 
 const AGGREGATE_TTL_DAYS = 30;
 const TOP_ITEMS_LIMIT = 25;
@@ -550,7 +551,7 @@ export const aggregateApiMetrics = (
   }
 
   for (const [platform, platformRecs] of byPlatform) {
-    const pk = `${date}#P#${platform}`;
+    const pk = metricsPk(date, { platform });
 
     const platformEndpointMap = new Map<string, ApiMetricRecord[]>();
     for (const [key, recs] of byPlatformEndpoint) {
@@ -590,7 +591,7 @@ export const aggregateApiMetrics = (
   }
 
   for (const [country, countryRecs] of byCountry) {
-    const pk = `${date}#C#${country}`;
+    const pk = metricsPk(date, { country });
 
     const countryEndpointMap = new Map<string, ApiMetricRecord[]>();
     for (const [key, recs] of byCountryEndpoint) {
@@ -630,7 +631,7 @@ export const aggregateApiMetrics = (
 
   for (const [pcKey, pcRecs] of byPlatformCountry) {
     const [platform, country] = pcKey.split('#') as [string, string];
-    const pk = `${date}#P#${platform}#C#${country}`;
+    const pk = metricsPk(date, { country, platform });
 
     const pcEndpointMap = new Map<string, ApiMetricRecord[]>();
     for (const [key, recs] of byPlatformCountryEndpoint) {

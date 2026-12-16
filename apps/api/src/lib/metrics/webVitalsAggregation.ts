@@ -13,6 +13,7 @@ import {
   dailyAggregationHandler,
   sampleMultiplier,
 } from '@/lib/metrics/dailyAggregation';
+import { metricsPk } from './keys';
 
 /**
  * Web Vitals are sampled per page load (see WEB_VITALS_SAMPLE_RATE), so counts
@@ -256,16 +257,18 @@ export const aggregateWebVitals = (
 
   for (const [device, deviceRecs] of groupBy(records, deviceOf)) {
     aggregates.push(
-      ...rowsFor(deviceRecs, `${date}#D#${device}`, { countries: true }),
+      ...rowsFor(deviceRecs, metricsPk(date, { device }), { countries: true }),
     );
     for (const [country, recs] of groupBy(deviceRecs, (rec) => rec.country)) {
-      aggregates.push(...rowsFor(recs, `${date}#D#${device}#C#${country}`, {}));
+      aggregates.push(
+        ...rowsFor(recs, metricsPk(date, { country, device }), {}),
+      );
     }
   }
 
   for (const [country, countryRecs] of groupBy(records, (rec) => rec.country)) {
     aggregates.push(
-      ...rowsFor(countryRecs, `${date}#C#${country}`, { devices: true }),
+      ...rowsFor(countryRecs, metricsPk(date, { country }), { devices: true }),
     );
   }
 

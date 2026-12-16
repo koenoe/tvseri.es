@@ -4,11 +4,10 @@ import {
   type MetricsSummaryResponse,
 } from '@tvseri.es/schemas';
 import { Hono } from 'hono';
-
+import { metricsPk } from '@/lib/metrics/keys';
 import type { Variables } from '@/middleware/auth';
-
 import { getDateRange } from '../reads';
-import { aggregateSummaries, buildPk, getExact } from './queries';
+import { aggregateSummaries, getExact } from './queries';
 
 const app = new Hono<{ Variables: Variables }>();
 
@@ -19,7 +18,7 @@ app.get('/', vValidator('query', MetricsSummaryQuerySchema), async (c) => {
   // Filters are part of the key: <date>#D#<device>#C#<country>
   const summaries = await getExact(
     dates.map((date) => ({
-      pk: buildPk(date, { country, device }),
+      pk: metricsPk(date, { country, device }),
       sk: 'SUMMARY',
     })),
   );

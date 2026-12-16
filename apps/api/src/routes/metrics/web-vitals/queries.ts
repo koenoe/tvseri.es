@@ -8,25 +8,11 @@ import {
 import { Resource } from 'sst';
 
 import { batchGet } from '@/lib/db/batch';
-
+import { metricsPk } from '@/lib/metrics/keys';
 import {
   metricsDynamo,
   queryByPkAndPrefix as queryItemsByPrefix,
 } from '../reads';
-
-export const buildPk = (
-  date: string,
-  filters?: { country?: string; device?: string },
-): string => {
-  let pk = date;
-  if (filters?.device) {
-    pk += `#D#${filters.device}`;
-  }
-  if (filters?.country) {
-    pk += `#C#${filters.country}`;
-  }
-  return pk;
-};
 
 /** Query by pk and sk prefix (SUMMARY, R#, C#, D#) */
 const queryByPkAndPrefix = (pk: string, skPrefix: string) =>
@@ -188,7 +174,7 @@ export const aggregateBreakdown = async (
   filters?: Readonly<{ country?: string; device?: string }>,
 ): Promise<Array<[string, BreakdownMetrics]>> => {
   const perDay = await Promise.all(
-    dates.map((date) => queryByPkAndPrefix(buildPk(date, filters), prefix)),
+    dates.map((date) => queryByPkAndPrefix(metricsPk(date, filters), prefix)),
   );
 
   const byKey = new Map<string, WebVitalAggregate[]>();

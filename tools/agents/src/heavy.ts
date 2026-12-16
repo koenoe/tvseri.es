@@ -26,7 +26,6 @@ export type HeavyRecord = Readonly<{
   /** The one child an older wrapper records (other worktrees may run one) */
   child?: ProcIdentity;
   command: string;
-  heartbeatAt: string;
   id: string;
   lstart: string;
   pid: number;
@@ -142,7 +141,6 @@ export const tryAcquire = (
     const lock: HeavyRecord = {
       ...record,
       acquiredAt: now.toISOString(),
-      heartbeatAt: now.toISOString(),
     };
     if (createExclusive(slot, lock)) {
       removeFile(ticket);
@@ -193,7 +191,7 @@ export type HeavyOptions = Readonly<{
   nice: boolean;
 }>;
 
-const parseHeavyArgs = (
+export const parseHeavyArgs = (
   argv: readonly string[],
   cwd: string,
 ): HeavyOptions | 'status' => {
@@ -208,6 +206,11 @@ const parseHeavyArgs = (
     if (flag === '--max-wait') {
       i += 1;
       maxWaitMinutes = Number(flags[i]);
+      // NaN or Infinity would make the wait check never (or always) fire
+      if (!(Number.isFinite(maxWaitMinutes) && maxWaitMinutes > 0))
+        throw new Error(
+          `--max-wait takes minutes (a number above 0), not "${flags[i] ?? ''}"`,
+        );
     } else if (flag === '--no-nice') nice = false;
     else throw new Error(`Unknown flag ${flag}`);
   }
@@ -243,7 +246,6 @@ export const withHeavySlot = async (
   const record: HeavyRecord = {
     branch: ctx.branch,
     command: options.label,
-    heartbeatAt: now.toISOString(),
     id: newId(process.pid, now.getTime()),
     lstart: procInfo(process.pid)?.lstart ?? '',
     pid: process.pid,
@@ -307,21 +309,12 @@ export const withHeavySlot = async (
       lastLine = line;
       lastPrint = Date.now();
     }
-    writeJsonAtomic(ticket, {
-      ...record,
-      heartbeatAt: new Date().toISOString(),
-    });
     await sleep(2000);
   }
   const acquired = slot;
   lock = readJson<HeavyRecord>(acquired) ?? record;
   if (Date.now() - started > 3000)
     say(`got a slot after ${since(record.queuedAt)}`);
-  const heartbeat = setInterval(() => {
-    if (readJson<HeavyRecord>(acquired)?.id !== record.id) return;
-    lock = { ...lock, heartbeatAt: new Date().toISOString() };
-    writeJsonAtomic(acquired, lock);
-  }, 15_000);
   try {
     // The lock lists every running child, so it outlives a killed wrapper
     // while any of them runs
@@ -339,7 +332,6 @@ export const withHeavySlot = async (
       };
     });
   } finally {
-    clearInterval(heartbeat);
     children.clear();
     cleanup();
     for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)

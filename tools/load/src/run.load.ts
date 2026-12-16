@@ -268,7 +268,6 @@ const runScenario = async (scenario: string) => {
   );
   const home = records.filter((record) => record.kind === 'home');
   const report = {
-    commit: process.env.LOAD_LABEL ?? 'unlabelled',
     config: {
       instances: INSTANCES,
       rate: RATE,
@@ -400,7 +399,6 @@ const runStaleReads = async () => {
     await sleep(1000);
   }
   const report = {
-    commit: process.env.LOAD_LABEL ?? 'unlabelled',
     failed,
     p50Ms: Math.round(percentile(timings, 0.5)),
     p95Ms: Math.round(percentile(timings, 0.95)),

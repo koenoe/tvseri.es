@@ -106,7 +106,10 @@ export const homePage = (date: string, week: string): ReadonlyArray<Call> =>
     '/duration',
   ].map((path) => ({ kind: 'home', path }));
 
-const signedInHome = (userId: string, date: string): ReadonlyArray<Call> =>
+export const signedInHome = (
+  userId: string,
+  date: string,
+): ReadonlyArray<Call> =>
   [
     '/me/overview?view=up-next',
     `/me/home/because-you-watched?date=${date}`,
@@ -114,7 +117,7 @@ const signedInHome = (userId: string, date: string): ReadonlyArray<Call> =>
     '/me/home/more-genre',
   ].map((path) => ({ as: userId, kind: 'home-me', path }));
 
-const profilePage = (userId: string): ReadonlyArray<Call> => [
+export const profilePage = (userId: string): ReadonlyArray<Call> => [
   { as: userId, kind: 'profile', path: '/me/overview' },
 ];
 

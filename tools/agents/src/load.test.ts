@@ -46,4 +46,11 @@ describe('groupByWorktree', () => {
       ['(not a worktree)', 5, 1],
     ]);
   });
+
+  it('walks up through idle ancestors that are not among the busy ones shown', () => {
+    const busy = procs.filter((proc) => proc.pid !== 10);
+    const cwds = new Map([[10, '/w/repo-show/apps/web']]);
+    const groups = groupByWorktree(busy, cwds, ['/w/repo-show'], procs);
+    expect(groups.find((g) => g.name === 'repo-show')?.procs).toBe(1);
+  });
 });

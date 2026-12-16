@@ -35,7 +35,6 @@ describe('when ps fails', () => {
       ...owner,
       branch: 'b',
       command: 'next build',
-      heartbeatAt: '2026-11-12T10:00:00.000Z',
       id: 'job',
       queuedAt: '2026-11-12T10:00:00.000Z',
       stream: 'show',

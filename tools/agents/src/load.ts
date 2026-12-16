@@ -46,13 +46,7 @@ const worktreeOf = (
 ): string | undefined =>
   [...roots]
     .sort((a, b) => b.length - a.length)
-    .find(
-      (root) =>
-        text === root ||
-        text.startsWith(`${root}/`) ||
-        text.includes(`${root}/`) ||
-        text.endsWith(root),
-    );
+    .find((root) => text.includes(`${root}/`) || text.endsWith(root));
 
 export type Group = Readonly<{
   cpu: number;
@@ -65,14 +59,16 @@ export type Group = Readonly<{
 /**
  * Sums CPU and memory per worktree. A process belongs to a worktree by its
  * cwd or command line, else by its nearest ancestor that does (Chrome under
- * Playwright, Next's workers).
+ * Playwright, Next's workers). Ancestors come from `all`, so an idle parent
+ * outside the busy list shown still names its children's worktree.
  */
 export const groupByWorktree = (
   procs: readonly CpuProc[],
   cwds: ReadonlyMap<number, string>,
   roots: readonly string[],
+  all: readonly CpuProc[] = procs,
 ): readonly Group[] => {
-  const byPid = new Map(procs.map((p) => [p.pid, p]));
+  const byPid = new Map(all.map((p) => [p.pid, p]));
   const ownerOf = (proc: CpuProc): string => {
     let current: CpuProc | undefined = proc;
     for (let depth = 0; current && depth < 12; depth += 1) {
@@ -151,6 +147,7 @@ export const load = (ctx: Context, argv: readonly string[]) => {
     busy,
     processCwds([...lookup].filter((pid) => pid > 1)),
     roots,
+    procs,
   );
 
   const overLoad = one > maxLoad;

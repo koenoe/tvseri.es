@@ -7,7 +7,7 @@ import { onMatch } from '../../../apps/api/test/fakeHttp';
  * real service: the rig replaces global `fetch` with the API tests' fake.
  */
 
-const SHOWS = 3000;
+export const SHOW_COUNT = 3000;
 const PEOPLE_BASE = 100_000;
 const PEOPLE = 6000;
 
@@ -168,7 +168,7 @@ const images = (id: number) => ({
 const tvCredits = (personId: number) => {
   const count = 30 + (mix(personId) % 60);
   const credit = (index: number) => {
-    const showId = 1 + (mix(personId * 97 + index) % SHOWS);
+    const showId = 1 + (mix(personId * 97 + index) % SHOW_COUNT);
     const undated = index % 12 === 0;
     return {
       character: index % 9 === 0 ? 'Self' : `Role ${index}`,
@@ -205,7 +205,7 @@ const person = (id: number) => ({
 const page = (seed: number, size = 20) => ({
   page: 1,
   results: Array.from({ length: size }, (_, index) =>
-    showSummary(1 + (mix(seed + index) % SHOWS)),
+    showSummary(1 + (mix(seed + index) % SHOW_COUNT)),
   ),
   total_pages: 50,
   total_results: 1000,
@@ -236,7 +236,7 @@ const tmdb = (url: URL) => {
   const appended = url.searchParams.get('append_to_response') ?? '';
 
   if (kind === 'tv' && Number.isFinite(id)) {
-    if (id < 1 || id > SHOWS) {
+    if (id < 1 || id > SHOW_COUNT) {
       return missing;
     }
     if (!sub) return ok(show(id, appended));
@@ -352,5 +352,3 @@ export const installSyntheticUpstream = () => {
     () => ok({ results: { bindings: [] } }),
   );
 };
-
-export const SHOW_COUNT = SHOWS;

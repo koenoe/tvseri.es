@@ -553,7 +553,6 @@ const runSignups = async () => {
     const tmdb = callsPerSecond(TMDB).reduce((sum, count) => sum + count, 0);
     writeReport({
       batch: label,
-      commit: process.env.LOAD_LABEL ?? 'unlabelled',
       config: {
         burstSeconds: BURST_SECONDS,
         instances: INSTANCES,

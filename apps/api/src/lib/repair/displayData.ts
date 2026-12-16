@@ -1,17 +1,13 @@
-import {
-  type AttributeValue,
-  ScanCommand,
-  UpdateItemCommand,
-} from '@aws-sdk/client-dynamodb';
-import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
+import { UpdateItemCommand } from '@aws-sdk/client-dynamodb';
+import { marshall } from '@aws-sdk/util-dynamodb';
 import type { TvSeries, WatchProvider } from '@tvseri.es/schemas';
 import { buildLogoImageUrl } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 
 import { providersForWrite, readShow } from '@/lib/catalogue';
-import client from '@/lib/db/client';
 import { writeIf } from '@/lib/db/conditional';
 import { LIST_PREFIX, PARKED_WATCHLIST_PREFIX } from '@/lib/db/list/keys';
+import { scanPages } from '@/lib/db/scan';
 import { catalogued } from '@/lib/marking/catalogued';
 import { withProviderColors } from '@/lib/providerColors';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
@@ -44,30 +40,6 @@ const listFields = (show: TvSeries) => ({
   status: show.status,
   title: show.title,
 });
-
-/** A table's rows, a scan page at a time */
-async function* scanPages(
-  table: string,
-  filter?: Readonly<{ expression: string; values: Row }>,
-): AsyncGenerator<Row[]> {
-  let start: Record<string, AttributeValue> | undefined;
-  do {
-    const page = await client.send(
-      new ScanCommand({
-        ExclusiveStartKey: start,
-        ...(filter && {
-          ...(Object.keys(filter.values).length > 0 && {
-            ExpressionAttributeValues: marshall(filter.values),
-          }),
-          FilterExpression: filter.expression,
-        }),
-        TableName: table,
-      }),
-    );
-    yield (page.Items ?? []).map((item) => unmarshall(item));
-    start = page.LastEvaluatedKey;
-  } while (start);
-}
 
 /** The fields of `wanted` that `row` holds otherwise */
 const differing = (row: Row, wanted: Row): Row =>

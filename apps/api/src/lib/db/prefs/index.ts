@@ -17,6 +17,7 @@ import client from '../client';
 import { writeIf } from '../conditional';
 import { PREF_SERIES_PREFIX, parsePrefSk, prefSk, userPk } from '../list/keys';
 import { queryAll } from '../query';
+import { watchingNowChanged } from '../watchingNow';
 
 /**
  * In the Lists table beside the list items (`sk PREF#SERIES#<seriesId>`), with
@@ -230,6 +231,7 @@ export const updateSeriesPrefs = async (
   );
 
   if (!unskip) {
+    await watchingNowChanged(userId);
     return toSeriesPrefs(unmarshall(result.Attributes!) as StoredPrefs);
   }
 
@@ -242,7 +244,21 @@ export const updateSeriesPrefs = async (
       UpdateExpression: 'DELETE skipped :unskip',
     }),
   );
+  await watchingNowChanged(userId);
   return toSeriesPrefs(unmarshall(unskipped.Attributes!) as StoredPrefs);
+};
+
+/**
+ * A conditional write to a user's prefs: what they are watching now is worked
+ * out from them (`lib/watchingNow`), so a write that happened says so
+ */
+const writePrefsIf = async (
+  userId: string,
+  command: UpdateItemCommand,
+): Promise<void> => {
+  if (await writeIf(command)) {
+    await watchingNowChanged(userId);
+  }
 };
 
 /**
@@ -258,7 +274,8 @@ const clearSkippedForSeries = async (
   if (codes.length === 0) {
     return;
   }
-  await writeIf(
+  await writePrefsIf(
+    userId,
     new UpdateItemCommand({
       ConditionExpression: 'attribute_exists(skipped)',
       ExpressionAttributeValues: marshall({ ':codes': new Set(codes) }),
@@ -332,7 +349,8 @@ const endPause = async (
   seriesId: number,
   { before, stops }: Readonly<{ before?: number; stops: boolean }>,
 ) => {
-  await writeIf(
+  await writePrefsIf(
+    userId,
     new UpdateItemCommand({
       ConditionExpression: [
         stops ? 'paused IN (:stop, :snooze)' : 'paused = :snooze',
@@ -366,7 +384,8 @@ const endWait = async (
   season: number,
   watchedAt: number,
 ) => {
-  await writeIf(
+  await writePrefsIf(
+    userId,
     new UpdateItemCommand({
       ConditionExpression: 'waitSeason = :season AND waitAt < :watchedAt',
       ExpressionAttributeValues: marshall({
@@ -481,7 +500,8 @@ export const restoreSkipped = async (
   if (codes.length === 0) {
     return;
   }
-  await writeIf(
+  await writePrefsIf(
+    userId,
     new UpdateItemCommand({
       ConditionExpression: 'attribute_exists(pk)',
       ExpressionAttributeValues: marshall({

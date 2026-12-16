@@ -232,11 +232,17 @@ const runHot = async () => {
   }
 
   holdAnswers = false;
-  // A new UTC day: anything worked out for the day before is read again
-  const nextDay = Math.ceil((Date.now() + 1) / 86_400_000) * 86_400_000;
-  vi.setSystemTime(nextDay + 60_000);
-  await recordWatching('nextDayFirst');
-  await recordWatching('nextDaySecond');
+  // A new UTC day, for each view first: what was worked out the day before
+  // is read again (Circle and the follow list share people, so each gets a
+  // day of its own)
+  const firstDay = Math.ceil((Date.now() + 1) / 86_400_000) * 86_400_000;
+  for (const [index, call] of watchingCalls().entries()) {
+    vi.setSystemTime(firstDay + index * 86_400_000 + 60_000);
+    const byMoment = watching.get(call.kind) ?? {};
+    byMoment.nextDayFirst = await measureOne(call);
+    byMoment.nextDaySecond = await measureOne(call);
+    watching.set(call.kind, byMoment);
+  }
 
   const report = {
     commit: process.env.LOAD_LABEL ?? 'unlabelled',

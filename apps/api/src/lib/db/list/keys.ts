@@ -1,9 +1,10 @@
 /**
  * The Lists table's key formats, built here for every reader and writer. A
  * user's partition (`USER#<userId>`) holds list items (`LIST#`), per-show
- * prefs (`PREF#`), parked watchlist copies (`PARKED#`) and per-show watch
- * summaries (`AGG#`). Never change a format: stored items keep the one they
- * were written with, and a Query by prefix must not reach another kind.
+ * prefs (`PREF#`), parked watchlist copies (`PARKED#`), per-show watch
+ * summaries (`AGG#`) and what they are watching now (`WATCHING#NOW`). Never
+ * change a format: stored items keep the one they were written with, and a
+ * Query by prefix must not reach another kind.
  */
 
 /**
@@ -81,3 +82,6 @@ export const PARKED_WATCHLIST_PREFIX = 'PARKED#WATCHLIST#';
 /** A parked watchlist copy's sort key (outside `LIST#` and `PREF#`) */
 export const parkedWatchlistSk = (id: number) =>
   `${PARKED_WATCHLIST_PREFIX}${id}`;
+
+/** The one item holding what the user is watching now, as others see it */
+export const WATCHING_NOW_SK = 'WATCHING#NOW';

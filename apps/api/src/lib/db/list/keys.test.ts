@@ -17,6 +17,7 @@ import {
   ROLLUP_SHOW_PREFIX,
   seriesIndexPk,
   userPk,
+  WATCHING_NOW_SK,
 } from './keys';
 
 const USER = '01JABCDEFGHJKMNPQRSTVWXYZ0';
@@ -35,6 +36,7 @@ describe('the Lists table keys', () => {
     expect(prefSk(1399)).toBe('PREF#SERIES#1399');
     expect(parkedWatchlistSk(1399)).toBe('PARKED#WATCHLIST#1399');
     expect(seriesIndexPk(1399)).toBe('SERIES#1399');
+    expect(WATCHING_NOW_SK).toBe('WATCHING#NOW');
   });
 
   it('build every default list’s item keys', () => {
@@ -97,9 +99,12 @@ describe('the Lists table keys', () => {
       parkedWatchlistSk(1399),
       `${ROLLUP_SHOW_PREFIX}1399`,
       ROLLUP_META_SK,
+      WATCHING_NOW_SK,
     ]) {
       expect(other.startsWith(LIST_PREFIX)).toBe(false);
     }
+    expect(WATCHING_NOW_SK.startsWith(PREF_PREFIX)).toBe(false);
+    expect(WATCHING_NOW_SK.startsWith(ROLLUP_PREFIX)).toBe(false);
     expect(watchlistItem.startsWith(PREF_PREFIX)).toBe(false);
     expect(watchlistItem.startsWith(ROLLUP_PREFIX)).toBe(false);
   });

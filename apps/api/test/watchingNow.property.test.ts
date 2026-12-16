@@ -11,9 +11,12 @@ import { db } from './db';
 import { fakeShow } from './fixtures/tmdb';
 import { personId, seedFollow } from './follows';
 import { listItem, seedWatched, tmdbEpisode } from './library';
+import { markEpisode } from './markEpisode';
+import { measureReads } from './readUnits';
 import { request } from './request';
 import { seedUser } from './seed';
 import { resetTestState } from './state';
+import { withStream } from './stream';
 
 /**
  * The owner's rule: what someone is watching (the follow lists' "watching
@@ -28,6 +31,7 @@ fc.configureGlobal({ numRuns: 60, seed: 20261215 });
 
 const NOW = Date.parse('2026-11-12T12:00:00Z');
 const DAY = 86_400_000;
+const HOUR = 3_600_000;
 const PERSON = personId('watcher');
 const VIEWER = personId('viewer');
 
@@ -61,8 +65,8 @@ const prefArb = (seasonCount: number) =>
     fc.record({
       paused: fc.constant('snooze'),
       pausedAt: fc.constant(NOW - 5 * DAY),
-      // ran out, or still holds
-      snoozedUntil: fc.constantFrom(NOW - DAY, NOW + DAY),
+      // ran out, runs out later today, or still holds tomorrow
+      snoozedUntil: fc.constantFrom(NOW - DAY, NOW + 3 * HOUR, NOW + DAY),
     }),
     fc.record({ paused: fc.constant('stop'), pausedAt: fc.constant(1) }),
     fc.record(
@@ -104,14 +108,20 @@ const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const seedSeries = (series: Series, id: number) => {
   const { seasons } = series;
   const airing = seasons.findIndex((season) => season.aired < season.episodes);
-  const nextToAir =
-    airing === -1
-      ? null
-      : tmdbEpisode(
+  const airingSeason = seasons[airing];
+  const nextToAir = airingSeason
+    ? {
+        ...tmdbEpisode(
           airing + 1,
-          (seasons[airing]?.aired ?? 0) + 1,
+          airingSeason.aired + 1,
           isoDay(NOW + 3 * DAY),
-        );
+        ),
+        // the season's last: all out once it airs, a wait on it ends
+        ...(airingSeason.aired + 1 === airingSeason.episodes && {
+          episode_type: 'finale',
+        }),
+      }
+    : null;
   fakeShow({
     ...(nextToAir && { extra: { next_episode_to_air: nextToAir } }),
     id,
@@ -159,6 +169,8 @@ const seedSeries = (series: Series, id: number) => {
 
 const seed = (library: ReadonlyArray<Series>) => {
   resetTestState();
+  // each run starts at NOW (a run before may have moved the clock on)
+  vi.setSystemTime(NOW);
   seedUser({ id: PERSON, username: 'watcher' });
   seedUser({ followingCount: 1, id: VIEWER, username: 'viewer' });
   seedFollow(VIEWER, PERSON, 1000);
@@ -229,6 +241,133 @@ describe('what someone is watching is Up next’s first series, everywhere', () 
         if (upNextHead !== null) {
           expect(watching.items.map((item) => item.id)).toContain(upNextHead);
         }
+      }),
+    );
+  });
+});
+
+/** What the follow list says the person watches, and their own Up next's head */
+const bothSay = async () => {
+  const [overview, following] = await Promise.all([
+    read(`/user/${PERSON}/overview`, OverviewSchema),
+    read(
+      `/user/${VIEWER}/following?include=watching&limit=24`,
+      FollowPageSchema,
+    ),
+  ]);
+  return {
+    stored:
+      following.items.find((item) => item.id === PERSON)?.watching?.seriesId ??
+      null,
+    upNext: overview.upNext[0]?.seriesId ?? null,
+  };
+};
+
+const followListReads = async () =>
+  (
+    await measureReads(() =>
+      request(`/user/${VIEWER}/following?include=watching&limit=24`, {
+        as: VIEWER,
+      }),
+    )
+  ).report.commands;
+
+/** A write of the person's that can change Up next's head, on series `id` */
+const actionArb = fc.record({
+  id: fc.integer({ max: 4, min: 1 }),
+  kind: fc.constantFrom(
+    'stop',
+    'snooze',
+    'back',
+    'wait',
+    'remove',
+    'mark',
+  ) as fc.Arbitrary<'stop' | 'snooze' | 'back' | 'wait' | 'remove' | 'mark'>,
+});
+
+type Action = typeof actionArb extends fc.Arbitrary<infer T> ? T : never;
+
+const perform = async (action: Action, library: ReadonlyArray<Series>) => {
+  const series = library[action.id - 1];
+  if (!series) {
+    return;
+  }
+  const prefs = (body: Record<string, unknown>) =>
+    request(`/me/series/${action.id}/prefs`, {
+      as: PERSON,
+      body,
+      method: 'PATCH',
+    });
+  switch (action.kind) {
+    case 'stop':
+      return prefs({ paused: 'stop' });
+    case 'snooze':
+      return prefs({ paused: 'snooze' });
+    case 'back':
+      return prefs({ paused: null });
+    case 'wait':
+      return prefs({ waitSeason: series.seasons.length });
+    case 'remove':
+      return request(`/user/${PERSON}/list/in_progress/${action.id}`, {
+        as: PERSON,
+        method: 'DELETE',
+      });
+    case 'mark':
+      // the first aired episode, through the watched stream
+      return withStream(() =>
+        markEpisode({ episode: 1, season: 1, show: action.id, userId: PERSON }),
+      );
+  }
+};
+
+describe('what someone is watching, stored, is the rule worked out live', () => {
+  it('is served stored, and equals Up next’s head until it says it holds and after', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        libraryArb,
+        // later the same day (a snooze ends), or up to four days on
+        // (episodes air, waits end, days turn)
+        fc.oneof(
+          fc.integer({ max: 12 * 60 - 1, min: 0 }),
+          fc.integer({ max: 4 * 24 * 60, min: 0 }),
+        ),
+        async (library, minutesOn) => {
+          seed(library);
+          const first = await bothSay();
+          expect(first.stored).toBe(first.upNext);
+          // the first view stored it: the next one reads no In progress
+          expect((await followListReads()).QueryCommand).toBe(1);
+
+          vi.setSystemTime(NOW + minutesOn * 60_000);
+          const later = await bothSay();
+          expect(later.stored).toBe(later.upNext);
+        },
+      ),
+    );
+  });
+
+  it('is never served out of date after a write that changes it', async () => {
+    await fc.assert(
+      fc.asyncProperty(libraryArb, actionArb, async (library, action) => {
+        seed(library);
+        await bothSay();
+        await perform(action, library);
+        const after = await bothSay();
+        expect(after.stored).toBe(after.upNext);
+      }),
+    );
+  });
+
+  it('is worked out by the watched stream, so a view after a mark reads it stored', async () => {
+    await fc.assert(
+      fc.asyncProperty(libraryArb, async (library) => {
+        seed(library);
+        await withStream(() =>
+          markEpisode({ episode: 1, season: 1, show: 1, userId: PERSON }),
+        );
+        expect((await followListReads()).QueryCommand).toBe(1);
+        const after = await bothSay();
+        expect(after.stored).toBe(after.upNext);
       }),
     );
   });

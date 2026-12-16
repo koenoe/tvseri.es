@@ -1,6 +1,8 @@
 import type { UpNextItem, WatchingNow } from '@tvseri.es/schemas';
 import { resolveSeasonMinutes } from '../runtime/minutesFor';
+import { isSnoozed } from '../series/snoozed';
 import { isOver } from '../series/status';
+import { DAY_MS, startOfDayUtc } from '../time/utc';
 import { upNextPlaceOf } from './place';
 import {
   byRecent,
@@ -47,6 +49,29 @@ export const watchingNowOf = (
         title: head.facts.title,
       }
     : null;
+};
+
+/**
+ * Until when `watchingNowOf` gives the same answer without a write: it reads
+ * the clock only through air dates, which count by UTC day (`hasAiredAt`),
+ * and snoozes, which end at their instant (`isSnoozed`). So the next UTC
+ * midnight, or a snooze of the member's series ending before it. `prefs` are
+ * those of the series `watchingNowOf` was given.
+ */
+export const watchingNowHoldsUntil = (
+  prefs: Iterable<
+    Readonly<{ paused?: string | null; snoozedUntil?: number | null }>
+  >,
+  now: number,
+): number => {
+  let until = startOfDayUtc(now) + DAY_MS;
+  for (const pref of prefs) {
+    const ends = pref.snoozedUntil;
+    if (isSnoozed(pref, now) && typeof ends === 'number' && ends < until) {
+      until = ends;
+    }
+  }
+  return until;
 };
 
 export const buildUpNext = (states: ReadonlyArray<ShowState>): UpNextItem[] =>

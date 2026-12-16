@@ -9,8 +9,8 @@ import { type LibraryEntry, toLibraryIds } from '@tvseri.es/utils';
 
 import { type FollowUser, getFollowers, getFollowing } from '@/lib/db/follow';
 import { readLibrary } from '@/lib/library';
-import { readWatchingNowMany } from '@/lib/overview';
 import { byClosestMatch, computeTaste } from '@/lib/tasteMatch';
+import { readWatchingNowMany } from '@/lib/watchingNow';
 import { createLimiter } from '@/utils/limit';
 
 /**

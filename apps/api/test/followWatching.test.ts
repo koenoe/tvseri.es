@@ -128,6 +128,59 @@ describe('?include=watching on the follow lists', () => {
     });
   });
 
+  it('says the series waited for once its season is all out, the next UTC day', async () => {
+    setup();
+    // Series 2's finale airs tomorrow: the wait ends then, with no write
+    fakeShow({
+      extra: {
+        next_episode_to_air: {
+          ...tmdbEpisode(1, 3, '2026-11-13'),
+          episode_type: 'finale',
+        },
+      },
+      id: 2,
+      seasons: [{ airDate: '2026-10-30', aired: 2, episodes: 3 }],
+      status: 'Returning Series',
+    });
+    db.seed('Lists', [
+      {
+        pk: userPk(id('watcher')),
+        seriesId: 2,
+        sk: prefSk(2),
+        waitAt: AT,
+        waitSeason: 1,
+      },
+    ]);
+    const watcherSays = async () =>
+      (
+        await page(`/user/${OWNER}/following?include=watching&limit=24`)
+      ).items.find((item) => item.username === 'watcher')?.watching;
+    expect(await watcherSays()).toMatchObject({ seriesId: 1 });
+    vi.setSystemTime(new Date('2026-11-13T00:05:00Z'));
+    expect(await watcherSays()).toMatchObject({ seriesId: 2 });
+  });
+
+  it('says a snoozed series again once its snooze ends, later that day', async () => {
+    setup();
+    db.seed('Lists', [
+      {
+        paused: 'snooze',
+        pausedAt: Date.now() - HOUR,
+        pk: userPk(id('watcher')),
+        seriesId: 2,
+        sk: prefSk(2),
+        snoozedUntil: Date.now() + 3 * HOUR,
+      },
+    ]);
+    const watcherSays = async () =>
+      (
+        await page(`/user/${OWNER}/following?include=watching&limit=24`)
+      ).items.find((item) => item.username === 'watcher')?.watching;
+    expect(await watcherSays()).toMatchObject({ seriesId: 1 });
+    vi.setSystemTime(Date.now() + 4 * HOUR);
+    expect(await watcherSays()).toMatchObject({ seriesId: 2 });
+  });
+
   it('asks TMDB at most 20 times for a page of people whose series it has no facts of', async () => {
     seedUser({ id: OWNER });
     seedUser({ id: VIEWER });
@@ -174,12 +227,12 @@ describe('?include=watching on the follow lists', () => {
     ).toBe(200);
   });
 
-  it('reads each row’s Up next as Up next does (measured)', async () => {
+  it('reads what each row watches as stored, in one read (measured)', async () => {
     setup();
     for (const name of ['watcher', 'stopper', 'allstopped']) {
       await seedRollups(id(name));
     }
-    // A first view stores the series' facts (shared by every member)
+    // A first view stores the series' facts and what each row watches
     await request(`/user/${OWNER}/following?include=watching&limit=24`, {
       as: VIEWER,
     });
@@ -189,12 +242,34 @@ describe('?include=watching on the follow lists', () => {
       }),
     );
     console.info('following include=watching reads', JSON.stringify(report));
+    // the follow Query; the users' BatchGets and one of what the 4 watch;
+    // no TMDB, never the Watched table
+    expect(report.commands.QueryCommand).toBe(1);
+    expect(report.commands.BatchGetItemCommand).toBe(2 + 1);
+    expect(report.rru.Watched ?? 0).toBe(0);
+    expect(report.rru.Lists).toBeLessThanOrEqual(2);
+  });
+
+  it('works out a row live while its answer isn’t stored (measured)', async () => {
+    setup();
+    for (const name of ['watcher', 'stopper', 'allstopped']) {
+      await seedRollups(id(name));
+    }
+    // facts stored by a view; then a new day: nothing stored holds
+    await request(`/user/${OWNER}/following?include=watching&limit=24`, {
+      as: VIEWER,
+    });
+    vi.setSystemTime(new Date('2026-11-13T00:30:00Z'));
+    const { report } = await measureReads(() =>
+      request(`/user/${OWNER}/following?include=watching&limit=24`, {
+        as: VIEWER,
+      }),
+    );
     // the follow Query + one In progress Query per row; for the three rows
     // with series in progress, one BatchGetItem each of prefs, summaries and
-    // facts; the users' BatchGets; never the Watched table
+    // facts; the users' BatchGets and one of what is stored
     expect(report.commands.QueryCommand).toBe(1 + 4);
-    expect(report.commands.BatchGetItemCommand).toBe(2 + 3 * 3);
+    expect(report.commands.BatchGetItemCommand).toBe(2 + 1 + 3 * 3);
     expect(report.rru.Watched ?? 0).toBe(0);
-    expect(report.rru.Lists).toBeLessThanOrEqual(12);
   });
 });

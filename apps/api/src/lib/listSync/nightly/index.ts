@@ -4,6 +4,7 @@ import {
   readWatchedCounters,
 } from '@/lib/profileCounters';
 import { buildRollups } from '@/lib/rollups';
+import { refreshWatchingNow } from '@/lib/watchingNow';
 import type { ChangeBudget } from '../budget';
 import { checkCaughtUpShows } from './caughtUp';
 import { reconcileUserLists } from './reconcile';
@@ -13,7 +14,9 @@ import { reconcileUserLists } from './reconcile';
  * caught-up check, then the reconcile (which reads the lists as the check
  * left them), then the counter heal and the per-show summaries from that
  * same read (no extra read). Every list change counts against `budget`;
- * what it refuses is left for a later night.
+ * what it refuses is left for a later night. Last, what they are watching
+ * now is worked out for the new day (`refreshWatchingNow`), so the day's
+ * first Circle and follow-list views find it stored.
  */
 export const validateUserLists = async (
   input: Readonly<{
@@ -41,4 +44,5 @@ export const validateUserLists = async (
   await healWatchedCounters(userId, counters, totals);
   // The per-show summaries: built the first night, repaired after
   await buildRollups(userId, bySeries, asOf);
+  await refreshWatchingNow(userId, Date.now());
 };

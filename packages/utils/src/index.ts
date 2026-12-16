@@ -83,7 +83,12 @@ export {
   type ShowState,
   type WatchedEpisode,
 } from './overview/showState';
-export { buildUpNext, upNextStates, watchingNowOf } from './overview/upNext';
+export {
+  buildUpNext,
+  upNextStates,
+  watchingNowHoldsUntil,
+  watchingNowOf,
+} from './overview/upNext';
 export {
   seriesViewerState,
   viewerStateSeriesOf,

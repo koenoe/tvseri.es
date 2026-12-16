@@ -50,13 +50,13 @@ import {
   PROGRESS_ATTRIBUTES,
 } from '@/lib/db/watched';
 import { withListFacts } from '@/lib/listFacts';
-import { readWatchingNowMany } from '@/lib/overview';
 import {
   getAllTimeSourceCounts,
   getAllTimeWatchedCount,
   getAllTimeWatchedRuntime,
 } from '@/lib/profileCounters';
 import { fetchTvSeriesWatchProvider } from '@/lib/tmdb/watchProviders';
+import { readWatchingNowMany } from '@/lib/watchingNow';
 import { eraseMarks, recordMarks, recordScopeMark } from '@/lib/watchLog';
 import { requireAuth } from '@/middleware/auth';
 import {

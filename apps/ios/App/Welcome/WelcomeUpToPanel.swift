@@ -43,7 +43,7 @@ struct WelcomeUpToPanel: View {
                     // The chips still to come, at the grid's own size.
                     WelcomeChipGrid(count: ghostChips, columns: columns) {
                         ForEach(0..<ghostChips, id: \.self) { _ in
-                            WelcomeChipGhost()
+                            WelcomeChipGhost(size: .episode)
                         }
                     }
                     .ghostPulse()
@@ -95,7 +95,7 @@ struct WelcomeUpToPanel: View {
                     Button {
                         onPick(ref)
                     } label: {
-                        WelcomeChip(label: MarkChip.episodeLabel(episode.episodeNumber), look: look)
+                        WelcomeChip(label: MarkChip.episodeLabel(episode.episodeNumber), look: look, size: .episode)
                     }
                     .buttonStyle(.plain)
                     .disabled(!episode.isAired)

@@ -6,15 +6,14 @@ import SwiftUI
 enum WelcomeGlass {
     static let radius: CGFloat = 16
     static let padding = Spacing.s20
-    /// A chip's corner: concentric with the panel's where the padding
-    /// leaves room (the panel's less its padding), never under 8.
-    static let chipRadius = max(radius - padding, 8)
-    /// A chip's height: a 44 pt target (HIG).
-    static let chipHeight: CGFloat = 44
+    static let chipRadius: CGFloat = 10
     static let chipSpacing = Spacing.s8
-    /// A grid past this many rows scrolls, a part of the next row showing.
+    /// A grid past this many rows scrolls.
     static let visibleRows = 4
-    static let peek = Spacing.s12
+    /// The scrolling grid's height: four 40 pt rows and a part of the next.
+    static let scrollHeight: CGFloat = 196
+    /// Every chip's target, whatever it draws (HIG, hit targets).
+    static let hitHeight: CGFloat = 44
 }
 
 /// The glass panel: the content on the card's material, inside its rim.
@@ -65,30 +64,50 @@ struct WelcomeChip: View {
         }
     }
 
+    /// The drawn height: an episode 40, a season 44.
+    enum Size {
+        case episode, season
+
+        var height: CGFloat {
+            switch self {
+            case .episode: 40
+            case .season: 44
+            }
+        }
+    }
+
     let label: String
     var look = Look.open
+    let size: Size
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: WelcomeGlass.chipRadius)
+        // A 40 pt episode chip still takes a 44 pt touch, without moving
+        // the grid (the band past it draws nothing).
+        let reach = max(0, (WelcomeGlass.hitHeight - size.height) / 2)
         Text(verbatim: label)
             .kitFont(.bodySm, weight: .medium)
             .monospacedDigit()
             .foregroundStyle(.white.opacity(look.text))
             .frame(maxWidth: .infinity)
-            .frame(height: WelcomeGlass.chipHeight)
+            .frame(height: size.height)
             .background(.white.opacity(look.fill), in: shape)
             .overlay {
                 shape.strokeBorder(.white.opacity(look.rim), lineWidth: 1)
             }
+            .padding(.vertical, reach)
             .contentShape(.rect)
+            .padding(.vertical, -reach)
     }
 }
 
 /// A chip still to come: the chip's own box.
 struct WelcomeChipGhost: View {
+    let size: WelcomeChip.Size
+
     var body: some View {
         Ghost(shape: RoundedRectangle(cornerRadius: WelcomeGlass.chipRadius))
-            .frame(height: WelcomeGlass.chipHeight)
+            .frame(height: size.height)
     }
 }
 
@@ -111,13 +130,7 @@ struct WelcomeChipGrid<Content: View>: View {
                 grid
             }
             .scrollIndicators(.hidden)
-            .frame(height: Self.scrollHeight)
+            .frame(height: WelcomeGlass.scrollHeight)
         }
-    }
-
-    /// The visible rows and their gaps, and a part of the next row.
-    private static var scrollHeight: CGFloat {
-        let rows = CGFloat(WelcomeGlass.visibleRows)
-        return rows * WelcomeGlass.chipHeight + (rows - 1) * WelcomeGlass.chipSpacing + WelcomeGlass.peek
     }
 }

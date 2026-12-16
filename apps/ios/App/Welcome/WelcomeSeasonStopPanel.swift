@@ -30,7 +30,7 @@ struct WelcomeSeasonStopPanel: View {
                         Button {
                             onPick(season)
                         } label: {
-                            WelcomeChip(label: Welcome.fill(welcome.watched.season, ["n": String(season)]))
+                            WelcomeChip(label: Welcome.fill(welcome.watched.season, ["n": String(season)]), size: .season)
                         }
                         .buttonStyle(.plain)
                     }

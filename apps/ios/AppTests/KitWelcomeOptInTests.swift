@@ -16,8 +16,7 @@ extension WindowSuites {
         // MARK: Toast
 
         /// Closed, the toast hugs its words between the page margins,
-        /// centred on the content; a long one starts at the page margin.
-        /// Never the full width.
+        /// centred on the content, long or short: never the full width.
         @Test func closedToastHugsItsWordsBetweenThePageMargins() async throws {
             let pose = SnapshotWindow.closed
             let content = pose.size.width - pose.bar
@@ -26,8 +25,10 @@ extension WindowSuites {
             #expect(abs(short.midX - content / 2) <= 1, "a short toast isn't centred: \(short)")
 
             let long = try await toastFrame(in: pose, message: "Marked 12 episodes of The Expanse as watched, from season 2 episode 4 to the finale")
-            #expect(abs(long.minX - Spacing.page) <= 1, "a long toast starts at \(long.minX), not the page margin")
-            #expect(abs(long.maxX - (content - Spacing.page)) <= 1, "a long toast ends at \(long.maxX)")
+            #expect(long.minX >= Spacing.page - 0.5, "a long toast starts at \(long.minX), past the page margin")
+            #expect(long.maxX <= content - Spacing.page + 0.5, "a long toast ends at \(long.maxX), past the page margin")
+            #expect(long.width > short.width, "a long toast didn't grow: \(long)")
+            #expect(abs(long.midX - content / 2) <= 1, "a long toast isn't centred: \(long)")
         }
 
         /// Open wide it sits in the right pane, clear of the fold, centred

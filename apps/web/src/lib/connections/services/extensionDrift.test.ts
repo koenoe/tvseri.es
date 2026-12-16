@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import {
   CONNECTION_SERVICES,
+  CONNECTION_SIGN_IN,
   ConnectionLinkCheckRequestSchema,
   type ConnectionService,
+  connectionStorageRead,
   LINK_CODE_LIFETIME_MS,
   MANUAL_SYNC_SERVICES,
 } from '@tvseri.es/schemas';
@@ -25,6 +27,8 @@ type Services = Readonly<{
       string,
       Readonly<{
         cookieDomain?: string;
+        /** The cookie whose presence means signed in */
+        sessionCookie?: string;
         /** The popup tile's ground: the site's tile's colours */
         ground: string;
         name: string;
@@ -94,6 +98,22 @@ describe('the extension and the site', () => {
     expect(SERVICES[id]?.name).toBe(card.name);
     expect(SERVICES[id]?.site).toBe(card.site);
   });
+
+  // The site's sign-in table (`packages/schemas`), which the native app reads
+  // with its link code: the extension's copy of it, field by field
+  it.each(CONNECTION_SERVICES)(
+    'reads %s’s session as the site’s table says',
+    (id) => {
+      const site = CONNECTION_SIGN_IN[id];
+      const extension = SERVICES[id];
+      expect(extension?.cookieDomain).toBe(site.cookieDomain);
+      expect(extension?.sessionCookie).toBe(site.sessionCookie);
+      expect(extension?.site).toBe(site.site);
+      expect(extension?.storageOrigin).toBe(site.storage?.origin);
+      expect(extension?.storageClientId).toBe(site.storage?.clientId);
+      expect(extension?.renewal).toEqual(site.storage?.renewal);
+    },
+  );
 
   /**
    * Whether a service's session sits on subdomains too, so the extension
@@ -186,9 +206,9 @@ describe('the extension and the site', () => {
       new URL('../../../../../api/src/lib/disney/client.ts', import.meta.url),
       'utf8',
     );
-    const renewal = SERVICES.disney?.renewal;
+    const renewal = CONNECTION_SIGN_IN.disney.storage?.renewal;
     expect(renewal?.headers['x-bamsdk-client-id']).toBe(
-      SERVICES.disney?.storageClientId,
+      CONNECTION_SIGN_IN.disney.storage?.clientId,
     );
     for (const [name, value] of Object.entries(renewal?.headers ?? {})) {
       expect(client).toContain(`'${name}': '${value}'`);
@@ -209,6 +229,59 @@ describe('the extension and the site', () => {
           colour === '#000000' ? 'bg-black' : colour.toLowerCase(),
         );
       }
+    },
+  );
+
+  /**
+   * The iOS app reads Disney+'s storage in its own web view with the
+   * extension's function: the server hands it over with the link code
+   * (`connectionStorageRead`), so a change here follows there without an
+   * app release. Its body, word for word.
+   */
+  it('lends the iOS app its Disney+ read, word for word', () => {
+    const signature = 'async function renewDisneySignIn(clientId, renewal) {\n';
+    const background = readFileSync(extensionFile('background.js'), 'utf8');
+    const start = background.indexOf(signature);
+    expect(start).toBeGreaterThan(-1);
+    const body = background.slice(
+      start + signature.length,
+      background.indexOf('\n}\n', start),
+    );
+    const script = connectionStorageRead('disney')?.script ?? '';
+    const opening = 'const renew = async (clientId, renewal) => {\n';
+    const closing =
+      '\n};\nreturn JSON.stringify(await renew(clientId, renewal));';
+    expect(script.startsWith(opening)).toBe(true);
+    expect(script.endsWith(closing)).toBe(true);
+    expect(script.slice(opening.length, -closing.length)).toBe(body);
+  });
+
+  /**
+   * The iOS app's tiles are the extension's own marks, a file each: only the
+   * fill is dropped (the tile tints them), and Prime Video's box is cropped to
+   * its wordmark, as the site's is.
+   */
+  it.each(CONNECTION_SERVICES)(
+    'draws %s in the iOS app with the extension’s mark',
+    (id) => {
+      const extension = readFileSync(
+        extensionFile(`icons/services/${id}.svg`),
+        'utf8',
+      ).trim();
+      const app = readFileSync(
+        new URL(
+          `../../../../../../../ios/App/Resources/Assets.xcassets/ServiceMarks/ServiceMark.${id}.imageset/mark.svg`,
+          import.meta.url,
+        ),
+        'utf8',
+      ).trim();
+      const colour = /fill="#([0-9a-f]{6})"/.exec(extension)?.[1] ?? '';
+      const uncoloured = extension.replace(` fill="#${colour}"`, '');
+      const site =
+        id === 'prime'
+          ? uncoloured.replace('viewBox="0 0 24 24"', 'viewBox="0 7.9 24 8.2"')
+          : uncoloured;
+      expect(app).toBe(site);
     },
   );
 

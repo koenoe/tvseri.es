@@ -32,8 +32,8 @@
   },
   "firstLoadJs": {
     "/": 395242,
-    "/_not-found": 269767,
     "/[id]/[[...slug]]": 401117,
+    "/_not-found": 269767,
     "/country": 363583,
     "/country/[slug]": 363583,
     "/decade": 363583,
@@ -58,6 +58,7 @@
     "/settings/profile": 351012,
     "/settings/streaming-services": 378755,
     "/sign-in/error": 269767,
+    "/support": 328483,
     "/theme/[slug]": 363583,
     "/u/[username]": 417514,
     "/u/[username]/calendar": 371502,

@@ -160,7 +160,10 @@ describe('Undo of an unmark (marking-19, marking-20)', () => {
           expect(item.source).toBe(record.source);
           expect(item.importId).toBe(record.importId);
           const known = [PLEX, NETFLIX].find((p) => p.name === record.provider);
-          expect(item.watchProvider ?? null).toEqual(known ?? null);
+          // by id only: the API names the service
+          expect(item.watchProvider ?? null).toEqual(
+            known ? { id: known.id } : null,
+          );
           expect(item.episode.runtime).toBe(
             Math.min(1440, runtime ?? record.runtime),
           );
@@ -201,7 +204,6 @@ describe('toBatchItems (marking-21)', () => {
       episodeNumber: fc.integer({ max: 9999, min: 0 }),
       runtime: fc.integer({ max: 5000, min: -5 }),
       seasonNumber: fc.integer({ max: 999, min: 0 }),
-      stillPath: fc.constantFrom('', '/still.jpg'),
       when: markWhen,
     });
     fc.assert(
@@ -222,7 +224,6 @@ describe('toBatchItems (marking-21)', () => {
               return {
                 ...episodeOf(ref, known.runtime),
                 airDate: known.airDate,
-                stillPath: known.stillPath,
               };
             },
             now: NOW,
@@ -241,7 +242,6 @@ describe('toBatchItems (marking-21)', () => {
           for (const item of items) {
             expect(item.watchedAt).toBeGreaterThanOrEqual(MIN_WATCHED_AT);
             expect(item.watchedAt).toBeLessThanOrEqual(NOW);
-            expect(item.episode.stillPath).not.toBe('');
           }
         },
       ),

@@ -1,8 +1,6 @@
 import { dotLabels } from '@/components/ui/dots/dotLabels';
 import PageDots from '@/components/ui/dots/PageDots';
 
-import { COUNTDOWN_DOTS } from './countdownLayout';
-
 /** What a premiere's dot says (only these fields reach the client) */
 export type CountdownDot = Readonly<{
   /** "In 3 days": said with the title */
@@ -24,17 +22,17 @@ export default function CountdownDots({
 }>) {
   const titles = dots.map((dot) => dot.title);
   const labels = dotLabels(dots.map((dot) => `${dot.title}, ${dot.label}`));
+  // Top right on a card that clips: the title opens below, at the end
   return (
-    <div className={COUNTDOWN_DOTS}>
-      <PageDots
-        current={current}
-        label="Next premieres"
-        labels={labels}
-        onIntent={onWarm}
-        onSelect={onChoose}
-        tipAlign="start-until-lg"
-        titles={titles}
-      />
-    </div>
+    <PageDots
+      current={current}
+      label="Next premieres"
+      labels={labels}
+      onIntent={onWarm}
+      onSelect={onChoose}
+      tipAlign="end"
+      tipSide="below"
+      titles={titles}
+    />
   );
 }

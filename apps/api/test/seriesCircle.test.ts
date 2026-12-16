@@ -222,13 +222,18 @@ describe('GET /me/series/:id/circle', () => {
       'kai',
       'olu',
     ]);
-    // no library reads, and no refresh claim written
+    // no library reads, and nothing of the snapshot written (no refresh
+    // claim); the show's facts are its own
     expect(report.commands.QueryCommand).toBeUndefined();
-    expect(
-      db.calls
-        .slice(writes)
-        .some((command) => command.constructor.name === 'PutItemCommand'),
-    ).toBe(false);
+    const written = db.calls
+      .slice(writes)
+      .filter((command) => command.constructor.name === 'PutItemCommand')
+      .map((command) =>
+        String(
+          (command.input as { Item?: { pk?: { S?: string } } }).Item?.pk?.S,
+        ),
+      );
+    expect(written.filter((pk) => pk.includes('circle'))).toEqual([]);
   });
 
   it('is unavailable before the snapshot exists, and never builds it on the page’s path', async () => {

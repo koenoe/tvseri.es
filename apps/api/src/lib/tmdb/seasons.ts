@@ -15,7 +15,11 @@ import {
 } from '@tvseri.es/utils';
 import { tmdbFetch } from '@/lib/tmdb/client';
 import { normalizeTvSeriesEpisode } from '@/lib/tmdb/helpers';
-import { fetchRawTvSeries } from '@/lib/tmdb/series';
+import {
+  readSeriesWithSeasons,
+  SEASONS_BESIDE_BUNDLE,
+  TMDB_APPEND_LIMIT,
+} from '@/lib/tmdb/seriesBundle';
 
 export async function fetchTvSeriesSeason(
   id: number,
@@ -25,9 +29,6 @@ export async function fetchTvSeriesSeason(
 
   return response ? toSeason(response) : undefined;
 }
-
-/** TMDB answers at most 20 appended sub-requests per call. */
-const APPEND_LIMIT = 20;
 
 const fetchWithSeasons = (id: number, numbers: ReadonlyArray<number>) =>
   tmdbFetch(`/3/tv/${id}`, {
@@ -42,7 +43,7 @@ export async function fetchTvSeriesSeasons(
   id: number,
   seasonNumbers: ReadonlyArray<number>,
 ): Promise<ReadonlyMap<number, Season> | undefined> {
-  const chunks = chunk([...new Set(seasonNumbers)], APPEND_LIMIT);
+  const chunks = chunk([...new Set(seasonNumbers)], TMDB_APPEND_LIMIT);
   const pages = await Promise.all(
     chunks.map((numbers) => fetchWithSeasons(id, numbers)),
   );
@@ -160,7 +161,7 @@ export async function fetchTvSeriesRuntimes(
   id: number,
   seasonNumbers: ReadonlyArray<number>,
 ): Promise<SeriesRuntimes | undefined> {
-  const chunks = chunk([...new Set(seasonNumbers)], APPEND_LIMIT);
+  const chunks = chunk([...new Set(seasonNumbers)], TMDB_APPEND_LIMIT);
   const pages = await Promise.all(
     chunks.map((numbers) => fetchWithSeasons(id, numbers)),
   );
@@ -178,34 +179,30 @@ export async function fetchTvSeriesRuntimes(
 }
 
 /** The seasons a first read appends blind: TMDB leaves out the ones a show lacks */
-const FIRST_SEASONS = Array.from({ length: APPEND_LIMIT - 1 }, (_, i) => i + 1);
+const FIRST_SEASONS = Array.from(
+  { length: SEASONS_BESIDE_BUNDLE },
+  (_, i) => i + 1,
+);
 
 /**
- * Details (with external ids) and seasons 1…19's runtimes in one call, appended
- * blind: TMDB leaves out seasons a show lacks. `appended`: the seasons asked
- * for; none when TMDB refused and plain details answered. Undefined for an
+ * The series (its shared bundle, `readSeriesWithSeasons`) and seasons
+ * 1…17's runtimes in the same call, appended blind: TMDB leaves out seasons
+ * a show lacks. `appended`: the seasons that call asked for; none when a
+ * stored or a peer's copy answered, or TMDB refused them. Undefined for an
  * unknown show.
  */
 export async function fetchTvSeriesWithFirstSeasons(id: number) {
-  const withSeasons = await tmdbFetch(`/3/tv/${id}`, {
-    append: [
-      'external_ids',
-      ...FIRST_SEASONS.map((number) => `season/${number}` as const),
-    ],
-  });
-  // Should TMDB ever refuse a call for a season the show lacks, the plain
-  // details still tell an unknown show from a known one
-  const series = withSeasons ?? (await fetchRawTvSeries(id));
-  if (!series) {
+  const read = await readSeriesWithSeasons(id, FIRST_SEASONS);
+  if (!read) {
     return undefined;
   }
-  return withSeasons
+  return read.appended
     ? {
         appended: FIRST_SEASONS,
-        runtimes: runtimesFrom(withSeasons, FIRST_SEASONS),
-        series,
+        runtimes: runtimesFrom(read.appended, FIRST_SEASONS),
+        series: read.series,
       }
-    : { appended: [], runtimes: {}, series };
+    : { appended: [], runtimes: {}, series: read.series };
 }
 
 type TmdbEpisodePerson = Readonly<{

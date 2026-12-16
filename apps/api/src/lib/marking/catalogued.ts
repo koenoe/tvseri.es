@@ -18,10 +18,7 @@ import { seasonNumbersOf, seasonsForMark } from './catalog';
 
 /** A watched episode as a caller names it: the show by id, the episode by number */
 type Named = Readonly<{
-  episode: Pick<
-    EpisodeForWatched,
-    'episodeNumber' | 'runtime' | 'seasonNumber'
-  >;
+  episode: EpisodeForWatched;
   tvSeries: Readonly<{ id: number }>;
   /** The service by id (absent or null: none) */
   watchProvider?: Readonly<{ id: number }> | null;

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { claim } from '@/lib/db/cache/singleFlight';
+import { getSeriesFacts } from '@/lib/seriesFacts';
+
 import { onTmdb, requestedUrls, resetRequests } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
 import { request } from './request';
@@ -71,5 +74,65 @@ describe("a series page's reads, one TMDB call", () => {
     expect(answers.map((answer) => answer.status)).toEqual([500, 500]);
     // Well under the 2.5 s a read waits for another's copy
     expect(Date.now() - started).toBeLessThan(2000);
+  });
+
+  it("shares the page's call with the series' runtimes: one details read, the seasons beside it", async () => {
+    knownShow(7004);
+    resetRequests();
+
+    await Promise.all([
+      request('/series/7004'),
+      request('/series/7004/runtimes'),
+      request('/series/7004/content-rating?region=GB'),
+    ]);
+
+    const details = tmdbCalls().filter(
+      (url) =>
+        !url.searchParams.get('append_to_response')?.startsWith('season/'),
+    );
+    expect(details.map((url) => url.pathname)).toEqual(['/3/tv/7004']);
+  });
+
+  it("answers the page from the series facts' own read, seasons and all in one call", async () => {
+    knownShow(7005);
+    resetRequests();
+
+    await getSeriesFacts([7005]);
+    expect(tmdbCalls()).toHaveLength(1);
+    resetRequests();
+
+    const [details, rating, providers] = await Promise.all([
+      request('/series/7005'),
+      request('/series/7005/content-rating?region=GB'),
+      request('/series/7005/watch-providers?region=GB'),
+    ]);
+
+    expect(details.status).toBe(200);
+    expect(await rating.json()).toBe('15');
+    expect(
+      ((await providers.json()) as Array<{ name: string }>).map((p) => p.name),
+    ).toEqual(['Service A']);
+    expect(tmdbCalls()).toEqual([]);
+  });
+
+  it("reads a series' runtimes in its own call, seasons and all, rather than wait for another Lambda's details", async () => {
+    knownShow(7101);
+    // Another Lambda is loading the series' details (its claim on the copy)
+    await claim('load:tmdb-series:v1:7101', 30);
+    resetRequests();
+
+    const started = Date.now();
+    const runtimes = await request('/series/7101/runtimes');
+
+    expect(runtimes.status).toBe(200);
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect(
+      tmdbCalls().map((url) => url.searchParams.get('append_to_response')),
+    ).toEqual([
+      [
+        'external_ids,content_ratings,watch/providers',
+        ...Array.from({ length: 17 }, (_, index) => `season/${index + 1}`),
+      ].join(','),
+    ]);
   });
 });

@@ -355,21 +355,17 @@ export const routes: readonly StubRoute[] = [
     path: '/me/circle',
   },
   {
-    // The list saved, as the API answers it (it builds each logo itself)
+    // The list saved, as the API answers it (it names each service by id)
     handle: (request) =>
       withViewer(request, (viewer) => {
-        const sent = providerInputs(request.body);
+        const sent = providerInputs(request.body, [
+          ...Object.values(PROVIDERS),
+          ...(PEOPLE[viewer].user.watchProviders ?? []),
+        ]);
         if (!sent) {
           return fail(400, 'Invalid body');
         }
-        const known = Object.values(PROVIDERS);
-        return ok({
-          ...PEOPLE[viewer].user,
-          watchProviders: sent.map((provider) => ({
-            ...provider,
-            logo: known.find((p) => p.id === provider.id)?.logo ?? '',
-          })),
-        });
+        return ok({ ...PEOPLE[viewer].user, watchProviders: sent });
       }),
     method: 'PUT',
     path: '/me/watch-providers',

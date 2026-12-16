@@ -209,9 +209,9 @@ describe('calendar', () => {
 
     resetRequests();
     const result = await calendar();
-    // Cold: facts per show, one season read per airing show (42's two
-    // seasons in one call), one provider read (the show's bundle) per show
-    // on the calendar
+    // Cold: one series read per show, its facts and its services (the
+    // show's bundle) in one call, and one season read per airing show (42's
+    // two seasons in one call)
     const tmdbPaths = requestedUrls()
       .filter((url) => url.host === 'api.themoviedb.org')
       .map((url) => url.pathname.replace('/3', ''))
@@ -220,7 +220,6 @@ describe('calendar', () => {
       [
         ...['/tv/10', '/tv/20', '/tv/30', '/tv/42', '/tv/42', '/tv/50'],
         ...['/tv/10/season/2', '/tv/20/season/1', '/tv/30/season/2'],
-        ...[10, 20, 30, 42].map((id) => `/tv/${id}`),
       ].sort(),
     );
     // Warm: no TMDB call at all
@@ -457,7 +456,8 @@ describe('calendar', () => {
     const cold = await calendar();
 
     expect(tmdbCalls(/\/season\//)).toBe(12);
-    expect(tmdbCalls(/watch%2Fproviders/)).toBe(12);
+    // One series read each: its facts and its services in the same call
+    expect(tmdbCalls(/^\/3\/tv\/\d+\?/)).toBe(14);
     // Every show is on its day; the two furthest without their titles yet
     expect(cold.days.map((entry) => entry.date)).toEqual(ids.map(dateOf));
     expect(titles(cold)).toEqual([

@@ -14,20 +14,14 @@ const count = (max: number) =>
   v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(max));
 
 /**
- * The fields older clients send along that the API ignores: what a show or
- * episode is called and its images are TMDB's, looked up by id and number
- * (lists and History are read on public profiles, so a client never names
- * what they show). Bounded as before, so an old client's body parses as it
- * did.
+ * The series a watched operation names: its id. What a series or episode is
+ * called and its images are TMDB's, looked up by id and number (lists and
+ * History are read on public profiles, so a client never names what they
+ * show). A plain object: the fields the previous web deploy still sends
+ * while both run are dropped, so its writes don't fail mid-deploy.
  */
-const ignored = (max: number) => v.optional(v.nullable(boundedString(max)));
-
-/** The show a watched operation names: its id; the rest is ignored */
 export const TvSeriesForWatchedSchema = v.object({
   id: PositiveIdSchema,
-  posterPath: ignored(200),
-  slug: ignored(500),
-  title: ignored(1000),
 });
 
 /** An episode's longest runtime a watched record takes, in minutes */
@@ -35,17 +29,13 @@ export const MAX_EPISODE_RUNTIME = 1440;
 
 /**
  * The episode a watched operation names, by season and number. `runtime` is
- * kept only for an episode TMDB no longer lists (Undo puts its record back);
- * the rest is ignored.
+ * kept only for an episode TMDB no longer lists (Undo puts its record back).
  */
 export const EpisodeForWatchedSchema = v.object({
-  airDate: ignored(40),
   episodeNumber: count(9999),
   // Minutes; the longest TV specials run a few hours
   runtime: count(MAX_EPISODE_RUNTIME),
   seasonNumber: count(MAX_SEASON_NUMBER),
-  stillPath: ignored(200),
-  title: ignored(1000),
 });
 
 export type EpisodeForWatched = v.InferOutput<typeof EpisodeForWatchedSchema>;

@@ -58,9 +58,11 @@ export default function Countdown({
     </TileLink>
   ) : null;
   const label = (
-    <div className={COUNTDOWN_LABEL}>
-      <MomentLabel glyph={calendarGlyph} title={COUNTDOWN_TITLE} />
-    </div>
+    <MomentLabel
+      className={COUNTDOWN_LABEL}
+      glyph={calendarGlyph}
+      title={COUNTDOWN_TITLE}
+    />
   );
   return (
     <MomentFrame name="feature">

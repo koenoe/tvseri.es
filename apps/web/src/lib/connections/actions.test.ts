@@ -281,11 +281,12 @@ describe('keepInServices: Undo of "Also remove"', () => {
       name,
     })),
   });
+  /** The ids saved: the API names each service itself */
   const saved = () =>
     (
       apiFetch.mock.calls.find(([path]) => path === '/me/watch-providers')?.[1]
-        ?.body as { watchProviders: Array<{ name: string }> } | undefined
-    )?.watchProviders.map((provider) => provider.name);
+        ?.body as { watchProviders: Array<{ id: number }> } | undefined
+    )?.watchProviders;
 
   it('puts the service back in its place', async () => {
     apiFetch.mockResolvedValueOnce(
@@ -296,14 +297,14 @@ describe('keepInServices: Undo of "Also remove"', () => {
     );
     apiFetch.mockResolvedValueOnce(user([]));
     expect((await keepInServices('netflix', 1)).ok).toBe(true);
-    expect(saved()).toEqual(['Channel 4', 'Netflix', 'ITVX']);
+    expect(saved()).toEqual([{ id: 103 }, { id: 8 }, { id: 41 }]);
   });
 
   it('puts it at the end when the list got shorter, and never twice', async () => {
     apiFetch.mockResolvedValueOnce(user([[103, 'Channel 4']]));
     apiFetch.mockResolvedValueOnce(user([]));
     await keepInServices('netflix', 5);
-    expect(saved()).toEqual(['Channel 4', 'Netflix']);
+    expect(saved()).toEqual([{ id: 103 }, { id: 8 }]);
 
     apiFetch.mockReset();
     apiFetch.mockResolvedValueOnce(user([[8, 'Netflix']]));

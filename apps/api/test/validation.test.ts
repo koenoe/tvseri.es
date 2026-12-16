@@ -91,33 +91,18 @@ describe('schema bounds', () => {
     expect(reserved.status).toBe(400);
   });
 
-  it('bounds runtime, numbers and strings on batch marks', async () => {
+  it('bounds runtime, numbers, the date and the service id on batch marks', async () => {
     seedUser();
+    // What a mark names is ids and numbers (display fields are dropped)
     const cases = [
       batchItem({
         episode: { ...batchItem().episode, runtime: 100_000 },
       }),
       batchItem({ episode: { ...batchItem().episode, seasonNumber: -1 } }),
-      batchItem({
-        tvSeries: { ...batchItem().tvSeries, title: 'x'.repeat(1001) },
-      }),
+      batchItem({ tvSeries: { id: 1.5 } }),
       batchItem({ watchedAt: Date.UTC(1999, 0, 1) }),
-      batchItem({
-        watchProvider: {
-          id: 8,
-          logo: '',
-          logoPath: '/n.jpg',
-          name: 'x'.repeat(101),
-        },
-      }),
-      batchItem({
-        watchProvider: {
-          id: 8,
-          logo: '',
-          logoPath: 'https://x.test/n.jpg',
-          name: 'Netflix',
-        },
-      }),
+      batchItem({ watchProvider: { id: -1 } }),
+      batchItem({ watchProvider: { name: 'Netflix' } }),
     ];
     for (const item of cases) {
       const response = await request(`/user/${USER_ID}/watched/batch`, {

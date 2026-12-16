@@ -3,7 +3,6 @@ import type {
   LibraryItem,
   LibraryProgress,
   LibraryShelf,
-  ListItem,
   NextSeasonOutlook,
   PausedChoice,
   StoppedAt,
@@ -16,6 +15,7 @@ import {
   toLibraryIds,
 } from '@tvseri.es/utils';
 
+import { findShow, imgPath } from '../show/catalog.ts';
 import { type ListName, listItems } from './library.ts';
 import { PG_SHOW_COUNT, pgShowById, pgShows, seeded } from './pages-shows.ts';
 import type { PersonName } from './people.ts';
@@ -372,13 +372,23 @@ export const entriesOf = (name: PersonName): LibraryEntry[] => {
 };
 
 /**
- * A list add as the web sends it: the API takes what it shows from TMDB and
- * ignores the rest; for a show outside its catalogue the stub, standing in
- * for TMDB, takes the web's
+ * A list add as the web sends it: the id (and Undo's `createdAt`). As the API
+ * names the item from TMDB, the stub names it from its catalogues: the
+ * profile's, else the show page's
  */
-export type ListAddBody = Partial<
-  CreateListItem & Pick<ListItem, 'posterPath' | 'slug' | 'title'>
->;
+export type ListAddBody = Partial<CreateListItem>;
+
+/** A show outside the profile's catalogue, as the show page's stub knows it */
+const fromShowStub = (id: number): Show => {
+  const show = findShow(id);
+  return {
+    id,
+    posterImage: '',
+    posterPath: show ? imgPath(show.poster) || null : null,
+    slug: show?.slug ?? `show-${id}`,
+    title: show?.title ?? `Show ${id}`,
+  };
+};
 
 /** `POST /user/:id/list/:list` (favourites, watchlist): Undo sends the original `createdAt` */
 export const addToList = (
@@ -395,16 +405,7 @@ export const addToList = (
   const catalogue = catalogueShow(id);
   put(
     seed,
-    known ??
-      (catalogue
-        ? fromProfileShow(catalogue)
-        : {
-            id,
-            posterImage: '',
-            posterPath: body.posterPath ?? null,
-            slug: body.slug ?? `show-${id}`,
-            title: body.title ?? `Show ${id}`,
-          }),
+    known ?? (catalogue ? fromProfileShow(catalogue) : fromShowStub(id)),
     LIST_FIELD[list],
     typeof body.createdAt === 'number' ? body.createdAt : Date.now(),
   );

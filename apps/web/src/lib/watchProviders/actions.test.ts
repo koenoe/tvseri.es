@@ -80,10 +80,8 @@ describe('updateWatchProviders', () => {
     });
     expect(apiFetch).toHaveBeenCalledWith('/me/watch-providers', {
       accessToken: 'token-rae',
-      // The API builds the logo from logoPath, so it isn't sent
-      body: {
-        watchProviders: [{ id: 8, logoPath: '/netflix.jpg', name: 'Netflix' }],
-      },
+      // The id alone: the API names the service from TMDB
+      body: { watchProviders: [{ id: 8 }] },
       method: 'PUT',
       schema: expect.anything(),
     });

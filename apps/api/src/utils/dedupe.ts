@@ -22,6 +22,9 @@ export const dedupe = async <T>(
   return promise;
 };
 
+/** Whether a call for `key` is in flight: who would only join it may skip it */
+export const isInFlight = (key: string) => inFlight.has(key);
+
 /** Forgets every call in flight (tests: a call one test left hanging must not answer the next) */
 export const resetDedupe = () => {
   inFlight.clear();

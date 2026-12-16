@@ -30,6 +30,7 @@ import {
   episodesOf,
   findEpisode,
   findShow,
+  imgPath,
   type StubShow,
   seasonNumbers,
   TODAY,
@@ -64,6 +65,7 @@ import {
   markShow,
   parseMarkBody,
   patchPrefs,
+  toProvider,
   unmark,
   watchedList,
 } from './show/marking.ts';
@@ -78,6 +80,7 @@ import {
   seriesWatched,
   setPreferred,
   setSeriesPrefs,
+  toWatchedItem,
   userState,
   VIEWERS,
 } from './show/store.ts';
@@ -102,6 +105,43 @@ const airedShowOf = (id: string | undefined): StubShow | null => {
   const first = show?.episodes[0];
   return show && first && first.airDate <= TODAY ? show : null;
 };
+
+/** Any series the stub knows, aired or not: what a batch write names by id */
+const knownShowOf = (id: number): StubShow | null =>
+  findShow(id) ?? catalogueShow(id) ?? profileStubShow(id) ?? null;
+
+/**
+ * An episode the catalogue doesn't list (Undo putting back one TMDB dropped):
+ * no text, only the runtime the caller kept, as the API stores it
+ */
+const unlistedItem = (
+  show: StubShow,
+  episode: Readonly<{
+    episodeNumber: number;
+    runtime: number;
+    seasonNumber: number;
+  }>,
+  userId: string,
+  when: Readonly<{ dateUnknown?: true; watchedAt: number }>,
+  provider: ReturnType<typeof toProvider>,
+): WatchedItem => ({
+  ...when,
+  episodeAirDate: '',
+  episodeNumber: episode.episodeNumber,
+  episodeStillPath: null,
+  episodeTitle: '',
+  posterPath: imgPath(show.poster),
+  runtime: episode.runtime,
+  seasonNumber: episode.seasonNumber,
+  seriesId: show.id,
+  slug: show.slug,
+  title: show.title,
+  userId,
+  ...(provider && {
+    watchProviderLogoPath: provider.logoPath,
+    watchProviderName: provider.name,
+  }),
+});
 
 const series = (
   handle: (request: StubRequest, show: StubShow) => StubResponse,
@@ -471,9 +511,6 @@ const count = (value: unknown, max: number): value is number =>
   value >= 0 &&
   value <= max;
 
-const str = (value: unknown, max: number): value is string =>
-  typeof value === 'string' && value.length <= max;
-
 const isWatchSource = (value: unknown): value is WatchSource =>
   (WATCH_SOURCES as ReadonlyArray<unknown>).includes(value);
 
@@ -508,11 +545,6 @@ const batchRoutes: readonly StubRoute[] = [
           !count(episode.episodeNumber, 9999) ||
           !count(episode.seasonNumber, 999) ||
           !count(episode.runtime, 1440) ||
-          !str(episode.title, 1000) ||
-          !str(episode.airDate, 40) ||
-          !str(tvSeries.title, 1000) ||
-          !str(tvSeries.slug, 500) ||
-          !str(tvSeries.posterPath, 200) ||
           typeof tvSeries.id !== 'number' ||
           checkWatchedAt(raw.watchedAt) !== null
         ) {
@@ -524,31 +556,38 @@ const batchRoutes: readonly StubRoute[] = [
             'Forbidden: Some items do not belong to the authenticated user',
           );
         }
-        const provider = isRecord(raw.watchProvider)
-          ? {
-              logoPath: String(raw.watchProvider.logoPath ?? ''),
-              name: String(raw.watchProvider.name ?? ''),
-            }
-          : null;
-        const item: WatchedItem = {
+        // As the API: the body names ids and numbers; what the row shows is
+        // the catalogue's (a 404 for a series it doesn't know)
+        const show = knownShowOf(tvSeries.id);
+        if (!show) {
+          return NOT_FOUND;
+        }
+        const when = {
           ...(raw.dateUnknown === true && { dateUnknown: true as const }),
-          episodeAirDate: episode.airDate,
-          episodeNumber: episode.episodeNumber,
-          episodeStillPath:
-            typeof episode.stillPath === 'string' ? episode.stillPath : null,
-          episodeTitle: episode.title,
-          posterPath: tvSeries.posterPath,
-          runtime: episode.runtime,
-          seasonNumber: episode.seasonNumber,
-          seriesId: tvSeries.id,
-          slug: tvSeries.slug,
-          title: tvSeries.title,
-          userId: who.viewer.id,
           watchedAt: raw.watchedAt as number,
-          ...(provider && {
-            watchProviderLogoPath: provider.logoPath,
-            watchProviderName: provider.name,
-          }),
+        };
+        const provider = isRecord(raw.watchProvider)
+          ? toProvider(raw.watchProvider)
+          : null;
+        const listed = findEpisode(
+          show,
+          episode.seasonNumber,
+          episode.episodeNumber,
+        );
+        const item: WatchedItem = {
+          ...(listed
+            ? toWatchedItem(show, listed, who.viewer.id, when, provider ?? null)
+            : unlistedItem(
+                show,
+                {
+                  episodeNumber: episode.episodeNumber,
+                  runtime: episode.runtime,
+                  seasonNumber: episode.seasonNumber,
+                },
+                who.viewer.id,
+                when,
+                provider,
+              )),
           // As the API: a viewer's mark is made here, a new date keeps the
           // record's source; Undo (`?restore=true`) puts back the source and
           // a sync's tag it had
@@ -643,24 +682,22 @@ const listRoutes: readonly StubRoute[] = [
       }
       const list = request.params.list ?? '';
       const body = request.body;
-      if (
-        !LISTS.has(list) ||
-        !isRecord(body) ||
-        typeof body.id !== 'number' ||
-        !str(body.title, 1000) ||
-        !str(body.slug, 500) ||
-        !str(body.posterPath, 200)
-      ) {
+      if (!LISTS.has(list) || !isRecord(body) || typeof body.id !== 'number') {
         return LISTS.has(list) ? fail(400, 'Invalid list item') : NOT_FOUND;
+      }
+      // As the API: the item is named from the catalogue by id
+      const show = knownShowOf(body.id);
+      if (!show) {
+        return NOT_FOUND;
       }
       const item: ListItem = {
         createdAt: Date.now(),
-        id: body.id,
+        id: show.id,
         posterImage: '',
-        posterPath: body.posterPath,
-        slug: body.slug,
-        status: (findShow(body.id) ?? { status: 'Ended' as const }).status,
-        title: body.title,
+        posterPath: imgPath(show.poster),
+        slug: show.slug,
+        status: show.status,
+        title: show.title,
       };
       (list === 'favorites' ? who.state.favorites : who.state.watchlist).set(
         item.id,

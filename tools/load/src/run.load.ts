@@ -158,7 +158,7 @@ const runScenario = async (scenario: string) => {
   const mark = async (seriesId: number, userId: string) => {
     marks.attempted++;
     // The web's episode path: the show and the season through CloudFront,
-    // then the batch write (no TMDB call in the API)
+    // then the batch write (the API names it from its stored TMDB copies)
     const [series, season] = await Promise.all([
       send({
         kind: 'mark-read',
@@ -167,29 +167,21 @@ const runScenario = async (scenario: string) => {
       send({ kind: 'mark-read', path: `/series/${seriesId}/season/1` }),
     ]);
     if (series.status !== 200 || season.status !== 200) return;
-    const show = JSON.parse(series.body) as Record<string, unknown>;
     const episodes = (JSON.parse(season.body) as { episodes?: unknown[] })
       .episodes as ReadonlyArray<Record<string, unknown>> | undefined;
     const episode = episodes?.[Math.floor(random() * episodes.length)];
     if (!episode) return;
+    // Ids and numbers, as the web sends them: the API names the row
     const written = await send({
       as: userId,
       body: [
         {
           episode: {
-            airDate: String(episode.airDate ?? ''),
             episodeNumber: Number(episode.episodeNumber ?? 1),
             runtime: Number(episode.runtime ?? 45),
             seasonNumber: Number(episode.seasonNumber ?? 1),
-            stillPath: (episode.stillPath as string | null) ?? null,
-            title: String(episode.title ?? ''),
           },
-          tvSeries: {
-            id: seriesId,
-            posterPath: String(show.posterPath ?? ''),
-            slug: String(show.slug ?? 'series'),
-            title: String(show.title ?? 'Series'),
-          },
+          tvSeries: { id: seriesId },
           userId,
           watchedAt: Date.now(),
         },

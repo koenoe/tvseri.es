@@ -75,7 +75,7 @@ describe('stampFor', () => {
 });
 
 describe('toBatchItems', () => {
-  it('builds one API item per known episode, with the provider', () => {
+  it('builds one API item per known episode: ids and numbers, no names', () => {
     const items = toBatchItems({
       episodes: [
         { episodeNumber: 5, seasonNumber: 3, when: { kind: 'unknown' } },
@@ -92,15 +92,8 @@ describe('toBatchItems', () => {
     expect(items).toEqual([
       {
         dateUnknown: true,
-        episode: {
-          airDate: '2024-06-26',
-          episodeNumber: 5,
-          runtime: 35,
-          seasonNumber: 3,
-          stillPath: '/still.jpg',
-          title: 'Episode 5',
-        },
-        tvSeries: series,
+        episode: { episodeNumber: 5, runtime: 35, seasonNumber: 3 },
+        tvSeries: { id: 136315 },
         userId: 'u1',
         watchedAt: NOW,
         watchProvider: null,
@@ -155,15 +148,8 @@ describe('toBatchItems', () => {
     });
     expect(items).toEqual([
       {
-        episode: {
-          airDate: '',
-          episodeNumber: 12,
-          runtime: 42,
-          seasonNumber: 3,
-          stillPath: null,
-          title: '',
-        },
-        tvSeries: series,
+        episode: { episodeNumber: 12, runtime: 42, seasonNumber: 3 },
+        tvSeries: { id: 136315 },
         userId: 'u1',
         watchedAt: 1_700_000_000_000,
         watchProvider: null,
@@ -221,7 +207,7 @@ describe('toBatchItems', () => {
         ({ dateUnknown, importId, source, watchedAt, watchProvider }) => ({
           dateUnknown,
           importId,
-          provider: watchProvider?.name ?? null,
+          provider: watchProvider ?? null,
           source,
           watchedAt,
         }),
@@ -230,7 +216,7 @@ describe('toBatchItems', () => {
       {
         dateUnknown: undefined,
         importId: undefined,
-        provider: 'Plex',
+        provider: { id: 0 },
         source: 'plex',
         watchedAt: 1_700_000_000_000,
       },
@@ -251,14 +237,14 @@ describe('toBatchItems', () => {
       {
         dateUnknown: undefined,
         importId: undefined,
-        provider: 'Netflix',
+        provider: { id: 8 },
         source: undefined,
         watchedAt: NOW,
       },
     ]);
   });
 
-  it('delete items carry the show and the user', () => {
+  it('delete items carry the series by id and the user', () => {
     expect(
       toDeleteItems({
         episodes: [{ episodeNumber: 1, seasonNumber: 2 }],
@@ -266,7 +252,12 @@ describe('toBatchItems', () => {
         userId: 'u1',
       }),
     ).toEqual([
-      { episodeNumber: 1, seasonNumber: 2, tvSeries: series, userId: 'u1' },
+      {
+        episodeNumber: 1,
+        seasonNumber: 2,
+        tvSeries: { id: 136315 },
+        userId: 'u1',
+      },
     ]);
   });
 });

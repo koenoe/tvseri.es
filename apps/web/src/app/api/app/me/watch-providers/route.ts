@@ -2,8 +2,6 @@ import {
   AppProfileWatchProvidersInputSchema,
   type AppProfileWatchProvidersResult,
   type AppSettingsServices,
-  type WatchProvider,
-  type WatchProviderInput,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
@@ -30,11 +28,12 @@ export const GET = appRoute(
 
 /**
  * `PUT /api/app/me/watch-providers`: save selected streaming services for the
- * signed-in member (the welcome and Settings), named
+ * signed-in member (the welcome and Settings), picked
  * from the region the phone sends as `?region=` when no country is saved.
  * The save replaces the whole set, so it is all or nothing: a region list
- * that can't be read, or a picked id it can't name, is a 502 and nothing is
- * saved (a partial list would drop a service without a word).
+ * that can't be read, or a picked id neither it nor the member's list holds,
+ * is a 502 and nothing is saved (a partial list would drop a service
+ * without a word).
  */
 export const PUT = appRoute(
   async (viewer, req): Promise<AppProfileWatchProvidersResult | Response> => {
@@ -56,26 +55,16 @@ export const PUT = appRoute(
       resolveRegionFromParam(user, req.nextUrl.searchParams.get('region')),
     );
 
-    const byId = new Map<number, WatchProvider>();
-    for (const p of user?.watchProviders ?? []) {
-      byId.set(p.id, p);
+    const listed = new Set([
+      ...(user?.watchProviders ?? []).map(({ id }) => id),
+      ...regionProviders.map(({ id }) => id),
+    ]);
+    const { providerIds } = parsed.output;
+    if (providerIds.some((id) => !listed.has(id))) {
+      return appError('Failed', 502);
     }
-    for (const p of regionProviders) {
-      byId.set(p.id, p);
-    }
-
-    const watchProviders: WatchProviderInput[] = [];
-    for (const id of parsed.output.providerIds) {
-      const match = byId.get(id);
-      if (!match) {
-        return appError('Failed', 502);
-      }
-      watchProviders.push({
-        id: match.id,
-        logoPath: match.logoPath,
-        name: match.name,
-      });
-    }
+    // Ids alone: the API names each service from TMDB
+    const watchProviders = providerIds.map((id) => ({ id }));
 
     const saved = await setServicesFor(viewer, { watchProviders });
     if (!saved.ok) {

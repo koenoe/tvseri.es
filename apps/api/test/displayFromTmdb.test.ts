@@ -477,6 +477,84 @@ describe('where it was watched: the streaming service by id', () => {
   });
 });
 
+/**
+ * The web the API deploys beside still runs its previous version for a
+ * while, and it sends the display fields it always did: the bodies are
+ * plain objects, so whatever they carry, past the bounds they once had too,
+ * is dropped and the write takes TMDB's names
+ */
+describe('a body from the previous web deploy', () => {
+  const LONG = 'x'.repeat(5000);
+  const OLD_PROVIDER = {
+    color: 'not a colour',
+    id: 2,
+    logo: LONG,
+    logoPath: 'https://tracker.example/p.gif',
+    name: LONG,
+  };
+
+  beforeEach(() => {
+    fakeProviderCatalogue([
+      { id: 2, logoPath: '/apple.jpg', name: 'Apple TV Store' },
+    ]);
+  });
+
+  it('marks, adds to a list and saves services with every old field, as TMDB names them', async () => {
+    seedUser();
+    const show = newShow();
+    const old = forgedEpisode(show, 1, { watchProvider: OLD_PROVIDER });
+
+    const marked = await send('POST', '/watched/batch', [
+      {
+        ...old,
+        episode: { ...old.episode, stillPath: LONG, title: LONG },
+        tvSeries: { ...old.tvSeries, posterPath: LONG, title: LONG },
+      },
+    ]);
+    expect(marked.status).toBe(201);
+    expect(watchedRowsOf(show)).toEqual([
+      expect.objectContaining({
+        episodeTitle: 'Episode 1',
+        title: `Real ${show}`,
+        watchProviderName: 'Apple TV Store',
+      }),
+    ]);
+
+    const season = await send('POST', `/watched/series/${show}/season/1`, {
+      watchProvider: OLD_PROVIDER,
+    });
+    expect(season.status).toBe(201);
+
+    const listed = await send('POST', '/list/favorites', {
+      id: show,
+      posterPath: LONG,
+      slug: LONG,
+      status: 'Not a status',
+      title: LONG,
+    });
+    expect(listed.status).toBe(201);
+    expect(
+      db.dump('Lists').find((row) => String(row.sk).endsWith(`#ITEM#${show}`)),
+    ).toMatchObject({ title: `Real ${show}` });
+
+    const saved = await request('/me/watch-providers', {
+      as: USER_ID,
+      body: { watchProviders: [OLD_PROVIDER] },
+      method: 'PUT',
+    });
+    expect(saved.status).toBe(200);
+    expect(
+      ((await saved.json()) as { watchProviders: unknown[] }).watchProviders,
+    ).toEqual([
+      expect.objectContaining({
+        id: 2,
+        logoPath: '/apple.jpg',
+        name: 'Apple TV Store',
+      }),
+    ]);
+  });
+});
+
 describe('while TMDB can’t be asked', () => {
   it('refuses a mark of a show nobody marked this month, writing nothing (never the client’s names)', async () => {
     seedUser();

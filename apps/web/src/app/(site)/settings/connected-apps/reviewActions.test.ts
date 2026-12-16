@@ -127,11 +127,13 @@ describe('resolveEntries', () => {
     expect(init.body.keys).toEqual(['11']);
     expect(init.body.items).toHaveLength(1);
     expect(init.body.items[0]).toMatchObject({
-      episode: { episodeNumber: 1, seasonNumber: 1, title: 'One' },
-      tvSeries: { id: 7, slug: 'top-boy' },
+      episode: { episodeNumber: 1, seasonNumber: 1 },
+      tvSeries: { id: 7 },
       watchedAt: 5_000,
       watchProvider: null,
     });
+    // Ids alone: the API names the series
+    expect(init.body.items[0].tvSeries).toEqual({ id: 7 });
 
     // The unmatched one stays open, now asking which episode it was
     expect(result.ok).toBe(true);

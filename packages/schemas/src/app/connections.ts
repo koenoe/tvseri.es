@@ -226,6 +226,65 @@ export const AppConnectionCardSchema = v.strictObject({
   syncNow: v.nullable(v.string()),
 });
 
+/** A build step of How it works' drawing: its parts appear in this order */
+const HowItWorksStepSchema = v.pipe(
+  v.number(),
+  v.integer(),
+  v.minValue(0),
+  v.maxValue(6),
+);
+
+/**
+ * One of How it works' two drawings (`across` when wide, `down` when tall):
+ * its words, in the web's order; the geometry is the app's own
+ */
+const AppHowItWorksLayoutSchema = v.strictObject({
+  /** The boxes: where it runs (`icon`), its title and lines; `accent` marks the sync job, the only part that decrypts */
+  nodes: v.array(
+    v.strictObject({
+      accent: v.boolean(),
+      icon: v.picklist([
+        'api',
+        'browser',
+        'database',
+        'history',
+        'key',
+        'lock',
+      ]),
+      lines: v.array(v.string()),
+      step: HowItWorksStepSchema,
+      title: v.string(),
+    }),
+  ),
+  /** The labels on the arrows; `cyan` the path only the sync job takes */
+  pills: v.array(
+    v.strictObject({
+      cyan: v.boolean(),
+      lines: v.array(v.string()),
+      step: HowItWorksStepSchema,
+    }),
+  ),
+  /** The dashed boxes round where each part runs: the app, tvseri.es on AWS, the service */
+  zones: v.array(
+    v.strictObject({ label: v.string(), sub: v.nullable(v.string()) }),
+  ),
+});
+
+/** How it works (`HowItWorksDialog`): what happens to a sign-in, drawn */
+const AppHowItWorksSchema = v.strictObject({
+  across: AppHowItWorksLayoutSchema,
+  /** Under the drawing */
+  caption: v.string(),
+  down: AppHowItWorksLayoutSchema,
+  /** The drawing's name for VoiceOver */
+  label: v.string(),
+  /** The button that opens it, beside Connect */
+  open: v.string(),
+  /** The source, linked under the drawing */
+  repo: v.strictObject({ label: v.string(), url: v.string() }),
+  title: v.string(),
+});
+
 /** `GET /api/app/me/connections`: the page, in the cards' order */
 export const AppConnectedAppsSchema = v.strictObject({
   cards: v.array(AppConnectionCardSchema),
@@ -240,6 +299,7 @@ export const AppConnectedAppsSchema = v.strictObject({
       title: v.string(),
     }),
   }),
+  howItWorks: AppHowItWorksSchema,
   lede: v.string(),
   /** Where "More you can connect" starts: the first card under it; the count when none is */
   more: v.pipe(v.number(), v.integer(), v.minValue(0)),

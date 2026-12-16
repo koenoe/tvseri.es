@@ -31,6 +31,7 @@ import {
   type ServiceStatuses,
 } from '@/lib/connections/connectedAppsLine';
 import { CONNECTIONS_COPY, ORDER_HINT_COPY } from '@/lib/connections/copy';
+import { HOW_IT_WORKS_APP } from '@/lib/connections/howItWorks';
 import { serviceOrder } from '@/lib/connections/serviceOrder';
 import {
   serviceLook,
@@ -285,6 +286,7 @@ export function connectionsAnswer(
   return {
     cards: order.map((id) => cardOf(id, linked.get(id), role)),
     groups: GROUPS,
+    howItWorks: HOW_IT_WORKS_APP,
     lede: LEDE,
     more,
     opens: opens === '' || opens === 'plex' ? null : opens,

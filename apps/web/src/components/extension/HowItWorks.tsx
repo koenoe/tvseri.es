@@ -21,6 +21,7 @@ import { createLoader } from '@/lib/lazy/createLoader';
 import { useLoader } from '@/lib/lazy/useLoader';
 import { REPO_URL } from '@/lib/repoUrl';
 import { ACROSS, DIALOG_WIDTH, DOWN } from './drawingLayout';
+import { HOW_IT_WORKS } from './howItWorksWords';
 
 // The drawing is most of the dialog's weight: load it on first open or
 // when a pointer or focus reaches an opener, not with the page
@@ -89,7 +90,7 @@ export function HowItWorksDialog() {
       onOpenChange={setHowItWorks}
       open={open}
       restoreFocus={firstOpener}
-      title="How it works"
+      title={HOW_IT_WORKS.title}
     >
       <figure className="flex min-w-0 flex-col gap-3.5 max-sm:gap-3">
         {HowItWorksDrawing ? (
@@ -99,8 +100,7 @@ export function HowItWorksDialog() {
         )}
         <figcaption className={CAPTION}>
           <span className="text-body-sm text-pretty text-white/80 max-sm:text-meta">
-            Encrypted with a key held in AWS KMS (AES-256-GCM, tied to your
-            account and the service). Only the sync job can decrypt it.
+            {HOW_IT_WORKS.caption}
           </span>
           <a
             className={REPO_LINK}
@@ -109,7 +109,7 @@ export function HowItWorksDialog() {
             target="_blank"
           >
             <Icon glyph={codeGlyph} size={13} />
-            github.com/koenoe/tvseri.es
+            {HOW_IT_WORKS.repo}
             <Icon glyph={externalGlyph} size={13} />
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
@@ -146,10 +146,11 @@ export function HowItWorksButton({
     >
       {context ? (
         <>
-          How it works<span className="sr-only"> ({context})</span>
+          {HOW_IT_WORKS.title}
+          <span className="sr-only"> ({context})</span>
         </>
       ) : (
-        'How it works'
+        HOW_IT_WORKS.title
       )}
     </Button>
   );

@@ -118,6 +118,40 @@ describe('GET /api/app/me/connections', () => {
     await expectContract('connections', 'none', body);
   });
 
+  it('draws How it works in the app’s words: its own sign-in, never the extension’s', async () => {
+    answerLinks([]);
+    const { howItWorks } = await (await read()).json();
+    expect(howItWorks).toMatchObject({
+      caption:
+        'Encrypted with a key held in AWS KMS (AES-256-GCM, tied to your account and the service). Only the sync job can decrypt it.',
+      open: 'How it works',
+      repo: {
+        label: 'github.com/koenoe/tvseri.es',
+        url: 'https://github.com/koenoe/tvseri.es',
+      },
+      title: 'How it works',
+    });
+    for (const layout of [howItWorks.across, howItWorks.down]) {
+      expect(layout.zones[0].label).toBe('THE APP');
+      expect(layout.nodes[0]).toMatchObject({
+        icon: 'browser',
+        title: 'tvseri.es app',
+      });
+      // The sync job: the one part that decrypts
+      expect(
+        layout.nodes.filter(({ accent }: { accent: boolean }) => accent),
+      ).toEqual([expect.objectContaining({ icon: 'lock' })]);
+    }
+    // The web's drawing in the same order: the app keeps the geometry
+    expect(howItWorks.across.pills).toHaveLength(8);
+    expect(howItWorks.down.pills).toHaveLength(7);
+    // Every word the member reads (an icon's name isn't one)
+    const words = JSON.stringify(howItWorks, (key, value) =>
+      key === 'icon' ? undefined : value,
+    );
+    expect(words).not.toMatch(/extension|browser|one-time code|Disney/i);
+  });
+
   it('says the extension connects Disney+, with no Connect and no sign-in, as the web without it', async () => {
     answerLinks([]);
     const body = await (await read()).json();

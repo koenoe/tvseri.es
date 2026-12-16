@@ -1,8 +1,7 @@
 import type { ImportRow, NetflixViewedItem } from '@tvseri.es/schemas';
 
+import { namesEpisode } from './namesEpisode';
 import { splitEntry } from './parseEntry';
-
-const NETFLIX = 'Netflix';
 
 type NetflixRow =
   | Readonly<{ kind: 'episode'; row: ImportRow }>
@@ -11,11 +10,6 @@ type NetflixRow =
    * name no show or no episode
    */
   | Readonly<{ kind: 'film' }>;
-
-/** A row without a show or an episode is never kept for review as a nameless show */
-export const namesEpisode = (
-  row: Readonly<{ title: string; episode: string | number }>,
-) => row.title.trim() !== '' && String(row.episode).trim() !== '';
 
 /**
  * Only an entry without a show title falls back to splitting the combined
@@ -50,7 +44,6 @@ export const netflixRow = (
       season: split.season.trim(),
       title: split.title.trim(),
       watchedAt: entry.date,
-      watchProvider: NETFLIX,
     },
   };
 };

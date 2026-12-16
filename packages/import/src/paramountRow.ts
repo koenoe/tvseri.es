@@ -1,9 +1,6 @@
 import type { ImportRow } from '@tvseri.es/schemas';
 
-import { namesEpisode } from './netflixRow';
-
-/** TMDB's name, as `PARAMOUNT_PLUS_WATCH_PROVIDER` has it */
-const PARAMOUNT_PLUS = 'Paramount Plus';
+import { namesEpisode } from './namesEpisode';
 
 /**
  * As a show's episode list gives it: numbers as strings, empty when it has none
@@ -33,7 +30,6 @@ export const paramountRow = (
     season: numberOf(episode.seasonNumber) ?? '',
     title: episode.showTitle.trim(),
     watchedAt,
-    watchProvider: PARAMOUNT_PLUS,
   };
   return namesEpisode(row) ? row : null;
 };

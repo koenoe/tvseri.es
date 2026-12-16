@@ -18,7 +18,6 @@ describe('appleTvRow', () => {
       season: 4,
       title: 'Ted Lasso',
       watchedAt: 1000,
-      watchProvider: 'Apple TV',
     });
   });
 

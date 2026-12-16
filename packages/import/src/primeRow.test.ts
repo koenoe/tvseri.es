@@ -93,7 +93,6 @@ describe('primeRow', () => {
       season: 2,
       title: 'The Terminal List',
       watchedAt: 1_763_000_000_000,
-      watchProvider: 'Amazon Prime Video',
     });
   });
 

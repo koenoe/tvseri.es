@@ -19,7 +19,6 @@ describe('paramountRow', () => {
       season: 2,
       title: 'Tulsa King',
       watchedAt: 1000,
-      watchProvider: 'Paramount Plus',
     });
   });
 

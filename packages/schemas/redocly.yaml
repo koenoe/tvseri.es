@@ -6,7 +6,3 @@ apis:
     root: https://developer.themoviedb.org/openapi/tmdb-api.json
     x-openapi-ts:
       output: ./tmdb-v3.d.ts
-  tmdb-v4:
-    root: https://developer.themoviedb.org/v4/openapi/tmdb-api.json
-    x-openapi-ts:
-      output: ./tmdb-v4.d.ts

@@ -7,5 +7,5 @@
   },
   "exclude": ["node_modules"],
   "extends": "@tvseri.es/typescript-config/base.json",
-  "include": ["tmdb-v3.d.ts", "tmdb-v4.d.ts", "./src/**/*.ts"]
+  "include": ["tmdb-v3.d.ts", "./src/**/*.ts"]
 }

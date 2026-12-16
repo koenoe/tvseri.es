@@ -1,12 +1,6 @@
 import type { ImportRow } from '@tvseri.es/schemas';
 
-import { namesEpisode } from './netflixRow';
-
-/**
- * The watch provider name a synced Apple TV+ row carries: TMDB's, as the
- * sync's provider (`APPLE_TV_WATCH_PROVIDER`) names it
- */
-const APPLE_TV = 'Apple TV';
+import { namesEpisode } from './namesEpisode';
 
 /** An episode as Apple's TV app lists it (its shelves and a show's episodes) */
 type AppleTvEpisode = Readonly<{
@@ -32,7 +26,6 @@ export const appleTvRow = (
     season: episode.seasonNumber ?? '',
     title: episode.showTitle.trim(),
     watchedAt,
-    watchProvider: APPLE_TV,
   };
   return namesEpisode(row) ? row : null;
 };

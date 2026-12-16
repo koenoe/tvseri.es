@@ -19,7 +19,6 @@ describe('hboRow', () => {
       season: 1,
       title: 'Succession',
       watchedAt: 1000,
-      watchProvider: 'HBO Max',
     });
   });
 

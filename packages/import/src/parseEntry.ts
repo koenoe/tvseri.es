@@ -79,6 +79,11 @@ const SPECIALS_REGEX = new RegExp(
   `(?:^|[:—–-]\\s+)(${SPECIALS_LABELS.join('|')})(?=\\s*(?:[:—–-]\\s|$))`,
   'i',
 );
+// A season cell that is only "Specials"
+const SPECIALS_CELL_REGEX = new RegExp(
+  `^(?:${SPECIALS_LABELS.join('|')})$`,
+  'i',
+);
 // Groups: 1 = episode number, 2 = episode ordinal
 const EPISODE_REGEX = new RegExp(
   `\\b(?:(?:${EPISODE_LABELS.join('|')})[.\\s#-]*(${NUMBER})|(${ORDINAL})\\s+Episode)\\b`,
@@ -235,7 +240,7 @@ export const recogniseSeasonNumber = (
   if (/^\d+$/.test(trimmed)) {
     return Number.parseInt(trimmed, 10);
   }
-  if (new RegExp(`^(?:${SPECIALS_LABELS.join('|')})$`, 'i').test(trimmed)) {
+  if (SPECIALS_CELL_REGEX.test(trimmed)) {
     return 0;
   }
   const match = SEASON_REGEX.exec(trimmed);

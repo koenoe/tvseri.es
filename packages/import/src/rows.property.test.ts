@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { bbcRow } from './bbcRow';
 import { disneyRow } from './disneyRow';
 import { hboRow } from './hboRow';
-import { namesEpisode, netflixRow } from './netflixRow';
+import { namesEpisode } from './namesEpisode';
+import { netflixRow } from './netflixRow';
 import { paramountRow } from './paramountRow';
 import { splitEntry } from './parseEntry';
 
@@ -80,7 +81,6 @@ describe('import-8: no nameless episode rows', () => {
           season: named.season.trim(),
           title: named.title.trim(),
           watchedAt: entry.date,
-          watchProvider: 'Netflix',
         };
         expect(result).toEqual(
           row.title && row.episode
@@ -159,7 +159,6 @@ describe('import-8: no nameless episode rows', () => {
                 season: series === null ? '' : `Series ${series}`,
                 title,
                 watchedAt: 99,
-                watchProvider: 'BBC iPlayer',
               }
             : null,
         );

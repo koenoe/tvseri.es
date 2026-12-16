@@ -1,4 +1,3 @@
-import { WATCH_PROVIDER_PREDEFINED_COLOR } from '@tvseri.es/constants';
 import {
   type StatsGenreItem,
   type StatsProviderItem,
@@ -7,9 +6,9 @@ import {
   type WatchedItem,
   watchSourceOf,
 } from '@tvseri.es/schemas';
-import { buildLogoImageUrl, regionName, UNKNOWN_COLOR } from '@tvseri.es/utils';
+import { buildLogoImageUrl, regionName } from '@tvseri.es/utils';
 
-import { detectDominantColorsFromImages } from '@/lib/detectDominantColorFromImage';
+import { withProviderColors } from '@/lib/providerColors';
 
 export type StatsSeriesMeta = Readonly<{
   countries: ReadonlyArray<
@@ -69,11 +68,6 @@ export const aggregateGenres = (
     .slice(0, 10);
 };
 
-const getPredefinedColor = (name: string): string | undefined =>
-  WATCH_PROVIDER_PREDEFINED_COLOR[
-    name as keyof typeof WATCH_PROVIDER_PREDEFINED_COLOR
-  ];
-
 /** Providers by how many series were watched on them, each with its top series */
 export const aggregateProviders = async (
   items: ReadonlyArray<ProviderItem>,
@@ -97,35 +91,20 @@ export const aggregateProviders = async (
     providerMap.set(item.watchProviderName, entry);
   }
 
-  const entries = [...providerMap.entries()];
-
-  // Logos without a predefined colour: one batched cache read for all of them
-  const logoPathsToDetect = entries.flatMap(([name, { logoPath }]) =>
-    !getPredefinedColor(name) && logoPath ? [logoPath] : [],
+  const colored = await withProviderColors(
+    [...providerMap.entries()].map(([name, entry]) => ({ ...entry, name })),
   );
-  const detectedColors =
-    logoPathsToDetect.length > 0
-      ? await detectDominantColorsFromImages({
-          paths: logoPathsToDetect,
-          size: 'w92',
-        })
-      : new Map<string, string>();
-
-  const stats = entries.map(([name, { episodes, id, logoPath, synced }]) => {
-    const defaultColor =
-      getPredefinedColor(name) ||
-      (logoPath ? detectedColors.get(logoPath) : undefined);
-
-    return {
+  const stats = colored.map(
+    ({ color, episodes, id, logoPath, name, synced }) => ({
       count: episodes.size,
-      defaultColor: defaultColor || UNKNOWN_COLOR,
+      defaultColor: color,
       ...(id != null && { id }),
       logo: logoPath ? buildLogoImageUrl(logoPath) : null,
       name,
       series: topSeries(episodes),
       synced,
-    };
-  });
+    }),
+  );
 
   return stats.sort((a, b) => b.count - a.count).slice(0, 10);
 };

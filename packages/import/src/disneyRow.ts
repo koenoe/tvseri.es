@@ -1,9 +1,6 @@
 import type { ImportRow } from '@tvseri.es/schemas';
 
-import { namesEpisode } from './netflixRow';
-
-/** The watch provider name a synced Disney+ row carries */
-const DISNEY_PLUS = 'Disney+';
+import { namesEpisode } from './namesEpisode';
 
 /** What Disney+'s pages say about a played title */
 type DisneyTitle = Readonly<{
@@ -34,7 +31,6 @@ export const disneyRow = (
     season: played.season ?? '',
     title: played.series.trim(),
     watchedAt,
-    watchProvider: DISNEY_PLUS,
   };
   return namesEpisode(row) ? row : null;
 };

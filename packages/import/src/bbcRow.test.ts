@@ -18,7 +18,6 @@ describe('bbcRow', () => {
       season: 'Series 4',
       title: 'Blue Lights',
       watchedAt: 1000,
-      watchProvider: 'BBC iPlayer',
     });
   });
 

@@ -18,7 +18,6 @@ describe('disneyRow', () => {
       season: 1,
       title: 'Only Murders in the Building',
       watchedAt: 1000,
-      watchProvider: 'Disney+',
     });
   });
 

@@ -3,20 +3,27 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CACHE_HEADERS } from '../../../cacheHeaders';
 
-const { loadShow, loadRating, loadRatingAndWhere, servicesIn, welcomeCardOf } =
-  vi.hoisted(() => ({
-    loadRating: vi.fn(),
-    loadRatingAndWhere: vi.fn(),
-    loadShow: vi.fn(),
-    servicesIn: vi.fn(),
-    welcomeCardOf: vi.fn(),
-  }));
+const {
+  loadRating,
+  loadRatingAndStream,
+  loadRegionProviders,
+  loadShow,
+  welcomeCardOf,
+} = vi.hoisted(() => ({
+  loadRating: vi.fn(),
+  loadRatingAndStream: vi.fn(),
+  loadRegionProviders: vi.fn(),
+  loadShow: vi.fn(),
+  welcomeCardOf: vi.fn(),
+}));
 vi.mock('@/lib/series/pageLoaders', () => ({
   loadRating,
-  loadRatingAndWhere,
+  loadRatingAndStream,
   loadShow,
 }));
-vi.mock('@/lib/welcome/suggestions', () => ({ servicesIn }));
+vi.mock('@/lib/watchProviders/regionProviders', () => ({
+  loadRegionProviders,
+}));
 vi.mock('@/lib/welcome/card', () => ({ welcomeCardOf }));
 
 const { GET } = await import('./route');
@@ -35,24 +42,35 @@ beforeEach(() => {
     status: 'ok',
   });
   loadRating.mockReset().mockResolvedValue({ value: 8.6, votes: '200K' });
-  loadRatingAndWhere
+  loadRatingAndStream
     .mockReset()
-    .mockResolvedValue({ rating: '15', where: null });
-  servicesIn.mockReset().mockResolvedValue([NETFLIX]);
+    .mockResolvedValue({ rating: '15', stream: [NETFLIX] });
+  loadRegionProviders.mockReset().mockResolvedValue([NETFLIX]);
   welcomeCardOf.mockReset().mockReturnValue({ id: 136315, title: 'The Bear' });
 });
 
 describe('GET /api/welcome/series/:id', () => {
-  it('answers the card for the scope in the URL, kept by the CDN', async () => {
-    const res = await call('136315', 'region=gb&services=8');
+  it('answers the card for the region in the URL, kept by the CDN', async () => {
+    const res = await call('136315', 'region=gb');
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe(CACHE_HEADERS.short);
-    expect(servicesIn).toHaveBeenCalledWith('GB', [8]);
-    expect(loadRatingAndWhere).toHaveBeenCalledWith(136315, 'GB', [NETFLIX]);
+    expect(loadRatingAndStream).toHaveBeenCalledWith(136315, 'GB');
+    expect(loadRegionProviders).toHaveBeenCalledWith('GB');
     expect(welcomeCardOf).toHaveBeenCalledWith(
       { id: 136315, title: 'The Bear' },
-      { ageRating: '15', rating: { value: 8.6, votes: '200K' }, where: null },
+      {
+        ageRating: '15',
+        rating: { value: 8.6, votes: '200K' },
+        where: { listed: [NETFLIX], stream: [NETFLIX] },
+      },
     );
+  });
+
+  // Older bundles still send their services: the same answer
+  it('takes services and changes nothing', async () => {
+    await call('136315', 'region=GB&services=8');
+    await call('136315', 'region=GB');
+    expect(welcomeCardOf.mock.calls[0]).toEqual(welcomeCardOf.mock.calls[1]);
   });
 
   it.each(['0', '-1', 'abc', '123456789'])('is a 404 for id %s', async (id) => {
@@ -76,7 +94,7 @@ describe('GET /api/welcome/series/:id', () => {
 
   it('still answers when the rating or where-to-watch fails, for the outage life', async () => {
     loadRating.mockResolvedValue({ unavailable: true });
-    servicesIn.mockRejectedValue(new Error('timeout'));
+    loadRegionProviders.mockRejectedValue(new Error('timeout'));
     const res = await call('136315');
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe(CACHE_HEADERS.unavailable);

@@ -7,7 +7,7 @@ import useOnline from '@/components/ui/error/useOnline';
 
 import { suggestionsSearch } from '@/lib/welcome/suggestionsQuery';
 
-import { readSuggestions, useRemember, useScope } from './TilesContext';
+import { readSuggestions, useRemember } from './TilesContext';
 
 /** As Search's: an answer is asked 150 ms after the last key */
 const DEBOUNCE_MS = 150;
@@ -29,7 +29,6 @@ export type SearchState = Readonly<
  */
 export default function useWelcomeSearch(query: string) {
   const q = query.trim();
-  const { region } = useScope();
   const remember = useRemember();
   const online = useOnline();
   const [state, setState] = useState<SearchState>({ kind: 'idle' });
@@ -57,7 +56,7 @@ export default function useWelcomeSearch(query: string) {
     }, DEBOUNCE_MS + STALL_MS);
     const ask = setTimeout(async () => {
       const answer = await readSuggestions(
-        suggestionsSearch({ q, region }),
+        suggestionsSearch({ q }),
         controller.signal,
       );
       if (answer) {
@@ -79,7 +78,7 @@ export default function useWelcomeSearch(query: string) {
       clearTimeout(ask);
       clearTimeout(stall);
     };
-  }, [attempt, online, q, region, remember]);
+  }, [attempt, online, q, remember]);
 
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
   return { retry, state };

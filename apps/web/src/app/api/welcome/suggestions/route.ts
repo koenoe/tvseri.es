@@ -8,7 +8,7 @@ import { publicJson } from '../../cacheHeaders';
 
 /**
  * `GET /api/welcome/suggestions?list=&page=&region=&services=` or
- * `?q=&region=`: the welcome grid's public page (`loadWelcomeSuggestions`,
+ * `?q=`: the welcome grid's public page (`loadWelcomeSuggestions`,
  * as the app's `/api/app/welcome/suggestions`). Never reads the session:
  * the same for everyone in a region with a set of services, so the CDN
  * keeps it for the `short` life (trending changes daily), and one built

@@ -1,6 +1,7 @@
+import type { WatchProvider } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { excerpt } from './card';
+import { cardFor, cardOffers, excerpt, type WelcomeCard } from './card';
 
 describe('excerpt', () => {
   it('keeps whole sentences up to about three lines', () => {
@@ -22,5 +23,96 @@ describe('excerpt', () => {
 
   it('is empty for no overview', () => {
     expect(excerpt('', 50)).toBe('');
+  });
+});
+
+const provider = (id: number, name: string): WatchProvider => ({
+  id,
+  logo: `https://image.tmdb.org/t/p/w92/${id}.jpg`,
+  logoPath: `/${id}.jpg`,
+  name,
+});
+
+const NETFLIX = provider(8, 'Netflix');
+const NETFLIX_ADS = provider(1796, 'Netflix Standard with Ads');
+const DISNEY = provider(337, 'Disney Plus');
+const PRIME = provider(9, 'Amazon Prime Video');
+const CHANNEL = provider(2100, 'Paramount Plus Apple TV Channel');
+const PARAMOUNT = provider(531, 'Paramount Plus');
+
+/** The region's services, in its own order (TMDB's display priority) */
+const LISTED = [NETFLIX, DISNEY, PRIME, PARAMOUNT];
+
+/** A card answer as the route builds it for the region */
+const answerFor = (stream: ReadonlyArray<WatchProvider>): WelcomeCard => ({
+  ageRating: null,
+  backdrop: null,
+  backdropColor: null,
+  genres: '',
+  id: 1,
+  imdbId: null,
+  logo: null,
+  offers: cardOffers(stream, LISTED),
+  overview: '',
+  rating: null,
+  seasons: 1,
+  service: stream[0] ? { logo: stream[0].logo, name: 'first' } : null,
+  title: 'A series',
+  year: '2024',
+});
+
+/**
+ * One answer per region, the member's service picked on the client: the
+ * same service the card showed when the route picked it from the
+ * services in the URL (`pickWhere`)
+ */
+describe('cardFor', () => {
+  const serviceOf = (
+    stream: ReadonlyArray<WatchProvider>,
+    services: ReadonlyArray<number>,
+  ) => cardFor(answerFor(stream), services).service;
+
+  it('shows the first of the member’s services in the region’s order', () => {
+    // in the services' own order Prime comes first; the region lists Disney+ first
+    expect(serviceOf([PRIME, DISNEY], [9, 337])).toEqual({
+      logo: DISNEY.logo,
+      name: 'Disney Plus',
+    });
+  });
+
+  it('counts an ads plan as the service, by name, under its plain name', () => {
+    expect(serviceOf([NETFLIX_ADS], [8])).toEqual({
+      logo: NETFLIX_ADS.logo,
+      name: 'Netflix',
+    });
+  });
+
+  it('never counts a channel as the member’s service', () => {
+    expect(serviceOf([CHANNEL, PRIME], [531, 9])).toEqual({
+      logo: PRIME.logo,
+      name: 'Amazon Prime Video',
+    });
+  });
+
+  it('falls back to the first service it streams on when none is theirs', () => {
+    expect(serviceOf([CHANNEL], [8])).toEqual({
+      logo: CHANNEL.logo,
+      name: 'first',
+    });
+    expect(serviceOf([PRIME], [])).toEqual({
+      logo: PRIME.logo,
+      name: 'first',
+    });
+  });
+
+  it('ignores a service the region doesn’t list', () => {
+    expect(serviceOf([provider(99, 'Elsewhere')], [99])).toEqual({
+      logo: 'https://image.tmdb.org/t/p/w92/99.jpg',
+      name: 'first',
+    });
+  });
+
+  it('has nothing to show for a series nothing streams', () => {
+    expect(serviceOf([], [8])).toBeNull();
   });
 });

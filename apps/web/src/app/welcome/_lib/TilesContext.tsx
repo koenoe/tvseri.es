@@ -25,9 +25,13 @@ import { useLoadLibraryIds } from '@/lib/marking/hooks';
 import { useMarkingStoreApi } from '@/lib/marking/MarkingProvider';
 import type { MarkingStoreApi } from '@/lib/marking/store';
 import { liveTileState } from '@/lib/welcome/answers';
-import { type WelcomeCard, WelcomeCardSchema } from '@/lib/welcome/card';
 import {
-  scopeSearch,
+  cardFor,
+  type WelcomeCard,
+  WelcomeCardSchema,
+} from '@/lib/welcome/card';
+import {
+  cardSearch,
   suggestionsSearch,
   type WelcomeScope,
 } from '@/lib/welcome/suggestionsQuery';
@@ -79,8 +83,8 @@ const statesReader =
 /**
  * The welcome's stores, one set per visit: the grids' pages, the series
  * they showed with the viewer's states, this visit's presses, and the
- * series cards read so far (they name where a series streams, so a new
- * scope reads them again)
+ * series cards read so far (one per series and region: the member's own
+ * service is picked from each as it's asked for, `cardFor`)
  */
 function createTileStores(scope: WelcomeScope, marking: MarkingStoreApi) {
   const known = createKnownTiles(statesReader(marking));
@@ -90,11 +94,6 @@ function createTileStores(scope: WelcomeScope, marking: MarkingStoreApi) {
   const grids = createGridPages(scope, {
     read: readPage,
     settle: known.getState().remember,
-  });
-  grids.subscribe((now, before) => {
-    if (now.scope !== before.scope) {
-      cards.clear();
-    }
   });
   return { cards, grids, known, marks: createMarks() };
 }
@@ -130,9 +129,6 @@ export function TilesProvider({
 /** The grids' store: pages, the scope, loading */
 export const useGridPages = () => useTileStores().grids;
 
-/** The scope the grids are for (searches ask in its region) */
-export const useScope = () => useStore(useGridPages(), (state) => state.scope);
-
 /** Moves the grids to a new region or set of services; resolves today's top there */
 export const useRescope = () =>
   useStore(useGridPages(), (state) => state.rescope);
@@ -141,14 +137,19 @@ export const useRescope = () =>
 export const useRemember = () =>
   useStore(useTileStores().known, (state) => state.remember);
 
-/** The series card, read once per series and scope */
+/** The series card, read once per series and region, for the scope's services */
 export function usePreloadCard(): (
   seriesId: number,
 ) => Promise<WelcomeCard | null> {
   const { cards, grids } = useTileStores();
   return useCallback(
-    (seriesId: number) =>
-      cards.get(`${seriesId}?${scopeSearch(grids.getState().scope)}`),
+    async (seriesId: number) => {
+      const card = await cards.get(
+        `${seriesId}?${cardSearch(grids.getState().scope)}`,
+      );
+      // the services now, which the services step may have changed meanwhile
+      return card && cardFor(card, grids.getState().scope.services);
+    },
     [cards, grids],
   );
 }

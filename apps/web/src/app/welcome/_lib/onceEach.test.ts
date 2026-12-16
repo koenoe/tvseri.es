@@ -21,24 +21,4 @@ describe('onceEach', () => {
     expect(await cards.get('1')).toBeNull();
     expect(await cards.get('1')).toBe('card 1');
   });
-
-  it('clear forgets everything, and a read from before it never comes back', async () => {
-    let finish: (value: string | null) => void = () => {};
-    const read = vi
-      .fn<(key: string) => Promise<string | null>>()
-      .mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            finish = resolve;
-          }),
-      )
-      .mockResolvedValue('fresh');
-    const cards = onceEach(read);
-    const old = cards.get('1');
-    cards.clear();
-    finish(null);
-    await old;
-    expect(await cards.get('1')).toBe('fresh');
-    expect(read).toHaveBeenCalledTimes(2);
-  });
 });

@@ -159,7 +159,7 @@ async function loadServicePage(
  * priority): any spelling of one set is the same list; an id the region
  * doesn't list is dropped. Throws when the region's list can't be read.
  */
-export async function servicesIn(
+async function servicesIn(
   region: string,
   ids: ReadonlyArray<number>,
 ): Promise<ReadonlyArray<WatchProvider>> {

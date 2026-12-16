@@ -5,11 +5,11 @@ import { isTmdbId } from '@/app/api/handlers';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import {
   loadRating,
-  loadRatingAndWhere,
+  loadRatingAndStream,
   loadShow,
 } from '@/lib/series/pageLoaders';
+import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import { welcomeCardOf } from '@/lib/welcome/card';
-import { servicesIn } from '@/lib/welcome/suggestions';
 import { WelcomeScopeSchema } from '@/lib/welcome/suggestionsQuery';
 
 import {
@@ -21,13 +21,14 @@ import {
 type Context = Readonly<{ params: Promise<{ id: string }> }>;
 
 /**
- * `GET /api/welcome/series/:id?region=&services=`: the welcome card's
- * series (`WelcomeCard`: its seasons too, which the grid's tiles leave
- * out), from the series page's cached loaders; the age rating and where it
- * streams for the region and services in the URL. Never reads the session,
- * so a hover's preload is the CDN's, not a function's. A failed rating or
- * where-to-watch read leaves that part out and the answer lives only the
- * outage life.
+ * `GET /api/welcome/series/:id?region=`: the welcome card's series
+ * (`WelcomeCard`: its seasons too, which the grid's tiles leave out), from
+ * the series page's cached loaders; the age rating and where it streams in
+ * the region, the member's own service picked on the client (`cardFor`), so
+ * one answer per region. `services` is taken (older bundles send it) and
+ * ignored. Never reads the session, so a hover's preload is the CDN's, not
+ * a function's. A failed rating or where-to-watch read leaves that part out
+ * and the answer lives only the outage life.
  */
 export async function GET(req: NextRequest, { params }: Context) {
   const { id } = await params;
@@ -42,13 +43,14 @@ export async function GET(req: NextRequest, { params }: Context) {
     return publicJson({ error: 'InvalidRequest' }, { status: 400 });
   }
   const seriesId = Number(id);
-  const { region, services } = scope.output;
+  const { region } = scope.output;
   const [show, rating, meta] = await Promise.all([
     loadShow(seriesId),
     loadRating(seriesId),
-    servicesIn(region, services)
-      .then((picked) => loadRatingAndWhere(seriesId, region, picked))
-      .catch(() => null),
+    Promise.all([
+      loadRatingAndStream(seriesId, region),
+      loadRegionProviders(region),
+    ]).catch(() => null),
   ]);
   if (isUnavailable(show)) {
     return unavailableJson();
@@ -56,10 +58,11 @@ export async function GET(req: NextRequest, { params }: Context) {
   if (show.status === 'not-found') {
     return notFoundJson('short');
   }
+  const [streams, listed] = meta ?? [null, []];
   const card = welcomeCardOf(show.series, {
-    ageRating: meta?.rating ?? null,
+    ageRating: streams?.rating ?? null,
     rating: isUnavailable(rating) ? null : rating,
-    where: meta?.where ?? null,
+    where: streams && { listed, stream: streams.stream },
   });
   const whole = meta !== null && !isUnavailable(rating);
   return publicJson(card, { life: whole ? 'short' : 'unavailable' });

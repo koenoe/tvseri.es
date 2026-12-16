@@ -83,3 +83,54 @@ describe('PopularCard picking in place (the welcome)', () => {
     expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull();
   });
 });
+
+/** A region list with Netflix and its plan with ads: two picks, two tiles */
+const NETFLIX_AND_ADS = [
+  {
+    id: 8,
+    logo: 'https://image.tmdb.org/t/p/w92/netflix.jpg',
+    logoPath: '/netflix.jpg',
+    name: 'Netflix',
+  },
+  {
+    id: 1796,
+    logo: 'https://image.tmdb.org/t/p/w92/netflix-ads.jpg',
+    logoPath: '/netflix-ads.jpg',
+    name: 'Netflix Standard with Ads',
+  },
+];
+
+describe.each([
+  [
+    'the welcome',
+    { count: 'None picked', picked: new Set<number>(), slotClass: () => '' },
+  ],
+  ['Settings', undefined],
+])('PopularCard with Netflix and Netflix with Ads (%s)', (_, pick) => {
+  it('names each tile apart, on screen and to assistive tech', () => {
+    render(
+      <PopularCard
+        label="Popular in the United Kingdom"
+        onQuery={noop}
+        onToggle={noop}
+        onToggleAll={noop}
+        pick={pick}
+        query=""
+        rest={restOf({
+          providers: NETFLIX_AND_ADS,
+          query: '',
+          selected: [],
+          showAll: false,
+        })}
+        showAll={false}
+      />,
+    );
+    const names = screen
+      .getAllByRole('button', { name: /Netflix/ })
+      .map((button) => button.getAttribute('aria-label'));
+    expect(names).toHaveLength(2);
+    expect(new Set(names).size).toBe(2);
+    expect(screen.getByText('Netflix')).toBeTruthy();
+    expect(screen.getByText('Netflix Standard with Ads')).toBeTruthy();
+  });
+});

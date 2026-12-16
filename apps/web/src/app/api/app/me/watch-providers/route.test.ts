@@ -301,4 +301,43 @@ describe('GET /api/app/me/watch-providers', () => {
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: 'Failed' });
   });
+
+  it('names Netflix with Ads apart from Netflix: its own pick, its own name and logo', async () => {
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      new URL(String(input)).pathname === '/discover/watch-providers'
+        ? Promise.resolve(
+            Response.json([
+              {
+                id: 8,
+                logo: 'https://assets.test/img/netflix.png',
+                logoPath: '/netflix.png',
+                name: 'Netflix',
+              },
+              {
+                id: 1796,
+                logo: 'https://assets.test/img/netflix-ads.png',
+                logoPath: '/netflix-ads.png',
+                name: 'Netflix Standard with Ads',
+              },
+            ]),
+          )
+        : (stub?.(input, init) ?? Promise.reject(new Error('no stub'))),
+    );
+    const { providers } = await (await read()).json();
+    expect(providers).toEqual([
+      {
+        connection: 'netflix',
+        id: 8,
+        logo: 'https://assets.test/img/netflix.png',
+        name: 'Netflix',
+      },
+      {
+        connection: null,
+        id: 1796,
+        logo: 'https://assets.test/img/netflix-ads.png',
+        name: 'Netflix Standard with Ads',
+      },
+    ]);
+  });
 });

@@ -9,6 +9,8 @@ import {
   ACTION_BAR_PRIMARY,
   actionBarClass,
   HEAD,
+  HEAD_TITLE_GHOST,
+  HEAD_TITLE_GHOST_BAR,
 } from '../layout';
 
 /** A text line's ghost on the page, and on a card (`BAR_OVER`) */
@@ -25,10 +27,10 @@ export function HeadGhost({
   pill?: boolean;
   titleWidth?: string;
 }>) {
-  const titleClass = cn(BAR, 'h-8 md:h-11', titleWidth);
+  const titleClass = cn(BAR, HEAD_TITLE_GHOST_BAR, titleWidth);
   return (
     <div className={HEAD}>
-      <div className="flex h-12 w-full items-center justify-center md:h-16">
+      <div className={HEAD_TITLE_GHOST}>
         <span className={titleClass} />
       </div>
       <div className="flex w-full max-w-[560px] flex-col items-center gap-2">

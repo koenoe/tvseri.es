@@ -62,7 +62,19 @@ export const NARROW_COLUMN = cn(COLUMN, CENTERED, 'max-w-[784px]');
 export const CARD_STACK = 'flex flex-col gap-6';
 
 export const HEAD = 'flex flex-col items-center gap-4 text-center';
-export const HEAD_TITLE = 'font-display text-display text-balance text-white';
+/**
+ * From md to lg the 56px title wraps (a 704px column at 768), and that second
+ * line costs the services card its place above Skip under 802px tall (one
+ * row's height, `viewportFit`): there the title takes the phone's display
+ * size and one line, as it has just under md. Its ghost follows.
+ */
+export const HEAD_TITLE =
+  'font-display text-display text-balance text-white md:max-lg:[@media(max-height:801px)]:text-[40px]/12';
+/** The title's one-line box in the skeleton (`HeadGhost`), and its bar */
+export const HEAD_TITLE_GHOST =
+  'flex h-12 w-full items-center justify-center md:h-16 md:max-lg:[@media(max-height:801px)]:h-12';
+export const HEAD_TITLE_GHOST_BAR =
+  'h-8 md:h-11 md:max-lg:[@media(max-height:801px)]:h-8';
 export const HEAD_BODY =
   'max-w-[560px] text-body-sm text-pretty text-white/80 md:text-body';
 

@@ -22,6 +22,7 @@ import {
   zonedParts,
 } from '@tvseri.es/utils';
 
+import { foldCalendar, seriesCalendar } from './calendar';
 import { dayMs, localWeekIndex, localYear, longestRun } from './days';
 
 export type SegmentItem = Readonly<
@@ -316,53 +317,29 @@ export type AllTimeStats = Readonly<{
   firstWatch: ReadonlyArray<readonly [seriesId: number, watchedAt: number]>;
 }>;
 
-const emptyMonths = () =>
-  Array.from({ length: 12 }, () => ({ episodes: 0, minutes: 0 }));
-
 /**
  * Only dated regular episodes fill the years, each with its 12 months in the
  * user's zone; the undated are counted apart. Season 0 never counts
- * (countsInStats).
+ * (countsInStats). Folded show by show, as the per-show summaries are
+ * (`foldCalendar`), so both reads count alike.
  */
 export const calculateAllTime = (
   items: ReadonlyArray<AllTimeItem>,
   timeZone = 'UTC',
 ): AllTimeStats => {
-  const perYear = new Map<
-    number,
-    { episodes: number; months: Array<{ episodes: number; minutes: number }> }
-  >();
-  const first = new Map<number, number>();
-  let undated = 0;
+  const bySeries = new Map<number, AllTimeItem[]>();
   for (const item of items) {
-    if ((item.seasonNumber ?? 1) === 0) {
-      continue;
-    }
-    if (item.dateUnknown) {
-      undated += 1;
-      continue;
-    }
-    const local = dayKeyIn(item.watchedAt, timeZone);
-    const year = Number(local.slice(0, 4));
-    const row = perYear.get(year) ?? { episodes: 0, months: emptyMonths() };
-    row.episodes += 1;
-    const month = row.months[Number(local.slice(5, 7)) - 1]!;
-    month.episodes += 1;
-    month.minutes += item.runtime ?? 0;
-    perYear.set(year, row);
-    first.set(
-      item.seriesId,
-      Math.min(first.get(item.seriesId) ?? item.watchedAt, item.watchedAt),
-    );
+    const own = bySeries.get(item.seriesId) ?? [];
+    own.push(item);
+    bySeries.set(item.seriesId, own);
   }
-  return {
-    firstWatch: [...first].sort(([a], [b]) => a - b),
+  return foldCalendar(
+    [...bySeries].map(([seriesId, own]) => ({
+      seriesId,
+      ...seriesCalendar(own, timeZone),
+    })),
     timeZone,
-    undated,
-    years: [...perYear]
-      .map(([year, { episodes, months }]) => ({ episodes, months, year }))
-      .sort((a, b) => b.year - a.year),
-  };
+  );
 };
 
 type Spotted = Readonly<{

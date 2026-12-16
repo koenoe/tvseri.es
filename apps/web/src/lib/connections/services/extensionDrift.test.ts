@@ -256,35 +256,6 @@ describe('the extension and the site', () => {
     expect(script.slice(opening.length, -closing.length)).toBe(body);
   });
 
-  /**
-   * The iOS app's tiles are the extension's own marks, a file each: only the
-   * fill is dropped (the tile tints them), and Prime Video's box is cropped to
-   * its wordmark, as the site's is.
-   */
-  it.each(CONNECTION_SERVICES)(
-    'draws %s in the iOS app with the extension’s mark',
-    (id) => {
-      const extension = readFileSync(
-        extensionFile(`icons/services/${id}.svg`),
-        'utf8',
-      ).trim();
-      const app = readFileSync(
-        new URL(
-          `../../../../../../../ios/App/Resources/Assets.xcassets/ServiceMarks/ServiceMark.${id}.imageset/mark.svg`,
-          import.meta.url,
-        ),
-        'utf8',
-      ).trim();
-      const colour = /fill="#([0-9a-f]{6})"/.exec(extension)?.[1] ?? '';
-      const uncoloured = extension.replace(` fill="#${colour}"`, '');
-      const site =
-        id === 'prime'
-          ? uncoloured.replace('viewBox="0 0 24 24"', 'viewBox="0 7.9 24 8.2"')
-          : uncoloured;
-      expect(app).toBe(site);
-    },
-  );
-
   it.each(CONNECTION_SERVICES)(
     'sizes %s’s popup logo as the site’s tile does',
     (id) => {

@@ -1,6 +1,6 @@
 import { APP_TILES } from '@/components/brand/appTiles';
 import { BRAND_TINT } from '@/lib/connections/brand';
-import { profileChanged, standardCopy } from './copy';
+import { appCopy, profileChanged, standardCopy } from './copy';
 import type { ConnectedService } from './types';
 
 const TILE = APP_TILES.prime;
@@ -9,6 +9,15 @@ const COPY = standardCopy(TILE.name);
 
 export const PRIME_VIDEO: ConnectedService = {
   ...TILE,
+  app: appCopy(TILE.name, {
+    last: 'Your watched episodes sync from Prime Video and show up here.',
+    profiles: true,
+  }),
+  colours: {
+    brand: '#00a8e1',
+    ground: '#141d22',
+    pill: { fill: '#00a8e1', ink: '#00141c' },
+  },
   copy: {
     ...COPY,
     profileTitle: 'Prime Video profile',

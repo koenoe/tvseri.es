@@ -1,12 +1,21 @@
 import { APP_TILES } from '@/components/brand/appTiles';
 import { PALE_TINT } from '@/lib/connections/brand';
-import { standardCopy } from './copy';
+import { appCopy, standardCopy } from './copy';
 import type { ConnectedService } from './types';
 
 const TILE = APP_TILES.appletv;
 
 export const APPLE_TV: ConnectedService = {
   ...TILE,
+  app: appCopy(TILE.name, {
+    last: 'The first sync brings in your Apple TV+ viewing with the dates you watched. After that it syncs each night, and the episodes you finish show up here.',
+    profiles: false,
+  }),
+  colours: {
+    brand: '#b0b0b8',
+    ground: '#18181a',
+    pill: { fill: '#b0b0b8', ink: '#000000' },
+  },
   copy: {
     ...standardCopy(TILE.name),
     // Apple keeps a short recent list; older plays come from each show's

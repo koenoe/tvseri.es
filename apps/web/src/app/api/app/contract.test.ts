@@ -40,6 +40,16 @@ const schemaOf = (endpoint: string) =>
 const read = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'));
 const label = ({ file }: Case) => path.relative(CONTRACT_DIR, file);
 
+/**
+ * Endpoints born after the owner's 16 Dec 2026 rule: no old builds to keep
+ * until the app is in the App Store, so no future cases for them
+ */
+const NO_OLD_BUILDS: ReadonlySet<string> = new Set([
+  'connections',
+  'connections-link',
+  'connections-link-code',
+]);
+
 const current = casesIn('app');
 const future = casesIn('app-future');
 
@@ -67,7 +77,9 @@ describe('contract/app', () => {
   it('has a future case for every endpoint', () => {
     const endpoints = new Set(current.map(({ endpoint }) => endpoint));
     const covered = new Set(future.map(({ endpoint }) => endpoint));
-    expect([...endpoints].filter((e) => !covered.has(e))).toEqual([]);
+    expect(
+      [...endpoints].filter((e) => !covered.has(e) && !NO_OLD_BUILDS.has(e)),
+    ).toEqual([]);
   });
 });
 

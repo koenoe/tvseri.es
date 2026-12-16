@@ -1,6 +1,6 @@
 import { APP_TILES } from '@/components/brand/appTiles';
 import { BRAND_TINT } from '@/lib/connections/brand';
-import { profileChanged, standardCopy } from './copy';
+import { appCopy, profileChanged, standardCopy } from './copy';
 import type { ConnectedService } from './types';
 
 const TILE = APP_TILES.netflix;
@@ -9,6 +9,15 @@ const COPY = standardCopy(TILE.name);
 
 export const NETFLIX: ConnectedService = {
   ...TILE,
+  app: appCopy(TILE.name, {
+    last: 'Your watched episodes sync from Netflix and show up here.',
+    profiles: true,
+  }),
+  colours: {
+    brand: '#e50914',
+    ground: '#241618',
+    pill: { fill: '#e50914', ink: '#ffffff' },
+  },
   copy: {
     ...COPY,
     profileTitle: 'Netflix profile',

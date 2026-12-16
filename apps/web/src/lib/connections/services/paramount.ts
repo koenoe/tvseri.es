@@ -1,6 +1,6 @@
 import { APP_TILES } from '@/components/brand/appTiles';
 import { BRAND_TINT } from '@/lib/connections/brand';
-import { profileChanged, standardCopy } from './copy';
+import { appCopy, profileChanged, standardCopy } from './copy';
 import type { ConnectedService } from './types';
 
 const TILE = APP_TILES.paramount;
@@ -9,6 +9,15 @@ const COPY = standardCopy(TILE.name);
 
 export const PARAMOUNT_PLUS: ConnectedService = {
   ...TILE,
+  app: appCopy(TILE.name, {
+    last: 'The first sync takes a few minutes longer while it looks through Paramount+. After that, your watched episodes sync each night and show up here.',
+    profiles: true,
+  }),
+  colours: {
+    brand: '#2a76ff',
+    ground: '#131a26',
+    pill: { fill: '#0064ff', ink: '#ffffff' },
+  },
   copy: {
     ...COPY,
     profileTitle: 'Paramount+ profile',

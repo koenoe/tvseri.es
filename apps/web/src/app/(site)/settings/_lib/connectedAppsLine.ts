@@ -22,7 +22,13 @@ export const plexWord = (state: PlexState): string =>
 /** One connected app in the summary: its name, its words, and whether it needs the viewer */
 type AppLine = Readonly<{ broken: boolean; name: string; words: string }>;
 
-function serviceLine(name: string, status: ConnectionStatus): AppLine {
+/** What a line reads of a service: the link, the service's answer, the runs */
+type LinkFacts = Pick<
+  ConnectionStatus,
+  'connected' | 'lastSyncedAt' | 'profileName' | 'status' | 'sync'
+>;
+
+function serviceLine(name: string, status: LinkFacts): AppLine {
   if (status.status === 'signed-out') {
     return { broken: true, name, words: `${name} signed out` };
   }
@@ -46,9 +52,12 @@ function serviceLine(name: string, status: ConnectionStatus): AppLine {
   };
 }
 
-/** Each service's status; a service that didn't answer is null or absent */
+/**
+ * Each service's status (or its summary, as the native app's answer reads
+ * them all at once); a service that didn't answer is null or absent
+ */
 export type ServiceStatuses = Readonly<
-  Partial<Record<ConnectionService, ConnectionStatus | null>>
+  Partial<Record<ConnectionService, LinkFacts | null>>
 >;
 
 /** In the page's order: the services, then Plex */

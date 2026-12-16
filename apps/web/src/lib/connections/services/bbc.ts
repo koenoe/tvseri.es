@@ -1,12 +1,21 @@
 import { APP_TILES } from '@/components/brand/appTiles';
 import { BRAND_TINT } from '@/lib/connections/brand';
-import { standardCopy } from './copy';
+import { appCopy, standardCopy } from './copy';
 import type { ConnectedService } from './types';
 
 const TILE = APP_TILES.bbc;
 
 export const BBC_IPLAYER: ConnectedService = {
   ...TILE,
+  app: appCopy(TILE.name, {
+    last: 'The first sync brings in your iPlayer history with the dates you watched. After that it syncs each night, and the episodes you finish show up here.',
+    profiles: false,
+  }),
+  colours: {
+    brand: '#ff4c98',
+    ground: '#24161d',
+    pill: { fill: '#ff4c98', ink: '#1f0612' },
+  },
   copy: {
     ...standardCopy(TILE.name),
     profileTitle: null,

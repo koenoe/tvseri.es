@@ -1,0 +1,18 @@
+{
+  "code": "4829",
+  "expiresAt": 1794485100000,
+  "signIn": {
+    "cookieDomain": "netflix.com",
+    "sessionCookie": "NetflixId",
+    "url": "https://www.netflix.com/",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15",
+    "words": {
+      "done": "Done",
+      "hint": "Sign in to Netflix and switch to your profile, then press Done.",
+      "linking": "Connecting Netflix…",
+      "notSignedIn": "You’re not signed in to Netflix yet. Sign in, then press Done.",
+      "title": "Connect Netflix",
+      "unreachable": "Couldn’t reach tvseri.es. Check your connection and try again."
+    }
+  }
+}

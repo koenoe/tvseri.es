@@ -109,7 +109,9 @@ export const exportHistoryCsv = async (userId: string) => {
   );
 };
 
-const LIST_SK = /^LIST#([A-Z_]+|[^#]+)#ITEM#(\d+)$/;
+// A default list's items, or a custom list's under `LIST#CUSTOM#<id>`
+// (`listItemSk`), exported by the list's id
+const LIST_SK = /^LIST#(?:CUSTOM#)?([^#]+)#ITEM#(\d+)$/;
 
 const fetchLists = async (userId: string) => {
   const items = await queryAll(

@@ -104,6 +104,12 @@ describe('GET /me/export/everything.json', () => {
         title: 'Show 2',
       },
       {
+        createdAt: 7,
+        pk: `USER#${USER_ID}`,
+        sk: 'LIST#CUSTOM#01JCUSTOMLIST#ITEM#3',
+        title: 'Show 3',
+      },
+      {
         pk: `USER#${USER_ID}`,
         sk: 'PREF#SERIES#1',
         skipped: new Set(['S01E03']),
@@ -151,6 +157,7 @@ describe('GET /me/export/everything.json', () => {
     expect(body.profile).not.toHaveProperty('role');
     expect(body.profile).not.toHaveProperty('version');
     expect(body.lists).toEqual({
+      '01JCUSTOMLIST': [{ addedAt: 7, id: 3, title: 'Show 3' }],
       FAVORITES: [{ addedAt: 5, id: 1, title: 'Show 1' }],
       WATCHLIST: [{ addedAt: 6, id: 2, title: 'Show 2' }],
     });

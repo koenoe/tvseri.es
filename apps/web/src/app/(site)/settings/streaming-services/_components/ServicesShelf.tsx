@@ -13,6 +13,8 @@ import {
   SHELF_CARD_CLASS,
   SHELF_HEAD_CLASS,
   SHELF_NOTE_CLASS,
+  SHELF_NOTE_LEAD,
+  SHELF_NOTE_LINK,
 } from './shelfLook';
 
 const HEADING = 'your-services';
@@ -76,18 +78,16 @@ export default function ServicesShelf({
 /**
  * Why a connected service has no ×: said before anyone looks for one. Shown
  * with any service that can sync, as the rows' states stream in after (the
- * placeholder draws it, as most lists have one). Its words are
- * `SHELF_NOTE_TEXT`, with the link in them.
+ * placeholder draws it, as most lists have one), in `shelfLook`'s words.
  */
 function SyncedNote() {
   return (
     <p className={SHELF_NOTE_CLASS}>
       <Icon className="mt-[3px] shrink-0" glyph={linkGlyph} size={14} />
       <span>
-        Connected services stay in your list while they sync. To remove one,
-        disconnect it in{' '}
+        {SHELF_NOTE_LEAD}{' '}
         <Link className={NOTE_LINK} href="/settings/connected-apps">
-          connected apps
+          {SHELF_NOTE_LINK}
         </Link>
         .
       </span>

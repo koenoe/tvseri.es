@@ -11,6 +11,9 @@ export const SHELF_ROW_CLASS =
 /** The note under the list: why a connected service has no × (`SyncedNote`) */
 export const SHELF_NOTE_CLASS =
   'flex items-start gap-2 text-meta text-white/60';
-/** What it says, the placeholder's bar taking the same line boxes */
-export const SHELF_NOTE_TEXT =
-  'Connected services stay in your list while they sync. To remove one, disconnect it in connected apps.';
+/** What it says up to its link (`SyncedNote` links the last words) */
+export const SHELF_NOTE_LEAD =
+  'Connected services stay in your list while they sync. To remove one, disconnect it in';
+export const SHELF_NOTE_LINK = 'connected apps';
+/** All of it, the placeholder's bar taking the same line boxes */
+export const SHELF_NOTE_TEXT = `${SHELF_NOTE_LEAD} ${SHELF_NOTE_LINK}.`;

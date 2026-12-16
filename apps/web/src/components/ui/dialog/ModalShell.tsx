@@ -2,7 +2,7 @@
 
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { type PointerEvent, type ReactNode, useCallback } from 'react';
+import { type PointerEvent, type ReactNode, useCallback, useMemo } from 'react';
 
 import cn from '@/lib/cn';
 import { PHONE, SMALL_PHONE } from '@/lib/media/breakpoints';
@@ -111,7 +111,7 @@ export default function ModalShell({
     exit: { opacity: 0, transition: panelMotion.exit.transition },
   };
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
-  const context = { close };
+  const context = useMemo(() => ({ close }), [close]);
 
   const { opened, panelNode, panelRef, settled, swipe } = useModalPanel(
     open,

@@ -46,11 +46,10 @@ type Props = Readonly<{
   /**
    * Where the hovered dot's title stands: over its middle until md, then
    * right-aligned to it (a row centred on a phone, at the right edge from
-   * md: the spotlight), always right-aligned (a row at its box's right
-   * edge), or left-aligned to it until lg, then right-aligned (a row at its
-   * box's left edge below lg and at its right edge from lg: Home's cards)
+   * md: the spotlight), or always right-aligned (a row at its box's right
+   * edge)
    */
-  tipAlign?: 'responsive' | 'end' | 'start-until-lg';
+  tipAlign?: 'responsive' | 'end';
   /**
    * Which side of the dots the title opens on: above them (a row at its
    * box's foot), or below them (a row at the top of a card that clips what
@@ -105,10 +104,6 @@ const TIP_AT = {
   responsive: cn(
     TIP,
     'left-(--tip-x) -translate-x-1/2 md:left-(--tip-end) md:-translate-x-full',
-  ),
-  'start-until-lg': cn(
-    TIP,
-    'left-(--tip-start) lg:left-(--tip-end) lg:-translate-x-full',
   ),
 } as const;
 
@@ -170,7 +165,6 @@ export default function PageDots({
     ...(count > DOT_WINDOW ? WINDOW_STYLE : {}),
     '--tip-end': `${tipLeft + tipWidth}px`,
     '--tip-end-inset': `${rowWidth - tipLeft - tipWidth}px`,
-    '--tip-start': `${tipLeft}px`,
     '--tip-x': `${tipLeft + tipWidth / 2}px`,
   } as CSSProperties;
 

@@ -152,7 +152,6 @@ describe('PageDots: one row, a slider', () => {
     const { container } = draw(3);
     // current 0: the last dot 48–56, after the row's 12px padding
     fireEvent.pointerMove(row(), { clientX: 12 + 52, pointerType: 'mouse' });
-    expect(row().style.getPropertyValue('--tip-start')).toBe('60px');
     expect(row().style.getPropertyValue('--tip-end')).toBe('68px');
     // the row is 80px wide (the dots' 56px, 12px either side): a title
     // opened below in a clipping card wraps to the room left of this

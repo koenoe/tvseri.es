@@ -21,7 +21,6 @@ export const HIT_Y = {
   6: 'after:absolute after:inset-x-0 after:-inset-y-1.5',
   7: 'after:absolute after:inset-x-0 after:-inset-y-[7px]',
   8: 'after:absolute after:inset-x-0 after:-inset-y-2',
-  9: 'after:absolute after:inset-x-0 after:-inset-y-[9px]',
   12: 'after:absolute after:inset-x-0 after:-inset-y-3',
 } as const;
 

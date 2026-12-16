@@ -21,6 +21,6 @@ export const LIBRARY_POSTER_CIRCLE: PosterCircleLook = {
 const STATS_CIRCLE = `absolute top-2 right-2 flex size-8 items-center justify-center rounded-full border-2 border-white/22 bg-[rgba(15,20,20,0.35)] text-white hover:border-white/50 ${PRESS_AND_REACH_BORDERED}`;
 
 export const STATS_POSTER_CIRCLE: PosterCircleLook = {
-  off: cn(STATS_CIRCLE),
+  off: STATS_CIRCLE,
   on: cn(STATS_CIRCLE, 'border-white bg-white text-black hover:border-white'),
 };

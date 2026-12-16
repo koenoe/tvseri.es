@@ -103,6 +103,15 @@ struct PageSwapStage<Page: Hashable, Content: View>: View {
                 guard still == nil else { return }
                 go(to: next)
             }
+            // The new page has drawn once, out of sight and below its place;
+            // the fade and rise start from that frame.
+            .onChange(of: mounted) {
+                guard still == nil else { return }
+                withAnimation(Swap.arrive) {
+                    opacity = 1
+                    rise = 0
+                }
+            }
     }
 
     private func go(to next: Page) {
@@ -125,15 +134,6 @@ struct PageSwapStage<Page: Hashable, Content: View>: View {
             rise = reduceMotion ? 0 : Swap.rise
             withAnimation(reduceMotion ? nil : PageSwap.resize) {
                 mounted = next
-            }
-            // The fade and rise wait for that frame, so they start from it
-            // (as `FoldAway`'s return does).
-            Task { @MainActor in
-                guard run == current else { return }
-                withAnimation(Swap.arrive) {
-                    opacity = 1
-                    rise = 0
-                }
             }
         }
     }

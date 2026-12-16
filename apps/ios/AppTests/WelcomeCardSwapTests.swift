@@ -150,6 +150,138 @@ extension WindowSuites {
             }
         }
 
+        /// Held tall the fitted sheet's height never steps: it rises at its
+        /// height, springs to the series as it lands, and across "I'm up
+        /// to…" and Back moves one way in several frames. Its height on
+        /// screen (the presentation layer, so a detent changed mid-rise
+        /// shows as the eye sees it) every frame. A detent changed outside
+        /// an animation jumped the sheet 18.5 pt in one frame on each swap,
+        /// and it opened at `.medium` before its measure (16 Dec).
+        @Test func theHeldTallSheetNeverSteps() async throws {
+            let pose = SnapshotWindow.tall
+            let (window, run) = try await Self.show(in: pose, still: nil)
+            defer { Self.hide(window) }
+            let welcome = try #require(run.session.welcome)
+
+            let shown = await SnapshotWindow.frames(until: { Self.sheetHeight(in: window) != nil }, limit: 600)
+            try #require(shown, "the sheet never showed")
+            var rising: [CGFloat] = []
+            await SnapshotWindow.frames(untilStill: {
+                let height = Self.sheetHeight(in: window) ?? 0
+                rising.append((height * 2).rounded() / 2)
+                Self.note("rise \(rising.count): sheet \(height) \(Self.scrollNote(in: window))")
+                return height
+            }, quiet: 60)
+            Self.note("rise: \(rising.map { "\($0)" }.joined(separator: " "))")
+            Self.expectNoSteps(rising, label: "opening")
+            #expect(await SnapshotWindow.frames(until: { Self.mounted("welcome-card-series") }, limit: 600), "the series page never showed")
+            // The history the picker draws, so its height doesn't change mid-swap.
+            try await Task.sleep(for: .milliseconds(1500))
+
+            let upTo = welcome.watching.answers.upTo
+            let open = try #require(await Self.control(in: window, on: "welcome-card-series") { $0 == upTo || $0.hasPrefix(upTo) })
+            let opening = try await Self.sheetHeights(in: window, label: "open") { _ = open.accessibilityActivate() }
+            Self.expectGlides(opening, label: "open")
+
+            try await Task.sleep(for: .milliseconds(500))
+            let back = welcome.actions.back
+            let close = try #require(await Self.control(in: window, on: "welcome-card-picker") { $0 == back })
+            let closing = try await Self.sheetHeights(in: window, label: "back") { _ = close.accessibilityActivate() }
+            Self.expectGlides(closing, label: "back")
+        }
+
+        /// The sheet's height on screen, each display frame for 1.5 s from `press`.
+        private static func sheetHeights(in window: UIWindow, label: String, press: () -> Void) async throws -> [CGFloat] {
+            let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
+            var heights: [CGFloat] = []
+            press()
+            for frame in 0..<90 {
+                await SnapshotWindow.frames(1)
+                let height = try #require(sheetHeight(in: window), "\(label): no sheet")
+                heights.append((height * 2).rounded() / 2)
+                note("\(label) \(frame): sheet \(height) \(scrollNote(in: window)) series \(SnapshotFrames.frames["welcome-card-series"].map { "\($0.height)" } ?? "-")/\(mounted("welcome-card-series")) picker \(SnapshotFrames.frames["welcome-card-picker"].map { "\($0.height)" } ?? "-")/\(mounted("welcome-card-picker"))")
+                if let folder, frame % 3 == 0 {
+                    SnapshotPNG.write(
+                        SnapshotWindow.draw(window),
+                        to: URL(filePath: folder).appending(path: "welcome-sheet-\(label)-\(String(format: "%02d", frame)).png")
+                    )
+                }
+            }
+            return heights
+        }
+
+        /// A line in `SNAPSHOT_DIR/welcome-sheet.txt`: a failing run's frames.
+        private static func note(_ line: String) {
+            guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
+            let url = URL(filePath: folder).appending(path: "welcome-sheet.txt")
+            let data = Data((line + "\n").utf8)
+            if let handle = try? FileHandle(forWritingTo: url) {
+                handle.seekToEndOfFile()
+                handle.write(data)
+                try? handle.close()
+            } else {
+                try? data.write(to: url)
+            }
+        }
+
+        /// The sheet's vertical scroll view as laid out: what the measure reads.
+        private static func scrollNote(in window: UIWindow) -> String {
+            guard let root = window.rootViewController?.presentedViewController?.viewIfLoaded else { return "no sheet" }
+            var queue: [UIView] = [root]
+            while !queue.isEmpty {
+                let view = queue.removeFirst()
+                if let scroll = view as? UIScrollView, scroll.contentSize.height > 0, scroll.contentSize.width >= scroll.bounds.width - 1 {
+                    return "content \(scroll.contentSize.height) inset \(scroll.adjustedContentInset.top)/\(scroll.adjustedContentInset.bottom) bounds \(scroll.bounds.height)"
+                }
+                queue.append(contentsOf: view.subviews)
+            }
+            return "no scroll"
+        }
+
+        /// The presented sheet's height on screen, in-flight animation
+        /// included, once it's in the window (as `SignInEntryTests`).
+        private static func sheetHeight(in window: UIWindow) -> CGFloat? {
+            guard let view = window.rootViewController?.presentedViewController?.viewIfLoaded, view.window != nil else { return nil }
+            return (view.layer.presentation() ?? view.layer).bounds.height
+        }
+
+        /// The heights moved from the first to the last one way, through at
+        /// least three heights between them: a spring, not a step.
+        private static func expectGlides(_ heights: [CGFloat], label: String) {
+            guard let first = heights.first, let last = heights.last else { return }
+            #expect(abs(last - first) > 8, "\(label): the sheet kept its height (\(first)): the pages are the same height, so the test sees nothing")
+            let growing = last > first
+            let between = Set(heights.filter { min(first, last) + 0.5 < $0 && $0 < max(first, last) - 0.5 })
+            #expect(between.count >= 3, "\(label): the sheet went from \(first) to \(last) through \(between.count) heights: it jumped")
+            for (earlier, later) in zip(heights, heights.dropFirst()) {
+                let wrongWay = growing ? later < earlier - 0.5 : later > earlier + 0.5
+                #expect(!wrongWay, "\(label): the sheet went back from \(earlier) to \(later)")
+            }
+        }
+
+        /// Every move in `heights` (frames in a row that each change it by
+        /// more than half a point) of more than 4 pt takes at least four
+        /// frames: three heights between its ends. A height that holds still
+        /// passes.
+        private static func expectNoSteps(_ heights: [CGFloat], label: String) {
+            var moves: [[CGFloat]] = []
+            var move: [CGFloat] = []
+            for (earlier, later) in zip(heights, heights.dropFirst()) {
+                if abs(later - earlier) > 0.5 {
+                    if move.isEmpty { move = [earlier] }
+                    move.append(later)
+                } else if !move.isEmpty {
+                    moves.append(move)
+                    move = []
+                }
+            }
+            if !move.isEmpty { moves.append(move) }
+            for move in moves {
+                guard let first = move.first, let last = move.last, abs(last - first) > 4 else { continue }
+                #expect(move.count >= 5, "\(label): the sheet stepped \(move.map { "\($0)" }.joined(separator: " → "))")
+            }
+        }
+
         // MARK: Helpers
 
         private static func show(in pose: SnapshotWindow.Pose, still: Double?) async throws -> (UIWindow, WelcomeRun) {

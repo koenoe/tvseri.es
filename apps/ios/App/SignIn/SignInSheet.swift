@@ -28,15 +28,7 @@ struct SignInSheet: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-            // The content and the bar as the scroll view lays them out (as
-            // `RemoteSheet` measures its keys), once the bar is in: the passes
-            // before it lay the rows out at no width (1,439 pt tall on the
-            // Duo), then without the bar, and each was a detent (16 Dec).
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                geometry.contentInsets.top > 0 ? (geometry.contentSize.height + geometry.contentInsets.top).rounded(.up) : 0
-            } action: { _, next in
-                if next > 0, measuredHeight.movedPastAPoint(to: next) { measuredHeight = next }
-            }
+            .measuresFittedSheet($measuredHeight)
             .navigationTitle(Text(verbatim: SignInOverlayBody.title(of: overlay, in: model.config.signIn)))
             .toolbarTitleDisplayMode(.inline)
             .sheetChrome()
@@ -44,18 +36,18 @@ struct SignInSheet: View {
                 SheetClose(action: onClose)
             }
         }
-        .presentationDetents(detents)
+        // The measure lands after the sheet has started to rise, so an
+        // estimate off by a point is a jump on the way up (16 Dec: every way
+        // counted as two lines, 33 pt too tall).
+        .fittedSheetDetents(measured: measuredHeight, estimate: estimate, resizing: nil)
         .presentationDragIndicator(.visible)
         .duoSheetPlacement()
     }
 
-    /// Before the measure, the content as its rows lay it out (`estimate`)
-    /// under the Duo's bar: the measure lands after the sheet has started to
-    /// rise, so an estimate off by a point is a jump on the way up (16 Dec:
-    /// every way counted as two lines, 33 pt too tall).
-    private var detents: Set<PresentationDetent> {
-        if measuredHeight > 0 { return [.height(measuredHeight)] }
-        return [FittedSheet.detent(content: Self.estimate(overlay, config: model.config.signIn, typeSize: typeSize, displayScale: displayScale), bar: FittedSheet.barEstimate)]
+    /// Before the measure, the content as its rows lay it out under the
+    /// Duo's bar.
+    private var estimate: CGFloat {
+        Self.estimate(overlay, config: model.config.signIn, typeSize: typeSize, displayScale: displayScale) + FittedSheet.barEstimate
     }
 
     /// The content's height at `typeSize` on a screen of `displayScale`,

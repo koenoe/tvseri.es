@@ -5,7 +5,10 @@ import SwiftUI
 /// (`measuresSheetBar`), and it takes a height detent of the two; the
 /// system adds the bottom safe area under it. Each sheet keeps its own
 /// detent rules (whether it also grows to `.large`, what it shows before a
-/// measure).
+/// measure). A sheet whose height changes once it's up (Sign in, the
+/// welcome's series card) measures its scroll view with the bar in it
+/// (`measuresFittedSheet`) and takes `fittedSheetDetents`: an estimate
+/// first, then each height sprung to.
 enum FittedSheet {
     /// The bar before the sheet has measured its own: the Duo's, its
     /// grabber band (16) and inline title bar (58), in every pose. The bar
@@ -48,5 +51,127 @@ extension CGFloat {
     /// rounding of a fractional layout.
     func movedPastAPoint(to next: CGFloat) -> Bool {
         abs(next - self) >= 1
+    }
+}
+
+extension View {
+    /// On a fitted sheet's scroll view: writes its content and the bar over
+    /// it, as the scroll view lays them out, into `height` (none: measures
+    /// for no one). Only once the bar is in: the passes before it lay the
+    /// content out at no width (1,439 pt tall on the Duo's sign-in), then
+    /// without the bar, and each was a detent (16 Dec). Read by
+    /// `fittedSheetDetents`. Not with `defaultScrollAnchor(_:for:
+    /// .alignment)`: it pads the top inset out to the sheet, so the measure
+    /// read the sheet's own height and a spring's overshoot ran it to its
+    /// largest (16 Dec, the welcome card).
+    func measuresFittedSheet(_ height: Binding<CGFloat>?) -> some View {
+        onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentInsets.top > 0 ? (geometry.contentSize.height + geometry.contentInsets.top).rounded(.up) : 0
+        } action: { _, next in
+            guard let height, next > 0, height.wrappedValue.movedPastAPoint(to: next) else { return }
+            height.wrappedValue = next
+        }
+    }
+
+    /// On the sheet's root: one detent, `measured` (`measuresFittedSheet`),
+    /// or before it `estimate` (the content's height from its own metrics
+    /// plus `FittedSheet.barEstimate`), so the sheet rises at its height.
+    /// A later change (the data landing, a page swapped in) springs with
+    /// `resizing` (`FittedSheetDetents`); nil, it snaps.
+    func fittedSheetDetents(measured: CGFloat, estimate: CGFloat, resizing: Animation?) -> some View {
+        modifier(FittedSheetDetents(measured: measured, estimate: estimate, resizing: resizing))
+    }
+}
+
+/// A fitted sheet's one detent. SwiftUI applies a changed detent
+/// unanimated, whatever the transaction (16 Dec: the welcome card stepped
+/// 19 pt in one frame on each page swap; moving it by selection between
+/// two detents also stepped, and dropping the old one sent the sheet to
+/// its large height). So a change moves the sheet's own
+/// `UISheetPresentationController` first, in `resizing`, and only then
+/// hands SwiftUI the same height, which then moves nothing. While the sheet
+/// rises, SwiftUI's own change is taken into the rise.
+private struct FittedSheetDetents: ViewModifier {
+    let measured: CGFloat
+    let estimate: CGFloat
+    let resizing: Animation?
+
+    /// The height SwiftUI holds the sheet at.
+    @State private var applied: CGFloat
+    @State private var sheet = SheetHandle()
+
+    init(measured: CGFloat, estimate: CGFloat, resizing: Animation?) {
+        self.measured = measured
+        self.estimate = estimate
+        self.resizing = resizing
+        _applied = State(initialValue: measured > 0 ? measured : estimate)
+    }
+
+    private var target: CGFloat {
+        measured > 0 ? measured : estimate
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .background { SheetFinder(handle: sheet) }
+            .presentationDetents([.height(applied)])
+            .onChange(of: target) { _, next in
+                // While it rises, UIKit takes the new detent into the rise;
+                // an animation of ours there broke it (16 Dec: 489 down to
+                // 431, up, then a snap to 478).
+                if let resizing, let controller = sheet.controller, controller.presentedViewController.transitionCoordinator == nil {
+                    let detent = UISheetPresentationController.Detent.Identifier("fitted-\(next)")
+                    UIView.animate(resizing) {
+                        controller.detents = [.custom(identifier: detent) { _ in next }]
+                        controller.selectedDetentIdentifier = detent
+                        controller.containerView?.layoutIfNeeded()
+                    }
+                }
+                applied = next
+            }
+    }
+}
+
+/// The sheet a fitted sheet's content sits in, once it's in a window.
+private final class SheetHandle {
+    weak var controller: UISheetPresentationController?
+}
+
+/// Finds the presented controller's sheet up the responder chain.
+private struct SheetFinder: UIViewRepresentable {
+    let handle: SheetHandle
+
+    func makeUIView(context: Context) -> Probe {
+        Probe(handle: handle)
+    }
+
+    func updateUIView(_ view: Probe, context: Context) {}
+
+    final class Probe: UIView {
+        let handle: SheetHandle
+
+        init(handle: SheetHandle) {
+            self.handle = handle
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+            isAccessibilityElement = false
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) is not supported")
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            var responder: UIResponder? = self
+            while let next = responder?.next {
+                if let controller = next as? UIViewController, let sheet = controller.sheetPresentationController {
+                    handle.controller = sheet
+                    return
+                }
+                responder = next
+            }
+        }
     }
 }

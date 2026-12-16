@@ -1,3 +1,5 @@
+import { SETUP_PARTS, type SetupPart } from '@tvseri.es/schemas';
+
 import {
   SETUP_HINT_KEY,
   SLOT_HINT_KEY,
@@ -15,6 +17,7 @@ import {
 import { namedViewports } from './helpers/placeholders';
 import { routeTrendingLogos } from './helpers/png';
 import { setLibraryHint, signInAs, stubFault } from './helpers/session';
+import { setupAt } from './helpers/setupSteps';
 import { measureParity } from './helpers/shellParity';
 import { expect, type Page, test } from './helpers/test';
 
@@ -77,35 +80,47 @@ for (const viewport of VIEWPORTS) {
       });
     }
 
-    // the new viewer's Finish setting up and the day's moments once, at 1440
+    // A new viewer with setup open gets Finish setting up (and the empty states
+    // under it) held on the next first paint (`SETUP_HINT_KEY` -> `data-setup`).
+    // Its heading and body are the next step's words, so its height is the
+    // step's: every step on a phone, where they wrap most; the first at 1440
+    const setupSteps: ReadonlyArray<SetupPart> =
+      viewport.name === 'phone' ? SETUP_PARTS : ['services'];
+    for (const step of setupSteps) {
+      test(`Finish setting up, a new viewer at ${step} (the setup hint)`, async ({
+        baseURL,
+        context,
+        page,
+      }) => {
+        await signInAs(context, 'nina');
+        await setupAt('nina', step);
+        await setLibraryHint(context, 'nina', [136315]);
+        await routeTrendingLogos(context);
+        await page.goto('/');
+        // open, at nina's next step (`persistSetupHint`'s count and step)
+        await expect
+          .poll(async () => (await storedHint(page, SETUP_HINT_KEY))?.n)
+          .toBe(step);
+        const parity = await measureParity(page, {
+          baseURL,
+          goto: () => page.goto('/'),
+          ready: () =>
+            expect(page.locator('[data-placeholder="setup"]')).toBeVisible(),
+        });
+        console.log(
+          parityTable(
+            parity,
+            `home finish setting up ${step} ${viewport.name}`,
+          ),
+        );
+        expectParity(parity, { names: ['setup'] });
+      });
+    }
+
+    // the rest of Finish setting up and the day's moments once, at 1440
     if (viewport.name !== 'desktop') {
       return;
     }
-
-    // A new viewer with setup open gets Finish setting up (and the empty states
-    // under it) held on the next first paint (`SETUP_HINT_KEY` -> `data-setup`)
-    test('Finish setting up, a new viewer (the setup hint)', async ({
-      baseURL,
-      context,
-      page,
-    }) => {
-      await signInAs(context, 'nina');
-      await setLibraryHint(context, 'nina', [136315]);
-      await routeTrendingLogos(context);
-      await page.goto('/');
-      // open, at nina's next step (`persistSetupHint`'s count and step)
-      await expect
-        .poll(async () => (await storedHint(page, SETUP_HINT_KEY))?.n)
-        .toBe('services');
-      const parity = await measureParity(page, {
-        baseURL,
-        goto: () => page.goto('/'),
-        ready: () =>
-          expect(page.locator('[data-placeholder="setup"]')).toBeVisible(),
-      });
-      console.log(parityTable(parity, 'home finish setting up'));
-      expectParity(parity, { names: ['setup'] });
-    });
 
     // A member's first Home on a browser without the setup hint (after the
     // welcome shipped, most members): the card's space wasn't held, so it

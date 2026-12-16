@@ -1,4 +1,5 @@
 import type { BrowserContext } from '@playwright/test';
+import { SETUP_PARTS, type SetupPart } from '@tvseri.es/schemas';
 
 import { SETUP_HINT_KEY } from '../src/lib/viewer/htmlHints';
 import {
@@ -22,6 +23,7 @@ import {
   signInAs,
   stubFault,
 } from './helpers/session';
+import { setupAt } from './helpers/setupSteps';
 import { type Browser, expect, test } from './helpers/test';
 
 // Shell mechanism: JavaScript off (`helpers/placeholders.ts`): the fallback depends on viewer hints a pre-paint script sets, so it is read raw.
@@ -201,24 +203,30 @@ for (const viewport of SIZES) {
       expectParity(belowTheSidebar(measured, viewport), { maxShift: 0.02 });
     });
 
-    // A new member's card (nina: the services step, the body's two lines);
-    // her empty Up next is its own spec's
-    test('Finish setting up on your own overview holds its place', async ({
-      browser,
-    }) => {
-      const measured = await measureNoScriptParity(browser, {
-        ...(await setupHints(browser, 'nina', viewport)),
-        names: ['setup'],
-        path: '/u/nina',
-        viewer: 'nina',
-        viewport,
+    // A new member's card (nina), at each step on a phone, where its words
+    // wrap most (the heading and body are the next step's), and at the
+    // first at 1440; her empty Up next is its own spec's
+    const setupSteps: ReadonlyArray<SetupPart> =
+      viewport === 'phone' ? SETUP_PARTS : ['services'];
+    for (const step of setupSteps) {
+      test(`Finish setting up at ${step} on your own overview holds its place`, async ({
+        browser,
+      }) => {
+        await setupAt('nina', step);
+        const measured = await measureNoScriptParity(browser, {
+          ...(await setupHints(browser, 'nina', viewport)),
+          names: ['setup'],
+          path: '/u/nina',
+          viewer: 'nina',
+          viewport,
+        });
+        console.log(parityTable(measured, `/u/nina setup ${step} ${viewport}`));
+        expectParity(belowTheSidebar(measured, viewport), {
+          ignoreShift: true,
+          names: ['setup'],
+        });
       });
-      console.log(parityTable(measured, `/u/nina setup ${viewport}`));
-      expectParity(belowTheSidebar(measured, viewport), {
-        ignoreShift: true,
-        names: ['setup'],
-      });
-    });
+    }
 
     // 6 Dec 2026: Watching's filter row arrived under a ghost without one
     // and moved the grid down. Its Status pill sits on the title row, shorter

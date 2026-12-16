@@ -61,8 +61,7 @@ export type WebhookStatus =
        * first (≤ 200): the browser buckets them into the viewer's last
        * seven local days
        */
-      /** Absent from an API a build behind the web */
-      week?: ReadonlyArray<RecentScrobble>;
+      week: ReadonlyArray<RecentScrobble>;
     }>;
 
 /**

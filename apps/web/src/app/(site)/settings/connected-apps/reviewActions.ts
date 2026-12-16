@@ -258,7 +258,7 @@ export async function dismissEntries(
 }
 
 /**
- * Skip all for one review group ("Which series?" or "Not found"): its open
+ * Skip all for one review group (Which series?, Not found or Looks watched): its open
  * entries closed for good on the server, the ones the card hasn't loaded
  * too; the refreshed card drops them.
  */

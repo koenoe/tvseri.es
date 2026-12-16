@@ -26,7 +26,6 @@ export default async function PlexCard() {
   const show = spotlight
     ? await loadLastShow(spotlight.seriesId, spotlight.title)
     : null;
-  // An API a build behind the web (or a stored answer from before) has no `week`
   const scrobbles =
     show && status.connected ? (
       <LiveActivity

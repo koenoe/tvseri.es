@@ -12,7 +12,7 @@ import ProblemGroup from './ProblemGroup';
 import { type ProblemItem, rowCount } from './problems';
 
 /** What an item stands for: the import's rows, or the sync's entries */
-export type ProblemUnit = 'rows' | 'entries';
+type ProblemUnit = 'rows' | 'entries';
 
 const ITEM_COUNT: Readonly<Record<ProblemUnit, (count: number) => string>> = {
   entries: (count) => plural(count, 'entry', 'entries'),

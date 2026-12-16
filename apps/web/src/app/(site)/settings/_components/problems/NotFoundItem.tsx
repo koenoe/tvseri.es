@@ -11,6 +11,7 @@ import Button from '@/components/ui/button/Button';
 import { refreshGlyph, searchGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import type { SearchShow } from '@/lib/search/searchView';
+import { seriesLabel } from '@/lib/series/showLabelOf';
 import FixDone, { FixStatus } from './FixDone';
 import type { Fix } from './fix';
 import { keepFocusInItem } from './itemFocus';
@@ -173,11 +174,7 @@ function EpisodePicker({
     [onPickEpisode, item],
   );
   const series = item.series;
-  const name = series
-    ? series.year
-      ? `${series.title} (${series.year})`
-      : series.title
-    : item.query;
+  const name = series ? seriesLabel(series.title, series.year) : item.query;
   const where = item.season ? ` · ${item.season}` : '';
   return (
     <div className="flex flex-col gap-3 rounded-12 bg-black/22 px-4 py-3 text-meta leading-5 text-white/80">

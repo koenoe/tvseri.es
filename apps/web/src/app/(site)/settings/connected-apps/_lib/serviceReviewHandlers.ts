@@ -1,12 +1,11 @@
 import type { SeriesCandidate } from '@tvseri.es/schemas';
 import type { SearchShow } from '@/lib/search/searchView';
-
+import { seriesLabel } from '@/lib/series/showLabelOf';
 import type { NotFoundHandlers } from '../../_components/problems/NotFoundItem';
 import {
   type ProblemItem,
   pickedEpisodeLabel,
   pickedSeriesLabel,
-  seriesLabel,
 } from '../../_components/problems/problems';
 import type { ReviewItem, ReviewPick } from './serviceReview';
 

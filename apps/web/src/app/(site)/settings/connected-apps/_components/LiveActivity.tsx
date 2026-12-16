@@ -20,16 +20,15 @@ export default function LiveActivity({
   heading?: string;
   recent: ReadonlyArray<RecentScrobble>;
   show: LastShow;
-  /** The last 8 days' marks; absent from an API a build behind the web */
-  week: ReadonlyArray<RecentScrobble> | undefined;
+  /** The last 8 days' marks */
+  week: ReadonlyArray<RecentScrobble>;
 }>) {
   const latest = recent[0];
   if (!latest) {
     return null;
   }
-  const marks = scrobbleMarks(recent, week ?? []);
-  // without the week, bars counted from the latest five would be wrong: none
-  const weekBars = week ? <WeekBars /> : undefined;
+  const marks = scrobbleMarks(recent, week);
+  const weekBars = <WeekBars />;
   return (
     <ScrobbleWeek app={app} latest={recent.length} marks={marks}>
       <LastScrobble

@@ -7,11 +7,11 @@ import { trashGlyph } from '@/components/ui/icon/glyphs';
 
 import { DANGER_BUTTON, MD_BUTTON } from '@/lib/connections/appButtons';
 
-const CLASSES = `${DANGER_BUTTON} ${MD_BUTTON}`;
-
 import { DataCard, DataRow } from '../../_components/DataCard';
 import DeleteDialog from './DeleteDialog';
 import DeletedNotice from './DeletedNotice';
+
+const CLASSES = `${DANGER_BUTTON} ${MD_BUTTON}`;
 
 /**
  * Delete account: muted red, only here. The row opens the confirm

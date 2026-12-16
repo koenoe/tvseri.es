@@ -115,7 +115,6 @@ export default function ImportStep({
 
   const undone = run.phase === 'undone';
   const stage = stageOf(run);
-  const setUndoOpen = (open: boolean) => importer.askUndo(open);
   const confirmUndo = () => void importer.confirmUndo();
   const written = writtenCount(run);
   return (
@@ -139,7 +138,7 @@ export default function ImportStep({
           {run.undoAsk ? (
             <UndoDialog
               onConfirm={confirmUndo}
-              onOpenChange={setUndoOpen}
+              onOpenChange={importer.askUndo}
               open={run.undoAsk}
               written={written}
             />

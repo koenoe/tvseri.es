@@ -5,13 +5,13 @@ import type {
 } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
 import type { SearchShow } from '@/lib/search/searchView';
+import { seriesLabel } from '@/lib/series/showLabelOf';
 import type { PickedFix } from '../../_components/problems/fix';
 import type { NotFoundHandlers } from '../../_components/problems/NotFoundItem';
 import {
   type ProblemItem,
   pickedEpisodeLabel,
   pickedSeriesLabel,
-  seriesLabel,
 } from '../../_components/problems/problems';
 import type { ImportStep } from './importState';
 import type { Importer } from './useImporter';

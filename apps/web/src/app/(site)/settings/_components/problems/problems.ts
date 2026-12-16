@@ -2,6 +2,7 @@ import type { EpisodeOption, SeriesCandidate } from '@tvseri.es/schemas';
 import { episodeCode } from '@tvseri.es/schemas';
 import { plural, toSlug } from '@tvseri.es/utils';
 import type { ImportProblem, ImportProblemKind } from '@/lib/import/contract';
+import { seriesLabel } from '@/lib/series/showLabelOf';
 
 const normalise = (title: string) => title.trim().toLowerCase();
 
@@ -23,13 +24,13 @@ export const rowLabel = (
   return [row.title, row.season, row.episode].filter(Boolean).join(': ');
 };
 
-const rows = (count: number) => plural(count, 'row');
+/** "18 rows", "1 row" */
+export const rowCount = (count: number) => plural(count, 'row');
 
 const yearsOf = (candidates: ReadonlyArray<SeriesCandidate> = []) =>
   candidates
     .map((candidate) => candidate.year)
     .filter((year): year is string => Boolean(year))
-    .slice()
     .sort();
 
 /**
@@ -126,12 +127,11 @@ export function unmatchedLines(
   }
 
   const lines: UnmatchedLine[] = [...ambiguous.entries()]
-    .slice()
     .sort(([, a], [, b]) => b.count - a.count)
     .map(([key, group]) => {
       const years = yearsOf(group.candidates);
       return {
-        count: rows(group.count),
+        count: rowCount(group.count),
         key: `amb:${key}`,
         title: group.title,
         why:
@@ -142,7 +142,7 @@ export function unmatchedLines(
     });
   if (seriesRows > 0) {
     lines.push({
-      count: rows(seriesRows),
+      count: rowCount(seriesRows),
       key: 'series',
       title: andMore(series),
       why: 'Look like films, not series.',
@@ -150,7 +150,7 @@ export function unmatchedLines(
   }
   if (episodeRows > 0) {
     lines.push({
-      count: rows(episodeRows),
+      count: rowCount(episodeRows),
       key: 'episodes',
       title: andMore(episodes),
       why: 'Recaps and extras that aren’t episodes.',
@@ -267,16 +267,11 @@ export function problemGroups(
 
   return {
     ambiguous: [...ambiguous.values()]
-      .slice()
       .sort((a, b) => b.indexes.length - a.indexes.length)
       .map(finish),
     notFound: notFound.map(finish),
   };
 }
-
-/** A picked series as the toast and the done line name it: "Top Boy (2019)" */
-export const seriesLabel = (title: string, year: string | null | undefined) =>
-  year ? `${title} (${year})` : title;
 
 /** A picked candidate as the toast names it: "Top Boy (2019)", else its title */
 export const pickedSeriesLabel = (
@@ -290,6 +285,3 @@ export const pickedEpisodeLabel = (
   series: SeriesCandidate,
   episode: EpisodeOption,
 ): string => `${series.title} ${episodeCode(episode)}`;
-
-/** "18 rows", "1 row" */
-export const rowCount = rows;

@@ -5,6 +5,7 @@
     "@aws-sdk/client-dynamodb": "^3.1189.0",
     "@aws-sdk/client-kms": "^3.1189.0",
     "@aws-sdk/client-lambda": "^3.1189.0",
+    "@aws-sdk/client-s3": "^3.1190.0",
     "@aws-sdk/client-sqs": "^3.1189.0",
     "@aws-sdk/signature-v4a": "^3.1138.0",
     "@aws-sdk/util-dynamodb": "^3.996.10",

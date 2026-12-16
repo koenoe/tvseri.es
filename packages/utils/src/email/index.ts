@@ -1,2 +1,2 @@
 export * from './layout';
-export { sendEmail } from './send';
+export { sendEmail, sendRawEmail } from './send';

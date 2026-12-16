@@ -164,6 +164,14 @@ declare module "sst" {
       "type": "sst.sst.Secret"
       "value": string
     }
+    "SupportForwardTo": {
+      "type": "sst.sst.Secret"
+      "value": string
+    }
+    "SupportMail": {
+      "name": string
+      "type": "sst.aws.Bucket"
+    }
     "TmdbApiAccessToken": {
       "type": "sst.sst.Secret"
       "value": string

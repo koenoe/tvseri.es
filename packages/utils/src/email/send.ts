@@ -45,3 +45,19 @@ export const sendEmail = async ({
     }),
   );
 };
+
+/**
+ * Sends a message as it is (`Raw` content): a forward whose MIME we keep
+ * (support mail, `apps/api/src/lib/supportMail.ts`). Its From must be ours.
+ */
+export const sendRawEmail = async ({
+  raw,
+  recipient,
+}: Readonly<{ raw: string; recipient: string }>) => {
+  await client.send(
+    new SendEmailCommand({
+      Content: { Raw: { Data: new TextEncoder().encode(raw) } },
+      Destination: { ToAddresses: [recipient] },
+    }),
+  );
+};

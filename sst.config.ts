@@ -128,6 +128,8 @@ export default $config({
     // One account-wide kill switch is enough; PR stages would each add a budget + cron.
     if (isProduction) {
       await import('./infra/distributionDisabler');
+      // support@tvseri.es: received by SES, forwarded to the owner's inbox
+      await import('./infra/supportMail');
     }
 
     await import('./infra/scrobbleQueue');

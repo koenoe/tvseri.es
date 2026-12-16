@@ -18,7 +18,7 @@ vi.mock('@aws-sdk/client-sesv2', async (original) => ({
   },
 }));
 
-const { sendEmail } = await import('./send');
+const { sendEmail, sendRawEmail } = await import('./send');
 
 const MESSAGE = {
   html: '<p>Hi “there” ·</p>',
@@ -41,6 +41,19 @@ describe('sendEmail', () => {
       },
       Subject: { Charset: 'UTF-8', Data: MESSAGE.subject },
     });
+  });
+
+  it('sends a raw message as it is, to the recipient asked for', async () => {
+    await sendRawEmail({
+      raw: 'From: a\r\n\r\nHi',
+      recipient: 'ana@example.com',
+    });
+    const input = ses.sent.at(-1)?.input;
+    expect(new TextDecoder().decode(input?.Content?.Raw?.Data)).toBe(
+      'From: a\r\n\r\nHi',
+    );
+    expect(input?.Destination?.ToAddresses).toEqual(['ana@example.com']);
+    expect(input?.FromEmailAddress).toBeUndefined();
   });
 
   it('sends from no-reply when no sender is asked for', async () => {

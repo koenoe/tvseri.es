@@ -25,6 +25,59 @@ struct AppModelTests {
         #expect(next.me?.username == "alex")
     }
 
+    // MARK: A Keychain that can't be read at launch
+
+    /// A member signed in, their `/me` kept, and a revoke still to send.
+    private func signedInEarlier(_ h: Harness) async throws {
+        try await h.signIn()
+        try await h.answerMe()
+        await h.model().refresh()
+        try h.store.writeRevocations(["earlier-refresh"])
+    }
+
+    @Test func anUnreadableKeychainAtLaunchShowsSignedOutAndKeepsEverything() async throws {
+        let h = Harness()
+        try await signedInEarlier(h)
+        h.store.isLocked = true
+
+        let model = h.model()
+
+        #expect(model.phase == .signedOut)
+        #expect(model.me == nil)
+        h.store.isLocked = false
+        #expect(try h.store.read() != nil)
+        #expect(try h.store.revocations() == ["earlier-refresh"])
+        #expect(model.stored(.me)?.username == "alex")
+    }
+
+    @Test func anUnreadableLaunchSignsInOnceTheKeychainReads() async throws {
+        let h = Harness()
+        try await signedInEarlier(h)
+        h.store.isLocked = true
+        let model = h.model()
+
+        await model.refresh() // still locked: no verdict yet
+        #expect(model.phase == .signedOut)
+        h.store.isLocked = false
+
+        await model.refresh()
+
+        #expect(model.phase == .signedIn)
+        #expect(model.me?.username == "alex")
+    }
+
+    @Test func anUnreadableLaunchWithNothingStoredStaysSignedOut() async throws {
+        let h = Harness()
+        h.store.isLocked = true
+        let model = h.model()
+
+        h.store.isLocked = false
+        await model.refresh()
+
+        #expect(model.phase == .signedOut)
+        #expect(model.me == nil)
+    }
+
     @Test func a426ShowsTheUpdateScreen() async throws {
         let h = Harness()
         try await h.signIn()

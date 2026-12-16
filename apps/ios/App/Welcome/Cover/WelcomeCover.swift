@@ -140,7 +140,7 @@ struct WelcomeCover: View {
         } else if session.failed {
             VStack(spacing: Spacing.s16) {
                 // No answer, so the config's words for it.
-                RetryLine(message: model.config.welcome.failed) {
+                RetryLine(message: "\(model.config.welcome.failed)") {
                     await session.load(model: model)
                 }
                 Button(String(localized: .close), action: onClose)

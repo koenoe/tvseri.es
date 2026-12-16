@@ -50,6 +50,8 @@ struct WelcomeSeriesCard: View {
     @State private var historyFailed = false
     /// Held tall, the card's height under the sheet's bar (`FittedSheet`).
     @State private var measuredHeight: CGFloat = 0
+    /// The sheet's bar as laid out (`FittedSheet.measuresSheetBar`).
+    @State private var bar = FittedSheet.barEstimate
 
     private var isRegular: Bool {
         horizontalSizeClass == .regular
@@ -102,6 +104,7 @@ struct WelcomeSeriesCard: View {
                 NavigationStack {
                     scrollableCardStage
                         .containerBackground(.clear, for: .navigation)
+                        .measuresSheetBar($bar)
                         .sheetChrome()
                         .toolbar {
                             SheetClose { dismiss() }
@@ -146,7 +149,7 @@ struct WelcomeSeriesCard: View {
     /// Held tall the sheet fits the card (DESIGN.md, Sheets: one measured
     /// detent, no larger one); before the first measure, the medium height.
     private var detents: Set<PresentationDetent> {
-        measuredHeight > 0 ? [FittedSheet.detent(content: measuredHeight)] : [.medium]
+        measuredHeight > 0 ? [FittedSheet.detent(content: measuredHeight, bar: bar)] : [.medium]
     }
 
     /// The card's height, measured only held tall: a turn or an unfold

@@ -154,6 +154,9 @@ describe('PageDots: one row, a slider', () => {
     fireEvent.pointerMove(row(), { clientX: 12 + 52, pointerType: 'mouse' });
     expect(row().style.getPropertyValue('--tip-start')).toBe('60px');
     expect(row().style.getPropertyValue('--tip-end')).toBe('68px');
+    // the row is 80px wide (the dots' 56px, 12px either side): a title
+    // opened below in a clipping card wraps to the room left of this
+    expect(row().style.getPropertyValue('--tip-end-inset')).toBe('12px');
     const tip = container.querySelector('[aria-hidden="true"]');
     expect(tip?.textContent).toBe('Show 3');
   });

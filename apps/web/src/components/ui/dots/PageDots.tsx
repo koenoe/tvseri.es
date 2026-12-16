@@ -54,7 +54,10 @@ type Props = Readonly<{
   /**
    * Which side of the dots the title opens on: above them (a row at its
    * box's foot), or below them (a row at the top of a card that clips what
-   * leaves it: Did you know's)
+   * leaves it: Did you know's). Below, a long title wraps to stay inside the
+   * card: the card is a size container (`@container`) and sets
+   * `--tip-card-inset`, the row's right inset plus the margin the title
+   * keeps from the card's left edge.
    */
   tipSide?: 'above' | 'below';
   /** Each dot's title, by the dot on hover (fine pointers) or keyboard focus */
@@ -112,7 +115,8 @@ const TIP_AT = {
 /** 12px clear of the drawn dots, either side of the row's middle */
 const TIP_SIDE = {
   above: 'bottom-[calc(50%+12px)]',
-  below: 'top-[calc(50%+12px)]',
+  below:
+    'top-[calc(50%+12px)] w-max whitespace-normal max-w-[calc(100cqw_-_var(--tip-card-inset,0px)_-_var(--tip-end-inset))]',
 } as const;
 
 const WINDOW_STYLE = {
@@ -160,10 +164,12 @@ export default function PageDots({
   const tipAt = pointer.hover ?? current;
   const tipLeft = slotStart(tipAt, current) - before + ROW_PAD_PX;
   const tipWidth = tipAt === current ? PILL_PX : DOT_PX;
-  const tipClass = `${TIP_AT[tipAlign]} ${TIP_SIDE[tipSide]}`;
+  const tipClass = cn(TIP_AT[tipAlign], TIP_SIDE[tipSide]);
+  const rowWidth = dotsWidth(count) + 2 * ROW_PAD_PX;
   const rowStyle = {
     ...(count > DOT_WINDOW ? WINDOW_STYLE : {}),
     '--tip-end': `${tipLeft + tipWidth}px`,
+    '--tip-end-inset': `${rowWidth - tipLeft - tipWidth}px`,
     '--tip-start': `${tipLeft}px`,
     '--tip-x': `${tipLeft + tipWidth / 2}px`,
   } as CSSProperties;

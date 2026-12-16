@@ -16,11 +16,12 @@ import { PICTURE_CARD } from '../../pictureCard';
  * card (`PICTURE_CARD`), its edge in the card's own colour: the page colour
  * under its 25% black, so the edge disappears on a light page colour too (a
  * fixed near-black would draw a black outline there). The card clips what
- * leaves it, so the dots' title opens below them (`tipSide`).
+ * leaves it, so the dots' title opens below them (`tipSide`), and it is a
+ * size container so a long title wraps inside it.
  */
 export const DECK = cn(
   PICTURE_CARD,
-  'grid grid-cols-1 rounded-14 bg-black/25 [--picture-edge:color-mix(in_srgb,var(--color-page)_75%,black)] md:rounded-16 lg:h-60',
+  '@container grid grid-cols-1 rounded-14 bg-black/25 [--picture-edge:color-mix(in_srgb,var(--color-page)_75%,black)] md:rounded-16 lg:h-60',
 );
 
 export const DECK_LABEL =
@@ -30,9 +31,11 @@ export const DECK_LABEL =
  * The dots (`PageDots`), the deck's only control, top right opposite the
  * label: the label's 20px line 24px down centres at 34px, as does the 44px
  * dots row 12px down. Above them is the card's clipped edge, so their title
- * opens below.
+ * opens below, and wraps to keep 16px from the card's left edge (with the
+ * row's right inset: `--tip-card-inset`).
  */
-export const DECK_DOTS = 'absolute top-3 right-1 z-3 flex lg:right-4';
+export const DECK_DOTS =
+  'absolute top-3 right-1 z-3 flex [--tip-card-inset:20px] lg:right-4 lg:[--tip-card-inset:32px]';
 
 /**
  * One fact's text: the number column beside the sentence column (stacked

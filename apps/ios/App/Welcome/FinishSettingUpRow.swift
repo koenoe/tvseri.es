@@ -14,6 +14,9 @@ struct FinishSettingUpRow: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.redactionReasons) private var redactionReasons
 
+    /// The eyebrow title's snapshot frame.
+    static let titleFrameName = "finish-setting-up-title"
+
     private struct PrewarmKey: Equatable {
         let next: SetupPart
         let isGhost: Bool
@@ -90,15 +93,26 @@ struct FinishSettingUpRow: View {
     }
 
     private func eyebrow(doneLabel: String, isGhost: Bool) -> some View {
-        let title = HStack(spacing: 10) {
-            Circle()
-                .fill(isGhost ? Color.white.opacity(0.15) : Color.cyan)
-                .frame(width: 8, height: 8)
-                .shadow(color: isGhost ? .clear : Color.cyan.opacity(0.75), radius: 5)
+        // The dot sits on the title's first line, so a title that wraps at
+        // a large text size keeps it beside its opening words.
+        let title = HStack(alignment: .top, spacing: 10) {
+            Text(verbatim: " ")
+                .kitFont(.title3)
+                .hidden()
+                .frame(width: 8)
+                .overlay {
+                    Circle()
+                        .fill(isGhost ? Color.white.opacity(0.15) : Color.cyan)
+                        .frame(width: 8, height: 8)
+                        .shadow(color: isGhost ? .clear : Color.cyan.opacity(0.75), radius: 5)
+                }
+            // Wraps rather than truncating: `ViewThatFits` still picks the
+            // row by the title's one-line width.
             Text(verbatim: setup.title)
                 .kitFont(.title3)
                 .foregroundStyle(.white)
-                .fixedSize()
+                .fixedSize(horizontal: false, vertical: true)
+                .recordsSnapshotFrame(Self.titleFrameName)
         }
 
         let progress = HStack(spacing: Spacing.s12) {

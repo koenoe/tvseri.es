@@ -3,25 +3,44 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 
+import type { ErrorStill, PendingStill } from '@/components/ui/error/stills';
 import UnauthorizedView from '@/components/ui/error/UnauthorizedView';
 import { useRecheckViewer } from '@/lib/marking/hooks';
+import signInNeededFor from '@/lib/signIn/signInNeeded';
 
-import profileFromPath from './profileFromPath';
+import useSignInStill from './useSignInStill';
 
 /**
- * `unauthorized.tsx` gets no params, so the variant comes from the URL: on
- * someone's profile the way out is their public stats.
- * A browser that still shows a viewer here checks again (`useRecheckViewer`).
+ * `unauthorized.tsx` gets no params, so the words come from the URL
+ * (`signInNeededFor`): what signing in opens on this page, or on someone's
+ * profile, their public stats as the way out. A rotating sign-in scene
+ * paints the rest. A browser that still shows a viewer here checks again
+ * (`useRecheckViewer`).
  */
 export default function UnauthorizedForPath({
   header,
 }: Readonly<{ header?: ReactNode }>) {
   useRecheckViewer();
-  const username = profileFromPath(usePathname());
-  if (!username) {
-    return <UnauthorizedView header={header} variant="default" />;
+  const still = useSignInStill();
+  const needed = signInNeededFor(usePathname());
+  if (needed.kind === 'page') {
+    return (
+      <UnauthorizedView
+        body={needed.body}
+        header={header}
+        still={still}
+        title={needed.title}
+        variant="page"
+      />
+    );
   }
-  return <ProfileUnauthorized header={header} username={username} />;
+  return (
+    <ProfileUnauthorized
+      header={header}
+      still={still}
+      username={needed.username}
+    />
+  );
 }
 
 type StatsYear = number | null | 'unknown';
@@ -39,8 +58,13 @@ const askedAgain = new Set<string>();
  */
 function ProfileUnauthorized({
   header,
+  still,
   username,
-}: Readonly<{ header?: ReactNode; username: string }>) {
+}: Readonly<{
+  header?: ReactNode;
+  still: ErrorStill | PendingStill;
+  username: string;
+}>) {
   const router = useRouter();
   const [checked, setChecked] = useState<
     Readonly<{ username: string; year: StatsYear }> | undefined
@@ -75,6 +99,7 @@ function ProfileUnauthorized({
     <UnauthorizedView
       header={header}
       statsYear={statsYear}
+      still={still}
       username={username}
       variant="profile"
     />

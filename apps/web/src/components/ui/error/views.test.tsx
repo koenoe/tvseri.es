@@ -11,6 +11,7 @@ import ForbiddenView from './ForbiddenView';
 import NotFoundView from './NotFoundView';
 import type { NotFoundShow } from './notFoundShow';
 import { NOT_FOUND_STILLS } from './notFoundStills';
+import { SIGN_IN_STILLS } from './signInStills';
 import UnauthorizedView from './UnauthorizedView';
 
 // the error pages draw the site header; its own tests cover it
@@ -144,7 +145,17 @@ const hidesFooter = (container: HTMLElement) =>
 describe('the site footer under an error view', () => {
   it.each([
     ['404', () => <NotFoundView still={lost} />],
-    ['401', () => <UnauthorizedView variant="default" />],
+    [
+      '401',
+      () => (
+        <UnauthorizedView
+          body="Your settings live in your account."
+          still={SIGN_IN_STILLS[0]!}
+          title="Sign in to open your settings."
+          variant="page"
+        />
+      ),
+    ],
     ['403', () => <ForbiddenView />],
     ['500', () => <AppErrorView error={new Error('boom')} retry={vi.fn()} />],
     ['data down', () => <DataDownView />],

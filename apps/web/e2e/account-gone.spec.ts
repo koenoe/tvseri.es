@@ -20,7 +20,7 @@ import {
  * viewer's token with the API's `AccountGone` 401 on every route.
  */
 
-const SIGN_IN_TITLE = 'Sign in, so we know your name.';
+const SIGN_IN_TITLE = 'Sign in to open your settings.';
 
 const cookie = async (context: BrowserContext, name: string) =>
   (await context.cookies()).find((entry) => entry.name === name)?.value;
@@ -63,9 +63,8 @@ test('a deleted account ends cleanly on its other browsers', async ({
   // out: wait for that render, then the notice must still be there
   await expect(headerSignIn(page)).toBeVisible();
   await expect(notice).toBeVisible();
-  await expect(
-    page.getByRole('heading', { level: 1, name: SIGN_IN_TITLE }),
-  ).toHaveCount(0);
+  // The kicker, not a headline: the 401's words change with the page
+  await expect(page.getByText('Sign in needed')).toHaveCount(0);
   expect(await cookie(here, SESSION_COOKIE_NAME)).toBeUndefined();
 
   // The other browser still holds a token the issuer accepts

@@ -1,40 +1,61 @@
 import Image from 'next/image';
 import type { CSSProperties } from 'react';
 
+import cn from '@/lib/cn';
+
 import { stillScrims } from './scrims';
-import type { ErrorBackdrop } from './stills';
+import type { ErrorBackdrop, ErrorStill } from './stills';
 import TestCard from './TestCard';
+
+const FADE = 'transition-opacity duration-500 starting:opacity-0';
 
 /**
  * The picture behind an error page. The offline page draws the CSS test card
- * instead (no network needed). Decorative.
+ * instead (no network needed); a still not picked yet draws nothing but the
+ * page's ground. Decorative.
  */
 export default function ErrorScene({
   backdrop,
-}: Readonly<{ backdrop: ErrorBackdrop }>) {
+  pickedInBrowser,
+}: Readonly<{
+  backdrop: ErrorBackdrop;
+  /**
+   * The still lands on a page already on screen (`ErrorState`): its scrims
+   * fade in with it, as they're in its ground. Fades stay with reduced
+   * motion (`globals.css`).
+   */
+  pickedInBrowser: boolean;
+}>) {
+  const picture =
+    'image' in backdrop ? (
+      <Still still={backdrop} />
+    ) : 'id' in backdrop ? (
+      <TestCard />
+    ) : null;
+  if (!picture) {
+    return null;
+  }
   const scrims = stillScrims(backdrop.ground);
+  const frame = cn(
+    'absolute inset-x-0 top-0 -z-20 h-130 md:inset-0 md:h-auto',
+    FADE,
+  );
+  const scrimFade = pickedInBrowser && FADE;
+  const desktopScrim = cn('absolute inset-0 -z-10 max-md:hidden', scrimFade);
+  const phoneScrim = cn(
+    'absolute inset-x-0 top-0 -z-10 h-130.25 md:hidden',
+    scrimFade,
+  );
   return (
     <>
-      <div className="absolute inset-x-0 top-0 -z-20 h-130 transition-opacity duration-500 starting:opacity-0 md:inset-0 md:h-auto">
-        {'image' in backdrop ? <Still still={backdrop} /> : <TestCard />}
-      </div>
-      <span
-        aria-hidden
-        className="absolute inset-0 -z-10 max-md:hidden"
-        style={scrims.desktop}
-      />
-      <span
-        aria-hidden
-        className="absolute inset-x-0 top-0 -z-10 h-130.25 md:hidden"
-        style={scrims.phone}
-      />
+      <div className={frame}>{picture}</div>
+      <span aria-hidden className={desktopScrim} style={scrims.desktop} />
+      <span aria-hidden className={phoneScrim} style={scrims.phone} />
     </>
   );
 }
 
-function Still({
-  still,
-}: Readonly<{ still: Extract<ErrorBackdrop, { image: unknown }> }>) {
+function Still({ still }: Readonly<{ still: ErrorStill }>) {
   const desktop: CSSProperties = { objectPosition: still.position };
   const phone: CSSProperties = { objectPosition: still.phonePosition };
   return (

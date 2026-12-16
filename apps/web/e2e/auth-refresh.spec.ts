@@ -12,7 +12,7 @@ import { type BrowserContext, expect, type Page, test } from './helpers/test';
  * that may refresh does.
  */
 
-const SIGN_IN_TITLE = 'Sign in, so we know your name.';
+const SIGN_IN_TITLE = 'Sign in to open your settings.';
 
 const sessionCookie = async (context: BrowserContext) =>
   (await context.cookies()).find(({ name }) => name === SESSION_COOKIE_NAME);

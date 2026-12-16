@@ -10,16 +10,17 @@ import { devices, expect, test } from './helpers/test';
  * streams into holes. Signed out, every settings URL is the 401 page.
  */
 
-const SIGN_IN_TITLE = 'Sign in, so we know your name.';
-
 test('signed out, every settings URL asks to sign in (not the show page’s 404)', async ({
   page,
 }) => {
-  for (const url of ['/settings', '/settings/connected-apps']) {
+  for (const [url, title] of [
+    ['/settings', 'Sign in to open your settings.'],
+    ['/settings/connected-apps', 'Sign in to connect your services.'],
+  ] as const) {
     const response = await page.goto(url);
     expect(response?.status(), url).toBe(200);
     await expect(
-      page.getByRole('heading', { level: 1, name: SIGN_IN_TITLE }),
+      page.getByRole('heading', { level: 1, name: title }),
     ).toBeVisible();
   }
 });

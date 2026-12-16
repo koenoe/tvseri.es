@@ -21,4 +21,10 @@ export type TestCard = Readonly<{
   id: string;
 }>;
 
-export type ErrorBackdrop = ErrorStill | TestCard;
+/**
+ * A still the browser picks after hydration (the 401's scenes), before it
+ * has: the ground alone, as the server can't know which one it will be.
+ */
+export type PendingStill = Readonly<{ ground: string }>;
+
+export type ErrorBackdrop = ErrorStill | TestCard | PendingStill;

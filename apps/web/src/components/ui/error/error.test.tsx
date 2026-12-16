@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import LoginButton from './LoginButton';
 import NotFoundView from './NotFoundView';
 import { NOT_FOUND_STILLS } from './notFoundStills';
+import { SIGN_IN_STILLS } from './signInStills';
 import UnauthorizedView from './UnauthorizedView';
 
 vi.mock('next/navigation', () => ({
@@ -52,24 +53,75 @@ describe('NotFoundView', () => {
   });
 });
 
+const twinPeaks = SIGN_IN_STILLS.find((still) => still.id === 'twin-peaks')!;
+
 describe('UnauthorizedView', () => {
-  it('asks to sign in and offers going home', () => {
-    render(<UnauthorizedView variant="default" />);
+  it('says what signing in opens here, and offers going home', () => {
+    render(
+      <UnauthorizedView
+        body="Your data lives in your account."
+        still={twinPeaks}
+        title="Sign in to export or delete your data."
+        variant="page"
+      />,
+    );
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Sign in, so we know your name.',
+        name: 'Sign in to export or delete your data.',
       }),
     ).toBeTruthy();
+    expect(screen.getByText('Your data lives in your account.')).toBeTruthy();
+    expect(screen.getByText('S04E01')).toBeTruthy();
+    expect(screen.getByText('Sign in needed')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Not now' }).getAttribute('href'),
     ).toBe('/');
   });
 
+  it('draws the scene’s still, quote and credit', () => {
+    const { container } = render(
+      <UnauthorizedView body="" still={twinPeaks} title="" variant="page" />,
+    );
+    expect(
+      screen.getByText('“Diane, 11:30 a.m., February 24th.”'),
+    ).toBeTruthy();
+    expect(screen.getByText('Twin Peaks · Dale Cooper, S01E01')).toBeTruthy();
+    // bundled like every error still: no TMDB request at runtime
+    const src = container.querySelector('img')?.getAttribute('src');
+    expect(src).toContain('stills/twin-peaks.webp');
+    expect(src).not.toContain('tmdb');
+  });
+
+  // Picked in the browser after hydration: the words stand, the picture waits
+  it('before a scene is picked, draws its ground alone', () => {
+    const { container } = render(
+      <UnauthorizedView
+        body=""
+        still={{ ground: '#161618' }}
+        title="Sign in to open your settings."
+        variant="page"
+      />,
+    );
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Sign in to open your settings.',
+      }),
+    ).toBeTruthy();
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('figure')).toBeNull();
+  });
+
   it('on a profile, links to that user’s public stats', () => {
     render(
-      <UnauthorizedView statsYear={2025} username="maria" variant="profile" />,
+      <UnauthorizedView
+        statsYear={2025}
+        still={twinPeaks}
+        username="maria"
+        variant="profile"
+      />,
     );
     expect(
       screen.getByRole('heading', {
@@ -87,7 +139,12 @@ describe('UnauthorizedView', () => {
   // No dead ends: a new user's empty stats, an unknown handle's 404
   it('on a profile with nothing in its stats, says so without a link', () => {
     render(
-      <UnauthorizedView statsYear={null} username="maria" variant="profile" />,
+      <UnauthorizedView
+        statsYear={null}
+        still={twinPeaks}
+        username="maria"
+        variant="profile"
+      />,
     );
     expect(screen.queryByRole('link', { name: /stats/ })).toBeNull();
     expect(screen.getByText(/@maria has no public stats yet\./)).toBeTruthy();
@@ -97,6 +154,7 @@ describe('UnauthorizedView', () => {
     render(
       <UnauthorizedView
         statsYear={undefined}
+        still={twinPeaks}
         username="maria"
         variant="profile"
       />,
@@ -112,6 +170,7 @@ describe('UnauthorizedView', () => {
     render(
       <UnauthorizedView
         statsYear="unknown"
+        still={twinPeaks}
         username="maria"
         variant="profile"
       />,

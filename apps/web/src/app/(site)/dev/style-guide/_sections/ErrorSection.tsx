@@ -6,7 +6,9 @@ import { NOT_FOUND_STILLS } from '@/components/ui/error/notFoundStills';
 import OfflineView from '@/components/ui/error/OfflineView';
 import RefreshButton from '@/components/ui/error/RefreshButton';
 import ServerErrorView from '@/components/ui/error/ServerErrorView';
+import { SIGN_IN_STILLS } from '@/components/ui/error/signInStills';
 import UnauthorizedView from '@/components/ui/error/UnauthorizedView';
+import signInNeededFor from '@/lib/signIn/signInNeeded';
 
 import Section from './Section';
 import { Specimen } from './Specimen';
@@ -27,6 +29,11 @@ function Frame({ children }: Readonly<{ children: React.ReactNode }>) {
 }
 
 const POSTER = 'https://image.tmdb.org/t/p/w300_and_h450_bestv2';
+
+// The live 401 draws a different scene on each visit; one fixed per specimen
+const SEVERANCE = SIGN_IN_STILLS[0]!;
+const TWIN_PEAKS = SIGN_IN_STILLS[1]!;
+const SETTINGS_WORDS = signInNeededFor('/settings');
 
 /** The five posters (real TMDB shows), as /collection/trending sends them. */
 const TRENDING: ReadonlyArray<NotFoundShow> = [
@@ -62,11 +69,18 @@ export default function ErrorSection() {
           </Specimen>
         );
       })}
-      <Specimen label="401" note="401 · settings (unauthorized())">
-        <Frame>
-          <UnauthorizedView variant="default" />
-        </Frame>
-      </Specimen>
+      {SETTINGS_WORDS.kind === 'page' ? (
+        <Specimen label="401" note="401 · settings (unauthorized())">
+          <Frame>
+            <UnauthorizedView
+              body={SETTINGS_WORDS.body}
+              still={TWIN_PEAKS}
+              title={SETTINGS_WORDS.title}
+              variant="page"
+            />
+          </Frame>
+        </Specimen>
+      ) : null}
       <Specimen
         label="401 · profile"
         note="401 · someone's profile, signed out"
@@ -74,6 +88,7 @@ export default function ErrorSection() {
         <Frame>
           <UnauthorizedView
             statsYear={2026}
+            still={SEVERANCE}
             username="maria"
             variant="profile"
           />

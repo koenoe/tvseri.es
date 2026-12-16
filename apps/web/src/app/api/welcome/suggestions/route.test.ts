@@ -48,7 +48,6 @@ describe('GET /api/welcome/suggestions', () => {
     expect(signedIn.headers.get('cache-control')).toBe(CACHE_HEADERS.short);
     expect(loadWelcomeSuggestions).toHaveBeenLastCalledWith({
       q: 'the bear',
-      region: 'GB',
     });
   });
 

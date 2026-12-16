@@ -164,19 +164,19 @@ for (const viewport of namedViewports('phone', 'desktop')) {
   });
 }
 
+/** An iPad in portrait: 768 wide, where the display-size title wraps */
+const TALL_TABLET = { height: 1024, width: 768 } as const;
+
 // From md to lg a title wraps where a tablet is tall enough for it (from
 // 802px: `HEAD_TITLE`); its ghost is its words, so it wraps there too
-test('services at 800×1000: the two-line title holds its place', async ({
+test('services at 768×1024: the two-line title holds its place', async ({
   baseURL,
   browser,
 }) => {
-  const measured = await measureStep(
-    browser,
-    baseURL,
-    'services',
-    VIEWPORTS.tablet,
-  );
+  const measured = await measureStep(browser, baseURL, 'services', TALL_TABLET);
   console.log(parityTable(measured, 'welcome services tablet'));
+  // two lines, or this measured nothing the phone and desktop runs don't
+  expect(measured.slots['welcome-title']?.height).toBeGreaterThan(100);
   expectStep(measured, 'services');
 });
 

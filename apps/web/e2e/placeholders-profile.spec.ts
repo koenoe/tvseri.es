@@ -213,8 +213,11 @@ for (const viewport of SIZES) {
         browser,
       }) => {
         await setupAt('nina', step);
+        const held = await setupHints(browser, 'nina', viewport);
+        // the card the page drew, and so the ghost's words, are this step's
+        expect(held.hints['data-setup']).toBe(step);
         const measured = await measureNoScriptParity(browser, {
-          ...(await setupHints(browser, 'nina', viewport)),
+          ...held,
           names: ['setup'],
           path: '/u/nina',
           viewer: 'nina',

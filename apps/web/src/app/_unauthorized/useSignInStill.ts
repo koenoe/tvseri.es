@@ -35,21 +35,37 @@ function drawStill(stills: ReadonlyArray<ErrorStill>): ErrorStill | undefined {
 }
 
 /**
+ * Resolves once the still's file is loaded and decoded, so its fade starts
+ * on a picture that is there. A file that fails (offline) resolves too: the
+ * credit still lands, on the ground.
+ */
+function pictureReady(still: ErrorStill): Promise<void> {
+  const image = new window.Image();
+  image.src = still.image.src;
+  return image.decode().catch(() => undefined);
+}
+
+/**
  * One rotating sign-in scene per visit (per mount), never the one this tab
  * drew last. Drawn after hydration: the server can't know the tab's last
  * scene, and the page stays static. The scenes load only then, so they
  * weigh nothing on the pages that never show a 401 (its boundary is in
- * every page's first load). Until then, the ground alone, so the still
- * fades in once rather than swapping.
+ * every page's first load), and land once their picture has decoded.
+ * Until then, the ground alone.
  */
 export default function useSignInStill(): ErrorStill | PendingStill {
   const [still, setStill] = useState<ErrorStill>();
   useEffect(() => {
     let live = true;
     import('@/components/ui/error/signInStills')
-      .then(({ SIGN_IN_STILLS }) => {
+      .then(async ({ SIGN_IN_STILLS }) => {
+        const drawn = live ? drawStill(SIGN_IN_STILLS) : undefined;
+        if (!drawn) {
+          return;
+        }
+        await pictureReady(drawn);
         if (live) {
-          setStill(drawStill(SIGN_IN_STILLS));
+          setStill(drawn);
         }
       })
       .catch(() => {

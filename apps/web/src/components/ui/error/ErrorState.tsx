@@ -36,12 +36,14 @@ type Props = Readonly<{
   /** The overline beside the code: “Page not found”. */
   kicker: string;
   /**
-   * The 401's scene is picked after hydration, under words already on
-   * screen: on phones the credit keeps the room of the longest one (a
-   * two-line quote and its caption), so the bottom-anchored words above it
-   * never move when it lands.
+   * The still is picked in the browser after hydration (the 401's scenes),
+   * under words already on screen. On phones the credit keeps the room of
+   * the longest one (a two-line quote and its caption), so the
+   * bottom-anchored words above it never move when it lands; the page's
+   * ground eases to the still's as the picture fades in (with reduced
+   * motion both swap at once).
    */
-  reserveCredit?: boolean;
+  pickedInBrowser?: boolean;
   /** Between the body and the actions (the 404's search field). */
   search?: ReactNode;
   /** The still, or the test card when offline. */
@@ -62,19 +64,24 @@ export default function ErrorState({
   footnote,
   header,
   kicker,
-  reserveCredit = false,
+  pickedInBrowser = false,
   search,
   still,
   title,
 }: Props) {
   const page: CSSProperties = { backgroundColor: still.ground };
+  const pageClasses = cn(
+    'relative isolate flex min-h-dvh flex-col',
+    pickedInBrowser &&
+      'transition-[background-color] duration-500 motion-reduce:transition-none',
+  );
   const actionsGap = search ? 'mt-4' : 'mt-6';
   const actionsClasses = `${actionsGap} flex w-full items-center gap-2 md:gap-3 *:max-md:h-11 *:max-md:flex-1 *:max-md:px-3`;
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col" style={page}>
+    <div className={pageClasses} style={page}>
       <style>{HIDE_SITE_FOOTER}</style>
-      <ErrorScene backdrop={still} />
+      <ErrorScene backdrop={still} pickedInBrowser={pickedInBrowser} />
       {header}
       {/* The header's page container: 112px side margins at 1440 */}
       <main className="relative mx-auto mt-auto w-full max-w-page px-gutter pt-12 pb-10 md:pb-16">
@@ -101,8 +108,8 @@ export default function ErrorState({
           ) : null}
         </div>
         {'credit' in still ? (
-          <StillCredit reserve={reserveCredit} still={still} />
-        ) : reserveCredit ? (
+          <StillCredit reserve={pickedInBrowser} still={still} />
+        ) : pickedInBrowser ? (
           <div aria-hidden className={CREDIT_ROOM} />
         ) : null}
       </main>

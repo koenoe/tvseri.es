@@ -1,42 +1,58 @@
 import Image from 'next/image';
 import type { CSSProperties } from 'react';
 
+import cn from '@/lib/cn';
+
 import { stillScrims } from './scrims';
 import type { ErrorBackdrop, ErrorStill } from './stills';
 import TestCard from './TestCard';
 
+const FADE = 'transition-opacity duration-500 starting:opacity-0';
+
 /**
  * The picture behind an error page. The offline page draws the CSS test card
- * instead (no network needed); a still not picked yet draws nothing, so the
- * picture fades in when it lands. Decorative.
+ * instead (no network needed); a still not picked yet draws nothing but the
+ * page's ground. Decorative.
  */
 export default function ErrorScene({
   backdrop,
-}: Readonly<{ backdrop: ErrorBackdrop }>) {
-  const scrims = stillScrims(backdrop.ground);
+  pickedInBrowser,
+}: Readonly<{
+  backdrop: ErrorBackdrop;
+  /**
+   * The still lands on a page already on screen (`ErrorState`): its scrims
+   * fade in with it, as they're in its ground, and with reduced motion it
+   * swaps in at once.
+   */
+  pickedInBrowser: boolean;
+}>) {
   const picture =
     'image' in backdrop ? (
       <Still still={backdrop} />
     ) : 'id' in backdrop ? (
       <TestCard />
     ) : null;
+  if (!picture) {
+    return null;
+  }
+  const scrims = stillScrims(backdrop.ground);
+  const landing = pickedInBrowser && 'motion-reduce:transition-none';
+  const frame = cn(
+    'absolute inset-x-0 top-0 -z-20 h-130 md:inset-0 md:h-auto',
+    FADE,
+    landing,
+  );
+  const scrimFade = pickedInBrowser && cn(FADE, landing);
+  const desktopScrim = cn('absolute inset-0 -z-10 max-md:hidden', scrimFade);
+  const phoneScrim = cn(
+    'absolute inset-x-0 top-0 -z-10 h-130.25 md:hidden',
+    scrimFade,
+  );
   return (
     <>
-      {picture ? (
-        <div className="absolute inset-x-0 top-0 -z-20 h-130 transition-opacity duration-500 starting:opacity-0 md:inset-0 md:h-auto">
-          {picture}
-        </div>
-      ) : null}
-      <span
-        aria-hidden
-        className="absolute inset-0 -z-10 max-md:hidden"
-        style={scrims.desktop}
-      />
-      <span
-        aria-hidden
-        className="absolute inset-x-0 top-0 -z-10 h-130.25 md:hidden"
-        style={scrims.phone}
-      />
+      <div className={frame}>{picture}</div>
+      <span aria-hidden className={desktopScrim} style={scrims.desktop} />
+      <span aria-hidden className={phoneScrim} style={scrims.phone} />
     </>
   );
 }
@@ -44,8 +60,6 @@ export default function ErrorScene({
 function Still({ still }: Readonly<{ still: ErrorStill }>) {
   const desktop: CSSProperties = { objectPosition: still.position };
   const phone: CSSProperties = { objectPosition: still.phonePosition };
-  // A bundled still is one file; a TMDB backdrop gets the loader's widths
-  const bundled = typeof still.image !== 'string';
   return (
     <>
       <Image
@@ -56,7 +70,7 @@ function Still({ still }: Readonly<{ still: ErrorStill }>) {
         sizes="100vw"
         src={still.image}
         style={desktop}
-        unoptimized={bundled}
+        unoptimized
       />
       <Image
         alt=""
@@ -66,7 +80,7 @@ function Still({ still }: Readonly<{ still: ErrorStill }>) {
         sizes="100vw"
         src={still.image}
         style={phone}
-        unoptimized={bundled}
+        unoptimized
       />
     </>
   );

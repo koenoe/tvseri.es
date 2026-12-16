@@ -110,7 +110,7 @@ export default function UnauthorizedView(props: Props) {
         code="S04E01"
         header={header}
         kicker="Sign in needed"
-        reserveCredit
+        pickedInBrowser
         still={still}
         title={title}
       />
@@ -130,7 +130,7 @@ export default function UnauthorizedView(props: Props) {
       code="S04E01"
       header={props.header}
       kicker="Sign in needed"
-      reserveCredit
+      pickedInBrowser
       still={props.still}
       title={props.title}
     />

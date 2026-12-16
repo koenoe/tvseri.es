@@ -2,17 +2,15 @@ import type { StaticImageData } from 'next/image';
 
 /**
  * Bundled, never from TMDB at runtime: the error pages must work when TMDB or
- * the API is down. The exception is the 401's rotating sign-in scenes, which
- * draw the TMDB backdrop the iOS app draws (a `string`): signing in needs the
- * site up, and a still that doesn't load leaves the ground. `ground` is the
- * colour the page and scrims fade into, measured from the still's calm area.
- * Positions: desktop frame, phone frame (the top 520px).
+ * the API is down. `ground` is the colour the page and scrims fade into,
+ * measured from the still's calm area. Positions: desktop frame, phone frame
+ * (the top 520px).
  */
 export type ErrorStill = Readonly<{
   credit: string;
   ground: string;
   id: string;
-  image: StaticImageData | string;
+  image: StaticImageData;
   phonePosition: string;
   position: string;
   quote?: string;

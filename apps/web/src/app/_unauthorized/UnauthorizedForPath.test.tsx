@@ -7,6 +7,8 @@ import { SIGN_IN_STILLS } from '@/components/ui/error/signInStills';
 import UnauthorizedForPath from './UnauthorizedForPath';
 
 let pathname = '/settings/import';
+/** What the picture's `decode()` answers (jsdom has none) */
+let decoded: Promise<undefined> = Promise.resolve(undefined);
 
 vi.mock('next/navigation', () => ({
   usePathname: () => pathname,
@@ -29,6 +31,8 @@ describe('UnauthorizedForPath', () => {
     pathname = '/settings/import';
     window.sessionStorage.clear();
     vi.spyOn(Math, 'random').mockReturnValue(0);
+    decoded = Promise.resolve(undefined);
+    HTMLImageElement.prototype.decode = () => decoded;
   });
   afterEach(() => {
     cleanup();
@@ -63,6 +67,29 @@ describe('UnauthorizedForPath', () => {
     expect(first).toBeDefined();
     expect(second).toBeDefined();
     expect(second).not.toBe(first);
+  });
+
+  // The fade starts on a picture that is there, never on a request
+  it('lands the scene only once its picture has decoded', async () => {
+    let finish: (value?: undefined) => void = () => undefined;
+    decoded = new Promise<undefined>((resolve) => {
+      finish = resolve;
+    });
+    render(<UnauthorizedForPath />);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.querySelector('img')).toBeNull();
+    expect(document.querySelector('figure')).toBeNull();
+
+    finish();
+    expect(await creditOnPage()).toBeDefined();
+    expect(document.querySelector('img')).not.toBeNull();
+  });
+
+  // Offline, say: the words and the credit still come, on the ground
+  it('lands the scene when its picture fails to decode', async () => {
+    decoded = Promise.reject(new Error('offline'));
+    render(<UnauthorizedForPath />);
+    expect(await creditOnPage()).toBeDefined();
   });
 
   it('still draws a scene where the tab’s storage is blocked', async () => {

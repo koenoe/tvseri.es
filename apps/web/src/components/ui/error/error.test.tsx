@@ -88,9 +88,10 @@ describe('UnauthorizedView', () => {
       screen.getByText('“Diane, 11:30 a.m., February 24th.”'),
     ).toBeTruthy();
     expect(screen.getByText('Twin Peaks · Dale Cooper, S01E01')).toBeTruthy();
-    expect(container.querySelector('img')?.getAttribute('src')).toContain(
-      'image.tmdb.org',
-    );
+    // bundled like every error still: no TMDB request at runtime
+    const src = container.querySelector('img')?.getAttribute('src');
+    expect(src).toContain('stills/twin-peaks.webp');
+    expect(src).not.toContain('tmdb');
   });
 
   // Picked in the browser after hydration: the words stand, the picture waits

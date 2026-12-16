@@ -160,8 +160,9 @@ export async function answerHomeMe(
     };
   }
 
+  // the note sits in Continue watching's head, never alone
   const syncNote =
-    connections && user
+    connections && user && continueWatching
       ? planSyncNote({
           connections,
           now,

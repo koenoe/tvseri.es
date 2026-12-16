@@ -95,17 +95,11 @@ extension HomeScreen {
 
     private func hasTopPersonal(signedIn: Bool, me: HomeMe?) -> Bool {
         guard signedIn else { return false }
-        return me?.setup != nil || me?.continueWatching != nil || standaloneSyncNote(me)
+        return me?.setup != nil || me?.continueWatching != nil
             || !(me?.thisWeek.isEmpty ?? true)
             || me?.continueWatchingFailed == true || me?.thisWeekFailed == true
             // The whole read failed: its rows' failed cards (`page`).
             || (me == nil && model.homeViewer.personalFailed)
-    }
-
-    /// Nothing in progress but a sync note: the note alone in the slot, open
-    /// wide only (the web's `STANDALONE_SYNC_FRAME`, from `md`).
-    private func standaloneSyncNote(_ me: HomeMe?) -> Bool {
-        kitWide && me?.continueWatching == nil && me?.syncNote != nil
     }
 
     @ViewBuilder
@@ -191,7 +185,7 @@ extension HomeScreen {
             // neither there is no This week row, failed or not.
             let weekHead = me?.thisWeekHead ?? model.homeViewer.slotHint.thisWeekHead
             let setup = me?.setup
-            let hasContinueSlot = me?.continueWatching != nil || continueFailed || standaloneSyncNote(me)
+            let hasContinueSlot = me?.continueWatching != nil || continueFailed
             let hasTopHeroCard = setup != nil || hasContinueSlot
             // Finish setting up above the slot while any part is open (the
             // web's `SetupRow` in `ContinueWatchingSlot`).
@@ -218,12 +212,6 @@ extension HomeScreen {
             } else if let me, hasContinueSlot {
                 if personalLoading && !placeholder, let continueWatching = me.continueWatching {
                     ContinueWatchingGhost(data: continueWatching, syncNote: me.syncNote != nil)
-                        .padding(.top, continueTop)
-                        .zIndex(1)
-                } else if personalLoading && !placeholder, me.continueWatching == nil, me.syncNote != nil {
-                    // The note alone, still to come (`SyncNoteStandaloneGhost`).
-                    ContinueSyncNoteSlot { ContinueSyncNoteGhost() }
-                        .ghostPulse()
                         .padding(.top, continueTop)
                         .zIndex(1)
                 } else {

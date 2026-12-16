@@ -23,7 +23,7 @@ type Props = Readonly<{
 }>;
 
 /**
- * Add a passkey's line, in Settings and in the offer after sign-up: what
+ * Add a passkey's line in Settings: what
  * the add is, or why the last one failed. A live region, so a failure is
  * read out where it happened. When the sign-in is too old to add one
  * (`reauth-required`), it links to a fresh sign-in that comes back here.

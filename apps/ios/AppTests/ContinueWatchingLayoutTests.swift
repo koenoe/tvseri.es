@@ -164,20 +164,17 @@ extension WindowSuites {
             #expect(profile == without["continue-profile"], "Your profile moved: \(profile) vs \(String(describing: without["continue-profile"]))")
         }
 
-        /// Nothing in progress: the note alone in the slot, open wide only.
+        /// Nothing in progress: nothing at all, the note with it (its place
+        /// is the row's head, never alone).
         @Test(arguments: ["closed", "wide"])
-        func withNothingInProgressTheNoteStandsAlone(_ poseName: String) async throws {
+        func withNothingInProgressTheNoteGoesToo(_ poseName: String) async throws {
             let pose = try #require([SnapshotWindow.closed, SnapshotWindow.wide].first { $0.name == poseName })
             let frames = try await FrameParity.frames(
                 of: Self.page(ContinueWatchingSection(continueWatching: nil, syncNote: Self.note)),
                 in: pose
             )
-            if pose.name == "wide" {
-                #expect(frames["continue-sync"] != nil)
-                #expect(frames["continue-card"] == nil)
-            } else {
-                #expect(frames["continue-sync"] == nil)
-            }
+            #expect(frames["continue-sync"] == nil)
+            #expect(frames["continue-card"] == nil)
         }
 
         // MARK: - Helpers

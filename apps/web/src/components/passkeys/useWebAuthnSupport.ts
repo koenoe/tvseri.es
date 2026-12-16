@@ -10,7 +10,7 @@ const getServerSupport = () => null;
  * pulling `@simplewebauthn/browser` into first-load JS before the member
  * actually clicks Add.
  */
-export const supportsWebAuthn = (): boolean =>
+const supportsWebAuthn = (): boolean =>
   typeof globalThis.PublicKeyCredential === 'function';
 
 /**

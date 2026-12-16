@@ -26,14 +26,10 @@ struct ContinueWatchingSection: View {
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
+        // The sync note sits in the title row, never alone: nothing in
+        // progress draws nothing.
         if let continueWatching, let head = continueWatching.items.first {
             continueSection(head: head, data: continueWatching)
-        } else if kitWide, let syncNote {
-            // Nothing in progress: the note alone in the slot, its glyph
-            // flush with the page's edge (`STANDALONE_SYNC_NOTE`: `-ml-3`).
-            ContinueSyncNoteSlot {
-                ContinueSyncNote(note: syncNote) { onOpenSyncNote(syncNote.destination) }
-            }
         }
     }
 

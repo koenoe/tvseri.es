@@ -12,7 +12,6 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 
 const {
   finishPasskeyAddFor,
-  passkeyOfferFor,
   readPasskeysFor,
   removePasskeyFor,
   renamePasskeyFor,
@@ -182,29 +181,5 @@ describe('removePasskeyFor', () => {
       params: { id: 'bWFj' },
       schema: expect.anything(),
     });
-  });
-});
-
-describe('passkeyOfferFor', () => {
-  const HOUR = 60 * 60 * 1000;
-  const hoursAgo = (hours: number) =>
-    new Date(Date.now() - hours * HOUR).toISOString();
-
-  it('asks the API only for an account made in the last day', async () => {
-    expect(await passkeyOfferFor(viewerWith({}), hoursAgo(25))).toBe(false);
-    expect(await passkeyOfferFor(viewerWith({}), undefined)).toBe(false);
-    expect(apiFetch).not.toHaveBeenCalled();
-  });
-
-  it('is the API’s offer for a new account', async () => {
-    apiFetch.mockResolvedValue({ ...LIST, offer: true, passkeys: [] });
-    expect(await passkeyOfferFor(viewerWith({}), hoursAgo(2))).toBe(true);
-    apiFetch.mockResolvedValue(LIST);
-    expect(await passkeyOfferFor(viewerWith({}), hoursAgo(2))).toBe(false);
-  });
-
-  it('is no offer, quietly, when the list can’t be read', async () => {
-    apiFetch.mockRejectedValue(new ApiError(503));
-    expect(await passkeyOfferFor(viewerWith({}), hoursAgo(2))).toBe(false);
   });
 });

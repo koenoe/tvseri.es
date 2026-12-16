@@ -8,7 +8,7 @@ import type { PasskeyError } from '@/lib/account/passkeys';
 import { addPasskey } from './addPasskey';
 
 /**
- * Add a passkey, for Settings and the offer after sign-up: `error` is why
+ * Add a passkey, for Settings: `error` is why
  * the last add failed (null while there is none; a cancel says nothing),
  * for `PasskeyAddLine`; `onAdded` gets the new list and says so its own way
  */

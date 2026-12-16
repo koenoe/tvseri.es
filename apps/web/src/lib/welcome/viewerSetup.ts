@@ -71,8 +71,7 @@ export async function setupFor(
  * member without connected apps until done or dismissed (the API decides
  * `hidden`). Three answers: the card, null when it's closed, and undefined
  * when the read failed or timed out. Not known is not closed: the card's
- * slot then draws nothing and writes no hint, and nothing that only shows
- * once setup is closed (Home's passkey offer) takes its place.
+ * slot then draws nothing and writes no hint.
  */
 export async function viewerSetup(
   accessToken: string,

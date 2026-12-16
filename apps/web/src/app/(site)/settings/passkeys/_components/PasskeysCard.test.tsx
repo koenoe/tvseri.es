@@ -29,7 +29,6 @@ vi.mock('@/components/passkeys/useWebAuthnSupport', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/components/passkeys/useWebAuthnSupport')
   >()),
-  supportsWebAuthn: browser.supportsWebAuthn,
   useWebAuthnSupport: () => browser.supportsWebAuthn(),
 }));
 const { showToast } = vi.hoisted(() => ({ showToast: vi.fn() }));

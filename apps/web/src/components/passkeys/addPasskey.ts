@@ -26,9 +26,9 @@ function ceremonyOutcome(error: unknown): AddOutcome {
 }
 
 /**
- * Settings' Add a passkey and the offer after sign-up: the server's
+ * Settings' Add a passkey: the server's
  * options, the browser's sheet, the server's check. Never throws.
- * Loads `@simplewebauthn/browser` on demand so Home and Settings don't ship it
+ * Loads `@simplewebauthn/browser` on demand so Settings doesn't ship it
  * in first-load JS.
  */
 export async function addPasskey(): Promise<AddOutcome> {

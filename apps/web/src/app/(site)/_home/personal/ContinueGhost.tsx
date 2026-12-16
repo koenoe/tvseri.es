@@ -34,8 +34,6 @@ import {
   PROFILE_BUTTON_HEAD,
   PROFILE_BUTTON_PHONE,
   PROFILE_LABEL,
-  STANDALONE_SYNC_FRAME,
-  STANDALONE_SYNC_NOTE,
   SYNC_NOTE_ICON,
 } from './continueLayout';
 
@@ -102,28 +100,8 @@ const GRID = cn(continueGrid(true), PULSE);
 
 const SYNC_NOTE_HEAD_GHOST =
   'hidden shrink-0 items-center [html[data-home-sync]_&]:md:inline-flex [html[data-home-sync]_&]:md:animate-ghost md:-my-1.5 md:-mr-1 md:h-9 md:gap-2 md:px-3';
-const SYNC_NOTE_STANDALONE_GHOST = cn(
-  'inline-flex shrink-0 items-center h-9 gap-2 px-3',
-  PULSE,
-  STANDALONE_SYNC_NOTE,
-);
 const SYNC_NOTE_GHOST_ICON = cn(SYNC_NOTE_ICON, 'rounded-full', GHOST_FILL);
 const SYNC_NOTE_GHOST_BAR = cn('h-3 w-52 rounded-full', GHOST_FILL);
-
-export function SyncNoteStandaloneGhost() {
-  return (
-    <div
-      aria-hidden
-      className={STANDALONE_SYNC_FRAME}
-      data-placeholder="continue-sync-only"
-    >
-      <span className={SYNC_NOTE_STANDALONE_GHOST}>
-        <span className={SYNC_NOTE_GHOST_ICON} />
-        <span className={SYNC_NOTE_GHOST_BAR} />
-      </span>
-    </div>
-  );
-}
 
 export default function ContinueGhost() {
   return (

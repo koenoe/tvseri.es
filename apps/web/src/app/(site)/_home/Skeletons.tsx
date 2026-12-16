@@ -12,9 +12,7 @@ import BingeGhost from './feature/binge/BingeGhost';
 import DidYouKnowGhost from './feature/didYouKnow/DidYouKnowGhost';
 import StillsGhost from './feature/stills/StillsGhost';
 import { PAGE_COLUMN } from './frame';
-import ContinueGhost, {
-  SyncNoteStandaloneGhost,
-} from './personal/ContinueGhost';
+import ContinueGhost from './personal/ContinueGhost';
 import { ThisWeekEmptyGhost } from './personal/SetupEmpty';
 import ThisWeekGhost from './personal/ThisWeekGhost';
 import PickGhost from './pick/PickGhost';
@@ -179,20 +177,13 @@ export const SetupSkeleton = () => <SetupRowGhost className={PAGE_COLUMN} />;
 /**
  * What the slot drew on the viewer's last visit here (`htmlHints.ts`; else as
  * their library says), shown before the first paint: Continue watching, or
- * nothing (an empty Up next, and everyone signed out), with the sync note
- * alone when it drew one. Each is its own block in the page's column, as the
- * slot draws them.
+ * nothing (an empty Up next, and everyone signed out).
  */
 export function ContinueSkeleton() {
   return (
-    <>
-      <div className="hidden [html[data-home-slot=continue]_&]:block">
-        <ContinueGhost />
-      </div>
-      <div className="hidden [html[data-home-slot=none][data-home-sync]_&]:md:block">
-        <SyncNoteStandaloneGhost />
-      </div>
-    </>
+    <div className="hidden [html[data-home-slot=continue]_&]:block">
+      <ContinueGhost />
+    </div>
   );
 }
 

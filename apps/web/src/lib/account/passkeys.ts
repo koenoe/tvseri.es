@@ -9,7 +9,6 @@ import {
   PasskeysSchema,
   RenamePasskeySchema,
 } from '@tvseri.es/schemas';
-import { offersPasskey } from '@tvseri.es/utils/passkeys';
 import * as v from 'valibot';
 
 import type { ViewerContext } from '@/auth/viewerContext';
@@ -62,25 +61,6 @@ export const readPasskeysFor = (ctx: Token): Promise<Passkeys> =>
     accessToken: ctx.accessToken,
     schema: PasskeysSchema,
   });
-
-/**
- * Whether Home offers a passkey after sign-up: read only for an account made
- * in the last day (the API then says whether it has none yet). An offer is
- * never worth a failed slot: a failed read is no offer.
- */
-export async function passkeyOfferFor(
-  ctx: Token,
-  createdAt: string | undefined,
-): Promise<boolean> {
-  if (!offersPasskey({ count: 0, createdAt, now: Date.now() })) {
-    return false;
-  }
-  try {
-    return (await readPasskeysFor(ctx)).offer;
-  } catch {
-    return false;
-  }
-}
 
 /** `POST /me/passkeys/options`: an add's start, its challenge good for five minutes */
 export async function startPasskeyAddFor(

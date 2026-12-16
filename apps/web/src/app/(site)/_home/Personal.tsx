@@ -3,7 +3,6 @@ import { cache } from 'react';
 import { cookieViewer } from '@/auth/viewerContext';
 import SetupHint from '@/components/setup/SetupHint';
 import SetupRow from '@/components/setup/SetupRow';
-import { passkeyOfferFor } from '@/lib/account/passkeys';
 import { resolveRegion } from '@/lib/geo';
 import { getHomeConnections } from '@/lib/home/homeConnections';
 import { planSyncNote } from '@/lib/home/syncNote';
@@ -20,13 +19,8 @@ import { getViewerRows } from './data/viewer';
 import { PAGE_COLUMN } from './frame';
 import BecauseYouWatchedRow from './personal/BecauseYouWatchedRow';
 import ContinueWatching from './personal/ContinueWatching';
-import {
-  STANDALONE_SYNC_FRAME,
-  STANDALONE_SYNC_NOTE,
-} from './personal/continueLayout';
 import HomeHint from './personal/HomeHint';
 import MoreGenreRow from './personal/MoreGenreRow';
-import PasskeyOffer from './personal/PasskeyOffer';
 import { ThisWeekEmpty } from './personal/SetupEmpty';
 import SyncNoteLink from './personal/SyncNoteLink';
 import ThisWeekRow from './personal/ThisWeekRow';
@@ -39,8 +33,8 @@ import ThisWeekRow from './personal/ThisWeekRow';
  */
 
 /**
- * Home's one Finish setting up decision per request, for the card, the
- * passkey offer and This week's empty state: the profile and the
+ * Home's one Finish setting up decision per request, for the card and
+ * This week's empty state: the profile and the
  * connections first (`GET /me`, `GET /me/connections`, both shared with
  * Continue watching), then `GET /me/setup` only while they don't say it's
  * closed (`setupKnownClosed`). null signed out or when the profile can't be
@@ -85,34 +79,8 @@ export async function SetupSlot() {
 }
 
 /**
- * The quiet passkey offer below Continue watching, on an account's first
- * day once setup is closed: its own hole (the client draws it after
- * hydration, so it holds no space before). Its read starts beside setup's.
- */
-export async function PasskeySlot() {
-  const ctx = await cookieViewer();
-  const user = ctx ? await ctx.user() : null;
-  if (!ctx || !user) {
-    return null;
-  }
-  const [read, offersPasskey] = await Promise.all([
-    homeSetup(),
-    passkeyOfferFor(ctx, user.createdAt),
-  ]);
-  // only once setup is known to be closed: a failed read is not closed
-  if (!read || read.setup !== null || !offersPasskey) {
-    return null;
-  }
-  return (
-    <div className={PAGE_COLUMN}>
-      <PasskeyOffer userId={user.id} />
-    </div>
-  );
-}
-
-/**
- * Continue watching: its tile and lane, else nothing (or the sync note
- * alone). The row's reads start at once from the token, side by side with
+ * Continue watching: its tile and lane, else nothing: the sync note has
+ * its place in the row's head, never alone. The row's reads start at once from the token, side by side with
  * the profile (`GET /me`), instead of one after the other. What it drew is
  * the next visit's placeholder (`HomeHint`; Continue watching keeps its
  * own, as marks can empty it).
@@ -142,16 +110,7 @@ export async function ContinueWatchingSlot() {
     : null;
   const hasSyncNote = summary === null ? undefined : Boolean(syncNote);
   if (!data) {
-    return (
-      <>
-        {syncNote ? (
-          <div className={STANDALONE_SYNC_FRAME} data-slot="continue-sync-only">
-            <SyncNoteLink className={STANDALONE_SYNC_NOTE} note={syncNote} />
-          </div>
-        ) : null}
-        <HomeHint slot="none" syncNote={hasSyncNote} />
-      </>
-    );
+    return <HomeHint slot="none" syncNote={hasSyncNote} />;
   }
   const syncNoteNode = syncNote ? <SyncNoteLink note={syncNote} /> : null;
   return (

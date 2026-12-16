@@ -300,6 +300,52 @@ describe('GET /api/app/home/me', () => {
     await expectContract('home-me', 'member-synced', body);
   });
 
+  it('sends no sync note without Continue watching: the note sits in its head', async () => {
+    const now = Date.now();
+    const at = now - 4 * 3_600_000;
+    const stub = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname === '/me/connections') {
+        return Response.json({
+          connections: [
+            {
+              lastSyncedAt: at,
+              profileName: null,
+              service: 'bbc',
+              status: 'ok',
+              sync: {
+                error: null,
+                films: 0,
+                finishedAt: at,
+                nightly: true,
+                notThisShow: 0,
+                requestedAt: at - 1000,
+                skipped: 0,
+                stalled: false,
+                state: 'ok',
+                unresolved: 0,
+                unresolvedOverflow: 0,
+                written: 0,
+              },
+              unresolvedCount: 0,
+            },
+          ],
+        });
+      }
+      const answer = await (stub?.(input, init) ??
+        Promise.reject(new Error('unexpected unmocked fetch')));
+      if (url.pathname !== '/me/overview') {
+        return answer;
+      }
+      return Response.json({ ...(await answer.json()), upNext: [] });
+    });
+    const body = await (await GET(appRequest('/home/me'), undefined)).json();
+
+    expect(body.continueWatching).toBeNull();
+    expect(body.syncNote).toBeNull();
+  });
+
   it('includes library.started and excludes watchlist-only series from startedIds', async () => {
     const stub = vi.mocked(fetch).getMockImplementation();
     vi.mocked(fetch).mockImplementation(async (input, init) => {

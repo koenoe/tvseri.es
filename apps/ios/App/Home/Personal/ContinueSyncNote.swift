@@ -98,18 +98,3 @@ struct ContinueSyncNoteGhost: View {
         .accessibilityHidden(true)
     }
 }
-
-/// The slot when nothing is in progress: the note alone, its full 36 pt box,
-/// the glyph flush with the page's edge (`STANDALONE_SYNC_NOTE`: `-ml-3`,
-/// no vertical overhang). The note and its ghost share it.
-struct ContinueSyncNoteSlot<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        content
-            .padding(.leading, -Spacing.s12)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Spacing.page)
-    }
-}

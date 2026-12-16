@@ -11,7 +11,6 @@ import {
   BecauseYouWatchedSection,
   ContinueWatchingSlot,
   MoreGenreSection,
-  PasskeySlot,
   SetupSlot,
   ThisWeekSection,
 } from './Personal';
@@ -118,9 +117,8 @@ export function homeSlots(day: string): Readonly<Record<HomeSlot, ReactNode>> {
         <BecauseYouWatchedSection day={day} />
       </GuardedSection>
     ),
-    // Finish setting up and the passkey offer each in their own hole, so
-    // neither read holds Continue watching back; each draws nothing when
-    // closed, so no gap is left in the column
+    // Finish setting up in its own hole, so its read doesn't hold Continue
+    // watching back; it draws nothing when closed, so no gap is left
     'continue-watching': (
       <>
         <Suspense fallback={<SetupSkeleton />}>
@@ -134,9 +132,6 @@ export function homeSlots(day: string): Readonly<Record<HomeSlot, ReactNode>> {
         >
           <ContinueWatchingSlot />
         </GuardedSection>
-        <Suspense fallback={null}>
-          <PasskeySlot />
-        </Suspense>
       </>
     ),
     feature: <FeatureSlot day={day} />,

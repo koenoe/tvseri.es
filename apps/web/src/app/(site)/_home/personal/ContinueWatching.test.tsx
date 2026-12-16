@@ -209,7 +209,7 @@ describe('Continue watching’s sync note and synced lane meta', () => {
     expect(headerLink?.textContent).toContain('1 to review');
   });
 
-  it('falls back to the standalone sync note when Continue watching catches up', () => {
+  it('takes the sync note with it when Continue watching catches up: never a note alone', () => {
     live.mockImplementation(() => []);
     const { container } = render(
       row([], {
@@ -221,14 +221,8 @@ describe('Continue watching’s sync note and synced lane meta', () => {
       }),
     );
 
-    const standalone = container.querySelector(
-      '[data-slot="continue-sync-only"]',
-    );
-    expect(standalone).toBeTruthy();
-    const link = standalone?.querySelector('a[data-slot="sync-note"]');
-    expect(link?.getAttribute('href')).toBe(
-      '/u/nina/history?from=netflix-sync',
-    );
+    expect(container.querySelector('[data-slot="sync-note"]')).toBeNull();
+    expect(container.querySelector('[data-slot="continue"]')).toBeNull();
   });
 
   it('shows the synced source caption on In progress lane rows only within 7 days', () => {

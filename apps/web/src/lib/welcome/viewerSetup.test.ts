@@ -113,8 +113,7 @@ describe('viewerSetup', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  // not known is not closed: nothing that waits for a closed setup (the
-  // passkey offer) may take the card's place
+  // not known is not closed
   it('a failed read is not known, never closed', async () => {
     answer({ error: 'boom' }, 500);
     await expect(

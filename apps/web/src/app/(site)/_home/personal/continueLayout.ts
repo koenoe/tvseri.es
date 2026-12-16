@@ -36,19 +36,6 @@ export const SYNC_NOTE_BOX =
 
 export const SYNC_NOTE_ICON = 'size-4 shrink-0';
 
-/** Standalone sync note when Continue watching is empty: aligns icon flush left with no negative vertical overhang */
-export const STANDALONE_SYNC_NOTE = 'md:my-0 md:-ml-3 md:mr-0';
-
-export const STANDALONE_SYNC_FRAME = cn(
-  PAGE_COLUMN,
-  'hidden md:flex md:items-center',
-);
-
-export const STANDALONE_SYNC_SLOT = cn(
-  STANDALONE_SYNC_FRAME,
-  'md:[&>a]:my-0 md:[&>a]:-ml-3 md:[&>a]:mr-0',
-);
-
 /** Its count drops live as shows leave: equal-width digits */
 export const PROFILE_BUTTON_PHONE = 'justify-self-start tabular-nums md:hidden';
 

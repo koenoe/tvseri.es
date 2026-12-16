@@ -47,19 +47,17 @@ function partOf(part: SyncNotePart, index: number): ReactNode {
 }
 
 /**
- * Last night's sync link inside Home's Continue watching title row (or alone in
- * its slot when the viewer has nothing in progress) on desktop (`md` and up).
+ * Last night's sync link inside Home's Continue watching title row, on
+ * desktop (`md` and up); never alone, without the row.
  * Takes no extra height, so placeholders match with zero layout shift.
  */
 export default function SyncNoteLink({
-  className,
   note,
 }: Readonly<{
-  className?: string;
   note: HomeSyncNote;
 }>) {
   const isNeed = note.tone === 'need';
-  const linkClass = cn(BASE, isNeed ? TONE_NEED : TONE_CALM, className);
+  const linkClass = cn(BASE, isNeed ? TONE_NEED : TONE_CALM);
   const leadingGlyph = isNeed ? warningGlyph : refreshGlyph;
   const label = syncNoteParts(note).map(partOf);
 

@@ -65,17 +65,6 @@ export const PASSKEY_REMOVE = {
     name === null ? 'Remove passkey?' : `Remove ${name}?`,
 } as const;
 
-/** Not now on the offer after sign-up */
-export const PASSKEY_NOT_NOW = 'Not now';
-
-/** The offer on Home for a new account (`PasskeyOffer`) */
-export const PASSKEY_OFFER = {
-  added: 'Passkey added. You’ll find it in Settings.',
-  body: 'Next time, sign in with your face, fingerprint or screen lock instead of an email code.',
-  dismissed: 'Hidden. You can add a passkey in Settings any time.',
-  title: PASSKEY_ADD.title,
-} as const;
-
 type PasskeyStep = 'add' | 'rename' | 'remove';
 
 const VERB: Readonly<Record<PasskeyStep, string>> = {

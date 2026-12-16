@@ -173,8 +173,7 @@ for (const viewport of VIEWPORTS) {
     });
 
     // A setup read that fails is not known, not closed: the card's slot
-    // draws nothing, and the passkey offer (shown only once setup is closed,
-    // on a browser that can make one) never takes its place
+    // draws nothing
     test('Finish setting up, a failed read: nothing in its place', async ({
       page,
       context,
@@ -189,7 +188,6 @@ for (const viewport of VIEWPORTS) {
       });
       await expect.poll(() => storedHint(page, WEEK_HINT_KEY)).not.toBeNull();
       await expect(page.locator('[data-slot="setup"]')).toHaveCount(0);
-      await expect(page.getByText('Add a passkey')).toHaveCount(0);
       // and no hint written from a read that said nothing
       expect(await storedHint(page, SETUP_HINT_KEY)).toBeNull();
     });

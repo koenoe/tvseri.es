@@ -18,7 +18,6 @@ import {
   PROFILE_BUTTON_HEAD,
   PROFILE_BUTTON_PHONE,
   PROFILE_LABEL,
-  STANDALONE_SYNC_SLOT,
 } from './continueLayout';
 import HomeHint from './HomeHint';
 import InProgressLane from './InProgressLane';
@@ -80,17 +79,9 @@ export default function ContinueWatching({
   // meanwhile the row is drawn as it was, the next show still in the lane
   const { finishing, shown: head } = useFinishHold(live[0]);
   if (!head) {
-    // caught up: the next visit's slot holds nothing (`HomeHint`)
-    return (
-      <>
-        {syncNote ? (
-          <div className={STANDALONE_SYNC_SLOT} data-slot="continue-sync-only">
-            {syncNote}
-          </div>
-        ) : null}
-        <HomeHint slot="none" syncNote={hasSyncNote} />
-      </>
-    );
+    // caught up: nothing, the sync note with it (its place is the row's
+    // head); the next visit's slot holds nothing (`HomeHint`)
+    return <HomeHint slot="none" syncNote={hasSyncNote} />;
   }
   const items = finishing
     ? [head, ...live.filter((item) => item.seriesId !== head.seriesId)]

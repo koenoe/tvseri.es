@@ -134,7 +134,7 @@ export const AppHomeMeSchema = v.strictObject({
   spotlightLines: v.record(v.string(), v.string()),
   /** Series ids whose "Seen it before?" prompt is done (watched, in progress, stopped, skipped, or answered; excludes watchlist-only) */
   startedIds: v.array(v.number()),
-  /** Null with nothing linked, or nothing to say */
+  /** Null with nothing linked, nothing to say, or no Continue watching (the note sits in its head) */
   syncNote: v.nullable(AppSyncNoteSchema),
   /** [] when nothing airs this week */
   thisWeek: v.array(AppThisWeekItemSchema),

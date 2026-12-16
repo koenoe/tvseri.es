@@ -18,6 +18,10 @@ struct WelcomeBottomBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var searchFocused: Bool
     @State private var dismissing = false
+    /// Continue's width beside the search, held while the search is focused
+    /// open wide: the centred group keeps its width, so the field never
+    /// moves under the finger when Cancel takes Continue's place.
+    @State private var primaryWidth: CGFloat?
 
     private var session: WelcomeSession { run.session }
 
@@ -55,6 +59,8 @@ struct WelcomeBottomBar: View {
                         .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
                         .foregroundStyle(.primary)
                         .buttonStyle(.glassCircle(barHeight))
+                        .recordsSnapshotFrame("welcome-foot-cancel")
+                        .frame(width: kitWide ? primaryWidth : nil, alignment: .trailing)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
                 } else {
                     WelcomePrimaryCapsule(
@@ -64,6 +70,7 @@ struct WelcomeBottomBar: View {
                         action: onPrimary
                     )
                     .recordsSnapshotFrame("welcome-foot-primary")
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { primaryWidth = $0 }
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
                 }
             }

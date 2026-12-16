@@ -44,7 +44,7 @@ extension WindowSuites {
             }
         }
 
-        @Test func openWideTheFootsSearchStopsAt400AndCentresWithContinue() async throws {
+        @Test func openWideTheFootsSearchStopsAt400CentresWithContinueAndHoldsStillFocused() async throws {
             let (window, heading, _) = try await showWatching(waitingFor: Self.foot)
             defer { window.isHidden = true }
             let search = try #require(SnapshotFrames.frames[Self.foot[0]], "no search in the foot")
@@ -60,6 +60,39 @@ extension WindowSuites {
                 abs(group.midX - heading.midX) <= 1,
                 "the search and Continue centre at \(group.midX), the content at \(heading.midX)"
             )
+
+            // Focused, Cancel takes Continue's place inside its width, so
+            // the field stays where it was under the finger (the keyboard may
+            // lift the foot; only across does nothing move).
+            let field = try #require(Self.textField(in: window), "no text field in the foot")
+            field.becomeFirstResponder()
+            defer { window.endEditing(true) }
+            let cancelled = await SnapshotWindow.frames(
+                until: { SnapshotFrames.isShown("welcome-foot-cancel", in: window.bounds) },
+                limit: 120
+            )
+            try #require(cancelled, "focusing the search drew no Cancel")
+            await SnapshotWindow.frames(
+                untilStill: { ["welcome-foot-search", "welcome-foot-cancel"].map { SnapshotFrames.frames[$0] } },
+                quiet: 20,
+                limit: 300
+            )
+            save(window, "welcome-short-row-focused")
+            let focused = try #require(SnapshotFrames.frames["welcome-foot-search"], "no search once focused")
+            let cancel = try #require(SnapshotFrames.frames["welcome-foot-cancel"], "no Cancel frame")
+            #expect(
+                abs(focused.minX - search.minX) <= 0.5 && abs(focused.width - search.width) <= 0.5,
+                "focusing moved the search: \(search.minX)+\(search.width) → \(focused.minX)+\(focused.width)"
+            )
+            #expect(
+                cancel.minX >= primary.minX - 0.5 && cancel.maxX <= primary.maxX + 0.5,
+                "Cancel (\(cancel.minX)…\(cancel.maxX)) isn't inside Continue's place (\(primary.minX)…\(primary.maxX))"
+            )
+        }
+
+        private static func textField(in view: UIView) -> UITextField? {
+            if let field = view as? UITextField { return field }
+            return view.subviews.lazy.compactMap(textField).first
         }
 
         /// The welcome open wide on Watching, settled, with the step's head.

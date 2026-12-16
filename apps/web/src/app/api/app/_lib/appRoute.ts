@@ -308,7 +308,7 @@ type Door<Context> = (req: NextRequest, context: Context) => Promise<Response>;
 type Integrity = 'gated' | 'exempt';
 
 /** RFC 9110: a 401 names its scheme; the app token's is its own */
-const APP_TOKEN_CHALLENGE = 'AppToken realm="tvseri.es"';
+export const APP_TOKEN_CHALLENGE = 'AppToken realm="tvseri.es"';
 
 /**
  * The app token gate, as the config's mode says. A request without a good

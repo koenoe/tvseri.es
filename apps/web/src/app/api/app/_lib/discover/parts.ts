@@ -5,7 +5,7 @@ import {
 } from '@/lib/discover/data/network';
 import type { HubTileView, TileWordmark } from '@/lib/discover/hubTileModel';
 
-import { focusOf, landingTarget } from './targets';
+import { CENTRE, focusOf, landingTarget } from './targets';
 import type { AppDiscoverShow, AppDiscoverTile, AppWordmark } from './types';
 
 /** What every Discover answer draws of a series: poster, title, first air year */
@@ -41,8 +41,6 @@ export const networkWordmark = (
         src: details.logo,
       }
     : null;
-
-const CENTRE = { x: 0.5, y: 0.5 } as const;
 
 /** A hub tile (`HubTileView`) as the app draws it */
 export function appTile(tile: HubTileView): AppDiscoverTile {

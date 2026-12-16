@@ -22,7 +22,8 @@ export function landingTarget(href: string): AppLandingTarget {
 
 type Focus = Readonly<{ x: number; y: number }>;
 
-const CENTRE: Focus = { x: 0.5, y: 0.5 };
+/** The middle of a picture: where a still without its own focus is framed */
+export const CENTRE: Focus = { x: 0.5, y: 0.5 };
 
 const X_KEYWORDS: Readonly<Record<string, number>> = { left: 0, right: 1 };
 const Y_KEYWORDS: Readonly<Record<string, number>> = { bottom: 1, top: 0 };

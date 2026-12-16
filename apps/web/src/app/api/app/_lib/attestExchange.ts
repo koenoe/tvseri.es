@@ -6,13 +6,13 @@ import * as v from 'valibot';
 
 import { ApiError, apiFetch } from '@/lib/api/client';
 
-import { appError } from './appRoute';
+import { APP_TOKEN_CHALLENGE, appError } from './appRoute';
 import { isLiveChallenge, mintAppToken } from './integrity';
 
 /** Every refusal of a key: the app drops it and attests a new one */
 const refused = () =>
   appError('IntegrityRefused', 401, {
-    'WWW-Authenticate': 'AppToken realm="tvseri.es"',
+    'WWW-Authenticate': APP_TOKEN_CHALLENGE,
   });
 
 /**

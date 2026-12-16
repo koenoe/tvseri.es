@@ -352,7 +352,7 @@ describe('GET /api/app/home/me', () => {
     await expectContract('home-me', 'continue-failed', body);
   });
 
-  it('leaves a Continue watching failure out while Get started has the slot', async () => {
+  it('answers Finish setting up beside Continue watching, whose failure stays its own', async () => {
     const { PEOPLE } = await import(
       '../../../../../../e2e/stub-api/fixtures/user-profile/people.ts'
     );
@@ -367,12 +367,65 @@ describe('GET /api/app/home/me', () => {
           undefined,
         )
       ).json();
-      expect(body.getStarted).not.toBeNull();
-      expect(body.continueWatchingFailed).toBe(false);
+      expect(body.setup).toMatchObject({ title: 'Finish setting up' });
+      expect(body.setup.empty.thisWeek.part).toBe('watching');
+      expect(body.continueWatchingFailed).toBe(true);
       expect(body.thisWeekFailed).toBe(true);
     } finally {
       nina.createdAt = createdAt;
     }
+  });
+
+  describe('Finish setting up’s read', () => {
+    const setupReads = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(
+          ([input]) => new URL(String(input)).pathname === '/me/setup',
+        ).length;
+
+    const homeOfNina = async () => {
+      const { PEOPLE } = await import(
+        '../../../../../../e2e/stub-api/fixtures/user-profile/people.ts'
+      );
+      const { id } = PEOPLE.nina.user;
+      return {
+        nina: PEOPLE.nina.user as { createdAt: string },
+        read: async () =>
+          (await GET(appRequest('/home/me', { viewer: id }), undefined)).json(),
+        settings: settingsOf(id),
+      };
+    };
+
+    it('skips GET /me/setup for a member whose card is known closed', async () => {
+      const { read, settings } = await homeOfNina();
+      if (!settings) {
+        throw new Error('nina has no settings state');
+      }
+      const user = settings.user;
+      // what `GET /me` answers: Skip & finish
+      settings.user = { ...user, welcomeDismissedAt: Date.now() };
+      try {
+        const body = await read();
+        expect(body.setup).toBeNull();
+        expect(setupReads()).toBe(0);
+      } finally {
+        settings.user = user;
+      }
+    });
+
+    it('still asks for a member whose card may be open', async () => {
+      const { nina, read } = await homeOfNina();
+      const createdAt = nina.createdAt;
+      nina.createdAt = '2026-11-12T11:00:00.000Z';
+      try {
+        const body = await read();
+        expect(body.setup).toMatchObject({ title: 'Finish setting up' });
+        expect(setupReads()).toBe(1);
+      } finally {
+        nina.createdAt = createdAt;
+      }
+    });
   });
 
   it('tells Up to date apart from Finished among the caught-up series', async () => {

@@ -112,7 +112,10 @@ describe('AppConfigAnswerSchema', () => {
     const answer = {
       settings: APP_CONFIG_DEFAULTS.settings,
       signIn: APP_CONFIG_DEFAULTS.signIn,
-      welcome: { failed: 'Welcome didn’t load.' },
+      welcome: {
+        failed: 'Welcome didn’t load.',
+        steps: ['services', 'watching', 'watched', 'username', 'history'],
+      },
     };
     expect(v.parse(AppConfigAnswerSchema, answer)).toEqual(answer);
   });

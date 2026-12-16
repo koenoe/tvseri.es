@@ -286,14 +286,14 @@ export const recordScrobbleReceived = async (
  * Disconnect and account deletion: every token row of the user for the
  * provider. The edge keys first, in one update (scrobbles stop at the edge),
  * then each row, only if it's still this user's. Safe to repeat; a user
- * without a token is a no-op.
+ * without a token is a no-op. Whether there was one to remove.
  */
 export const deleteWebhookToken = async (
   input: Readonly<{ userId: string; type: string }>,
-) => {
+): Promise<boolean> => {
   const rows = await findAllWebhookTokensByUserAndType(input);
   if (rows.length === 0) {
-    return;
+    return false;
   }
 
   await updateEdgeTokens({
@@ -310,6 +310,7 @@ export const deleteWebhookToken = async (
       }),
     );
   }
+  return true;
 };
 
 /** Whether the row's key was written to the edge store in use now */

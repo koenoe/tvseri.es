@@ -119,6 +119,29 @@ describe('toggleScope', () => {
   });
 });
 
+describe('unmarkScope (the welcome’s Remove)', () => {
+  it('unmarks every watched regular episode of a show still in progress, where the eye would mark the rest', async () => {
+    const t = setup({
+      watched: [1, 2].map((episodeNumber) => ({
+        episodeNumber,
+        seasonNumber: 1,
+        watchedAt: 1000,
+      })),
+    });
+    t.commands.unmarkScope(SERIES);
+    expect(t.toasts.at(-1)?.title).toBe('The whole series unmarked');
+    expect(Object.keys(t.view().watched)).toEqual([]);
+    await flush();
+    expect(t.actions.unmarkScope).toHaveBeenCalledWith({
+      seasonNumber: undefined,
+      seriesId: SERIES,
+    });
+    expect(t.actions.markScope).not.toHaveBeenCalled();
+    t.toasts.at(-1)?.action?.onClick();
+    expect(Object.keys(t.view().watched).sort()).toEqual(['S01E01', 'S01E02']);
+  });
+});
+
 describe('mark-only commands (Home’s Seen it, Continue watching)', () => {
   const complete = Array.from({ length: 4 }, (_, index) => ({
     episodeNumber: index + 1,

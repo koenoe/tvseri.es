@@ -107,6 +107,12 @@ export const CountryCodeSchema = v.pipe(
 );
 
 export const UserSchema = v.object({
+  /**
+   * When the member first connected an app, a streaming service sync or
+   * Plex (epoch ms): Finish setting up's history part is done and the card
+   * hidden for good, a disconnect too. Stamped once by the server
+   */
+  appConnectedAt: v.optional(v.number()),
   country: v.optional(v.string()),
   createdAt: v.string(),
   email: v.optional(v.pipe(v.string(), v.email())),
@@ -229,18 +235,20 @@ export const SetupPartSchema = v.picklist(SETUP_PARTS);
 
 /**
  * `GET /me/setup`: where the member's setup stands, read from what they have
- * (nothing is stored per part but the username's stamp). The rule is
+ * (nothing is stored per part but the username's and the first connected
+ * app's stamps). The rule is
  * `setupStatusOf` (@tvseri.es/utils)
  */
 export const SetupStatusSchema = v.object({
   doneCount: v.number(),
   /**
-   * Gone: a connected app (a streaming service or Plex), or Skip & finish
-   * (`welcomeDismissedAt`), for good. A hidden status's parts may be unread
+   * Gone for good: an app (a streaming service or Plex) connected now or
+   * once (`appConnectedAt`), or Skip & finish (`welcomeDismissedAt`). A
+   * hidden status's parts may be unread
    */
   hidden: v.boolean(),
   parts: v.object({
-    /** A history that keeps itself: a connected streaming service or Plex (an import doesn't count) */
+    /** A history that keeps itself: a streaming service or Plex connected now or once (an import doesn't count) */
     history: v.boolean(),
     /** At least one streaming service picked */
     services: v.boolean(),
@@ -267,7 +275,8 @@ export type SetupStatus = Readonly<
 /**
  * `PUT /me/welcome`: what the member just did in the welcome. The server
  * stamps the time, once: `seen` when it opened, `usernameChosen` when they
- * kept the generated username
+ * kept the generated username, `dismissed` when they finished onboarding
+ * without connecting services
  */
 export const WelcomeUpdateSchema = v.pipe(
   v.strictObject({

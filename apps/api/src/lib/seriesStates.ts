@@ -5,6 +5,7 @@ import type {
 } from '@tvseri.es/schemas';
 import {
   analyzeShow,
+  isStopped,
   seriesViewerState,
   viewerStateSeriesOf,
 } from '@tvseri.es/utils';
@@ -48,6 +49,15 @@ export const getSeriesStates = async (
   ]);
 
   const stateOf = (id: number): SeriesViewerState => {
+    const state = viewerStateOf(id);
+    // a stop still In progress (Stopped after…): its place is where it is
+    // up to. Its prefs are read for every show In progress already
+    return state.state === 'watching' && isStopped(prefs.get(id))
+      ? { ...state, stopped: true }
+      : state;
+  };
+
+  const viewerStateOf = (id: number): SeriesViewerState => {
     const showFacts = facts.get(id);
     return seriesViewerState({
       finished: finished.has(id),

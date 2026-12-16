@@ -1,5 +1,4 @@
 import * as v from 'valibot';
-
 import { TASTE_LEVELS } from '../circle-people';
 import { AppProfileLedgerSchema } from './profileLedger';
 import {
@@ -79,28 +78,6 @@ const AppProfileYearSoFarSchema = v.strictObject({
   sentence: v.nullable(v.string()),
   weeks: v.array(v.number()),
   year: v.number(),
-});
-
-const AppProfileGetStartedStepSchema = v.strictObject({
-  body: v.string(),
-  done: v.boolean(),
-  kind: v.picklist(['alreadySeen', 'history', 'services']),
-  title: v.string(),
-});
-
-const AppProfileGetStartedServiceSchema = v.strictObject({
-  id: v.number(),
-  logo: v.string(),
-  name: v.string(),
-  selected: v.boolean(),
-});
-
-const AppProfileGetStartedShowSchema = v.strictObject({
-  backdropColor: v.string(),
-  poster: v.string(),
-  seriesId: v.number(),
-  slug: v.string(),
-  title: v.string(),
 });
 
 const AppProfileBorrowedPickSchema = v.strictObject({
@@ -252,7 +229,7 @@ const AppProfilePickOneCardSchema = v.strictObject({
  * draws its failed block (the web's `Hole`): Up next, Almost done, Out now,
  * Catching up, Coming up and Paused all read the overview, Season ledger the
  * ledger, From your circle the circle. An empty lane is its own empty value,
- * never null. `getStarted` is null by design once it's done.
+ * never null. `setup` is null by design once it's done.
  */
 const AppProfileOwnerOverviewSchema = v.strictObject({
   almostDone: v.nullable(
@@ -279,14 +256,6 @@ const AppProfileOwnerOverviewSchema = v.strictObject({
       tickets: v.array(AppThisWeekItemSchema),
     }),
   ),
-  getStarted: v.nullable(
-    v.strictObject({
-      doneCount: v.number(),
-      regionServices: v.array(AppProfileGetStartedServiceSchema),
-      seenSuggestions: v.array(AppProfileGetStartedShowSchema),
-      steps: v.array(AppProfileGetStartedStepSchema),
-    }),
-  ),
   outNow: v.nullable(
     v.strictObject({
       items: v.array(AppProfileOutNowItemSchema),
@@ -310,6 +279,7 @@ const AppProfileOwnerOverviewSchema = v.strictObject({
       shows: v.array(AppProfileLedgerSummaryShowSchema),
     }),
   ),
+  /** Finish setting up, above Up next; null once done or gone */
   setup: v.nullable(AppSetupSchema),
   upNext: v.nullable(
     v.strictObject({

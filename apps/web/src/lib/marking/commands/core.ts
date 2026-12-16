@@ -14,7 +14,7 @@ import { ERROR_MESSAGE, PARTIAL_MESSAGE, WATCHING_AGAIN } from '../copy';
 import { culminationOf } from '../culmination';
 import { codeOf } from '../progress';
 import { codesOp, libraryAfter, recordsFrom } from '../state';
-import { isStoppedHere, stopEndedBy } from '../stop';
+import { isStoppedHere, stopChangeOf, stopEndedBy } from '../stop';
 import type { MarkingStoreApi } from '../store';
 import {
   createMergeRun,
@@ -174,10 +174,13 @@ export function createCore(deps: MarkingDeps) {
     // A new watch of the season waited for ends the wait (the API does in
     // the same request): pending with the marks, so a refusal rolls it back
     const endsWait = restore ? null : waitEndedBy(view(seriesId), ops);
-    // ...and a new watch of a regular episode ends a stop, as Keep
-    const endsStop = restore
-      ? null
-      : stopEndedBy(isStoppedHere(store.getState(), seriesId), ops);
+    // ...and a new watch of a regular episode ends a stop, as Keep, unless
+    // the write says where the stop goes itself (`stopAt` stops after its
+    // marks)
+    const endsStop =
+      restore || stopChangeOf(ops) !== undefined
+        ? null
+        : stopEndedBy(isStoppedHere(store.getState(), seriesId), ops);
     const begun = [
       ...ops,
       ...(endsWait ? [endsWait] : []),

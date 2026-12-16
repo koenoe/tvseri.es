@@ -10,6 +10,7 @@ import {
 
 import type { StubRoute } from '../types';
 import { byKey, imageUrl, networkId, SHOWS } from './discover/shows';
+import { type StubShow, syntheticShow } from './show/catalog';
 
 /** Shows and numbers are fixed so the page is stable. */
 
@@ -156,6 +157,37 @@ const APPLE_TV: Network = {
   name: 'Apple TV',
   originCountry: { code: 'US', name: 'United States of America' },
   slug: 'apple-tv',
+};
+
+/**
+ * A real-id series with its episodes (`syntheticShow`, by its regular
+ * seasons' sizes), so marking can read its seasons: the welcome's first
+ * tiles are these (Today's top is one), and a mark through a season the stub
+ * couldn't answer failed as not found.
+ */
+export const hubShow = (id: number): StubShow | undefined => {
+  const key = REAL_IDS[id];
+  if (!key) {
+    return undefined;
+  }
+  const { series } = entry(key);
+  return syntheticShow({
+    id,
+    originalTitle: series.originalTitle ?? series.title,
+    poster: '',
+    ratingValue: series.voteAverage ?? 0,
+    ratingVotes: series.voteCount ?? 0,
+    sizes: (series.seasons ?? [])
+      .filter((season) => season.seasonNumber > 0)
+      .map(
+        (season) =>
+          season.numberOfAiredEpisodes ?? season.numberOfEpisodes ?? 0,
+      ),
+    slug: series.slug,
+    startDate: series.firstAirDate ?? '2020-01-15',
+    status: 'Ended',
+    title: series.title,
+  });
 };
 
 export const routes: ReadonlyArray<StubRoute> = [

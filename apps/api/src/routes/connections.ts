@@ -22,7 +22,7 @@ import {
   type LinkCodeOwner,
   peekLinkCode,
 } from '@/lib/db/connections/linkCode';
-import { findUser } from '@/lib/db/user';
+import { findUser, stampAppConnected } from '@/lib/db/user';
 import { addWatchProvider } from '@/lib/db/user/linkedServices';
 import type { Variables } from '@/middleware/auth';
 import { SERVICE_PARAM, serviceParam } from '@/routes/serviceParam';
@@ -216,6 +216,8 @@ app.post(
       // should know it. It stays while connected (a save keeps it);
       // Disconnect can take it out. A renewal finds it there already
       await addWatchProvider(userId, READERS[service].watchProvider);
+      // Finish setting up is closed for good, a disconnect too
+      await stampAppConnected({ id: userId });
     }
     if (syncAsked) {
       // Consistent: the claim holds only while the stored run is the one

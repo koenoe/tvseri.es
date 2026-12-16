@@ -1,14 +1,11 @@
 import 'server-only';
 
-import {
-  type AppHomeMe,
-  type BecauseYouWatched,
-  type GetStartedStatus,
-  GetStartedStatusSchema,
-  type MoreGenre,
-  type Overview,
-  SetupStatusSchema,
-  type SpotlightLines,
+import type {
+  AppHomeMe,
+  BecauseYouWatched,
+  MoreGenre,
+  Overview,
+  SpotlightLines,
 } from '@tvseri.es/schemas';
 import { formatRuntime, isIfYouLikedDay, plural } from '@tvseri.es/utils';
 
@@ -18,10 +15,7 @@ import { apiFetch } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { getOwnPaths } from '@/lib/home/connectedByData';
 import { apiDate } from '@/lib/home/day';
-import { STEP_ORDER, stepCopyFor } from '@/lib/home/getStartedCopy';
 import { getHomeConnections } from '@/lib/home/homeConnections';
-
-const IOS_STEP_COPY = stepCopyFor('ios');
 
 import {
   becauseYouWatchedTitle,
@@ -50,15 +44,14 @@ import { thisWeekOf } from '@/lib/home/thisWeek';
 import { VERSUS_LINE } from '@/lib/home/versusCopy';
 import { startOf } from '@/lib/home/viewerPaths';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
-import { isGetStartedDone } from '@/lib/profile/getStartedDone';
-import { isNewAccount } from '@/lib/profile/isNewAccount';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 import {
   getShowSummaries,
   type ShowSummary,
   summaryIds,
 } from '@/lib/series/summaries';
-import { resolveSetupAnswer } from '@/lib/welcome/setupPreview';
+import { readSetup } from '@/lib/welcome/account';
+import { setupFor } from '@/lib/welcome/viewerSetup';
 
 import { optionalProfileRead } from '../profile/profileUser';
 import { connectedByOf } from './homeMoments';
@@ -68,23 +61,6 @@ import { factsOf, tile } from './homeTile';
 import { continueItemOf, thisWeekItemOf } from './itemMappers';
 
 const CONTINUE_LIMIT = 8;
-
-function getStartedOf(
-  status: GetStartedStatus | null,
-): AppHomeMe['getStarted'] {
-  if (!status || isGetStartedDone(status)) {
-    return null;
-  }
-  return {
-    count: `${status.doneCount} of 3`,
-    doneCount: status.doneCount,
-    steps: STEP_ORDER.map((kind) => ({
-      ...IOS_STEP_COPY[kind],
-      done: status.steps[kind],
-      kind,
-    })),
-  };
-}
 
 /**
  * Signed-in Home overlay (`GET /api/app/home/me`): runs the web's personal
@@ -100,11 +76,11 @@ export async function answerHomeMe(
   const now = Date.now();
   const user = await viewer.user();
   const region = user?.country || fallbackRegion;
-  const checkGetStarted =
-    user !== null && isNewAccount(user.createdAt, Date.now());
+  // One read: the sync note draws it, and Finish setting up asks the API
+  // only while it doesn't say the card is closed, as the web's Home does
+  const connectionsRead = getHomeConnections(viewer.accessToken);
 
   const [
-    getStartedRaw,
     setup,
     overviewRaw,
     becauseRaw,
@@ -114,26 +90,13 @@ export async function answerHomeMe(
     spotlightRaw,
     connections,
   ] = await Promise.all([
-    checkGetStarted
-      ? optionalProfileRead(
-          apiFetch('/me/get-started', {
-            accessToken: viewer.accessToken,
-            schema: GetStartedStatusSchema,
-          }),
+    user
+      ? connectionsRead.then((connections) =>
+          setupFor({ connections, region, user }, () =>
+            optionalProfileRead(readSetup(viewer.accessToken)),
+          ),
         )
       : Promise.resolve(null),
-    optionalProfileRead(
-      apiFetch('/me/setup', {
-        accessToken: viewer.accessToken,
-        schema: SetupStatusSchema,
-      }),
-    ).then((status) =>
-      resolveSetupAnswer(status, {
-        handle: user?.username ?? null,
-        picked: user?.watchProviders ?? [],
-        region,
-      }),
-    ),
     optionalProfileRead(
       apiFetch<Overview>('/me/overview', {
         accessToken: viewer.accessToken,
@@ -166,13 +129,8 @@ export async function answerHomeMe(
       }),
     ),
     // null on failure: the note is secondary, as on the web's Home
-    getHomeConnections(viewer.accessToken),
+    connectionsRead,
   ]);
-
-  // Only builds from before the welcome draw `getStarted`, and they draw it
-  // in Continue watching's place on their own; builds that draw `setup`
-  // ignore it and show Continue watching, so the row is always answered
-  const getStarted = getStartedOf(getStartedRaw);
 
   let continueWatching: AppHomeMe['continueWatching'] = null;
   const upNextAll = overviewRaw?.upNext ?? [];
@@ -213,10 +171,9 @@ export async function answerHomeMe(
       : null;
 
   const thisWeek = thisWeekOf(overviewRaw?.comingUp ?? []).map(thisWeekItemOf);
-  // a failed read fails its row in place, as the web's slots do; when Get
-  // started has the slot, a Continue watching failure is nobody's
+  // a failed read fails its row in place, as the web's slots do
   const thisWeekFailed = overviewRaw === null;
-  const continueWatchingFailed = thisWeekFailed && getStarted === null;
+  const continueWatchingFailed = thisWeekFailed;
 
   const shared = homeSources(day);
   const ownPaths = optionalProfileRead(
@@ -407,7 +364,6 @@ export async function answerHomeMe(
     continueWatching,
     continueWatchingFailed,
     day,
-    getStarted,
     hiddenIds: [...hiddenSet],
     ifYouLiked,
     inProgressIds,

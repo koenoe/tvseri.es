@@ -103,12 +103,19 @@ export type AppWelcomeTop = v.InferOutput<typeof AppWelcomeTopSchema>;
 
 /**
  * Where the viewer stands with a suggested series, worded: "Up to
- * S02E05", "Just started", "Seen it all", "Up to date", "Watchlist", or in
- * the watched step a season stop ("Up to S2"). null: not picked
+ * S02E05", "Just started", "Seen it all", "Up to date", "Watchlist", or a
+ * stop ("Stopped after S4", "Stopped after S01E05"). The kind is its
+ * shelf. null: not picked
  */
 export const AppWelcomeStateSchema = v.nullable(
   v.strictObject({
-    kind: v.picklist(['finished', 'up-to-date', 'watching', 'watchlist']),
+    kind: v.picklist([
+      'finished',
+      'stopped',
+      'up-to-date',
+      'watching',
+      'watchlist',
+    ]),
     label: v.string(),
   }),
 );
@@ -220,6 +227,8 @@ export const AppWelcomeSchema = v.strictObject({
     }),
     /** "On your profile so far · {n}": the rail of what the steps picked */
     onProfile: v.string(),
+    /** Streaming services shown before "More services", in the connect order */
+    shown: v.pipe(v.number(), v.integer(), v.minValue(1)),
   }),
   intro: v.strictObject({ ...AppHeadSchema.entries, start: v.string() }),
   /**
@@ -245,12 +254,18 @@ export const AppWelcomeSchema = v.strictObject({
   }),
   /** A grid's search and loading, as it goes */
   search: v.strictObject({
+    /** The search field's clear button, for assistive tech */
+    clear: v.string(),
     error: v.string(),
     errorBody: v.string(),
     /** Show more failed */
     moreFailed: v.string(),
     offline: v.string(),
     offlineBody: v.string(),
+    /** "1 result": one search result */
+    result: v.string(),
+    /** "{n} results": any other count */
+    results: v.string(),
     retry: v.string(),
     searching: v.string(),
     suggestionsFailed: v.string(),
@@ -262,14 +277,15 @@ export const AppWelcomeSchema = v.strictObject({
     picked: v.string(),
   }),
   setup: v.nullable(AppSetupSchema),
-  /** A tile's state worded, for the client's own optimistic states */
+  /**
+   * A tile's state worded, for the client's own optimistic states: the
+   * answers a press can leave (the others come worded in each tile)
+   */
   states: v.strictObject({
     /** "Up to {code}" (S02E05) */
     upTo: v.string(),
-    upToDate: v.string(),
     /** "Up to S{n}": a season stop */
     upToSeason: v.string(),
-    watching: v.string(),
   }),
   steps: v.array(SetupPartSchema),
   /** Today's top series where the member is */
@@ -306,9 +322,18 @@ export const AppWelcomeSchema = v.strictObject({
     /** "Season {n}": a season's tab in the card's picker */
     season: v.string(),
     seasonNote: v.string(),
+    /** "{title}: seen up to a season": a tile's season button, for assistive tech */
+    seasons: v.string(),
+    /** Under the stop answers: where a partial watch picked here lands */
+    stopNote: v.string(),
+    /**
+     * "Stopped after {label}": a stop's button ("S4") and its tile ("S4",
+     * or the episode code, "S01E05")
+     */
+    stoppedAfter: v.string(),
+    /** "Stopped part way…": a one-season series' choice, opening the episode picker */
+    stoppedPartWay: v.string(),
     tabs: v.array(AppWelcomeTabSchema),
-    /** "Up to season {n}" */
-    upToSeason: v.string(),
   }),
   watching: v.strictObject({
     ...AppHeadSchema.entries,
@@ -322,7 +347,7 @@ export const AppWelcomeSchema = v.strictObject({
     datesLater: v.string(),
     /** "Not out yet: {premiere}. It goes on your calendar." */
     notOut: v.string(),
-    /** A series that belongs to Watched, shown on Watching: "Watched · {label}" */
+    /** A series that counts on Watched (finished or up to date), shown on Watching: "Watched · {label}" */
     onWatched: v.string(),
     question: v.string(),
     upTo: v.strictObject({

@@ -41,7 +41,10 @@ describe('GET /api/app/config', () => {
     expect(body).toEqual({
       settings: APP_CONFIG_DEFAULTS.settings,
       signIn: APP_CONFIG_DEFAULTS.signIn,
-      welcome: { failed: 'Welcome didn’t load.' },
+      welcome: {
+        failed: 'Welcome didn’t load.',
+        steps: ['services', 'watching', 'watched', 'username', 'history'],
+      },
     });
     await expectContract('config', 'default', body);
   });
@@ -98,7 +101,10 @@ describe('GET /api/app/config', () => {
     expect(body).toEqual({
       settings: edited,
       signIn: APP_CONFIG_DEFAULTS.signIn,
-      welcome: { failed: 'Welcome didn’t load.' },
+      welcome: {
+        failed: 'Welcome didn’t load.',
+        steps: ['services', 'watching', 'watched', 'username', 'history'],
+      },
     });
     expect(body).not.toHaveProperty('builds');
   });

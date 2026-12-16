@@ -8,6 +8,7 @@ import {
   airedRegularEpisodes,
   codeOf,
   parseCode,
+  stopPlan,
 } from '../progress';
 import { createMarkingStore } from '../store';
 import type { ToastInput } from '../toasts';
@@ -52,6 +53,8 @@ export function fakeServer(
 ) {
   const watched = new Map<string, ServerRecord>();
   const skipped = new Set<string>();
+  /** The `paused` pref: a stop, Keep or none */
+  const prefs: { paused: string | null } = { paused: null };
   const shape = { seasons, skipped: [], watched: {} } as unknown as SeriesBase;
   const listed = new Set(
     seasons.flatMap((season) =>
@@ -176,6 +179,35 @@ export function fakeServer(
         () => ({}),
         false,
       ),
+    // marks up to `upTo` (undated), the later ones off, then the stop, as
+    // the write core sequences them; all or nothing here
+    stopAt: (input: { upTo: Ref }) =>
+      answer(
+        () => {
+          const plan = stopPlan(
+            {
+              ...shape,
+              skipped: [...skipped],
+              watched: Object.fromEntries(watched),
+            } as unknown as SeriesBase,
+            input.upTo,
+          );
+          for (const ref of plan.mark) {
+            watched.set(codeOf(ref), recordFor({ kind: 'unknown' }));
+          }
+          for (const ref of plan.unmark) {
+            watched.delete(codeOf(ref));
+          }
+          prefs.paused = 'stop';
+          return {
+            prefs: { paused: 'stop', skipped: [...skipped].sort() },
+            unmarked: plan.unmark,
+            watched: plan.mark.map((ref) => itemOf(codeOf(ref))),
+          };
+        },
+        () => ({}),
+        false,
+      ),
     unmarkEpisodes: (input: { episodes: ReadonlyArray<Ref> }) =>
       answer(
         (share) => {
@@ -212,12 +244,16 @@ export function fakeServer(
     updateSeriesPrefs: (
       _id: number,
       patch: {
+        paused?: string | null;
         skip?: ReadonlyArray<string>;
         unskip?: ReadonlyArray<string>;
       },
     ) =>
       answer(
         () => {
+          if (patch.paused !== undefined) {
+            prefs.paused = patch.paused;
+          }
           for (const code of patch.skip ?? []) {
             if (listed.has(code)) {
               skipped.add(code);
@@ -229,7 +265,7 @@ export function fakeServer(
           return {
             firstTrackingAnsweredAt: null,
             neverAskBefore: false,
-            paused: null,
+            paused: prefs.paused,
             pausedAt: null,
             skipped: [...skipped].sort(),
           };
@@ -238,7 +274,7 @@ export function fakeServer(
         false,
       ),
   };
-  return { actions, listed, skipped, watched };
+  return { actions, listed, prefs, skipped, watched };
 }
 
 export const flush = () => new Promise((resolve) => setTimeout(resolve, 0));

@@ -26,6 +26,7 @@
       "title": "Bring in your watch history"
     },
     "onProfile": "On your profile so far · {n}",
+    "shown": 3,
     "title": "Bring in the rest"
   },
   "intro": {
@@ -48,11 +49,14 @@
     "popular": "Popular where you are"
   },
   "search": {
+    "clear": "Clear search",
     "error": "Search isn’t working right now",
     "errorBody": "Nothing you picked is lost. Try again in a moment.",
     "moreFailed": "More suggestions didn’t load.",
     "offline": "Search needs a connection",
     "offlineBody": "You’re offline. The suggestions still work; search comes back with the connection.",
+    "result": "1 result",
+    "results": "{n} results",
     "retry": "Try again",
     "searching": "Searching…",
     "suggestionsFailed": "The suggestions didn’t load."
@@ -115,9 +119,7 @@
   },
   "states": {
     "upTo": "Up to {code}",
-    "upToDate": "Up to date",
-    "upToSeason": "Up to S{n}",
-    "watching": "Watching"
+    "upToSeason": "Up to S{n}"
   },
   "steps": [
     "services",
@@ -161,6 +163,10 @@
     "question": "How far did you get?",
     "season": "Season {n}",
     "seasonNote": "Marks every episode up to the end of that season as seen.",
+    "seasons": "{title}: seen up to a season",
+    "stopNote": "Goes on your Stopped shelf. Still watching? Add it in the step before.",
+    "stoppedAfter": "Stopped after {label}",
+    "stoppedPartWay": "Stopped part way…",
     "tabs": [
       {
         "label": "Top rated",
@@ -171,8 +177,7 @@
         "list": "trending"
       }
     ],
-    "title": "What have you watched?",
-    "upToSeason": "Up to season {n}"
+    "title": "What have you watched?"
   },
   "watching": {
     "answers": {

@@ -47,7 +47,9 @@ export type MarkViaWhen = v.InferOutput<typeof MarkViaWhenSchema>;
  * those toasts from the press; with `via` the route words them the same.
  * It never changes what is written or the Undo.
  * - `markUpTo`: I'm up to… `upTo`, on its mark command (the unmark of the
- *   later episodes is a second command);
+ *   later episodes is a second command); `omitWhen` from a press that
+ *   offers no date (the welcome's answers, every mark undated): the toast
+ *   leaves the date words out, as the web's `omitWhen`;
  * - `markEpisodes`: a picker answer; `seasonNumber` or `wholeSeries` when
  *   it named a scope (Use release dates after a season mark, a season
  *   dated in the history editor). `day` keeps the command's date words.
@@ -57,6 +59,7 @@ export const MarkViaSchema = v.variant('press', [
   v.strictObject({ press: v.literal('markNext') }),
   v.strictObject({ press: v.literal('beforeToo') }),
   v.strictObject({
+    omitWhen: v.optional(v.literal(true)),
     press: v.literal('markUpTo'),
     upTo: v.strictObject(EpisodeRefSchema.entries),
     when: MarkViaWhenSchema,
@@ -110,6 +113,12 @@ export const AppSeriesMarkInputSchema = v.variant('kind', [
     ...via,
   }),
   v.strictObject({ kind: v.literal('mark-next'), ...via }),
+  /** `StopAtInputSchema`: marks up to `upTo`, unmarks the later episodes, then stops */
+  v.strictObject({
+    kind: v.literal('stop-at'),
+    upTo: v.strictObject(EpisodeRefSchema.entries),
+    ...via,
+  }),
   v.strictObject({
     kind: v.literal('set-in-list'),
     list: v.picklist(['favorites', 'watchlist']),

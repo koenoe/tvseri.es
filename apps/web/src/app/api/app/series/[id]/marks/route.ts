@@ -82,6 +82,8 @@ function toCommand(
       };
     case 'prefs':
       return { kind: 'prefs' as const, patch: input.patch, seriesId };
+    case 'stop-at':
+      return { kind: 'stop-at' as const, seriesId, upTo: input.upTo };
   }
 }
 

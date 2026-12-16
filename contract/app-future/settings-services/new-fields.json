@@ -29,6 +29,7 @@
     }
   ],
   "region": {
+    "chosen": false,
     "code": "GB",
     "flag": "🇬🇧",
     "inSentence": "the United Kingdom",

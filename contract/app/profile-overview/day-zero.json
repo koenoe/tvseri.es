@@ -37,125 +37,6 @@
       "nothingAhead": true,
       "tickets": []
     },
-    "getStarted": {
-      "doneCount": 0,
-      "regionServices": [
-        {
-          "id": 8,
-          "logo": "https://assets.test/img/st_prov_netflix.png",
-          "name": "Netflix",
-          "selected": false
-        },
-        {
-          "id": 38,
-          "logo": "https://assets.test/img/st_prov_iplayer.png",
-          "name": "BBC iPlayer",
-          "selected": false
-        },
-        {
-          "id": 350,
-          "logo": "https://assets.test/img/st_prov_appletv.png",
-          "name": "Apple TV",
-          "selected": false
-        },
-        {
-          "id": 9,
-          "logo": "https://assets.test/img/st_prov_prime.png",
-          "name": "Prime Video",
-          "selected": false
-        },
-        {
-          "id": 337,
-          "logo": "https://assets.test/img/pp_prov_disney.png",
-          "name": "Disney+",
-          "selected": false
-        },
-        {
-          "id": 41,
-          "logo": "https://assets.test/img/st_prov_itvx.png",
-          "name": "ITVX",
-          "selected": false
-        }
-      ],
-      "seenSuggestions": [
-        {
-          "backdropColor": "",
-          "poster": "https://stub.test/img/poster/Breaking%20Bad.svg",
-          "seriesId": 1396,
-          "slug": "",
-          "title": "Breaking Bad"
-        },
-        {
-          "backdropColor": "",
-          "poster": "https://stub.test/img/poster/Frieren%3A%20Beyond%20Journey%E2%80%99s%20End.svg",
-          "seriesId": 100099,
-          "slug": "",
-          "title": "Frieren: Beyond Journey’s End"
-        },
-        {
-          "backdropColor": "",
-          "poster": "https://stub.test/img/poster/Better%20Call%20Saul.svg",
-          "seriesId": 100001,
-          "slug": "",
-          "title": "Better Call Saul"
-        },
-        {
-          "backdropColor": "",
-          "poster": "https://stub.test/img/poster/Monster.svg",
-          "seriesId": 100005,
-          "slug": "",
-          "title": "Monster"
-        },
-        {
-          "backdropColor": "",
-          "poster": "https://stub.test/img/poster/Reply%201988.svg",
-          "seriesId": 100071,
-          "slug": "",
-          "title": "Reply 1988"
-        },
-        {
-          "backdropColor": "",
-          "poster": "https://stub.test/img/poster/Attack%20on%20Titan.svg",
-          "seriesId": 100096,
-          "slug": "",
-          "title": "Attack on Titan"
-        },
-        {
-          "backdropColor": "",
-          "poster": "https://stub.test/img/poster/Fullmetal%20Alchemist%3A%20Brotherhood.svg",
-          "seriesId": 100098,
-          "slug": "",
-          "title": "Fullmetal Alchemist: Brotherhood"
-        },
-        {
-          "backdropColor": "",
-          "poster": "https://stub.test/img/poster/One%20Piece.svg",
-          "seriesId": 100102,
-          "slug": "",
-          "title": "One Piece"
-        }
-      ],
-      "steps": [
-        {
-          "body": "Netflix, Prime Video, Apple TV… so home shows what you can actually watch.",
-          "done": false,
-          "kind": "services",
-          "title": "Your services"
-        },
-        {
-          "body": "Mark a few; they get the Watched label and shape the rows below.",
-          "done": false,
-          "kind": "alreadySeen",
-          "title": "Series you’ve seen"
-        },
-        {
-          "body": "Connect Netflix, Prime Video, Disney+, HBO Max, Paramount+, Apple TV+, iPlayer or Plex.",
-          "done": false,
-          "kind": "history",
-          "title": "Your history"
-        }
-      ]
-    },
     "outNow": {
       "items": [],
       "nextComingUpText": null
@@ -351,8 +232,9 @@
           "backdropColor": "#2a6f3c",
           "code": "S01E01",
           "episodeCount": 9,
-          "episodeTitle": "Pluribus",
+          "episodeTitle": "Episode 1",
           "facts": [
+            "22m",
             "1 season",
             "Popular this week"
           ],

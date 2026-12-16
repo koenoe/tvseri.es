@@ -120,6 +120,16 @@ export const UnmarkScopeInputSchema = v.object({
   seriesId: PositiveIdSchema,
 });
 
+/**
+ * A partial watch told as history (the welcome's Stopped after…): every
+ * aired regular episode up to `upTo` marked, undated, every later one
+ * unmarked, then the series stopped there, in that order in one write
+ */
+export const StopAtInputSchema = v.object({
+  seriesId: PositiveIdSchema,
+  upTo: v.strictObject(EpisodeRefSchema.entries),
+});
+
 export const SetInListInputSchema = v.object({
   list: v.picklist(['favorites', 'watchlist']),
   seriesId: PositiveIdSchema,

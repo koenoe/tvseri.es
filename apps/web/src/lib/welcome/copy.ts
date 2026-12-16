@@ -64,6 +64,11 @@ export const WELCOME_COPY = {
     more: 'More services · {n}',
     /** Web non-Chromium: rail of picks made in the steps before */
     onProfile: 'On your profile so far · {n}',
+    /**
+     * Streaming services shown before More (owner QA 16 Dec 2026): three,
+     * so the Media server group (Plex) stays above the fold at any height
+     */
+    shown: 3,
     title: 'Bring in the rest',
     /** Web Chromium: picked services that don't support history sync yet */
     unconnectable:
@@ -118,6 +123,8 @@ export const WELCOME_COPY = {
   },
   /** A tile's state, worded: what the grids and the card say */
   states: {
+    /** A stop whose place the series' facts couldn't tell (server only) */
+    stopped: 'Stopped',
     upTo: 'Up to {code}',
     upToDate: 'Up to date',
     upToSeason: 'Up to S{n}',
@@ -149,7 +156,7 @@ export const WELCOME_COPY = {
   watched: {
     allOfIt: 'All of it',
     body: 'Tap every series you’ve seen all of. Pick a season for the ones you stopped.',
-    /** Web: a series picked in the step before, held: "Watching · Up to S02E05" */
+    /** A series picked in the step before, held: "Watching · Up to S02E05" */
     onWatching: 'Watching · {label}',
     /** The card's button when the seasons don't fit as buttons */
     pickSeason: 'Pick a season',
@@ -157,15 +164,24 @@ export const WELCOME_COPY = {
     /** A season's tab in the card's picker */
     season: 'Season {n}',
     seasonNote: 'Marks every episode up to the end of that season as seen.',
-    /** Web: the layers button on a tile */
+    /** The layers button on a tile, for assistive tech */
     seasons: '{title}: seen up to a season',
+    /**
+     * Under the stop answers: a partial watch picked here is history, so it
+     * lands on Stopped; one still being watched belongs to the step before
+     */
+    stopNote:
+      'Goes on your Stopped shelf. Still watching? Add it in the step before.',
+    /** A stop, on its button and its tile: "Stopped after S4", "Stopped after S01E05" */
+    stoppedAfter: 'Stopped after {label}',
+    /** A one-season series' second choice: opens the episode picker */
+    stoppedPartWay: 'Stopped part way…',
     tabs: {
       'on-your-services': 'On your services',
       'top-rated': 'Top rated',
       trending: 'Trending',
     },
     title: 'What have you watched?',
-    upToSeason: 'Up to season {n}',
   },
   watching: {
     answers: {
@@ -177,7 +193,7 @@ export const WELCOME_COPY = {
     body: 'Say where you’re up to. Your next episodes go on Home.',
     datesLater: 'You can add dates later in your watch history.',
     notOut: 'Not out yet: {premiere}. It goes on your calendar.',
-    /** A series that belongs to Watched (finished, or marked there), shown on Watching: "Watched · {label}" */
+    /** A series that counts on Watched (finished or up to date), shown on Watching: "Watched · {label}" */
     onWatched: 'Watched · {label}',
     question: 'Are you watching this?',
     title: 'What are you watching?',

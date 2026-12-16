@@ -8,6 +8,7 @@ import {
   SeriesIdInputSchema,
   type SeriesPrefs,
   SetInListInputSchema,
+  StopAtInputSchema,
   UnmarkEpisodesInputSchema,
   UnmarkScopeInputSchema,
   type UpdateSeriesPrefs,
@@ -29,6 +30,7 @@ import {
   type CommandOf,
   type MarkData,
   type MarkNextData,
+  type StopAtData,
   type WriteData,
   type WriteKind,
   type WriteOptions,
@@ -169,6 +171,19 @@ export async function setInList(
   return act(SetInListInputSchema, input, viewerOnly, (set) => ({
     ...set,
     kind: 'set-in-list',
+  }));
+}
+
+/**
+ * Stopped after… (the welcome's Watched step): the marks up to `upTo`, the
+ * later episodes off, then the stop, in that order in one action
+ */
+export async function stopAt(
+  input: v.InferInput<typeof StopAtInputSchema>,
+): Promise<ActionResult<StopAtData>> {
+  return act(StopAtInputSchema, input, withProfileAndSeries, (stop) => ({
+    ...stop,
+    kind: 'stop-at',
   }));
 }
 

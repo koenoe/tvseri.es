@@ -163,10 +163,12 @@ const MODULES = {
     import('@/lib/watchProviders/pickWhere'),
   'lib/watchProviders/region': () => import('@/lib/watchProviders/region'),
   'lib/welcome/answer': () => import('@/lib/welcome/answer'),
+  'lib/welcome/answers': () => import('@/lib/welcome/answers'),
   'lib/welcome/copy': () => import('@/lib/welcome/copy'),
   'lib/welcome/merge': () => import('@/lib/welcome/merge'),
   'lib/welcome/rank': () => import('@/lib/welcome/rank'),
   'lib/welcome/setup': () => import('@/lib/welcome/setup'),
+  'lib/welcome/standing': () => import('@/lib/welcome/standing'),
   'lib/welcome/state': () => import('@/lib/welcome/state'),
   'lib/welcome/suggestionsQuery': () =>
     import('@/lib/welcome/suggestionsQuery'),

@@ -11,6 +11,7 @@ import {
 import { type Context, Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 
+import { stampAppConnected } from '@/lib/db/user';
 import { getMarksByProvider } from '@/lib/db/watched';
 import {
   deleteWebhookToken,
@@ -48,6 +49,7 @@ app.post(TYPE_PATH, requireAuth(), async (c) => {
     type: providerParam(c),
     userId: user.id,
   });
+  await stampAppConnected(user);
 
   return c.json({ token: webhookToken.token }, 201);
 });
@@ -124,10 +126,16 @@ app.patch(
   },
 );
 
-/** Disconnect: the URL stops working; what's marked stays */
+/**
+ * Disconnect: the URL stops working; what's marked stays, and so does
+ * Finish setting up's history part (stamped here for a member who
+ * connected before the stamp existed)
+ */
 app.delete(TYPE_PATH, requireAuth(), async (c) => {
   const { user } = c.get('auth');
-  await deleteWebhookToken({ type: providerParam(c), userId: user.id });
+  if (await deleteWebhookToken({ type: providerParam(c), userId: user.id })) {
+    await stampAppConnected(user);
+  }
   return c.json({ message: 'OK' });
 });
 

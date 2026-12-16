@@ -1,4 +1,4 @@
-import type { AppConfigAnswer } from '@tvseri.es/schemas';
+import { type AppConfigAnswer, SETUP_PARTS } from '@tvseri.es/schemas';
 
 import { WELCOME_COPY } from '@/lib/welcome/copy';
 
@@ -35,7 +35,7 @@ export const GET = publicAppRoute(
           label,
         })),
       },
-      welcome: { failed: WELCOME_COPY.failed },
+      welcome: { failed: WELCOME_COPY.failed, steps: [...SETUP_PARTS] },
     };
   },
 );

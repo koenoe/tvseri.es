@@ -2,6 +2,7 @@ import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
 import {
+  cardSearch,
   scopeSearch,
   suggestionsSearch,
   WelcomeScopeSchema,
@@ -36,15 +37,16 @@ describe('WelcomeSuggestionsQuerySchema', () => {
     });
   });
 
-  it('reads a search by its normalised words; step and services change nothing', () => {
-    const plain = parse({ q: '  The   Bear ', region: 'GB' });
+  // A search's answer is its words alone; older builds still send the rest
+  it('reads a search by its normalised words; region, step and services change nothing', () => {
+    const plain = parse({ q: '  The   Bear ' });
     const extra = parse({
       q: 'the bear',
       region: 'GB',
       services: '8',
       step: 'watching',
     });
-    expect(plain.output).toEqual({ q: 'the bear', region: 'GB' });
+    expect(plain.output).toEqual({ q: 'the bear' });
     expect(extra.output).toEqual(plain.output);
   });
 
@@ -67,7 +69,6 @@ describe('WelcomeSuggestionsQuerySchema', () => {
     { list: 'invalid', region: 'GB' },
     { q: '   ', region: 'GB' },
     { q: 'a'.repeat(101), region: 'GB' },
-    { q: 'bear' },
     { q: 'bear', region: 'GB', step: 'services' },
     { list: 'watching', q: 'bear', region: 'GB' },
   ])('refuses %j', (input) => {
@@ -104,11 +105,28 @@ describe('suggestionsSearch', () => {
     ).toBe('list=top-rated&region=US');
   });
 
-  it('asks a search by its normalised words and the region only', () => {
-    expect(suggestionsSearch({ q: '  The   Bear ', region: 'GB' })).toBe(
-      'q=the+bear&region=GB',
-    );
+  it('asks a search by its normalised words only', () => {
+    expect(suggestionsSearch({ q: '  The   Bear ' })).toBe('q=the+bear');
   });
+
+  // Neither list reads the services: one copy per region at the CDN
+  it.each(['top-rated', 'trending'] as const)(
+    'leaves the services out of %s, which never reads them',
+    (list) => {
+      expect(
+        suggestionsSearch({ list, page: 2, region: 'gb', services: [337, 8] }),
+      ).toBe(`list=${list}&page=2&region=GB`);
+    },
+  );
+
+  it.each(['on-your-services', 'watching'] as const)(
+    'keeps the services on %s, which reads their catalogues',
+    (list) => {
+      expect(
+        suggestionsSearch({ list, page: 1, region: 'GB', services: [337, 8] }),
+      ).toBe(`list=${list}&region=GB&services=8%2C337`);
+    },
+  );
 
   it('round-trips through the schema', () => {
     const search = suggestionsSearch({
@@ -139,5 +157,25 @@ describe('scopeSearch', () => {
       ),
     ).toEqual({ region: 'GB', services: [8, 119] });
     expect(scopeSearch({ region: 'US', services: [] })).toBe('region=US');
+  });
+});
+
+describe('cardSearch', () => {
+  // The card reads where it streams for the region; the member's own
+  // service is picked on the client (`cardFor`): one copy per region
+  it('asks for the region only, whatever the services', () => {
+    expect(cardSearch({ region: 'gb', services: [337, 8] })).toBe('region=GB');
+    expect(cardSearch({ region: 'GB', services: [] })).toBe('region=GB');
+  });
+
+  it('is read back by the scope schema with no services', () => {
+    expect(
+      v.parse(
+        WelcomeScopeSchema,
+        Object.fromEntries(
+          new URLSearchParams(cardSearch({ region: 'de', services: [8] })),
+        ),
+      ),
+    ).toEqual({ region: 'DE', services: [] });
   });
 });

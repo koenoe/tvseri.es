@@ -33,13 +33,8 @@ const setupOf = (userId: string): SetupStatus | null => {
     : [];
   return setupStatusOf(user, {
     connected: Boolean(settings.plex),
-    watched: states.some(
-      (state) => state === 'finished' || state === 'up-to-date',
-    ),
-    watching: states.some(
-      (state) =>
-        state === 'watching' || state === 'watchlist' || state === 'up-to-date',
-    ),
+    // every state but `new` is the shelf of the same name
+    shelves: states.filter((state) => state !== 'new'),
   });
 };
 

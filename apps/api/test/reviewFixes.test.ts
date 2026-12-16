@@ -46,12 +46,12 @@ describe('review fixes', () => {
     expect(response.status).toBe(400);
   });
 
-  it('counts "Already seen" right after the list item lands (consistent read)', async () => {
+  it('counts "Seen it all" right after the list item lands (consistent read)', async () => {
     seedUser({ createdAt: new Date().toISOString() });
     db.seed('Lists', [{ pk: `USER#${USER_ID}`, sk: 'LIST#WATCHED#ITEM#1' }]);
-    const response = await request('/me/get-started', { as: USER_ID });
+    const response = await request('/me/setup', { as: USER_ID });
     expect(await response.json()).toMatchObject({
-      steps: { alreadySeen: true },
+      parts: { watched: true },
     });
   });
 });

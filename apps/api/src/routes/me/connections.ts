@@ -46,6 +46,7 @@ import {
   dismissAllUnresolved,
   listUnresolved,
 } from '@/lib/db/connections/unresolved';
+import { stampAppConnected } from '@/lib/db/user';
 import { removeLinkedService } from '@/lib/db/user/linkedServices';
 import { getMarksByProvider } from '@/lib/db/watched';
 import { writeWatchedBatch } from '@/lib/imports/write';
@@ -389,7 +390,11 @@ app.delete(
   async (c) => {
     const { user } = c.get('auth');
     const { service } = c.req.valid('param');
-    await deleteConnection(user.id, service);
+    // Finish setting up stays closed: stamped here for a member who
+    // connected before the stamp existed
+    if (await deleteConnection(user.id, service)) {
+      await stampAppConnected(user);
+    }
     if (c.req.valid('query').remove !== 'services') {
       return c.body(null, 204);
     }

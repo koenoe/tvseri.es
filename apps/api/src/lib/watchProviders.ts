@@ -8,7 +8,7 @@ import {
 import {
   buildLogoImageUrl,
   CONNECTION_PROVIDERS,
-  connectionServiceOf,
+  pickedServiceOf,
 } from '@tvseri.es/utils';
 import * as v from 'valibot';
 
@@ -45,10 +45,11 @@ export const readWatchProviders = (
     .slice(0, MAX_WATCH_PROVIDERS);
 };
 
+/** Where the service itself is listed: a plan of it (Netflix with Ads) is another pick */
 const serviceIn = (
   list: ReadonlyArray<WatchProvider>,
   service: ConnectionService,
-): number => list.findIndex((p) => connectionServiceOf(p) === service);
+): number => list.findIndex((p) => pickedServiceOf(p) === service);
 
 /**
  * `list` with every linked service in it: if it syncs, it's one of the
@@ -83,7 +84,7 @@ export const withLinkedServices = (
     index >= 0 && kept.length > MAX_WATCH_PROVIDERS;
     index--
   ) {
-    const service = connectionServiceOf(kept[index] ?? { id: 0, name: '' });
+    const service = pickedServiceOf(kept[index] ?? { id: 0, name: '' });
     if (!service || !linked.includes(service)) {
       kept.splice(index, 1);
     }

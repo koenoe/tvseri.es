@@ -169,6 +169,7 @@ export {
   waitingSeason,
   waitingSeasonAt,
 } from './series/wait';
+export { type ShelfPart, shelfPart } from './setup/shelfPart';
 export { type SetupFacts, setupStatusOf } from './setup/status';
 export { sleep } from './sleep';
 export { formatGrouped, plural, pluralNoun } from './text/count';

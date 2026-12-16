@@ -2,7 +2,7 @@ import type { EpisodeRef } from '@tvseri.es/schemas';
 
 import { codeOf } from '../progress';
 import { restoreOps } from '../state';
-import { stopRestoredBy } from '../stop';
+import { stopRestoredBy, stopUndoneBy } from '../stop';
 import type { ToastInput, Undoable } from '../toasts';
 import type { SeriesBase } from '../types';
 import { waitRestoredBy } from '../wait';
@@ -25,13 +25,14 @@ export function createUndo(core: Core) {
       return;
     }
     // A mark that ended the wait for the full season puts it back with it,
-    // and one that ended a stop stops the show again, at the same place
+    // one that ended a stop stops the show again, at the same place, and
+    // one that stopped it (`stopAt`) puts back the answer before
     const restored = waitRestoredBy(prior, current);
-    const restopped = stopRestoredBy(prior, current);
+    const stop = stopRestoredBy(prior, current) ?? stopUndoneBy(prior, current);
     const ops = [
       ...restoreOps(prior, current, codes),
       ...(restored ? [restored] : []),
-      ...(restopped ? [restopped] : []),
+      ...(stop ? [stop] : []),
     ];
     if (ops.length > 0) {
       void runOps(seriesId, ops);

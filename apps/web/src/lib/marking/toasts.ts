@@ -150,6 +150,7 @@ export function markToast(
     undo: ToastAction;
     useReleaseDates?: () => void;
     unmarked?: ReadonlyArray<EpisodeRef>;
+    omitWhen?: boolean;
     extra?: Readonly<{ label: string; onClick: () => void }>;
   }>,
 ): ToastInput {
@@ -167,6 +168,7 @@ export function markToast(
     title: markedToastTitle({
       choice: input.choice,
       now: input.now,
+      omitWhen: input.omitWhen,
       refs: input.refs,
       skipped: input.prior.skipped,
       timeZone: input.timeZone,

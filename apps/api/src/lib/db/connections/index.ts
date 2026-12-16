@@ -375,11 +375,12 @@ export const getConnection = async (
  * Removes the stored session. The review list and where the sync got to
  * stay (the resume point), so linking the same profile again carries on
  * rather than reading the whole history; account deletion clears them.
+ * Whether there was one to remove.
  */
 export const deleteConnection = async (
   userId: string,
   service: ConnectionService,
-): Promise<void> => {
+): Promise<boolean> => {
   // The run first: a run going on can't write after the connection went
   const run = await deleteSyncRun(userId, service);
   const { Attributes } = await client.send(
@@ -410,6 +411,7 @@ export const deleteConnection = async (
       }),
     );
   }
+  return old !== null;
 };
 
 const LinkedSchema = v.object({

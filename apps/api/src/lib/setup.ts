@@ -1,25 +1,29 @@
-import type { SetupStatus, User } from '@tvseri.es/schemas';
-import { type SetupFacts, setupStatusOf } from '@tvseri.es/utils';
+import {
+  LIBRARY_SHELVES,
+  type SetupStatus,
+  type User,
+} from '@tvseri.es/schemas';
+import { type SetupFacts, setupStatusOf, shelfCounts } from '@tvseri.es/utils';
 import { hasLinkedService } from '@/lib/db/connections/linked';
-import { hasListItems } from '@/lib/db/list';
 import { findWebhookTokenByUserAndType } from '@/lib/db/webhooks';
+import { readLibrary } from '@/lib/library';
 
 /** For a status that hides: nobody draws its parts */
-const UNREAD: SetupFacts = {
-  connected: false,
-  watched: false,
-  watching: false,
-};
+const UNREAD: SetupFacts = { connected: false, shelves: [] };
 
 /**
  * Finish setting up, by `setupStatusOf`'s rule (owner decision 15 Dec 2026),
- * read cheapest first: Skip & finish reads nothing, a connection (a sync or
- * Plex) one Query each, and only a member with neither the four lists.
- * Watching and watched follow the lists `listSync` keeps: Up to date counts
- * for both (the series is followed and seen to its latest episode).
+ * read cheapest first: Skip & finish or a stamped first connection
+ * (`appConnectedAt`) reads nothing, a connection (a sync or Plex) one Query
+ * each, and only a member with none of them the Library. Watching and
+ * watched follow its shelves, as the Library counts them (a stop is a pref,
+ * not a list), each series on one part (`shelfPart`).
  */
 export const getSetupStatus = async (user: User): Promise<SetupStatus> => {
-  if (user.welcomeDismissedAt !== undefined) {
+  if (
+    user.welcomeDismissedAt !== undefined ||
+    user.appConnectedAt !== undefined
+  ) {
     return setupStatusOf(user, UNREAD);
   }
   const [linked, plex] = await Promise.all([
@@ -29,15 +33,12 @@ export const getSetupStatus = async (user: User): Promise<SetupStatus> => {
   if (linked || plex) {
     return setupStatusOf(user, { ...UNREAD, connected: true });
   }
-  const [inProgress, watchlist, upToDate, finished] = await Promise.all([
-    hasListItems(user.id, 'IN_PROGRESS'),
-    hasListItems(user.id, 'WATCHLIST'),
-    hasListItems(user.id, 'UP_TO_DATE'),
-    hasListItems(user.id, 'WATCHED'),
-  ]);
+  // consistent: the welcome reads it right after the writes it counts
+  const counts = shelfCounts(
+    (await readLibrary(user.id, { consistent: true })).entries,
+  );
   return setupStatusOf(user, {
     connected: false,
-    watched: finished || upToDate,
-    watching: inProgress || watchlist || upToDate,
+    shelves: LIBRARY_SHELVES.filter((shelf) => (counts[shelf] ?? 0) > 0),
   });
 };

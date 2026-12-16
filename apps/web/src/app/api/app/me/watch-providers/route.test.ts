@@ -216,6 +216,7 @@ describe('GET /api/app/me/watch-providers', () => {
     expect(res.headers.get('cache-control')).toBe('private, no-cache');
     const body = await res.json();
     expect(body.region).toEqual({
+      chosen: false,
       code: 'GB',
       inSentence: 'the United Kingdom',
       line: 'Detected from your location · decides which services and release dates you see',
@@ -263,6 +264,7 @@ describe('GET /api/app/me/watch-providers', () => {
   it('says the region was chosen when the phone is somewhere else', async () => {
     const { region } = await (await read('NL')).json();
     expect(region.code).toBe('GB');
+    expect(region.chosen).toBe(true);
     expect(region.line).toBe(
       'Chosen by you · decides which services and release dates you see',
     );
@@ -282,6 +284,7 @@ describe('GET /api/app/me/watch-providers', () => {
       req.headers.set('x-vercel-ip-country', 'GB');
       const { region } = await (await GET(req, undefined)).json();
       expect(region.code).toBe('DE');
+      expect(region.chosen).toBe(false);
       expect(region.line).toBe(
         'Detected from your location · decides which services and release dates you see',
       );

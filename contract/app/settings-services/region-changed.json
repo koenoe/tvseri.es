@@ -1054,6 +1054,7 @@
     }
   ],
   "region": {
+    "chosen": true,
     "code": "NL",
     "inSentence": "the Netherlands",
     "line": "Chosen by you · decides which services and release dates you see",

@@ -134,6 +134,10 @@ export function setup(
         }),
     ),
     setInList: vi.fn(() => ok(undefined)),
+    // the marks and the stop saved as sent (the store keeps its own records)
+    stopAt: vi.fn(() =>
+      ok({ prefs: { paused: 'stop', skipped: [] }, unmarked: [], watched: [] }),
+    ),
     unmarkEpisodes: vi.fn(() => ok(undefined)),
     unmarkScope: vi.fn(() => ok(undefined)),
     // keeps every skip it is sent, as the API does for listed episodes

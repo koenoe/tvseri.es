@@ -86,7 +86,8 @@ describe('GET /api/app/welcome/suggestions', () => {
   });
 
   it('searches by its words alone, no season reads', async () => {
-    const res = await suggestions('q=the%20bear&region=GB');
+    // The app asks with `q` only (one CDN copy in every region).
+    const res = await suggestions('q=the%20bear');
     const body = await res.json();
     expect(body.nextPage).toBeNull();
     expect(body.items.length).toBeGreaterThan(0);

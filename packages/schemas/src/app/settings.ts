@@ -54,6 +54,11 @@ export const AppSettingsServicesSchema = v.strictObject({
   /** The region's services in TMDB's order: stores and aggregators left out */
   providers: v.array(AppSettingsServiceSchema),
   region: v.strictObject({
+    /**
+     * The member chose it (saved, and not where the phone is); false when
+     * it was detected: what the line and the welcome's origin say
+     */
+    chosen: v.boolean(),
     code: CountryCodeSchema,
     /** "the United Kingdom": its name inside a sentence */
     inSentence: v.string(),

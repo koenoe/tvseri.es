@@ -32,6 +32,15 @@ const listItem = (list: string, id: number) => ({
   sk: `LIST#${list}#ITEM#${id}`,
 });
 
+const stopped = (id: number) => ({
+  paused: 'stop',
+  pausedAt: NOW,
+  pk: `USER#${USER_ID}`,
+  seriesId: id,
+  sk: `PREF#SERIES#${id}`,
+  stoppedAt: { at: NOW, code: 'S01E05' },
+});
+
 const plexToken = {
   createdAt: new Date(NOW).toISOString(),
   gsi1pk: `USER#${USER_ID}#TYPE#plex`,
@@ -113,13 +122,31 @@ describe('Setup status', () => {
     });
   });
 
-  // Seen it all on a series still running lands on Up to date: it is both
-  // followed (its next episodes come) and seen
-  it('counts Up to date as watching and as watched', async () => {
+  // Owner decision 16 Dec: each series counts once, by its shelf. Seen it
+  // all on a series still running lands on Up to date, which is Watched's
+  it('counts Up to date as watched only', async () => {
     newUser();
     db.seed('Lists', [listItem('UP_TO_DATE', 1)]);
     expect(await status()).toMatchObject({
-      parts: { watched: true, watching: true },
+      parts: { watched: true, watching: false },
+    });
+  });
+
+  it('counts In progress as watching only', async () => {
+    newUser();
+    db.seed('Lists', [listItem('IN_PROGRESS', 1)]);
+    expect(await status()).toMatchObject({
+      parts: { watched: false, watching: true },
+    });
+  });
+
+  // Owner decision 16 Dec: a partial watch picked on Watched is history.
+  // It lands Stopped, still on the In progress list, and counts on Watched
+  it('counts a stopped series as watched only, whatever list holds it', async () => {
+    newUser();
+    db.seed('Lists', [listItem('IN_PROGRESS', 1), stopped(1)]);
+    expect(await status()).toMatchObject({
+      parts: { watched: true, watching: false },
     });
   });
 
@@ -164,6 +191,40 @@ describe('Setup status', () => {
     });
   });
 
+  // Owner rule 16 Dec: connected means hidden for good, a disconnect too
+  it('stays hidden with its history done once the first app is stamped', async () => {
+    newUser({ appConnectedAt: NOW - DAY });
+    expect(await status()).toMatchObject({
+      hidden: true,
+      parts: { history: true },
+    });
+  });
+
+  // A member who connected before the stamp existed gets it on the way out
+  it('stays hidden after disconnecting a service connected before the stamp', async () => {
+    newUser();
+    await connect('prime');
+    const response = await request('/me/connections/prime', {
+      as: USER_ID,
+      method: 'DELETE',
+    });
+    expect(response.status).toBe(204);
+    expect(await status()).toMatchObject({
+      hidden: true,
+      parts: { history: true },
+    });
+  });
+
+  it('stays open after a disconnect that removed nothing', async () => {
+    newUser();
+    await request('/me/connections/prime', { as: USER_ID, method: 'DELETE' });
+    await request('/webhook/type/plex', { as: USER_ID, method: 'DELETE' });
+    expect(await status()).toMatchObject({
+      hidden: false,
+      parts: { history: false },
+    });
+  });
+
   it('hides for good once dismissed', async () => {
     newUser();
     const response = await welcome({ dismissed: true });
@@ -195,6 +256,11 @@ describe('Setup status', () => {
       expect(await readsOf()).toEqual(reads(0));
     });
 
+    it('nothing past the session once an app was connected', async () => {
+      newUser({ appConnectedAt: NOW - DAY });
+      expect(await readsOf()).toEqual(reads(0));
+    });
+
     // One Query on the connections whatever their number, Plex beside it,
     // and no list read once either says connected
     it('only the connections and Plex when connected', async () => {
@@ -204,9 +270,10 @@ describe('Setup status', () => {
       expect(await readsOf()).toEqual(reads(2));
     });
 
-    it('then the four lists when nothing is connected', async () => {
+    // The Library's own read: its lists and its prefs (a stop is a pref)
+    it('then the library when nothing is connected', async () => {
       newUser();
-      expect(await readsOf()).toEqual(reads(2 + 4));
+      expect(await readsOf()).toEqual(reads(2 + 2));
     });
   });
 });

@@ -8,6 +8,7 @@ import { createPicker } from './picker';
 import { createPrefs } from './prefs';
 import { refuseUnavailable } from './refuseUnavailable';
 import { createScope } from './scope';
+import { createStopAt } from './stopAt';
 import { createUndo } from './undo';
 
 export type { MarkingDeps } from './core';
@@ -40,9 +41,12 @@ export function createMarkingCommands(deps: MarkingDeps) {
     setWhen: createPicker(core, undo, marks).setWhen,
     snooze: pause.snooze,
     stop: pause.stop,
+    /** Stopped after… (the welcome's Watched step): marks up to `ref`, then stops there */
+    stopAt: createStopAt(core, undo),
     toggleEpisode: marks.toggleEpisode,
     toggleList: createToggleList(core),
     toggleScope: scope.toggleScope,
+    unmarkScope: scope.unmarkScope,
   };
   return refuseUnavailable(commands, deps);
 }

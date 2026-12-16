@@ -618,10 +618,6 @@ form {
   flex-direction: column;
 }
 
-#service[hidden] {
-  display: none;
-}
-
 .who {
   display: flex;
   gap: 14px;

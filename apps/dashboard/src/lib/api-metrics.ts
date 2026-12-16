@@ -8,29 +8,21 @@ type ApdexThreshold = Readonly<{
   bg: string;
   hsl: string;
   label: string;
-  min: number;
   text: string;
-  threshold: string;
 }>;
 
 const APDEX_THRESHOLDS: Record<ApdexStatus, ApdexThreshold> = {
   frustrated: {
     ...STATUS_COLORS.red,
     label: 'Frustrated',
-    min: 0,
-    threshold: '<0.50',
   },
   satisfied: {
     ...STATUS_COLORS.green,
     label: 'Satisfied',
-    min: 0.85,
-    threshold: '≥0.85',
   },
   tolerating: {
     ...STATUS_COLORS.amber,
     label: 'Tolerating',
-    min: 0.5,
-    threshold: '0.50–0.84',
   },
 } as const;
 

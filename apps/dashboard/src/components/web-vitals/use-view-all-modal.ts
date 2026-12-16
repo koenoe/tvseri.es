@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import type { GroupedMetricData } from '@/lib/api/utils';
+import { EMPTY_GROUPED, type GroupedMetricData } from '@/lib/api/utils';
 import type { RatingStatus } from '@/lib/web-vitals';
 
 export function useViewAllModal() {
@@ -12,7 +12,7 @@ export function useViewAllModal() {
     title: string;
     variant: 'country' | 'route';
   }>({
-    data: { great: [], needsImprovement: [], poor: [] },
+    data: EMPTY_GROUPED,
     metricName: '',
     open: false,
     title: '',

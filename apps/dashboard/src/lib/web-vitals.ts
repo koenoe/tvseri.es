@@ -233,7 +233,6 @@ export const getMetricStatusConfig = (metric: MetricType, value: number) => {
 
 export const getRatingStatusConfig = (metric: MetricType) => {
   const thresholds = getMetricThresholdLabels(metric);
-  const readableThresholds = getMetricThresholdReadableLabels(metric);
 
   return {
     great: {
@@ -241,21 +240,18 @@ export const getRatingStatusConfig = (metric: MetricType) => {
       Icon: STATUS_ICONS.great,
       label: STATUS_LABELS.great,
       threshold: thresholds.great,
-      thresholdLabel: readableThresholds.great,
     },
     needsImprovement: {
       ...RATING_COLORS.needsImprovement,
       Icon: STATUS_ICONS.needsImprovement,
       label: STATUS_LABELS.needsImprovement,
       threshold: thresholds.needsImprovement,
-      thresholdLabel: readableThresholds.needsImprovement,
     },
     poor: {
       ...RATING_COLORS.poor,
       Icon: STATUS_ICONS.poor,
       label: STATUS_LABELS.poor,
       threshold: thresholds.poor,
-      thresholdLabel: readableThresholds.poor,
     },
   } as const;
 };

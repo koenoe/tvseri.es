@@ -2,13 +2,11 @@ import { useMemo } from 'react';
 
 import { useMetricsCountries, useMetricsRoutes } from '@/lib/api/hooks';
 import {
-  type GroupedMetricData,
+  EMPTY_GROUPED,
   groupCountriesByStatus,
   groupRoutesByStatus,
 } from '@/lib/api/utils';
 import type { MetricType } from '@/lib/web-vitals';
-
-const EMPTY: GroupedMetricData = { great: [], needsImprovement: [], poor: [] };
 
 type GroupedMetricsParams = Readonly<{
   country: string | undefined;
@@ -30,11 +28,12 @@ export function useGroupedMetrics({
   const countryRows = countries.data?.countries;
 
   const routesGrouped = useMemo(
-    () => (routeRows ? groupRoutesByStatus(routeRows, metric) : EMPTY),
+    () => (routeRows ? groupRoutesByStatus(routeRows, metric) : EMPTY_GROUPED),
     [routeRows, metric],
   );
   const countriesGrouped = useMemo(
-    () => (countryRows ? groupCountriesByStatus(countryRows, metric) : EMPTY),
+    () =>
+      countryRows ? groupCountriesByStatus(countryRows, metric) : EMPTY_GROUPED,
     [countryRows, metric],
   );
 

@@ -12,7 +12,6 @@ import { PercentileRow } from './percentile-row';
 type CustomTooltipProps = Readonly<{
   active?: boolean;
   activePercentiles: Set<PercentileKey>;
-  label?: string;
   metric: MetricType;
   payload?: ReadonlyArray<Readonly<{ payload?: ChartDataPoint }>>;
 }>;

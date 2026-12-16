@@ -49,10 +49,6 @@ export function formatValueForDisplay(
 ): string {
   const config = METRICS_CONFIG[metric];
   if (metric === 'res') return Math.round(value).toString();
-  if (config.unit === 's') {
-    const formatted = value.toFixed(2);
-    return formatted.replace(/\.?0+$/, '');
-  }
   if (config.unit === 'ms') return Math.round(value).toString();
   const formatted = value.toFixed(2);
   return formatted.replace(/\.?0+$/, '');

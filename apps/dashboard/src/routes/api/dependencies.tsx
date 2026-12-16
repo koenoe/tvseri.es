@@ -21,7 +21,12 @@ import { QueryErrorState } from '@/components/error-state';
 import { BreadcrumbPage } from '@/components/ui/breadcrumb';
 import { useApiMetricsDependencyDetail } from '@/lib/api/hooks';
 import { formatDependencyName } from '@/lib/api-metrics';
-import { type DaysValue, DEFAULT_DAYS, parseDays } from '@/lib/search-params';
+import {
+  type DaysValue,
+  DEFAULT_DAYS,
+  DEFAULT_PAGE_SIZE,
+  parseDays,
+} from '@/lib/search-params';
 
 type DependencyDetailSearchParams = {
   days?: DaysValue;
@@ -67,20 +72,13 @@ function DependencyDetail() {
   ]);
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
-    pageSize: 10,
+    pageSize: DEFAULT_PAGE_SIZE,
   });
 
   const handleSortingChange = useCallback((newSorting: SortingState) => {
     setSorting(newSorting);
     setPagination((prev) => ({ ...prev, pageIndex: 0 }));
   }, []);
-
-  const handlePaginationChange = useCallback(
-    (newPagination: PaginationState) => {
-      setPagination(newPagination);
-    },
-    [],
-  );
 
   const detail = useApiMetricsDependencyDetail({
     days,
@@ -142,7 +140,7 @@ function DependencyDetail() {
         <OperationsTableSkeleton />
       ) : operations.length > 0 ? (
         <OperationsTable
-          onPaginationChange={handlePaginationChange}
+          onPaginationChange={setPagination}
           onSortingChange={handleSortingChange}
           operations={operations}
           pagination={pagination}

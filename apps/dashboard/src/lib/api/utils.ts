@@ -25,6 +25,12 @@ export type GroupedMetricData = Readonly<{
   poor: ReadonlyArray<MetricItem>;
 }>;
 
+export const EMPTY_GROUPED: GroupedMetricData = {
+  great: [],
+  needsImprovement: [],
+  poor: [],
+};
+
 function getDisplayValue(
   metric: MetricType,
   data: WebVitalsData,

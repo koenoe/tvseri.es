@@ -2,7 +2,7 @@ import * as v from 'valibot';
 import { LastImportSchema } from './import';
 import {
   MAX_WATCH_PROVIDERS,
-  WatchProviderInputSchema,
+  WatchProviderRefSchema,
   WatchProviderSchema,
 } from './watch-provider';
 
@@ -176,7 +176,7 @@ export type ProfileInput = v.InferOutput<typeof ProfileInputSchema>;
 
 export const UpdateWatchProvidersForUserSchema = v.object({
   watchProviders: v.pipe(
-    v.array(WatchProviderInputSchema),
+    v.array(WatchProviderRefSchema),
     v.maxLength(MAX_WATCH_PROVIDERS),
   ),
 });

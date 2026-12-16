@@ -1,7 +1,10 @@
 import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
-import { UnknownSeriesError } from '@/lib/catalogue/forWrite';
+import {
+  UnknownSeriesError,
+  UnknownWatchProviderError,
+} from '@/lib/catalogue/forWrite';
 import { InvalidCursorError } from '@/lib/db/cursor';
 import { ProfileUpdateConflictError } from '@/lib/db/user';
 import { IncompletePoolError } from '@/lib/duration';
@@ -25,6 +28,7 @@ const STATUSES: ReadonlyArray<readonly [ErrorClass, ContentfulStatusCode]> = [
   [PasskeyRefused, 400],
   [PasskeyNotFound, 404],
   [UnknownSeriesError, 404],
+  [UnknownWatchProviderError, 400],
   [PasskeyConflict, 409],
   [ProfileUpdateConflictError, 409],
   [TooManyEpisodesError, 413],

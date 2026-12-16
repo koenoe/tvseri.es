@@ -91,9 +91,10 @@ describe("the stub's viewer routes", () => {
     }
   });
 
-  // the stub kept a service the API refuses (no logo path), so a page
-  // could pass against the stub and fail against the API
-  it('refuse a saved service without its logo path, as the API does', async () => {
+  // the stub refuses what the API refuses, so a page can't pass against the
+  // stub and fail against the API: a bad logo path is a 400, while a service
+  // named by id alone is fine (the API names it from TMDB)
+  it('refuse a saved service the API refuses, take one named by id', async () => {
     const save = (provider: Record<string, unknown>) =>
       answer(routes, {
         body: { watchProviders: [provider] },
@@ -102,7 +103,10 @@ describe("the stub's viewer routes", () => {
         path: '/me/watch-providers',
         query: new URLSearchParams(),
       });
-    expect((await save({ id: 8, name: 'Netflix' }))?.status).toBe(400);
+    expect(
+      (await save({ id: 8, logoPath: 'https://x.example/a.png' }))?.status,
+    ).toBe(400);
+    expect((await save({ id: 8 }))?.status ?? 200).toBe(200);
     const saved = await save({
       id: 8,
       logoPath: '/st_prov_netflix.png',

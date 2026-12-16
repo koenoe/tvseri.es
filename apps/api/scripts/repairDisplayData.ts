@@ -1,6 +1,7 @@
 /**
  * One-off: rows stored before the API took a show's title, slug and poster
- * (and an episode's title, still and air date) from TMDB get TMDB's
+ * (an episode's title, still and air date, and a streaming service's name
+ * and logo) from TMDB get TMDB's
  * (lib/repair/displayData.ts). A dry run unless `--write`; safe to run again.
  *
  * Run from the repo root, inside `sst shell` for the stage (it links the
@@ -52,9 +53,11 @@ console.log(
     `List items and parked copies to fix: ${report.listItems}`,
     `Watched rows to fix: ${report.watchedItems}`,
     `  of which lose their episode's text (TMDB no longer lists it): ${report.blanked}`,
+    `Members' services lists to fix: ${report.services}`,
     `Members: ${report.users}, shows: ${report.series}`,
     `Rows per field: ${JSON.stringify(report.fields)}`,
     `Shows TMDB doesn't know (left alone): ${report.unknownSeries.join(', ') || 'none'}`,
+    `Services TMDB doesn't list (left alone): ${report.unknownProviders.join(', ') || 'none'}`,
     ...report.examples.map((example) => `  ${example}`),
     report.written ? 'Written.' : 'Dry run: nothing written (add --write).',
   ].join('\n'),

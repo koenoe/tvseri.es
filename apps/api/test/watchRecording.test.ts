@@ -1,4 +1,5 @@
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
+import { NETFLIX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import type { SQSEvent } from 'aws-lambda';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -23,6 +24,7 @@ import { listItems } from './stream';
 let nextShow = 7700;
 
 const WATCHED_AT = Date.UTC(2025, 2, 1);
+// As a client sends it: the stored name and logo are TMDB's, by id
 const NETFLIX = { id: 8, logo: '', logoPath: '/n.jpg', name: 'Netflix' };
 const SYNC_TAG = 'netflix-sync:0b9c1f9e-2f4b-4c3a-9a51-3f6f5d0c7e21';
 
@@ -166,7 +168,7 @@ describe('a viewer marks episodes (POST /watched/batch)', () => {
     const netflix = {
       source: 'here',
       watchProviderId: 8,
-      watchProviderLogoPath: '/n.jpg',
+      watchProviderLogoPath: NETFLIX_WATCH_PROVIDER.logoPath,
       watchProviderName: 'Netflix',
     };
     const {
@@ -386,7 +388,7 @@ describe('a viewer marks a season', () => {
       userId: USER_ID,
       watchedAt: WATCHED_AT,
       watchProviderId: 8,
-      watchProviderLogoPath: '/n.jpg',
+      watchProviderLogoPath: NETFLIX_WATCH_PROVIDER.logoPath,
       watchProviderName: 'Netflix',
     };
     expect(codesOf(watchedRows())).toEqual(['S01E01', 'S01E02']);

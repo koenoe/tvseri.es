@@ -1,9 +1,10 @@
+import { NETFLIX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import { describe, expect, it } from 'vitest';
 import { handler as watchedStream } from '@/lambdas/watched';
 import { repairDisplayData } from '@/lib/repair/displayData';
 import { db } from './db';
 import { onTmdb, requestedUrls, resetRequests } from './fakeHttp';
-import { fakeShow } from './fixtures/tmdb';
+import { fakeProviderCatalogue, fakeShow } from './fixtures/tmdb';
 import { listItem } from './library';
 import { seedUser, USER_ID } from './seed';
 import { recordWrites, streamEvent } from './stream';
@@ -171,5 +172,150 @@ describe('repairDisplayData', () => {
     expect(records.length).toBeGreaterThan(0);
     expect(db.dump('Lists')).toEqual(lists);
     expect(requestedUrls()).toEqual([]);
+  });
+});
+
+describe('repairDisplayData: the streaming services', () => {
+  const FORGED_SERVICE = {
+    logo: 'https://tracker.example/p.gif',
+    logoPath: '/forged-logo.jpg',
+    name: 'Visit spam.example',
+  };
+  const APPLE = { id: 2, logoPath: '/apple.jpg', name: 'Apple TV Store' };
+
+  /** A watched row of the real show, episode 1, with a service */
+  const watchedWith = (service: Readonly<Record<string, unknown>>) => ({
+    episodeAirDate: '2020-01-01T00:00:00.000Z',
+    episodeNumber: 1,
+    episodeStillPath: '/still-1-1.jpg',
+    episodeTitle: 'Episode 1',
+    gsi1pk: `USER#${USER_ID}#SERIES#${SHOW}`,
+    gsi1sk: 'S001#E001',
+    pk: `USER#${USER_ID}`,
+    posterPath: `/poster-${SHOW}.jpg`,
+    runtime: 30,
+    seasonNumber: 1,
+    seriesId: SHOW,
+    sk: `SERIES#${SHOW}#S001#E001`,
+    slug: 'real-show',
+    title: 'Real Show',
+    userId: USER_ID,
+    watchedAt: 1,
+    ...service,
+  });
+
+  const seedServices = (service: Readonly<Record<string, unknown>>) => {
+    fakeShow({
+      id: SHOW,
+      name: 'Real Show',
+      seasons: [{ airDate: '2020-01-01', episodes: 2 }],
+      status: 'Ended',
+    });
+    fakeProviderCatalogue([APPLE]);
+    seedUser({
+      watchProviders: [
+        { color: '#000000', id: 8, ...FORGED_SERVICE },
+        {
+          color: '#111111',
+          id: 2,
+          logo: '',
+          logoPath: '/apple.jpg',
+          name: 'Apple TV Store',
+        },
+        { color: '#222222', id: 424_242, ...FORGED_SERVICE },
+      ],
+    });
+    db.seed('Watched', [watchedWith(service)]);
+  };
+
+  it('gives watched rows and members’ lists TMDB’s name and logo, leaves services it doesn’t list, and a second run finds nothing', async () => {
+    seedServices({
+      watchProviderId: 8,
+      watchProviderLogoPath: '/forged-logo.jpg',
+      watchProviderName: 'Visit spam.example',
+    });
+
+    const dry = await repairDisplayData({ write: false });
+    expect(dry).toMatchObject({
+      fields: {
+        watchProviderLogoPath: 1,
+        watchProviderName: 1,
+        watchProviders: 1,
+      },
+      services: 1,
+      unknownProviders: [424_242],
+      watchedItems: 1,
+    });
+
+    await repairDisplayData({ write: true });
+
+    expect(byKey('Watched', `SERIES#${SHOW}#S001#E001`)).toMatchObject({
+      watchProviderId: 8,
+      watchProviderLogoPath: NETFLIX_WATCH_PROVIDER.logoPath,
+      watchProviderName: 'Netflix',
+    });
+    const services = db.dump('Users')[0]?.watchProviders as ReadonlyArray<
+      Record<string, unknown>
+    >;
+    expect(services).toEqual([
+      expect.objectContaining({
+        color: '#E50914',
+        id: 8,
+        logoPath: NETFLIX_WATCH_PROVIDER.logoPath,
+        name: 'Netflix',
+      }),
+      // already TMDB's: kept as it was, colour too
+      expect.objectContaining({ color: '#111111', id: 2 }),
+      // TMDB doesn't list it: left for the owner to judge
+      expect.objectContaining({ id: 424_242, name: 'Visit spam.example' }),
+    ]);
+    expect(await repairDisplayData({ write: true })).toMatchObject({
+      services: 0,
+      watchedItems: 0,
+    });
+  });
+
+  it('re-places no show for a new service name, and clears the member’s stats', async () => {
+    seedServices({
+      watchProviderId: 8,
+      watchProviderLogoPath: '/forged-logo.jpg',
+      watchProviderName: 'Visit spam.example',
+    });
+    db.seed('Lists', [{ ...listItem(USER_ID, 'IN_PROGRESS', SHOW, 999) }]);
+    const allTime = `CACHE#stats:${USER_ID}:0:all-time:v3`;
+    const records = await recordWrites(() =>
+      repairDisplayData({ write: true }),
+    );
+    const lists = db.dump('Lists');
+    resetRequests();
+
+    await watchedStream(streamEvent(records));
+
+    expect(records).toHaveLength(1);
+    expect(db.dump('Lists')).toEqual(lists);
+    expect(requestedUrls()).toEqual([]);
+    expect(JSON.stringify(db.dump('Cache'))).toContain(allTime);
+  });
+
+  it('a new name that changes where an older row came from is no display-only change: the stream takes it in full', async () => {
+    // An older row without a source reads as Plex by its service's name
+    seedServices({
+      watchProviderId: 2,
+      watchProviderLogoPath: '/apple.jpg',
+      watchProviderName: 'Plex',
+    });
+    // Surfaced by the nightly job: a full sync places it by its last watch
+    db.seed('Lists', [{ ...listItem(USER_ID, 'IN_PROGRESS', SHOW, 999) }]);
+    const records = await recordWrites(() =>
+      repairDisplayData({ write: true }),
+    );
+    const lists = db.dump('Lists');
+
+    await watchedStream(streamEvent(records));
+
+    expect(
+      byKey('Watched', `SERIES#${SHOW}#S001#E001`)?.watchProviderName,
+    ).toBe('Apple TV Store');
+    expect(db.dump('Lists')).not.toEqual(lists);
   });
 });

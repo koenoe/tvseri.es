@@ -3,9 +3,14 @@ import {
   MAX_EPISODE_RUNTIME,
   type Season,
   type TvSeries,
+  type WatchProvider,
 } from '@tvseri.es/schemas';
 
-import { showsForWrite, UnknownSeriesError } from '@/lib/catalogue';
+import {
+  providersForWrite,
+  showsForWrite,
+  UnknownSeriesError,
+} from '@/lib/catalogue';
 import type { StoredEpisode, StoredSeries } from '@/lib/db/watched';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { createLimiter } from '@/utils/limit';
@@ -18,10 +23,19 @@ type Named = Readonly<{
     'episodeNumber' | 'runtime' | 'seasonNumber'
   >;
   tvSeries: Readonly<{ id: number }>;
+  /** The service by id (absent or null: none) */
+  watchProvider?: Readonly<{ id: number }> | null;
 }>;
 
-type Catalogued<M extends Named> = Omit<M, 'episode' | 'tvSeries'> &
-  Readonly<{ episode: StoredEpisode; tvSeries: StoredSeries }>;
+type Catalogued<M extends Named> = Omit<
+  M,
+  'episode' | 'tvSeries' | 'watchProvider'
+> &
+  Readonly<{
+    episode: StoredEpisode;
+    tvSeries: StoredSeries;
+    watchProvider?: WatchProvider | null;
+  }>;
 
 /** What a row copies from TMDB's show */
 const storedSeries = (show: TvSeries): StoredSeries => ({
@@ -66,16 +80,30 @@ const storedEpisode = (
 };
 
 /**
- * The marks with the show and episode as TMDB has them, whatever the caller
- * sent: what a row shows is read on public profiles. One read of the stored
- * copy per show and per season it touches (lib/marking/catalog.ts), the
- * show's own seasons only. Throws UnknownSeriesError for a show TMDB doesn't
- * know, before anything is written.
+ * The marks with the show, episode and streaming service as TMDB has them,
+ * whatever the caller sent: what a row shows is read on public profiles. One
+ * read of the stored copy per show and per season it touches
+ * (lib/marking/catalog.ts), the show's own seasons only, and TMDB's service
+ * list once (`providersForWrite`). Throws UnknownSeriesError for a show TMDB
+ * doesn't know, and UnknownWatchProviderError for a service it doesn't list
+ * unless `unknownProvider` is `'drop'` (then stored without one), before
+ * anything is written.
  */
 export const catalogued = async <M extends Named>(
   marks: ReadonlyArray<M>,
+  {
+    unknownProvider = 'refuse',
+  }: Readonly<{ unknownProvider?: 'drop' | 'refuse' }> = {},
 ): Promise<Catalogued<M>[]> => {
-  const shows = await showsForWrite(marks.map((mark) => mark.tvSeries.id));
+  const [shows, providers] = await Promise.all([
+    showsForWrite(marks.map((mark) => mark.tvSeries.id)),
+    providersForWrite(
+      marks.flatMap(({ watchProvider }) =>
+        watchProvider ? [watchProvider.id] : [],
+      ),
+      { unknown: unknownProvider },
+    ),
+  ]);
   const limit = createLimiter(TMDB_CONCURRENCY);
   const seasons = new Map(
     await Promise.all(
@@ -92,13 +120,18 @@ export const catalogued = async <M extends Named>(
       ),
     ),
   );
-  return marks.map(({ episode, tvSeries, ...rest }) => {
+  return marks.map(({ episode, tvSeries, watchProvider, ...rest }) => {
     const show = shows.get(tvSeries.id);
     if (!show) {
       throw new UnknownSeriesError(`Unknown series: ${tvSeries.id}`);
     }
     return {
       ...rest,
+      ...(watchProvider !== undefined && {
+        watchProvider: watchProvider
+          ? (providers.get(watchProvider.id) ?? null)
+          : null,
+      }),
       episode: storedEpisode(
         episode,
         seasons.get(tvSeries.id)?.get(episode.seasonNumber),

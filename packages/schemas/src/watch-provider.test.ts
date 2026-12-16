@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
-import { UserSchema } from './user';
+import { UpdateWatchProvidersForUserSchema, UserSchema } from './user';
 import { WatchProviderBodySchema } from './watch-provider';
 import {
   CreateWatchedItemBatchSchema,
@@ -22,6 +22,17 @@ describe('WatchProviderBodySchema', () => {
     expect(accepts(PROVIDER)).toBe(true);
     expect(accepts({ ...PROVIDER, logoPath: '' })).toBe(true);
     expect(accepts({ ...PROVIDER, id: 0, name: 'Plex' })).toBe(true);
+  });
+
+  it('takes a service named by id alone: the API names it from TMDB', () => {
+    expect(accepts({ id: 8 })).toBe(true);
+    expect(accepts({ id: 1.5 })).toBe(false);
+    expect(accepts({ id: -1 })).toBe(false);
+    expect(
+      v.safeParse(UpdateWatchProvidersForUserSchema, {
+        watchProviders: [{ id: 8 }],
+      }).success,
+    ).toBe(true);
   });
 
   it('refuses a name past 100 characters or an empty one', () => {

@@ -30,20 +30,26 @@ export const WatchProviderSchema = v.object({
 
 export type WatchProvider = v.InferOutput<typeof WatchProviderSchema>;
 
-/** A streaming service as the mark, batch and import bodies send it */
+/**
+ * A streaming service as the mark, batch and import bodies name it: its id
+ * (Plex is 0). The API stores TMDB's name and logo for it (History is read
+ * on public profiles); what older clients still send along is accepted,
+ * bounded as before, and ignored.
+ */
 export const WatchProviderBodySchema = v.object({
-  ...WatchProviderSchema.entries,
-  logoPath: LogoPathSchema,
-  name: ProviderNameSchema,
+  color: v.optional(v.string()),
+  id: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  logo: v.optional(v.pipe(v.string(), v.maxLength(500))),
+  logoPath: v.optional(LogoPathSchema),
+  name: v.optional(ProviderNameSchema),
 });
 
 /** Most streaming services one user keeps */
 export const MAX_WATCH_PROVIDERS = 60;
 
 /**
- * One streaming service as a client sends it. The API builds `logo` from
- * `logoPath` itself, so a `logo` sent along is ignored; stored services are
- * read through this too (one that fails it is left out).
+ * One stored streaming service as read back (one that fails it is left out:
+ * older writes weren't validated). The API builds `logo` from `logoPath`.
  */
 export const WatchProviderInputSchema = v.object({
   color: v.optional(HexColorSchema),
@@ -53,3 +59,16 @@ export const WatchProviderInputSchema = v.object({
 });
 
 export type WatchProviderInput = v.InferOutput<typeof WatchProviderInputSchema>;
+
+/**
+ * One of a member's services as a client saves it: its id. The API stores
+ * TMDB's name and logo and works out the colour (a member's services are
+ * read on public profiles); what older clients still send along is
+ * accepted, bounded as before, and ignored.
+ */
+export const WatchProviderRefSchema = v.object({
+  color: v.optional(HexColorSchema),
+  id: PositiveIdSchema,
+  logoPath: v.optional(LogoPathSchema),
+  name: v.optional(ProviderNameSchema),
+});

@@ -130,7 +130,8 @@ export type EpisodeMark = WatchedWhen &
     /** A restore: the source the record had (absent: unknown, kept so) */
     source?: WatchSource;
     tvSeries: Readonly<{ id: number }>;
-    watchProvider?: WatchProvider | null;
+    /** The service by id; its name and logo are TMDB's (`catalogued`) */
+    watchProvider?: Readonly<{ id: number }> | null;
   }>;
 
 type RecordOptions =
@@ -198,7 +199,10 @@ export const recordMarks = async (
   options: RecordOptions,
 ): Promise<WatchedItem[]> => {
   const [stored, sources] = await Promise.all([
-    catalogued(marks),
+    // Undo puts a record back even when TMDB no longer lists its service
+    catalogued(marks, {
+      unknownProvider: options.writer === 'restore' ? 'drop' : 'refuse',
+    }),
     sourcesOf(userId, marks, options.writer),
   ]);
   const items = await putWatchedItems(

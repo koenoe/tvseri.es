@@ -1,5 +1,6 @@
+import { NETFLIX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import { WATCHED_BATCH_MAX } from '@tvseri.es/schemas';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { db } from './db';
 import {
@@ -8,7 +9,7 @@ import {
   resetRequests,
   setUpstreamConditions,
 } from './fakeHttp';
-import { fakeShow } from './fixtures/tmdb';
+import { fakeProviderCatalogue, fakeShow } from './fixtures/tmdb';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 
@@ -356,6 +357,123 @@ describe('what the lookups cost', () => {
 
     expect(response.status).toBe(404);
     expect(tmdbCalls()).toEqual([]);
+  });
+});
+
+describe('where it was watched: the streaming service by id', () => {
+  const FORGED_PROVIDER = {
+    color: '#000000',
+    logo: 'https://tracker.example/p.gif',
+    logoPath: '/forged-logo.jpg',
+    name: 'Visit spam.example',
+  };
+
+  beforeEach(() => {
+    fakeProviderCatalogue([
+      { id: 2, logoPath: '/apple.jpg', name: 'Apple TV Store' },
+    ]);
+  });
+
+  it('stores and shows TMDB’s name and logo, not the client’s', async () => {
+    seedUser();
+    const show = newShow();
+
+    const response = await send('POST', '/watched/batch', [
+      forgedEpisode(show, 1, { watchProvider: { id: 2, ...FORGED_PROVIDER } }),
+      forgedEpisode(show, 2, { watchProvider: { id: 8, ...FORGED_PROVIDER } }),
+    ]);
+
+    expect(response.status).toBe(201);
+    expect(
+      watchedRowsOf(show).map((row) => [
+        row.watchProviderId,
+        row.watchProviderName,
+        row.watchProviderLogoPath,
+      ]),
+    ).toEqual([
+      [2, 'Apple TV Store', '/apple.jpg'],
+      [8, 'Netflix', NETFLIX_WATCH_PROVIDER.logoPath],
+    ]);
+    const history = await send('GET', '/watched');
+    expect(JSON.stringify(await history.json())).not.toMatch(
+      /spam|tracker|forged-logo/,
+    );
+  });
+
+  it('refuses a service TMDB doesn’t list and writes none of the batch', async () => {
+    seedUser();
+    const show = newShow();
+    const before = db.dump('Watched');
+
+    const response = await send('POST', '/watched/batch', [
+      forgedEpisode(show, 1),
+      forgedEpisode(show, 2, {
+        watchProvider: { id: 424_242, ...FORGED_PROVIDER },
+      }),
+    ]);
+
+    expect(response.status).toBe(400);
+    expect(db.dump('Watched')).toEqual(before);
+  });
+
+  it('Undo puts back a record whose service TMDB no longer lists, without it', async () => {
+    seedUser();
+    const show = newShow();
+
+    const response = await send('POST', '/watched/batch?restore=true', [
+      forgedEpisode(show, 1, {
+        watchProvider: { id: 424_242, ...FORGED_PROVIDER },
+      }),
+    ]);
+
+    expect(response.status).toBe(201);
+    expect(watchedRowsOf(show)).toEqual([
+      expect.objectContaining({
+        watchProviderId: null,
+        watchProviderLogoPath: null,
+        watchProviderName: null,
+      }),
+    ]);
+  });
+
+  it('a season mark stores TMDB’s service too, and refuses one it doesn’t list', async () => {
+    seedUser();
+    const show = newShow();
+
+    const refused = await send('POST', `/watched/series/${show}/season/1`, {
+      watchProvider: { id: 424_242, ...FORGED_PROVIDER },
+    });
+    expect(refused.status).toBe(400);
+    expect(watchedRowsOf(show)).toEqual([]);
+
+    const marked = await send('POST', `/watched/series/${show}/season/1`, {
+      watchProvider: { id: 2, ...FORGED_PROVIDER },
+    });
+    expect(marked.status).toBe(201);
+    expect(
+      new Set(watchedRowsOf(show).map((row) => row.watchProviderName)),
+    ).toEqual(new Set(['Apple TV Store']));
+  });
+
+  it('an import stores TMDB’s service, not the client’s', async () => {
+    seedUser();
+    const show = newShow();
+    const importId = await startImport();
+
+    const response = await request(`/me/imports/${importId}/batch`, {
+      as: USER_ID,
+      body: [
+        withoutUser(
+          forgedEpisode(show, 1, {
+            watchProvider: { id: 2, ...FORGED_PROVIDER },
+          }),
+        ),
+      ],
+      method: 'POST',
+    });
+
+    expect(response.status).toBe(201);
+    expect(watchedRowsOf(show)[0]?.watchProviderName).toBe('Apple TV Store');
   });
 });
 

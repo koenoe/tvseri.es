@@ -4,7 +4,14 @@
  * MDBList's lists), over the raw TMDB reads in lib/tmdb.
  */
 
-export { showForWrite, showsForWrite, UnknownSeriesError } from './forWrite';
+export {
+  providerForWrite,
+  providersForWrite,
+  showForWrite,
+  showsForWrite,
+  UnknownSeriesError,
+  UnknownWatchProviderError,
+} from './forWrite';
 export { fetchTvSeriesImageChoices } from './imageChoices';
 export {
   fetchMostPopularTvSeriesThisMonth,

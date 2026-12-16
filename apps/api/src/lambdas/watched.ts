@@ -117,17 +117,18 @@ export const handler = async (event: DynamoDBStreamEvent) => {
         ) as WatchedItem)
       : null;
 
-    // A new title, poster or still (the display repair) changes nothing kept
-    // here: no show is placed again, so none loses its place in a list
-    if (oldImage && newImage && changedOnlyDisplay(oldImage, newImage)) {
-      continue;
-    }
-
     const watchedItem = newImage ?? oldImage!;
 
     // The years list reads every watch: it is cleared for the user. The
     // year sections are not (the stats profile: fresh a day)
     allTimeToInvalidate.add(watchedItem.userId);
+
+    // A new title, poster, still or service name (the display repair)
+    // changes nothing else kept here: no show is placed again, so none
+    // loses its place in a list
+    if (oldImage && newImage && changedOnlyDisplay(oldImage, newImage)) {
+      continue;
+    }
 
     // Only INSERT and REMOVE move the counters, not MODIFY; specials never
     // count in stats
@@ -173,7 +174,10 @@ export const handler = async (event: DynamoDBStreamEvent) => {
   }
 
   const live = await liveUsers(
-    new Set([...groups.values()].map(({ userId }) => userId)),
+    new Set([
+      ...[...groups.values()].map(({ userId }) => userId),
+      ...allTimeToInvalidate,
+    ]),
   );
   const isLive = (userId: string) => live.has(userId);
   const ofLive = <V>(byUser: ReadonlyMap<string, V>) =>

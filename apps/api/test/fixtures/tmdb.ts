@@ -164,3 +164,25 @@ export const fakeShow = ({
   }
   return series;
 };
+
+/**
+ * TMDB's list of every TV streaming service (no region): the names and
+ * logos a write stores for a service by id (`providersForWrite`)
+ */
+export const fakeProviderCatalogue = (
+  providers: ReadonlyArray<
+    Readonly<{ id: number; logoPath?: string; name: string }>
+  >,
+) =>
+  onTmdb(
+    '/watch/providers/tv',
+    {
+      results: providers.map(({ id, logoPath = '', name }) => ({
+        display_priority: 1,
+        logo_path: logoPath,
+        provider_id: id,
+        provider_name: name,
+      })),
+    },
+    { query: {} },
+  );

@@ -12,6 +12,7 @@ import { HTTPException } from 'hono/http-exception';
 import * as v from 'valibot';
 import { queueAccountDeletion } from '@/lib/account/queue';
 import { getCalendar } from '@/lib/calendar';
+import { providersForWrite, UnknownWatchProviderError } from '@/lib/catalogue';
 import { invalidatePaths } from '@/lib/cdn';
 import { getCircle } from '@/lib/circle';
 import { getCirclePeople } from '@/lib/circlePeople';
@@ -28,10 +29,10 @@ import { keptOnSave } from '@/lib/db/user/linkedServices';
 import { deleteWebhookToken } from '@/lib/db/webhooks';
 import { getGetStartedStatus } from '@/lib/getStarted';
 import { getOverview } from '@/lib/overview';
+import { withProviderColors } from '@/lib/providerColors';
 import { readStartedIds } from '@/lib/rollups';
 import { getSeriesStates } from '@/lib/seriesStates';
 import { getSetupStatus } from '@/lib/setup';
-import { toWatchProvider } from '@/lib/watchProviders';
 import { requireAuth, type SignedInVariables } from '@/middleware/auth';
 import { ViewerRegionQuerySchema } from '@/utils/params';
 import connections from './connections';
@@ -215,13 +216,35 @@ app.put(
     const { user } = c.get('auth');
     const body = c.req.valid('json');
 
+    // Each service by id, as TMDB names it, with its colour worked out here:
+    // the list is read on public profiles, so nothing of it is the body's.
+    // One TMDB no longer lists stays as saved before (a page sends the whole
+    // list back); a new id TMDB doesn't list is a 400
+    const ids = body.watchProviders.map(({ id }) => id);
+    const known = await providersForWrite(ids, { unknown: 'drop' });
+    const saved = new Map(
+      (user.watchProviders ?? []).map((provider) => [provider.id, provider]),
+    );
+    const refused = ids.filter((id) => !known.has(id) && !saved.has(id));
+    if (refused.length > 0) {
+      throw new UnknownWatchProviderError(
+        `Unknown watch provider: ${refused.join(', ')}`,
+      );
+    }
+    const coloured = new Map(
+      (await withProviderColors([...known.values()])).map((provider) => [
+        provider.id,
+        provider,
+      ]),
+    );
+    const named = ids.flatMap((id) => {
+      const provider = coloured.get(id) ?? saved.get(id);
+      return provider ? [provider] : [];
+    });
     // A connected service is never removed by a save: only Disconnect takes
     // it out. The answer is the list saved, which the page then shows
     const updatedUser = await updateUser(user, {
-      watchProviders: await keptOnSave(
-        user,
-        body.watchProviders.map(toWatchProvider),
-      ),
+      watchProviders: await keptOnSave(user, named),
     });
     return c.json(updatedUser);
   },

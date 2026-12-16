@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { NETFLIX_WATCH_PROVIDER } from '@tvseri.es/constants';
+import { buildLogoImageUrl } from '@tvseri.es/utils';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { findUser, updateUser } from '@/lib/db/user';
 
 import { db } from './db';
+import { requestedUrls, resetRequests } from './fakeHttp';
+import { fakeProviderCatalogue } from './fixtures/tmdb';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 
@@ -31,6 +35,16 @@ const publicProviders = async () => {
 };
 
 describe('streaming services (PUT /me/watch-providers)', () => {
+  beforeEach(() => {
+    fakeProviderCatalogue([
+      { id: 2, logoPath: '/apple.jpg', name: 'Apple TV Store' },
+      ...Array.from({ length: 60 }, (_, index) => ({
+        id: index + 10,
+        name: `Service ${index + 10}`,
+      })),
+    ]);
+  });
+
   it('a save right after another wins, even from a user read before the first landed', async () => {
     seedUser();
     // the auth's read is eventually consistent: a quick second save can
@@ -56,23 +70,91 @@ describe('streaming services (PUT /me/watch-providers)', () => {
     await expect(updateUser(stale, { name: 'Someone' })).rejects.toThrow();
   });
 
-  it('builds the logo from the TMDB path and ignores the one sent', async () => {
+  it('stores TMDB’s name and logo and the service’s colour, never the ones sent', async () => {
     seedUser();
 
     const response = await put([
-      provider({ logo: 'https://tracker.example/p.gif' }),
+      provider({
+        color: '#000000',
+        logo: 'https://tracker.example/p.gif',
+        logoPath: '/forged.jpg',
+        name: 'Visit spam.example',
+      }),
+      provider({ id: 2, name: 'Also forged' }),
     ]);
 
     expect(response.status).toBe(200);
-    expect(await publicProviders()).toEqual([
+    const shown = [
       {
-        color: '#e50914',
+        color: '#E50914',
         id: 8,
-        logo: TMDB_LOGO,
-        logoPath: '/netflix.jpg',
+        logo: buildLogoImageUrl(NETFLIX_WATCH_PROVIDER.logoPath),
+        logoPath: NETFLIX_WATCH_PROVIDER.logoPath,
         name: 'Netflix',
       },
+      expect.objectContaining({
+        id: 2,
+        logo: buildLogoImageUrl('/apple.jpg'),
+        logoPath: '/apple.jpg',
+        name: 'Apple TV Store',
+      }),
+    ];
+    expect(await publicProviders()).toEqual(shown);
+    expect(await response.json()).toMatchObject({ watchProviders: shown });
+    expect(JSON.stringify(db.dump('Users'))).not.toContain('orged');
+  });
+
+  it('takes a save of ids alone (the names are the API’s)', async () => {
+    seedUser();
+
+    const response = await put([{ id: 8 }, { id: 2 }]);
+
+    expect(response.status).toBe(200);
+    expect(
+      ((await publicProviders()) as ReadonlyArray<{ name: string }>).map(
+        (p) => p.name,
+      ),
+    ).toEqual(['Netflix', 'Apple TV Store']);
+  });
+
+  it('refuses a service TMDB doesn’t list and keeps the saved list', async () => {
+    seedUser({ watchProviders: [provider()] });
+
+    const response = await put([provider({ id: 424_242, name: 'Spam TV' })]);
+
+    expect(response.status).toBe(400);
+    expect(db.dump('Users')[0]?.watchProviders).toEqual([provider()]);
+  });
+
+  it('keeps a saved service TMDB no longer lists when the page sends the list back', async () => {
+    const retired = provider({
+      color: '#123456',
+      id: 424_242,
+      name: 'Gone TV',
+    });
+    seedUser({ watchProviders: [retired] });
+
+    const response = await put([retired, { id: 2 }]);
+
+    expect(response.status).toBe(200);
+    expect(db.dump('Users')[0]?.watchProviders).toEqual([
+      retired,
+      expect.objectContaining({ id: 2, name: 'Apple TV Store' }),
     ]);
+  });
+
+  it('reads TMDB’s list once a day, not once a save', async () => {
+    seedUser();
+    await put([{ id: 2 }]);
+    resetRequests();
+
+    await put([{ id: 2 }, { id: 8 }]);
+
+    expect(
+      requestedUrls().filter((url) =>
+        url.pathname.includes('/watch/providers'),
+      ),
+    ).toEqual([]);
   });
 
   it.each([
@@ -93,7 +175,7 @@ describe('streaming services (PUT /me/watch-providers)', () => {
   it('refuses more than 60 services', async () => {
     seedUser();
     const many = Array.from({ length: 61 }, (_, index) =>
-      provider({ id: index + 1 }),
+      provider({ id: index + 10 }),
     );
     expect((await put(many)).status).toBe(400);
     expect((await put(many.slice(0, 60))).status).toBe(200);

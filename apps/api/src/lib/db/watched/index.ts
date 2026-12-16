@@ -13,6 +13,7 @@ import {
   type WatchProvider,
   type WatchSource,
   type WatchSourceCounts,
+  type WatchSourceFields,
   watchSourceOf,
 } from '@tvseri.es/schemas';
 import {
@@ -167,9 +168,11 @@ const normalizeWatchedItem = <T extends Partial<WatchedItem>>(
 });
 
 /**
- * What a watched row shows of its show and episode, as TMDB had them. Nothing
- * the lists, rollups or counters read: the watched stream passes over a write
- * that changed only these (`changedOnlyDisplay`).
+ * What a watched row shows of its show, episode and service, as TMDB had
+ * them. The lists and rollups read none of these, and the counters only the
+ * source an older row's service name implies (`watchSourceOf`): the watched
+ * stream re-places no show for a write that changed only these and not that
+ * source (`changedOnlyDisplay`), and only clears the member's stats.
  */
 const DISPLAY_FIELDS: ReadonlySet<string> = new Set([
   'episodeAirDate',
@@ -178,6 +181,8 @@ const DISPLAY_FIELDS: ReadonlySet<string> = new Set([
   'posterPath',
   'slug',
   'title',
+  'watchProviderLogoPath',
+  'watchProviderName',
 ]);
 
 const withoutDisplay = (item: Readonly<Record<string, unknown>>) =>
@@ -189,11 +194,12 @@ const withoutDisplay = (item: Readonly<Record<string, unknown>>) =>
 
 /** True when `after` differs from `before` in what it shows alone */
 export const changedOnlyDisplay = (
-  before: Readonly<Record<string, unknown>>,
-  after: Readonly<Record<string, unknown>>,
+  before: Readonly<WatchSourceFields & Record<string, unknown>>,
+  after: Readonly<WatchSourceFields & Record<string, unknown>>,
 ) =>
   [...DISPLAY_FIELDS].some((key) => before[key] !== after[key]) &&
-  withoutDisplay(before) === withoutDisplay(after);
+  withoutDisplay(before) === withoutDisplay(after) &&
+  watchSourceOf(before) === watchSourceOf(after);
 
 /**
  * What a watched row copies from TMDB's show: built by the API from its own

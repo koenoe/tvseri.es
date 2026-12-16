@@ -1,4 +1,5 @@
 import { vValidator } from '@hono/valibot-validator';
+import { PLEX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import {
   CreateListItemSchema,
   type CreateWatchedItem,
@@ -20,7 +21,7 @@ import { type Context, Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import * as v from 'valibot';
 
-import { showForWrite } from '@/lib/catalogue';
+import { providerForWrite, showForWrite } from '@/lib/catalogue';
 import { forgetCircleSnapshot } from '@/lib/circleSnapshot';
 import {
   type FollowStatuses,
@@ -102,8 +103,12 @@ const parseWatchProviderFromBody = async (
   body: CreateWatchedItem,
   tvSeriesId: number,
 ) => {
-  if (body.watchProvider !== null) {
-    return body.watchProvider;
+  // A named service by id, as TMDB lists it (never the body's name or logo)
+  if (body.watchProvider) {
+    return providerForWrite(body.watchProvider.id);
+  }
+  if (body.watchProvider === null) {
+    return null;
   }
   if (body.region) {
     return fetchTvSeriesWatchProvider(tvSeriesId, body.region);
@@ -480,7 +485,11 @@ app.post(
           source ??
           watchSourceOf({
             importId,
-            watchProviderName: mark.watchProvider?.name,
+            // By id: a name the body sends is ignored
+            watchProviderName:
+              mark.watchProvider?.id === PLEX_WATCH_PROVIDER.id
+                ? PLEX_WATCH_PROVIDER.name
+                : undefined,
           }),
       }),
       ...(importId &&

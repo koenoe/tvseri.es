@@ -39,6 +39,7 @@ struct WelcomeCardSeriesPage<Answers: View>: View {
             WelcomeCardFacts(series: series, provider: provider, isOut: isOut, compact: compact)
 
             answers
+                .recordsSnapshotFrame("welcome-card-answers")
                 .padding(.top, WelcomeCardLayout.blockTop)
         }
     }

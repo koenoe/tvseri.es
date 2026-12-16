@@ -146,9 +146,6 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var title: String
         public var body: String
         public var allOfIt: String
-        /// A season stop picked on Watched, which counts on Watching:
-        /// "{label} · Watching" ("Up to S2 · Watching")
-        public var countsOnWatching: String
         /// A series picked on Watching, shown held on Watched: "Watching · {label}"
         public var onWatching: String
         /// "Pick a season": when the seasons don't fit as buttons.
@@ -160,12 +157,19 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var seasonNote: String
         /// "{title}: seen up to a season": a tile's season button, for VoiceOver.
         public var seasons: String
+        /// "Goes on your Stopped shelf. Still watching? Add it in the step
+        /// before.": under the stops.
+        public var stopNote: String
+        /// "Stopped after {label}": a season stop ("S4"), and a stopped
+        /// series' tile.
+        public var stoppedAfter: String
+        /// "Stopped part way…": a one-season series' stop, which opens the
+        /// episode picker (`WelcomeAnswer.picksEpisode`).
+        public var stoppedPartWay: String
         public var tabs: [Tab]
-        /// "Up to season {n}"
-        public var upToSeason: String
 
         private enum CodingKeys: String, CodingKey {
-            case title, body, allOfIt, countsOnWatching, onWatching, pickSeason, question, season, seasonNote, seasons, tabs, upToSeason
+            case title, body, allOfIt, onWatching, pickSeason, question, season, seasonNote, seasons, stopNote, stoppedAfter, stoppedPartWay, tabs
         }
 
         public init(from decoder: any Decoder) throws {
@@ -173,16 +177,17 @@ public struct Welcome: Decodable, Sendable, Equatable {
             title = try c.decode(String.self, forKey: .title)
             body = try c.decode(String.self, forKey: .body)
             allOfIt = try c.decode(String.self, forKey: .allOfIt)
-            countsOnWatching = try c.decode(String.self, forKey: .countsOnWatching)
             onWatching = try c.decode(String.self, forKey: .onWatching)
             pickSeason = try c.decode(String.self, forKey: .pickSeason)
             question = try c.decode(String.self, forKey: .question)
             season = try c.decode(String.self, forKey: .season)
             seasonNote = try c.decode(String.self, forKey: .seasonNote)
             seasons = try c.decode(String.self, forKey: .seasons)
+            stopNote = try c.decode(String.self, forKey: .stopNote)
+            stoppedAfter = try c.decode(String.self, forKey: .stoppedAfter)
+            stoppedPartWay = try c.decode(String.self, forKey: .stoppedPartWay)
             // A list this build can't ask for is left out of the tabs.
             tabs = try c.decode([Tab].self, forKey: .tabs).filter { $0.list != .unknown }
-            upToSeason = try c.decode(String.self, forKey: .upToSeason)
         }
     }
 
@@ -288,9 +293,13 @@ extension Welcome {
         case .label: "{label}"
         case .onWatched: watching.onWatched
         case .onWatching: watched.onWatching
-        case .countsOnWatching: watched.countsOnWatching
         }
         return Self.fill(template, ["label": label])
+    }
+
+    /// A season stop's words: "Stopped after S4" (the web's `S${n}`).
+    public func stoppedAfter(season: Int) -> String {
+        Self.fill(watched.stoppedAfter, ["label": "S\(season)"])
     }
 
     /// Cuts an overview cleanly after a whole sentence once it passes `max`

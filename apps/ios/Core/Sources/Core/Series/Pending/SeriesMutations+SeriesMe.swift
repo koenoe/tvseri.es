@@ -62,6 +62,14 @@ extension SeriesMutations {
             }
             syncOptimisticProgress(&me)
 
+        case .stopAt:
+            // Its counts are the server's to say (`isGuessedLocally`).
+            me.started = true
+            me.lists.watchlist = false
+            me.askFirstTracking = false
+            me.allWatched = false
+            apply(.prefs(.init(paused: .some("stop"))), to: &me)
+
         case let .prefs(patch):
             if patch.firstTrackingAnswered != nil {
                 me.askFirstTracking = false

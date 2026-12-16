@@ -184,6 +184,12 @@ public final class SeriesEntry {
                 if mark != .skipped { mark = .open }
             case .markNext where me?.remote.next.episode == ref:
                 mark = .watched
+            case let .stopAt(target) where ref.seasonNumber > 0:
+                if ref <= target {
+                    if mark != .skipped { mark = .watched }
+                } else if mark?.isWatched == true {
+                    mark = .open
+                }
             case let .prefs(patch):
                 if patch.skip?.contains(ref.code) == true { mark = .skipped }
                 if patch.unskip?.contains(ref.code) == true { mark = .open }
@@ -475,6 +481,8 @@ public final class SeriesEntry {
         switch command {
         case let .markScope(season, _), let .unmarkScope(season):
             season.map { [$0] } ?? Set(base.seasons.keys.filter { $0 > 0 })
+        case .stopAt:
+            Set(base.seasons.keys.filter { $0 > 0 })
         case .markNext:
             Set([base.me?.remote.next.episode?.seasonNumber].compactMap(\.self))
         case .setInList:
@@ -492,7 +500,7 @@ public final class SeriesEntry {
             base.me = me
         }
         base.library = (base.library ?? LibraryPatch()).applying(command, me: base.me)
-        if case let .prefs(patch) = command, case .some("stop") = patch.paused { base.upNext = .none }
+        if command.stops { base.upNext = .none }
         placedAt = clock
         epoch &+= 1
         redraw()
@@ -528,7 +536,7 @@ extension SeriesMarkCommand {
     /// drawing of it is a guess until the history is read again.
     var isGuessedLocally: Bool {
         switch self {
-        case .markNext: true
+        case .markNext, .stopAt: true
         case let .markEpisodes(items): items.contains { if case .release = $0.when { true } else { false } }
         default: false
         }

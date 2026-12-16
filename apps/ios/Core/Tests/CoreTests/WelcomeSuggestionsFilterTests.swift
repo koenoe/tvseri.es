@@ -17,7 +17,7 @@ struct WelcomeSuggestionsFilterTests {
             let part = rng.pick(SetupPart.allCases)
 
             let shown = WelcomeSession.suggestions(tiles, for: part) {
-                watching.contains($0) ? .onWatching : rng.pick([.label, .countsOnWatching, nil] as [WelcomeTileWords?])
+                watching.contains($0) ? .onWatching : rng.pick([.label, .onWatched, nil] as [WelcomeTileWords?])
             }
 
             if part == .watched {

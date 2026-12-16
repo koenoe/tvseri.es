@@ -113,13 +113,15 @@ nonisolated enum DemoWelcomeData {
       "watched": {
         "allOfIt": "All of it",
         "body": "Tap every series you’ve seen all of. Pick a season for the ones you stopped.",
-        "countsOnWatching": "{label} · Watching",
         "onWatching": "Watching · {label}",
         "pickSeason": "Pick a season",
         "season": "Season {n}",
         "question": "How far did you get?",
         "seasonNote": "Marks every episode up to the end of that season as seen.",
         "seasons": "{title}: seen up to a season",
+        "stopNote": "Goes on your Stopped shelf. Still watching? Add it in the step before.",
+        "stoppedAfter": "Stopped after {label}",
+        "stoppedPartWay": "Stopped part way…",
         "tabs": [
           {
             "label": "Top rated",
@@ -130,8 +132,7 @@ nonisolated enum DemoWelcomeData {
             "list": "trending"
           }
         ],
-        "title": "What have you watched?",
-        "upToSeason": "Up to season {n}"
+        "title": "What have you watched?"
       },
       "watching": {
         "answers": {

@@ -21,7 +21,6 @@ struct WelcomeStandingTests {
     private struct WordsCase: Decodable {
         let expected: String?
         let kind: String?
-        let markedOnWatched: Bool
         let step: String
     }
 
@@ -50,8 +49,8 @@ struct WelcomeStandingTests {
         #expect(!rule.cases.isEmpty)
         for c in rule.cases {
             let step = try #require(SetupPart(rawValue: c.step))
-            let words = WelcomeTileWords(try Self.state(c.kind), on: step, markedOnWatched: c.markedOnWatched)
-            #expect(words?.rawValue == c.expected, "\(c.step), \(c.kind ?? "nil"), \(c.markedOnWatched)")
+            let words = WelcomeTileWords(try Self.state(c.kind), on: step)
+            #expect(words?.rawValue == c.expected, "\(c.step), \(c.kind ?? "nil")")
         }
     }
 
@@ -73,24 +72,26 @@ struct WelcomeStandingTests {
         #expect(session.count(.watched) == 1)
     }
 
-    /// Owner decision 16 Dec: a season stop picked on Watched lands In
-    /// progress, so it counts on Watching, and Watched keeps it in its grid
-    /// with the server's words: "Up to S2 · Watching".
-    @Test func aSeasonStopPickedOnWatchedCountsOnWatching() throws {
+    /// Owner decision 16 Dec: Watched is history, so a stop picked there
+    /// lands on Stopped and counts on Watched, in its own words ("Stopped
+    /// after S2"); Watching holds it in Watched's words.
+    @Test(arguments: [WelcomeAnswer.season(2), .stoppedAt(Episode.Ref(seasonNumber: 1, episodeNumber: 5))])
+    func aStopPickedOnWatchedCountsOnWatched(_ answer: WelcomeAnswer) throws {
         let welcome = try JSONDecoder().decode(Welcome.self, from: Contract.data("app/welcome/new-member.json"))
         let page = try JSONDecoder().decode(WelcomeSuggestions.self, from: Contract.data("app/welcome-suggestions/top-rated.json"))
         let session = WelcomeSession()
         session.receive(page, list: .topRated, page: 1)
         let id = try #require(page.items.first?.seriesId)
+        let label = answer == .season(2) ? "Stopped after S2" : "Stopped after S01E05"
 
-        session.apply(WelcomeState(kind: .watching, label: "Up to S2"), to: id, in: .watched)
+        session.apply(WelcomeState(kind: .stopped, label: label), to: id, in: .watched)
 
-        #expect(session.standing(id, on: .watching) == .ticked)
-        #expect(session.standing(id, on: .watched) == .held)
-        #expect(session.count(.watching) == 1)
-        #expect(session.count(.watched) == 0)
-        let words = try #require(session.words(id, on: .watched))
-        #expect(welcome.words(words, label: "Up to S2") == "Up to S2 · Watching")
+        #expect(session.standing(id, on: .watched) == .ticked)
+        #expect(session.standing(id, on: .watching) == .held)
+        #expect(session.count(.watched) == 1)
+        #expect(session.count(.watching) == 0)
+        #expect(welcome.words(try #require(session.words(id, on: .watched)), label: label) == label)
+        #expect(welcome.words(try #require(session.words(id, on: .watching)), label: label) == "Watched \u{00B7} \(label)")
         #expect(session.suggestions(page.items, for: .watched).contains { $0.seriesId == id })
     }
 
@@ -116,7 +117,7 @@ struct WelcomeStandingTests {
     /// exactly what it ticks, and every pick is ticked on one step only.
     @Test func everyPickIsTickedAndCountedOnExactlyOneStep() {
         var rng = SeededGenerator(seed: 0x57A4_D146)
-        let kinds: [WelcomeState.Kind] = [.watching, .watchlist, .upToDate, .finished]
+        let kinds: [WelcomeState.Kind] = [.watching, .watchlist, .upToDate, .finished, .stopped]
         for _ in 0..<500 {
             let ids = Array(1...12)
             let session = WelcomeSession()
@@ -148,7 +149,7 @@ struct WelcomeStandingTests {
     /// An answer without the server's words for a tile doesn't decode:
     /// the app and the App API change together.
     @Test func theTileWordsAreRequired() throws {
-        for (section, key) in [("watching", "onWatched"), ("watched", "countsOnWatching")] {
+        for (section, key) in [("watching", "onWatched"), ("watched", "onWatching")] {
             var json = try #require(JSONSerialization.jsonObject(with: Contract.data("app/welcome/new-member.json")) as? [String: Any])
             var words = try #require(json[section] as? [String: Any])
             #expect(words[key] is String)

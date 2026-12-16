@@ -1,12 +1,15 @@
 import Foundation
 
 /// Where the viewer stands with a suggested series, worded by the server
-/// ("Up to S02E05", "Just started", "Seen it all", "Watchlist"); nil while
+/// ("Up to S02E05", "Just started", "Seen it all", "Stopped after S4",
+/// "Watchlist"); nil while
 /// it isn't picked. A kind a later server adds reads as `unknown` and still
 /// shows its words.
 public struct WelcomeState: Decodable, Sendable, Equatable {
     public enum Kind: String, OpenEnum {
         case finished
+        /// A partial watch picked on Watched: "Stopped after S4".
+        case stopped
         case upToDate = "up-to-date"
         case watching
         case watchlist

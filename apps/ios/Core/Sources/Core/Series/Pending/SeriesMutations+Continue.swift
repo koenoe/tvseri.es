@@ -27,6 +27,8 @@ extension SeriesMutations {
                 return advance(item, count: 1, markedCode: nil, isSkip: true, now: now)
             }
             return item
+        case .stopAt:
+            return nil
         case .unmarkEpisodes, .setInList:
             return item
         }

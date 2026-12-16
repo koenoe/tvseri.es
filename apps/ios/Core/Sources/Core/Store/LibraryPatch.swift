@@ -101,6 +101,12 @@ public struct LibraryPatch: Sendable, Equatable {
             case .unchanged:
                 break
             }
+        case .stopAt:
+            next.watchlist = false
+            next.finished = false
+            next.stopped = true
+            next.snoozed = false
+            next.watching = false
         }
         return next
     }

@@ -1,13 +1,14 @@
 import Foundation
 
 extension WelcomeState.Kind {
-    /// The welcome step a series counts on, by its shelf (owner decision
+    /// The welcome step a series counts on, by its shelf (owner decisions
     /// 16 Dec 2026, the API's `shelfPart`): watching or the watchlist on
-    /// Watching; up to date or finished on Watched. A kind a later server
-    /// adds counts on Watching, as everything but those two did before.
+    /// Watching; up to date, finished or stopped (Watched is history) on
+    /// Watched. A kind a later server adds counts on Watching, as
+    /// everything but those did before.
     public var part: SetupPart {
         switch self {
-        case .finished, .upToDate: .watched
+        case .finished, .stopped, .upToDate: .watched
         case .watching, .watchlist, .unknown: .watching
         }
     }
@@ -21,9 +22,8 @@ extension WelcomeState.Kind {
 public enum WelcomeStanding: String, Sendable, Equatable {
     case ticked, held, unpicked
 
-    /// Each series counts on one step, by its shelf, wherever it was picked:
-    /// a season stop picked on Watched counts on Watching. Steps without a
-    /// grid have no picks.
+    /// Each series counts on one step, by its shelf, wherever it was picked.
+    /// Steps without a grid have no picks.
     public init(_ state: WelcomeState?, on step: SetupPart) {
         guard let state, step == .watching || step == .watched else {
             self = .unpicked
@@ -37,30 +37,23 @@ public enum WelcomeStanding: String, Sendable, Equatable {
 /// filled with the state's label (`Welcome.words(_:label:)`): the web's
 /// `welcomeTileWords`, replayed from `contract/rules/welcome-standing`.
 public enum WelcomeTileWords: String, Sendable, Equatable {
-    /// Its own label, where it counts: "Up to S02E05"
+    /// Its own label, where it counts: "Up to S02E05", "Stopped after S4"
     case label
     /// On Watching, a series that counts on Watched: "Watched · Seen it all"
     case onWatched
-    /// On Watched, a series picked on Watching: "Watching · Up to S02E05".
-    /// Watched's suggestions leave these out.
+    /// On Watched, a series that counts on Watching: "Watching · Up to
+    /// S02E05". Watched's suggestions leave these out.
     case onWatching
-    /// On Watched, a season stop picked there, which counts on Watching:
-    /// "Up to S2 · Watching"
-    case countsOnWatching
 
     /// nil while `state` isn't picked.
-    public init?(_ state: WelcomeState?, on step: SetupPart, markedOnWatched: Bool) {
+    public init?(_ state: WelcomeState?, on step: SetupPart) {
         switch WelcomeStanding(state, on: step) {
         case .unpicked:
             return nil
         case .ticked:
             self = .label
         case .held:
-            if step == .watching {
-                self = .onWatched
-            } else {
-                self = markedOnWatched ? .countsOnWatching : .onWatching
-            }
+            self = step == .watching ? .onWatched : .onWatching
         }
     }
 }

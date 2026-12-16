@@ -19,7 +19,8 @@ struct WelcomeCardOverlay: @MainActor DuoOverlay {
 }
 
 /// Native series focus card for Watching ("I'm up to…", "Just started",
-/// or "Watchlist" for upcoming) and Watched ("All of it", "Up to season n"):
+/// or "Watchlist" for upcoming) and Watched ("All of it", "Stopped after Sn",
+/// "Stopped part way…" for a series of one season):
 /// two pages, the series (`WelcomeCardSeriesPage`) and its picker
 /// (`WelcomeCardPickerPage`), on the series' backdrop
 /// (`WelcomeCardBackdrop`).
@@ -278,11 +279,18 @@ struct WelcomeSeriesCard: View {
         }
     }
 
+    /// The viewer's seasons once read, the series' before, and the tile's
+    /// count while the card loads, so the answers (the stops, or Stopped
+    /// part way…, and their note) take their shape on the first frame (the
+    /// web's `cardSeasons`).
     private var offeredSeasons: [Int] {
         if let history = page?.history {
             return history.seasonsToOffer
         }
-        return resolvedSeries?.seasons.filter { $0.number > 0 }.map(\.number).sorted() ?? []
+        if let series = resolvedSeries {
+            return series.seasons.filter { $0.number > 0 }.map(\.number).sorted()
+        }
+        return (0 ..< (tile.seasons ?? 0)).map { $0 + 1 }
     }
 
     /// Fires the optimistic write and dismisses immediately so taps never wait

@@ -2,16 +2,42 @@ import Foundation
 
 /// What a welcome card answers for one series: the watching step's ("I'm
 /// up to…" with the episode tapped, Just started, Remove, or Watchlist for
-/// a series not out yet) and the watched step's (All of it as `seenAll`, a
-/// tile's tap too, and the season stops: Up to season n; the last aired
-/// season is all of it). The web's `WelcomeAnswer` (`lib/welcome/answers.ts`).
+/// a series not out yet) and the watched step's, which is history (owner
+/// decision 16 Dec 2026): All of it as `seenAll` (a tile's tap too), and
+/// the stops that put it on Stopped, "Stopped after Sn" for a season (the
+/// last aired season is all of it) and, for a series of one season,
+/// "Stopped part way…" at an episode. The web's `WelcomeAnswer`
+/// (`lib/welcome/answers.ts`).
 public enum WelcomeAnswer: Sendable, Equatable {
     case started
     case upTo(Episode.Ref)
     case seenAll
+    /// Watched: stopped after season n.
     case season(Int)
+    /// Watched: stopped after this episode.
+    case stoppedAt(Episode.Ref)
     case remove
     case watchlist
+
+    /// Whether the card's picker asks for an episode: always on Watching,
+    /// and on Watched for a series of one season, which has no season stop
+    /// ("Stopped part way…"); else Watched asks for a season. The web's
+    /// `picksEpisode` (`lib/welcome/answers.ts`).
+    public static func picksEpisode(on part: SetupPart, seasons: [Int]) -> Bool {
+        part == .watching || seasons.count == 1
+    }
+
+    /// Whether Watched offers a stop beside All of it, and so its note: any
+    /// series with a season to offer.
+    public static func stops(on part: SetupPart, seasons: [Int]) -> Bool {
+        part == .watched && !seasons.isEmpty
+    }
+
+    /// The answer an episode picked in the card's picker stands for: up to
+    /// it on Watching, stopped after it on Watched.
+    public static func episode(_ ref: Episode.Ref, on part: SetupPart) -> WelcomeAnswer {
+        part == .watched ? .stoppedAt(ref) : .upTo(ref)
+    }
 }
 
 extension SeriesHistory {
@@ -27,9 +53,9 @@ extension SeriesHistory {
     /// marks now: nil when it changes nothing. Every mark is undated ("I
     /// don't remember") and its toast names no date, as the welcome offers
     /// none (the web's `omitWhen`). Just started marks the first aired episode alone
-    /// (the one write that puts a series on Watching); a season stop marks
-    /// up to that season's last aired episode, all of it for the last aired
-    /// season; Remove unmarks the regular episodes, or takes a series with
+    /// (the one write that puts a series on Watching); a season stop is
+    /// stopped after that season's last aired episode, all of it for the
+    /// last aired season; Remove unmarks the regular episodes, or takes a series with
     /// none watched off the watchlist (the web's `writeFor`).
     public func welcomePlan(_ answer: WelcomeAnswer, watchlisted: Bool) -> MarkPlan? {
         switch answer {
@@ -44,7 +70,10 @@ extension SeriesHistory {
             guard let last = airedRegular.last(where: { $0.seasonNumber == number }),
                   number < (seasonsToOffer.last ?? 0)
             else { return seenAll }
-            return upToPress(target: last, when: .unknown, omitWhen: true)
+            return stopPlan(after: last)
+        case let .stoppedAt(ref):
+            // Stopped after the last aired episode is all of it.
+            return ref == airedRegular.last ? seenAll : stopPlan(after: ref)
         case .remove:
             if regularSeasons.contains(where: { $0.episodes.contains(where: \.isWatched) }) {
                 return MarkPlan(commands: [.unmarkScope(seasonNumber: nil)])
@@ -53,6 +82,12 @@ extension SeriesHistory {
         case .watchlist:
             return watchlisted ? nil : MarkPlan(commands: [.setInList(list: .watchlist, value: true)])
         }
+    }
+
+    /// Up to `ref`, then Stopped, in one write (`stop-at`): a partial watch
+    /// picked on Watched. Its Undo takes back the marks and the stop.
+    private func stopPlan(after ref: Episode.Ref) -> MarkPlan {
+        MarkPlan(commands: [.stopAt(ref)])
     }
 
     private var seenAll: MarkPlan? {

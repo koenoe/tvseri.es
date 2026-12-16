@@ -65,13 +65,52 @@ struct WelcomeAnswerTests {
         #expect(plan.commands == [.markScope(seasonNumber: nil, when: .unknown)])
     }
 
-    @Test func aSeasonStopMarksToItsEndAndTheLastSeasonIsAllOfIt() throws {
+    /// Watched is history: a season stop is stopped after that season's
+    /// last aired episode, in one write; the last aired season is All of it.
+    @Test func aSeasonStopIsStoppedAfterItsEndAndTheLastSeasonIsAllOfIt() throws {
         let history = Self.history()
         #expect(history.seasonsToOffer == [1, 2, 3])
         let first = try #require(history.welcomePlan(.season(1), watchlisted: false))
-        #expect(first.commands == [.markEpisodes([1, 2, 3].map { .init(ref: Self.ref(1, $0), when: .unknown) })])
+        #expect(first.commands == [.stopAt(Self.ref(1, 3))])
         let last = try #require(history.welcomePlan(.season(3), watchlisted: false))
         #expect(last.commands == [.markScope(seasonNumber: nil, when: .unknown)])
+    }
+
+    /// Stopped part way: one write, whatever is marked already.
+    @Test func stoppedPartWayIsOneStopAtTheEpisode() throws {
+        let plan = try #require(Self.history(watched: [Self.ref(2, 3)]).welcomePlan(.stoppedAt(Self.ref(1, 2)), watchlisted: true))
+        #expect(plan.commands == [.stopAt(Self.ref(1, 2))])
+        #expect(plan.inputs.count == 1)
+        // the last aired episode is All of it, as the last aired season is
+        let last = try #require(Self.history().welcomePlan(.stoppedAt(Self.ref(3, 1)), watchlisted: false))
+        #expect(last.commands == [.markScope(seasonNumber: nil, when: .unknown)])
+    }
+
+    /// The App API's `stop-at` command, as the marks route reads it.
+    @Test func aStopAtPostsItsEpisode() throws {
+        let posted = try JSONSerialization.jsonObject(with: JSONEncoder().encode(SeriesMarkInput(.stopAt(Self.ref(1, 5))))) as? [String: Any]
+        #expect(posted?["kind"] as? String == "stop-at")
+        let upTo = posted?["upTo"] as? [String: Int]
+        #expect(upTo == ["seasonNumber": 1, "episodeNumber": 5])
+        #expect(posted?["via"] == nil)
+        let decoded = try JSONDecoder().decode(SeriesMarkCommand.self, from: Data(#"{"kind":"stop-at","upTo":{"seasonNumber":1,"episodeNumber":5}}"#.utf8))
+        #expect(decoded == .stopAt(Self.ref(1, 5)))
+    }
+
+    /// Drawn before the answer: up to the episode marked undated, the ones
+    /// after unmarked, and the series on Stopped (not Watching).
+    @Test func aStopAtIsDrawnAsMarksAndTheStop() throws {
+        var history = Self.history(watched: [Self.ref(2, 1), Self.ref(3, 1)])
+        SeriesMutations.apply(.stopAt(Self.ref(1, 2)), to: &history)
+        let marks = Dictionary(uniqueKeysWithValues: history.regularSeasons.flatMap { season in
+            season.episodes.map { (Episode.Ref(seasonNumber: season.seasonNumber, episodeNumber: $0.episodeNumber), $0.mark) }
+        })
+        #expect(marks[Self.ref(1, 1)] == .undated && marks[Self.ref(1, 2)] == .undated)
+        #expect(marks[Self.ref(1, 3)] == .open && marks[Self.ref(2, 1)] == .open && marks[Self.ref(3, 1)] == .open)
+        #expect(marks[Self.ref(3, 2)] == .unaired)
+        let shelves = LibraryPatch().applying(.stopAt(Self.ref(1, 2)), me: nil)
+        #expect(shelves.stopped == true && shelves.watching == false && shelves.finished == false && shelves.watchlist == false)
+        #expect(SeriesMarkCommand.stopAt(Self.ref(1, 2)).stops)
     }
 
     @Test func removeUnmarksWhatIsWatchedElseLeavesTheWatchlist() throws {
@@ -87,6 +126,36 @@ struct WelcomeAnswerTests {
         let add = try #require(Self.history().welcomePlan(.watchlist, watchlisted: false))
         #expect(add.commands == [.setInList(list: .watchlist, value: true)])
         #expect(Self.history().welcomePlan(.watchlist, watchlisted: true) == nil)
+    }
+
+    /// The card's picker asks for an episode on Watching, and on Watched
+    /// only for a series of one season ("Stopped part way…"): the web's
+    /// `picksEpisode`. Watched offers a stop, and its note, for any series
+    /// with a season to offer.
+    @Test(arguments: [
+        (SetupPart.watching, [Int](), true, false),
+        (.watching, [1, 2, 3], true, false),
+        (.watched, [1], true, true),
+        (.watched, [], false, false),
+        (.watched, [1, 2], false, true),
+        (.watched, Array(1 ... 9), false, true),
+    ])
+    func thePickerAsksForAnEpisodeOnWatchingAndForASeriesOfOneSeason(part: SetupPart, seasons: [Int], episode: Bool, stops: Bool) {
+        #expect(WelcomeAnswer.picksEpisode(on: part, seasons: seasons) == episode)
+        #expect(WelcomeAnswer.stops(on: part, seasons: seasons) == stops)
+        #expect(WelcomeAnswer.episode(Self.ref(1, 5), on: part) == (part == .watched ? .stoppedAt(Self.ref(1, 5)) : .upTo(Self.ref(1, 5))))
+    }
+
+    /// The tile's words before the states read lands, as the server words
+    /// a stop: "Stopped after S4", "Stopped after S01E05", on Stopped.
+    @MainActor
+    @Test func aStopIsDrawnStoppedInTheServersWords() throws {
+        let words = try JSONDecoder().decode(Welcome.self, from: Contract.data("app/welcome/new-member.json"))
+        let season = try #require(WelcomeSession.provisional(.season(4), words: words))
+        #expect(season == WelcomeState(kind: .stopped, label: "Stopped after S4"))
+        let episode = try #require(WelcomeSession.provisional(.stoppedAt(Self.ref(1, 5)), words: words))
+        #expect(episode == WelcomeState(kind: .stopped, label: "Stopped after S01E05"))
+        #expect(words.stoppedAfter(season: 2) == "Stopped after S2")
     }
 
     @Test func nothingAiredOffersNoStartAndNoSeasons() {

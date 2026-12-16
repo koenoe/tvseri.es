@@ -355,7 +355,7 @@ public final class WelcomeSession {
 
     /// Which words `id` shows on `part`'s grid; nil while it isn't picked.
     public func words(_ id: Int, on part: SetupPart) -> WelcomeTileWords? {
-        WelcomeTileWords(tilesByID[id]?.state, on: part, markedOnWatched: answeredIn[id] == .watched)
+        WelcomeTileWords(tilesByID[id]?.state, on: part)
     }
 
     /// The watching step's picks, in the order answered.
@@ -611,7 +611,9 @@ extension WelcomeSession {
         case let .upTo(ref):
             WelcomeState(kind: .watching, label: Welcome.fill(states?.upTo ?? "", ["code": ref.code]))
         case let .season(season):
-            WelcomeState(kind: .watching, label: Welcome.fill(states?.upToSeason ?? "", ["n": String(season)]))
+            WelcomeState(kind: .stopped, label: words?.stoppedAfter(season: season) ?? "")
+        case let .stoppedAt(ref):
+            WelcomeState(kind: .stopped, label: Welcome.fill(words?.watched.stoppedAfter ?? "", ["label": ref.code]))
         }
     }
 }

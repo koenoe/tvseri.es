@@ -279,13 +279,14 @@ struct WelcomeSessionTests {
             observedStateChange.withLock { $0 = true }
         }
 
-        session.apply(WelcomeState(kind: .watching, label: "Up to S2"), to: id, in: .watched)
+        session.apply(WelcomeState(kind: .stopped, label: "Stopped after S2"), to: id, in: .watched)
         #expect(observedStateChange.withLock { $0 })
         #expect(session.answeredStep(id) == .watched)
-        // A season stop lands In progress: it still counts on Watching
-        #expect(session.count(.watching) == 1)
-        #expect(session.count(.watched) == 0)
-        #expect(session.words(id, on: .watched) == .countsOnWatching)
+        // A stop lands on Stopped: Watched counts it now, not Watching
+        #expect(session.count(.watching) == 0)
+        #expect(session.count(.watched) == 1)
+        #expect(session.words(id, on: .watched) == .label)
+        #expect(session.words(id, on: .watching) == .onWatched)
     }
 
     /// The re-review's case: on Watching, then All of it on Watched, then
@@ -324,6 +325,56 @@ struct WelcomeSessionTests {
         #expect(session.count(.watching) == 1)
         #expect(session.count(.watched) == 0)
         #expect(session.suggestions([tile], for: .watched).isEmpty)
+    }
+
+    /// A season stop on Watched posts one `stop-at`, lands on Stopped and
+    /// counts on Watched; its Undo posts back exactly what the server
+    /// offered (the marks and the stop taken back) and draws what was
+    /// there before: nothing, or All of it picked first.
+    @Test(arguments: [nil, WelcomeState(kind: .finished, label: "Seen it all")])
+    func aStopIsOneWriteAndItsUndoIsTheServers(before: WelcomeState?) async throws {
+        let seriesJSON = try Contract.data("app/series/the-bear.json")
+        let historyJSON = try Contract.data("app/series-history/new.json")
+        let markJSON = try Contract.data("app/series-marks/stop-at.json")
+        let offered = try #require(JSONSerialization.jsonObject(with: markJSON) as? [String: Any])["undo"] as? [[String: Any]]
+        let served = Mutex(#"{"kind":"stopped","label":"Stopped after S1"}"#)
+        let (h, model) = try await signedIn { request in
+            switch request.url?.path() {
+            case "/api/app/series/136315": (200, [:], seriesJSON)
+            case "/api/app/series/136315/history": (200, [:], historyJSON)
+            case "/api/app/series/136315/marks": (200, [:], markJSON)
+            case "/api/app/welcome/states":
+                (200, [:], Data(#"{"states":[{"seriesId":136315,"state":\#(served.withLock { $0 })}]}"#.utf8))
+            default: (404, [:], Data())
+            }
+        }
+        let session = try Self.worded()
+        let tile = WelcomeTile(seriesId: 136_315, slug: "the-bear", title: "The Bear")
+        session.receive(WelcomeSuggestions(items: [tile], nextPage: nil, top: nil), list: .topRated, page: 1)
+        if let before { session.apply(before, to: 136_315, in: .watched) }
+
+        let page = SeriesPage(id: 136_315, region: "GB", model: model)
+        let result = try #require(await session.answer(.season(1), page: page, in: .watched, model: model))
+        #expect(session.state(136_315)?.kind == .stopped)
+        #expect(session.count(.watched) == 1)
+        #expect(session.count(.watching) == 0)
+        let stops = await h.server.requests.filter { $0.url?.path() == "/api/app/series/136315/marks" }
+        try #require(stops.count == 1)
+        let posted = try #require(JSONSerialization.jsonObject(with: stops[0].httpBody ?? Data()) as? [String: Any])
+        #expect(posted["kind"] as? String == "stop-at")
+        #expect(result.toast == "Stopped The Bear at S02E03")
+        // The server's Undo: what it unmarked restored, what it marked
+        // taken off, and the stop put back as it was.
+        #expect(result.undo.last == .prefs(.init(paused: .null)))
+        #expect(result.undo.count == offered?.count)
+
+        served.withLock { $0 = before.map { #"{"kind":"finished","label":"\#($0.label)"}"# } ?? "null" }
+        await session.undo(result, page: page, in: .watched, model: model)
+        let marks = await h.server.requests.filter { $0.url?.path() == "/api/app/series/136315/marks" }
+        let kinds = try marks.dropFirst().map { try #require(JSONSerialization.jsonObject(with: $0.httpBody ?? Data()) as? [String: Any])["kind"] as? String }
+        #expect(kinds == offered?.map { $0["kind"] as? String })
+        #expect(session.state(136_315) == before)
+        #expect(session.count(.watched) == (before == nil ? 0 : 1))
     }
 
     @Test func servicesChangedFailureClearsWatchingLoadingAndMarksFailedWhenEmpty() async throws {

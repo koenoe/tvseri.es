@@ -37,10 +37,25 @@ struct WelcomeCopyContractTests {
         #expect(w.username.picked.caughtUp.contains("{n}"))
         #expect(w.username.picked.watchlist.contains("{n}"))
         #expect(w.watched.pickSeason == "Pick a season")
+        #expect(w.watched.stoppedAfter == "Stopped after {label}")
+        #expect(w.watched.stoppedPartWay == "Stopped part way\u{2026}")
+        #expect(w.watched.stopNote.contains("Stopped"))
         #expect(!w.watching.upTo.title.isEmpty && !w.watching.upTo.body.isEmpty)
         #expect(!w.watching.upTo.failed.isEmpty)
         #expect(w.watching.upTo.notOut.contains("{n}"))
         #expect(w.watching.upTo.outOn.contains("{date}"))
+    }
+
+    /// Strict like the server's schema: an answer without the Stopped
+    /// words isn't one this build reads.
+    @Test(arguments: ["stoppedAfter", "stoppedPartWay", "stopNote"])
+    func aWelcomeWithoutTheStopWordsDoesNotDecode(_ key: String) throws {
+        var json = try #require(JSONSerialization.jsonObject(with: Contract.data("app/welcome/new-member.json")) as? [String: Any])
+        var watched = try #require(json["watched"] as? [String: Any])
+        watched[key] = nil
+        json["watched"] = watched
+        let data = try JSONSerialization.data(withJSONObject: json)
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(Welcome.self, from: data) }
     }
 
     /// Strict like the server's schema: the welcome isn't on main, so no

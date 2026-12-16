@@ -1,8 +1,9 @@
 import Core
 import SwiftUI
 
-/// The card's second page: Back over the glass picker, Watching's episodes
-/// (`WelcomeUpToPanel`) or Watched's seasons (`WelcomeSeasonStopPanel`).
+/// The card's second page: Back over the glass picker, the episodes
+/// (`WelcomeUpToPanel`: Watching's, and a one-season series' "Stopped part
+/// way…" on Watched) or Watched's seasons (`WelcomeSeasonStopPanel`).
 struct WelcomeCardPickerPage: View {
     let part: SetupPart
     let welcome: Welcome
@@ -32,7 +33,7 @@ struct WelcomeCardPickerPage: View {
             }
             .buttonStyle(.plain)
 
-            if part == .watching {
+            if WelcomeAnswer.picksEpisode(on: part, seasons: seasons) {
                 WelcomeUpToPanel(
                     welcome: welcome,
                     history: history,
@@ -40,7 +41,7 @@ struct WelcomeCardPickerPage: View {
                     ghostChips: ghostChips,
                     selectedSeason: $selectedSeason,
                     onRetry: onRetry,
-                    onPick: { onAnswer(.upTo($0)) }
+                    onPick: { onAnswer(WelcomeAnswer.episode($0, on: part)) }
                 )
             } else {
                 WelcomeSeasonStopPanel(

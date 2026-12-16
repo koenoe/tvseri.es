@@ -9,7 +9,6 @@ struct WelcomeTopChrome: View {
     /// Nil on the opening, which has only `Later`.
     let step: Step?
     let laterLabel: String
-    let laterAccessibilityLabel: String
     let showsLater: Bool
     let onBack: () -> Void
     let onLater: () -> Void
@@ -45,7 +44,7 @@ struct WelcomeTopChrome: View {
                 }
                 Spacer(minLength: 0)
                 if showsLater {
-                    WelcomeLaterPill(label: laterLabel, accessibilityLabel: laterAccessibilityLabel, action: onLater)
+                    WelcomeLaterPill(label: laterLabel, action: onLater)
                 }
             }
             .padding(.leading, insets.leading)
@@ -106,7 +105,6 @@ struct WelcomeTopChrome: View {
 /// `Later`: the cover's way out, a glass capsule as tall as Back.
 private struct WelcomeLaterPill: View {
     let label: String
-    let accessibilityLabel: String
     let action: () -> Void
 
     var body: some View {
@@ -119,6 +117,5 @@ private struct WelcomeLaterPill: View {
                 .glassEffect(.regular.interactive(), in: .capsule)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: accessibilityLabel))
     }
 }

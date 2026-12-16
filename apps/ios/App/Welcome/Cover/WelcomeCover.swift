@@ -166,8 +166,8 @@ struct WelcomeCover: View {
             VStack(spacing: Spacing.s8) {
                 Color.clear
                     .frame(height: WelcomeTopChrome.reserved(pose: pose, windowSafeTop: windowSafeTop, cameraLine: windowCameraLine))
-                if isOffline {
-                    WelcomeOfflineBanner(text: offlineText)
+                if isOffline, let welcome = session.welcome {
+                    WelcomeOfflineBanner(text: welcome.actions.offline)
                         .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
@@ -190,8 +190,7 @@ struct WelcomeCover: View {
             if session.flow.isOpening {
                 WelcomeTopChrome(
                     step: nil,
-                    laterLabel: laterLabel(welcome),
-                    laterAccessibilityLabel: welcome.actions.later,
+                    laterLabel: welcome.actions.later,
                     showsLater: true,
                     onBack: {},
                     onLater: onClose
@@ -206,8 +205,7 @@ struct WelcomeCover: View {
                         canGoBack: session.flow.canGoBack,
                         backLabel: welcome.actions.back
                     ),
-                    laterLabel: laterLabel(welcome),
-                    laterAccessibilityLabel: welcome.actions.later,
+                    laterLabel: welcome.actions.later,
                     showsLater: !session.flow.isLast,
                     onBack: goBack,
                     onLater: onClose
@@ -223,14 +221,6 @@ struct WelcomeCover: View {
                 .frame(maxWidth: .infinity, alignment: .top)
                 .transition(.opacity)
         }
-    }
-
-    private func laterLabel(_ welcome: Welcome) -> String {
-        welcome.actions.later
-    }
-
-    private var offlineText: String {
-        session.welcome?.actions.offline ?? ""
     }
 
     // MARK: Ground

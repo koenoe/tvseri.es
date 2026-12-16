@@ -39,7 +39,7 @@ struct WelcomeBottomBar: View {
                         style: .welcome(height: barHeight, floating: true),
                         onSubmitQuery: { _ in }
                     )
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .leading)))
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .leading)))
                 } else if part == .history {
                     finishButton
                     Spacer(minLength: 0)

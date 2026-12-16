@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import SwapIn from '@/components/motion/SwapIn';
 import cn from '@/lib/cn';
+import { profileLine } from '@/lib/connections/cardWords';
 import type { ServiceCardStatus } from '@/lib/connections/serviceCard';
 import LocalMoment from './LocalMoment';
 import { BODY_STACK_CLASS, OPTIONS_CLASS } from './layout';
@@ -29,19 +30,6 @@ function LatestEntry({ latest }: Readonly<{ latest: ConnectionLatest }>) {
     </div>
   );
 }
-
-const profileLine = ({
-  profileName,
-  total,
-}: Pick<ServiceCardStatus, 'profileName' | 'total'>): string =>
-  [
-    profileName ?? 'Your profile',
-    total === null
-      ? null
-      : `${total.toLocaleString('en-GB')} episodes in its history`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
 
 /**
  * A manual-sync service's Sync now goes through the extension: where this

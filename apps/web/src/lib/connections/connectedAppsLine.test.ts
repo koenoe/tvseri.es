@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   connectableAppsLine,
+  connectedAppsMoment,
   connectedAppsSummary,
   connectedAppsText,
 } from '@/lib/connections/connectedAppsLine';
@@ -136,5 +137,28 @@ describe('the Connected apps summary', () => {
     expect(
       text(plex({ connected: false }), netflix({ connected: false })),
     ).toBe(connectableAppsLine());
+  });
+});
+
+describe('the summary’s moment', () => {
+  const moment = (...args: Parameters<typeof connectedAppsSummary>) =>
+    connectedAppsMoment(connectedAppsSummary(...args), args[0]);
+
+  it('ends Plex receiving, alone, with its last scrobble', () => {
+    expect(moment(plex({ lastReceivedAt: 1_000 }), {})).toEqual({
+      at: 1_000,
+      prefix: 'Plex receiving · ',
+    });
+  });
+
+  it('has none beside another app, or while Plex isn’t receiving', () => {
+    expect(
+      moment(plex({ lastReceivedAt: 1_000 }), netflix({ lastSyncedAt: 1 })),
+    ).toBeNull();
+    expect(
+      moment(plex({ lastReceivedAt: 1_000, paused: true }), {}),
+    ).toBeNull();
+    expect(moment(plex(), {})).toBeNull();
+    expect(moment(null, netflix({ lastSyncedAt: 1 }))).toBeNull();
   });
 });

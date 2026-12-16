@@ -134,6 +134,23 @@ export function connectedAppsText(summary: ConnectedAppsSummary): string {
   }
 }
 
+/**
+ * Where the summary ends with a moment: Plex alone and receiving, "Plex
+ * receiving · 21:14 today", worded on the viewer's clock after `prefix`
+ * (`formatMoment`'s `time-first`). Null for any other summary.
+ */
+export function connectedAppsMoment(
+  summary: ConnectedAppsSummary,
+  plex: WebhookStatus | null,
+): Readonly<{ at: number; prefix: string }> | null {
+  return summary.kind === 'one' &&
+    plex?.connected &&
+    plexStateOf(plex) === 'on' &&
+    plex.lastReceivedAt !== null
+    ? { at: plex.lastReceivedAt, prefix: 'Plex receiving · ' }
+    : null;
+}
+
 /** "Netflix, Prime Video and more" past two names, in the page's order */
 export function connectableAppsLine(): string {
   const names = [

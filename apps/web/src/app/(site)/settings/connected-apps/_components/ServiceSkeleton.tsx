@@ -2,7 +2,7 @@ import { type ConnectionService, isManualSync } from '@tvseri.es/schemas';
 import AppHeaderGhost, {
   APP_CARD_GHOST_CLASS,
 } from '@/components/connections/AppHeaderGhost';
-import { MANUAL_SYNC_PILL } from '@/components/connections/ManualSyncPill';
+import { MANUAL_SYNC_PILL } from '@/lib/connections/cardWords';
 import { connectedService } from '@/lib/connections/services';
 
 /**
@@ -16,7 +16,7 @@ export default function ServiceSkeleton({
   // No state pill: a card that turns out connected draws one in the same
   // row. A manual-sync service's fact is known already
   const pills: ReadonlyArray<string> = isManualSync(service)
-    ? [MANUAL_SYNC_PILL]
+    ? [MANUAL_SYNC_PILL.word]
     : [];
   return (
     <div aria-hidden="true" inert>

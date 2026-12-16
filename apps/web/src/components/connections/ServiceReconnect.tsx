@@ -1,5 +1,6 @@
 'use client';
 
+import { CONNECT_AGAIN } from '@/lib/connections/cardWords';
 import type { ExtensionCheck } from '@/lib/extension/extension';
 import ServiceConnectActions from './ServiceConnectActions';
 import { useConnectedService } from './ServiceContext';
@@ -25,7 +26,7 @@ export default function ServiceReconnect({
       <p className="text-meta text-white/80">{copy.reconnect}</p>
       <ServiceConnectActions
         extension={extension}
-        label="Connect again"
+        label={CONNECT_AGAIN}
         onConnect={onConnect}
         pending={pending}
       />

@@ -1,5 +1,6 @@
 'use client';
 
+import { connectLabel } from '@/lib/connections/cardWords';
 import type { ExtensionCheck } from '@/lib/extension/extension';
 import HowItWorks from './HowItWorks';
 import ServiceConnectActions from './ServiceConnectActions';
@@ -20,7 +21,7 @@ export default function ServiceIdleBody({
   pending: boolean;
 }>) {
   const { copy, name } = useConnectedService();
-  const label = `Connect ${name}`;
+  const label = connectLabel(name);
   return (
     <>
       {extension === 'unsupported' ? null : <SetupSteps lines={copy.steps} />}

@@ -1,10 +1,9 @@
+import { MANUAL_SYNC_PILL } from '@/lib/connections/cardWords';
 import type { AppBrand } from '@/lib/connections/services';
 import AppPill from './AppPill';
 
-/** A manual-sync service's fact: also drawn by its placeholder */
-export const MANUAL_SYNC_PILL = 'Manual sync only';
-
-const [FIRST, ...REST] = MANUAL_SYNC_PILL.split(' ');
+const { short, word } = MANUAL_SYNC_PILL;
+const REST = word.slice(short.length + 1);
 
 /**
  * Outlined: a fact, not a control. A phone-wide header has room for the state
@@ -16,8 +15,8 @@ export default function ManualSyncPill({
 }: Readonly<{ brand: AppBrand }>) {
   return (
     <AppPill brand={brand} variant="fact">
-      {FIRST}
-      <span className="max-md:sr-only"> {REST.join(' ')}</span>
+      {short}
+      <span className="max-md:sr-only"> {REST}</span>
     </AppPill>
   );
 }

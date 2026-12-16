@@ -2,12 +2,12 @@ import { plural, regionName } from '@tvseri.es/utils';
 import { FailedLine } from '@/components/connections/LineSkeleton';
 import LocalMoment from '@/components/connections/LocalMoment';
 import {
+  connectedAppsMoment,
   connectedAppsSummary,
   connectedAppsText,
 } from '@/lib/connections/connectedAppsLine';
 import { loadPlexStatus } from '@/lib/connections/loadPlex';
 import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
-import { plexStateOf } from '@/lib/connections/plexState';
 import { importedEpisodes, importStands } from '@/lib/import/lastImport';
 import { PASSKEYS_NAV_LINE } from '@/lib/passkeys/passkeyCopy';
 import { getSettingsSessionOrNull, getSettingsViewer } from '../_data/session';
@@ -64,13 +64,9 @@ async function ConnectedAppsLine() {
     loadConnectionStatuses(accessToken),
   ]);
   const summary = connectedAppsSummary(plex, services);
-  if (
-    summary.kind === 'one' &&
-    plex?.connected &&
-    plexStateOf(plex) === 'on' &&
-    plex.lastReceivedAt !== null
-  ) {
-    return <LocalMoment at={plex.lastReceivedAt} prefix="Plex receiving · " />;
+  const moment = connectedAppsMoment(summary, plex);
+  if (moment) {
+    return <LocalMoment at={moment.at} prefix={moment.prefix} />;
   }
   return connectedAppsText(summary);
 }

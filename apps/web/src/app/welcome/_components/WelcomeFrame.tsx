@@ -8,6 +8,7 @@ import PageSlide from '@/components/motion/PageSlide';
 import type { Art } from './Ground';
 import Ground from './Ground';
 import { WELCOME_STAGE } from './layout';
+import OfflineLine from './OfflineLine';
 
 type Props = Readonly<{
   art: Art | null;
@@ -16,8 +17,10 @@ type Props = Readonly<{
   children: ReactNode;
   /** 1 forward, -1 back */
   direction: number;
-  /** The opening: the sharp backdrop */
+  /** The opening: the sharp backdrop, no offline line */
   isIntro: boolean;
+  /** The offline line's words */
+  offline: string;
   pageKey: string;
   topBar: ReactNode;
 }>;
@@ -32,6 +35,7 @@ export default function WelcomeFrame({
   children,
   direction,
   isIntro,
+  offline,
   pageKey,
   topBar,
 }: Props) {
@@ -51,6 +55,7 @@ export default function WelcomeFrame({
       {topBar}
       <div className={WELCOME_STAGE}>
         <div className="relative flex h-full flex-col overflow-hidden">
+          <OfflineLine hidden={isIntro} text={offline} />
           <div className="min-h-0 flex-1 overflow-hidden">
             <PageSlide
               className="h-full"

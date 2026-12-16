@@ -69,14 +69,12 @@ export const HANDLE_CLASS = 'truncate text-body-sm font-semibold text-white';
 
 export const HEAD = 'flex flex-col items-center gap-4 text-center';
 /**
- * From md to lg the 56px title wraps (a 704px column at 768), and that second
- * line costs the services card its place above Skip under 802px tall (one
- * row's height, `viewportFit`): there the title takes the phone's display
- * size and one line, as it has just under md. Its ghost draws the same words
- * in these classes (`HeadGhost`), so it wraps with it.
+ * The display-size title at every height: from md to lg it wraps (a 704px
+ * column at 768), and on a short tablet window the services card's row then
+ * sits under Skip until the step scrolls, as every step does (`FOOT_ROOM`).
+ * Its ghost draws the same words in these classes (`HeadGhost`).
  */
-export const HEAD_TITLE =
-  'font-display text-display text-balance text-white md:max-lg:[@media(max-height:801px)]:text-[40px]/12';
+export const HEAD_TITLE = 'font-display text-display text-balance text-white';
 export const HEAD_BODY =
   'max-w-[560px] text-body-sm text-pretty text-white/80 md:text-body';
 
@@ -138,26 +136,6 @@ export function welcomePosterGrid(count: number, more = false): string {
   return short.length === 0
     ? WELCOME_POSTER_GRID
     : cn(WELCOME_POSTER_GRID, short, 'justify-center');
-}
-
-/** Each width's centred text, in `SHORT_ROW_TRACKS`' order. Literal strings, so Tailwind finds them. */
-const SHORT_ROW_TEXT = [
-  'text-center',
-  'min-[380px]:text-center',
-  'md:text-center',
-  'lg:text-center',
-] as const;
-
-/**
- * A line over the poster grid ("3 results") for a set of `count` tiles:
- * centred from the width where `welcomePosterGrid` centres the set (a set
- * short at one width is short at every wider one), at the start below it.
- */
-export function welcomeGridLine(count: number): string {
-  const first = SHORT_ROW_TRACKS.findIndex(
-    (tracks) => tracks[count - 1] !== undefined,
-  );
-  return SHORT_ROW_TEXT[first] ?? '';
 }
 
 /**

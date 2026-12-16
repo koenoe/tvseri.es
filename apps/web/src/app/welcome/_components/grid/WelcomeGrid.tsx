@@ -97,8 +97,11 @@ export default function WelcomeGrid({
 
   const line = gridLine(trimmed, search, grid, welcome);
   const lineClass = line.shown
-    ? cn('text-meta text-white/60 tabular-nums', line.align)
+    ? 'text-meta text-white/60 tabular-nums'
     : 'sr-only';
+  // 12px under "Searching…", 16px under a count, as each line had its own
+  const searching = line.shown && search.kind === 'loading';
+  const stackClass = cn('flex flex-col', searching ? 'gap-3' : 'gap-4');
   const listSubline = posterSubline(list);
   const tiles: TileProps = {
     mode,
@@ -114,7 +117,7 @@ export default function WelcomeGrid({
   // Shown while searching and over results; read only otherwise (the
   // messages show their own words).
   return (
-    <div className="flex flex-col gap-4">
+    <div className={stackClass}>
       <p className={lineClass} role="status">
         {line.text}
       </p>

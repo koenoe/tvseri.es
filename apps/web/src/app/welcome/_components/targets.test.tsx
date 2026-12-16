@@ -17,8 +17,8 @@ vi.mock('../_lib/TilesContext', () => ({
   usePreloadCard: () => () => Promise.resolve(null),
 }));
 
-import ActionBar from './ActionBar';
 import WelcomeTile from './grid/WelcomeTile';
+import OfflineLine from './OfflineLine';
 import StepIndicator from './StepIndicator';
 import { LaterButton } from './TopBar';
 
@@ -123,23 +123,21 @@ describe('the offline banner', () => {
 
   afterEach(() => setOnline(true));
 
-  it('sits in the action bar, one status region that stays mounted and takes no room while online', () => {
-    render(
-      <ActionBar
-        label="Continue"
-        offline="You’re offline."
-        onBack={vi.fn()}
-        primary={vi.fn<() => void>()}
-      />,
-    );
+  it('says so above the step, one status region that stays mounted and is out of sight while online', () => {
+    render(<OfflineLine hidden={false} text="You’re offline." />);
     const status = screen.getByRole('status');
     expect(status.textContent).toBe('');
-    // empty, it is out of the bar's flow: no gap above the buttons
-    expect(classesOf(status)).toContain('empty:absolute');
-    expect(status.closest('[data-slot="welcome-foot"]')).not.toBeNull();
+    expect(classesOf(status)).toContain('sr-only');
 
     setOnline(false);
     expect(screen.getByRole('status')).toBe(status);
     expect(status.textContent).toBe('You’re offline.');
+    expect(classesOf(status)).not.toContain('sr-only');
+  });
+
+  it('stays silent on the opening', () => {
+    render(<OfflineLine hidden text="You’re offline." />);
+    setOnline(false);
+    expect(screen.getByRole('status').textContent).toBe('');
   });
 });

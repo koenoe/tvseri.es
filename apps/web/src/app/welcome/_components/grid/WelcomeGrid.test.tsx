@@ -73,6 +73,7 @@ function renderGrid(query: string, search: SearchState, grid: Grid = READY) {
       view.rerender(
         <WelcomeGrid {...props} query={nextQuery} search={nextSearch} />,
       ),
+    unmount: view.unmount,
   };
 }
 
@@ -111,23 +112,20 @@ describe('WelcomeGrid status line', () => {
     expect(document.querySelectorAll('[aria-live]')).toHaveLength(0);
   });
 
-  it('says 1 result, centred over a one-tile set', () => {
-    renderGrid('bre', { items: tiles(1), kind: 'results' });
-    const status = screen.getByRole('status');
-    expect(status.textContent).toBe('1 result');
-    expect(status.className.split(' ')).toContain('text-center');
+  it('draws the count at the start over any set, short or full', () => {
+    for (const count of [1, 3, 8]) {
+      const grid = renderGrid('bre', { items: tiles(count), kind: 'results' });
+      expect(screen.getByRole('status').className).not.toContain('center');
+      grid.unmount();
+    }
   });
 
-  it('centres the count from md for three results, where the set is centred', () => {
-    renderGrid('bre', { items: tiles(3), kind: 'results' });
-    const classes = screen.getByRole('status').className.split(' ');
-    expect(classes).toContain('md:text-center');
-    expect(classes).not.toContain('text-center');
-  });
-
-  it('keeps a full row’s count at the start', () => {
-    renderGrid('bre', { items: tiles(8), kind: 'results' });
-    expect(screen.getByRole('status').className).not.toContain('text-center');
+  it('sits 12px over the ghosts while searching, 16px over a count', () => {
+    const grid = renderGrid('bre', { ghosts: true, kind: 'loading' });
+    const stack = screen.getByRole('status').parentElement as Element;
+    expect(stack.className.split(' ')).toContain('gap-3');
+    grid.rerender('bre', { items: tiles(3), kind: 'results' });
+    expect(stack.className.split(' ')).toContain('gap-4');
   });
 });
 

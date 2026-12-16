@@ -4,11 +4,8 @@ import { fill } from '@/lib/welcome/copy';
 
 import type { Grid } from '../../_lib/useSuggestions';
 import type { SearchState } from '../../_lib/useWelcomeSearch';
-import { welcomeGridLine } from '../layout';
 
 type GridLine = Readonly<{
-  /** Centred over a short set (`welcomeGridLine`) */
-  align?: string;
   /** Drawn over the grid; read only otherwise */
   shown: boolean;
   text: string;
@@ -45,7 +42,7 @@ export function gridLine(
         count === 1
           ? welcome.search.result
           : fill(welcome.search.results, { n: count });
-      return { align: welcomeGridLine(count), shown: true, text };
+      return { shown: true, text };
     }
     default:
       return { shown: false, text: '' };

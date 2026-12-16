@@ -1,27 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  HEAD_TITLE,
-  WELCOME_POSTER_GRID,
-  welcomeGridLine,
-  welcomePosterGrid,
-} from './layout';
+import { HEAD_TITLE, WELCOME_POSTER_GRID, welcomePosterGrid } from './layout';
 
-/** md to lg, under the 802px a two-line title's one row of services needs */
-const SHORT_TABLET = 'md:max-lg:[@media(max-height:801px)]:';
-
-describe('a step title on a short tablet window', () => {
-  // At 768 the 56px title (708px) wraps in the 704px column: its second
-  // line put the services card under Skip at 768x700
-  it('takes the phone display size, one line, from md to lg under 802px tall', () => {
-    expect(HEAD_TITLE.split(' ')).toContain(`${SHORT_TABLET}text-[40px]/12`);
-  });
-
-  it('leaves lg and taller windows at the display size', () => {
+describe('a step title', () => {
+  // Owner, 16 Dec 2026: the title keeps its display size on a short tablet
+  // window; the step scrolls there instead
+  it('keeps the display size at every height', () => {
     const heightRules = HEAD_TITLE.split(' ').filter((token) =>
       token.includes('height'),
     );
-    expect(heightRules).toEqual([`${SHORT_TABLET}text-[40px]/12`]);
+    expect(heightRules).toEqual([]);
   });
 });
 
@@ -89,43 +77,5 @@ describe('welcomePosterGrid', () => {
         ]);
       }
     }
-  });
-});
-
-describe('welcomeGridLine', () => {
-  it('centres the line from the width where the set is centred', () => {
-    // 3 tiles: a full row at 2 and 3 columns, short (centred) from md
-    expect(welcomeGridLine(3)).toBe('md:text-center');
-    expect(welcomeGridLine(2)).toBe('min-[380px]:text-center');
-    expect(welcomeGridLine(1)).toBe('text-center');
-    expect(welcomeGridLine(5)).toBe('lg:text-center');
-  });
-
-  it('centres it exactly where welcomePosterGrid centres the set', () => {
-    for (let count = 1; count <= 8; count++) {
-      const line = welcomeGridLine(count);
-      const grid = welcomePosterGrid(count);
-      for (const { cols, prefix } of WIDTHS) {
-        const centred = count < cols;
-        // a bracket in the tracks, not in the width's own `min-[380px]:`
-        const shortTracks = columnsAt(grid, prefix).some((token) =>
-          token.slice(prefix.length).includes('['),
-        );
-        expect(shortTracks, `${count} at ${cols}`).toBe(centred);
-        const fromPrefix = line.replace('text-center', '');
-        const order: ReadonlyArray<string> = WIDTHS.map(
-          (width) => width.prefix,
-        );
-        expect(
-          line !== '' && order.indexOf(fromPrefix) <= order.indexOf(prefix),
-          `${count} at ${cols}`,
-        ).toBe(centred);
-      }
-    }
-  });
-
-  it('leaves a set that fills the first row at the start', () => {
-    expect(welcomeGridLine(6)).toBe('');
-    expect(welcomeGridLine(14)).toBe('');
   });
 });

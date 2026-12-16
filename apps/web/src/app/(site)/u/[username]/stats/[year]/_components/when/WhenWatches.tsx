@@ -16,6 +16,7 @@ import {
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
 import Lane, { LaneGhost } from '../ui/Lane';
+import { ghostHeight, laneHeight, lanePhoneHeight } from '../ui/laneSize';
 import Bars from './Bars';
 
 const HOUR_AXIS = ['00', '06', '12', '18', '23'] as const;
@@ -82,11 +83,35 @@ export default async function WhenWatches({ user, year }: SectionProps) {
 const HOUR_TIPS = Array.from({ length: 24 }, (_, hour) => hourRange(hour));
 
 /**
- * The lane's height: padding 36, head 24, headline block 56, the 88px hour
- * bars with their axis (8 + 20), a 4px spacer, the 48px weekday bars with
- * letters and the note, all 16px apart (444px). On a phone the headline, 72px
- * bars and the axis (232px).
+ * The block's parts, as its classes draw them: the headline (title-2, then
+ * the 20px meta row 8px under it on desktop), the hour bars (88, 72 on a
+ * phone), an axis (8 + its 20px caption), the 4px spacer, the 48px weekday
+ * bars and the note's caption line, which most years have.
  */
+const PART = {
+  axis: 8 + 20,
+  headline: 32 + 8 + 20,
+  headlinePhone: 28,
+  hourBars: 88,
+  hourBarsPhone: 72,
+  note: 20,
+  spacer: 4,
+  weekdayBars: 48,
+} as const;
+
+const GHOST_HEIGHT = ghostHeight(
+  laneHeight([
+    PART.headline,
+    PART.hourBars,
+    PART.axis,
+    PART.spacer,
+    PART.weekdayBars,
+    PART.axis,
+    PART.note,
+  ]),
+  lanePhoneHeight([PART.headlinePhone, PART.hourBarsPhone, PART.axis]),
+);
+
 export function WhenWatchesSkeleton() {
   const title = (
     <span className="flex items-center gap-1.5">
@@ -94,7 +119,7 @@ export function WhenWatchesSkeleton() {
     </span>
   );
   return (
-    <LaneGhost className="h-[406px] max-md:h-[214px]" title={title}>
+    <LaneGhost height={GHOST_HEIGHT} title={title}>
       <TextLine bar="h-5" className="text-title-2" width="w-48" />
       <TextLine className="text-meta" width="w-56" />
       <Ghost className="min-h-0 flex-1 rounded-6" />

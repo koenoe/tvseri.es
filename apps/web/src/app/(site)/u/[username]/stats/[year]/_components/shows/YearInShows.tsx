@@ -9,6 +9,7 @@ import {
   endReference,
   openingQuarter,
   PHONE_ROWS,
+  TOP_ROWS,
 } from '@/lib/stats/showsModel';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
@@ -50,7 +51,7 @@ export default async function YearInShows({ state, user, year }: SectionProps) {
   );
 }
 
-const TIMELINE_ROWS = Array.from({ length: 20 }, (_, n) => n);
+const TIMELINE_ROWS = Array.from({ length: TOP_ROWS }, (_, n) => n);
 const PHONE_GHOST_ROWS = TIMELINE_ROWS.slice(0, PHONE_ROWS);
 
 /** Desktop: the lane's height with its 20 rows, month header, legend and footer */
@@ -61,11 +62,22 @@ const TIMELINE_GHOST = cn(
 
 /**
  * A phone: 14px padding, the overview (6 + 62 + 6, then 6) and the quarter
- * switch (6 + 36), the 12px gap, the months (20) and 16 rows of 56, the
+ * switch (6 + 36), the 12px gap, the months (20) and its rows of 56, the
  * legend (12 + 24) and the footer (4 + 20).
  */
+const PHONE_GHOST_STYLE = {
+  height:
+    2 * 14 +
+    (6 + 62 + 6 + 6) +
+    (6 + 36) +
+    12 +
+    20 +
+    PHONE_ROWS * 56 +
+    (12 + 24) +
+    (4 + 20),
+};
 const PHONE_GHOST = cn(
-  'flex h-[1138px] flex-col overflow-hidden rounded-16 bg-black/22 px-3 py-3.5 md:hidden',
+  'flex flex-col overflow-hidden rounded-16 bg-black/22 px-3 py-3.5 md:hidden',
   PULSE,
 );
 
@@ -104,7 +116,7 @@ export function YearInShowsSkeleton() {
           </span>
         ))}
       </div>
-      <div className={PHONE_GHOST}>
+      <div className={PHONE_GHOST} style={PHONE_GHOST_STYLE}>
         <Ghost className="mt-1.5 h-[62px] shrink-0 rounded-6" />
         <Ghost className="mt-3 h-9 shrink-0 rounded-10" />
         <TextLine className="mt-3 shrink-0 text-caption" width="w-full" />

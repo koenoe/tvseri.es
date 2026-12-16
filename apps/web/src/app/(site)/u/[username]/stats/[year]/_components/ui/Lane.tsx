@@ -1,10 +1,12 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Ghost } from '@/components/ui/ghost/ghosts';
 import Dot from '@/components/ui/lane/Dot';
 import BaseLane, {
   LaneGhost as BaseLaneGhost,
 } from '@/components/ui/lane/Lane';
 import { STATS_LANE } from '@/components/ui/lane/laneLooks';
+import cn from '@/lib/cn';
+import { LANE_GHOST_HEIGHT } from './laneSize';
 
 const DOT = <Dot />;
 const GHOST_DOT = <Ghost className="size-2 shrink-0 rounded-full" />;
@@ -51,13 +53,22 @@ export default function Lane({
 export function LaneGhost({
   children,
   className,
+  height,
   title,
-}: Readonly<{ children: ReactNode; className?: string; title: ReactNode }>) {
+}: Readonly<{
+  children: ReactNode;
+  className?: string;
+  /** Its height at both widths, from the block's parts (`ghostHeight`) */
+  height?: CSSProperties;
+  title: ReactNode;
+}>) {
+  const classes = cn(height && LANE_GHOST_HEIGHT, className);
   return (
     <BaseLaneGhost
-      className={className}
+      className={classes}
       dot={GHOST_DOT}
       look={STATS_LANE}
+      style={height}
       title={title}
     >
       {children}

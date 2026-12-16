@@ -5,6 +5,7 @@ import { getGenres } from '@/lib/stats/loaders';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
 import Lane, { LaneGhost } from '../ui/Lane';
+import { ghostHeight, laneHeight, lanePhoneHeight } from '../ui/laneSize';
 import { ROW_LIFT } from '../ui/rowLift';
 import { type GenreRow, genreRows, PHONE_ROWS } from './model';
 
@@ -31,6 +32,10 @@ export default async function Genres({ user, year }: SectionProps) {
   );
 }
 
+/** A row's height, which the placeholder counts in */
+const ROW_PX = 34;
+const ROW_STYLE = { height: ROW_PX };
+
 function Row({
   hiddenOnPhone,
   row,
@@ -41,12 +46,12 @@ function Row({
     row.top ? 'bg-white' : 'bg-white/40',
   );
   const rowClass = cn(
-    'group/row grid h-[34px] grid-cols-[132px_minmax(0,1fr)_56px] items-center gap-3.5 md:grid-cols-[136px_minmax(0,1fr)_72px]',
+    'group/row grid grid-cols-[132px_minmax(0,1fr)_56px] items-center gap-3.5 md:grid-cols-[136px_minmax(0,1fr)_72px]',
     ROW_LIFT,
     hiddenOnPhone && 'max-md:hidden',
   );
   return (
-    <li className={rowClass}>
+    <li className={rowClass} style={ROW_STYLE}>
       <span className="flex min-w-0 items-center gap-2.5 text-[14px] text-white/80 leading-6">
         <span className="truncate">{row.name}</span>
       </span>
@@ -60,14 +65,21 @@ function Row({
   );
 }
 
-/** A typical year's genres (the lane lists up to ten) */
-const GENRE_GHOSTS = Array.from({ length: 10 }, (_, n) => n);
+/** A typical year's genres on desktop (the API lists up to ten) */
+const TYPICAL_ROWS = 9;
+const GENRE_GHOSTS = Array.from({ length: TYPICAL_ROWS }, (_, n) => n);
 
 /** The lane at a typical year's height: nine rows on desktop, six on a phone */
+const GHOST_HEIGHT = ghostHeight(
+  laneHeight([TYPICAL_ROWS * ROW_PX]),
+  lanePhoneHeight([PHONE_ROWS * ROW_PX]),
+);
+
 export function GenresSkeleton() {
   return (
     <LaneGhost
-      className="h-[376px] gap-2.5 max-md:h-[270px] max-md:p-4"
+      className="gap-2.5 max-md:p-4"
+      height={GHOST_HEIGHT}
       title="Genres"
     >
       {GENRE_GHOSTS.map((n) => (

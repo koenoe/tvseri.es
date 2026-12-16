@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import Badge from '@/components/ui/button/Badge';
 import cn from '@/lib/cn';
@@ -71,6 +71,7 @@ export function LaneGhost({
   dot,
   look,
   placeholder,
+  style,
   title,
 }: Omit<Head, 'count'> &
   Readonly<{
@@ -79,10 +80,17 @@ export function LaneGhost({
     count?: ReactNode;
     /** The parity marker (`data-placeholder`) */
     placeholder?: string;
+    /** Custom properties the className reads (a derived height) */
+    style?: CSSProperties;
   }>) {
   const panel = cn(look.panel, look.ghost, className);
   return (
-    <div aria-hidden="true" className={panel} data-placeholder={placeholder}>
+    <div
+      aria-hidden="true"
+      className={panel}
+      data-placeholder={placeholder}
+      style={style}
+    >
       <div className={look.head}>
         {dot}
         <span className={look.title}>{title}</span>

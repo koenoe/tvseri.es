@@ -45,6 +45,7 @@ import { dateMs, shortDay } from '@/lib/stats/weeks';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
 import Lane, { LaneGhost } from '../ui/Lane';
+import { ghostHeight, laneHeight, lanePhoneHeight } from '../ui/laneSize';
 
 /** The night's picture layer, on the show's colour (white at 5% without one) */
 const NIGHT_PICTURE = cn(PICTURE_LAYER, 'bg-white/5');
@@ -195,15 +196,20 @@ function NightCard({
   );
 }
 
-/**
- * The lane's height: padding 36, head 24, the card (at least 230), the two
- * lines (4 + 20 + 10 + 20) and the 16px gaps: 376px. On a phone 32, 24, 16
- * and the 230px card: 302px.
- */
+/** The card (230px, at least that on desktop) and, on desktop, its two lines (4 + 20 + 10 + 20) */
+const CARD_PX = 230;
+const LINES_PX = 4 + 20 + 10 + 20;
+
+const GHOST_HEIGHT = ghostHeight(
+  laneHeight([CARD_PX, LINES_PX]),
+  lanePhoneHeight([CARD_PX]),
+);
+
 export function BiggestNightSkeleton() {
   return (
     <LaneGhost
-      className="h-[370px] max-md:h-[296px] max-md:p-4"
+      className="max-md:p-4"
+      height={GHOST_HEIGHT}
       title="Biggest night"
     >
       <Ghost className="min-h-0 flex-1 rounded-12" />

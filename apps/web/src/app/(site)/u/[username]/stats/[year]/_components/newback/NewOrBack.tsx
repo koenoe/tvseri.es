@@ -15,6 +15,7 @@ import { getNewOrBack } from '@/lib/stats/loaders';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
 import Lane, { LaneGhost } from '../ui/Lane';
+import { ghostHeight, laneHeight } from '../ui/laneSize';
 import { newBackSummary, type Side, splitLabel } from './model';
 
 export default async function NewOrBack({ user, year }: SectionProps) {
@@ -104,6 +105,8 @@ function Stack({ side }: Readonly<{ side: Side }>) {
   );
 }
 
+/** 44 wide at 2:3 */
+const POSTER_HEIGHT = 66;
 const POSTER =
   'image-outline -ml-3.5 aspect-2/3 w-11 rounded-6 object-cover shadow-[-6px_0_14px_rgb(0_0_0/0.55)]';
 const POSTER_BLANK = cn(POSTER, 'block bg-white/5');
@@ -116,7 +119,7 @@ function Poster({ show }: Readonly<{ show: StatsSeriesRef }>) {
     <Image
       alt=""
       className={POSTER}
-      height={66}
+      height={POSTER_HEIGHT}
       loading="lazy"
       sizes="44px"
       src={show.posterImage}
@@ -126,12 +129,18 @@ function Poster({ show }: Readonly<{ show: StatsSeriesRef }>) {
 }
 
 /**
- * The lane's height: padding 36, head 24, the numbers block (40 + 6 + 20),
- * the 8px bar and the stacks (4 + 66 + 10 + 20), 16px apart: 282px.
+ * Desktop only (a phone hides the block): the numbers (the 40px numeral, 6,
+ * the 20px meta row), the 8px bar and the stacks (4 above the posters, 10
+ * and the 20px caption under them).
  */
+const GHOST_HEIGHT = (() => {
+  const desktop = laneHeight([40 + 6 + 20, 8, 4 + POSTER_HEIGHT + 10 + 20]);
+  return ghostHeight(desktop, desktop);
+})();
+
 export function NewOrBackSkeleton() {
   return (
-    <LaneGhost className="h-[276px]" title="New, or back for more">
+    <LaneGhost height={GHOST_HEIGHT} title="New, or back for more">
       <span className="grid grid-cols-2 gap-4">
         <span className="flex flex-col gap-1">
           <TextLine bar="h-6" className="text-title-1" width="w-12" />

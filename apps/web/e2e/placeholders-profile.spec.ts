@@ -1,3 +1,5 @@
+import type { BrowserContext } from '@playwright/test';
+
 import { SETUP_HINT_KEY } from '../src/lib/viewer/htmlHints';
 import {
   type Box,
@@ -131,25 +133,41 @@ async function setupHints(
   browser: Browser,
   viewer: StubViewer,
   viewport: ViewportName,
-): Promise<Readonly<Record<string, string>>> {
+): Promise<
+  Readonly<{
+    hints: Readonly<Record<string, string>>;
+    prepare: (context: BrowserContext) => Promise<void>;
+  }>
+> {
   const context = await browser.newContext({ viewport: VIEWPORTS[viewport] });
   await signInAs(context, viewer);
   const page = await context.newPage();
   await page.goto(`/u/${viewer}`);
   await expect(page.locator('[data-slot="setup"]')).toBeVisible();
   let step = '';
+  let stored = '';
   await expect
     .poll(async () => {
-      step = await page.evaluate((key) => {
-        const raw = window.localStorage.getItem(key);
-        const hint = raw ? JSON.parse(raw) : null;
-        return hint?.c ? String(hint.n) : '';
-      }, SETUP_HINT_KEY);
+      stored = await page.evaluate(
+        (key) => window.localStorage.getItem(key) ?? '',
+        SETUP_HINT_KEY,
+      );
+      const hint = stored ? JSON.parse(stored) : null;
+      step = hint?.c ? String(hint.n) : '';
       return step;
     })
     .not.toBe('');
   await context.close();
-  return { 'data-setup': step };
+  return {
+    hints: { 'data-setup': step },
+    // the live page is a returning visit: the script reads the stored hint
+    prepare: async (live) => {
+      await live.addInitScript(
+        ([key, value]) => window.localStorage.setItem(key, value),
+        [SETUP_HINT_KEY, stored] as const,
+      );
+    },
+  };
 }
 
 for (const viewport of SIZES) {
@@ -166,7 +184,7 @@ for (const viewport of SIZES) {
     // above Up next in its own hole, held as the script holds it
     test('your own overview, a busy library', async ({ browser }) => {
       const measured = await measureNoScriptParity(browser, {
-        hints: await setupHints(browser, 'marathonwatcher-2026', viewport),
+        ...(await setupHints(browser, 'marathonwatcher-2026', viewport)),
         names: onScreen(OWNER_BLOCKS, viewport, 'owner'),
         path: '/u/marathonwatcher-2026',
         viewer: 'marathonwatcher-2026',
@@ -181,7 +199,7 @@ for (const viewport of SIZES) {
       browser,
     }) => {
       const measured = await measureNoScriptParity(browser, {
-        hints: await setupHints(browser, 'nina', viewport),
+        ...(await setupHints(browser, 'nina', viewport)),
         names: ['setup'],
         path: '/u/nina',
         viewer: 'nina',

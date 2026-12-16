@@ -17,7 +17,11 @@ import {
 import { namedViewports } from './helpers/placeholders';
 import { routeTrendingLogos } from './helpers/png';
 import { setLibraryHint, signInAs, stubFault } from './helpers/session';
-import { setupAt } from './helpers/setupSteps';
+import {
+  SETUP_ART_STEPS,
+  setupAt,
+  setupParityNames,
+} from './helpers/setupSteps';
 import { measureParity } from './helpers/shellParity';
 import { expect, type Page, test } from './helpers/test';
 
@@ -83,9 +87,10 @@ for (const viewport of VIEWPORTS) {
     // A new viewer with setup open gets Finish setting up (and the empty states
     // under it) held on the next first paint (`SETUP_HINT_KEY` -> `data-setup`).
     // Its heading and body are the next step's words, so its height is the
-    // step's: every step on a phone, where they wrap most; the first at 1440
+    // step's: every step on a phone, where they wrap most; at 1440, where its
+    // art shows, the services grid and Watched's poster fan
     const setupSteps: ReadonlyArray<SetupPart> =
-      viewport.name === 'phone' ? SETUP_PARTS : ['services'];
+      viewport.name === 'phone' ? SETUP_PARTS : SETUP_ART_STEPS;
     for (const step of setupSteps) {
       test(`Finish setting up, a new viewer at ${step} (the setup hint)`, async ({
         baseURL,
@@ -113,7 +118,9 @@ for (const viewport of VIEWPORTS) {
             `home finish setting up ${step} ${viewport.name}`,
           ),
         );
-        expectParity(parity, { names: ['setup'] });
+        expectParity(parity, {
+          names: setupParityNames(step, viewport.name !== 'phone'),
+        });
       });
     }
 

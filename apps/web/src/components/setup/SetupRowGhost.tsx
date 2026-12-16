@@ -5,7 +5,7 @@ import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 import { fill, SETUP_COPY } from '@/lib/welcome/copy';
-
+import SetupStageGhost from './SetupStageGhost';
 import {
   SETUP_BAR,
   SETUP_BARS,
@@ -26,8 +26,6 @@ import {
  */
 const HELD = 'hidden [html[data-setup]_&]:block';
 const BAR = cn(SETUP_BAR, GHOST_FILL);
-const TILES = [0, 1, 2, 3, 4, 5] as const;
-const TILE = cn('size-12 rounded-[13px] md:size-15 md:rounded-16', GHOST_FILL);
 /** "0 of 5 done": one digit like any count's, tabular */
 const COUNT = fill(SETUP_COPY.doneLabel, {
   done: 0,
@@ -56,9 +54,9 @@ const CTA =
  * The card before it streams in, on its own `SETUP_CARD` box: the eyebrow
  * (its title, the count and five bars), the next step's heading and body in
  * their words, unseen, so they wrap where the card's will at every width,
- * its button, and one stage for every step (a 3×2 tile grid, the services
- * step's; the stage's `min-h` gives every step's preview the same height,
- * and it is hidden where the card's is).
+ * its button, and the step's own art in shapes (`SetupStageGhost`; the
+ * stage's `min-h` gives every step's art the same height, and it is hidden
+ * where the card's is).
  */
 export default function SetupRowGhost({
   className,
@@ -113,11 +111,7 @@ export default function SetupRowGhost({
         </div>
 
         <div className={SETUP_STAGE}>
-          <div className="grid grid-cols-3 gap-2.5">
-            {TILES.map((key) => (
-              <span className={TILE} key={key} />
-            ))}
-          </div>
+          <SetupStageGhost />
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { SETUP_PARTS, type SetupPart } from '@tvseri.es/schemas';
 
+import { FAN_SLOT } from '../../src/components/setup/setupStage';
 import { markWatched, type StubViewer, stubApiAs } from './session';
 
 /** Breaking Bad in the stub: ended, five seasons (`fixtures/show/catalog.ts`) */
@@ -57,3 +58,24 @@ export async function setupAt(
     throw new Error(`setup is at ${next}, not ${step}`);
   }
 }
+
+/**
+ * Where the card's art shows (1440), the steps whose art the parity specs
+ * hold, beside the services grid: Watched's poster fan
+ */
+export const SETUP_ART_STEPS: ReadonlyArray<SetupPart> = [
+  'services',
+  'watched',
+];
+
+/**
+ * The card's parity names at `step`: the card, and on Watching and Watched
+ * the fan's three posters (`setupStage.ts`), where the art shows
+ */
+export const setupParityNames = (
+  step: SetupPart,
+  artShows: boolean,
+): ReadonlyArray<string> =>
+  artShows && (step === 'watched' || step === 'watching')
+    ? ['setup', ...Object.values(FAN_SLOT)]
+    : ['setup'];

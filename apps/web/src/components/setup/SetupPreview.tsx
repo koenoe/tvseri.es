@@ -10,6 +10,28 @@ import cn from '@/lib/cn';
 import { isTmdbImage } from '@/lib/media/isTmdbImage';
 import { SETUP_COPY } from '@/lib/welcome/copy';
 import SetupWireDots from './SetupWireDots';
+import {
+  ADDRESS_CHECK,
+  ADDRESS_COLUMN,
+  ADDRESS_HANDLE,
+  ADDRESS_NOTE,
+  ADDRESS_PILL,
+  ADDRESS_PREFIX,
+  FAN_CENTER,
+  FAN_FRAME,
+  FAN_LEFT,
+  FAN_POSTER,
+  FAN_RIGHT,
+  FAN_SLOT,
+  HISTORY_HOME,
+  HISTORY_ROW,
+  HISTORY_STACK,
+  HISTORY_STACKED,
+  STAGE_GRID,
+  STAGE_TILE,
+  WIRE,
+  WIRE_ARROW,
+} from './setupStage';
 
 /**
  * A service in the stage: its TMDB logo at the Connected apps card's tile
@@ -17,8 +39,7 @@ import SetupWireDots from './SetupWireDots';
  * eager: the stage is hidden on a phone, so a phone never fetches them
  */
 const STAGE_LOGO: ServiceIconLayout = {
-  className:
-    'block size-12 rounded-[13px] shadow-[0_12px_24px_-12px_rgb(0_0_0/0.7)] md:size-15 md:rounded-16',
+  className: cn(STAGE_TILE, 'shadow-[0_12px_24px_-12px_rgb(0_0_0/0.7)]'),
   size: 60,
 };
 
@@ -49,8 +70,24 @@ const POSTER_AURA_IMG =
 /** The fan's centre poster's size: the aura is that poster blurred, so one download serves both */
 const CENTER_POSTER_SIZES = '104px';
 
-const FAN_BASE =
-  'image-rim absolute aspect-2/3 overflow-hidden rounded-10 bg-ground-deep shadow-[0_16px_32px_-10px_rgb(0_0_0/0.85)]';
+const ADDRESS_PILL_LOOK = cn(
+  ADDRESS_PILL,
+  'bg-white/7 shadow-[inset_0_0_0_1px_rgb(0_255_255/0.34),0_14px_30px_-10px_rgb(0_0_0/0.65)] backdrop-blur-md',
+);
+const ADDRESS_PREFIX_LOOK = cn(ADDRESS_PREFIX, 'text-white/60');
+const ADDRESS_HANDLE_LOOK = cn(ADDRESS_HANDLE, 'text-white');
+const ADDRESS_CHECK_LOOK = cn(ADDRESS_CHECK, 'bg-cyan/16 text-cyan');
+const ADDRESS_NOTE_LOOK = cn(ADDRESS_NOTE, 'text-white/60');
+const WIRE_LOOK = cn(WIRE, 'text-cyan');
+const HISTORY_HOME_LOOK = cn(
+  HISTORY_HOME,
+  'bg-white/9 text-white shadow-[inset_0.5px_0.5px_0.5px_rgb(255_255_255/0.25),inset_0_0_0_1px_rgb(0_255_255/0.4),0_14px_28px_-8px_rgb(0_0_0/0.72)]',
+);
+
+const FAN_BASE = cn(
+  FAN_POSTER,
+  'image-rim bg-ground-deep shadow-[0_16px_32px_-10px_rgb(0_0_0/0.85)]',
+);
 
 /**
  * Variant 2 Poster Colour Aura: on Watching/Watched, a deeply blurred copy of
@@ -112,7 +149,7 @@ function ServicesStage({
     return null;
   }
   return (
-    <div className="grid grid-cols-3 gap-2.5">
+    <div className={STAGE_GRID}>
       {services.map((service, index) => {
         const subtle = !service.picked && index >= SUBTLE_FROM;
         const wrapClass = cn('relative', subtle && 'opacity-55');
@@ -144,28 +181,22 @@ function PosterFanStage({
   }
   const centerClass = cn(
     FAN_BASE,
-    'z-2 w-[96px] lg:w-[104px]',
+    FAN_CENTER,
     mode === 'watching'
       ? 'shadow-[inset_0_0_0_1px_rgb(0_255_255/0.42),0_20px_38px_-10px_rgb(0_0_0/0.92)]'
       : 'shadow-[inset_0_0_0_1px_rgb(255_255_255/0.24),0_20px_38px_-10px_rgb(0_0_0/0.92)]',
   );
-  const sideLeftClass = cn(
-    FAN_BASE,
-    'w-[84px] -translate-x-[62px] translate-y-2 -rotate-9 opacity-90 lg:w-[92px] lg:-translate-x-[74px]',
-  );
-  const sideRightClass = cn(
-    FAN_BASE,
-    'w-[84px] translate-x-[62px] translate-y-2 rotate-9 opacity-90 lg:w-[92px] lg:translate-x-[74px]',
-  );
+  const sideLeftClass = cn(FAN_BASE, FAN_LEFT, 'opacity-90');
+  const sideRightClass = cn(FAN_BASE, FAN_RIGHT, 'opacity-90');
 
   const leftUnoptimized = left ? !isTmdbImage(left) : undefined;
   const rightUnoptimized = right ? !isTmdbImage(right) : undefined;
   const centerUnoptimized = !isTmdbImage(center);
 
   return (
-    <div className="relative flex h-[156px] w-[240px] items-center justify-center lg:w-[264px]">
+    <div className={FAN_FRAME}>
       {left ? (
-        <div className={sideLeftClass}>
+        <div className={sideLeftClass} data-slot={FAN_SLOT.left}>
           <Image
             alt=""
             className="size-full object-cover"
@@ -178,7 +209,7 @@ function PosterFanStage({
         </div>
       ) : null}
       {right ? (
-        <div className={sideRightClass}>
+        <div className={sideRightClass} data-slot={FAN_SLOT.right}>
           <Image
             alt=""
             className="size-full object-cover"
@@ -190,7 +221,7 @@ function PosterFanStage({
           />
         </div>
       ) : null}
-      <div className={centerClass}>
+      <div className={centerClass} data-slot={FAN_SLOT.center}>
         <Image
           alt=""
           className="size-full object-cover"
@@ -224,19 +255,17 @@ function PosterFanStage({
 function UsernameStage({ handle }: Readonly<{ handle: string | null }>) {
   const shownHandle = handle || SETUP_COPY.preview.you;
   return (
-    <div className="flex min-w-0 max-w-full flex-col items-center gap-2.5">
-      <div className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-white/7 px-4.5 py-2.5 text-body-sm font-semibold shadow-[inset_0_0_0_1px_rgb(0_255_255/0.34),0_14px_30px_-10px_rgb(0_0_0/0.65)] backdrop-blur-md">
-        <span className="shrink-0 font-medium whitespace-nowrap text-white/60">
+    <div className={ADDRESS_COLUMN}>
+      <div className={ADDRESS_PILL_LOOK}>
+        <span className={ADDRESS_PREFIX_LOOK}>
           {SETUP_COPY.preview.address}
         </span>
-        <span className="min-w-0 truncate text-white">{shownHandle}</span>
-        <span className="ml-2.5 grid size-5 shrink-0 place-items-center rounded-full bg-cyan/16 text-cyan">
+        <span className={ADDRESS_HANDLE_LOOK}>{shownHandle}</span>
+        <span className={ADDRESS_CHECK_LOOK}>
           <Icon glyph={checkGlyph} size={11} />
         </span>
       </div>
-      <span className="text-caption text-white/60">
-        {SETUP_COPY.preview.available}
-      </span>
+      <span className={ADDRESS_NOTE_LOOK}>{SETUP_COPY.preview.available}</span>
     </div>
   );
 }
@@ -246,16 +275,11 @@ function HistoryStage({
   services,
 }: Readonly<{ services: ReadonlyArray<AppSetupService> }>) {
   return (
-    <div className="flex items-center justify-center gap-2.5 @[820px]:gap-4">
+    <div className={HISTORY_ROW}>
       {services.length > 0 ? (
-        <div className="flex items-center">
+        <div className={HISTORY_STACK}>
           {services.map((service, index) => {
-            const stackClass = cn(
-              'relative',
-              index === 0 && 'z-3',
-              index === 1 && 'z-2 -ml-4 translate-y-1 @[820px]:-ml-3',
-              index === 2 && 'z-1 -ml-4 -translate-y-1 @[820px]:-ml-3',
-            );
+            const stackClass = HISTORY_STACKED[index] ?? 'relative';
             return (
               <div className={stackClass} key={service.id}>
                 <StageLogo service={service} />
@@ -265,12 +289,12 @@ function HistoryStage({
         </div>
       ) : null}
 
-      <div className="flex shrink-0 items-center gap-1.5 text-cyan">
+      <div className={WIRE_LOOK}>
         <SetupWireDots />
-        <Icon glyph={arrowRightGlyph} size={14} />
+        <Icon glyph={arrowRightGlyph} size={WIRE_ARROW} />
       </div>
 
-      <div className="relative grid size-12 shrink-0 place-items-center rounded-[13px] bg-white/9 text-white shadow-[inset_0.5px_0.5px_0.5px_rgb(255_255_255/0.25),inset_0_0_0_1px_rgb(0_255_255/0.4),0_14px_28px_-8px_rgb(0_0_0/0.72)] @[820px]:size-15 @[820px]:rounded-16">
+      <div className={HISTORY_HOME_LOOK}>
         <svg
           aria-hidden="true"
           className="size-6 @[820px]:size-6.5"

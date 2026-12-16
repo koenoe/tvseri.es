@@ -23,7 +23,11 @@ import {
   signInAs,
   stubFault,
 } from './helpers/session';
-import { setupAt } from './helpers/setupSteps';
+import {
+  SETUP_ART_STEPS,
+  setupAt,
+  setupParityNames,
+} from './helpers/setupSteps';
 import { type Browser, expect, test } from './helpers/test';
 
 // Shell mechanism: JavaScript off (`helpers/placeholders.ts`): the fallback depends on viewer hints a pre-paint script sets, so it is read raw.
@@ -204,10 +208,11 @@ for (const viewport of SIZES) {
     });
 
     // A new member's card (nina), at each step on a phone, where its words
-    // wrap most (the heading and body are the next step's), and at the
-    // first at 1440; her empty Up next is its own spec's
+    // wrap most (the heading and body are the next step's), and at 1440,
+    // where its art shows, the services grid and Watched's poster fan; her
+    // empty Up next is its own spec's
     const setupSteps: ReadonlyArray<SetupPart> =
-      viewport === 'phone' ? SETUP_PARTS : ['services'];
+      viewport === 'phone' ? SETUP_PARTS : SETUP_ART_STEPS;
     for (const step of setupSteps) {
       test(`Finish setting up at ${step} on your own overview holds its place`, async ({
         browser,
@@ -216,9 +221,10 @@ for (const viewport of SIZES) {
         const held = await setupHints(browser, 'nina', viewport);
         // the card the page drew, and so the ghost's words, are this step's
         expect(held.hints['data-setup']).toBe(step);
+        const names = setupParityNames(step, viewport !== 'phone');
         const measured = await measureNoScriptParity(browser, {
           ...held,
-          names: ['setup'],
+          names,
           path: '/u/nina',
           viewer: 'nina',
           viewport,
@@ -226,7 +232,7 @@ for (const viewport of SIZES) {
         console.log(parityTable(measured, `/u/nina setup ${step} ${viewport}`));
         expectParity(belowTheSidebar(measured, viewport), {
           ignoreShift: true,
-          names: ['setup'],
+          names,
         });
       });
     }

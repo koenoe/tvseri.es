@@ -312,7 +312,7 @@ struct WelcomeSeriesCard: View {
                 Button {
                     submit(.season(season))
                 } label: {
-                    Text(verbatim: "Season \(season)")
+                    Text(verbatim: Welcome.fill(welcome.watched.season, ["n": String(season)]))
                         .kitFont(.bodySm, weight: .medium)
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.9))

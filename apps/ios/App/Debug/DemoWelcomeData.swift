@@ -114,6 +114,7 @@ nonisolated enum DemoWelcomeData {
         "body": "Tap every series you’ve seen all of. Pick a season for the ones you stopped.",
         "onWatching": "Watching · {label}",
         "pickSeason": "Pick a season",
+        "season": "Season {n}",
         "question": "How far did you get?",
         "seasonNote": "Marks every episode up to the end of that season as seen.",
         "tabs": [

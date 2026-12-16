@@ -147,13 +147,15 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var pickSeason: String
         /// "How far did you get?"
         public var question: String
+        /// "Season {n}": a season's button in the card.
+        public var season: String
         public var seasonNote: String
         public var tabs: [Tab]
         /// "Up to season {n}"
         public var upToSeason: String
 
         private enum CodingKeys: String, CodingKey {
-            case title, body, allOfIt, onWatching, pickSeason, question, seasonNote, tabs, upToSeason
+            case title, body, allOfIt, onWatching, pickSeason, question, season, seasonNote, tabs, upToSeason
         }
 
         public init(from decoder: any Decoder) throws {
@@ -164,6 +166,7 @@ public struct Welcome: Decodable, Sendable, Equatable {
             onWatching = try c.decode(String.self, forKey: .onWatching)
             pickSeason = try c.decode(String.self, forKey: .pickSeason)
             question = try c.decode(String.self, forKey: .question)
+            season = try c.decode(String.self, forKey: .season)
             seasonNote = try c.decode(String.self, forKey: .seasonNote)
             // A list this build can't ask for is left out of the tabs.
             tabs = try c.decode([Tab].self, forKey: .tabs).filter { $0.list != .unknown }

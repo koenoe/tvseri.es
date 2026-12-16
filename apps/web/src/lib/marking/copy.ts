@@ -5,6 +5,7 @@ import {
   episodeCode,
   shortCode,
 } from '@tvseri.es/schemas';
+import { formatDuration, plural } from '@tvseri.es/utils';
 import { formatMonthDay } from '@/lib/format/calendarDay';
 import { codeOf } from './progress';
 import { type WhenChoice, whenLabel } from './when';
@@ -18,6 +19,51 @@ export const WATCHED_UNDATED = 'Watched · don’t remember when';
 /** "E06–E09" (or one "E06"): a run inside one season */
 export const shortCodeRange = (first: number, last: number) =>
   first === last ? shortCode(first) : `${shortCode(first)}–${shortCode(last)}`;
+
+/**
+ * A painted run's live label (the season line's, the history sheet's):
+ * "Mark E6–E9" over "4 episodes · 2h 27m" (`minutes` given), "Unmark
+ * E2–E4" over "3 episodes", or "E6–E9 · already watched" when nothing in
+ * `span` would change. Empty for a run with no aired episode.
+ */
+export function runWords(
+  span: ReadonlyArray<Readonly<{ episodeNumber: number }>>,
+  {
+    count,
+    minutes,
+    unmark,
+    verb,
+  }: Readonly<{
+    /** episodes the release would change */
+    count: number;
+    minutes?: number;
+    unmark: boolean;
+    verb: string;
+  }>,
+): Readonly<{ title: string; detail: string }> {
+  const first = span[0];
+  const last = span[span.length - 1];
+  const codes =
+    first && last
+      ? shortCodeRange(first.episodeNumber, last.episodeNumber)
+      : '';
+  if (count === 0) {
+    return {
+      detail: '',
+      title: codes
+        ? `${codes} · ${unmark ? 'nothing to unmark' : 'already watched'}`
+        : '',
+    };
+  }
+  const episodes = plural(count, 'episode');
+  return {
+    detail:
+      minutes === undefined
+        ? episodes
+        : `${episodes} · ${formatDuration(minutes)}`,
+    title: `${verb} ${codes}`,
+  };
+}
 
 /**
  * A run of episodes in one line, lowest to highest whatever order they come

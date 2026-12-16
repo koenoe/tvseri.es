@@ -1,8 +1,7 @@
 import { type EpisodeRef, shortCode } from '@tvseri.es/schemas';
-import { formatDuration, plural } from '@tvseri.es/utils';
 
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
-import { shortCodeRange, WATCHED_UNDATED } from '@/lib/marking/copy';
+import { runWords, WATCHED_UNDATED } from '@/lib/marking/copy';
 import { codeOf } from '@/lib/marking/progress';
 import { type Clock, formatWatchedDay } from '@/lib/series/episodes/format';
 import {
@@ -90,15 +89,6 @@ export type RunPlan = Readonly<{
   detail: string;
 }>;
 
-const short = (refs: ReadonlyArray<EpisodeRef>) => {
-  const first = refs[0];
-  const last = refs[refs.length - 1];
-  if (!first || !last) {
-    return '';
-  }
-  return shortCodeRange(first.episodeNumber, last.episodeNumber);
-};
-
 const refOf = (item: MarkedEpisode): EpisodeRef => ({
   episodeNumber: item.episode.episodeNumber,
   seasonNumber: item.episode.seasonNumber,
@@ -124,29 +114,20 @@ export function planRun(
       ? isWatchedMark(item.mark)
       : !isWatchedMark(item.mark),
   );
-  const label = short(span);
-  if (!open.length) {
-    return {
-      detail: '',
-      direction,
-      span,
-      title: label
-        ? `${label} · ${direction === 'unmark' ? 'nothing to unmark' : 'already watched'}`
-        : '',
-      todo: [],
-    };
-  }
-  const count = plural(open.length, 'episode');
   const minutes = open.reduce(
     (sum, { index }) => sum + (geometry.weights[index] ?? 0),
     0,
   );
+  const unmark = direction === 'unmark';
   return {
-    detail:
-      direction === 'unmark' ? count : `${count} · ${formatDuration(minutes)}`,
+    ...runWords(span, {
+      count: open.length,
+      ...(!unmark && { minutes }),
+      unmark,
+      verb: unmark ? 'Unmark' : 'Mark',
+    }),
     direction,
     span,
-    title: `${direction === 'unmark' ? 'Unmark' : 'Mark'} ${label}`,
     todo: open.map(({ item }) => refOf(item)),
   };
 }

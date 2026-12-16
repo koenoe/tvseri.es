@@ -1,6 +1,5 @@
 import type { EpisodeRef } from '@tvseri.es/schemas';
-import { formatDuration, plural } from '@tvseri.es/utils';
-import { codeRange, shortCodeRange } from '@/lib/marking/copy';
+import { codeRange, runWords } from '@/lib/marking/copy';
 import { isWatchedChip, type SheetChip } from '@/lib/marking/history/chips';
 
 /**
@@ -69,12 +68,6 @@ function runTodo(
   );
 }
 
-const spanLabel = (inRun: ReadonlyArray<SheetChip>) => {
-  const first = inRun[0]?.ref.episodeNumber;
-  const last = inRun[inRun.length - 1]?.ref.episodeNumber;
-  return shortCodeRange(first ?? 0, last ?? 0);
-};
-
 export type RunPreview = Readonly<{ title: string; detail: string }>;
 
 /**
@@ -94,23 +87,21 @@ export function runPreview(
   }
   const todo = runTodo(chips, mode, run);
   const unmark = run.direction === 'unmark' && mode !== 'upto';
-  const label = spanLabel(inRun);
-  if (todo.length === 0) {
-    return {
-      detail: '',
-      title: `${label} · ${unmark ? 'nothing to unmark' : 'already watched'}`,
-    };
-  }
-  const verb = mode === 'date' ? 'Date' : unmark ? 'Unmark' : 'Mark';
-  const minutes = todo.reduce((sum, chip) => sum + minutesOf(chip.ref), 0);
-  const count =
-    unmark || mode === 'date'
-      ? plural(todo.length, 'episode')
-      : `${plural(todo.length, 'episode')} · ${formatDuration(minutes)}`;
-  return {
-    detail: mode === 'upto' ? `${count} · up to here` : count,
-    title: `${verb} ${label}`,
-  };
+  const words = runWords(
+    inRun.map((chip) => chip.ref),
+    {
+      count: todo.length,
+      ...(!unmark &&
+        mode !== 'date' && {
+          minutes: todo.reduce((sum, chip) => sum + minutesOf(chip.ref), 0),
+        }),
+      unmark,
+      verb: mode === 'date' ? 'Date' : unmark ? 'Unmark' : 'Mark',
+    },
+  );
+  return mode === 'upto' && todo.length > 0
+    ? { ...words, detail: `${words.detail} · up to here` }
+    : words;
 }
 
 export type RunCommit = Readonly<

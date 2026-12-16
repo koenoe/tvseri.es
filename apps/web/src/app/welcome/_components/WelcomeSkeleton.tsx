@@ -1,14 +1,13 @@
 import { PULSE } from '@/components/ui/ghost/ghosts';
 import Logo from '@/components/ui/Logo';
 import cn from '@/lib/cn';
-import { SETTINGS_COLUMN, TOP_BAR, WELCOME_STAGE } from './layout';
+import { TOP_BAR, WELCOME_STAGE } from './layout';
 import GridGhost from './skeleton/GridGhost';
+import HistoryStepGhost from './skeleton/HistoryStepGhost';
 import IntroGhost from './skeleton/IntroGhost';
-import { FootGhost, HeadGhost } from './skeleton/parts';
+import { FootGhost } from './skeleton/parts';
 import ServicesGhost from './skeleton/ServicesGhost';
 import UsernameGhost from './skeleton/UsernameGhost';
-import HistoryGhost from './steps/HistoryGhost';
-import WelcomeScroll from './WelcomeScroll';
 
 const DOT_STEPS = [
   'services',
@@ -81,12 +80,7 @@ export default function WelcomeSkeleton() {
         </div>
         <div className="hidden h-full [html[data-welcome-step=history]_&]:block">
           <div className="relative h-full">
-            <WelcomeScroll>
-              <div className={SETTINGS_COLUMN}>
-                <HeadGhost bodyLines={2} titleWidth="w-[min(380px,76vw)]" />
-                <HistoryGhost />
-              </div>
-            </WelcomeScroll>
+            <HistoryStepGhost />
             <FootGhost last />
           </div>
         </div>

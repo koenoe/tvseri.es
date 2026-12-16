@@ -296,9 +296,9 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     public var thisWeek: [ThisWeekItem]
     /// This week's read failed: its failed card, never an empty week.
     public var thisWeekFailed: Bool
-    /// The row's heading in the server's words; the bundled copy until an
-    /// answer brings them.
-    public var thisWeekHead: ThisWeekHead = .bundled
+    /// The row's heading, in the server's words only; nil when this build
+    /// can't read it, and then there is no This week row.
+    public var thisWeekHead: ThisWeekHead?
     /// The Up to date part of `watchedIds` (the rest is Finished): the web's
     /// five states for a series' mark pair. [] before the field.
     public var upToDateIds: [Int]
@@ -333,12 +333,19 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         thisWeek = c.lossySection([ThisWeekItem].self, forKey: .thisWeek) ?? []
         continueWatchingFailed = c.section(Bool.self, forKey: .continueWatchingFailed) ?? false
         thisWeekFailed = c.section(Bool.self, forKey: .thisWeekFailed) ?? false
-        thisWeekHead = c.section(ThisWeekHead.self, forKey: .thisWeekHead) ?? .bundled
+        thisWeekHead = c.section(ThisWeekHead.self, forKey: .thisWeekHead)
+        // No heading, no row, as a sibling row this build can't read: never
+        // tickets or a failed card without the server's words over them.
+        if thisWeekHead == nil {
+            thisWeek = []
+            thisWeekFailed = false
+        }
         upToDateIds = c.section([Int].self, forKey: .upToDateIds) ?? []
     }
 
-    /// "This week for you" and the line beside it (`thisWeekHead`).
-    public struct ThisWeekHead: Decodable, Sendable, Equatable {
+    /// "This week for you" and the line beside it (`thisWeekHead`); kept in
+    /// `HomeSlotHint` for the screens drawn before an answer.
+    public struct ThisWeekHead: Codable, Sendable, Equatable {
         public var subtitle: String
         public var title: String
 
@@ -346,11 +353,6 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             self.subtitle = subtitle
             self.title = title
         }
-
-        /// The server's words, word for word, for the ghost and the failed
-        /// row before any answer: the contract's `home-me` answers are
-        /// checked against them.
-        public static let bundled = ThisWeekHead(subtitle: "From the series you follow", title: "This week for you")
     }
 
     public var watchedSet: Set<Int> { Set(watchedIds) }

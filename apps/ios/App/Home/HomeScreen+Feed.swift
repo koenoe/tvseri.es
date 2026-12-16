@@ -187,7 +187,9 @@ extension HomeScreen {
             let wholeFailed = model.homeViewer.personalFailed && me == nil && !personalLoading
             let continueFailed = (me?.continueWatchingFailed == true && !personalLoading) || wholeFailed
             let weekFailed = (me?.thisWeekFailed == true && !personalLoading) || wholeFailed
-            let weekHead = me?.thisWeekHead ?? .bundled
+            // The server's heading, or the last one the device saw; with
+            // neither there is no This week row, failed or not.
+            let weekHead = me?.thisWeekHead ?? model.homeViewer.slotHint.thisWeekHead
             let setup = me?.setup
             let hasContinueSlot = me?.continueWatching != nil || continueFailed || standaloneSyncNote(me)
             let hasTopHeroCard = setup != nil || hasContinueSlot
@@ -240,34 +242,34 @@ extension HomeScreen {
                     .zIndex(1)
                 }
             }
-            if weekFailed {
+            if weekFailed, let weekHead {
                 failedRow(title: weekHead.title) {
                     ThisWeekGhost(count: max(model.homeViewer.slotHint.thisWeekCount, 1), head: weekHead)
                 }
                 .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
                 .zIndex(1)
-            } else if let me, !me.thisWeek.isEmpty {
+            } else if let me, !me.thisWeek.isEmpty, let head = me.thisWeekHead {
                 if personalLoading && !placeholder {
-                    ThisWeekGhost(count: me.thisWeek.count, head: me.thisWeekHead)
+                    ThisWeekGhost(count: me.thisWeek.count, head: head)
                         .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
                         .zIndex(1)
                 } else {
                     ThisWeekSection(
                         items: me.thisWeek,
-                        head: me.thisWeekHead,
+                        head: head,
                         onOpenCalendar: { onOpenLibrary(.calendar) }
                     )
                     .placeholderState(personalLoading && !placeholder)
                     .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
                     .zIndex(1)
                 }
-            } else if let me, let setup = me.setup {
+            } else if let me, let setup = me.setup, let head = me.thisWeekHead {
                 // Nothing coming up while setup is open: the section's own
                 // head and the calm empty state (the web's `ThisWeekEmpty`).
                 VStack(alignment: .leading, spacing: Spacing.headGap) {
                     SectionHeader(
-                        verbatim: me.thisWeekHead.title,
-                        subtitle: me.thisWeekHead.subtitle,
+                        verbatim: head.title,
+                        subtitle: head.subtitle,
                         subtitleGlyph: .calendar13,
                         style: .row
                     )

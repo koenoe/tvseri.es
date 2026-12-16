@@ -116,21 +116,33 @@ struct UpNextFactsLineTests {
 }
 
 /// The words the app once held now ride in the answers (`thisWeekHead`,
-/// `setup.preview`); the bundled heading is the server's, word for word.
+/// `setup.preview`), and only there: the app keeps no copy of its own.
 struct WelcomeWordsContractTests {
-    @Test(arguments: ["member", "member-synced", "continue-failed"])
-    func homeMeCarriesThisWeeksHeading(_ name: String) throws {
-        let me = try JSONDecoder().decode(HomeMe.self, from: Contract.data("app/home-me/\(name).json"))
-
-        #expect(me.thisWeekHead == HomeMe.ThisWeekHead.bundled)
+    private func homeMe(_ name: String, edit: (inout [String: Any]) -> Void = { _ in }) throws -> HomeMe {
+        var json = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/home-me/\(name).json")) as? [String: Any])
+        edit(&json)
+        return try JSONDecoder().decode(HomeMe.self, from: JSONSerialization.data(withJSONObject: json))
     }
 
-    @Test func aHomeMeWithoutTheHeadingKeepsTheBundledOne() throws {
-        var json = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/home-me/member.json")) as? [String: Any])
-        json["thisWeekHead"] = nil
-        let me = try JSONDecoder().decode(HomeMe.self, from: JSONSerialization.data(withJSONObject: json))
+    @Test(arguments: ["member", "member-synced", "continue-failed"])
+    func homeMeCarriesThisWeeksHeading(_ name: String) throws {
+        let json = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/home-me/\(name).json")) as? [String: Any])
+        let head = try #require(json["thisWeekHead"] as? [String: String])
+        let me = try homeMe(name)
 
-        #expect(me.thisWeekHead == .bundled)
+        #expect(me.thisWeekHead == HomeMe.ThisWeekHead(subtitle: try #require(head["subtitle"]), title: try #require(head["title"])))
+    }
+
+    /// No heading, no row: as a sibling row this build can't read, This week
+    /// is left out (no tickets, no failed card), never drawn without words.
+    @Test(arguments: [nil, "This week for you", ["title": 7]] as [(any Sendable)?])
+    func aHomeMeWithoutAReadableHeadingHasNoThisWeekRow(_ head: (any Sendable)?) throws {
+        let me = try homeMe("member") { $0["thisWeekHead"] = head; $0["thisWeekFailed"] = true }
+
+        #expect(me.thisWeekHead == nil)
+        #expect(me.thisWeek.isEmpty)
+        #expect(!me.thisWeekFailed)
+        #expect(me.continueWatching != nil)
     }
 
     @Test func setupCarriesThePreviewWords() throws {

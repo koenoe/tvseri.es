@@ -449,7 +449,7 @@ struct HistoricalBugPropertyTests {
 
         for (pose, width) in [(Pose.closed, CGFloat(336)), (.wide, CGFloat(887))] {
             let sectionHost = UIHostingController(
-                rootView: ThisWeekGhost(count: 2)
+                rootView: ThisWeekGhost(count: 2, head: .sample)
                     .frame(width: width)
                     .environment(\.pose, pose)
             )
@@ -466,13 +466,13 @@ struct HistoricalBugPropertyTests {
             let width = CGFloat(336)
             // Each at its own height: the section stretches to a taller offer.
             let ghostHost = UIHostingController(
-                rootView: ThisWeekGhost(count: count)
+                rootView: ThisWeekGhost(count: count, head: .sample)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(width: width)
                     .environment(\.pose, .closed)
             )
             let loadedHost = UIHostingController(
-                rootView: ThisWeekSection(items: Array(week.prefix(count)))
+                rootView: ThisWeekSection(items: Array(week.prefix(count)), head: .sample)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(width: width)
                     .environment(model)
@@ -1034,7 +1034,7 @@ extension WindowSuites {
             let root = ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s24) {
                     ContinueWatchingGhost(data: continueWatching)
-                    ThisWeekGhost(count: 3)
+                    ThisWeekGhost(count: 3, head: .sample)
                 }
             }
             .safeAreaInset(edge: .trailing, spacing: 0) {

@@ -162,8 +162,8 @@ extension WindowSuites {
             let week = HomeMe.placeholderFull.thisWeek
             let model = DemoServices.model(.signedIn)
             let width = 382.0
-            let one = Self.height(of: AnyView(ThisWeekSection(items: Array(week.prefix(1)))), width: width, pose: .closed, model: model)
-            let two = Self.height(of: AnyView(ThisWeekSection(items: Array(week.prefix(2)))), width: width, pose: .closed, model: model)
+            let one = Self.height(of: AnyView(ThisWeekSection(items: Array(week.prefix(1)), head: .sample)), width: width, pose: .closed, model: model)
+            let two = Self.height(of: AnyView(ThisWeekSection(items: Array(week.prefix(2)), head: .sample)), width: width, pose: .closed, model: model)
             let ticket = Self.height(of: AnyView(ScheduleTicketView(item: week[1])), width: width - 2 * Spacing.page, pose: .closed, model: model)
             #expect(abs(two - one - ticket - Spacing.s12) < 0.5, "one \(one), two \(two), ticket \(ticket)")
         }
@@ -283,4 +283,9 @@ extension WindowSuites {
 @MainActor
 private final class VisibilityLog {
     var values: [Bool] = []
+}
+
+extension HomeMe.ThisWeekHead {
+    /// A heading for layout tests: the app has no words of its own for it.
+    static let sample = HomeMe.ThisWeekHead(subtitle: "From the series you follow", title: "This week for you")
 }

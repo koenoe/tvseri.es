@@ -6,7 +6,7 @@ import SwiftUI
 /// **More {genre}**, and the signed-in **If you liked X** Toy card.
 struct ThisWeekSection: View {
     let items: [HomeMe.ThisWeekItem]
-    var head: HomeMe.ThisWeekHead = .bundled
+    let head: HomeMe.ThisWeekHead
     var onOpenCalendar: () -> Void = {}
 
     @Environment(\.pose) private var pose
@@ -61,7 +61,7 @@ struct ThisWeekSection: View {
 /// unblinking Calendar pill ghost, neutral `ScheduleTicketGhost` rows.
 struct ThisWeekGhost: View {
     let count: Int
-    var head: HomeMe.ThisWeekHead = .bundled
+    let head: HomeMe.ThisWeekHead
 
     @Environment(\.pose) private var pose
 

@@ -62,7 +62,9 @@ public struct AppConfig: Decodable, Sendable, Equatable {
         case settings, signIn, welcome
     }
 
-    /// The server's welcome words (`config/default.json`), word for word.
+    /// Kept in the app on purpose: the welcome's failed line is shown when
+    /// the config itself couldn't load (offline), so it can't come from it.
+    /// The server's words (`config/default.json`), word for word.
     public static let bundledWelcome = WelcomeWords(failed: "Welcome didn\u{2019}t load.")
 
     /// The server's defaults (`APP_CONFIG_DEFAULTS`), word for word: the

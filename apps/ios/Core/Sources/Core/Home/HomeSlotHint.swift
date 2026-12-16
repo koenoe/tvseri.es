@@ -23,6 +23,10 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     /// title row's ghost holds its place open wide.
     public var hasSyncNote: Bool
     public var thisWeekCount: Int
+    /// This week's heading from the last answer that had one, for the ghost
+    /// and a failed read's card before an answer: the app has no words of
+    /// its own for it. Nil before any.
+    public var thisWeekHead: HomeMe.ThisWeekHead?
     public var hasBecauseYouWatched: Bool
     public var hasMoreGenre: Bool
     public var hasIfYouLiked: Bool
@@ -47,6 +51,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         continueCount: Int = 0,
         hasSyncNote: Bool = false,
         thisWeekCount: Int = 0,
+        thisWeekHead: HomeMe.ThisWeekHead? = nil,
         hasBecauseYouWatched: Bool = false,
         hasMoreGenre: Bool = false,
         hasIfYouLiked: Bool = false,
@@ -62,6 +67,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         self.continueCount = continueCount
         self.hasSyncNote = hasSyncNote
         self.thisWeekCount = thisWeekCount
+        self.thisWeekHead = thisWeekHead
         self.hasBecauseYouWatched = hasBecauseYouWatched
         self.hasMoreGenre = hasMoreGenre
         self.hasIfYouLiked = hasIfYouLiked
@@ -73,7 +79,7 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case topSlot, hasSetup, setupNext, continueCount, hasSyncNote, thisWeekCount, hasBecauseYouWatched, hasMoreGenre, hasIfYouLiked
+        case topSlot, hasSetup, setupNext, continueCount, hasSyncNote, thisWeekCount, thisWeekHead, hasBecauseYouWatched, hasMoreGenre, hasIfYouLiked
         case trackedIds, hasLibrary, promptAnsweredIds, promptSuppressedIds, hasPromptLibrary
     }
 
@@ -87,6 +93,8 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         continueCount = try c.decodeIfPresent(Int.self, forKey: .continueCount) ?? 4
         hasSyncNote = try c.decodeIfPresent(Bool.self, forKey: .hasSyncNote) ?? false
         thisWeekCount = try c.decode(Int.self, forKey: .thisWeekCount)
+        // A hint saved before the heading (or a broken one) has none.
+        thisWeekHead = (try? c.decodeIfPresent(HomeMe.ThisWeekHead.self, forKey: .thisWeekHead)) ?? nil
         hasBecauseYouWatched = try c.decode(Bool.self, forKey: .hasBecauseYouWatched)
         hasMoreGenre = try c.decode(Bool.self, forKey: .hasMoreGenre)
         hasIfYouLiked = try c.decode(Bool.self, forKey: .hasIfYouLiked)

@@ -162,6 +162,45 @@ struct HomeViewerTests {
         #expect(model.homeViewer.slotHint.hasTopPersonal)
     }
 
+    /// This week's heading is the server's alone: the hint keeps the last
+    /// one an answer brought, for the next cold launch's ghost and a failed
+    /// read's card, and an answer without one leaves it as it was.
+    @Test func theSlotHintRemembersThisWeeksHeading() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let member = try Contract.data("app/home-me/member.json")
+        var bare = try #require(JSONSerialization.jsonObject(with: member) as? [String: Any])
+        let head = try #require(bare["thisWeekHead"] as? [String: String])
+        bare["thisWeekHead"] = nil
+        let headless = try JSONSerialization.data(withJSONObject: bare)
+        let answer: (Data) async -> Void = { body in
+            await h.server.answerAPI { request in
+                request.url?.path() == "/api/app/home/me" ? (200, [:], body) : (404, [:], Data())
+            }
+        }
+        let model = h.model()
+        #expect(HomeViewer(defaults: h.defaults).slotHint.thisWeekHead == nil)
+
+        await answer(member)
+        await model.homeViewer.load(model: model, region: "GB")
+        let expected = HomeMe.ThisWeekHead(subtitle: try #require(head["subtitle"]), title: try #require(head["title"]))
+        #expect(model.homeViewer.slotHint.thisWeekHead == expected)
+        #expect(HomeViewer(defaults: h.defaults).slotHint.thisWeekHead == expected)
+
+        await answer(headless)
+        await model.homeViewer.load(model: model, region: "GB", force: true)
+        #expect(model.homeViewer.slotHint.thisWeekHead == expected)
+        #expect(model.homeViewer.slotHint.thisWeekCount == 0)
+    }
+
+    @Test func aHintSavedBeforeThisWeeksHeadingHasNone() throws {
+        let saved = Data(#"{"topSlot":"continueWatching","continueCount":2,"thisWeekCount":3,"hasBecauseYouWatched":false,"hasMoreGenre":false,"hasIfYouLiked":false,"trackedIds":[1]}"#.utf8)
+        let hint = try JSONDecoder().decode(HomeSlotHint.self, from: saved)
+        #expect(hint.thisWeekHead == nil)
+        #expect(hint.thisWeekCount == 3)
+        #expect(hint.trackedIds == [1])
+    }
+
     @Test func aHintFromTheGetStartedBuildReadsAsNoSlot() throws {
         let saved = Data(#"{"topSlot":"getStarted","continueCount":2,"thisWeekCount":0,"hasBecauseYouWatched":false,"hasMoreGenre":false,"hasIfYouLiked":false,"trackedIds":[]}"#.utf8)
         let hint = try JSONDecoder().decode(HomeSlotHint.self, from: saved)

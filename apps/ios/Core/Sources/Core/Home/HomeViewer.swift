@@ -416,6 +416,7 @@ public final class HomeViewer {
             // 4 stands for "4 and more" (the web's `data-home-week="4+"`): a
             // phone's ghost then holds the "N more" pill's place.
             thisWeekCount: me.thisWeekFailed ? slotHint.thisWeekCount : min(me.thisWeek.count, 4),
+            thisWeekHead: me.thisWeekHead ?? slotHint.thisWeekHead,
             hasBecauseYouWatched: me.becauseYouWatched != nil,
             hasMoreGenre: me.moreGenre != nil,
             hasIfYouLiked: me.ifYouLiked != nil,

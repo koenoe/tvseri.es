@@ -52,9 +52,8 @@ public struct AppSetup: Decodable, Sendable, Equatable {
         public var address: String
         public var available: String
         public var code: String
-        /// Empty from a server before the art named services, or when none
-        /// could be read: the stage then draws no service tiles, never
-        /// invented ones.
+        /// Empty when none could be read: the stage then draws no service
+        /// tiles, never invented ones.
         public var services: [Service]
         public var you: String
 
@@ -64,20 +63,6 @@ public struct AppSetup: Decodable, Sendable, Equatable {
             self.code = code
             self.services = services
             self.you = you
-        }
-
-        private enum CodingKeys: String, CodingKey {
-            case address, available, code, services, you
-        }
-
-        public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            address = try c.decode(String.self, forKey: .address)
-            available = try c.decode(String.self, forKey: .available)
-            code = try c.decode(String.self, forKey: .code)
-            // the art never takes the card down with it
-            services = (try? c.decodeIfPresent([Service].self, forKey: .services)) ?? []
-            you = try c.decode(String.self, forKey: .you)
         }
     }
 

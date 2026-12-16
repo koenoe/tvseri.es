@@ -100,10 +100,12 @@ struct WelcomeContractTests {
         #expect(setup.preview.services.first?.streamingService == StreamingService(connection: "netflix", id: 8, logo: "https://assets.test/img/st_prov_netflix.png", name: "Netflix"))
     }
 
-    /// A server from before the art named services, or one whose list is
-    /// unreadable to this build: the card still shows, its art without tiles.
-    @Test(arguments: [nil, "Netflix", [["id": "8"]]] as [(any Sendable)?])
-    func aPreviewWithoutReadableServicesDrawsNone(_ services: (any Sendable)?) throws {
+    /// The art's services decode strictly (no old servers to tolerate
+    /// before the App Store, owner 16 Dec): none named draws no tiles; a
+    /// missing or malformed list is a broken setup section (the page keeps
+    /// its other sections, as any broken section).
+    @Test(arguments: [[String]() as any Sendable, nil, "Netflix", [["id": "8"]] as [[String: String]]] as [(any Sendable)?])
+    func thePreviewsServicesDecodeStrictly(_ services: (any Sendable)?) throws {
         var json = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/profile-overview/day-zero.json")) as? [String: Any])
         var owner = try #require(json["owner"] as? [String: Any])
         var setup = try #require(owner["setup"] as? [String: Any])
@@ -112,11 +114,14 @@ struct WelcomeContractTests {
         setup["preview"] = preview
         owner["setup"] = setup
         json["owner"] = owner
-        let overview = try Self.decoder.decode(ProfileOverview.self, from: JSONSerialization.data(withJSONObject: json))
+        let data = try JSONSerialization.data(withJSONObject: json)
 
-        let decoded = try #require(overview.owner?.setup)
-        #expect(decoded.preview.services.isEmpty)
-        #expect(decoded.preview.code == "S02E05")
+        let overview = try Self.decoder.decode(ProfileOverview.self, from: data)
+        if let list = services as? [String], list.isEmpty {
+            #expect(try #require(overview.owner?.setup).preview.services.isEmpty)
+        } else {
+            #expect(overview.owner?.setup == nil)
+        }
     }
 
     @Test func homeMeWithoutSetupHasNone() throws {

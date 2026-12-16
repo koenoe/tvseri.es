@@ -157,3 +157,58 @@ export function posterSlotClass(index: number): string {
   }
   return 'hidden lg:[@media(min-height:1271px)]:flex';
 }
+
+// ---------------------------------------------------------------------------
+// Step 5: History. Owner rule (16 Dec 2026): as many streaming services as
+// fit above the bar with More, the Media server heading and Plex's row, at
+// most the answer's `history.shown` and never fewer than 2 (one card reads
+// as "we support one service"). A phone's page scrolls: all `shown` there.
+//
+// On md and up the groups end at 593 + 124n px for n cards, as measured at
+// 1440 (the head a line of title and two of body; each card 108 and its
+// 16px gap; More and the Media server group with Plex under them), and the
+// bar's top is 104px above the window's foot: n cards fit where
+// 593 + 124n <= height - 104. A window tall enough to centre the column
+// leaves more room under it than the bar takes.
+// ---------------------------------------------------------------------------
+
+const HISTORY_LEAST = 2;
+const HISTORY_FIXED = 697;
+const HISTORY_CARD = 124;
+
+export function historyFitCount(
+  height: number,
+  width: number,
+  shown: number,
+): number {
+  if (width < 768) {
+    return shown;
+  }
+  return clamp(
+    Math.floor((height - HISTORY_FIXED) / HISTORY_CARD),
+    Math.min(HISTORY_LEAST, shown),
+    shown,
+  );
+}
+
+/**
+ * The static shell's count of the same rule, card by card: the first two
+ * always, the rest on phones and from the height `historyFitCount` gives
+ * them (697 + 124 × cards). Literal strings, so Tailwind finds them.
+ */
+const HISTORY_FROM_HEIGHT: ReadonlyArray<string> = [
+  '',
+  '',
+  'hidden max-md:block [@media(min-height:1069px)]:block',
+  'hidden max-md:block [@media(min-height:1193px)]:block',
+  'hidden max-md:block [@media(min-height:1317px)]:block',
+  'hidden max-md:block [@media(min-height:1441px)]:block',
+];
+
+/** A collapsed card's class at `index`: hidden past `shown`, else by height */
+export function historySlotClass(index: number, shown: number): string {
+  if (index >= shown) {
+    return 'hidden';
+  }
+  return HISTORY_FROM_HEIGHT[index] ?? 'hidden';
+}

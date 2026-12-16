@@ -20,7 +20,9 @@ import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 
 import type { WelcomeConnections } from '../../_lib/types';
 import useConnections from '../../_lib/useConnections';
+import { useViewportFit } from '../../_lib/useViewportFit';
 import { RailSection } from '../ProfileRail';
+import { historyFitCount, historySlotClass } from '../viewportFit';
 import { HISTORY_GROUPS, HISTORY_MORE } from './HistoryGhost';
 import WelcomePlex from './WelcomePlex';
 
@@ -70,7 +72,10 @@ export default function HistoryChromiumPanel({
     () => serviceOrder({}, picked, { manual: false }).order,
     [picked],
   );
-  const more = all.slice(shown);
+  const fit = useViewportFit((width, height) =>
+    historyFitCount(height, width, shown),
+  );
+  const more = all.slice(Math.min(fit, all.length));
 
   const unconnectable = useMemo(
     () =>
@@ -113,13 +118,19 @@ export default function HistoryChromiumPanel({
           >
             {all.map((service, index) => {
               const entry = connections.services[service];
-              // past `shown`, kept mounted (an open card keeps its state)
-              const slotClass =
-                !expanded && index >= shown ? 'hidden' : undefined;
+              // the fit's own CSS, so frame 0 is the ghost's count; kept
+              // mounted past it (an open card keeps its state)
+              const slotClass = expanded
+                ? undefined
+                : historySlotClass(index, shown);
               const status = entry?.status ?? IDLE_STATUS;
               const syncNow = entry?.syncNow ?? false;
               return (
-                <div className={slotClass} key={service}>
+                <div
+                  className={slotClass}
+                  data-slot="welcome-service"
+                  key={service}
+                >
                   <ServicePanel
                     browser="supported"
                     service={service}

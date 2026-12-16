@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  historyFitCount,
+  historySlotClass,
   POSTER_MAX_SLOTS,
   posterSlotClass,
   posterTargetCount,
@@ -124,6 +126,43 @@ describe('viewportFit CSS ↔ JS parity', () => {
         ).filter(Boolean).length;
         expect(cssCount, `posters ${width}×${height}`).toBe(
           posterTargetCount(width, height),
+        );
+      }
+    }
+  });
+});
+
+describe('historyFitCount', () => {
+  // Owner rule 16 Dec 2026: the services that fit above the bar with More
+  // and Plex's group, at most the answer's three, never one alone
+  it('shows two on a short window and three where Plex still fits under them', () => {
+    expect(historyFitCount(600, 1440, 3)).toBe(2);
+    expect(historyFitCount(700, 1440, 3)).toBe(2);
+    expect(historyFitCount(800, 1440, 3)).toBe(2);
+    expect(historyFitCount(1000, 1440, 3)).toBe(2);
+    expect(historyFitCount(1400, 1440, 3)).toBe(3);
+  });
+
+  it('shows all the answer gives on a phone, whose page scrolls', () => {
+    for (const height of [600, 700, 800, 1000, 1400]) {
+      expect(historyFitCount(height, 390, 3)).toBe(3);
+    }
+  });
+
+  it('never shows more than the answer gives, nor one alone', () => {
+    expect(historyFitCount(2000, 1440, 3)).toBe(3);
+    expect(historyFitCount(400, 1440, 3)).toBe(2);
+    expect(historyFitCount(400, 1440, 1)).toBe(1);
+  });
+
+  it('the shell’s CSS shows as many as the count at every height and width', () => {
+    for (const width of [390, 1440]) {
+      for (let height = 500; height <= 1600; height += 7) {
+        const cssCount = [0, 1, 2, 3, 4, 5].filter((index) =>
+          isVisibleAt(historySlotClass(index, 3), width, height),
+        ).length;
+        expect(cssCount, `history ${width}×${height}`).toBe(
+          historyFitCount(height, width, 3),
         );
       }
     }

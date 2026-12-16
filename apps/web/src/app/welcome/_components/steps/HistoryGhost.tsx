@@ -11,6 +11,7 @@ import cn from '@/lib/cn';
 import { CONNECTIONS_COPY } from '@/lib/connections/copy';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
 import type { WelcomeDevice } from '../../_data/loadWelcome';
+import { historySlotClass } from '../viewportFit';
 import { ComputerCardGhost } from './ComputerCard';
 
 /** The groups' column, and Plex's group under a rule (`WelcomePlex`) */
@@ -25,10 +26,8 @@ const MORE = cn('block h-9 w-36 rounded-full', GHOST_FILL);
 /** More services' row, under the services shown */
 export const HISTORY_MORE = 'flex justify-center pt-1';
 /** The services shown before More: the answer's, from the same words */
-const SHOWN_KEYS = Array.from(
-  { length: WELCOME_COPY.history.shown },
-  (_, index) => index,
-);
+const SHOWN = WELCOME_COPY.history.shown;
+const SHOWN_KEYS = Array.from({ length: SHOWN }, (_, index) => index);
 
 /**
  * The Media server group (Plex) before it streams in: Settings' heading and
@@ -56,8 +55,10 @@ const SHELL = {
 const CHROMIUM_GROUP = (
   <AppGroup note={EXTENSION_NOTE} title={CONNECTIONS_COPY.groups.streaming}>
     {SHOWN_KEYS.map((key) => (
-      <div className={APP_CARD_GHOST_CLASS} key={key}>
-        <AppHeaderGhost name={NAME} pills={NO_PILLS} />
+      <div className={historySlotClass(key, SHOWN)} key={key}>
+        <div className={APP_CARD_GHOST_CLASS}>
+          <AppHeaderGhost name={NAME} pills={NO_PILLS} />
+        </div>
       </div>
     ))}
     <div className={HISTORY_MORE}>

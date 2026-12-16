@@ -14,7 +14,7 @@ export default function WelcomePlex({
     return null;
   }
   return (
-    <div className={PLEX_GROUP}>
+    <div className={PLEX_GROUP} data-slot="welcome-plex">
       <MediaServerGroup>
         <PlexPanel
           {...connections.plex}

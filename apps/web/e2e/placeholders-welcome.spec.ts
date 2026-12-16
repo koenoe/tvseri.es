@@ -117,9 +117,14 @@ async function measureStep(
       ).toBeVisible(),
   });
   await context.close();
+  // the last step's streaming cards on screen (`historyFitCount`)
+  const services = Object.entries(measured.slots).filter(
+    ([key, box]) => key.startsWith('welcome-service') && box.height > 0,
+  ).length;
   return {
     ...measured,
     placeholders: onScreen(measured.placeholders),
+    services,
     slots: onScreen(measured.slots),
   };
 }
@@ -179,6 +184,33 @@ test('services at 768×1024: the two-line title holds its place', async ({
   expect(measured.slots['welcome-title']?.height).toBeGreaterThan(100);
   expectStep(measured, 'services');
 });
+
+// Owner rule 16 Dec 2026: the last step shows the services that fit above
+// the bar with More and Plex's group (`historyFitCount`), two at least, the
+// answer's three at most, and the ghost shows the same on frame 0
+for (const [height, cards] of [
+  [800, 2],
+  [1200, 3],
+] as const) {
+  test(`history at 1440×${height}: ${cards} services, the ghost's count`, async ({
+    baseURL,
+    browser,
+  }) => {
+    const measured = await measureStep(browser, baseURL, 'history', {
+      height,
+      width: 1440,
+    });
+    console.log(parityTable(measured, `welcome history 1440x${height}`));
+    expectStep(measured, 'history');
+    expect(measured.services).toBe(cards);
+    if (cards === 3) {
+      // where three fit, Plex's group ends above the bar
+      const plex = measured.slots['welcome-plex'] ?? NONE;
+      const foot = measured.slots['welcome-foot'] ?? NONE;
+      expect(plex.y + plex.height).toBeLessThanOrEqual(foot.y);
+    }
+  });
+}
 
 // A phone is drawn the last step off Chromium on a computer: the card that
 // says to connect on a computer, and its own line (`data-welcome-device`)

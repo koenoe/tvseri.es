@@ -4,9 +4,11 @@ import {
   expectSameBox,
   NONE,
   parityTable,
+  TOLERANCE,
 } from './helpers/parity';
 import { namedViewports, VIEWPORTS } from './helpers/placeholders';
 import { signInAs } from './helpers/session';
+import { setupAt } from './helpers/setupSteps';
 import { measureParity } from './helpers/shellParity';
 import { type Browser, expect, test } from './helpers/test';
 
@@ -68,6 +70,12 @@ const PARTS: Readonly<Record<Step, ReadonlyArray<string>>> = {
 const DATA_HEIGHT = new Set(['welcome-grid']);
 
 /**
+ * The pill names today's top series, read with the page: its line and
+ * height are exact, its width (and, centred, its x) is the title's
+ */
+const DATA_WIDTH = new Set(['welcome-pill']);
+
+/**
  * The first box on screen of each name: the shell holds every step's
  * placeholder (`name#1`… in document order), shown only on its own step
  */
@@ -94,6 +102,11 @@ async function measureStep(
 ) {
   const context = await browser.newContext({ userAgent, viewport });
   await signInAs(context, 'nina');
+  // as the welcome's run leaves her: every step before this one done (the
+  // services picked, so Watching's tiles name theirs and Watched has their tab)
+  if (step !== 'intro') {
+    await setupAt('nina', step);
+  }
   const page = await context.newPage();
   const measured = await measureParity(page, {
     baseURL,
@@ -118,7 +131,17 @@ function expectStep(
   for (const name of PARTS[step]) {
     const placeholder = measured.placeholders[name];
     expect(placeholder, `placeholder ${name} was not on screen`).toBeDefined();
-    expectSameBox(name, placeholder ?? NONE, measured.slots[name] ?? NONE, {
+    const content = measured.slots[name] ?? NONE;
+    if (DATA_WIDTH.has(name)) {
+      for (const key of ['y', 'height'] as const) {
+        expect(
+          Math.abs(content[key] - (placeholder ?? NONE)[key]),
+          `${name}: ${key}`,
+        ).toBeLessThanOrEqual(TOLERANCE);
+      }
+      continue;
+    }
+    expectSameBox(name, placeholder ?? NONE, content, {
       heightTolerance: DATA_HEIGHT.has(name)
         ? Number.POSITIVE_INFINITY
         : undefined,

@@ -27,10 +27,11 @@ const MASK_GRADIENT =
  * over Back and the primary on phones, at the bar's left from md, where the
  * column runs under it until ~1240px. Content is gone (`--welcome-clear`)
  * before it reaches the bar's row, and on phones the room under the last row
- * grows by it
+ * grows by it. The static shell holds every step's ghost, so its quiet ghost
+ * (`data-shell-quiet`) counts only on the last step, the one it is on
  */
 const QUIET_FOOT =
-  '[:root:has([data-quiet])_&]:[--welcome-foot:176px] [:root:has([data-quiet])_&]:[--welcome-clear:120px] md:[:root:has([data-quiet])_&]:[--welcome-foot:144px] md:[:root:has([data-quiet])_&]:[--welcome-clear:96px]';
+  '[:root:is(:has([data-quiet]),[data-welcome-step=history]:has([data-shell-quiet]))_&]:[--welcome-foot:176px] [:root:is(:has([data-quiet]),[data-welcome-step=history]:has([data-shell-quiet]))_&]:[--welcome-clear:120px] md:[:root:is(:has([data-quiet]),[data-welcome-step=history]:has([data-shell-quiet]))_&]:[--welcome-foot:144px] md:[:root:is(:has([data-quiet]),[data-welcome-step=history]:has([data-shell-quiet]))_&]:[--welcome-clear:96px]';
 
 export const SCROLL_MASK = cn(
   MASK_GRADIENT,
@@ -48,7 +49,7 @@ const COLUMN =
 
 /** Room under the last row for the pinned bottom pills and fade */
 const FOOT_ROOM =
-  'pb-32 md:pb-36 max-md:[:root:has([data-quiet])_&]:pb-[184px]';
+  'pb-32 md:pb-36 max-md:[:root:is(:has([data-quiet]),[data-welcome-step=history]:has([data-shell-quiet]))_&]:pb-[184px]';
 
 /** Short steps (Services, Username, History) centre vertically when they fit */
 const CENTERED = cn('min-h-full justify-center', FOOT_ROOM);

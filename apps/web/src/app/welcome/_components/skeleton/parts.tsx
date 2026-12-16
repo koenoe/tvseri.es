@@ -53,7 +53,7 @@ export function FootGhost({
       aria-hidden="true"
       className={barClass}
       data-placeholder="welcome-foot"
-      data-quiet={last ? '' : undefined}
+      data-shell-quiet={last ? '' : undefined}
     >
       {last ? (
         <span className="-ml-1.5 inline-flex h-11 items-center gap-1.5 px-1.5">

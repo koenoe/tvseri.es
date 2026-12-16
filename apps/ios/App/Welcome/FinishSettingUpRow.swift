@@ -9,18 +9,12 @@ import SwiftUI
 struct FinishSettingUpRow: View {
     let setup: AppSetup
 
-    @Environment(AppModel.self) private var model
     @Environment(\.openWelcome) private var openWelcome
     @Environment(\.kitWide) private var kitWide
     @Environment(\.redactionReasons) private var redactionReasons
 
     /// The eyebrow title's snapshot frame.
     static let titleFrameName = "finish-setting-up-title"
-
-    private struct PrewarmKey: Equatable {
-        let next: SetupPart
-        let isGhost: Bool
-    }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12)
@@ -86,10 +80,7 @@ struct FinishSettingUpRow: View {
         }
         .monospacedDigit()
         .recordsSnapshotFrame("finish-setting-up")
-        .task(id: PrewarmKey(next: setup.next, isGhost: isGhost)) {
-            guard !isGhost else { return }
-            await WelcomeSession.prewarm(model: model, target: setup.next)
-        }
+        .prewarmsWelcome(at: setup.next, isGhost: isGhost)
     }
 
     private func eyebrow(doneLabel: String, isGhost: Bool) -> some View {

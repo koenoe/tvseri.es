@@ -101,7 +101,7 @@ struct WelcomeGridStep: View {
         }
         if standing == .ticked {
             Task {
-                let page = SeriesPage(id: tile.seriesId, region: currentRegion, model: model)
+                let page = SeriesPage(id: tile.seriesId, region: model.welcomeRegion, model: model)
                 await onRunAnswer(.remove, tile, page)
             }
             return
@@ -111,7 +111,7 @@ struct WelcomeGridStep: View {
             return
         }
         Task {
-            let page = SeriesPage(id: tile.seriesId, region: currentRegion, model: model)
+            let page = SeriesPage(id: tile.seriesId, region: model.welcomeRegion, model: model)
             await onRunAnswer(.seenAll, tile, page)
             if session.lastTapped == tile.seriesId,
                let series = page.series,
@@ -119,10 +119,6 @@ struct WelcomeGridStep: View {
                 onFocusArt(series.art.backdrop, series.art.backdropColor)
             }
         }
-    }
-
-    private var currentRegion: String {
-        model.me?.region ?? Locale.appRegion
     }
 }
 

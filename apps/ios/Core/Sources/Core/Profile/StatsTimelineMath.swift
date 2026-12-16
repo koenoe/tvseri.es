@@ -33,7 +33,7 @@ public nonisolated enum StatsTimelineMath {
 
     /// Monday of ISO week 1 (`firstMondayOf(year)` in `packages/utils/src/isoWeek.ts`), UTC midnight.
     public static func firstMondayUTC(year: Int) -> Date {
-        let cal = utcCalendar()
+        let cal = Calendar.utcGregorian
         guard let jan4 = cal.date(from: DateComponents(year: year, month: 1, day: 4)) else {
             return Date(timeIntervalSince1970: 0)
         }
@@ -45,7 +45,7 @@ public nonisolated enum StatsTimelineMath {
 
     /// Fraction `(0...1)` along the 53-week axis where each calendar month begins.
     public static func monthStarts(year: Int) -> [MonthTick] {
-        let cal = utcCalendar()
+        let cal = Calendar.utcGregorian
         let start = firstMondayUTC(year: year).timeIntervalSince1970
         let span = Double(weeksCount) * 7 * daySeconds
 
@@ -64,7 +64,7 @@ public nonisolated enum StatsTimelineMath {
 
     /// Calendar month `(0...11)` a visual week belongs to (the month of its Thursday; week 52 stays December).
     public static func monthOfWeek(_ week: Int, year: Int) -> Int {
-        let cal = utcCalendar()
+        let cal = Calendar.utcGregorian
         let monday = firstMondayUTC(year: year).timeIntervalSince1970
         let clampedWeek = max(0, min(weeksCount - 1, week))
         let thursday = Date(timeIntervalSince1970: monday + Double(clampedWeek * 7 + 3) * daySeconds)
@@ -183,11 +183,5 @@ public nonisolated enum StatsTimelineMath {
     /// `monthsInView` for the phone scroller's window.
     public static func monthsInView(_ window: PhoneWindow, year: Int) -> String {
         monthsInView(fromWeek: Double(window.firstWeek), toWeek: Double(window.endWeek), year: year)
-    }
-
-    private static func utcCalendar() -> Calendar {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = .gmt
-        return cal
     }
 }

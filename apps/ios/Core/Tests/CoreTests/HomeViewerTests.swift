@@ -25,12 +25,14 @@ struct HomeViewerTests {
             "items": [
               {
                 "airedCount": 5,
+                "airedPercent": 100,
                 "backdrop": "https://img.example/bear.jpg",
                 "backdropColor": "#223344",
                 "code": "S01E05",
                 "episode": 5,
                 "episodeTitle": "Sheridan",
                 "facts": [],
+                "hasMoreAiredSeasons": false,
                 "lastWatchedAt": 1700000000000,
                 "logo": "",
                 "logoRatio": null,
@@ -38,14 +40,17 @@ struct HomeViewerTests {
                 "poster": "",
                 "runtime": 30,
                 "season": 1,
+                "seasonDone": 5,
                 "seriesId": 136315,
                 "slug": "the-bear",
                 "still": "",
                 "title": "The Bear",
                 "totalCount": 6,
+                "toWatch": 1,
                 "watchedCount": 5
               }
-            ]
+            ],
+            "laneCount": 0
           },
           "day": "2026-06-10",
           "hiddenIds": [\(hidden)],
@@ -111,8 +116,7 @@ struct HomeViewerTests {
         // A fresh HomeViewer on the same defaults knows tracked IDs BEFORE /home/me lands.
         let coldViewer = HomeViewer(defaults: h.defaults)
         #expect(coldViewer.slotHint.continueCount == 1)
-        #expect(coldViewer.isTrackedHint(136315))
-        #expect(!coldViewer.isTrackedHint(42))
+        #expect(coldViewer.slotHint.trackedIds == [136315, 999])
     }
 
     /// The web's `data-home-sync`: whether the last answer had a sync note,
@@ -387,7 +391,7 @@ struct HomeViewerTests {
         let coldViewer = HomeViewer(defaults: defaults)
         #expect(!coldViewer.hasLibraryHint)
         #expect(!coldViewer.hasPromptLibrary)
-        #expect(coldViewer.isPromptSuppressed(66788))
+        #expect(coldViewer.promptSuppressed(66788))
 
         let h = Harness()
         try await h.signIn()
@@ -405,22 +409,22 @@ struct HomeViewerTests {
         #expect(model.homeViewer.hasLibraryHint)
         #expect(model.homeViewer.hasPromptLibrary)
         #expect(model.homeViewer.isPromptDone(136315))
-        #expect(model.homeViewer.isPromptSuppressed(136315))
+        #expect(model.homeViewer.promptSuppressed(136315))
         #expect(!model.homeViewer.isPromptDone(76331))
-        #expect(!model.homeViewer.isPromptSuppressed(76331))
-        #expect(!model.homeViewer.isPromptSuppressed(66788))
+        #expect(!model.homeViewer.promptSuppressed(76331))
+        #expect(!model.homeViewer.promptSuppressed(66788))
 
         // Answering or confirming askFirstTracking == false suppresses 66788 immediately & across relaunch.
         model.homeViewer.markPromptAnswered(66788)
-        #expect(model.homeViewer.isPromptSuppressed(66788))
+        #expect(model.homeViewer.promptSuppressed(66788))
 
         let relaunched = HomeViewer(defaults: defaults)
         #expect(relaunched.hasLibraryHint)
         #expect(relaunched.hasPromptLibrary)
-        #expect(relaunched.isPromptSuppressed(136315))
-        #expect(relaunched.isPromptSuppressed(66788))
-        #expect(!relaunched.isPromptSuppressed(76331))
-        #expect(!relaunched.isPromptSuppressed(99999))
+        #expect(relaunched.promptSuppressed(136315))
+        #expect(relaunched.promptSuppressed(66788))
+        #expect(!relaunched.promptSuppressed(76331))
+        #expect(!relaunched.promptSuppressed(99999))
     }
 
     @Test func failedHomeMeAndLegacyPayloadKeepPromptLibraryUnknown() async throws {
@@ -437,7 +441,7 @@ struct HomeViewerTests {
 
         #expect(model.homeViewer.loadedOnce)
         #expect(!model.homeViewer.hasPromptLibrary)
-        #expect(model.homeViewer.isPromptSuppressed(66788))
+        #expect(model.homeViewer.promptSuppressed(66788))
 
         // Legacy server without startedIds also keeps hasPromptLibrary false.
         let legacyBody = sampleHomeMeJSON(hiddenIds: [136315], watchlistIds: [], startedIds: nil)
@@ -446,7 +450,7 @@ struct HomeViewerTests {
 
         #expect(model.homeViewer.loadedOnce)
         #expect(!model.homeViewer.hasPromptLibrary)
-        #expect(model.homeViewer.isPromptSuppressed(66788))
+        #expect(model.homeViewer.promptSuppressed(66788))
     }
 
     @Test func recordSeriesMePersistsSuppressionAndClearsStaleSuppression() async throws {
@@ -466,12 +470,12 @@ struct HomeViewerTests {
         me.askFirstTracking = false
         model.seriesStore.seed(66788, me: me)
         #expect(model.homeViewer.isPromptDone(66788))
-        #expect(HomeViewer(defaults: defaults).isPromptSuppressed(66788))
+        #expect(HomeViewer(defaults: defaults).promptSuppressed(66788))
 
         me.askFirstTracking = true
         model.seriesStore.receive(66788, me: me)
         #expect(!model.homeViewer.isPromptDone(66788))
-        #expect(!HomeViewer(defaults: defaults).isPromptSuppressed(66788))
+        #expect(!HomeViewer(defaults: defaults).promptSuppressed(66788))
     }
 
     @Test func signOutDuringInFlightLoadNeverRepopulatesViewerOrSlotHint() async throws {
@@ -556,5 +560,20 @@ struct HomeViewerTests {
         #expect(!model.homeViewer.personalFailed)
         #expect(model.homeViewer.watchedIds == [136315])
         #expect(requestCount.withLock { $0 } == 1)
+    }
+}
+
+private extension HomeViewer {
+    /// Whether a signed-in series page opens without the Seen-before prompt
+    /// before `/series/:id/me` lands, as `SeriesScreen` asks `PromptVisibility`.
+    func promptSuppressed(_ seriesID: Int) -> Bool {
+        PromptVisibility.initialHint(
+            signedIn: true,
+            hasAiredHint: true,
+            cachedMe: nil,
+            hasPromptLibrary: hasPromptLibrary,
+            isPromptDone: isPromptDone(seriesID),
+            visitorDismissed: false
+        ) != .show
     }
 }

@@ -12,7 +12,6 @@ import SwiftUI
 struct BingeCard: View {
     let label: String
     let binge: Home.Feature.Binge
-    let words: Home.Feature.Binge.Words
 
     @Environment(\.kitWide) private var isWide
     @Environment(\.leadingPane) private var leadingPane
@@ -21,17 +20,18 @@ struct BingeCard: View {
     @State private var perNight: Int
     @State private var nights: String
 
-    init(label: String, binge: Home.Feature.Binge, words: Home.Feature.Binge.Words) {
+    init(label: String, binge: Home.Feature.Binge) {
         self.label = label
         self.binge = binge
-        self.words = words
-        _perNight = State(initialValue: words.defaults.perNight)
-        _nights = State(initialValue: words.defaults.nights)
+        _perNight = State(initialValue: binge.words.defaults.perNight)
+        _nights = State(initialValue: binge.words.defaults.nights)
     }
+
+    private var words: Home.Feature.Binge.Words { binge.words }
 
     var body: some View {
         let choice = binge.choices[selected % binge.choices.count]
-        let plans = choice.plans ?? []
+        let plans = choice.plans
         if let plan = plans.first(where: { $0.perNight == perNight && $0.nights == nights }) ?? plans.first {
             Group {
                 if isWide {

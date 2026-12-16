@@ -146,7 +146,7 @@ public final class ProfileSession {
         region: String = Locale.appRegion,
         currentYear: Int = ProfileSession.utcYear()
     ) {
-        self.username = username.trimmingCharacters(in: CharacterSet(charactersIn: "@ ")).lowercased()
+        self.username = username.handleKey
         self.region = Locale.regionCode(region)
         self.currentYear = currentYear
         self.selectedStatsYear = currentYear
@@ -155,9 +155,7 @@ public final class ProfileSession {
     /// The year as the web picks it: UTC's, whatever the phone's zone, so
     /// around New Year the app never asks for a year the server hasn't begun.
     public nonisolated static func utcYear(at date: Date = .now) -> Int {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        return calendar.component(.year, from: date)
+        Calendar.utcGregorian.component(.year, from: date)
     }
 
     // MARK: - Synchronous Frame-0 Hydration
@@ -474,7 +472,7 @@ public final class ProfileSession {
         // or a deleted account (`AccountGone`); until then each part says
         // it didn't load, never a page that pulses for good.
         if let me = boundModel?.me?.username,
-           me.trimmingCharacters(in: CharacterSet(charactersIn: "@ ")).lowercased() == username {
+           me.handleKey == username {
             return false
         }
         memberGone = true

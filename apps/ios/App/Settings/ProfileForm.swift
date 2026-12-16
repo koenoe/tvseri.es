@@ -6,11 +6,9 @@ import SwiftUI
 /// Cancel are Settings' header's (ACTION-AUDIT ST4); the keyboard's Done on
 /// Username still saves.
 struct ProfileForm: View {
-    typealias Hint = UsernameHint
-
     @Binding var draft: ProfileDraft
     let email: String?
-    let hint: Hint
+    let hint: UsernameHint
     var onRetryUsername: (() -> Void)? = nil
     let onSave: () -> Void
 

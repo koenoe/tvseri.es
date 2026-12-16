@@ -30,7 +30,7 @@ extension Home.Feature {
         case .countdown: countdown?.items.contains { !$0.backdrop.isEmpty } ?? false
         case .didYouKnow: !(didYouKnow?.facts.isEmpty ?? true)
         case .stills: !(stills?.stills.isEmpty ?? true)
-        case .binge: !(binge?.choices.isEmpty ?? true) && binge?.choices.first?.plans?.isEmpty == false && binge?.words != nil
+        case .binge: binge?.choices.first?.plans.isEmpty == false
         case .unknown: false
         }
     }

@@ -17,17 +17,13 @@ struct SettingsForms {
     let onClose: () -> Void
 
     func sheet() -> some View {
-        SettingsModal(navigation: navigation, split: false, onClose: onClose)
-            .environment(\.toastCenter, toast)
-            .overlay { ToastOverlay(center: toast) }
+        modal(split: false)
             .presentationDragIndicator(.visible)
             .duoSheetPlacement()
     }
 
     func cardBody() -> some View {
-        SettingsModal(navigation: navigation, split: false, onClose: onClose)
-            .environment(\.toastCenter, toast)
-            .overlay { ToastOverlay(center: toast) }
+        modal(split: false)
     }
 
     func cardFill() -> some View {
@@ -42,11 +38,16 @@ struct SettingsForms {
             trailingBarInset: trailingBarInset,
             onClose: onClose
         ) { _ in
-            SettingsModal(navigation: navigation, split: true, onClose: onClose)
-                .environment(\.toastCenter, toast)
-                .overlay { ToastOverlay(center: toast) }
+            modal(split: true)
         } background: { _ in
             PanelMaterialFill()
         }
+    }
+
+    /// The one modal every form draws, with the shell's toasts inside it.
+    private func modal(split: Bool) -> some View {
+        SettingsModal(navigation: navigation, split: split, onClose: onClose)
+            .environment(\.toastCenter, toast)
+            .overlay { ToastOverlay(center: toast) }
     }
 }

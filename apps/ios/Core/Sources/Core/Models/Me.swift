@@ -9,13 +9,12 @@ public struct Me: Codable, Sendable, Equatable {
     public var email: String?
     /// ISO country code; services and dates follow it.
     public var region: String
-    /// When the account was made (ISO 8601); nil in answers from before
-    /// the field. Only the first sign-in's welcome reads it.
-    public var createdAt: String?
+    /// When the account was made (ISO 8601). Only the first sign-in's
+    /// welcome reads it.
+    public var createdAt: String
     /// The welcome after sign-up was shown, here or on the web
     /// (`welcomeSeenAt`): after a first sign-in it opens only while this is
-    /// false. True in an answer from before the field, so it never opens by
-    /// itself for a member a server can't vouch for.
+    /// false.
     public var welcomeSeen: Bool
 
     public init(
@@ -24,8 +23,8 @@ public struct Me: Codable, Sendable, Equatable {
         name: String?,
         email: String?,
         region: String,
-        createdAt: String? = nil,
-        welcomeSeen: Bool = true
+        createdAt: String,
+        welcomeSeen: Bool
     ) {
         self.id = id
         self.username = username
@@ -47,8 +46,8 @@ public struct Me: Codable, Sendable, Equatable {
         name = try c.decodeIfPresent(String.self, forKey: .name)
         email = try c.decodeIfPresent(String.self, forKey: .email)
         region = try c.decode(String.self, forKey: .region)
-        createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt)
-        welcomeSeen = try c.decodeIfPresent(Bool.self, forKey: .welcomeSeen) ?? true
+        createdAt = try c.decode(String.self, forKey: .createdAt)
+        welcomeSeen = try c.decode(Bool.self, forKey: .welcomeSeen)
     }
 }
 

@@ -229,13 +229,13 @@ private struct SeasonOptionRow: View {
             if let memberState, !memberState.state.isEmpty {
                 return memberState.state
             }
-            return option.state ?? ""
+            return option.state
         }()
         let isPink: Bool = {
             if let memberState {
                 return memberState.tone == .pink
             }
-            return option.tone == "pink"
+            return option.tone == .pink
         }()
 
         Button(action: action) {
@@ -285,7 +285,7 @@ private struct SeasonOptionRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityLabel(memberState?.label ?? option.label ?? option.name)
+        .accessibilityLabel(memberState?.label ?? option.label)
     }
 }
 

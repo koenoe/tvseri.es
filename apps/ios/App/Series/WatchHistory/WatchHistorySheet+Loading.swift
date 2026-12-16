@@ -19,30 +19,13 @@ extension WatchHistorySheet {
 
                 modeStrip(disabled: true)
 
-                if wide {
-                    let left = seasons.enumerated().filter { $0.offset.isMultiple(of: 2) }.map(\.element)
-                    let right = seasons.enumerated().filter { !$0.offset.isMultiple(of: 2) }.map(\.element)
-                    HStack(alignment: .top, spacing: Spacing.foldGap) {
-                        VStack(alignment: .leading, spacing: Spacing.s24) {
-                            ForEach(Array(left.enumerated()), id: \.offset) { _, season in
-                                seasonCardGhost(season)
-                            }
-                        }
-                        .frame(width: wideLeadingColumnWidth, alignment: .top)
-
-                        VStack(alignment: .leading, spacing: Spacing.s24) {
-                            ForEach(Array(right.enumerated()), id: \.offset) { _, season in
-                                seasonCardGhost(season)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .top)
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: Spacing.s16) {
-                        ForEach(Array(seasons.enumerated()), id: \.offset) { _, season in
-                            seasonCardGhost(season)
-                        }
-                    }
+                HistorySeasonColumns(
+                    items: Array(seasons.enumerated()),
+                    id: \.offset,
+                    wide: wide,
+                    leadingWidth: wideLeadingColumnWidth
+                ) { entry in
+                    seasonCardGhost(entry.element)
                 }
             }
             .padding(.horizontal, horizontalPadding)

@@ -11,7 +11,7 @@ struct WelcomePosterGhostGrid: View {
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
-        let columns = WelcomeLayout.posterColumns(WelcomeLayout.posterColumnCount(for: pose, kitWide: kitWide), pose: pose)
+        let columns = WelcomeLayout.posterColumns(WelcomeLayout.columnCount(for: pose, kitWide: kitWide), pose: pose)
         LazyVGrid(columns: columns, spacing: WelcomeLayout.posterRowSpacing(for: pose)) {
             ForEach(0..<count, id: \.self) { _ in
                 WelcomePosterGhost(subline: subline)

@@ -11,9 +11,6 @@ struct SeriesScreen: View {
     var initialEpisode: Int?
 
     @Environment(AppModel.self) private var model
-    @Environment(\.pose) private var pose
-    @Environment(\.seriesGroundHint) private var groundHint
-    @Environment(\.seriesBackdropHint) private var backdropHint
     @State private var page: SeriesPage?
     @State private var remoteTrigger = 0
 
@@ -275,7 +272,7 @@ private struct SeriesContent: View {
     private func computePromptHint() -> PromptHint {
         let signedIn = model.phase == .signedIn
         let cachedMe = signedIn ? (page?.me ?? model.seriesStore.entry(id).me ?? model.cached(.seriesMe(id, region: region))) : nil
-        let isDismissed = visitorDismissed.split(separator: ",").contains { Int($0) == id }
+        let isDismissed = PromptVisibility.isDismissed(id, in: visitorDismissed)
         return PromptVisibility.initialHint(
             signedIn: signedIn,
             hasAiredHint: hasAiredHint,

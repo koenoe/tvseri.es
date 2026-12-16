@@ -232,7 +232,7 @@ private struct PendingTransport: HTTPTransport {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         guard let url = request.url else { throw URLError(.badURL) }
         if url.path() == "/api/app/me" {
-            let body = #"{"email":"alex@example.com","id":"01STUBALEX0000000000000000","name":"Alex Example","region":"GB","username":"alex"}"#
+            let body = #"{"createdAt":"2024-11-03T10:00:00.000Z","email":"alex@example.com","id":"01STUBALEX0000000000000000","name":"Alex Example","region":"GB","username":"alex","welcomeSeen":true}"#
             return (Data(body.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!)
         }
         try await Task.sleep(for: .seconds(3600))

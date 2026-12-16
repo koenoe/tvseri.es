@@ -10,11 +10,10 @@ public struct Passkeys: Codable, Sendable, Equatable {
     /// after sign-up (`PasskeyOffer`).
     public var offer: Bool
     public var passkeys: [Passkey]
-    /// The page's words, the web's own. `nil` in an answer kept from before
-    /// the server sent them: the app's own words stand in.
-    public var words: PasskeyWords?
+    /// The page's words, the web's own.
+    public var words: PasskeyWords
 
-    public init(canAdd: Bool, offer: Bool, passkeys: [Passkey], words: PasskeyWords? = nil) {
+    public init(canAdd: Bool, offer: Bool, passkeys: [Passkey], words: PasskeyWords) {
         self.canAdd = canAdd
         self.offer = offer
         self.passkeys = passkeys

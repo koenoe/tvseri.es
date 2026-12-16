@@ -51,7 +51,7 @@ struct WelcomeHistoryStep: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(.isLink)
 
-                let picked = session.answered.compactMap { session.tile($0) }.filter { $0.state != nil }
+                let picked = session.pickedTiles
                 if !picked.isEmpty {
                     VStack(alignment: .leading, spacing: Spacing.s16) {
                         Text(verbatim: Welcome.fill(welcome.history.onProfile, ["n": String(picked.count)]).uppercased())

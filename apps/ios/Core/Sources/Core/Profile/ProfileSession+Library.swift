@@ -120,16 +120,7 @@ extension ProfileSession {
         }
         // The next page of the shelf shown, with its own query: never one
         // asked for whose read is out or failed.
-        let screen = Screen<ProfileLibrary>.profileLibrary(
-            username: username,
-            shelf: current.shelf,
-            filter: current.filter,
-            sort: current.sort,
-            q: current.q.isEmpty ? nil : current.q,
-            fromLetter: current.fromLetter,
-            withFilter: current.withFilter,
-            cursor: nextCursor
-        )
+        let screen = libraryPage(of: current, cursor: nextCursor)
         do throws(LoadError) {
             let page = try await model.load(screen)
             // Another shelf, filter or query loaded meanwhile: this page is its predecessor's.
@@ -144,6 +135,21 @@ extension ProfileSession {
         }
     }
 
+    /// Another page of the shelf shown, with its own query.
+    private func libraryPage(of current: ProfileLibrary, cursor: String? = nil, before: Int? = nil) -> Screen<ProfileLibrary> {
+        .profileLibrary(
+            username: username,
+            shelf: current.shelf,
+            filter: current.filter,
+            sort: current.sort,
+            q: current.q.isEmpty ? nil : current.q,
+            fromLetter: current.fromLetter,
+            withFilter: current.withFilter,
+            cursor: cursor,
+            before: before
+        )
+    }
+
     public func loadEarlierLibrary(model: AppModel) async {
         boundModel = model
         guard let current = library, current.before > 0, !loadingMoreLibrary else { return }
@@ -152,17 +158,7 @@ extension ProfileSession {
         defer {
             if requestID == libraryRequestID { loadingMoreLibrary = false }
         }
-        let nextBefore = current.before
-        let screen = Screen<ProfileLibrary>.profileLibrary(
-            username: username,
-            shelf: current.shelf,
-            filter: current.filter,
-            sort: current.sort,
-            q: current.q.isEmpty ? nil : current.q,
-            fromLetter: current.fromLetter,
-            withFilter: current.withFilter,
-            before: nextBefore
-        )
+        let screen = libraryPage(of: current, before: current.before)
         do throws(LoadError) {
             let page = try await model.load(screen)
             guard requestID == libraryRequestID, let current = library else { return }

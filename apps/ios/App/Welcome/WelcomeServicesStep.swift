@@ -165,7 +165,7 @@ struct WelcomeServicesStep: View {
     }
 
     private var columnCount: Int {
-        WelcomeLayout.serviceColumnCount(for: pose, kitWide: kitWide)
+        WelcomeLayout.columnCount(for: pose, kitWide: kitWide)
     }
 
     private func syncOrder() {

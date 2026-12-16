@@ -26,6 +26,6 @@ struct FirstSignInTests {
 
     @Test func everyMeAnswerDecodesItsCreatedAt() throws {
         let me = try JSONDecoder().decode(Me.self, from: Contract.data("app/me/member.json"))
-        #expect(me.createdAt != nil)
+        #expect(!me.createdAt.isEmpty)
     }
 }

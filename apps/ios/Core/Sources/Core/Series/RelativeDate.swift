@@ -23,11 +23,7 @@ public enum RelativeDate {
     /// The web's English month abbreviations, which the Stats pages share.
     public static let shortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
-    private static let utc: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        return calendar
-    }()
+    private static let utc = Calendar.utcGregorian
 
     /// `formatWhen`: "Today", "Yesterday", the weekday within the last week,
     /// "Jan 8" this year, "Jan 8, 2025" before. Lower case with `capital`

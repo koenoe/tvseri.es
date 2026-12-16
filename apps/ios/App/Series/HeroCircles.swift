@@ -11,7 +11,6 @@ import SwiftUI
 /// viewer's state is known they're three flat 48 pt ghosts (the web's
 /// `ghostCircle`), never stateless buttons.
 struct HeroCircles: View {
-    var seriesTitle: String = ""
     /// `Series.hasAired`, as the hero reads it.
     var hasAired: Bool = true
     var me: SeriesMe? = nil
@@ -134,23 +133,9 @@ struct HeroCircles: View {
         disabled: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
-        let size: CGFloat = 48
-        return Button(action: action) {
+        circle(title, pressed: pressed, disabled: disabled, action: action) {
             GlyphIcon(glyph: glyph, fitting: glyph.drawn(at: glyphSize))
-                .foregroundStyle(pressed ? .white : .white.opacity(0.75))
         }
-        .buttonStyle(.glassCircle(size, roomy: true))
-        .overlay {
-            if pressed {
-                Circle()
-                    .strokeBorder(.white, lineWidth: 2)
-                    .frame(width: size, height: size)
-                    .allowsHitTesting(false)
-            }
-        }
-        .disabled(disabled)
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(pressed ? [.isToggle, .isSelected] : .isToggle)
     }
 
     private func circle(
@@ -161,9 +146,21 @@ struct HeroCircles: View {
         disabled: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
+        circle(title, pressed: pressed, disabled: disabled, action: action) {
+            GlyphIcon(systemName: systemName, fitting: Glyph.eye24.drawn(at: glyphSize))
+        }
+    }
+
+    private func circle(
+        _ title: String,
+        pressed: Bool,
+        disabled: Bool,
+        action: @escaping () -> Void,
+        @ViewBuilder icon: () -> some View
+    ) -> some View {
         let size: CGFloat = 48
         return Button(action: action) {
-            GlyphIcon(systemName: systemName, fitting: Glyph.eye24.drawn(at: glyphSize))
+            icon()
                 .foregroundStyle(pressed ? .white : .white.opacity(0.75))
         }
         .buttonStyle(.glassCircle(size, roomy: true))

@@ -2,7 +2,7 @@ import Artwork
 import Core
 import SwiftUI
 
-/// The Option A rotating Sign-In screen shown on the `You` tab when signed out
+/// The Option A rotating Sign-In screen shown on the Library tab when signed out
 /// (`S04E01 · SIGN IN NEEDED`). Keeps one view tree across all three Duo poses
 /// (Closed, Held Tall, Open Wide) matching `tvseries-ios-signed-out-signin-explorations.html`.
 struct SignedOutScreen: View {

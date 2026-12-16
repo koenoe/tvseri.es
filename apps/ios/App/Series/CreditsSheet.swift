@@ -127,8 +127,7 @@ struct CreditsPanelBody: View {
 
     private var estimatedGhostCount: Int {
         guard let cast = series.cast else { return 10 }
-        let extra = cast.more.flatMap { Int($0.filter(\.isNumber)) } ?? 0
-        let total = cast.faces.count + extra
+        let total = cast.total
         return total > 0 ? min(total, 10) : 10
     }
 

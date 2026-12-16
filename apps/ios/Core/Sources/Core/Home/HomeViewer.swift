@@ -88,15 +88,6 @@ public final class HomeViewer {
         loadedOnce || answer != nil || slotHint.hasLibrary || !hiddenIds.isEmpty
     }
 
-    /// True if the signed-in viewer's cached/hinted library already tracks `seriesID`.
-    public func isTrackedHint(_ seriesID: Int) -> Bool {
-        hiddenIds.contains(seriesID)
-            || watchedIds.contains(seriesID)
-            || watchlistIds.contains(seriesID)
-            || inProgressIds.contains(seriesID)
-            || slotHint.trackedIds.contains(seriesID)
-    }
-
     /// True only once `/home/me` has returned `startedIds` (matches web's `data-show-prompt` library check).
     public var hasPromptLibrary: Bool {
         (answer?.startedIds != nil) || slotHint.hasPromptLibrary
@@ -110,13 +101,6 @@ public final class HomeViewer {
             || startedIds.contains(seriesID)
             || promptAnsweredIds.contains(seriesID)
             || slotHint.promptSuppressedIds.contains(seriesID)
-    }
-
-    /// Matches web's `data-show-prompt`: suppresses `SeenBeforePrompt` before
-    /// `/series/:id/me` lands when the prompt library isn't known yet (`unknown`),
-    /// the series is already started/watched/stopped, or the viewer already answered it.
-    public func isPromptSuppressed(_ seriesID: Int) -> Bool {
-        !hasPromptLibrary || isPromptDone(seriesID)
     }
 
     /// Records the latest `SeriesMe` prompt verdict so future visits reserve the

@@ -46,7 +46,7 @@ public final class APIClient: Sendable {
     ///   - ifNoneMatch: the ETag of the stored answer; an unchanged answer
     ///     then comes back as a 304.
     public func get(_ path: String, query: KeyValuePairs<String, String> = [:], ifNoneMatch: String? = nil, access: Access = .member) async throws(APIError) -> APIResponse {
-        let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+        let items = query.queryItems
         return try await get(path, queryItems: items, ifNoneMatch: ifNoneMatch, access: access)
     }
 
@@ -56,7 +56,7 @@ public final class APIClient: Sendable {
 
     /// A `POST` without a body (e.g. following a member).
     public func post(_ path: String, query: KeyValuePairs<String, String> = [:]) async throws(APIError) -> APIResponse {
-        let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+        let items = query.queryItems
         return try await send(APIRequest(method: "POST", path: path, query: items))
     }
 
@@ -66,7 +66,7 @@ public final class APIClient: Sendable {
         query: KeyValuePairs<String, String> = [:],
         json body: Body
     ) async throws(APIError) -> APIResponse {
-        let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+        let items = query.queryItems
         let data = try Self.encode(body)
         return try await send(APIRequest(method: "POST", path: path, query: items, body: data))
     }
@@ -77,7 +77,7 @@ public final class APIClient: Sendable {
         query: KeyValuePairs<String, String> = [:],
         json body: Body
     ) async throws(APIError) -> APIResponse {
-        let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+        let items = query.queryItems
         let data = try Self.encode(body)
         return try await send(APIRequest(method: "PUT", path: path, query: items, body: data))
     }
@@ -90,7 +90,7 @@ public final class APIClient: Sendable {
 
     /// A `DELETE` without a body (e.g. unfollowing a member).
     public func delete(_ path: String, query: KeyValuePairs<String, String> = [:]) async throws(APIError) -> APIResponse {
-        let items = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+        let items = query.queryItems
         return try await send(APIRequest(method: "DELETE", path: path, query: items))
     }
 
@@ -252,5 +252,12 @@ public final class APIClient: Sendable {
         default:
             throw .unexpectedStatus(raw.statusCode)
         }
+    }
+}
+
+extension KeyValuePairs<String, String> {
+    /// The pairs as a query string's items, in order.
+    var queryItems: [URLQueryItem] {
+        map { URLQueryItem(name: $0.key, value: $0.value) }
     }
 }

@@ -11,7 +11,7 @@ extension WatchHistorySheet {
             ProgressLineLayout {
                 MemberProgressTrack(progress: progress)
                 MemberProgressPercent(percent: progress.percent)
-                MemberProgressCaption(progress: progress, includePercent: false, showChevron: false)
+                MemberProgressCaption(progress: progress, showChevron: false)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
@@ -55,16 +55,7 @@ extension WatchHistorySheet {
                         inlineDate = inlineDate == .all ? nil : .all
                     }
                 } label: {
-                    GlyphIcon(glyph: .calendar13, size: 15)
-                        .foregroundStyle(.white)
-                        .frame(width: 32, height: 32)
-                        .background(.white.opacity(0.08), in: .circle)
-                        .overlay {
-                            Circle().strokeBorder(.white.opacity(0.16), lineWidth: 1)
-                        }
-                        .padding(.vertical, 6)
-                        .contentShape(.rect)
-                        .padding(.vertical, -6)
+                    HistoryDateButtonLabel()
                 }
                 .buttonStyle(.plain)
                 .disabled(nothingOpen || page.busyScope)
@@ -81,29 +72,12 @@ extension WatchHistorySheet {
                         runMarkScope(season: nil, when: .now)
                     }
                 } label: {
-                    HStack(spacing: Spacing.s6) {
-                        GlyphIcon(
-                            systemName: allComplete ? "eye.fill" : "eye",
-                            size: 14,
-                            weight: .medium
-                        )
-                        .accessibilityHidden(true)
-                        // `SheetToggle`: caption on a phone, `text-meta` from md.
-                        Text(allComplete ? "Unmark all" : (pose == .closed ? "Mark all" : "Mark all watched"))
-                            .kitFont(pose == .closed ? .caption : .meta, weight: .medium)
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.leading, 10)
-                    .padding(.trailing, 14)
-                    .frame(height: 32)
-                    .background(.white.opacity(0.08), in: .capsule)
-                    .overlay {
-                        Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 1)
-                    }
-                    .padding(.vertical, 6)
-                    .contentShape(.rect)
-                    .padding(.vertical, -6)
+                    // `SheetToggle`: caption on a phone, `text-meta` from md.
+                    HistoryScopeToggleLabel(
+                        watched: allComplete,
+                        text: allComplete ? "Unmark all" : (pose == .closed ? "Mark all" : "Mark all watched"),
+                        font: pose == .closed ? .caption : .meta
+                    )
                 }
                 .buttonStyle(.plain)
                 .disabled(history.airedCount == 0 || page.busyScope)

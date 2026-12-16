@@ -51,7 +51,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             airedCount = try c.decode(Int.self, forKey: .airedCount)
-            airedPercent = try c.decodeIfPresent(Double.self, forKey: .airedPercent) ?? 100
+            airedPercent = try c.decode(Double.self, forKey: .airedPercent)
             allOutOn = try c.decodeIfPresent(String.self, forKey: .allOutOn)
             backdrop = try c.decode(String.self, forKey: .backdrop)
             backdropColor = try c.decode(String.self, forKey: .backdropColor)
@@ -60,7 +60,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             episode = try c.decode(Int.self, forKey: .episode)
             episodeTitle = try c.decode(String.self, forKey: .episodeTitle)
             facts = try c.decode([UpNextFact].self, forKey: .facts)
-            hasMoreAiredSeasons = try c.decodeIfPresent(Bool.self, forKey: .hasMoreAiredSeasons) ?? false
+            hasMoreAiredSeasons = try c.decode(Bool.self, forKey: .hasMoreAiredSeasons)
             lastWatchedAt = try c.decodeIfPresent(Double.self, forKey: .lastWatchedAt)
             lastWatchedCode = try c.decodeIfPresent(String.self, forKey: .lastWatchedCode)
             lastWatchedLabel = try c.decodeIfPresent(String.self, forKey: .lastWatchedLabel)
@@ -72,11 +72,11 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             season = try c.decode(Int.self, forKey: .season)
             watchedCount = try c.decode(Int.self, forKey: .watchedCount)
             totalCount = try c.decode(Int.self, forKey: .totalCount)
-            seasonDone = try c.decodeIfPresent(Int.self, forKey: .seasonDone) ?? airedCount
+            seasonDone = try c.decode(Int.self, forKey: .seasonDone)
             seriesId = try c.decode(Int.self, forKey: .seriesId)
             slug = try c.decode(String.self, forKey: .slug)
             still = try c.decode(String.self, forKey: .still)
-            toWatch = try c.decodeIfPresent(Int.self, forKey: .toWatch) ?? max(0, totalCount - seasonDone)
+            toWatch = try c.decode(Int.self, forKey: .toWatch)
             timeLeftMinutes = try c.decodeIfPresent(Int.self, forKey: .timeLeftMinutes)
             title = try c.decode(String.self, forKey: .title)
         }
@@ -121,10 +121,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             count = try c.decode(Int.self, forKey: .count)
             items = try c.decode(Lossy<ContinueItem>.self, forKey: .items).elements
-            // An answer stored before the server sent the badge (a cold
-            // launch draws the last one) still draws its lane, with the
-            // server's rule. Drop once every stored answer carries it.
-            laneCount = try c.decodeIfPresent(Int.self, forKey: .laneCount) ?? max(0, count - 1)
+            laneCount = try c.decode(Int.self, forKey: .laneCount)
         }
 
         /// The lane once only `kept` of its cards are left (the store's
@@ -192,19 +189,19 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             episode = try c.decode(Int.self, forKey: .episode)
             facts = try c.decode([String].self, forKey: .facts)
             isFinale = try c.decode(Bool.self, forKey: .isFinale)
-            kind = try c.decodeIfPresent(Kind.self, forKey: .kind) ?? (isFinale ? .finale : .premiere)
+            kind = try c.decode(Kind.self, forKey: .kind)
             label = try c.decode(String.self, forKey: .label)
             logo = try c.decode(String.self, forKey: .logo)
             logoRatio = try c.decodeIfPresent(Double.self, forKey: .logoRatio)
             meta = try c.decode([Series.MetaFact].self, forKey: .meta)
             note = try c.decodeIfPresent(String.self, forKey: .note)
-            onWatchlist = try c.decodeIfPresent(Bool.self, forKey: .onWatchlist) ?? false
+            onWatchlist = try c.decode(Bool.self, forKey: .onWatchlist)
             poster = try c.decode(String.self, forKey: .poster)
             provider = try c.decodeIfPresent(Provider.self, forKey: .provider)
             season = try c.decode(Int.self, forKey: .season)
             seriesId = try c.decode(Int.self, forKey: .seriesId)
             title = try c.decode(String.self, forKey: .title)
-            waiting = try c.decodeIfPresent(Bool.self, forKey: .waiting) ?? false
+            waiting = try c.decode(Bool.self, forKey: .waiting)
         }
     }
 
@@ -242,10 +239,9 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             public init(from decoder: any Decoder) throws {
                 let c = try decoder.container(keyedBy: CodingKeys.self)
                 from = try c.decode(String.self, forKey: .from)
-                fromKind = try c.decodeIfPresent(FromKind.self, forKey: .fromKind)
-                    ?? (from.localizedCaseInsensitiveContains("finish") ? .watched : .favorite)
+                fromKind = try c.decode(FromKind.self, forKey: .fromKind)
                 id = try c.decode(Int.self, forKey: .id)
-                meta = try c.decodeIfPresent([Series.MetaFact].self, forKey: .meta) ?? []
+                meta = try c.decode([Series.MetaFact].self, forKey: .meta)
                 poster = try c.decode(String.self, forKey: .poster)
                 title = try c.decode(String.self, forKey: .title)
             }
@@ -273,7 +269,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     public var becauseYouWatched: BecauseYouWatched?
     public var continueWatching: ContinueWatching?
     /// Continue watching's read failed: the row's failed card in its
-    /// place, never "nothing in progress". False before the field.
+    /// place, never "nothing in progress".
     public var continueWatchingFailed: Bool
     public var day: String
     public var hiddenIds: [Int]
@@ -300,7 +296,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     /// can't read it, and then there is no This week row.
     public var thisWeekHead: ThisWeekHead?
     /// The Up to date part of `watchedIds` (the rest is Finished): the web's
-    /// five states for a series' mark pair. [] before the field.
+    /// five states for a series' mark pair.
     public var upToDateIds: [Int]
     public var watchedIds: [Int]
     public var watchlistIds: [Int]

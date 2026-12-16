@@ -1,6 +1,5 @@
 import Foundation
 
-
 /// `GET /api/app/search?q=`: the web overlay's results as words.
 public struct SearchResults: Decodable, Sendable, Equatable {
     /// The block holding the best match, drawn first.

@@ -21,11 +21,7 @@ public struct Screen<Value: Decodable & Sendable>: Sendable {
         query: KeyValuePairs<String, String> = [:],
         persists: Bool = true
     ) {
-        self.key = key
-        self.path = path
-        self.access = access
-        self.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) }
-        self.persists = persists
+        self.init(key: key, path: path, access: access, queryItems: query.queryItems, persists: persists)
     }
 
     public init(

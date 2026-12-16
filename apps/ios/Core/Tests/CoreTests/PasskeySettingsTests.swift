@@ -9,12 +9,7 @@ struct PasskeySettingsTests {
     private static let decoder = JSONDecoder()
 
     /// The list the contract's member has: a passkey used, one never.
-    nonisolated static let listed = #"""
-    {"canAdd":true,"offer":false,"passkeys":[
-      {"createdAt":"2026-11-03T09:00:00.000Z","id":"c3R1Yi1wYXNza2V5LWFsZXgtbWFj","lastUsedAt":null,"name":"Mac"},
-      {"createdAt":"2026-10-03T18:20:00.000Z","id":"c3R1Yi1wYXNza2V5LWFsZXgtaXBob25l","lastUsedAt":"2026-11-11T08:15:00.000Z","name":"iPhone"}
-    ]}
-    """#
+    nonisolated static let listed = String(decoding: (try? Contract.data("app/passkeys/listed.json")) ?? Data(), as: UTF8.self)
 
     nonisolated static let creation = #"""
     {"challenge":"Y2hhbGxlbmdl","excludeCredentialIds":["c3R1Yi1wYXNza2V5LWFsZXgtbWFj"],"rpId":"tvseri.es","userId":"MDFTVFVCQUxFWA","userName":"alex@example.com"}
@@ -49,9 +44,10 @@ struct PasskeySettingsTests {
 
     @Test func theContractsListIsTheMembersTwoAndTheOfferIsANewAccountsEmptyOne() throws {
         let listed = try Self.decoder.decode(Passkeys.self, from: Contract.data("app/passkeys/listed.json"))
-        var expected = try Self.decoder.decode(Passkeys.self, from: Data(Self.listed.utf8))
-        expected.words = listed.words
-        #expect(listed == expected)
+        #expect(listed.passkeys == [
+            Passkey(id: "c3R1Yi1wYXNza2V5LWFsZXgtbWFj", name: "Mac", createdAt: "2026-11-03T09:00:00.000Z", lastUsedAt: nil),
+            Passkey(id: "c3R1Yi1wYXNza2V5LWFsZXgtaXBob25l", name: "iPhone", createdAt: "2026-10-03T18:20:00.000Z", lastUsedAt: "2026-11-11T08:15:00.000Z"),
+        ])
         let offer = try Self.decoder.decode(Passkeys.self, from: Contract.data("app/passkeys/offer.json"))
         #expect(offer.offer)
         #expect(offer.passkeys.isEmpty)
@@ -60,18 +56,11 @@ struct PasskeySettingsTests {
     /// The page's words come with every list, the web's own.
     @Test func everyListCarriesTheWebsWords() throws {
         for file in try Contract.files("app", "passkeys") {
-            let words = try #require(try Self.decoder.decode(Passkeys.self, from: Data(contentsOf: file)).words)
+            let words = try Self.decoder.decode(Passkeys.self, from: Data(contentsOf: file)).words
             #expect(words.errors.reauth == "For your security, adding a passkey needs a recent sign-in.")
             #expect(words.reauthAction == "Sign in again")
             #expect(words.dates == PasskeyWords.Dates.fallback)
         }
-    }
-
-    /// A list kept from before the server sent its words still opens.
-    @Test func aKeptListWithoutWordsDecodes() throws {
-        let kept = try Self.decoder.decode(Passkeys.self, from: Data(Self.listed.utf8))
-        #expect(kept.words == nil)
-        #expect(kept.passkeys.count == 2)
     }
 
     @Test func everyCreationAnswerDecodes() throws {
@@ -250,7 +239,7 @@ struct PasskeySettingsTests {
 
     @Test func anotherAccountAtTheSheetSignsOutRatherThanMixingTwoMembers() async throws {
         let (h, model) = try await signedIn()
-        let other = Data(#"{"email":null,"id":"01STUBOTHER000000000000000","name":null,"region":"US","username":"sam"}"#.utf8)
+        let other = Data(#"{"createdAt":"2024-11-03T10:00:00.000Z","email":null,"id":"01STUBOTHER000000000000000","name":null,"region":"US","username":"sam","welcomeSeen":true}"#.utf8)
         await h.server.answerAPI { _ in (200, [:], other) }
 
         #expect(await model.signInAgain { try await h.server.authorize($0) } == .otherAccount)

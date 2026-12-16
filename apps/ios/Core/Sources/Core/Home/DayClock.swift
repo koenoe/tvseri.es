@@ -36,7 +36,7 @@ extension Home {
             }
             if var countdown = section.feature?.countdown {
                 let kept = countdown.items.indices.filter { Self.notAired(countdown.items[$0], now: now) }
-                countdown.links = countdown.links.map { links in kept.compactMap { links.indices.contains($0) ? links[$0] : nil } }
+                countdown.links = kept.compactMap { countdown.links.indices.contains($0) ? countdown.links[$0] : nil }
                 countdown.items = kept.map { countdown.items[$0] }
                 section.feature?.countdown = countdown
             }

@@ -88,10 +88,10 @@ struct HomeContractTests {
     @Test func theBingeCarriesAPlanForEverySwitchWithItsWords() throws {
         let home = try JSONDecoder().decode(Home.self, from: Contract.data("app/home/feature-binge.json"))
         let binge = try #require(home.sections.first { $0.kind == .feature }?.feature?.binge)
-        let words = try #require(binge.words)
+        let words = binge.words
 
         for choice in binge.choices {
-            let plans = try #require(choice.plans)
+            let plans = choice.plans
             // One plan per episodes-a-night × nights option, so every switch lands on one.
             #expect(plans.count == words.perNightOptions.count * words.nightsOptions.count)
             for perNight in words.perNightOptions.map(\.perNight) {
@@ -100,9 +100,9 @@ struct HomeContractTests {
                 }
             }
             #expect(plans.allSatisfy { $0.ladder.rows.last?.last == true })
-            #expect(choice.open?.isEmpty == false)
+            #expect(!choice.open.isEmpty)
         }
-        #expect(binge.choices.first?.plans?.contains { $0.perNight == words.defaults.perNight && $0.nights == words.defaults.nights } == true)
+        #expect(binge.choices.first?.plans.contains { $0.perNight == words.defaults.perNight && $0.nights == words.defaults.nights } == true)
     }
 
     /// Production sent a Binge runtime of 66.2 minutes on 7 Dec, and an Int

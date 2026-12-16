@@ -264,17 +264,17 @@ struct ShellView: View {
             topSafeInset: tabInsets.top,
             bottomSafeInset: tabInsets.bottom,
             onOpenYou: {
-                withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+                withAnimation(SearchState.motion(reduceMotion: reduceMotion)) {
                     openLibrary(.overview)
                 }
             },
             onOpenMember: { username in
-                withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+                withAnimation(SearchState.motion(reduceMotion: reduceMotion)) {
                     openMember(username)
                 }
             },
             onOpenPerson: { route in
-                withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+                withAnimation(SearchState.motion(reduceMotion: reduceMotion)) {
                     pushFromSearch(route)
                 }
             }
@@ -392,14 +392,7 @@ struct ShellView: View {
     /// A person from Search, pushed on the tab it covered.
     private func pushFromSearch(_ route: some Hashable) {
         search.close()
-        switch tab {
-        case .home, .search:
-            homePath.append(route)
-        case .discover:
-            discoverPath.append(route)
-        case .library:
-            library.path.append(route)
-        }
+        path(for: tab).wrappedValue.append(route)
     }
 
     /// Settings from its list, or at `section` (Edit profile's Profile).
@@ -434,7 +427,7 @@ struct ShellView: View {
         if !search.isOpen {
             overlays.close()
         }
-        withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+        withAnimation(SearchState.motion(reduceMotion: reduceMotion)) {
             search.toggle()
         }
     }
@@ -443,7 +436,7 @@ struct ShellView: View {
         overlays.close()
         search.query = query
         search.updateQuery(query, model: model)
-        withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+        withAnimation(SearchState.motion(reduceMotion: reduceMotion)) {
             search.open(focus: true)
         }
     }
@@ -459,20 +452,9 @@ struct ShellView: View {
 
     private func openFromSearch(id: Int, title: String, poster: String, year: String, hasAired: Bool = true) {
         let route = SeriesRoute(id: id, source: "search", hasAired: hasAired, zoom: false)
-        switch tab {
-        case .home, .search:
-            let prior = homePath.count
-            search.recordOpened(id: id, title: title, poster: poster, year: year, from: .home, priorDepth: prior)
-            homePath.append(route)
-        case .discover:
-            let prior = discoverPath.count
-            search.recordOpened(id: id, title: title, poster: poster, year: year, from: .discover, priorDepth: prior)
-            discoverPath.append(route)
-        case .library:
-            let prior = library.path.count
-            search.recordOpened(id: id, title: title, poster: poster, year: year, from: .library, priorDepth: prior)
-            library.path.append(route)
-        }
+        let path = path(for: tab)
+        search.recordOpened(id: id, title: title, poster: poster, year: year, from: tab == .search ? .home : tab, priorDepth: path.wrappedValue.count)
+        path.wrappedValue.append(route)
     }
 
     private var bold: Bool { legibility == .bold }

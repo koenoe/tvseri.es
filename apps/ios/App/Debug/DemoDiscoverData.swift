@@ -1631,6 +1631,7 @@ nonisolated enum DemoDiscoverData {
   "ground": "#222211",
   "hero": {
     "chips": [],
+    "spotlightFailed": false,
     "chipsHeading": "",
     "crumb": "Countries",
     "crumbHub": "",
@@ -2074,6 +2075,7 @@ nonisolated enum DemoDiscoverData {
   "ground": "#221122",
   "hero": {
     "chips": [],
+    "spotlightFailed": false,
     "chipsHeading": "",
     "crumb": "Decades",
     "crumbHub": "",
@@ -2661,6 +2663,7 @@ nonisolated enum DemoDiscoverData {
   "ground": "#1c2223",
   "hero": {
     "chips": [],
+    "spotlightFailed": false,
     "chipsHeading": "",
     "crumb": "Duration",
     "crumbHub": "duration",
@@ -2836,6 +2839,7 @@ nonisolated enum DemoDiscoverData {
         }
       }
     ],
+    "spotlightFailed": false,
     "chipsHeading": "",
     "crumb": "Genres",
     "crumbHub": "",
@@ -3576,6 +3580,7 @@ nonisolated enum DemoDiscoverData {
   "ground": "#211122",
   "hero": {
     "chips": [],
+    "spotlightFailed": false,
     "chipsHeading": "",
     "crumb": "Languages",
     "crumbHub": "",
@@ -4056,6 +4061,7 @@ nonisolated enum DemoDiscoverData {
   "ground": "#0e0e10",
   "hero": {
     "chips": [],
+    "spotlightFailed": false,
     "chipsHeading": "",
     "crumb": "Networks",
     "crumbHub": "",
@@ -4719,6 +4725,7 @@ nonisolated enum DemoDiscoverData {
         }
       }
     ],
+    "spotlightFailed": false,
     "chipsHeading": "Often tagged with",
     "crumb": "Themes",
     "crumbHub": "",

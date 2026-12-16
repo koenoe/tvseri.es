@@ -174,11 +174,11 @@ struct SeenBeforePrompt: View {
     }
 
     private var isDismissed: Bool {
-        dismissed.split(separator: ",").contains { Int($0) == seriesID }
+        PromptVisibility.isDismissed(seriesID, in: dismissed)
     }
 
     private func dismiss() {
         guard !isDismissed else { return }
-        dismissed = dismissed.isEmpty ? "\(seriesID)" : "\(dismissed),\(seriesID)"
+        dismissed = PromptVisibility.dismissing(seriesID, in: dismissed)
     }
 }

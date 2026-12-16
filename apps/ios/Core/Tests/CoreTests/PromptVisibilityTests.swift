@@ -272,13 +272,16 @@ struct PromptVisibilityTests {
           "episode": 1,
           "facts": [],
           "isFinale": false,
+          "kind": "premiere",
           "label": "S01E01",
           "logo": "",
           "meta": [],
+          "onWatchlist": false,
           "poster": "",
           "season": 1,
           "seriesId": 3,
-          "title": "Premiere"
+          "title": "Premiere",
+          "waiting": false
         }
         """.utf8)
         let thisWeekItem = try JSONDecoder().decode(HomeMe.ThisWeekItem.self, from: thisWeekFutureJSON)

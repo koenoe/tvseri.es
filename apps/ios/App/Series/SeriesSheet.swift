@@ -21,11 +21,6 @@ enum SeriesSheet: Hashable, @MainActor DuoOverlay {
 
     var id: Self { self }
 
-    var isEpisode: Bool {
-        if case .episode = self { return true }
-        return false
-    }
-
     var wideForm: DuoWideForm {
         switch self {
         case .remote: .popover

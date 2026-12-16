@@ -96,7 +96,7 @@ public struct Episode: Decodable, Sendable, Equatable {
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        airDate = try c.decodeIfPresent(String.self, forKey: .airDate) ?? ""
+        airDate = try c.decode(String.self, forKey: .airDate)
         airDateText = try c.decode(String.self, forKey: .airDateText)
         code = try c.decode(String.self, forKey: .code)
         credits = try c.decode([Credit].self, forKey: .credits)

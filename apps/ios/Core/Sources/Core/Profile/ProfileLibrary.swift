@@ -274,14 +274,14 @@ extension ProfileLibrary: Decodable {
 /// `POST /api/app/me/library/bulk` response payload.
 public struct ProfileBulkResult: Decodable, Sendable, Equatable {
     public var counts: ProfileLibrary.Counts
-    /// The series whose write failed. An older server leaves it out, and
-    /// then which ones is unknown (`updatedCount` says how many).
-    public var failed: [Int]?
+    /// The series whose write failed.
+    public var failed: [Int]
     public var updatedCount: Int
 
-    /// The series the write changed, when the answer says which.
+    /// The series the write changed, when the answer's counts add up to
+    /// the ids sent.
     public func done(of seriesIds: [Int]) -> [Int]? {
-        guard let failed, updatedCount + failed.count == seriesIds.count else {
+        guard updatedCount + failed.count == seriesIds.count else {
             return updatedCount == seriesIds.count ? seriesIds : nil
         }
         let skipped = Set(failed)

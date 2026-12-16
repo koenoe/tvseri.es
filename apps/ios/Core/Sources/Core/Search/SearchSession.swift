@@ -202,16 +202,7 @@ public final class SearchSession {
             enterAheadKey = nil
         }
         guard !key.isEmpty else {
-            cancelAllTasks()
-            enterAheadKey = nil
-            lastSubmittedKey = ""
-            scheduledKey = ""
-            inFlightKey = nil
-            results = nil
-            members = []
-            isShowingGhosts = false
-            isStale = false
-            failedQuery = nil
+            resetResults()
             return
         }
         if key == lastSubmittedKey && failedQuery == nil {
@@ -276,9 +267,14 @@ public final class SearchSession {
     }
 
     public func clear() {
+        resetResults()
+        query = ""
+    }
+
+    /// No search: every task stopped and every answer, ghost and failure gone.
+    private func resetResults() {
         cancelAllTasks()
         enterAheadKey = nil
-        query = ""
         lastSubmittedKey = ""
         scheduledKey = ""
         inFlightKey = nil

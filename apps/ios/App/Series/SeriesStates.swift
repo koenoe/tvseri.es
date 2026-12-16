@@ -15,11 +15,7 @@ struct WallSkeleton: View {
 
     var body: some View {
         let wide = pose == .wide
-        let wallGap: CGFloat = switch pose {
-        case .closed: Spacing.s12
-        case .tall: Spacing.s16
-        case .wide: Spacing.s24
-        }
+        let wallGap = EpisodeWall.gap(pose)
 
         VStack(alignment: .leading, spacing: wallGap) {
             RowGrid(
@@ -137,9 +133,7 @@ struct SeasonGhost: View {
     @Environment(\.pose) private var pose
 
     var body: some View {
-        let headerLayout = pose == .closed
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.metaGap))
+        let headerLayout = SeasonHeader.layout(pose)
 
         VStack(alignment: .leading, spacing: Spacing.s12) {
             VStack(alignment: .leading, spacing: Spacing.s4) {

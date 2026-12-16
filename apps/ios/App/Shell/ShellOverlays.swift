@@ -24,7 +24,7 @@ enum ShellOverlays {
         reduceMotion: Bool
     ) {
         if search.isOpen {
-            withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+            withAnimation(SearchState.motion(reduceMotion: reduceMotion)) {
                 search.close()
             }
         }
@@ -42,7 +42,7 @@ enum ShellOverlays {
         reduceMotion: Bool
     ) {
         if search.isOpen {
-            withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+            withAnimation(SearchState.motion(reduceMotion: reduceMotion)) {
                 search.close()
             }
         }

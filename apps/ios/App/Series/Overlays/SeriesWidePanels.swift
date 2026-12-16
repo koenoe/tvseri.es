@@ -126,8 +126,7 @@ struct SeriesWidePanels: View {
             return "\(series.title) · \(creditsCount)"
         }
         if let cast = series.cast {
-            let extra = cast.more.flatMap { Int($0.filter(\.isNumber)) } ?? 0
-            let total = cast.faces.count + extra
+            let total = cast.total
             if total > 0 {
                 let word = total == 1 ? "person" : "people"
                 return "\(series.title) · \(total.formatted()) \(word)"

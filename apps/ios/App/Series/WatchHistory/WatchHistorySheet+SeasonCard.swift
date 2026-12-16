@@ -46,16 +46,7 @@ extension WatchHistorySheet {
                         inlineDate = inlineSeasonDate ? nil : .season(season.seasonNumber)
                     }
                 } label: {
-                    GlyphIcon(glyph: .calendar13, size: 15)
-                        .foregroundStyle(.white)
-                        .frame(width: 32, height: 32)
-                        .background(.white.opacity(0.08), in: .circle)
-                        .overlay {
-                            Circle().strokeBorder(.white.opacity(0.16), lineWidth: 1)
-                        }
-                        .padding(.vertical, 6)
-                        .contentShape(.rect)
-                        .padding(.vertical, -6)
+                    HistoryDateButtonLabel()
                 }
                 .buttonStyle(.plain)
                 .disabled(season.airedCount == 0 || page.busyScope)
@@ -73,28 +64,11 @@ extension WatchHistorySheet {
                         runMarkScope(season: season.seasonNumber, when: .now)
                     }
                 } label: {
-                    HStack(spacing: Spacing.s6) {
-                        GlyphIcon(
-                            systemName: season.allAiredWatched ? "eye.fill" : "eye",
-                            size: 14,
-                            weight: .medium
-                        )
-                        .accessibilityHidden(true)
-                        Text(seasonToggleLabel(season))
-                            .kitFont(.caption, weight: .medium)
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.leading, 10)
-                    .padding(.trailing, 14)
-                    .frame(height: 32)
-                    .background(.white.opacity(0.08), in: .capsule)
-                    .overlay {
-                        Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 1)
-                    }
-                    .padding(.vertical, 6)
-                    .contentShape(.rect)
-                    .padding(.vertical, -6)
+                    HistoryScopeToggleLabel(
+                        watched: season.allAiredWatched,
+                        text: seasonToggleLabel(season),
+                        font: .caption
+                    )
                 }
                 .buttonStyle(.plain)
                 .disabled(season.airedCount == 0 || page.busyScope)
@@ -258,7 +232,7 @@ extension WatchHistorySheet {
     /// Web's `BeforeAsk.tsx`: shown inline inside the season card when marking
     /// a later episode while earlier aired episodes are still unwatched.
     func beforeAskCard(target: Episode.Ref, before: [Episode.Ref]) -> some View {
-        return VStack(alignment: .leading, spacing: Spacing.s8 + Spacing.s2) {
+        VStack(alignment: .leading, spacing: Spacing.s8 + Spacing.s2) {
             Text(verbatim: "Mark the \(before.count) before \(target.code) too?")
                 .kitFont(.bodySm, weight: .semibold)
                 .foregroundStyle(.white)
@@ -268,42 +242,18 @@ extension WatchHistorySheet {
                     beforeAskTarget = nil
                     markBeforeEpisodes(before, when: .now)
                 }
-                .kitFont(.caption, weight: .medium)
-                .foregroundStyle(.black.opacity(0.9))
-                .padding(.horizontal, Spacing.s12)
-                .frame(minHeight: 30)
-                .background(.white, in: .capsule)
-                .padding(.vertical, Spacing.s6 + 1)
-                .contentShape(.rect)
-                .padding(.vertical, -(Spacing.s6 + 1))
-                .buttonStyle(.plain)
+                .beforeAskCapsule(primary: true)
 
                 Button("Yes, release dates") {
                     beforeAskTarget = nil
                     markBeforeEpisodes(before, when: .localRelease())
                 }
-                .kitFont(.caption, weight: .medium)
-                .foregroundStyle(.white)
-                .padding(.horizontal, Spacing.s12)
-                .frame(minHeight: 30)
-                .background(.white.opacity(0.08), in: .capsule)
-                .padding(.vertical, Spacing.s6 + 1)
-                .contentShape(.rect)
-                .padding(.vertical, -(Spacing.s6 + 1))
-                .buttonStyle(.plain)
+                .beforeAskCapsule(primary: false)
 
                 Button("No") {
                     withAnimation(.snappy(duration: 0.2)) { beforeAskTarget = nil }
                 }
-                .kitFont(.caption, weight: .medium)
-                .foregroundStyle(.white)
-                .padding(.horizontal, Spacing.s12)
-                .frame(minHeight: 30)
-                .background(.white.opacity(0.08), in: .capsule)
-                .padding(.vertical, Spacing.s6 + 1)
-                .contentShape(.rect)
-                .padding(.vertical, -(Spacing.s6 + 1))
-                .buttonStyle(.plain)
+                .beforeAskCapsule(primary: false)
 
                 Button("Never for this series") {
                     beforeAskTarget = nil
@@ -322,6 +272,7 @@ extension WatchHistorySheet {
         .padding(.vertical, Spacing.s8 + Spacing.s2)
         .background(.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 12))
     }
+
     /// Inline `DetailLine.tsx` (`bg-black/20`, `rounded-14`): shown under the
     /// chips after tapping an episode in `Tap marks` mode.
     private func detailLine(_ episode: SeriesHistory.EpisodeItem, season: Int) -> some View {
@@ -375,5 +326,21 @@ extension WatchHistorySheet {
         .padding(.horizontal, Spacing.s12 + Spacing.s2)
         .padding(.vertical, Spacing.s12)
         .background(.black.opacity(0.2), in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+private extension View {
+    /// `BeforeAsk`'s answer capsules: the first white, the rest glass, each
+    /// 44 tall to the touch.
+    func beforeAskCapsule(primary: Bool) -> some View {
+        kitFont(.caption, weight: .medium)
+            .foregroundStyle(primary ? Color.black.opacity(0.9) : Color.white)
+            .padding(.horizontal, Spacing.s12)
+            .frame(minHeight: 30)
+            .background(primary ? Color.white : Color.white.opacity(0.08), in: .capsule)
+            .padding(.vertical, Spacing.s6 + 1)
+            .contentShape(.rect)
+            .padding(.vertical, -(Spacing.s6 + 1))
+            .buttonStyle(.plain)
     }
 }

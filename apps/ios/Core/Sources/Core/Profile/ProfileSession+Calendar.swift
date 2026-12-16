@@ -34,12 +34,7 @@ extension ProfileSession {
         calendarError = nil
         calendarRevision &+= 1
         if selectedCalendarMonth == nil || !fresh.months.contains(where: { $0.key == selectedCalendarMonth }) {
-            let todayMonth = String(fresh.today.prefix(7))
-            if fresh.months.contains(where: { $0.key == todayMonth }) {
-                selectedCalendarMonth = todayMonth
-            } else {
-                selectedCalendarMonth = fresh.months.first?.key
-            }
+            selectedCalendarMonth = Self.todayMonth(in: fresh)
         }
     }
 
@@ -129,9 +124,5 @@ extension ProfileSession {
         return calendar.days.first { $0.date.hasPrefix(month) }?.date
     }
 
-    private nonisolated static let gregorian: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        return calendar
-    }()
+    private nonisolated static let gregorian = Calendar.utcGregorian
 }

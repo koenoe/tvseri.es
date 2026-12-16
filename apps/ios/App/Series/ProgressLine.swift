@@ -11,18 +11,11 @@ import SwiftUI
 ///   icons; tapping opens Watch History.
 struct ProgressLine: View {
     let signedOut: Series.Progress?
-    var signedIn: SeriesMe.Progress? = nil
-    var onOpenHistory: (() -> Void)? = nil
+    let signedIn: SeriesMe.Progress?
+    let onOpenHistory: (() -> Void)?
 
     @Environment(AppModel.self) private var model
     @Environment(\.signInActions) private var signInActions
-
-    /// Signed-out initializer kept for previews and snapshots.
-    init(progress: Series.Progress) {
-        self.signedOut = progress
-        self.signedIn = nil
-        self.onOpenHistory = nil
-    }
 
     init(signedOut: Series.Progress?, signedIn: SeriesMe.Progress?, onOpenHistory: @escaping () -> Void) {
         self.signedOut = signedOut
@@ -39,7 +32,7 @@ struct ProgressLine: View {
                     MemberProgressTrack(progress: signedIn)
                         .recordsSnapshotFrame("progress-track")
                     MemberProgressPercent(percent: signedIn.percent)
-                    MemberProgressCaption(progress: signedIn, includePercent: false, showChevron: true)
+                    MemberProgressCaption(progress: signedIn, showChevron: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 10)
@@ -117,12 +110,11 @@ struct MemberProgressPercent: View {
     }
 }
 
-/// Percentage + facts caption (`ProgressCaption.tsx`): `"76%"` in `white/80`
-/// medium + `"312 watched · 68 skipped · 46h left"` in `white/60` with
-/// 11 pt 65% glyphs wherever `fact.icon` is set.
+/// Facts caption (`ProgressCaption.tsx`): `"312 watched · 68 skipped · 46h left"`
+/// in `white/60` with 11 pt 65% glyphs wherever `fact.icon` is set; the
+/// percentage sits beside the track (`MemberProgressPercent`).
 struct MemberProgressCaption: View {
     let progress: SeriesMe.Progress
-    var includePercent = true
     var showChevron = false
 
     @Environment(\.pose) private var pose
@@ -130,18 +122,11 @@ struct MemberProgressCaption: View {
 
     var body: some View {
         let narrow = pose == .closed
-        let showPercent = includePercent && !progress.percent.isEmpty
         if typeSize.isAccessibilitySize {
             FlowLayout(spacing: Spacing.s4, lineSpacing: Spacing.s2) {
-                if showPercent {
-                    Text(progress.percent)
-                        .kitFont(.caption, weight: .medium)
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.8))
-                }
                 ForEach(Array(progress.facts.enumerated()), id: \.offset) { index, fact in
                     HStack(spacing: Spacing.s4) {
-                        if index > 0 || showPercent {
+                        if index > 0 {
                             Text(verbatim: "·")
                                 .kitFont(.caption, weight: .medium)
                                 .foregroundStyle(.white.opacity(0.6))
@@ -164,14 +149,8 @@ struct MemberProgressCaption: View {
             }
         } else {
             HStack(spacing: 0) {
-                if showPercent {
-                    Text(progress.percent)
-                        .kitFont(.caption, weight: .medium)
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.8))
-                }
                 ForEach(Array(progress.facts.enumerated()), id: \.offset) { index, fact in
-                    if index > 0 || showPercent {
+                    if index > 0 {
                         Text(verbatim: " · ")
                             .kitFont(.caption, weight: .medium)
                             .foregroundStyle(.white.opacity(0.6))

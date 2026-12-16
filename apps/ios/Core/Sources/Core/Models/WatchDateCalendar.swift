@@ -1,6 +1,5 @@
 import Foundation
 
-/// Quick-pick or special watch-date selection highlighted in the inline date panel.
 /// A date picker's answer: what the mark sends, and which answer it was,
 /// for the toast's words ("Last weekend", not the day).
 public struct DatePick: Sendable, Equatable {
@@ -32,6 +31,7 @@ public struct DatePick: Sendable, Equatable {
     }
 }
 
+/// Quick-pick or special watch-date selection highlighted in the inline date panel.
 public enum WatchDateChoice: Sendable, Equatable {
     case now
     case yesterday
@@ -44,11 +44,7 @@ public enum WatchDateChoice: Sendable, Equatable {
 /// Pure calendar & timestamp helpers for the Monday-first inline watch-date picker.
 public enum WatchDateCalendar {
     private static let posixLocale = Locale(identifier: "en_US_POSIX")
-    private static let utcCalendar: Calendar = {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = .gmt
-        return cal
-    }()
+    private static let utcCalendar = Calendar.utcGregorian
     private static let monthYearFormatter: DateFormatter = {
         let fmt = DateFormatter()
         fmt.locale = posixLocale
@@ -85,6 +81,26 @@ public enum WatchDateCalendar {
         fmt.timeStyle = .none
         return fmt
     }()
+
+    /// Which quick-pick matches a watched episode's date (epoch ms): unknown
+    /// without one, else today, yesterday, last weekend or its release day.
+    static func choice(at: Double?, unknown: Bool, airDate: String?, now: Date, calendar: Calendar) -> WatchDateChoice? {
+        guard !unknown, let at else { return .unknown }
+        let watched = Date(timeIntervalSince1970: at / 1000)
+        if calendar.isDate(watched, inSameDayAs: now) { return .now }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
+           calendar.isDate(watched, inSameDayAs: yesterday) {
+            return .yesterday
+        }
+        let weekend = lastWeekend(before: now, calendar: calendar)
+        if calendar.isDate(watched, inSameDayAs: weekend) { return .weekend }
+        if let airDate, !airDate.isEmpty,
+           let releaseDate = parseISODay(airDate),
+           calendar.isDate(watched, inSameDayAs: releaseDate) {
+            return .release
+        }
+        return nil
+    }
 
     public static func mondayCalendar(timeZone: TimeZone = .current) -> Calendar {
         var cal = Calendar(identifier: .gregorian)

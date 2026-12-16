@@ -19,6 +19,12 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         public var label: String
         /// "+52"; nil when the faces are everyone.
         public var more: String?
+
+        /// The people beyond the faces, read from `more`'s "+N".
+        public var moreCount: Int { more.flatMap { Int($0.filter(\.isNumber)) } ?? 0 }
+
+        /// Everyone in the cast: the faces plus `moreCount`.
+        public var total: Int { faces.count + moreCount }
     }
 
     public struct Creator: Decodable, Sendable, Equatable, Identifiable {
@@ -76,8 +82,8 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
             )
         }
 
-        /// An answer from before the parts (or one whose parts didn't
-        /// decode) reads as its whole value, plain.
+        /// A fact whose parts didn't decode (a shape a later server sent)
+        /// reads as its whole value, plain.
         private static func parts(_ parts: [LandingLink], value: String) -> [LandingLink] {
             parts.isEmpty ? [LandingLink(text: value)] : parts
         }
@@ -108,18 +114,6 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         /// True: draw the wordmark white. False: it can't be whitened (a
         /// filled block), so it keeps its colours on a light chip.
         public var silhouette: Bool
-
-        private enum CodingKeys: String, CodingKey {
-            case id, logo, name, silhouette
-        }
-
-        public init(from decoder: any Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            id = try container.decode(Int.self, forKey: .id)
-            logo = try container.decodeIfPresent(String.self, forKey: .logo) ?? ""
-            name = try container.decode(String.self, forKey: .name)
-            silhouette = try container.decodeIfPresent(Bool.self, forKey: .silhouette) ?? true
-        }
     }
 
     public struct Recommendation: Decodable, Sendable, Equatable, Identifiable {
@@ -128,23 +122,11 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         public var poster: String
         public var title: String
 
-        private enum CodingKeys: String, CodingKey {
-            case color, id, poster, title
-        }
-
         public init(color: String = "", id: Int, poster: String, title: String) {
             self.color = color
             self.id = id
             self.poster = poster
             self.title = title
-        }
-
-        public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            color = try c.decodeIfPresent(String.self, forKey: .color) ?? ""
-            id = try c.decode(Int.self, forKey: .id)
-            poster = try c.decode(String.self, forKey: .poster)
-            title = try c.decode(String.self, forKey: .title)
         }
     }
 
@@ -177,23 +159,11 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
             kind == .rent || kind == .buy
         }
 
-        private enum CodingKeys: String, CodingKey {
-            case kind, label, logo, name
-        }
-
         public init(kind: Kind = .stream, label: String, logo: String, name: String) {
             self.kind = kind
             self.label = label
             self.logo = logo
             self.name = name
-        }
-
-        public init(from decoder: any Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            kind = try container.decodeIfPresent(Kind.self, forKey: .kind) ?? .stream
-            label = try container.decode(String.self, forKey: .label)
-            logo = try container.decode(String.self, forKey: .logo)
-            name = try container.decode(String.self, forKey: .name)
         }
     }
 
@@ -248,12 +218,11 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         public var sub: String
         /// The row's state, viewer-free signed out: the airing next episode
         /// and weekday ("E04 Fri") or the announced year ("2027"), else ''.
-        /// Absent from answers cached before the field shipped.
-        public var state: String?
+        public var state: String
         /// The state's tone: default, done or pink.
-        public var tone: String?
+        public var tone: SeriesMe.SeasonTone
         /// The row's spoken label ("Season 5, airing, next episode 4 on Fri").
-        public var label: String?
+        public var label: String
 
         public var id: Int { number }
 
@@ -264,7 +233,7 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
         /// colour, so a pink state is plain words here.
         public var menuSubtitle: String {
             let count = sub.split(separator: " · ").last.map(String.init) ?? sub
-            guard let state, !state.isEmpty else { return count }
+            guard !state.isEmpty else { return count }
             return "\(state) · \(count)"
         }
 
@@ -281,10 +250,13 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
             return nil
         }
 
-        public init(name: String, number: Int, sub: String) {
+        public init(name: String, number: Int, sub: String, state: String, tone: SeriesMe.SeasonTone, label: String) {
             self.name = name
             self.number = number
             self.sub = sub
+            self.state = state
+            self.tone = tone
+            self.label = label
         }
     }
 
@@ -295,7 +267,7 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     /// The hero's meta line: "2022", "5 seasons", "Comedy, Drama".
     public var facts: [String]
     /// The meta line's genres one by one, each opening its genre's landing;
-    /// [] in answers from before the links (the meta line's words stand).
+    /// [] where they don't decode (the meta line's words stand).
     public var genres: [LandingLink]
     /// The same line with each fact's kind and icon.
     public var meta: [MetaFact]
@@ -307,23 +279,23 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
     /// keyword) opens its landing; the rest are plain chips.
     public var keywords: [LandingLink]
     /// The age rating in the request's region ("15", "TV-MA"); nil without
-    /// one, and in answers cached before it shipped.
+    /// one.
     public var contentRating: ContentRating?
     /// The service it streams on in that region; nil where none does.
     public var provider: Provider?
     /// The hero's progress line signed out: the empty bar and the series'
-    /// size; nil in answers cached before it shipped.
-    public var progress: Progress?
+    /// size.
+    public var progress: Progress
     /// "Seen The Bear before?" and its answers; nil before the premiere.
     public var prompt: Prompt?
-    /// nil without a network, and in answers cached before the field shipped.
+    /// nil without a network.
     public var network: Network?
     /// Confidence meter and reason under the "Next season" Information item;
-    /// nil when dated or absent from older answers.
+    /// nil when dated or without an outlook.
     public var nextSeason: NextSeason?
     public var recommendations: [Recommendation]
     /// The cast's read failed: "The cast didn't load." with Try again, not
-    /// a missing section. False in answers from before the field.
+    /// a missing section.
     public var castFailed: Bool
     /// The recommendations' read failed: their section says so.
     public var recommendationsFailed: Bool
@@ -375,8 +347,8 @@ extension Series {
              recommendationsFailed, seasons, slug, title, wait, website
     }
 
-    /// The synthesized decoding, except the linked words: lossy, and empty
-    /// where an answer from before them has none.
+    /// The synthesized decoding, except the linked words: lossy, so a link
+    /// this build can't read leaves its words plain.
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         art = try c.decode(Art.self, forKey: .art)
@@ -393,13 +365,13 @@ extension Series {
         meta = try c.decode([MetaFact].self, forKey: .meta)
         network = try c.decodeIfPresent(Network.self, forKey: .network)
         nextSeason = try c.decodeIfPresent(NextSeason.self, forKey: .nextSeason)
-        progress = try c.decodeIfPresent(Progress.self, forKey: .progress)
+        progress = try c.decode(Progress.self, forKey: .progress)
         prompt = try c.decodeIfPresent(Prompt.self, forKey: .prompt)
         provider = try c.decodeIfPresent(Provider.self, forKey: .provider)
         recommendations = try c.decode([Recommendation].self, forKey: .recommendations)
-        castFailed = try c.decodeIfPresent(Bool.self, forKey: .castFailed) ?? false
-        recommendationsFailed = try c.decodeIfPresent(Bool.self, forKey: .recommendationsFailed) ?? false
-        degraded = try c.decodeIfPresent(Bool.self, forKey: .degraded) ?? false
+        castFailed = try c.decode(Bool.self, forKey: .castFailed)
+        recommendationsFailed = try c.decode(Bool.self, forKey: .recommendationsFailed)
+        degraded = try c.decode(Bool.self, forKey: .degraded)
         seasons = try c.decode([SeasonOption].self, forKey: .seasons)
         slug = try c.decode(String.self, forKey: .slug)
         title = try c.decode(String.self, forKey: .title)

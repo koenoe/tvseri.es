@@ -39,8 +39,9 @@ extension AppModel {
         }
         // Made on first read, so a press that starts later re-renders this control.
         let entry = seriesStore.entry(seriesID)
-        let busy = entry.pendingValue(list) != nil
-        if let pending = entry.pendingValue(list) {
+        let pending = entry.pendingValue(list)
+        let busy = pending != nil
+        if let pending {
             return ListState(isOn: pending, isBusy: busy)
         }
         if let me = entry.me {

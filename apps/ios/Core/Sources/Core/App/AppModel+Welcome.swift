@@ -8,6 +8,12 @@ extension AppModel {
         phase == .signedIn && welcomePending && me?.welcomeSeen == false
     }
 
+    /// The region the welcome's series are read in: the member's, else the
+    /// device's.
+    public var welcomeRegion: String {
+        me?.region ?? Locale.appRegion
+    }
+
     /// The welcome has opened (by itself or from Finish setting up): the
     /// first time it is stamped seen on the server (`PUT
     /// /api/app/me/welcome`), so it never opens by itself again. A stamp
@@ -17,10 +23,7 @@ extension AppModel {
         welcomePending = false
         guard var member = me, !member.welcomeSeen else { return }
         member.welcomeSeen = true
-        me = member
-        if let body = try? JSONEncoder().encode(member) {
-            services.screens.save(APIResponse(status: 200, body: body, etag: nil), for: .me)
-        }
+        keep(member)
         await stampWelcome(["seen": true])
     }
 

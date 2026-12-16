@@ -37,7 +37,7 @@ struct ProfileSettingsView: View {
             )
         }
         .onChange(of: model.me, initial: true) { _, me in adopt(me) }
-        .task(id: draft?.username) { await checkDraft() }
+        .task(id: draft?.username) { await checker.checkDraft(draft, model: model) }
         // Save and Cancel are the header's (ST4).
         .onChange(of: headerState, initial: true) { _, state in publish(state) }
         .onDisappear { formActions?.clear() }
@@ -111,10 +111,6 @@ struct ProfileSettingsView: View {
     private func adopt(_ me: Me?) {
         guard let me, draft?.isDirty != true else { return }
         draft = ProfileDraft(name: me.name ?? "", username: me.username)
-    }
-
-    private func checkDraft() async {
-        await checker.checkDraft(draft, model: model)
     }
 
     // MARK: Writes

@@ -29,7 +29,9 @@ struct WelcomeCoverStage: View {
         .contentShape(.rect)
         .welcomeStepSwipe(run: run, onBack: goBack, onForward: advanceOrClose)
         .safeAreaBar(edge: .top, spacing: 0) {
-            if WelcomeCoverTopBar.shows(run) {
+            // A step's row: on a step, or while one loads or failed; the
+            // opening has none.
+            if !run.onOpening {
                 WelcomeCoverTopBar(run: run, isOffline: isOffline, onBack: goBack, onLater: onClose)
             }
         }

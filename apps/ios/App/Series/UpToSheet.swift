@@ -9,7 +9,6 @@ struct UpToSheet: View {
     let page: SeriesPage
     let series: Series
     var initialTarget: Episode.Ref? = nil
-    var defaultWhen: UpToWhen = .unknown
     let toast: ToastCenter
     let onClose: () -> Void
 
@@ -24,7 +23,6 @@ struct UpToSheet: View {
                     page: page,
                     series: series,
                     initialTarget: initialTarget,
-                    defaultWhen: defaultWhen,
                     horizontalPadding: pose == .tall ? Spacing.s24 : Spacing.s20,
                     toast: toast,
                     onClose: onClose
@@ -117,24 +115,33 @@ struct UpToPanelBody: View {
         }
     }
 
+    /// The question (where the panel asks it) and what marking up to does.
+    @ViewBuilder private var intro: some View {
+        if showQuestionHeading {
+            Text("Which episode did you watch last?")
+                .kitFont(.title3)
+                .foregroundStyle(.white)
+        }
+
+        Text("Marks it and everything before it. Later episodes of that season are unmarked.")
+            .kitFont(.meta)
+            .foregroundStyle(.white.opacity(0.6))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var columns: [GridItem] { [GridItem(.adaptive(minimum: 60), spacing: Spacing.s8)] }
+
+    private var timeString: String {
+        openedAt.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+    }
+
     private var loadingBody: some View {
         let seasons = series.seasons.filter { $0.number > 0 }
-        let columns = [GridItem(.adaptive(minimum: 60), spacing: Spacing.s8)]
-        let timeString = openedAt.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
         // The selected season's own size, so its grid doesn't grow on load.
         let chips = Series.SeasonOption.ghostChips(seasons.first { $0.number == selectedSeason })
 
         return VStack(alignment: .leading, spacing: Spacing.s16) {
-            if showQuestionHeading {
-                Text("Which episode did you watch last?")
-                    .kitFont(.title3)
-                    .foregroundStyle(.white)
-            }
-
-            Text("Marks it and everything before it. Later episodes of that season are unmarked.")
-                .kitFont(.meta)
-                .foregroundStyle(.white.opacity(0.6))
-                .fixedSize(horizontal: false, vertical: true)
+            intro
 
             if seasons.count > 1 {
                 ScrollView(.horizontal) {
@@ -200,21 +207,10 @@ struct UpToPanelBody: View {
         let plan = history.upToPlan(target: selectedTarget)
         let markSet = Set(plan.mark)
         let unmarkSet = Set(plan.unmark)
-        let columns = [GridItem(.adaptive(minimum: 60), spacing: Spacing.s8)]
         let go = plan.actionState(when: whenKind)
-        let timeString = openedAt.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
 
         return VStack(alignment: .leading, spacing: Spacing.s16) {
-            if showQuestionHeading {
-                Text("Which episode did you watch last?")
-                    .kitFont(.title3)
-                    .foregroundStyle(.white)
-            }
-
-            Text("Marks it and everything before it. Later episodes of that season are unmarked.")
-                .kitFont(.meta)
-                .foregroundStyle(.white.opacity(0.6))
-                .fixedSize(horizontal: false, vertical: true)
+            intro
 
             if seasons.count > 1 {
                 UpToSeasonSelector(

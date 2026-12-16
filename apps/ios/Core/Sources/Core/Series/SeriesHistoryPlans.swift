@@ -329,21 +329,6 @@ extension SeriesHistory.EpisodeItem {
     ) -> WatchDateChoice? {
         if mark == .skipped { return .skipped }
         guard isWatched else { return nil }
-        if dateUnknown || watchedAt == nil { return .unknown }
-        guard let ms = watchedAt else { return nil }
-        let watched = Date(timeIntervalSince1970: Double(ms) / 1000)
-        if calendar.isDate(watched, inSameDayAs: now) { return .now }
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
-           calendar.isDate(watched, inSameDayAs: yesterday) {
-            return .yesterday
-        }
-        let weekend = WatchDateCalendar.lastWeekend(before: now, calendar: calendar)
-        if calendar.isDate(watched, inSameDayAs: weekend) { return .weekend }
-        if !airDate.isEmpty,
-           let releaseDate = WatchDateCalendar.parseISODay(airDate),
-           calendar.isDate(watched, inSameDayAs: releaseDate) {
-            return .release
-        }
-        return nil
+        return WatchDateCalendar.choice(at: watchedAt.map(Double.init), unknown: dateUnknown, airDate: airDate, now: now, calendar: calendar)
     }
 }

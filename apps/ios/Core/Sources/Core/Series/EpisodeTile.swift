@@ -7,8 +7,7 @@ public struct EpisodeTile: Decodable, Sendable, Equatable, Identifiable {
     public var airDateText: String
     /// "S03E05".
     public var code: String
-    /// The overview, '' without one (and in answers cached before the field
-    /// shipped); the wall clamps it at two lines.
+    /// The overview, '' without one; the wall clamps it at two lines.
     public var description: String
     public var episodeNumber: Int
     public var mark: EpisodeMark
@@ -34,7 +33,7 @@ public struct EpisodeTile: Decodable, Sendable, Equatable, Identifiable {
         airDate = try container.decode(String.self, forKey: .airDate)
         airDateText = try container.decode(String.self, forKey: .airDateText)
         code = try container.decode(String.self, forKey: .code)
-        description = try container.decodeIfPresent(String.self, forKey: .description) ?? ""
+        description = try container.decode(String.self, forKey: .description)
         episodeNumber = try container.decode(Int.self, forKey: .episodeNumber)
         mark = try container.decode(EpisodeMark.self, forKey: .mark)
         record = try container.decodeIfPresent(WatchRecord.self, forKey: .record)
@@ -50,8 +49,5 @@ public struct EpisodeTile: Decodable, Sendable, Equatable, Identifiable {
     }
 
     /// "E05": the code within its season, as the tiles show it.
-    public var shortCode: String {
-        guard let index = code.firstIndex(of: "E") else { return code }
-        return String(code[index...])
-    }
+    public var shortCode: String { ref.shortCode }
 }

@@ -940,6 +940,7 @@ extension WindowSuites {
                 { "highlight": false, "icon": "clock", "kind": "runtime", "text": "59m", "wideOnly": false },
                 { "highlight": false, "icon": "calendar", "kind": "next", "text": "Next season TBA", "wideOnly": false }
               ],
+              "hasMoreAiredSeasons": false,
               "isLatest": false,
               "lastWatchedAt": 1733616000000,
               "lastWatchedCode": "S02E07",

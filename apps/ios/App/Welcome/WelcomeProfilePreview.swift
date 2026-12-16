@@ -13,7 +13,7 @@ struct WelcomeProfilePreview: View {
     @Environment(\.pose) private var pose
 
     var body: some View {
-        let tiles = session.answered.compactMap { session.tile($0) }.filter { $0.state != nil }
+        let tiles = session.pickedTiles
         let watching = tiles.count { $0.state?.kind == .watching }
         let caughtUp = tiles.count { $0.state?.isSeen == true }
         let watchlist = tiles.count { $0.state?.kind == .watchlist }

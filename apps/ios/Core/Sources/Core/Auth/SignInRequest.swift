@@ -23,8 +23,8 @@ public struct SignInRequest: Sendable {
         }
         self.callbackHost = callbackHost
         self.redirectURI = redirectURI
-        state = Self.randomURLSafe(bytes: 16)
-        verifier = Self.randomURLSafe(bytes: 32)
+        state = Data.randomBase64URL(bytes: 16)
+        verifier = Data.randomBase64URL(bytes: 32)
         url = server.authorizeURL(
             redirectURI: redirectURI,
             state: state,
@@ -56,10 +56,5 @@ public struct SignInRequest: Sendable {
 
     static func challenge(for verifier: String) -> String {
         Data(SHA256.hash(data: Data(verifier.utf8))).base64URLEncodedString()
-    }
-
-    private static func randomURLSafe(bytes count: Int) -> String {
-        var generator = SystemRandomNumberGenerator()
-        return Data((0..<count).map { _ in UInt8.random(in: .min ... .max, using: &generator) }).base64URLEncodedString()
     }
 }

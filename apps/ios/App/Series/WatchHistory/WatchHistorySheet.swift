@@ -3,8 +3,10 @@ import Core
 import SwiftUI
 
 /// Native Watch History editor matching web (`HistorySheet.tsx` + `SheetTop.tsx`):
-/// - Full-screen cover on the editor surface (`color-mix(97% show ink, white)`)
-/// - Title is `"Watch history"` inline with leading Close only (no `⋯` menu)
+/// - A `.sheet` (`asSheet`), its ground the editor surface
+///   (`color-mix(97% show ink, white)`) once it's large, or a modal in the
+///   page open wide with its own bar
+/// - Title is `"Watch history"` with Close only (no `⋯` menu)
 /// - Top chrome matches web: live progress track + counts, whole-series bar
 ///   (`series.title · N of M watched`, calendar date button, `Mark all watched`
 ///   / `Unmark all` pill), segmented 3-mode picker + `? Legend` button + hint

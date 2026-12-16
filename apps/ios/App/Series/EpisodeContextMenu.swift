@@ -22,8 +22,9 @@ extension EnvironmentValues {
 /// - Unaired or signed out or locked: **no menu** (dead/disabled clutter stays off).
 /// - Unwatched: Mark watched, Mark up to here, Add a date…, Skip episode.
 /// - Watched: Unmark (destructive), Change date…, Skip episode (unmarks first), See full history.
-/// The episode's code is a key's second line, never its title.
 /// - Skipped: Mark watched, Unskip episode.
+///
+/// The episode's code is a key's second line, never its title.
 private struct EpisodeTileContextMenu: ViewModifier {
     let episode: EpisodeTile
 

@@ -22,7 +22,7 @@ extension Home {
             /// "24 years old, not trending this week".
             public var why: String
             /// "Open The Wire".
-            public var open: String?
+            public var open: String
         }
 
         /// The Binge calculator: its choices, each with every plan the
@@ -38,10 +38,9 @@ extension Home {
                 public var seasons: [Int]
                 public var show: Tile
                 /// "Open Dark".
-                public var open: String?
-                /// One per episodes-a-night × nights; nil from a server that
-                /// predates them.
-                public var plans: [Plan]?
+                public var open: String
+                /// One per episodes-a-night × nights.
+                public var plans: [Plan]
             }
 
             /// Watching `perNight` episodes on the `nights` chosen, from tonight.
@@ -132,8 +131,7 @@ extension Home {
             }
 
             public var choices: [Choice]
-            /// nil from a server that predates the worded plan.
-            public var words: Words?
+            public var words: Words
         }
 
         /// The next big premiere: tiles with their air day.
@@ -145,7 +143,7 @@ extension Home {
 
             public var items: [Tile]
             /// One per `items` entry, in order.
-            public var links: [Link]?
+            public var links: [Link]
         }
 
         /// Did you know: a few facts, one card each.
@@ -159,7 +157,7 @@ extension Home {
                 /// "1,234".
                 public var value: String
                 /// "Open Better Call Saul".
-                public var open: String?
+                public var open: String
             }
 
             public var facts: [Fact]
@@ -192,7 +190,7 @@ extension Home {
             /// "The Bear, season 2 in stills".
             public var title: String
             /// "Open The Bear".
-            public var open: String?
+            public var open: String
         }
 
         public var kind: Kind

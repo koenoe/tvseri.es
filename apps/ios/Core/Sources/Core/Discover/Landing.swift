@@ -216,7 +216,7 @@ public struct Landing: Decodable, Sendable, Equatable {
         public var scripts: Scripts?
         public var spotlight: Spotlight?
         /// The Spotlight's read failed (a theme's or network's): the failed
-        /// card in the tile's place. False in answers from before the field.
+        /// card in the tile's place.
         public var spotlightFailed: Bool
         public var title: String
         /// The title's language where it isn't English ("ja"); '' else.
@@ -231,7 +231,7 @@ public struct Landing: Decodable, Sendable, Equatable {
             chipsHeading = try c.decode(String.self, forKey: .chipsHeading)
             chips = try c.decode(Lossy<LandingChip>.self, forKey: .chips).elements.opening
             crumb = try c.decode(String.self, forKey: .crumb)
-            crumbHub = try c.decodeIfPresent(String.self, forKey: .crumbHub) ?? ""
+            crumbHub = try c.decode(String.self, forKey: .crumbHub)
             crumbTarget = try c.decodeIfPresent(LandingTarget.self, forKey: .crumbTarget).flatMap { $0.opens ? $0 : nil }
             facts = try c.decode([Fact].self, forKey: .facts)
             line = try c.decode(PerWidth.self, forKey: .line)
@@ -240,9 +240,9 @@ public struct Landing: Decodable, Sendable, Equatable {
             nativeName = try? c.decodeIfPresent(NativeName.self, forKey: .nativeName)
             scripts = (try? c.decodeIfPresent(Scripts.self, forKey: .scripts)).flatMap { $0 }.flatMap { $0.tabs.count > 1 ? $0 : nil }
             spotlight = try? c.decodeIfPresent(Spotlight.self, forKey: .spotlight)
-            spotlightFailed = (try? c.decodeIfPresent(Bool.self, forKey: .spotlightFailed)) ?? false
+            spotlightFailed = try c.decode(Bool.self, forKey: .spotlightFailed)
             title = try c.decode(String.self, forKey: .title)
-            titleLang = try c.decodeIfPresent(String.self, forKey: .titleLang) ?? ""
+            titleLang = try c.decode(String.self, forKey: .titleLang)
         }
     }
 
@@ -479,7 +479,7 @@ public struct LandingMore: Decodable, Sendable, Equatable {
 extension Screen where Value == Landing {
     /// A landing's answer, kept per landing for its next first frame.
     public static func landing(_ kind: LandingKind, slug: String) -> Screen {
-        let slug = slug.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? slug
+        let slug = pathSegment(slug)
         return Screen(key: "landing-\(kind.rawValue)-\(slug)", path: "/api/app/discover/\(kind.rawValue)/\(slug)", access: .public)
     }
 }
@@ -487,7 +487,7 @@ extension Screen where Value == Landing {
 extension Screen where Value == LandingMore {
     /// A length's grid from `cursor` on.
     public static func landingMore(_ kind: LandingKind, slug: String, cursor: String) -> Screen {
-        let slug = slug.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? slug
+        let slug = pathSegment(slug)
         return Screen(
             key: "landing-more-\(kind.rawValue)-\(slug)-\(cursor)",
             path: "/api/app/discover/\(kind.rawValue)/\(slug)/more",
@@ -495,4 +495,9 @@ extension Screen where Value == LandingMore {
             query: ["cursor": cursor]
         )
     }
+}
+
+/// A slug as one path segment: escaped, its slashes too.
+private func pathSegment(_ slug: String) -> String {
+    slug.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? slug
 }

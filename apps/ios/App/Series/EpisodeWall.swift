@@ -23,15 +23,20 @@ struct EpisodeWall: View {
     @Environment(\.leadingPane) private var leadingPane
     @State private var unfolded = false
 
-    var body: some View {
-        let openLimit = visibleOpenCount(unfolded: unfolded)
-        let open = Array(season.open.prefix(openLimit))
-        let focusStandsTall = pose == .wide && open.count >= 2
-        let wallGap: CGFloat = switch pose {
+    /// The wall's row and column gap; `WallSkeleton` keeps the same.
+    static func gap(_ pose: Pose) -> CGFloat {
+        switch pose {
         case .closed: Spacing.s12
         case .tall: Spacing.s16
         case .wide: Spacing.s24
         }
+    }
+
+    var body: some View {
+        let openLimit = visibleOpenCount(unfolded: unfolded)
+        let open = Array(season.open.prefix(openLimit))
+        let focusStandsTall = pose == .wide && open.count >= 2
+        let wallGap = Self.gap(pose)
         RowGrid(
             columns: pose == .closed ? 1 : 2,
             split: pose == .wide ? leadingPane : nil,
@@ -161,17 +166,18 @@ struct EyePill: View {
         let iconOnly = variant == .compact && isWatched
         let height: CGFloat = iconOnly ? 40 : spec(isPrimary: isPrimary).height
         let reach = max(0, (44 - height) / 2)
+        let press = {
+            if signedIn {
+                markedTick += 1
+                onMark?(episode, TouchSpot.info)
+            } else {
+                signInActions.ask()
+            }
+        }
 
         Group {
             if iconOnly {
-                Button {
-                    if signedIn {
-                        markedTick += 1
-                        onMark?(episode, TouchSpot.info)
-                    } else {
-                        signInActions.ask()
-                    }
-                } label: {
+                Button(action: press) {
                     GlyphIcon(systemName: "eye.fill", fitting: Glyph.eye20.drawn(at: 20))
                         .foregroundStyle(.white)
                 }
@@ -183,14 +189,7 @@ struct EyePill: View {
                         .allowsHitTesting(false)
                 }
             } else {
-                Button {
-                    if signedIn {
-                        markedTick += 1
-                        onMark?(episode, TouchSpot.info)
-                    } else {
-                        signInActions.ask()
-                    }
-                } label: {
+                Button(action: press) {
                     let s = spec(isPrimary: isPrimary)
                     HStack(spacing: s.gap) {
                         GlyphIcon(systemName: isWatched ? "eye.fill" : "eye", size: 16)

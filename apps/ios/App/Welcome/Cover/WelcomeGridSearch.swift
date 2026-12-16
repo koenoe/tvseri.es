@@ -27,8 +27,4 @@ final class WelcomeGridSearch {
         query = ""
         blurRequests &+= 1
     }
-
-    func blur() {
-        blurRequests &+= 1
-    }
 }

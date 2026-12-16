@@ -76,7 +76,7 @@ struct SeasonSection: View {
 /// "Season 4 ⌃⌄" and the season's facts: stacked closed (4 apart), side by
 /// side held tall and open wide (16 apart), the facts wrapping 4 apart, as
 /// the boards draw them.
-private struct SeasonHeader: View {
+struct SeasonHeader: View {
     let page: SeriesPage
     let series: Series
     let selected: Int
@@ -85,10 +85,15 @@ private struct SeasonHeader: View {
 
     @Environment(\.pose) private var pose
 
-    var body: some View {
-        let layout = pose == .closed
+    /// Stacked closed, one row from tall; `SeasonGhost` keeps the same.
+    static func layout(_ pose: Pose) -> AnyLayout {
+        pose == .closed
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4))
             : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.metaGap))
+    }
+
+    var body: some View {
+        let layout = SeasonHeader.layout(pose)
         layout {
             SeasonTrigger(
                 page: page,

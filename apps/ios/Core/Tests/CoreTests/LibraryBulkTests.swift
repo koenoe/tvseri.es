@@ -155,28 +155,6 @@ struct LibraryBulkTests {
         #expect(recorder.sent.withLock { $0.last?.seriesIds } == [13])
     }
 
-    /// An answer without the failed series (an older server) can't say which
-    /// to try again: how many, and nothing to undo or retry.
-    @Test func aPartialAnswerThatDoesntSayWhichOffersNeither() async throws {
-        let h = Harness()
-        try await h.signIn()
-        let model = h.model()
-        let answer = try Contract.data("app/profile-bulk/favourites-add.json")
-        let old = try #require(JSONSerialization.jsonObject(with: answer) as? [String: Any])
-            .filter { $0.key != "failed" }
-        let data = try JSONSerialization.data(withJSONObject: old)
-        await h.server.answerAPI { _ in (200, [:], data) }
-        let session = ProfileSession(username: "alex", region: "GB")
-
-        let outcome = try #require(await session.runBulk(.stop, seriesIds: [11, 12, 13], model: model))
-        #expect(outcome.message == "2 couldn’t be stopped")
-        #expect(outcome.isError)
-        #expect(outcome.undo == nil)
-        #expect(outcome.retry == nil)
-        // Which is unknown: a caller that took the rows away brings all back.
-        #expect(outcome.failed == [11, 12, 13])
-    }
-
     /// Overview's Stop all is the shelves' bulk stop (the web's
     /// `usePausedAnswers` calls the same `bulk`): the shared wording, one
     /// Undo (a bulk unstop), and the series to bring back into the lane.

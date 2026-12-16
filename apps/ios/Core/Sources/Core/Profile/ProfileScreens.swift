@@ -6,7 +6,7 @@ extension Screen where Value == ProfileOverview {
         username: String,
         region: String = Locale.appRegion
     ) -> Screen<ProfileOverview> {
-        let handle = normalizedHandle(username)
+        let handle = username.handleKey
         let code = Locale.regionCode(region)
         return Screen(
             key: "profile-overview-\(handle)-\(code)",
@@ -30,7 +30,7 @@ extension Screen where Value == ProfileLibrary {
         cursor: String? = nil,
         before: Int? = nil
     ) -> Screen<ProfileLibrary> {
-        let handle = normalizedHandle(username)
+        let handle = username.handleKey
         var items: [URLQueryItem] = []
         if let shelf, shelf != .unknown { items.append(URLQueryItem(name: "shelf", value: shelf.rawValue)) }
         if let filter, filter != .unknown { items.append(URLQueryItem(name: "filter", value: filter.rawValue)) }
@@ -71,7 +71,7 @@ extension Screen where Value == ProfileCalendar {
         username: String,
         region: String = Locale.appRegion
     ) -> Screen<ProfileCalendar> {
-        let handle = normalizedHandle(username)
+        let handle = username.handleKey
         let code = Locale.regionCode(region)
         return Screen(
             key: "profile-calendar-\(handle)-\(code)",
@@ -91,7 +91,7 @@ extension Screen where Value == ProfileHistory {
         cursor: String? = nil,
         timeZone: String = TimeZone.current.identifier
     ) -> Screen<ProfileHistory> {
-        let handle = normalizedHandle(username)
+        let handle = username.handleKey
         var items: [URLQueryItem] = [URLQueryItem(name: "tz", value: timeZone)]
         if let from, from != .unknown { items.append(URLQueryItem(name: "from", value: from.rawValue)) }
         if let month, !month.isEmpty { items.append(URLQueryItem(name: "month", value: month)) }
@@ -119,7 +119,7 @@ extension Screen where Value == ProfileHistory {
 extension Screen where Value == ProfileCircle {
     /// Member Circle screen (`GET /api/app/u/[username]/circle`).
     public static func profileCircle(username: String) -> Screen<ProfileCircle> {
-        let handle = normalizedHandle(username)
+        let handle = username.handleKey
         return Screen(
             key: "profile-circle-\(handle)",
             path: "/api/app/u/\(handle)/circle",
@@ -131,15 +131,11 @@ extension Screen where Value == ProfileCircle {
 extension Screen where Value == ProfileStats {
     /// Public yearly Stats screen (`GET /api/app/u/[username]/stats/[year]`).
     public static func profileStats(username: String, year: Int) -> Screen<ProfileStats> {
-        let handle = normalizedHandle(username)
+        let handle = username.handleKey
         return Screen(
             key: "profile-stats-\(handle)-\(year)",
             path: "/api/app/u/\(handle)/stats/\(year)",
             access: .public
         )
     }
-}
-
-private func normalizedHandle(_ raw: String) -> String {
-    raw.trimmingCharacters(in: CharacterSet(charactersIn: "@ ")).lowercased()
 }

@@ -22,35 +22,14 @@ extension WatchHistorySheet {
                             .transition(.opacity)
                     }
 
-                    // Independent 2-column masonry open wide: expanding an inline
-                    // date panel in one column never stretches or shifts the other.
-                    if wide {
-                        let leftSeasons = history.seasons.enumerated().filter { $0.offset.isMultiple(of: 2) }.map(\.element)
-                        let rightSeasons = history.seasons.enumerated().filter { !$0.offset.isMultiple(of: 2) }.map(\.element)
-                        HStack(alignment: .top, spacing: Spacing.foldGap) {
-                            VStack(alignment: .leading, spacing: Spacing.s24) {
-                                ForEach(leftSeasons) { season in
-                                    seasonCard(season, ground: ground)
-                                        .id(season.seasonNumber)
-                                }
-                            }
-                            .frame(width: wideLeadingColumnWidth, alignment: .top)
-
-                            VStack(alignment: .leading, spacing: Spacing.s24) {
-                                ForEach(rightSeasons) { season in
-                                    seasonCard(season, ground: ground)
-                                        .id(season.seasonNumber)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .top)
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: Spacing.s16) {
-                            ForEach(history.seasons) { season in
-                                seasonCard(season, ground: ground)
-                                    .id(season.seasonNumber)
-                            }
-                        }
+                    HistorySeasonColumns(
+                        items: history.seasons,
+                        id: \.id,
+                        wide: wide,
+                        leadingWidth: wideLeadingColumnWidth
+                    ) { season in
+                        seasonCard(season, ground: ground)
+                            .id(season.seasonNumber)
                     }
 
                     if history.neverAskBefore {

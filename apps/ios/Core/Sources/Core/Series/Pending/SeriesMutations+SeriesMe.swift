@@ -16,16 +16,7 @@ extension SeriesMutations {
 
         case let .markEpisodes(items):
             guard !items.isEmpty else { return }
-            let delta = newWatchedCount ?? items.count
-            let nextWatched = me.watchedCount + delta
-            me.watchedCount = me.airedCount > 0 ? min(me.airedCount, nextWatched) : nextWatched
-            me.started = true
-            me.lists.watchlist = false
-            me.askFirstTracking = false
-            if me.airedCount > 0 && me.watchedCount >= me.airedCount {
-                me.allWatched = true
-            }
-            syncOptimisticProgress(&me)
+            bumpWatched(&me, by: newWatchedCount ?? items.count)
 
         case let .unmarkEpisodes(refs):
             guard !refs.isEmpty else { return }
@@ -52,15 +43,7 @@ extension SeriesMutations {
             }
 
         case .markNext:
-            let nextWatched = me.watchedCount + 1
-            me.watchedCount = me.airedCount > 0 ? min(me.airedCount, nextWatched) : nextWatched
-            me.started = true
-            me.lists.watchlist = false
-            me.askFirstTracking = false
-            if me.airedCount > 0 && me.watchedCount >= me.airedCount {
-                me.allWatched = true
-            }
-            syncOptimisticProgress(&me)
+            bumpWatched(&me, by: 1)
 
         case .stopAt:
             // Its counts are the server's to say (`isGuessedLocally`).
@@ -108,6 +91,20 @@ extension SeriesMutations {
                 break
             }
         }
+    }
+
+    /// A mark of `delta` more episodes: counted up to the aired ones, the
+    /// series started and off the Watchlist.
+    private static func bumpWatched(_ me: inout SeriesMe, by delta: Int) {
+        let nextWatched = me.watchedCount + delta
+        me.watchedCount = me.airedCount > 0 ? min(me.airedCount, nextWatched) : nextWatched
+        me.started = true
+        me.lists.watchlist = false
+        me.askFirstTracking = false
+        if me.airedCount > 0 && me.watchedCount >= me.airedCount {
+            me.allWatched = true
+        }
+        syncOptimisticProgress(&me)
     }
 
     static func syncOptimisticProgress(_ me: inout SeriesMe) {

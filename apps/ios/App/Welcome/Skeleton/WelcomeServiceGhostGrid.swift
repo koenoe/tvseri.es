@@ -10,7 +10,7 @@ struct WelcomeServiceGhostGrid: View {
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
-        let count = WelcomeLayout.serviceColumnCount(for: pose, kitWide: kitWide)
+        let count = WelcomeLayout.columnCount(for: pose, kitWide: kitWide)
         LazyVGrid(columns: WelcomeLayout.serviceColumns(count), spacing: Spacing.s12) {
             ForEach(0..<(count * rows), id: \.self) { _ in
                 VStack(spacing: Spacing.s8) {

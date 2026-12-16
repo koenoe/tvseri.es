@@ -2,9 +2,9 @@ import Core
 import Foundation
 
 extension PasskeyWords {
-    /// The app's own words, until an answer brings the web's (a list kept
-    /// from an older server, or none yet: the loading page).
-    static var local: PasskeyWords {
+    /// The app's own words, until an answer brings the web's (none yet: the
+    /// loading page).
+    nonisolated static var local: PasskeyWords {
         PasskeyWords(
             add: Add(
                 action: String(localized: .addPasskeyButton),

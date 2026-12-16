@@ -61,14 +61,6 @@ public struct Discover: Decodable, Sendable, Equatable {
         }
     }
 
-    /// A line the web words per width: below 768 and from it.
-    public struct Line: Decodable, Sendable, Equatable {
-        public var phone: String
-        public var wide: String
-
-        public func text(wide isWide: Bool) -> String { isWide ? wide : phone }
-    }
-
     /// A Duration door on its ruler: `range` labels the ruler over it;
     /// `apart` is the ended series, past a hairline. `width` is its width on
     /// a phone and up to 1024 (pt); `grow` its share of the row above that.
@@ -254,7 +246,7 @@ public struct Discover: Decodable, Sendable, Equatable {
         public var kind: Kind
         public var id: String
         public var title: String
-        public var description: Line
+        public var description: Landing.PerWidth
         public var descriptionIcon: AppIcon?
         public var failed: Bool
         public var body: Body
@@ -268,7 +260,7 @@ public struct Discover: Decodable, Sendable, Equatable {
             kind = try c.decode(Kind.self, forKey: .kind)
             id = try c.decode(String.self, forKey: .id)
             title = try c.decode(String.self, forKey: .title)
-            description = try c.decode(Line.self, forKey: .description)
+            description = try c.decode(Landing.PerWidth.self, forKey: .description)
             descriptionIcon = try c.decodeIfPresent(AppIcon.self, forKey: .descriptionIcon)
             failed = try c.decode(Bool.self, forKey: .failed)
             func tiles(_ key: CodingKeys) throws -> [Tile] {
@@ -337,8 +329,8 @@ public struct Discover: Decodable, Sendable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         title = try c.decode(String.self, forKey: .title)
         subtitle = try c.decode(String.self, forKey: .subtitle)
-        region = try c.decodeIfPresent(String.self, forKey: .region) ?? ""
-        updated = try c.decodeIfPresent(String.self, forKey: .updated) ?? ""
+        region = try c.decode(String.self, forKey: .region)
+        updated = try c.decode(String.self, forKey: .updated)
         sections = try c.decode(Lossy<Section>.self, forKey: .sections).elements.filter(\.drawable)
     }
 }

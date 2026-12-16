@@ -295,9 +295,8 @@ public struct SeriesMe: Decodable, Sendable, Equatable {
         let people = knownCircle
         guard !people.isEmpty else { return ([], 0) }
         let taste = people.filter { $0.state != .wants }
-        let pool = taste.isEmpty ? people : taste
-        let named = Array(pool.prefix(maxNamed))
-        return (named, max(0, people.count - named.count))
+        let count = CircleRowHint.Row(people: people.count, taste: taste.count).naming(maxNamed: maxNamed)
+        return (Array((taste.isEmpty ? people : taste).prefix(count.named)), count.rest)
     }
 
     /// Mirrors web's `circleGroups`: grouped by state in `displayOrder`.

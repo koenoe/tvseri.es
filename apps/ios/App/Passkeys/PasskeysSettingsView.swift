@@ -65,7 +65,7 @@ struct PasskeysSettingsView: View {
 
     private func passkeys(_ list: Passkeys) -> some View {
         let now = Date.now
-        let words = list.words ?? .local
+        let words = list.words
         return VStack(alignment: .leading, spacing: Spacing.s8) {
             if list.passkeys.isEmpty {
                 PasskeysEmptyCard(words: words.empty)
@@ -178,5 +178,5 @@ struct PasskeysSettingsView: View {
     private static let placeholder = Passkeys(canAdd: true, offer: false, passkeys: [
         Passkey(id: "a", name: "iPhone", createdAt: "2026-01-01T00:00:00.000Z", lastUsedAt: "2026-01-02T00:00:00.000Z"),
         Passkey(id: "b", name: "Mac", createdAt: "2026-01-01T00:00:00.000Z", lastUsedAt: nil),
-    ])
+    ], words: .local)
 }

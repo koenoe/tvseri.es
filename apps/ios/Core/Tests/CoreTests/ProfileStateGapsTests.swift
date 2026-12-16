@@ -439,8 +439,7 @@ struct ProfileStateGapsTests {
         #expect(overview.identity.username == "alex")
     }
 
-    /// Row 6: counts the API couldn't read are flagged; an answer without
-    /// the flag (an older API) reads as counted.
+    /// Row 6: counts the API couldn't read are flagged.
     @Test func countsThatFailedAreFlaggedNotZero() throws {
         let failed = try JSONDecoder().decode(
             ProfileOverview.self,
@@ -449,13 +448,7 @@ struct ProfileStateGapsTests {
         #expect(failed.identity.countsFailed)
         #expect(failed.identity.episodesCount == 0)
 
-        var json = try #require(
-            JSONSerialization.jsonObject(with: Contract.data("app/profile-overview/owner.json")) as? [String: Any]
-        )
-        var identity = try #require(json["identity"] as? [String: Any])
-        identity.removeValue(forKey: "countsFailed")
-        json["identity"] = identity
-        let older = try JSONDecoder().decode(ProfileOverview.self, from: JSONSerialization.data(withJSONObject: json))
-        #expect(!older.identity.countsFailed)
+        let owner = try JSONDecoder().decode(ProfileOverview.self, from: Contract.data("app/profile-overview/owner.json"))
+        #expect(!owner.identity.countsFailed)
     }
 }

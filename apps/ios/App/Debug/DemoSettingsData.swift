@@ -73,7 +73,7 @@ nonisolated enum DemoSettingsData {
         guard let sent = body.flatMap({ try? JSONDecoder().decode(Sent.self, from: $0) }) else {
             return Data(#"{"error":"InvalidRequest"}"#.utf8)
         }
-        let me = Me(id: "01STUBALEX0000000000000000", username: sent.username, name: sent.name, email: "alex@example.com", region: "GB")
+        let me = Me(id: "01STUBALEX0000000000000000", username: sent.username, name: sent.name, email: "alex@example.com", region: "GB", createdAt: "2024-11-03T10:00:00.000Z", welcomeSeen: true)
         return (try? JSONEncoder().encode(me)) ?? Data()
     }
 

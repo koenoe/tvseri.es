@@ -45,13 +45,7 @@ public final class ValetTokenStore: TokenStore {
     }
 
     public func clear() throws(TokenStoreError) {
-        do {
-            try valet.removeObject(forKey: Self.key)
-        } catch .itemNotFound {
-            return
-        } catch {
-            throw .unavailable
-        }
+        try remove(Self.key)
     }
 
     public func revocations() throws(TokenStoreError) -> [String] {
@@ -68,17 +62,22 @@ public final class ValetTokenStore: TokenStore {
 
     public func writeRevocations(_ tokens: [String]) throws(TokenStoreError) {
         guard !tokens.isEmpty else {
-            do {
-                try valet.removeObject(forKey: Self.revocationsKey)
-            } catch .itemNotFound {
-                return
-            } catch {
-                throw .unavailable
-            }
+            try remove(Self.revocationsKey)
             return
         }
         do {
             try valet.setObject(JSONEncoder().encode(tokens), forKey: Self.revocationsKey)
+        } catch {
+            throw .unavailable
+        }
+    }
+
+    /// Deletes `key`'s item; one that's already gone is no error.
+    private func remove(_ key: String) throws(TokenStoreError) {
+        do {
+            try valet.removeObject(forKey: key)
+        } catch .itemNotFound {
+            return
         } catch {
             throw .unavailable
         }

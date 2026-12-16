@@ -40,7 +40,9 @@ enum WelcomeLayout {
         pose == .closed ? Spacing.s24 : Spacing.page
     }
 
-    static func serviceColumnCount(for pose: Pose, kitWide: Bool) -> Int {
+    /// The services' and posters' grids: even counts on unfolded and wide
+    /// displays, so a grid splits cleanly across the Duo's centre fold.
+    static func columnCount(for pose: Pose, kitWide: Bool) -> Int {
         if kitWide { return 6 }
         return switch pose {
         case .closed: 3
@@ -51,16 +53,6 @@ enum WelcomeLayout {
     /// The services grid's `count` columns, 12 apart.
     static func serviceColumns(_ count: Int) -> [GridItem] {
         Array(repeating: GridItem(.flexible(), spacing: Spacing.s12), count: count)
-    }
-
-    /// Even column counts on unfolded/wide displays so posters split cleanly
-    /// across the Duo centre fold.
-    static func posterColumnCount(for pose: Pose, kitWide: Bool) -> Int {
-        if kitWide { return 6 }
-        return switch pose {
-        case .closed: 3
-        case .tall, .wide: 4
-        }
     }
 
     /// The poster grid's `count` columns, the pose's gutter apart, tiles top-aligned.

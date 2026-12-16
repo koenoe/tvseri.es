@@ -7,8 +7,10 @@ import Testing
 /// once per account, so a Not now stays said, also after signing out.
 @MainActor
 struct PasskeyOfferTests {
+    /// The contract's new account (no passkey yet), offered or not.
     nonisolated private static func list(offer: Bool) -> Data {
-        Data(#"{"canAdd":true,"offer":\#(offer),"passkeys":[]}"#.utf8)
+        let answer = String(decoding: (try? Contract.data("app/passkeys/offer.json")) ?? Data(), as: UTF8.self)
+        return Data((offer ? answer : answer.replacingOccurrences(of: #""offer": true"#, with: #""offer": false"#)).utf8)
     }
 
     private func signedIn(_ h: Harness, offer: Bool) async throws -> AppModel {

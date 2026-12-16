@@ -68,3 +68,17 @@ public enum PromptVisibility {
         return hint == .show ? .ghost : .hidden
     }
 }
+
+/// The series a visitor dismissed the prompt on, kept on the device as a
+/// comma list in `@AppStorage("promptDismissed")`.
+extension PromptVisibility {
+    public static func isDismissed(_ id: Int, in list: String) -> Bool {
+        list.split(separator: ",").contains { Int($0) == id }
+    }
+
+    /// `list` with `id` added; unchanged when it's already there.
+    public static func dismissing(_ id: Int, in list: String) -> String {
+        if isDismissed(id, in: list) { return list }
+        return list.isEmpty ? "\(id)" : "\(list),\(id)"
+    }
+}

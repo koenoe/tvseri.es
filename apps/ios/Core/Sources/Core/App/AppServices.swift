@@ -119,8 +119,6 @@ public final class AppServices: Sendable {
         endedSink.yield()
     }
 
-    /// Runs `work` with background time, for what a member started and
-    /// expects to finish (the sign-in's exchange, the sign-out's revoke).
     /// Keeps a signed-out refresh token for `sendRevocations()`: in the
     /// Keychain, so a revoke that can't land now (offline, the auth server
     /// down) is sent again at the next launch.
@@ -145,6 +143,8 @@ public final class AppServices: Sendable {
         try? tokens.writeRevocations(now.filter { !landed.contains($0) })
     }
 
+    /// Runs `work` with background time, for what a member started and
+    /// expects to finish (the sign-in's exchange, the sign-out's revoke).
     func withBackgroundTime<T: Sendable>(_ name: String, _ work: () async -> T) async -> T {
         await background.run(name, work)
     }

@@ -53,21 +53,6 @@ public struct WatchRecord: Decodable, Sendable, Equatable {
     ) -> WatchDateChoice? {
         if mark == .skipped { return .skipped }
         guard mark.isWatched else { return nil }
-        if mark == .undated || at == nil { return .unknown }
-        guard let at else { return nil }
-        let watched = Date(timeIntervalSince1970: at / 1000)
-        if calendar.isDate(watched, inSameDayAs: now) { return .now }
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
-           calendar.isDate(watched, inSameDayAs: yesterday) {
-            return .yesterday
-        }
-        let weekend = WatchDateCalendar.lastWeekend(before: now, calendar: calendar)
-        if calendar.isDate(watched, inSameDayAs: weekend) { return .weekend }
-        if let airDate, !airDate.isEmpty,
-           let releaseDate = WatchDateCalendar.parseISODay(airDate),
-           calendar.isDate(watched, inSameDayAs: releaseDate) {
-            return .release
-        }
-        return nil
+        return WatchDateCalendar.choice(at: at, unknown: mark == .undated, airDate: airDate, now: now, calendar: calendar)
     }
 }

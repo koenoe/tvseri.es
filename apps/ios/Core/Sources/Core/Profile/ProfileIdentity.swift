@@ -92,8 +92,7 @@ public struct ProfileIdentity: Decodable, Sendable, Equatable {
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        // Absent from an API before the flag: counted.
-        countsFailed = try c.decodeIfPresent(Bool.self, forKey: .countsFailed) ?? false
+        countsFailed = try c.decode(Bool.self, forKey: .countsFailed)
         createdAt = try c.decode(String.self, forKey: .createdAt)
         episodesCount = try c.decode(Int.self, forKey: .episodesCount)
         finishedCount = try c.decode(Int.self, forKey: .finishedCount)

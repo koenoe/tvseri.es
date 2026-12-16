@@ -17,12 +17,6 @@ struct WelcomeCoverTopBar: View {
 
     private var session: WelcomeSession { run.session }
 
-    /// Whether a step's row shows: on a step, or while one loads or failed
-    /// (`WelcomeRun.onOpening`). The opening has none.
-    static func shows(_ run: WelcomeRun) -> Bool {
-        !run.onOpening
-    }
-
     var body: some View {
         VStack(spacing: Spacing.s8) {
             stepTopRow

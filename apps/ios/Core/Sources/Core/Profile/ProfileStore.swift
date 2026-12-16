@@ -22,32 +22,32 @@ public final class ProfileStore {
 
     /// Records the latest follow status after toggling follow from a profile header or circle row.
     public func recordFollow(_ result: ProfileFollowResult, username: String) {
-        liveFollow[Self.key(username)] = result
+        liveFollow[username.handleKey] = result
     }
 
     /// Reads the latest follow state for `username`, if mutated during this session.
     public func followState(for username: String) -> ProfileFollowResult? {
-        liveFollow[Self.key(username)]
+        liveFollow[username.handleKey]
     }
 
     /// Whether the viewer follows `username`: a press in flight, then the
     /// last confirmed answer this session, then the row's own (`fallback`).
     public func isFollowing(_ username: String, fallback: Bool) -> Bool {
-        let key = Self.key(username)
+        let key = username.handleKey
         return pendingFollow[key] ?? liveFollow[key]?.following ?? fallback
     }
 
     /// A follow write for `username` is in flight.
     public func isFollowPending(_ username: String) -> Bool {
-        pendingFollow[Self.key(username)] != nil
+        pendingFollow[username.handleKey] != nil
     }
 
     func beginFollow(_ username: String, following: Bool) {
-        pendingFollow[Self.key(username)] = following
+        pendingFollow[username.handleKey] = following
     }
 
     func endFollow(_ username: String) {
-        pendingFollow[Self.key(username)] = nil
+        pendingFollow[username.handleKey] = nil
     }
 
     /// Records updated streaming providers saved from the welcome or Settings pickers.
@@ -72,9 +72,5 @@ public final class ProfileStore {
         liveWatchesOn = nil
         mutationGeneration = 0
         bulkGeneration = 0
-    }
-
-    private static func key(_ username: String) -> String {
-        username.trimmingCharacters(in: CharacterSet(charactersIn: "@ ")).lowercased()
     }
 }

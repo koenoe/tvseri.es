@@ -160,7 +160,7 @@ private struct HeroBlock: View {
 
     var body: some View {
         let signedIn = model.phase == .signedIn
-        let isVisitorDismissed = visitorDismissed.split(separator: ",").contains { Int($0) == series.id }
+        let isVisitorDismissed = PromptVisibility.isDismissed(series.id, in: visitorDismissed)
         let promptState = PromptVisibility.presentation(
             signedIn: signedIn,
             seriesLoading: loading,
@@ -223,8 +223,8 @@ private struct HeroBlock: View {
                     .recordsSnapshotFrame("hero-progress")
                 .padding(.top, progressTop)
                 .frame(maxWidth: promptWidth, alignment: .leading)
-            } else if let progress = series.progress, !progress.facts.isEmpty {
-                ProgressLine(signedOut: progress, signedIn: nil) {
+            } else if !series.progress.facts.isEmpty {
+                ProgressLine(signedOut: series.progress, signedIn: nil) {
                     if signedIn {
                         onOpenHistory?()
                     }
@@ -323,9 +323,8 @@ private struct HeroBlock: View {
     }
 
     private func dismissVisitorPrompt() {
-        let already = visitorDismissed.split(separator: ",").contains { Int($0) == series.id }
-        guard !already else { return }
-        visitorDismissed = visitorDismissed.isEmpty ? "\(series.id)" : "\(visitorDismissed),\(series.id)"
+        guard !PromptVisibility.isDismissed(series.id, in: visitorDismissed) else { return }
+        visitorDismissed = PromptVisibility.dismissing(series.id, in: visitorDismissed)
     }
 
     /// While loading, `series` is the placeholder: the opening tile's word stands.
@@ -340,7 +339,6 @@ private struct HeroBlock: View {
                 if !kitWide { Spacer(minLength: 0) }
             }
             HeroCircles(
-                seriesTitle: series.title,
                 hasAired: hasAired,
                 me: me,
                 loading: model.phase == .signedIn && me == nil && !meFailed,

@@ -50,17 +50,14 @@ public struct AppConfig: Decodable, Sendable, Equatable {
             case failed, failedBody, later, steps, tryAgain
         }
 
-        /// A server from before a word keeps the bundled one, never the
-        /// whole welcome's (its steps stay the server's).
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            let bundled = AppConfig.bundledWelcome
             failed = try c.decode(String.self, forKey: .failed)
-            failedBody = try c.decodeIfPresent(String.self, forKey: .failedBody) ?? bundled.failedBody
-            later = try c.decodeIfPresent(String.self, forKey: .later) ?? bundled.later
+            failedBody = try c.decode(String.self, forKey: .failedBody)
+            later = try c.decode(String.self, forKey: .later)
             // A step a later server adds is left out, as the welcome's own.
             steps = try c.decode([SetupPart].self, forKey: .steps).filter { $0 != .unknown }
-            tryAgain = try c.decodeIfPresent(String.self, forKey: .tryAgain) ?? bundled.tryAgain
+            tryAgain = try c.decode(String.self, forKey: .tryAgain)
         }
     }
 

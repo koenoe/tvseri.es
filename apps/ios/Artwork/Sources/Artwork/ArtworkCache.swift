@@ -22,13 +22,23 @@ public enum ArtworkCache {
     public static func load(_ urls: [URL], timeout: Duration) async {
         guard !urls.isEmpty else { return }
         ArtworkMemory.configure()
+        await fetchAll(urls, timeout: timeout) { url in
+            _ = try? await KingfisherManager.shared.retrieveImage(with: url)
+        }
+    }
+
+    /// Runs `fetch` on every item at once and returns when all are done or
+    /// `timeout` has passed, whichever comes first.
+    private static func fetchAll<Item: Sendable>(
+        _ items: [Item],
+        timeout: Duration,
+        _ fetch: @escaping @Sendable (Item) async -> Void
+    ) async {
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
                 await withTaskGroup(of: Void.self) { downloads in
-                    for url in urls {
-                        downloads.addTask {
-                            _ = try? await KingfisherManager.shared.retrieveImage(with: url)
-                        }
+                    for item in items {
+                        downloads.addTask { await fetch(item) }
                     }
                 }
             }
@@ -98,21 +108,8 @@ public enum ArtworkCache {
         guard !items.isEmpty, timeout > .zero else { return }
         var seen = Set<ArtworkWarmItem>()
         let unique = items.filter { seen.insert($0).inserted }
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask {
-                await withTaskGroup(of: Void.self) { downloads in
-                    for item in unique {
-                        downloads.addTask {
-                            _ = try? await KingfisherManager.shared.retrieveImage(with: item.url, options: item.slot.options(on: displayScale))
-                        }
-                    }
-                }
-            }
-            group.addTask {
-                try? await Task.sleep(for: timeout)
-            }
-            await group.next()
-            group.cancelAll()
+        await fetchAll(unique, timeout: timeout) { item in
+            _ = try? await KingfisherManager.shared.retrieveImage(with: item.url, options: item.slot.options(on: displayScale))
         }
     }
 }

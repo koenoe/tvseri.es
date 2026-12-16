@@ -37,7 +37,7 @@ extension WindowSuites {
             let kitPose = Pose(pose.size)
             let inset = WelcomeLayout.horizontalInset(for: kitPose, kitWide: true)
             let content = 2 * (heading.midX - inset)
-            let columns = WelcomeLayout.posterColumnCount(for: kitPose, kitWide: true)
+            let columns = WelcomeLayout.columnCount(for: kitPose, kitWide: true)
             let column = WelcomeShortRow(columns: columns, tracks: 1, spacing: kitPose.gutter).width(in: content)
             for (name, frame) in zip(Self.tiles, frames) {
                 #expect(abs(frame.width - column) <= 1, "\(name) is \(frame.width) wide, a column of the full row \(column)")

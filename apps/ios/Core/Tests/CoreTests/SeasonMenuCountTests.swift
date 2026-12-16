@@ -16,10 +16,10 @@ struct SeasonMenuCountTests {
     }
 
     @Test func theSubtitleDropsTheYearAndKeepsTheOtherWords() {
-        #expect(Series.SeasonOption(name: "Season 1", number: 1, sub: "2022 · 8 episodes").menuSubtitle == "8 episodes")
-        #expect(Series.SeasonOption(name: "Specials", number: 0, sub: "1 episode").menuSubtitle == "1 episode")
-        #expect(Series.SeasonOption(name: "Season 5", number: 5, sub: "Announced").menuSubtitle == "Announced")
-        #expect(Series.SeasonOption(name: "Season 6", number: 6, sub: "No date yet").menuSubtitle == "No date yet")
+        #expect(option("Season 1", 1, "2022 · 8 episodes").menuSubtitle == "8 episodes")
+        #expect(option("Specials", 0, "1 episode").menuSubtitle == "1 episode")
+        #expect(option("Season 5", 5, "Announced").menuSubtitle == "Announced")
+        #expect(option("Season 6", 6, "No date yet").menuSubtitle == "No date yet")
     }
 
     @Test(arguments: ["airing.json", "next-up.json", "signed-out.json", "watched.json"])
@@ -32,13 +32,18 @@ struct SeasonMenuCountTests {
     }
 
     @Test func theCountIsReadFromTheSubtitleOrIsNil() {
-        #expect(Series.SeasonOption(name: "Season 1", number: 1, sub: "2022 · 8 episodes").episodeCount == 8)
-        #expect(Series.SeasonOption(name: "Specials", number: 0, sub: "1 episode").episodeCount == 1)
-        #expect(Series.SeasonOption(name: "Season 5", number: 5, sub: "Announced").episodeCount == nil)
-        #expect(Series.SeasonOption(name: "Season 6", number: 6, sub: "No date yet").episodeCount == nil)
+        #expect(option("Season 1", 1, "2022 · 8 episodes").episodeCount == 8)
+        #expect(option("Specials", 0, "1 episode").episodeCount == 1)
+        #expect(option("Season 5", 5, "Announced").episodeCount == nil)
+        #expect(option("Season 6", 6, "No date yet").episodeCount == nil)
     }
 
     private static func episodes(_ count: Int) -> String {
         count == 1 ? "1 episode" : "\(count) episodes"
     }
+}
+
+/// A season row with only the words these tests read.
+private func option(_ name: String, _ number: Int, _ sub: String) -> Series.SeasonOption {
+    Series.SeasonOption(name: name, number: number, sub: sub, state: "", tone: .default, label: name)
 }

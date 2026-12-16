@@ -50,6 +50,7 @@ nonisolated enum DemoProfileData {
       },
       "identity": {
         "createdAt": "2024-03-14T10:00:00.000Z",
+        "countsFailed": false,
         "episodesCount": 412,
         "finishedCount": 19,
         "followersCount": 6,
@@ -416,6 +417,7 @@ nonisolated enum DemoProfileData {
       "favourites": { "items": [], "suggestions": [], "totalCount": 0 },
       "identity": {
         "createdAt": "2026-12-08T10:00:00.000Z",
+        "countsFailed": false,
         "episodesCount": 0,
         "finishedCount": 0,
         "followersCount": 0,
@@ -492,6 +494,7 @@ nonisolated enum DemoProfileData {
       },
       "identity": {
         "createdAt": "2025-02-01T12:00:00.000Z",
+        "countsFailed": false,
         "episodesCount": 284,
         "finishedCount": 14,
         "followersCount": 12,
@@ -1917,6 +1920,7 @@ nonisolated enum DemoProfileData {
       "hasShareCard": true,
       "identity": {
         "createdAt": "2024-03-14T10:00:00.000Z",
+        "countsFailed": false,
         "episodesCount": 412,
         "finishedCount": 19,
         "followersCount": 6,
@@ -2141,6 +2145,7 @@ nonisolated enum DemoProfileData {
     static let bulkResult = #"""
     {
       "counts": { "all": 12, "favourites": 5, "finished": 3, "stopped": 1, "upToDate": 2, "watching": 2, "watchlist": 4 },
+      "failed": [],
       "updatedCount": 1
     }
     """#

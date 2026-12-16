@@ -170,7 +170,7 @@ private struct DemoTransport: HTTPTransport {
         case ("GET", "/api/app/content/scenes"):
             return (AppScenes.bundledJSONData, Self.response(url, 200))
         case ("GET", "/api/app/me"):
-            let body = #"{"email":"alex@example.com","id":"01STUBALEX0000000000000000","name":"Alex Example","region":"GB","username":"alex"}"#
+            let body = #"{"createdAt":"2024-11-03T10:00:00.000Z","email":"alex@example.com","id":"01STUBALEX0000000000000000","name":"Alex Example","region":"GB","username":"alex","welcomeSeen":true}"#
             return (Data(body.utf8), Self.response(url, 200))
         case ("PUT", "/api/app/me"):
             return (DemoSettingsData.profile(request.httpBody), Self.response(url, 200))

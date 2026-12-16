@@ -41,6 +41,6 @@ struct DayClockTests {
         }
         #expect(countdown(before)?.items.count == 1)
         #expect(countdown(after)?.items.isEmpty == true)
-        #expect(countdown(after)?.links?.isEmpty == true)
+        #expect(countdown(after)?.links.isEmpty == true)
     }
 }

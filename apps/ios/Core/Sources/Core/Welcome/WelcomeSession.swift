@@ -358,6 +358,12 @@ public final class WelcomeSession {
         WelcomeTileWords(tilesByID[id]?.state, on: part)
     }
 
+    /// Every answered series that has a state, in the order answered: what
+    /// the profile will show.
+    public var pickedTiles: [WelcomeTile] {
+        answered.compactMap { tilesByID[$0] }.filter { $0.state != nil }
+    }
+
     /// The watching step's picks, in the order answered.
     public var watchingTiles: [WelcomeTile] {
         answered.compactMap { id in

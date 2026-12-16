@@ -402,7 +402,7 @@ struct SearchOverlay: View {
 
     private func dismiss() {
         fieldFocused = false
-        withAnimation(reduceMotion ? .none : .snappy(duration: 0.24)) {
+        withAnimation(SearchState.motion(reduceMotion: reduceMotion)) {
             search.close()
         }
     }

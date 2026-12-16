@@ -36,9 +36,8 @@ public struct Season: Decodable, Sendable, Equatable {
         }
     }
 
+    /// The answer's own `description` is the tile's, so only the tile is read.
     public struct Focus: Decodable, Sendable, Equatable {
-        /// The overview, two lines on the tile.
-        public var description: String
         public var episode: EpisodeTile
         /// "6 left in Season 3 · 3h 46m".
         public var left: String
@@ -221,42 +220,14 @@ public struct Season: Decodable, Sendable, Equatable {
         ownsNextUp: Bool = true
     ) {
         guard !refs.isEmpty else { return }
-        if var f = focus, refs.contains(f.episode.ref) {
-            f.episode.mark = nextMark
-            if updateRecord { f.episode.record = nextRecord }
-            focus = f
-        }
-        for i in open.indices where refs.contains(open[i].ref) {
-            open[i].mark = nextMark
-            if updateRecord { open[i].record = nextRecord }
-        }
-        if var w = watched {
-            for i in w.items.indices {
-                switch w.items[i] {
-                case var .episode(ep) where refs.contains(ep.ref):
-                    ep.mark = nextMark
-                    if updateRecord { ep.record = nextRecord }
-                    w.items[i] = .episode(ep)
-                case var .stack(stack):
-                    var changed = false
-                    for j in stack.episodes.indices where refs.contains(stack.episodes[j].ref) {
-                        stack.episodes[j].mark = nextMark
-                        if updateRecord { stack.episodes[j].record = nextRecord }
-                        changed = true
-                    }
-                    if changed { w.items[i] = .stack(stack) }
-                default:
-                    break
-                }
-            }
-            watched = w
-        }
-        for i in line.indices {
-            let ref = Episode.Ref(seasonNumber: number, episodeNumber: line[i].episodeNumber)
-            if refs.contains(ref) {
-                line[i].mark = nextMark
-            }
-        }
+        let season = number
+        mark(
+            nextMark,
+            record: nextRecord,
+            updateRecord: updateRecord,
+            tiles: { refs.contains($0.ref) },
+            line: { refs.contains(Episode.Ref(seasonNumber: season, episodeNumber: $0.episodeNumber)) }
+        )
         rebalanceAfterLocalMark(ownsNextUp: ownsNextUp)
     }
 
@@ -268,37 +239,13 @@ public struct Season: Decodable, Sendable, Equatable {
         updateRecord: Bool = false,
         ownsNextUp: Bool = true
     ) {
-        if var f = focus, f.episode.mark.isAired, f.episode.mark != .skipped {
-            f.episode.mark = nextMark
-            if updateRecord { f.episode.record = nextRecord }
-            focus = f
-        }
-        for i in open.indices where open[i].mark.isAired && open[i].mark != .skipped {
-            open[i].mark = nextMark
-            if updateRecord { open[i].record = nextRecord }
-        }
-        if var w = watched {
-            for i in w.items.indices {
-                switch w.items[i] {
-                case var .episode(ep) where ep.mark.isAired && ep.mark != .skipped:
-                    ep.mark = nextMark
-                    if updateRecord { ep.record = nextRecord }
-                    w.items[i] = .episode(ep)
-                case var .stack(stack):
-                    for j in stack.episodes.indices where stack.episodes[j].mark.isAired && stack.episodes[j].mark != .skipped {
-                        stack.episodes[j].mark = nextMark
-                        if updateRecord { stack.episodes[j].record = nextRecord }
-                    }
-                    w.items[i] = .stack(stack)
-                default:
-                    break
-                }
-            }
-            watched = w
-        }
-        for i in line.indices where line[i].mark.isAired && line[i].mark != .skipped {
-            line[i].mark = nextMark
-        }
+        mark(
+            nextMark,
+            record: nextRecord,
+            updateRecord: updateRecord,
+            tiles: { $0.mark.isAired && $0.mark != .skipped },
+            line: { $0.mark.isAired && $0.mark != .skipped }
+        )
         rebalanceAfterLocalMark(ownsNextUp: ownsNextUp)
     }
 
@@ -306,29 +253,47 @@ public struct Season: Decodable, Sendable, Equatable {
     /// `line`, then rebalances `focus`, `open`, `watched`, and `.next`.
     public mutating func setSkipped(_ skipped: Bool, codes: Set<String>, ownsNextUp: Bool = true) {
         guard !codes.isEmpty else { return }
-        let nextMark: EpisodeMark = skipped ? .skipped : .open
-        let nextRecord: WatchRecord? = skipped ? WatchRecord(text: "Skipped") : nil
-        if var f = focus, codes.contains(f.episode.code) {
-            f.episode.mark = nextMark
-            f.episode.record = nextRecord
+        let season = number
+        mark(
+            skipped ? .skipped : .open,
+            record: skipped ? WatchRecord(text: "Skipped") : nil,
+            updateRecord: true,
+            tiles: { codes.contains($0.code) },
+            line: { codes.contains(Episode.Ref.formatCode(season: season, episode: $0.episodeNumber)) }
+        )
+        rebalanceAfterLocalMark(ownsNextUp: ownsNextUp)
+    }
+
+    /// Sets `nextMark` (and the record, when `updateRecord`) on every tile in
+    /// `focus`, `open` and `watched` and every `line` segment that matches.
+    private mutating func mark(
+        _ nextMark: EpisodeMark,
+        record nextRecord: WatchRecord?,
+        updateRecord: Bool,
+        tiles matches: (EpisodeTile) -> Bool,
+        line lineMatches: (LineEpisode) -> Bool
+    ) {
+        func apply(_ tile: inout EpisodeTile) {
+            tile.mark = nextMark
+            if updateRecord { tile.record = nextRecord }
+        }
+        if var f = focus, matches(f.episode) {
+            apply(&f.episode)
             focus = f
         }
-        for i in open.indices where codes.contains(open[i].code) {
-            open[i].mark = nextMark
-            open[i].record = nextRecord
+        for i in open.indices where matches(open[i]) {
+            apply(&open[i])
         }
         if var w = watched {
             for i in w.items.indices {
                 switch w.items[i] {
-                case var .episode(ep) where codes.contains(ep.code):
-                    ep.mark = nextMark
-                    ep.record = nextRecord
+                case var .episode(ep) where matches(ep):
+                    apply(&ep)
                     w.items[i] = .episode(ep)
                 case var .stack(stack):
                     var changed = false
-                    for j in stack.episodes.indices where codes.contains(stack.episodes[j].code) {
-                        stack.episodes[j].mark = nextMark
-                        stack.episodes[j].record = nextRecord
+                    for j in stack.episodes.indices where matches(stack.episodes[j]) {
+                        apply(&stack.episodes[j])
                         changed = true
                     }
                     if changed { w.items[i] = .stack(stack) }
@@ -338,13 +303,9 @@ public struct Season: Decodable, Sendable, Equatable {
             }
             watched = w
         }
-        for i in line.indices {
-            let code = Episode.Ref.formatCode(season: number, episode: line[i].episodeNumber)
-            if codes.contains(code) {
-                line[i].mark = nextMark
-            }
+        for i in line.indices where lineMatches(line[i]) {
+            line[i].mark = nextMark
         }
-        rebalanceAfterLocalMark(ownsNextUp: ownsNextUp)
     }
 
     /// Re-partitions `focus` (UP NEXT big tile), `open`, `watched`, `facts`, and
@@ -392,7 +353,7 @@ public struct Season: Decodable, Sendable, Equatable {
                 openMinutes += tile.runtimeMinutes
             }
             if seg.episodeNumber == nextNumber {
-                nextFocus = Focus(description: tile.description, episode: tile, left: "")
+                nextFocus = Focus(episode: tile, left: "")
             } else if seg.mark.isWatched || seg.mark == .skipped {
                 doneTiles.append(tile)
             } else {
@@ -401,7 +362,8 @@ public struct Season: Decodable, Sendable, Equatable {
         }
 
         if var f = nextFocus {
-            let countPart = openAiredCount > 1 ? "\(openAiredCount) left in \(name)" : "1 left in \(name)"
+            // A `.next` segment is open, so the count is at least 1.
+            let countPart = "\(openAiredCount) left in \(name)"
             f.left = openMinutes > 0 ? "\(countPart) · \(DurationFormat.minutes(openMinutes))" : countPart
             focus = f
         } else {

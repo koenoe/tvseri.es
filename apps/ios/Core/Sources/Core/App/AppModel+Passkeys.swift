@@ -78,7 +78,7 @@ extension AppModel {
     private static func passkeyName(_ name: String) -> String? {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        return String(String(trimmed.prefix(passkeyNameLimit)).trimmingCharacters(in: .whitespacesAndNewlines))
+        return String(trimmed.prefix(passkeyNameLimit)).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func changePasskeys(_ send: () async throws -> APIResponse) async -> PasskeyChangeOutcome {

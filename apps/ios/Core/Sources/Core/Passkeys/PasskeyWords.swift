@@ -32,7 +32,7 @@ public struct PasskeyWords: Codable, Sendable, Equatable {
             self.unused = unused
         }
 
-        /// Until an answer brings the web's (one kept from an older server).
+        /// Until an answer brings the web's.
         public static let fallback = Dates(added: "Added", lastUsed: "Last used", unused: "Not used yet")
     }
 

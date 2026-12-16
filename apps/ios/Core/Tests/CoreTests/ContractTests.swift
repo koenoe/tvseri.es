@@ -36,12 +36,10 @@ struct ContractTests {
     }
 
     @Test func aMemberWithoutANameOrEmailDecodes() throws {
-        let json = #"{"email":null,"id":"1","name":null,"region":"US","username":"sam"}"#
+        let json = #"{"createdAt":"2024-11-03T10:00:00.000Z","email":null,"id":"1","name":null,"region":"US","username":"sam","welcomeSeen":true}"#
         let me = try JSONDecoder().decode(Me.self, from: Data(json.utf8))
 
-        #expect(me == Me(id: "1", username: "sam", name: nil, email: nil, region: "US"))
-        // An answer from before the field never opens the welcome by itself.
-        #expect(me.welcomeSeen)
+        #expect(me == Me(id: "1", username: "sam", name: nil, email: nil, region: "US", createdAt: "2024-11-03T10:00:00.000Z", welcomeSeen: true))
     }
 
     @Test(arguments: [

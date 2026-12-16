@@ -126,7 +126,7 @@ public final class SeriesStore {
                 switch await task.value {
                 case let .answered(result):
                     answers.append((input, result))
-                        onAnswer?(id, result)
+                    onAnswer?(id, result)
                 case let .failed(error):
                     failed = true
                     signedOut = signedOut || error.endedSession
@@ -174,8 +174,6 @@ public final class SeriesStore {
         entry(id).mark(of: ref)?.isWatched == true
     }
 
-    /// A series' shelves for a lane whose answer was read at `since` (the
-    /// store's clock then): what the store knows newer than that, or nil.
     /// A series' shelves as the store draws them; nil when the lanes' own
     /// answer stands. Reads only `placed` and the entry's shelves, so a mark
     /// that moves no shelf notifies no lane.

@@ -342,7 +342,7 @@ public final class AppModel {
     /// The owner's Library follows the member: the same session while they
     /// stay, an unnamed one as their session ends, a new one for the next.
     private func adoptOwnerProfile() {
-        let username = me?.username.trimmingCharacters(in: CharacterSet(charactersIn: "@ ")).lowercased() ?? ""
+        let username = me?.username.handleKey ?? ""
         guard ownerProfile.username != username else { return }
         ownerProfile = ProfileSession(username: username)
     }

@@ -56,6 +56,12 @@ final class SearchState {
         session.syncAuthScope(signedIn: signedIn)
     }
 
+    /// How Search opens and closes, and what it hands over to (a tab, a
+    /// pushed page, Settings): none with Reduce Motion.
+    static func motion(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .snappy(duration: 0.24)
+    }
+
     func open(focus: Bool = true) {
         shouldFocusOnOpen = focus
         returnTarget = nil

@@ -14,13 +14,13 @@ nonisolated enum DemoPasskeysData {
 
     /// `GET /api/app/me/passkeys`.
     static func list(_ passkeys: [Passkey] = passkeys) -> Data {
-        encode(Passkeys(canAdd: passkeys.count < 10, offer: false, passkeys: passkeys))
+        encode(Passkeys(canAdd: passkeys.count < 10, offer: false, passkeys: passkeys, words: .local))
     }
 
     /// The account at its ten: Add stays, unpressable.
     static var full: String {
         let ten = (1...10).map { Passkey(id: Data("demo-\($0)".utf8).base64URLEncodedString(), name: "iPhone \($0)", createdAt: "2026-11-0\(min($0, 9))T09:00:00.000Z", lastUsedAt: nil) }
-        return String(decoding: encode(Passkeys(canAdd: false, offer: false, passkeys: ten)), as: UTF8.self)
+        return String(decoding: encode(Passkeys(canAdd: false, offer: false, passkeys: ten, words: .local)), as: UTF8.self)
     }
 
     /// `POST /api/app/me/passkeys/options`.

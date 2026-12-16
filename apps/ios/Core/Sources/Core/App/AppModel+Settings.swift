@@ -89,6 +89,12 @@ extension AppModel {
     private func recordRegion(_ code: String) {
         guard var member = me, member.region != code else { return }
         member.region = code
+        keep(member)
+    }
+
+    /// A change the device made to the member: shown now and kept as the
+    /// stored `/me`, so the next launch paints it before the server answers.
+    func keep(_ member: Me) {
         me = member
         if let body = try? JSONEncoder().encode(member) {
             services.screens.save(APIResponse(status: 200, body: body, etag: nil), for: .me)

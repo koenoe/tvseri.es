@@ -129,7 +129,6 @@ public struct ProfileHistory: Sendable, Equatable {
             return month.label.hasSuffix(suffix) ? String(month.label.dropLast(suffix.count)) : month.label
         }
 
-
         public var id: Int { year }
         public var count: Int
         public var months: [JumpMonth]

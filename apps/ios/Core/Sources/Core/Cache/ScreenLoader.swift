@@ -319,11 +319,6 @@ public final class ScreenLoader: Sendable {
     /// once and kept in memory. Only for what must paint before the first
     /// frame (the launch's member and Home hint); everything else
     /// `restore(_:)`s.
-    /// How many callers share the request in flight for `screen`.
-    func waiterCount<Value>(_ screen: Screen<Value>) -> Int {
-        inFlight.waiterCount(forKey: screen.key)
-    }
-
     public func stored<Value>(_ screen: Screen<Value>) -> Value? {
         guard screen.persists else { return nil }
         if let known = memory.value(screen.key, as: Value.self) {
@@ -336,6 +331,11 @@ public final class ScreenLoader: Sendable {
         }
         memory.set(decoded, for: screen.key, ifGeneration: generation)
         return decoded
+    }
+
+    /// How many callers share the request in flight for `screen`.
+    func waiterCount<Value>(_ screen: Screen<Value>) -> Int {
+        inFlight.waiterCount(forKey: screen.key)
     }
 
     /// Saves a fresh server response directly into the snapshot store (e.g.

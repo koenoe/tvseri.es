@@ -27,5 +27,4 @@ public enum SeriesMutations {
                 : (.watched, WatchRecord(at: Double(record.watchedAt), restore: record, text: "Watched {when}"))
         }
     }
-
 }

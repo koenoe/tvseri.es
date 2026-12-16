@@ -64,7 +64,7 @@ struct WelcomeSeriesCard: View {
 
     private var resolvedSeries: Series? {
         if let series = page?.series { return series }
-        let region = model.me?.region ?? Locale.appRegion
+        let region = model.welcomeRegion
         return model.cached(.series(tile.seriesId, region: region))
     }
 
@@ -245,7 +245,7 @@ struct WelcomeSeriesCard: View {
     // MARK: Loading
 
     private func load() async {
-        let region = model.me?.region ?? Locale.appRegion
+        let region = model.welcomeRegion
         let created = SeriesPage(id: tile.seriesId, region: region, model: model)
         page = created
         historyFailed = false
@@ -296,7 +296,7 @@ struct WelcomeSeriesCard: View {
     /// Fires the optimistic write and dismisses immediately so taps never wait
     /// on the network.
     private func submit(_ answer: WelcomeAnswer) {
-        let region = model.me?.region ?? Locale.appRegion
+        let region = model.welcomeRegion
         let target = page ?? SeriesPage(id: tile.seriesId, region: region, model: model)
         onAnswer(answer, target)
         if let onClose {

@@ -18,7 +18,7 @@ struct WelcomePosterGrid: View {
     @Environment(\.kitWide) private var kitWide
 
     var body: some View {
-        let columns = WelcomeLayout.posterColumnCount(for: pose, kitWide: kitWide)
+        let columns = WelcomeLayout.columnCount(for: pose, kitWide: kitWide)
         let tracks = whole && !tiles.isEmpty ? min(tiles.count, columns) : columns
         WelcomeShortRow(columns: columns, tracks: tracks, spacing: pose.gutter) {
             LazyVGrid(columns: WelcomeLayout.posterColumns(tracks, pose: pose), spacing: WelcomeLayout.posterRowSpacing(for: pose)) {

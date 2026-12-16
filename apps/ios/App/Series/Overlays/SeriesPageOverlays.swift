@@ -71,7 +71,7 @@ struct SeriesPageOverlays {
     func cardBody(_ sheet: SeriesSheet, maxContentHeight: CGFloat) -> some View {
         switch sheet {
         case .credits:
-            CreditsPanelBody(series: series, inInspector: false) { _ in }
+            CreditsPanelBody(series: series, inInspector: false)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .storyline:
             let paragraphs = SynopsisParagraphs(text: series.description)

@@ -26,7 +26,7 @@ public struct LandingIndex: Decodable, Sendable, Equatable {
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         kind = try c.decode(LandingKind.self, forKey: .kind)
-        ground = try c.decodeIfPresent(String.self, forKey: .ground) ?? ""
+        ground = try c.decode(String.self, forKey: .ground)
         title = try c.decode(String.self, forKey: .title)
         meta = try c.decodeIfPresent(DiscoverMetaItem.self, forKey: .meta)
         failed = try c.decode(Bool.self, forKey: .failed)

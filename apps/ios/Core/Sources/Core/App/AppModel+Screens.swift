@@ -130,14 +130,14 @@ extension AppModel {
     /// Follows a member (`POST /api/app/u/[username]/follow`).
     public func follow(username: String) async throws(LoadError) -> ProfileFollowResult {
         try await sendProfileRequest(ProfileFollowResult.self) {
-            try await services.client.post("/api/app/u/\(Self.handleKey(username))/follow")
+            try await services.client.post("/api/app/u/\(username.handleKey)/follow")
         }
     }
 
     /// Unfollows a member (`DELETE /api/app/u/[username]/follow`).
     public func unfollow(username: String) async throws(LoadError) -> ProfileFollowResult {
         try await sendProfileRequest(ProfileFollowResult.self) {
-            try await services.client.delete("/api/app/u/\(Self.handleKey(username))/follow")
+            try await services.client.delete("/api/app/u/\(username.handleKey)/follow")
         }
     }
 
@@ -232,7 +232,7 @@ extension AppModel {
         let queryItems = cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? []
         return try await sendProfileRequest(ProfileSocialPage.self) {
             try await services.client.get(
-                "/api/app/u/\(Self.handleKey(username))/social/\(kind.rawValue)",
+                "/api/app/u/\(username.handleKey)/social/\(kind.rawValue)",
                 queryItems: queryItems
             )
         }
@@ -261,9 +261,5 @@ extension AppModel {
         } catch {
             throw LoadError.undecodable
         }
-    }
-
-    private static func handleKey(_ raw: String) -> String {
-        raw.trimmingCharacters(in: CharacterSet(charactersIn: "@ ")).lowercased()
     }
 }

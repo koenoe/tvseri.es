@@ -34,18 +34,6 @@ struct SignInConfigTests {
         #expect(config.welcome.failed == "Welcome didn\u{2019}t load")
     }
 
-    /// A server from before the failed screen's words (its heading and steps
-    /// only): those two are the server's, the rest bundled.
-    @Test func aConfigWithoutTheFailedScreensWordsKeepsItsSteps() throws {
-        let config = try decode(#"{"welcome":{"failed":"Welcome didn’t load.","steps":["watching","history"]}}"#)
-
-        #expect(config.welcome.failed == "Welcome didn\u{2019}t load.")
-        #expect(config.welcome.steps == [.watching, .history])
-        #expect(config.welcome.failedBody == AppConfig.bundledWelcome.failedBody)
-        #expect(config.welcome.later == "Set up later")
-        #expect(config.welcome.tryAgain == "Try again")
-    }
-
     @Test func appleIsTheAppsButtonAndNeverAnotherWay() throws {
         let config = SignInConfig.bundled
 

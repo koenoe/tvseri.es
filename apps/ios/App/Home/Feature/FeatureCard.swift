@@ -29,9 +29,8 @@ struct FeatureCard: View {
         case .binge:
             // Drawn once the server words its plans (choices with `plans`
             // and the card's `words`); an older answer draws nothing.
-            if let binge = feature.binge, let words = binge.words,
-               !binge.choices.isEmpty, binge.choices.first?.plans?.isEmpty == false {
-                BingeCard(label: feature.label, binge: binge, words: words)
+            if let binge = feature.binge, binge.choices.first?.plans.isEmpty == false {
+                BingeCard(label: feature.label, binge: binge)
             }
         case .unknown:
             EmptyView()

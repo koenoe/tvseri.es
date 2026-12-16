@@ -34,8 +34,7 @@ struct DesignSystemGuardrailTests {
             // Buttons, links and fields that hug their label.
             "Series/EpisodeWall.swift": 1,
             "Series/SeasonPanel.swift": 1,
-            "Series/WatchHistory/WatchHistorySheet+SeasonCard.swift": 1,
-            "Series/WatchHistory/WatchHistorySheet+Top.swift": 1,
+            "Series/WatchHistory/HistoryScopeLabels.swift": 1,
             "Settings/RegionCard.swift": 1,
             "Home/Personal/ContinueSyncNote.swift": 1,
             "Discover/EssentialsCard.swift": 1,

@@ -58,8 +58,8 @@ struct FocusTile: View {
                 .kitFont(.title2)
                 .foregroundStyle(.white)
                 .lineLimit(1)
-            if !overview.isEmpty {
-                Text(overview)
+            if !focus.episode.description.isEmpty {
+                Text(focus.episode.description)
                     .kitFont(.bodySm)
                     .foregroundStyle(.white.opacity(0.8))
                     .lineLimit(tall ? 3 : 2)
@@ -74,11 +74,6 @@ struct FocusTile: View {
         }
         .multilineTextAlignment(.leading)
         .padding(isHorizontal ? Spacing.cardPadLarge : Spacing.cardPad)
-    }
-
-    /// The tile's overview, else the Focus answer's own (older answers).
-    private var overview: String {
-        focus.episode.description.isEmpty ? focus.description : focus.episode.description
     }
 
     @ViewBuilder private var still: some View {

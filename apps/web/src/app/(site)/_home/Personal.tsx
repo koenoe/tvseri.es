@@ -69,7 +69,8 @@ const homeSetup = cache(async () => {
  */
 export async function SetupSlot() {
   const read = await homeSetup();
-  if (!read) {
+  // not known (the read failed): nothing drawn, the hint left as it was
+  if (!read || read.setup === undefined) {
     return null;
   }
   const { setup } = read;
@@ -97,7 +98,8 @@ export async function PasskeySlot() {
     homeSetup(),
     passkeyOfferFor(ctx, user.createdAt),
   ]);
-  if (!read || read.setup || !offersPasskey) {
+  // only once setup is known to be closed: a failed read is not closed
+  if (!read || read.setup !== null || !offersPasskey) {
     return null;
   }
   return (

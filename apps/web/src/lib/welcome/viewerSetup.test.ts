@@ -77,8 +77,12 @@ describe('viewerSetup', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('a failed read draws nothing', async () => {
+  // not known is not closed: nothing that waits for a closed setup (the
+  // passkey offer) may take the card's place
+  it('a failed read is not known, never closed', async () => {
     answer({ error: 'boom' }, 500);
-    await expect(viewerSetup('token', { user: MEMBER })).resolves.toBeNull();
+    await expect(
+      viewerSetup('token', { user: MEMBER }),
+    ).resolves.toBeUndefined();
   });
 });

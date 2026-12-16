@@ -37,13 +37,15 @@ export const setupKnownClosed = ({ connections, user }: SetupFacts): boolean =>
  * web's card on Home and the profile, and Home's empty states. Open for every
  * member without connected apps until done or dismissed (the API decides
  * `hidden`); no read at all once the page knows it's closed
- * (`setupKnownClosed`). Quiet by design: a failed or broken read draws no
- * card, never a failed state, so what sits under it still draws.
+ * (`setupKnownClosed`). Three answers: the card, null when it's closed, and
+ * undefined when the read failed or timed out. Not known is not closed: the
+ * card's slot then draws nothing and writes no hint, and nothing that only
+ * shows once setup is closed (Home's passkey offer) takes its place.
  */
 export async function viewerSetup(
   accessToken: string,
   facts: SetupFacts,
-): Promise<AppSetup | null> {
+): Promise<AppSetup | null | undefined> {
   if (setupKnownClosed(facts)) {
     return null;
   }
@@ -52,7 +54,7 @@ export async function viewerSetup(
     return await resolveSetupAnswer(status, facts.user.username);
   } catch (error) {
     if (error instanceof ApiError) {
-      return null;
+      return undefined;
     }
     throw error;
   }

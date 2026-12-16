@@ -145,12 +145,12 @@ export async function getContinueWatching(
  * Finish setting up, while it is open (`viewerSetup`): one read per request
  * (`apiFetch` dedupes it) for the row and This week's empty state, and none
  * once the profile or the connections (`getHomeConnections`) say it's closed
- * (`setupKnownClosed`); a failed read draws nothing.
+ * (`setupKnownClosed`); undefined when the read failed (not known).
  */
 export const getSetup = (
   session: ViewerSession,
   connections?: SetupFacts['connections'],
-): Promise<AppSetup | null> =>
+): Promise<AppSetup | null | undefined> =>
   viewerSetup(session.accessToken, { connections, user: session.user });
 
 /** Because you watched X: the API's picks, planned on the page in `rows.ts` */

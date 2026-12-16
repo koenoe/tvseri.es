@@ -150,6 +150,28 @@ for (const viewport of VIEWPORTS) {
       await expect(page.locator('[data-slot="setup"]')).toBeVisible();
     });
 
+    // A setup read that fails is not known, not closed: the card's slot
+    // draws nothing, and the passkey offer (shown only once setup is closed,
+    // on a browser that can make one) never takes its place
+    test('Finish setting up, a failed read: nothing in its place', async ({
+      page,
+      context,
+    }) => {
+      await signInAs(context, 'nina');
+      await setLibraryHint(context, 'nina', [136315]);
+      await routeTrendingLogos(context);
+      await stubFault('nina', { mode: '500', path: '/me/setup' });
+      await page.goto('/');
+      await expect(page.locator('[data-placeholder]:visible')).toHaveCount(0, {
+        timeout: afterRelease(),
+      });
+      await expect.poll(() => storedHint(page, WEEK_HINT_KEY)).not.toBeNull();
+      await expect(page.locator('[data-slot="setup"]')).toHaveCount(0);
+      await expect(page.getByText('Add a passkey')).toHaveCount(0);
+      // and no hint written from a read that said nothing
+      expect(await storedHint(page, SETUP_HINT_KEY)).toBeNull();
+    });
+
     // Continue watching's 454px were held for a member whose Up next is
     // empty, and closed when nothing came
     test('nothing held for a member whose Up next was empty last time', async ({

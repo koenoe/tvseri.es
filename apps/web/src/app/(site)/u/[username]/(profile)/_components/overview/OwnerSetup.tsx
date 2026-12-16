@@ -15,7 +15,7 @@ import type { Profile } from '../../_data/profile';
  * (`GET /me`, shared with the profile read) says when it's dismissed; their
  * connections aren't read here just to skip it (Home reads them anyway).
  * Nothing for a visitor, and no space kept once it closed. Quiet: a failed
- * read draws nothing.
+ * read draws nothing and leaves the hint as it was.
  */
 export default async function OwnerSetup({
   profile,
@@ -28,6 +28,10 @@ export default async function OwnerSetup({
     return null;
   }
   const setup = await viewerSetup(profile.accessToken, { user });
+  // not known (the read failed): nothing drawn, the hint left as it was
+  if (setup === undefined) {
+    return null;
+  }
   const hint = setupHintOf(setup);
   const next = profilePath(profile.user.username);
   return (

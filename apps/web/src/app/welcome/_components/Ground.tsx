@@ -10,11 +10,11 @@ import { toPageColor } from '@/components/background/pageColor';
 import CrossFade from '@/components/motion/CrossFade';
 import { EASE_OUT } from '@/components/motion/ease';
 
-/** The opening's full-viewport backdrop: never capped at 900px so tall windows show zero seam */
-const HERO_BOX = 'pointer-events-none absolute inset-0 -z-10 overflow-hidden';
-
-/** Full-height blurred atmosphere for steps 1–5 (prototype `.atmo` + `.atmo-fade`) */
-const ATMO_BOX = 'pointer-events-none absolute inset-0 -z-10 overflow-hidden';
+/**
+ * The opening's full-viewport backdrop (never capped at 900px, so tall
+ * windows show no seam) and the blurred atmosphere of steps 1–5 share a box
+ */
+const GROUND_BOX = 'pointer-events-none absolute inset-0 -z-10 overflow-hidden';
 
 const ATMO_IMAGE =
   'absolute inset-0 size-full scale-[1.22] select-none object-cover [filter:blur(60px)_saturate(1.35)_brightness(.5)]';
@@ -67,8 +67,8 @@ export default function Ground({
     />
   ) : null;
   const heroClass = sharp
-    ? `${HERO_BOX} opacity-100 transition-opacity duration-500 ease-out`
-    : `${HERO_BOX} opacity-0 transition-opacity duration-500 ease-out`;
+    ? `${GROUND_BOX} opacity-100 transition-opacity duration-500 ease-out`
+    : `${GROUND_BOX} opacity-0 transition-opacity duration-500 ease-out`;
   const clearHiddenHero = () => {
     if (!sharp) {
       setHero(null);
@@ -76,7 +76,7 @@ export default function Ground({
   };
   return (
     <>
-      <div aria-hidden="true" className={ATMO_BOX}>
+      <div aria-hidden="true" className={GROUND_BOX}>
         <CrossFade
           className="relative size-full"
           frame="size-full"

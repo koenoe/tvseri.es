@@ -6,7 +6,10 @@ const { getViewer, readWelcomeStates } = vi.hoisted(() => ({
   readWelcomeStates: vi.fn(),
 }));
 vi.mock('@/auth/viewer', () => ({ getViewer }));
-vi.mock('@/lib/welcome/states', () => ({ readWelcomeStates }));
+vi.mock('@/lib/welcome/states', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/welcome/states')>()),
+  readWelcomeStates,
+}));
 
 const { GET } = await import('./route');
 

@@ -3,7 +3,7 @@ import cn from '@/lib/cn';
 /** The capsule, the same in the shell (`StepIndicatorShell`) and the page */
 const PILL =
   'inline-flex h-6 items-center justify-self-center rounded-full bg-white/5 px-2 shadow-[inset_0_0.5px_0.5px_0_rgb(255_255_255/0.06),inset_0_0_0_1px_rgb(255_255_255/0.08)] backdrop-blur-md sm:px-2.5 md:h-7 md:px-3';
-const MARKS = 'flex items-center gap-1.5 md:gap-1.5';
+const MARKS = 'flex items-center gap-1.5';
 const MARK =
   'block h-1.5 w-2 rounded-full transition-[scale,background-color] duration-200 ease-out md:h-1 md:w-[18px]';
 const CURRENT = 'scale-x-125 bg-white';

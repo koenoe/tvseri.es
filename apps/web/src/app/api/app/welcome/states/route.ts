@@ -1,15 +1,12 @@
-import {
-  type AppWelcomeStates,
-  idListSchema,
-  SERIES_STATES_MAX_IDS,
-} from '@tvseri.es/schemas';
+import type { AppWelcomeStates } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
-import { readWelcomeStates } from '@/lib/welcome/states';
+import {
+  readWelcomeStates,
+  WelcomeStatesQuerySchema,
+} from '@/lib/welcome/states';
 
 import { appError, appRoute } from '../../_lib/appRoute';
-
-const QuerySchema = v.object({ ids: idListSchema(SERIES_STATES_MAX_IDS) });
 
 /**
  * `GET /api/app/welcome/states?ids=`: the viewer's layer over the public
@@ -18,7 +15,7 @@ const QuerySchema = v.object({ ids: idListSchema(SERIES_STATES_MAX_IDS) });
  */
 export const GET = appRoute(
   async (viewer, req): Promise<AppWelcomeStates | Response> => {
-    const query = v.safeParse(QuerySchema, {
+    const query = v.safeParse(WelcomeStatesQuerySchema, {
       ids: req.nextUrl.searchParams.get('ids') ?? '',
     });
     if (!query.success) {

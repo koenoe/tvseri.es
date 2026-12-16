@@ -2,14 +2,21 @@ import 'server-only';
 
 import {
   type AppWelcomeStates,
+  idListSchema,
   SERIES_STATES_MAX_IDS,
   SeriesStatesSchema,
 } from '@tvseri.es/schemas';
+import * as v from 'valibot';
 
 import { apiFetch } from '@/lib/api/client';
 import { toControlState } from '@/lib/marking/controlState';
 
 import { welcomeStateOf } from './state';
+
+/** `?ids=`: the series whose states the welcome asks for, on the web and in the app */
+export const WelcomeStatesQuerySchema = v.object({
+  ids: idListSchema(SERIES_STATES_MAX_IDS),
+});
 
 /**
  * The viewer's layer over the public suggestions: each asked series' state,

@@ -10,7 +10,7 @@ import { PICTURE_CARD } from '../../pictureCard';
 
 /**
  * The deck: the facts stacked in one place, the dots top right at every
- * width (`DECK_DOTS`). From lg a 240px band, the number beside the text;
+ * width (`DECK_OVERLINE`). From lg a 240px band, the number beside the text;
  * below lg the phone's stack, whatever the width (at 800 the band's text
  * column would run under the dots), "Open {series}" bottom left. A picture
  * card (`PICTURE_CARD`), its edge in the card's own colour: the page colour
@@ -24,18 +24,18 @@ export const DECK = cn(
   '@container grid grid-cols-1 rounded-14 bg-black/25 [--picture-edge:color-mix(in_srgb,var(--color-page)_75%,black)] md:rounded-16 lg:h-60',
 );
 
-export const DECK_LABEL =
-  'absolute top-6 left-4 z-3 max-w-[calc(100%-120px)] [text-shadow:0_1px_8px_rgb(0_0_0/0.6)] lg:left-10';
+/** The label's shadow: it sits on the picture */
+export const DECK_LABEL = '[text-shadow:0_1px_8px_rgb(0_0_0/0.6)]';
 
 /**
- * The dots (`PageDots`), the deck's only control, top right opposite the
- * label: the label's 20px line 24px down centres at 34px, as does the 44px
- * dots row 12px down. Above them is the card's clipped edge, so their title
- * opens below, and wraps to keep 16px from the card's left edge (with the
- * row's right inset: `--tip-card-inset`).
+ * The label and the dots (`OverlineRow`), the deck's only control, top
+ * right: the label's 20px line 24px down, centred at 34px, the drawn dots
+ * 16px from the card's right edge (28px from lg). The card clips what leaves
+ * it, so the dots' title opens below them and wraps to keep 16px from the
+ * card's left edge (with the dots row's right inset: `--tip-card-inset`).
  */
-export const DECK_DOTS =
-  'absolute top-3 right-1 z-3 flex [--tip-card-inset:20px] lg:right-4 lg:[--tip-card-inset:32px]';
+export const DECK_OVERLINE =
+  'top-6 right-4 left-4 [--tip-card-inset:20px] lg:right-7 lg:left-10 lg:[--tip-card-inset:32px]';
 
 /**
  * One fact's text: the number column beside the sentence column (stacked

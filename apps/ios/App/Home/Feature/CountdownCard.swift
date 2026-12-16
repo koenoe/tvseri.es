@@ -4,11 +4,12 @@ import SwiftUI
 
 /// Next big premiere (no board frame; the web's `Countdown`, in the kit's
 /// tokens): one tall card (440, 400 open wide, r16) on the premiere's
-/// backdrop under a fade in its shade, the label top left, the words
-/// (`CountdownBody`, whose title opens the series) bottom left; one premiere
-/// puts "Open …" at the foot, several put the page control there, switching
-/// with a crossfade or horizontal swipe. The foot sits bottom right open wide,
-/// in its own row under the words otherwise.
+/// backdrop under a fade in its shade, the label top left and, for several
+/// premieres, the page control opposite it (`FeatureOverline`, as Did you
+/// know's), switching with a crossfade or horizontal swipe; the words
+/// (`CountdownBody`, whose title opens the series) bottom left. One premiere
+/// puts "Open …" at the foot: bottom right open wide, in its own row under the
+/// words otherwise.
 struct CountdownCard: View {
     let label: String
     let items: [Home.Tile]
@@ -35,7 +36,8 @@ struct CountdownCard: View {
                     .id(premiere.id)
                     .transition(.opacity)
                     .padding(.horizontal, inset)
-                    // Room for the foot's row under the words below wide.
+                    // Room for the foot's row under the words below wide (kept with
+                    // several premieres too: the words never move with the count).
                     .padding(.bottom, pose == .wide ? Spacing.s32 : Spacing.s24 + Spacing.s48)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -44,14 +46,22 @@ struct CountdownCard: View {
                 maxHeight: typeSize.isAccessibilitySize ? nil : (pose == .wide ? 400 : 440)
             )
             .overlay(alignment: .topLeading) {
-                FeatureLabel(title: label, glyph: Home.Feature.Kind.countdown.labelGlyph, color: .white.opacity(0.8))
-                    .padding(.horizontal, inset)
-                    .padding(.top, pose == .wide ? Spacing.s32 : Spacing.s24)
+                FeatureOverline(
+                    title: label,
+                    glyph: Home.Feature.Kind.countdown.labelGlyph,
+                    color: .white.opacity(0.8),
+                    count: drawn.count,
+                    page: Binding { index } set: { shown = $0 }
+                )
+                .padding(.horizontal, inset)
+                .padding(.top, pose == .wide ? Spacing.s32 : Spacing.s24)
             }
             .overlay(alignment: pose == .wide ? .bottomTrailing : .bottomLeading) {
-                foot(drawn, index: index, premiere: premiere)
-                    .padding(.horizontal, pose == .wide ? Spacing.s32 : inset)
-                    .padding(.bottom, pose == .wide ? Spacing.s32 : Spacing.s20)
+                if drawn.count == 1 {
+                    FeatureOpenButton(show: premiere, source: Self.source, words: open(premiere))
+                        .padding(.horizontal, pose == .wide ? Spacing.s32 : inset)
+                        .padding(.bottom, pose == .wide ? Spacing.s32 : Spacing.s20)
+                }
             }
             .background(Color(.groundDeep))
             .clipShape(.rect(cornerRadius: 16))
@@ -104,13 +114,5 @@ struct CountdownCard: View {
     private func open(_ premiere: Home.Tile) -> String? {
         guard let links, let index = items.firstIndex(where: { $0.id == premiere.id }), links.indices.contains(index) else { return nil }
         return links[index].open
-    }
-
-    @ViewBuilder private func foot(_ drawn: [Home.Tile], index: Int, premiere: Home.Tile) -> some View {
-        if drawn.count == 1 {
-            FeatureOpenButton(show: premiere, source: Self.source, words: open(premiere))
-        } else {
-            PageControl(count: drawn.count, page: Binding { index } set: { shown = $0 })
-        }
     }
 }

@@ -7,10 +7,11 @@ import cn from '@/lib/cn';
 import { FEATURE_TITLE } from '@/lib/home/homeCopy';
 import { PAGE_COLUMN } from '../../frame';
 import { MomentFrame } from '../Moment';
+import OverlineRow from '../OverlineRow';
 import {
   DECK,
-  DECK_DOTS,
   DECK_LABEL,
+  DECK_OVERLINE,
   FACT_BODY,
   FACT_NUMBER,
   FACT_NUMBER_COLUMN,
@@ -30,16 +31,21 @@ const SENTENCE_PHONE = cn(FACT_SENTENCE, 'md:hidden');
 /** The deck's facts (the API sends up to four) */
 const FACT_COUNT = 4;
 
+const LABEL = (
+  <MomentLabel
+    className={DECK_LABEL}
+    glyph={infoGlyph}
+    title={FEATURE_TITLE['did-you-know']}
+  />
+);
+const DOTS = <PageDotsGhost count={FACT_COUNT} fill={GHOST_FILL} />;
+
 export default function DidYouKnowGhost() {
   return (
     <MomentFrame name="feature" placeholder>
       <div className={PAGE_COLUMN}>
         <div className={CARD}>
-          <MomentLabel
-            className={DECK_LABEL}
-            glyph={infoGlyph}
-            title={FEATURE_TITLE['did-you-know']}
-          />
+          <OverlineRow className={DECK_OVERLINE} dots={DOTS} label={LABEL} />
           <div className="relative h-full">
             <div className={FACT_BODY}>
               <div className={FACT_NUMBER_COLUMN}>
@@ -74,9 +80,6 @@ export default function DidYouKnowGhost() {
                 />
               </div>
             </div>
-          </div>
-          <div className={DECK_DOTS}>
-            <PageDotsGhost count={FACT_COUNT} fill={GHOST_FILL} />
           </div>
         </div>
       </div>

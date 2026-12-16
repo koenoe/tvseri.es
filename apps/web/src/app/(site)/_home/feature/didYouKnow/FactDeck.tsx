@@ -13,7 +13,8 @@ import { infoGlyph } from '@/components/ui/icon/glyphs';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
 import { FEATURE_TITLE } from '@/lib/home/homeCopy';
-import { DECK, DECK_DOTS, DECK_LABEL } from './layout';
+import OverlineRow from '../OverlineRow';
+import { DECK, DECK_LABEL, DECK_OVERLINE } from './layout';
 
 /** The slides are on the page already: nothing to warm before a press */
 const NOTHING_TO_WARM = () => undefined;
@@ -50,6 +51,26 @@ export default function FactDeck({
       show(next);
     }
   });
+  const label = (
+    <MomentLabel
+      className={DECK_LABEL}
+      glyph={infoGlyph}
+      title={FEATURE_TITLE['did-you-know']}
+    />
+  );
+  const dots =
+    slides.length > 1 ? (
+      <PageDots
+        current={shown}
+        label="Facts"
+        labels={labels}
+        onIntent={NOTHING_TO_WARM}
+        onSelect={show}
+        tipAlign="end"
+        tipSide="below"
+        titles={titles}
+      />
+    ) : null;
   // The swipe is a pan gesture: domMax (MaxMotion)
   return (
     <MaxMotion>
@@ -58,11 +79,7 @@ export default function FactDeck({
         className={DECK}
         {...swipe}
       >
-        <MomentLabel
-          className={DECK_LABEL}
-          glyph={infoGlyph}
-          title={FEATURE_TITLE['did-you-know']}
-        />
+        <OverlineRow className={DECK_OVERLINE} dots={dots} label={label} />
         {/* A region that is always there: one that appears with its text is
             not reliably announced */}
         <p aria-live="polite" className="sr-only">
@@ -90,20 +107,6 @@ export default function FactDeck({
             </div>
           );
         })}
-        {slides.length > 1 ? (
-          <div className={DECK_DOTS}>
-            <PageDots
-              current={shown}
-              label="Facts"
-              labels={labels}
-              onIntent={NOTHING_TO_WARM}
-              onSelect={show}
-              tipAlign="end"
-              tipSide="below"
-              titles={titles}
-            />
-          </div>
-        ) : null}
       </m.section>
     </MaxMotion>
   );

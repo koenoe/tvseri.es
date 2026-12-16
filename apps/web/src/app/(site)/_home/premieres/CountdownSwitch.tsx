@@ -14,10 +14,15 @@ import { textArrival } from '@/components/motion/textArrival';
 import { deckSwipe } from '@/components/ui/dots/deckSwipe';
 import { stepWithin } from '@/components/ui/dots/dotWindow';
 import cn from '@/lib/cn';
+import OverlineRow from '../feature/OverlineRow';
 import useWarmSet from '../toy/useWarmSet';
 import CountdownBackdrop from './CountdownBackdrop';
 import CountdownDots, { type CountdownDot } from './CountdownDots';
-import { COUNTDOWN_CARD, COUNTDOWN_FOOT } from './countdownLayout';
+import {
+  COUNTDOWN_CARD,
+  COUNTDOWN_FOOT,
+  COUNTDOWN_OVERLINE,
+} from './countdownLayout';
 
 export type CountdownSlide = Readonly<{
   backdrop: string;
@@ -86,9 +91,9 @@ export default function CountdownSwitch({
   open,
   slides,
 }: Readonly<{
-  /** The card's label, over the premieres */
+  /** The card's label (`MomentLabel`), over the premieres */
   label: ReactNode;
-  /** "Open" for the day's only premiere, in the dots' place */
+  /** "Open" for the day's only premiere, which has no dots */
   open: ReactNode;
   slides: ReadonlyArray<CountdownSlide>;
 }>) {
@@ -107,6 +112,15 @@ export default function CountdownSwitch({
       warmAll();
     }
   };
+  const pager =
+    slides.length > 1 ? (
+      <CountdownDots
+        current={target}
+        dots={dots}
+        onChoose={choose}
+        onWarm={warmAll}
+      />
+    ) : null;
   // The swipe is a pan gesture: domMax (MaxMotion)
   return (
     <MaxMotion>
@@ -145,19 +159,14 @@ export default function CountdownSwitch({
             </div>
           );
         })}
-        <div className={COUNTDOWN_FOOT}>
-          {slides.length > 1 ? (
-            <CountdownDots
-              current={target}
-              dots={dots}
-              onChoose={choose}
-              onWarm={warmAll}
-            />
-          ) : (
-            open
-          )}
-        </div>
-        {label}
+        {slides.length > 1 ? null : (
+          <div className={COUNTDOWN_FOOT}>{open}</div>
+        )}
+        <OverlineRow
+          className={COUNTDOWN_OVERLINE}
+          dots={pager}
+          label={label}
+        />
       </m.div>
     </MaxMotion>
   );

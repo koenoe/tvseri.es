@@ -277,8 +277,9 @@ type FeaturePart =
  * For One season in stills also the card's other parts (its grid: the
  * headline, "Open {series}", then the season picture and the stills); for
  * the Binge calculator the hero, the ladder's panel and the switches (the
- * card's parts after the label and head); for Did you know its foot's row,
- * "Open {series}" (its width follows the title: left out) and the dots.
+ * card's parts after the label and head); for Did you know "Open {series}"
+ * (its width follows the title: left out); for Did you know and the
+ * countdown the dots opposite the label (`OverlineRow`).
  */
 const featureBoxes = (kind: string) => {
   const read = (root: string) => {
@@ -315,17 +316,19 @@ const featureBoxes = (kind: string) => {
       parts.picture = box(content?.children[0] ?? null);
       parts.stills = box(content?.children[1] ?? null);
     }
+    if (kind === 'did-you-know' || kind === 'countdown') {
+      parts.controls = box(frame.querySelector('[data-overline-dots]'));
+    }
     if (kind === 'did-you-know') {
-      // the card: the label, (the deck's live region,) the fact on show (in
-      // the placeholder its one fact), the dots last
-      const card = heading?.parentElement;
+      // the card: the label and the dots' row, (the deck's live region,) the
+      // fact on show (in the placeholder its one fact)
+      const card = heading?.closest('[data-overline]')?.parentElement;
       const slide =
         card?.querySelector('[data-shown="true"]')?.firstElementChild ??
         card?.children[1];
       // the slide's text block, its text column, "Open {series}" last
       const column = slide?.lastElementChild?.lastElementChild;
       parts.open = { ...box(column?.lastElementChild ?? null), width: 0 };
-      parts.controls = box(card?.lastElementChild ?? null);
     }
     if (kind === 'binge') {
       const card = heading?.parentElement?.parentElement;

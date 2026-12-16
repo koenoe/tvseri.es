@@ -7,16 +7,17 @@ import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 import { COUNTDOWN_TITLE } from '@/lib/home/homeCopy';
 import { MomentFrame } from '../feature/Moment';
+import OverlineRow from '../feature/OverlineRow';
 import { PAGE_COLUMN } from '../frame';
 import {
   COUNTDOWN_BODY,
   COUNTDOWN_CARD,
   COUNTDOWN_COUNT,
-  COUNTDOWN_DOTS,
   COUNTDOWN_FACTS,
   COUNTDOWN_FOOT,
   COUNTDOWN_LABEL,
   COUNTDOWN_NUMBER,
+  COUNTDOWN_OVERLINE,
   COUNTDOWN_TRACK,
   COUNTDOWN_UNIT,
 } from './countdownLayout';
@@ -30,6 +31,14 @@ const LOGO = cn(
 );
 const FACTS = cn('text-meta', COUNTDOWN_FACTS);
 
+const LABEL = (
+  <MomentLabel
+    className={COUNTDOWN_LABEL}
+    glyph={calendarGlyph}
+    title={COUNTDOWN_TITLE}
+  />
+);
+
 /** Up to three premieres: the dots' usual count when the day's isn't known */
 const TYPICAL = 3;
 
@@ -37,13 +46,14 @@ export default function CountdownGhost({
   count,
 }: Readonly<{ count?: number | null }>) {
   const premieres = count ?? TYPICAL;
+  const dots =
+    premieres === 1 ? null : (
+      <PageDotsGhost count={premieres} fill={GHOST_FILL} />
+    );
   return (
     <MomentFrame name="feature" placeholder>
       <div className={PAGE_COLUMN}>
         <div className={CARD}>
-          <div className={COUNTDOWN_LABEL}>
-            <MomentLabel glyph={calendarGlyph} title={COUNTDOWN_TITLE} />
-          </div>
           <div className={COUNTDOWN_BODY}>
             <span className={COUNTDOWN_COUNT}>
               <TextLine
@@ -57,15 +67,16 @@ export default function CountdownGhost({
             <span className={LOGO} />
             <TextLine className={FACTS} width="w-40" />
           </div>
-          <div className={COUNTDOWN_FOOT}>
-            {premieres === 1 ? (
+          {premieres === 1 ? (
+            <div className={COUNTDOWN_FOOT}>
               <ButtonGhost icon={arrowRightGlyph} width="w-28" />
-            ) : (
-              <div className={COUNTDOWN_DOTS}>
-                <PageDotsGhost count={premieres} fill={GHOST_FILL} />
-              </div>
-            )}
-          </div>
+            </div>
+          ) : null}
+          <OverlineRow
+            className={COUNTDOWN_OVERLINE}
+            dots={dots}
+            label={LABEL}
+          />
         </div>
       </div>
     </MomentFrame>

@@ -21,13 +21,12 @@ struct DidYouKnowCard: View {
         if !facts.isEmpty {
             let activeIndex = min(max(0, shown), facts.count - 1)
             VStack(alignment: .leading, spacing: Spacing.s8) {
-                HStack(alignment: .center, spacing: Spacing.s12) {
-                    FeatureLabel(title: label, glyph: Home.Feature.Kind.didYouKnow.labelGlyph)
-                    Spacer(minLength: 0)
-                    if facts.count > 1 {
-                        PageControl(count: facts.count, page: page)
-                    }
-                }
+                FeatureOverline(
+                    title: label,
+                    glyph: Home.Feature.Kind.didYouKnow.labelGlyph,
+                    count: facts.count,
+                    page: page
+                )
                 .padding(.horizontal, Spacing.s24)
                 .padding(.top, Spacing.s20)
 

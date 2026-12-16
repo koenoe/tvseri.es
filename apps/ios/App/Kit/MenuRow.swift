@@ -7,6 +7,23 @@ enum MenuRow {
     static let spacing: CGFloat = 6
     /// A one-line row's height; 64 with a line under the name.
     static let minHeight: CGFloat = 52
+    /// The glyph's soft square.
+    static let iconBox: CGFloat = 32
+    /// Between the name and the line under it.
+    static let lineGap: CGFloat = 3
+    /// The row's inset on every side (`menuRowFrame`).
+    static let inset = Spacing.s12
+
+    /// A row's height as `MenuRowLabel` lays it out at `typeSize` on a
+    /// screen of `displayScale`, its name on one line: its inset around the
+    /// taller of the square and the name (with its line under it). For a
+    /// sheet's first detent, before its rows have measured themselves
+    /// (`SignInSheet`).
+    static func height(withLine: Bool, typeSize: DynamicTypeSize, displayScale: CGFloat) -> CGFloat {
+        let name = KitFont.bodySm.laidOutLineBox(wide: false, weight: .medium, typeSize: typeSize, displayScale: displayScale)
+        let line = withLine ? lineGap + KitFont.meta.laidOutLineBox(wide: false, typeSize: typeSize, displayScale: displayScale) : 0
+        return inset * 2 + max(iconBox, name + line)
+    }
 }
 
 /// A menu row (the boards' `.mrow`): a glyph in a soft square, a name, an
@@ -46,11 +63,11 @@ struct MenuRowLabel<Trailing: View>: View {
         HStack(spacing: 14) {
             icon
                 .foregroundStyle(tone == .quiet ? .white.opacity(0.6) : .white)
-                .frame(width: Self.iconBox, height: Self.iconBox)
+                .frame(width: MenuRow.iconBox, height: MenuRow.iconBox)
                 .background(.white.opacity(tone == .quiet ? 0 : 0.08), in: .rect(cornerRadius: 9))
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: MenuRow.lineGap) {
                 Text(title)
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(.white.opacity(tone == .quiet ? 0.8 : 1))
@@ -94,8 +111,6 @@ struct MenuRowLabel<Trailing: View>: View {
             GlyphIcon(glyph: glyph)
         }
     }
-
-    private static var iconBox: CGFloat { 32 }
 
     private var hasLine: Bool {
         subtitlePending || !(subtitle ?? "").isEmpty
@@ -163,7 +178,7 @@ extension View {
     /// panel (History's months) draw their rows in it, so they read as one
     /// list (owner, 9 Dec: airy rows, one style).
     func menuRowFrame(selected: Bool, minHeight: CGFloat = MenuRow.minHeight) -> some View {
-        padding(Spacing.s12)
+        padding(MenuRow.inset)
             .frame(minHeight: minHeight)
             .background(Color.white.opacity(selected ? 0.1 : 0), in: .rect(cornerRadius: 14))
             .contentShape(.rect(cornerRadius: 14))

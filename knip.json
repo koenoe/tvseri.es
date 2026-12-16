@@ -54,7 +54,7 @@
     },
     "tools/load": {
       "entry": ["src/*.load.ts"],
-      "ignoreDependencies": ["@openauthjs/openauth"]
+      "ignoreDependencies": ["@openauthjs/openauth", "@tvseri.es/api"]
     }
   }
 }

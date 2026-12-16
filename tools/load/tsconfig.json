@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "lib": ["es2024"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "paths": {
+      "@/*": ["../../apps/api/src/*"]
+    },
+    "types": ["node"]
+  },
+  "exclude": ["node_modules"],
+  "extends": "@tvseri.es/typescript-config/base.json",
+  "include": ["**/*.ts"]
+}

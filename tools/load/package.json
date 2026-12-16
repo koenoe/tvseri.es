@@ -3,12 +3,17 @@
     "@aws-sdk/client-lambda": "^3.1189.0",
     "@aws-sdk/client-sqs": "^3.1189.0",
     "@openauthjs/openauth": "0.4.3",
+    "@tvseri.es/api": "workspace:*",
+    "@tvseri.es/typescript-config": "workspace:*",
     "@tvseri.es/utils": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
     "vitest": "5.1.2"
   },
   "name": "@tvseri.es/load-rig",
   "private": true,
   "scripts": {
+    "check-types": "tsc",
     "load": "vitest run --config vitest.config.ts"
   },
   "type": "module",

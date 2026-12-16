@@ -314,7 +314,7 @@ const homeAndProfile = (
 };
 
 const mainJourney = (member: Member) => {
-  const [home = [], profile = []] = homeAndProfile(member, '/me/get-started');
+  const [home = [], profile = []] = homeAndProfile(member, '/me/setup');
   return [
     home,
     [

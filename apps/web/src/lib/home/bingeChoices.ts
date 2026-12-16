@@ -1,5 +1,5 @@
 import type { Feature, TvSeries } from '@tvseri.es/schemas';
-import { formatDuration } from '@tvseri.es/utils';
+import { formatDuration, plural } from '@tvseri.es/utils';
 
 type Binge = Extract<Feature, Readonly<{ kind: 'binge' }>>;
 
@@ -51,5 +51,5 @@ export function bingeChoices(feature: Binge): ReadonlyArray<BingeChoice> {
 /** The show's size beside its title: "186 episodes · 76h 39m" */
 export function bingeFacts(choice: Pick<BingeChoice, 'runtime' | 'seasons'>) {
   const episodes = choice.seasons.reduce((sum, count) => sum + count, 0);
-  return `${episodes} episodes · ${formatDuration(episodes * choice.runtime)}`;
+  return `${plural(episodes, 'episode')} · ${formatDuration(episodes * choice.runtime)}`;
 }

@@ -101,4 +101,11 @@ describe('bingeFacts', () => {
       '186 episodes · 77h 30m',
     );
   });
+
+  it('says one episode, and groups a long run', () => {
+    expect(bingeFacts({ runtime: 60, seasons: [1] })).toBe('1 episode · 1h');
+    expect(bingeFacts({ runtime: 22, seasons: [600, 555] })).toBe(
+      '1,155 episodes · 423h 30m',
+    );
+  });
 });

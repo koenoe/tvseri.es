@@ -36,6 +36,10 @@ import {
 } from '../_lib/types';
 import Welcome from './Welcome';
 
+// The last step is its own chunk: in the module cache up front, so its
+// import resolves at once however busy the machine is
+await import('./steps/HistoryStep');
+
 // The boundaries: the router, the server actions and the network (fetch)
 
 const push = vi.fn();

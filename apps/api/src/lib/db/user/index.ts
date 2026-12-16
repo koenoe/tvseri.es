@@ -440,6 +440,11 @@ export const stampWelcome = async (
   const fields = (Object.keys(WELCOME_STAMPS) as Array<keyof typeof done>)
     .filter((key) => done[key])
     .map((key) => WELCOME_STAMPS[key]);
+  // DynamoDB refuses an empty SET: nothing done only reads what is stored
+  if (fields.length === 0) {
+    const user = await findUser({ consistent: true, userId });
+    return user ? v.parse(WelcomeStampsSchema, user) : null;
+  }
   try {
     const result = await client.send(
       new UpdateItemCommand({

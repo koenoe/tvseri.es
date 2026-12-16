@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { saveConnection } from '@/lib/db/connections';
+import { stampWelcome } from '@/lib/db/user';
 
 import { db } from './db';
 import { measureReads } from './readUnits';
@@ -314,6 +315,24 @@ describe('Welcome stamps', () => {
       welcomeSeenAt: NOW,
     });
     expect(await status()).toMatchObject({ welcomeSeen: true });
+  });
+
+  // DynamoDB refuses an empty SET: nothing done is a read of the stamps
+  it('stamps nothing for nothing done and answers the stamps stored', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    newUser();
+    await welcome({ seen: true });
+    const from = db.calls.length;
+
+    expect(await stampWelcome(USER_ID, {}, NOW + DAY)).toEqual({
+      welcomeSeenAt: NOW,
+    });
+    expect(
+      db.calls
+        .slice(from)
+        .some((command) => command.constructor.name === 'UpdateItemCommand'),
+    ).toBe(false);
+    expect(await stampWelcome('gone', {}, NOW)).toBeNull();
   });
 
   // The app's /api/app/me/welcome words its answer from this: an earlier

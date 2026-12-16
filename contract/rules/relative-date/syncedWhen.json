@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "at": 1794470400000,
+      "expected": "today",
+      "now": 1794484800000
+    },
+    {
+      "at": 1794436800000,
+      "expected": "last night",
+      "now": 1794484800000
+    },
+    {
+      "at": 1794439800000,
+      "expected": "last night",
+      "now": 1794441660000
+    },
+    {
+      "at": 1794340800000,
+      "expected": "Tue",
+      "now": 1794484800000
+    },
+    {
+      "at": 1793995200000,
+      "expected": "Fri",
+      "now": 1794484800000
+    },
+    {
+      "at": 1793044800000,
+      "expected": "Oct 26",
+      "now": 1794484800000
+    }
+  ],
+  "description": "The day of a synced watch beside its service (\"Netflix, last night\"): formatWhen in running text (capital false), with \"yesterday\" said \"last night\". Days are UTC days. at and now are epoch ms.",
+  "rule": "syncedWhen"
+}

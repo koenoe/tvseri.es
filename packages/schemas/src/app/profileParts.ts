@@ -101,13 +101,16 @@ export const AppContinueItemSchema = v.strictObject({
   nextToAir: v.nullable(AppContinueNextToAirSchema),
   poster: v.string(),
   /**
-   * An In progress row's line (`recentSyncLabel`): a synced watch of the
-   * last week, "BBC iPlayer, Mon"; null otherwise
+   * An In progress row's synced watch of the last week: when it came in.
+   * The app words the line on its own clock, "{recentSyncService},
+   * {syncedWhen(at)}" ("BBC iPlayer, last night") by
+   * `contract/rules/relative-date/syncedWhen`; null with `recentSyncService`
    */
-  recentSyncLabel: v.nullable(v.string()),
+  recentSyncAt: v.nullable(v.number()),
   /**
-   * The same line's short form, the service alone ("Prime Video"), for a
-   * row too narrow for the whole line; null with `recentSyncLabel`
+   * The service of that synced watch ("Prime Video"), and the line's short
+   * form, for a row too narrow for the whole line; null when the row has no
+   * synced watch of the last week
    */
   recentSyncService: v.nullable(v.string()),
   runtime: v.number(),

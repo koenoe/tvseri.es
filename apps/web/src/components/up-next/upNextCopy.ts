@@ -113,6 +113,16 @@ export const itemLabel = (item: UpNextItem) =>
 
 const RECENT_SYNC_TILE_MS = 7 * DAY_MS;
 
+/**
+ * When a synced watch came in, in running text: "today", "last night",
+ * "Mon", "Oct 26". A rule the native app ports
+ * (`contract/rules/relative-date/syncedWhen`).
+ */
+export function syncedWhen(at: number, now: number): string {
+  const when = formatWhen(at, now, { capital: false });
+  return when === 'yesterday' ? 'last night' : when;
+}
+
 /** "BBC iPlayer, last night": the service a synced watch came from, and when */
 function syncedWhenLabel(
   item: Pick<UpNextItem, 'lastWatchedAt' | 'lastWatchedSource'>,
@@ -124,9 +134,7 @@ function syncedWhenLabel(
   if (item.lastWatchedAt === null || service === null) {
     return null;
   }
-  const when = formatWhen(item.lastWatchedAt, now, { capital: false });
-  const syncedWhen = when === 'yesterday' ? 'last night' : when;
-  return `${APP_NAMES[service]}, ${syncedWhen}`;
+  return `${APP_NAMES[service]}, ${syncedWhen(item.lastWatchedAt, now)}`;
 }
 
 /**

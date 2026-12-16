@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { isFirstSignIn } from '@/auth/firstSignIn';
+import { syncedWhen } from '@/components/up-next/upNextCopy';
 import { formatMoment } from '@/lib/connections/relativeTime';
 import { countdownOf } from '@/lib/format/countdown';
 import { formatWhen } from '@/lib/format/when';
@@ -99,6 +100,26 @@ describe('contract/rules/relative-date', () => {
         expected: formatMoment(when, now, 'at', zone),
         now,
         zone,
+      })),
+    );
+  });
+
+  it('syncedWhen: when a synced watch came in, as an In progress row says it', async () => {
+    const table: ReadonlyArray<readonly [number, number]> = [
+      [at('2026-11-12T08:00:00Z'), NOW],
+      [at('2026-11-11T22:40:00Z'), NOW],
+      [at('2026-11-11T23:30:00Z'), JUST_AFTER_MIDNIGHT],
+      [at('2026-11-10T20:00:00Z'), NOW],
+      [at('2026-11-06T20:00:00Z'), NOW],
+      [at('2026-10-26T20:00:00Z'), NOW],
+    ];
+    await expectRule(
+      'syncedWhen',
+      'The day of a synced watch beside its service ("Netflix, last night"): formatWhen in running text (capital false), with "yesterday" said "last night". Days are UTC days. at and now are epoch ms.',
+      table.map(([when, now]) => ({
+        at: when,
+        expected: syncedWhen(when, now),
+        now,
       })),
     );
   });

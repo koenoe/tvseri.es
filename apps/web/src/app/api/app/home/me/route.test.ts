@@ -293,10 +293,18 @@ describe('GET /api/app/home/me', () => {
     });
     const [card, synced, marked] = body.continueWatching.items;
     expect(card.lastWatchedLabel).toBe('S01E01 · BBC iPlayer, last night');
-    expect(synced.recentSyncLabel).toBe('Netflix, Sun');
+    // The row's line is the app's to word on its own clock: the service and
+    // the instant, never "Sun", which tomorrow's paint would get wrong
+    expect(synced).toMatchObject({
+      recentSyncAt: now - 3 * 86_400_000,
+      recentSyncService: 'Netflix',
+    });
     // marked here: the pill says when, the row says nothing
     expect(marked.lastWatchedLabel).toBe('Last watched S01E01 yesterday');
-    expect(marked.recentSyncLabel).toBeNull();
+    expect(marked).toMatchObject({
+      recentSyncAt: null,
+      recentSyncService: null,
+    });
     await expectContract('home-me', 'member-synced', body);
   });
 

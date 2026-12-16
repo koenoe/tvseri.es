@@ -99,7 +99,7 @@ struct WelcomeUpToPanel: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(!episode.isAired)
-                    .accessibilityLabel(Text(verbatim: "Up to \(episode.code) \(episode.title)"))
+                    .accessibilityLabel(Text(verbatim: "\(Welcome.fill(welcome.states.upTo, ["code": episode.code])) \(episode.title)"))
                 }
             }
 

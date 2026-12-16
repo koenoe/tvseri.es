@@ -2,8 +2,10 @@ import Core
 import Observation
 import WebKit
 
-/// A service's sign-in page in the app: one `WebPage` on the member's store
-/// for the service (`ConnectionWebStore`), presenting itself as the browser
+/// A service's sign-in page in the app: one `WebPage` on a store of its
+/// own that lives in memory only and goes with the page, so nothing of the
+/// session stays on the phone (the server's encrypted copy is the only
+/// one). It presents itself as the browser
 /// the server names, on the service's desktop site: the session it makes is
 /// the one the sync reads with that browser's pages. WebKit's own state
 /// (`page.isLoading`, the back and forward list) drives the view; nothing
@@ -15,9 +17,11 @@ final class ConnectionWebPage {
     let page: WebPage
     /// A page's alert, confirm or prompt, waiting for the member
     private(set) var question: PageQuestion?
-    @ObservationIgnored private let store: WKWebsiteDataStore
+    /// In memory only: nothing of the session is written to the phone
+    @ObservationIgnored let store: WKWebsiteDataStore
 
-    init(signIn: ConnectionLinkCode.SignIn, store: WKWebsiteDataStore) {
+    init(signIn: ConnectionCard.SignIn) {
+        let store = WKWebsiteDataStore.nonPersistent()
         self.store = store
         var configuration = WebPage.Configuration()
         configuration.websiteDataStore = store

@@ -1,39 +1,5 @@
 import Foundation
 
-/// `POST /api/app/me/connections/link-code`: a code for one service, never
-/// shown, and what the app's sign-in needs: the page to open, how the web
-/// view presents itself there, which cookie means signed in, and its words.
-public struct ConnectionLinkCode: Decodable, Sendable, Equatable {
-    public struct SignIn: Decodable, Sendable, Equatable {
-        public struct Words: Decodable, Sendable, Equatable {
-            public let done: String
-            public let hint: String
-            public let linking: String
-            public let notSignedIn: String
-            public let title: String
-            public let unreachable: String
-        }
-
-        /// The session's cookies sit on this domain or a subdomain of it
-        public let cookieDomain: String
-        /// The cookie whose presence means signed in
-        public let sessionCookie: String
-        public let url: URL
-        /// The web view's user agent: the sync reads as the same browser
-        public let userAgent: String
-        public let words: Words
-    }
-
-    public let code: String
-    /// Epoch ms; past it the server refuses the code
-    public let expiresAt: Double
-    public let signIn: SignIn
-
-    public func hasExpired(at now: Date) -> Bool {
-        now.timeIntervalSince1970 * 1000 >= expiresAt
-    }
-}
-
 /// A cookie of the web view's jar, as the link sends it (`ConnectionCookieSchema`).
 public struct ConnectionCookie: Encodable, Sendable, Equatable {
     public let domain: String
@@ -92,6 +58,4 @@ public struct ConnectionLinkReply: Decodable, Sendable, Equatable {
     public let ok: Bool
     /// The profile the session was on, where the service has them
     public let profile: String?
-    /// The code can't link again: a new one is minted before the next Done
-    public let spent: Bool
 }

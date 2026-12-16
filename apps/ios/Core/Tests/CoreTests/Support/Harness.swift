@@ -1,7 +1,6 @@
 import Core
 import Foundation
 import Pulse
-import Synchronization
 
 /// The client stack wired to a fake server, an in-memory token store, a
 /// hand-moved clock, and real snapshot, URL cache and console stores in
@@ -17,8 +16,6 @@ struct Harness {
     let snapshots = FileSnapshotStore(directory: FileManager.default.temporaryDirectory.appending(path: "snapshots-\(UUID().uuidString)"))
     let urlCache = URLCache(memoryCapacity: 1 << 20, diskCapacity: 0, directory: nil)
     let console: LoggerStore
-    /// How many times the session's end forgot the sign-in stores
-    let forgotConnections = CallCount()
     let defaultsSuite: String
     let services: AppServices
 
@@ -28,7 +25,6 @@ struct Harness {
 
     init() {
         let clock = clock
-        let forgotConnections = forgotConnections
         let suite = "CoreTests.\(UUID().uuidString)"
         defaultsSuite = suite
         UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
@@ -56,8 +52,7 @@ struct Harness {
                     guard let defaults = UserDefaults(suiteName: suite) else { return }
                     HomeSlotHint.clear(from: defaults)
                     SearchSession.clearMemberRecent(from: defaults)
-                },
-                forgetConnections: { forgotConnections.add() }
+                }
             ),
             transport: server,
             background: background,
@@ -86,13 +81,4 @@ struct Harness {
     func model() -> AppModel {
         AppModel(services: services, defaults: defaults)
     }
-}
-
-/// A count any task may add to.
-final class CallCount: Sendable {
-    private let value = Mutex(0)
-
-    var count: Int { value.withLock { $0 } }
-
-    func add() { value.withLock { $0 += 1 } }
 }

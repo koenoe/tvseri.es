@@ -12,9 +12,6 @@ public struct SessionTraces: Sendable {
     /// Clears member-scoped `UserDefaults` keys (`HomeSlotHint`, `CircleRowHint`, signed-in
     /// Search recents) when a session ends.
     public var clearMemberDefaults: @Sendable () -> Void
-    /// Forgets every streaming service's sign-in store this device kept
-    /// (`ConnectionWebStore`): those sessions are the member's.
-    public var forgetConnections: @Sendable () async -> Void
 
     public init(
         urlCache: URLCache,
@@ -24,13 +21,11 @@ public struct SessionTraces: Sendable {
             HomeSlotHint.clear(from: .standard)
             CircleRowHint.clear(from: .standard)
             SearchSession.clearMemberRecent(from: .standard)
-        },
-        forgetConnections: @escaping @Sendable () async -> Void = {}
+        }
     ) {
         self.urlCache = urlCache
         self.notifications = notifications
         self.consoleLog = consoleLog
         self.clearMemberDefaults = clearMemberDefaults
-        self.forgetConnections = forgetConnections
     }
 }

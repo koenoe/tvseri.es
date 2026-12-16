@@ -8,32 +8,17 @@ extension AppModel {
         try await load(ConnectedApps.connectedApps, joining: joining)
     }
 
-    /// Mints a code that lets this device link `service`
-    /// (`POST /api/app/me/connections/link-code`): one live code per
-    /// member, good for five minutes, with the sign-in's page and words.
-    public func connectionLinkCode(_ service: String) async throws(LoadError) -> ConnectionLinkCode {
-        try await sendProfileRequest(ConnectionLinkCode.self) {
-            try await services.client.post("/api/app/me/connections/link-code", json: ["service": service])
-        }
-    }
-
-    /// Stops a code the member backed out of, so nothing links to it later.
-    /// A failure leaves it to run out on its own in minutes.
-    public func cancelConnectionLinkCode(_ code: String) async {
-        _ = try? await services.client.delete("/api/app/me/connections/link-code", json: ["code": code])
-    }
-
-    /// Hands the session read at Done to `service` with its code
-    /// (`POST /api/app/me/connections/:service/link`): the extension's
-    /// link, proved by one real read through the service before anything is
-    /// stored. A refusal is a verdict with the server's words.
-    public func linkConnection(_ service: String, code: String, cookies: [ConnectionCookie]) async throws(LoadError) -> ConnectionLinkReply {
+    /// Hands the session read at Done to `service`
+    /// (`POST /api/app/me/connections/:service/link`), by the member's own
+    /// token: the extension's link, proved by one real read through the
+    /// service before anything is stored. A refusal is a verdict with the
+    /// server's words.
+    public func linkConnection(_ service: String, cookies: [ConnectionCookie]) async throws(LoadError) -> ConnectionLinkReply {
         struct Payload: Encodable {
-            let code: String
             let cookies: [ConnectionCookie]
         }
         let reply = try await sendProfileRequest(ConnectionLinkReply.self) {
-            try await services.client.post("/api/app/me/connections/\(service)/link", json: Payload(code: code, cookies: cookies))
+            try await services.client.post("/api/app/me/connections/\(service)/link", json: Payload(cookies: cookies))
         }
         if reply.ok { connectionsChanged() }
         return reply
@@ -49,6 +34,36 @@ extension AppModel {
             throw .api(error)
         }
         connectionsChanged()
+    }
+
+    /// Sync now (`POST /api/app/me/connections/:service/sync`). `scope` is
+    /// the first sync's How far back, sent only while the card asks it; a
+    /// run already going is what was asked for. The page is read again,
+    /// so the card shows the run.
+    public func syncConnection(_ service: String, scope: SyncScopeChoice?) async throws(LoadError) {
+        struct First: Encodable {
+            let since: Double?
+
+            func encode(to encoder: any Encoder) throws {
+                var c = encoder.container(keyedBy: CodingKeys.self)
+                // Everything is an explicit null, not a missing key
+                try c.encode(since, forKey: .since)
+            }
+
+            private enum CodingKeys: String, CodingKey { case since }
+        }
+        struct Later: Encodable {}
+        do {
+            if let scope {
+                _ = try await services.client.post("/api/app/me/connections/\(service)/sync", json: First(since: scope.since))
+            } else {
+                _ = try await services.client.post("/api/app/me/connections/\(service)/sync", json: Later())
+            }
+        } catch {
+            await handle(error)
+            throw .api(error)
+        }
+        services.screens.remove(ConnectedApps.connectedApps)
     }
 
     /// A link or a disconnect: the kept page is stale, and Home's Get

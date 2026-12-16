@@ -6,7 +6,7 @@ import SwiftUI
 /// in place; VoiceOver hears a refusal as it lands.
 struct ConnectionSignInStatus: View {
     let stage: ConnectionSignIn.Stage
-    let words: ConnectionLinkCode.SignIn.Words
+    let words: ConnectionCard.SignIn.Words
 
     var body: some View {
         HStack(spacing: Spacing.s8) {
@@ -37,7 +37,7 @@ struct ConnectionSignInStatus: View {
 
     private var line: String {
         switch stage {
-        case .minting, .signingIn: words.hint
+        case .signingIn: words.hint
         case .linking: words.linking
         case let .refused(notice): notice
         }

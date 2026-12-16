@@ -16,8 +16,10 @@ struct ConnectionPill: View {
             .frame(height: 24)
             .background(fill, in: .capsule)
             .overlay {
-                if pill.tone == .warning {
-                    Capsule().strokeBorder(Color(.sRGB, red: 1, green: 120 / 255, blue: 120 / 255).opacity(0.25), lineWidth: 1)
+                switch pill.tone {
+                case .connected: EmptyView()
+                case .unavailable: Capsule().strokeBorder(.white.opacity(0.08), lineWidth: 1)
+                case .warning: Capsule().strokeBorder(Color(.sRGB, red: 1, green: 120 / 255, blue: 120 / 255).opacity(0.25), lineWidth: 1)
                 }
             }
             .contentTransition(.opacity)
@@ -26,6 +28,7 @@ struct ConnectionPill: View {
     private var fill: Color {
         switch pill.tone {
         case .connected: Color(hex: colours.fill, fallback: .white.opacity(0.1))
+        case .unavailable: .white.opacity(0.06)
         case .warning: Color(.sRGB, red: 1, green: 100 / 255, blue: 100 / 255).opacity(0.14)
         }
     }
@@ -33,6 +36,7 @@ struct ConnectionPill: View {
     private var ink: Color {
         switch pill.tone {
         case .connected: Color(hex: colours.ink, fallback: .white)
+        case .unavailable: .white.opacity(0.6)
         case .warning: Color(.danger)
         }
     }

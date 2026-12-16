@@ -1,0 +1,84 @@
+import Core
+import SwiftUI
+
+/// A first sync's How far back (the web's `ServiceScopeRow`): Since a day
+/// or Everything, the day's button opening the picker, and the line saying
+/// what the choice reads, all in the server's words. The days are the
+/// phone's own, each at its start.
+struct ConnectionScopeRow: View {
+    let scope: SinceScope
+    @Binding var pick: SyncScopeChoice?
+    let now: Date
+
+    @State private var picking = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s8) {
+            Text(verbatim: scope.words.title)
+                .kitFont(.bodySm, weight: .medium)
+                .foregroundStyle(.white)
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: Spacing.s12) {
+                Picker(selection: everything) {
+                    Text(verbatim: scope.words.since).tag(false)
+                    Text(verbatim: scope.words.everything).tag(true)
+                } label: {
+                    Text(verbatim: scope.words.title)
+                }
+                .pickerStyle(.segmented)
+                .fixedSize()
+                // Everything hides the day where it stands, so the switch
+                // stays under the finger
+                dayButton
+                    .opacity(shown == .everything ? 0 : 1)
+                    .disabled(shown == .everything)
+                    .accessibilityHidden(shown == .everything)
+            }
+            Text(verbatim: SyncScope.line(shown, scope: scope))
+                .kitFont(.meta)
+                .foregroundStyle(.white.opacity(0.6))
+                .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(.opacity)
+        }
+        .animation(.snappy(duration: 0.2), value: shown)
+    }
+
+    /// The choice as it reads: the member's, else the day first shown
+    private var shown: SyncScopeChoice {
+        pick ?? .since(since)
+    }
+
+    private var since: Date {
+        if case let .since(day) = pick { return day }
+        return SyncScope.defaultSince(scope, now: now)
+    }
+
+    private var everything: Binding<Bool> {
+        Binding {
+            shown == .everything
+        } set: { isEverything in
+            pick = isEverything ? .everything : .since(since)
+        }
+    }
+
+    private var dayButton: some View {
+        let words = SyncScope.buttonWords(since, now: now)
+        return Button {
+            picking = true
+        } label: {
+            HStack(spacing: Spacing.s6) {
+                GlyphIcon(glyph: .calendar13, textStyle: .footnote)
+                Text(verbatim: words).monospacedDigit()
+            }
+        }
+        .buttonStyle(BorderedCapsule(size: .sm))
+        .accessibilityLabel(Text(verbatim: scope.words.change.replacing("{day}", with: words)))
+        .popover(isPresented: $picking) {
+            ConnectionSincePicker(scope: scope, selected: since, now: now) { day in
+                pick = .since(day)
+                picking = false
+            }
+            .presentationCompactAdaptation(.popover)
+        }
+    }
+}

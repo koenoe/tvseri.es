@@ -55,6 +55,40 @@ extension WindowSuites {
             }
         }
 
+        /// A link whose first sync is still to start opens on How far back
+        /// (Since, the day, Everything) and Sync now, as the web's card.
+        @Test(arguments: ["closed", "tall", "wide"])
+        func aFirstSyncStillToStartAsksHowFarBack(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let window = try await show(pose: pose, answer: Self.contract("connections/first-sync.json"))
+            defer { window.isHidden = true }
+
+            let syncNow = await element(in: window) { $0 == "Sync now" }
+            #expect(syncNow != nil, "\(poseName): no Sync now")
+            #expect(AccessibilityTree.first(in: window, where: { $0 == "How far back" }) != nil, "\(poseName): no How far back")
+            #expect(AccessibilityTree.first(in: window, where: { $0.hasPrefix("Sync since ") }) != nil, "\(poseName): no day button")
+            #expect(AccessibilityTree.first(in: window, where: { $0 == "Everything" }) != nil, "\(poseName): no Everything")
+            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
+                _ = await SnapshotWindow.settle()
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "settings-connected-apps-first-sync-\(poseName).png"))
+            }
+        }
+
+        /// A run under way: its counts on the Sync row, no How far back
+        @Test func aRunUnderWayShowsItsCountsAndAsksNoMore() async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let window = try await show(pose: pose, answer: Self.contract("connections/syncing.json"))
+            defer { window.isHidden = true }
+
+            let sync = await element(in: window) { $0 == "Sync" }
+            #expect(sync != nil)
+            #expect(AccessibilityTree.first(in: window, where: { $0 == "How far back" }) == nil)
+            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
+                _ = await SnapshotWindow.settle()
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "settings-connected-apps-syncing-closed.png"))
+            }
+        }
+
         /// The sign-in: Done is the toolbar's confirmation, Close its
         /// cancellation, Back and Forward the bottom bar; the hint in the
         /// server's words over the page. The page here is blank: no service
@@ -62,32 +96,40 @@ extension WindowSuites {
         @Test(arguments: ["closed", "tall", "wide"])
         func theSignInsDoneIsTheToolbarsConfirmation(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let model = DemoServices.model(.signedIn, answers: ["/api/app/me/connections/link-code": try Self.blankLinkCode()])
+            let model = DemoServices.model(.signedIn)
             await model.refresh()
+            let signIn = try Self.blankSignIn()
             // The sheet as the window's root: a cover in a pose window lays
             // its bars out against the simulator's own scene, not the pose.
             // The first sign-in also starts WebKit's processes (about 110 ms
             // on the main thread, once per launch); measured warm, as the
             // page's own cost.
-            let sheet = ConnectionSignInSheet(service: "netflix", name: "Netflix", member: "test-member") { _ in }
-                .environment(model)
-            let warm = try SnapshotWindow.show(sheet, in: pose)
+            func sheet(_ web: ConnectionWebPage) -> some View {
+                ConnectionSignInSheet(service: "netflix", signIn: signIn, web: web, done: "Done", unreachable: "") { _ in }
+                    .environment(model)
+            }
+            let warm = try SnapshotWindow.show(sheet(ConnectionWebPage(signIn: signIn)), in: pose)
             AccessibilityTree.enable()
             _ = await element(in: warm) { $0 == "Done" }
             warm.isHidden = true
 
+            // The page is made at Connect's tap, before the cover moves:
+            // its own cost, measured apart
             let clock = ContinuousClock()
+            let made = clock.now
+            let web = ConnectionWebPage(signIn: signIn)
+            let making = clock.now - made
             let watch = MainThreadWatch("sign-in \(poseName)")
             let started = clock.now
-            let window = try SnapshotWindow.show(sheet, in: pose)
+            let window = try SnapshotWindow.show(sheet(web), in: pose)
             defer { window.isHidden = true }
 
             let done = await element(in: window) { $0 == "Done" }
             let elapsed = clock.now - started
             let longest = watch.stop()
-            Self.record("sign-in \(poseName): Done shown \(elapsed.ms) ms, longest main-thread wait \(longest.ms) ms")
+            Self.record("sign-in \(poseName): page made at the tap \(making.ms) ms; Done shown \(elapsed.ms) ms, longest main-thread wait \(longest.ms) ms")
             #expect(done != nil, "\(poseName): no Done")
-            #expect(longest < Self.budget, "\(poseName): the main thread stalled \(longest.ms) ms")
+            #expect(longest < Self.signInBudget, "\(poseName): the main thread stalled \(longest.ms) ms")
             #expect(AccessibilityTree.element(labelled: String(localized: .close), in: window) != nil, "\(poseName): no Close")
             let hint = await element(in: window) { $0.hasPrefix("Sign in to Netflix") }
             #expect(hint != nil, "\(poseName): no hint")
@@ -97,13 +139,19 @@ extension WindowSuites {
                 _ = await SnapshotWindow.settle()
                 SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "connection-sign-in-\(poseName).png"))
             }
-            await ConnectionWebStore.forget(member: "test-member", service: "netflix")
         }
 
         /// Debug on the simulator, warm: a frame and a half at 120 Hz is
         /// out of reach for a first layout, so the line is a stall a person
         /// would feel.
         static let budget = Duration.milliseconds(100)
+
+        /// The sign-in's own line: attaching a `WebView` to a page on a
+        /// fresh in-memory session starts its web process, 90 to 125 ms on
+        /// the main thread whatever the sheet around it (making the page
+        /// costs 6). The store can't be kept warm: it must go with the
+        /// sign-in. Reported for a decision; a rise past this line fails.
+        static let signInBudget = Duration.milliseconds(150)
 
         // MARK: Helpers
 
@@ -133,9 +181,11 @@ extension WindowSuites {
             return try String(contentsOf: file, encoding: .utf8)
         }
 
-        /// The contract's code, its page a blank one: nothing leaves the test.
-        private static func blankLinkCode() throws -> String {
-            try contract("connections-link-code/netflix.json").replacing("https://www.netflix.com/", with: "about:blank")
+        /// Netflix's sign-in from the contract, its page a blank one:
+        /// nothing leaves the test.
+        static func blankSignIn() throws -> ConnectionCard.SignIn {
+            let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(contract("connections/none.json").replacing("https://www.netflix.com/", with: "about:blank").utf8))
+            return try #require(page.cards.first { $0.id == "netflix" }?.signIn)
         }
 
         /// The first element whose label matches, once it's drawn.
@@ -150,45 +200,31 @@ extension WindowSuites {
     }
 }
 
-/// The sign-in's stores: one per member and service, remembered until
-/// forgotten, every one forgotten with the session; and a page's question
-/// answered exactly once.
+/// The sign-in's page keeps nothing on the phone: its store lives in
+/// memory and goes with it, whether the member pressed Done or Close; and a
+/// page's question is answered exactly once.
 @MainActor
-struct ConnectionWebStoreTests {
-    private let defaults = UserDefaults(suiteName: "ConnectionWebStoreTests-\(UUID().uuidString)")!
-
-    @Test func eachMemberAndServiceHasAStoreOfItsOwnTheSameOnEveryLaunch() {
-        let alex = ConnectionWebStore.identifier(member: "alex", service: "netflix")
-
-        #expect(alex == ConnectionWebStore.identifier(member: "alex", service: "netflix"))
-        #expect(alex != ConnectionWebStore.identifier(member: "kit", service: "netflix"))
-        #expect(alex != ConnectionWebStore.identifier(member: "alex", service: "prime"))
-    }
-
-    @Test func aStoreIsKeptUntilItsForgottenAndTheSessionsEndForgetsThemAll() async {
-        _ = ConnectionWebStore.store(member: "alex", service: "netflix", defaults: defaults)
-        _ = ConnectionWebStore.store(member: "alex", service: "bbc", defaults: defaults)
-        #expect(ConnectionWebStore.keeps(member: "alex", service: "netflix", defaults: defaults))
-
-        await ConnectionWebStore.forget(member: "alex", service: "netflix", defaults: defaults)
-        #expect(!ConnectionWebStore.keeps(member: "alex", service: "netflix", defaults: defaults))
-        #expect(ConnectionWebStore.keeps(member: "alex", service: "bbc", defaults: defaults))
-
-        await ConnectionWebStore.forgetAll(defaults: defaults)
-        #expect(!ConnectionWebStore.keeps(member: "alex", service: "bbc", defaults: defaults))
-    }
-
-    @Test func aStoresCookiesGoWithIt() async throws {
-        let store = ConnectionWebStore.store(member: "alex", service: "netflix", defaults: defaults)
+struct ConnectionWebPageTests {
+    @Test func theSignInsStoreLivesInMemoryAndAddsNoneToTheDisk() async throws {
+        let web = ConnectionWebPage(signIn: try WindowSuites.ConnectedAppsSettingsTests.blankSignIn())
+        #expect(!web.store.isPersistent)
         let cookie = try #require(HTTPCookie(properties: [.domain: ".netflix.com", .path: "/", .name: "NetflixId", .value: "v=2", .secure: "TRUE"]))
-        await store.httpCookieStore.setCookie(cookie)
-        #expect(await store.httpCookieStore.allCookies().count == 1)
+        await web.store.httpCookieStore.setCookie(cookie)
+        #expect(await web.jar().map(\.name) == ["NetflixId"])
 
-        await ConnectionWebStore.forget(member: "alex", service: "netflix", defaults: defaults)
+        web.close()
 
-        let again = ConnectionWebStore.store(member: "alex", service: "netflix", defaults: defaults)
-        #expect(await again.httpCookieStore.allCookies().isEmpty)
-        await ConnectionWebStore.forget(member: "alex", service: "netflix", defaults: defaults)
+        // A new sign-in starts signed out: nothing carried over
+        let next = ConnectionWebPage(signIn: try WindowSuites.ConnectedAppsSettingsTests.blankSignIn())
+        #expect(await next.jar().isEmpty)
+        next.close()
+    }
+
+    /// The web's `pollDelay`: 5 s in a run's first minute, then 30 s
+    @Test func thePollIsQuickWhileARunStartsThenEasy() {
+        #expect(ConnectionSyncPollDelay.after(0) == .seconds(5))
+        #expect(ConnectionSyncPollDelay.after(59) == .seconds(5))
+        #expect(ConnectionSyncPollDelay.after(60) == .seconds(30))
     }
 
     /// The review's bug: a second question overwrote the first, whose page

@@ -106,17 +106,18 @@ extension SettingsData {
     /// disconnected on the web is forgotten here too.
     func loadConnectedApps(_ model: AppModel, joining: Bool = true) async {
         guard model.phase == .signedIn else { return }
-        if connectedApps == nil { connectedApps = await model.restore(ConnectedApps.connectedApps) }
+        if connectedApps == nil, let kept = await model.restore(ConnectedApps.connectedApps) {
+            await logos?(logos: kept.cards.map(\.logo))
+            connectedApps = kept
+        }
         do {
             let page = try await model.loadConnectedApps(joining: joining)
-            if page != connectedApps { await logos?(logos: page.cards.map(\.logo)) }
-            connectedApps = page
-            connectedAppsFailed = false
-            if let member = model.me?.id {
-                for card in page.cards where !card.isLinked && ConnectionWebStore.keeps(member: member, service: card.id) {
-                    await ConnectionWebStore.forget(member: member, service: card.id)
-                }
+            // An unchanged answer (a poll's 304) draws nothing
+            if page != connectedApps {
+                await logos?(logos: page.cards.map(\.logo))
+                connectedApps = page
             }
+            connectedAppsFailed = false
         } catch {
             connectedAppsFailed = connectedApps == nil
         }

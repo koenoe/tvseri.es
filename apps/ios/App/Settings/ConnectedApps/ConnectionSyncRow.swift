@@ -1,0 +1,84 @@
+import Core
+import SwiftUI
+
+/// The open card's Sync row (the web's `ServiceSyncRow`): its title, the
+/// server's line (a lead, then counts that roll as a run counts on), and
+/// Sync now where the member may. While a run waits or runs the button
+/// shows it as pending: one press is enough. VoiceOver hears the line as
+/// one sentence, and a run's result once it lands.
+struct ConnectionSyncRow: View {
+    let row: ConnectionCard.SyncRow
+    let syncNow: String?
+    let pending: Bool
+    let onSyncNow: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(alignment: .center, spacing: Spacing.s12) {
+            VStack(alignment: .leading, spacing: Spacing.s4) {
+                Text(verbatim: row.title)
+                    .kitFont(.bodySm, weight: .medium)
+                    .foregroundStyle(.white)
+                line
+                    .kitFont(.meta)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: row.title))
+            .accessibilityValue(Text(verbatim: row.spoken))
+            if let syncNow {
+                Button(action: onSyncNow) {
+                    HStack(spacing: Spacing.s6) {
+                        if busy {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            GlyphIcon(glyph: .refresh18, size: 16, textStyle: .subheadline)
+                        }
+                        Text(verbatim: syncNow)
+                    }
+                }
+                .buttonStyle(BorderedCapsule(size: .sm))
+                .disabled(busy)
+            }
+        }
+        .onChange(of: row.running == nil) { _, ended in
+            // A run's result, said once as it lands (the web's status region)
+            if ended { AccessibilityNotification.Announcement(row.spoken).post() }
+        }
+    }
+
+    private var busy: Bool { pending || row.running != nil }
+
+    /// The lead on its own lines, then the counts ("12 new episodes · 3
+    /// already watched"), wrapping between counts, each number rolling
+    private var line: some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            if let lead = row.lead, !lead.isEmpty {
+                Text(verbatim: lead)
+            }
+            if !row.counts.isEmpty {
+                FlowLayout(spacing: 0, lineSpacing: Spacing.s2) {
+                    ForEach(Array(row.counts.enumerated()), id: \.element.key) { index, count in
+                        HStack(spacing: 0) {
+                            if index > 0 {
+                                Text(verbatim: " · ")
+                            }
+                            if let number = count.count {
+                                Text(verbatim: SyncScope.grouped(number))
+                                    .monospacedDigit()
+                                    .contentTransition(reduceMotion ? .identity : .numericText(value: Double(number)))
+                                Text(verbatim: " ")
+                            }
+                            Text(verbatim: count.words)
+                        }
+                    }
+                }
+            }
+        }
+        .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: row.counts)
+    }
+}

@@ -9,7 +9,6 @@ import Testing
 struct ConnectedAppsTests {
     private static let decoder = JSONDecoder()
 
-    nonisolated private static let linkCode = String(decoding: (try? Contract.data("app/connections-link-code/netflix.json")) ?? Data(), as: UTF8.self)
     nonisolated private static let linked = String(decoding: (try? Contract.data("app/connections-link/linked.json")) ?? Data(), as: UTF8.self)
     nonisolated private static let signedOut = String(decoding: (try? Contract.data("app/connections-link/signed-out.json")) ?? Data(), as: UTF8.self)
 
@@ -26,15 +25,26 @@ struct ConnectedAppsTests {
         return (h, model)
     }
 
-    /// The API as the sign-in meets it: a code, then the link's `answer`.
+    /// The API as the sign-in meets it: the link's `answer`.
     private func answer(_ h: Harness, link answer: String = linked, linkStatus: Int = 200) async {
         await h.server.answerAPI { request in
             switch request.url?.path() {
-            case "/api/app/me/connections/link-code": (200, [:], Data(Self.linkCode.utf8))
             case "/api/app/me/connections/netflix/link": (linkStatus, [:], Data(answer.utf8))
             default: (204, [:], Data())
             }
         }
+    }
+
+    /// Netflix's card while it isn't connected, with its sign-in
+    private static func netflixSignIn() throws -> ConnectionCard.SignIn {
+        let page = try decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/none.json"))
+        return try #require(page.cards.first { $0.id == "netflix" }?.signIn)
+    }
+
+    private static let unreachable = "Couldn\u{2019}t reach tvseri.es. Check your connection and try again."
+
+    private func netflix() throws -> ConnectionSignIn {
+        ConnectionSignIn(service: "netflix", signIn: try Self.netflixSignIn(), unreachable: Self.unreachable)
     }
 
     private func links(_ h: Harness) async -> [URLRequest] {
@@ -45,7 +55,7 @@ struct ConnectedAppsTests {
 
     @Test func everyPageAnswerDecodes() throws {
         let files = try Contract.files("app", "connections")
-        #expect(files.map(\.lastPathComponent) == ["linked.json", "none.json", "signed-out.json"])
+        #expect(files.map(\.lastPathComponent) == ["disney-extension.json", "first-sync.json", "linked.json", "none.json", "signed-out.json", "syncing.json"])
         for file in files {
             #expect(throws: Never.self, "\(file.lastPathComponent)") {
                 try Self.decoder.decode(ConnectedApps.self, from: Data(contentsOf: file))
@@ -79,14 +89,31 @@ struct ConnectedAppsTests {
         #expect(card.reconnect != nil)
     }
 
-    @Test func theLinkCodeCarriesTheSignInsDesktopBrowserAndWords() throws {
-        let code = try Self.decoder.decode(ConnectionLinkCode.self, from: Data(Self.linkCode.utf8))
+    @Test func aCardToConnectCarriesTheSignInsDesktopBrowserAndWords() throws {
+        let signIn = try Self.netflixSignIn()
 
-        #expect(code.signIn.url == URL(string: "https://www.netflix.com/"))
-        #expect(code.signIn.cookieDomain == "netflix.com")
-        #expect(code.signIn.sessionCookie == "NetflixId")
-        #expect(code.signIn.userAgent.contains("Macintosh"))
-        #expect(code.signIn.words.done == "Done")
+        #expect(signIn.url == URL(string: "https://www.netflix.com/"))
+        #expect(signIn.cookieDomain == "netflix.com")
+        #expect(signIn.sessionCookie == "NetflixId")
+        #expect(signIn.userAgent.contains("Macintosh"))
+        #expect(signIn.words.title == "Connect Netflix")
+    }
+
+    /// Disney+ connects through the extension: its card says so, with no
+    /// Connect; a link the extension made shows with Disconnect.
+    @Test func disneyIsTheExtensionsWithNoConnectInTheApp() throws {
+        let none = try Self.decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/none.json"))
+        let unlinked = try #require(none.cards.first { $0.id == "disney" })
+        #expect(unlinked.connect == nil)
+        #expect(unlinked.signIn == nil)
+        #expect(unlinked.pill?.tone == .unavailable)
+        #expect(unlinked.note?.contains("extension") == true)
+
+        let page = try Self.decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/disney-extension.json"))
+        let linked = try #require(page.cards.first { $0.id == "disney" })
+        #expect(linked.isLinked)
+        #expect(linked.connect == nil)
+        #expect(linked.reconnect?.contains("through the extension") == true)
     }
 
     // MARK: The session
@@ -115,22 +142,18 @@ struct ConnectedAppsTests {
     @Test func aSessionInTheJarIsNeverSentBeforeDone() async throws {
         let (h, model) = try await signedIn()
         await answer(h)
-        let signIn = ConnectionSignIn(service: "netflix")
-
-        await signIn.start(model: model)
+        let signIn = try netflix()
 
         #expect(signIn.stage == .signingIn)
         #expect(await links(h).isEmpty)
 
-        let expiry = try #require(signIn.code?.expiresAt)
-        await signIn.finish(model: model, jar: { [Self.session, Self.elsewhere] }, now: Date(timeIntervalSince1970: expiry / 1000 - 60))
+        await signIn.finish(model: model) { [Self.session, Self.elsewhere] }
 
         #expect(signIn.outcome == .linked(profile: "Robin"))
-        // The code held is the one linked: no second mint
-        #expect(await h.server.requests.filter { $0.httpMethod == "POST" && $0.url?.path() == "/api/app/me/connections/link-code" }.count == 1)
         let sent = try #require(await links(h).first)
         let body = try #require(try JSONSerialization.jsonObject(with: sent.httpBody ?? Data()) as? [String: Any])
-        #expect(body["code"] as? String == "4829")
+        // The member's token says whose it is: no code
+        #expect(body.keys.sorted() == ["cookies"])
         let cookies = try #require(body["cookies"] as? [[String: Any]])
         #expect(cookies.map { $0["name"] as? String } == ["NetflixId"])
     }
@@ -138,8 +161,7 @@ struct ConnectedAppsTests {
     @Test func doneWithoutASessionSaysSoAndSendsNothing() async throws {
         let (h, model) = try await signedIn()
         await answer(h)
-        let signIn = ConnectionSignIn(service: "netflix")
-        await signIn.start(model: model)
+        let signIn = try netflix()
 
         await signIn.finish(model: model) { [Self.elsewhere] }
 
@@ -152,8 +174,7 @@ struct ConnectedAppsTests {
     @Test func aRefusedLinkShowsTheServersWordsAndDoneTriesAgain() async throws {
         let (h, model) = try await signedIn()
         await answer(h, link: Self.signedOut)
-        let signIn = ConnectionSignIn(service: "netflix")
-        await signIn.start(model: model)
+        let signIn = try netflix()
 
         await signIn.finish(model: model) { [Self.session] }
 
@@ -171,98 +192,36 @@ struct ConnectedAppsTests {
         #expect(await links(h).count == 2)
     }
 
-    @Test func aCodeThatRanOutIsMintedAgainBeforeTheLink() async throws {
+    @Test func aLinkWithNoAnswerSaysSoAndDoneTriesAgain() async throws {
         let (h, model) = try await signedIn()
-        await answer(h)
-        let signIn = ConnectionSignIn(service: "netflix")
-        await signIn.start(model: model)
-        let expiry = try #require(signIn.code?.expiresAt)
+        await answer(h, link: #"{"error":"Failed"}"#, linkStatus: 502)
+        let signIn = try netflix()
 
-        await signIn.finish(model: model, jar: { [Self.session] }, now: Date(timeIntervalSince1970: expiry / 1000 + 1))
+        await signIn.finish(model: model) { [Self.session] }
 
-        let mints = await h.server.requests.filter { $0.url?.path() == "/api/app/me/connections/link-code" && $0.httpMethod == "POST" }
-        #expect(mints.count == 2)
-        #expect(signIn.outcome == .linked(profile: "Robin"))
+        #expect(signIn.stage == .refused(Self.unreachable))
+        #expect(signIn.canFinish)
     }
 
-    @Test func closingBeforeTheLinkStopsTheCode() async throws {
+    @Test func closingBeforeTheLinkSendsNothingThenOrLater() async throws {
         let (h, model) = try await signedIn()
         await answer(h)
-        let signIn = ConnectionSignIn(service: "netflix")
-        await signIn.start(model: model)
+        let signIn = try netflix()
 
-        await signIn.cancel(model: model)
+        signIn.cancel()
 
         #expect(signIn.outcome == .cancelled)
-        let cancel = try #require(await h.server.requests.first { $0.httpMethod == "DELETE" && $0.url?.path() == "/api/app/me/connections/link-code" })
-        #expect(try JSONDecoder().decode([String: String].self, from: cancel.httpBody ?? Data()) == ["code": "4829"])
-        // Done after a close does nothing
         await signIn.finish(model: model) { [Self.session] }
-        #expect(await links(h).isEmpty)
-    }
-
-    @Test func aMintThatFailsEndsTheSignInBeforeAnythingOpens() async throws {
-        let (h, model) = try await signedIn()
-        await h.server.answerAPI { _ in (400, [:], Data(#"{"error":"InvalidRequest"}"#.utf8)) }
-        let signIn = ConnectionSignIn(service: "disney")
-
-        await signIn.start(model: model)
-
-        #expect(signIn.signIn == nil)
-        if case .failed = signIn.outcome {} else { Issue.record("not failed: \(String(describing: signIn.outcome))") }
+        #expect(await h.server.requests.filter { $0.url?.path().hasPrefix("/api/app/me/connections") == true }.isEmpty)
     }
 
     @Test func aLinkThatSucceedsDropsTheKeptPage() async throws {
         let (h, model) = try await signedIn()
         await answer(h)
 
-        let reply = try await model.linkConnection("netflix", code: "4829", cookies: [Self.session])
+        let reply = try await model.linkConnection("netflix", cookies: [Self.session])
 
         #expect(reply.ok)
         #expect(model.cached(ConnectedApps.connectedApps) == nil)
-    }
-}
-
-/// The session's end forgets every sign-in store the device kept, and has
-/// done so before anyone hears the session ended: signing out and deleting
-/// the account both end it that way.
-struct ConnectionStoresEndWithTheSessionTests {
-    @Test func theSessionsEndForgetsTheStoresBeforeItIsHeard() async throws {
-        let h = Harness()
-        try await h.signIn()
-        // No model listens here, so this is the end's one listener
-        let heard = Task { () -> Int? in
-            for await _ in h.services.ended { return h.forgotConnections.count }
-            return nil
-        }
-
-        await h.services.endSession()
-
-        #expect(await heard.value == 1)
-    }
-
-    @Test func signingOutForgetsTheStores() async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = await h.model()
-        await model.refresh()
-
-        await model.signOut()
-
-        #expect(h.forgotConnections.count == 1)
-    }
-
-    @Test func deletingTheAccountForgetsTheStores() async throws {
-        let h = Harness()
-        try await h.signIn()
-        try await h.answerMe()
-        let model = await h.model()
-        await model.refresh()
-        await h.server.answerAPI { _ in (202, [:], Data()) }
-
-        #expect(await model.deleteAccount(confirm: "alex") == .deleted)
-
-        #expect(h.forgotConnections.count == 1)
     }
 }

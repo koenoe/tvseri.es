@@ -106,8 +106,7 @@ public final class AppServices: Sendable {
 
     /// Ends the session and leaves nothing of it on the device: the pair in
     /// the Keychain, the screens' snapshots, any cached answer, scheduled and
-    /// delivered notifications, the internal console's log, and the
-    /// streaming services' sign-ins. Sign-out,
+    /// delivered notifications, and the internal console's log. Sign-out,
     /// account deletion, `AccountGone` and `invalid_grant` all end here.
     public func endSession() async {
         screens.endSession()
@@ -117,7 +116,6 @@ public final class AppServices: Sendable {
         await traces.notifications.removeAll()
         traces.consoleLog?.removeAll()
         traces.clearMemberDefaults()
-        await traces.forgetConnections()
         endedSink.yield()
     }
 
@@ -159,8 +157,7 @@ extension AppServices {
     public static func live(
         info: [String: Any]? = Bundle.main.infoDictionary,
         notifications: any NotificationClearing,
-        background: any BackgroundActivity,
-        forgetConnections: @escaping @Sendable () async -> Void
+        background: any BackgroundActivity
     ) -> AppServices? {
         guard let configuration = AppConfiguration(info),
               let tokens = ValetTokenStore(accessGroup: configuration.keychainGroup),
@@ -172,7 +169,7 @@ extension AppServices {
             configuration: configuration,
             tokens: tokens,
             snapshots: FileSnapshotStore.caches(),
-            traces: SessionTraces(urlCache: .shared, notifications: notifications, consoleLog: console, forgetConnections: forgetConnections),
+            traces: SessionTraces(urlCache: .shared, notifications: notifications, consoleLog: console),
             transport: URLSessionTransport(logger: logger),
             background: background,
             attest: DeviceAppAttest(),

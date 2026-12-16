@@ -5,8 +5,9 @@ import SwiftUI
 /// server's order, the first one the member has to act on open, and "More
 /// you can connect" over the services they don't have. Connect opens the
 /// service's own sign-in in the app (`ConnectionSignInSheet`); Disconnect
-/// asks first. One read as the page shows and one after each write; the
-/// last answer kept paints the first frame.
+/// asks first. One read as the page shows and one after each write, and
+/// while a sync runs, the web's poll (`connectionSyncPoll`); the last
+/// answer kept paints the first frame.
 struct ConnectedAppsView: View {
     let data: SettingsData
 
@@ -18,6 +19,8 @@ struct ConnectedAppsView: View {
     @State private var connecting: Connecting?
     @State private var disconnecting: ConnectionCard?
     @State private var isDisconnecting = false
+    /// Sync now on its way, by service
+    @State private var syncing: Set<String> = []
 
     init(data: SettingsData) {
         self.data = data
@@ -25,11 +28,11 @@ struct ConnectedAppsView: View {
         _open = State(initialValue: data.connectedApps?.opens)
     }
 
-    /// A sign-in under way: the service and the member it was started for,
-    /// read once at Connect, so the store it makes is the one forgotten.
+    /// A sign-in under way: the service and what its sign-in needs
     private struct Connecting: Identifiable {
         let card: ConnectionCard
-        let member: String
+        let signIn: ConnectionCard.SignIn
+        let web: ConnectionWebPage
         var id: String { card.id }
     }
 
@@ -39,6 +42,9 @@ struct ConnectedAppsView: View {
             content
         }
         .task { await data.loadConnectedApps(model) }
+        .connectionSyncPoll(running: data.connectedApps?.cards.compactMap(\.sync?.running).min()) {
+            await data.loadConnectedApps(model, joining: false)
+        }
         // Each answer's pick, the kept one's then the fresh one's, until
         // the member picks
         .onChange(of: data.connectedApps?.opens) { _, opens in
@@ -47,8 +53,14 @@ struct ConnectedAppsView: View {
         // Full screen, over Settings' own sheet: one sheet at a time, and a
         // sign-in wants the room
         .fullScreenCover(item: $connecting) { connecting in
-            ConnectionSignInSheet(service: connecting.card.id, name: connecting.card.name, member: connecting.member) { outcome in
-                ended(connecting, outcome)
+            ConnectionSignInSheet(
+                service: connecting.card.id,
+                signIn: connecting.signIn,
+                web: connecting.web,
+                done: data.connectedApps?.words.done ?? "",
+                unreachable: data.connectedApps?.words.unreachable ?? ""
+            ) { outcome in
+                ended(connecting.card.id, outcome)
             }
         }
         .confirmationDialog(
@@ -97,11 +109,13 @@ struct ConnectedAppsView: View {
                     now: now,
                     disconnect: page.words.disconnect.label,
                     canConnect: model.me != nil,
+                    syncing: syncing.contains(card.id),
                     onToggle: { toggle(card) },
                     onConnect: {
-                        guard let member = model.me?.id else { return }
-                        connecting = Connecting(card: card, member: member)
+                        guard let signIn = card.signIn else { return }
+                        connecting = Connecting(card: card, signIn: signIn, web: ConnectionWebPage(signIn: signIn))
                     },
+                    onSyncNow: { scope in syncNow(card, scope: scope) },
                     onDisconnect: {
                         disconnecting = card
                         isDisconnecting = true
@@ -121,18 +135,39 @@ struct ConnectedAppsView: View {
 
     // MARK: Writes
 
-    /// The sign-in closed: a link reads the page again; a close before the
-    /// link forgets the store it made (awaited, so nothing of it is left).
-    private func ended(_ sign: Connecting, _ outcome: ConnectionSignIn.Outcome) {
+    /// The sign-in closed (its page's data went with it): a link reads the
+    /// page again; a session that ended under the link asks to sign in.
+    private func ended(_ service: String, _ outcome: ConnectionSignIn.Outcome) {
         connecting = nil
+        switch outcome {
+        case .linked:
+            // The card stays open on its first sync's How far back and
+            // Sync now, as the web's opens on a link still to sync
+            picked = true
+            open = service
+            Task { await data.loadConnectedApps(model, joining: false) }
+        case .cancelled:
+            break
+        case let .failed(error):
+            if error.endedSession {
+                toast?.showSignIn()
+            } else if let words = data.connectedApps?.words.unreachable {
+                toast?.show(words, isError: true)
+            }
+        }
+    }
+
+    /// Sync now: the page is read again, so the card shows the run, and the
+    /// poll follows it from there.
+    private func syncNow(_ card: ConnectionCard, scope: SyncScopeChoice?) {
+        guard !syncing.contains(card.id) else { return }
+        syncing.insert(card.id)
         Task {
-            switch outcome {
-            case .linked:
+            defer { syncing.remove(card.id) }
+            do throws(LoadError) {
+                try await model.syncConnection(card.id, scope: scope)
                 await data.loadConnectedApps(model, joining: false)
-            case .cancelled:
-                await ConnectionWebStore.forget(member: sign.member, service: sign.card.id)
-            case let .failed(error):
-                await ConnectionWebStore.forget(member: sign.member, service: sign.card.id)
+            } catch {
                 if error.endedSession {
                     toast?.showSignIn()
                 } else if let words = data.connectedApps?.words.unreachable {
@@ -146,7 +181,6 @@ struct ConnectedAppsView: View {
         Task {
             do throws(LoadError) {
                 try await model.disconnectConnection(card.id)
-                if let member = model.me?.id { await ConnectionWebStore.forget(member: member, service: card.id) }
                 await data.loadConnectedApps(model, joining: false)
             } catch {
                 if error.endedSession {

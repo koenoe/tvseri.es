@@ -9,15 +9,26 @@ struct ConnectionCardView: View {
     let now: Date
     let disconnect: String
     let canConnect: Bool
+    let syncing: Bool
     let onToggle: () -> Void
     let onConnect: () -> Void
+    let onSyncNow: (SyncScopeChoice?) -> Void
     let onDisconnect: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ConnectionCardHeader(card: card, isOpen: isOpen, now: now, onToggle: onToggle)
             if isOpen {
-                ConnectionCardBody(card: card, disconnect: disconnect, canConnect: canConnect, onConnect: onConnect, onDisconnect: onDisconnect)
+                ConnectionCardBody(
+                    card: card,
+                    now: now,
+                    disconnect: disconnect,
+                    canConnect: canConnect,
+                    syncing: syncing,
+                    onConnect: onConnect,
+                    onSyncNow: onSyncNow,
+                    onDisconnect: onDisconnect
+                )
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }

@@ -16,9 +16,11 @@ public struct ConnectedApps: Decodable, Sendable, Equatable {
         }
 
         public let disconnect: Disconnect
+        /// Done in the sign-in, which hands the session over
+        public let done: String
         /// The heading over the services the member doesn't have
         public let more: String
-        /// A Connect or a Disconnect whose request got no answer
+        /// A Connect, a link or a Disconnect whose request got no answer
         public let unreachable: String
     }
 
@@ -55,6 +57,8 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         public enum Tone: String, Decodable, Sendable {
             /// The brand's fill
             case connected
+            /// The app can't connect it: the extension does (Disney+)
+            case unavailable
             /// The member should look
             case warning
         }
@@ -77,6 +81,26 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         case wait
     }
 
+    /// What the sign-in needs: the page to open, how the web view presents
+    /// itself there, which cookie means signed in, and its words.
+    public struct SignIn: Decodable, Sendable, Equatable {
+        public struct Words: Decodable, Sendable, Equatable {
+            public let hint: String
+            public let linking: String
+            public let notSignedIn: String
+            public let title: String
+        }
+
+        /// The session's cookies sit on this domain or a subdomain of it
+        public let cookieDomain: String
+        /// The cookie whose presence means signed in
+        public let sessionCookie: String
+        public let url: URL
+        /// The web view's user agent: the sync reads as the same browser
+        public let userAgent: String
+        public let words: Words
+    }
+
     public struct Status: Decodable, Sendable, Equatable {
         /// The last sync, worded after `text` on the device's clock
         /// (`RelativeDate.moment`); nil for none
@@ -93,15 +117,50 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     /// TMDB's logo, as Settings' services carry it
     public let logo: String
     public let name: String
+    /// In place of the steps: why the app can't connect it (the extension does)
+    public let note: String?
     public let pill: Pill?
     /// The profile the sync reads, where the service has them
     public let profile: Profile?
     /// Above the connected body once the service signed the session out
     public let reconnect: String?
+    /// How far back, while the first sync is still to start
+    public let scope: SinceScope?
+    /// Connect's sign-in in the app, while there is a Connect to press
+    public let signIn: SignIn?
     public let state: State
     public let status: Status
     /// The setup steps while not connected
     public let steps: [String]
+    /// The Sync row while connected
+    public let sync: SyncRow?
+    /// Sync now's label where the member may
+    public let syncNow: String?
+
+    /// The Sync row (the web's `ServiceSyncRow`): the server's line, a lead
+    /// and counts that roll on their own.
+    public struct SyncRow: Decodable, Sendable, Equatable {
+        public struct Count: Decodable, Sendable, Equatable, Identifiable {
+            public let count: Int?
+            public let key: String
+            public let words: String
+            public var id: String { key }
+        }
+
+        public let counts: [Count]
+        public let lead: String?
+        /// When the run under way was asked for (epoch ms), while it waits
+        /// or runs: the page reads itself again until it ends
+        public let running: Double?
+        public let title: String
+
+        /// The line as one string, as VoiceOver hears it
+        public var spoken: String {
+            ([lead].compactMap { $0 }.filter { !$0.isEmpty }
+                + counts.map { count in count.count.map { "\(SyncScope.grouped($0)) \(count.words)" } ?? count.words })
+                .joined(separator: " · ")
+        }
+    }
 
     /// Linked, whatever its sync is doing: Disconnect is there.
     public var isLinked: Bool { state != .none }

@@ -110,6 +110,7 @@ export default function SetupRow({
             handle={setup.handle}
             next={setup.next}
             posters={setup.posters}
+            services={setup.preview.services}
           />
         </div>
       </div>

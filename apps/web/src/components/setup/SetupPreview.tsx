@@ -1,33 +1,29 @@
 import { LOGO_MARK_PATH, LOGO_MARK_VIEWBOX } from '@tvseri.es/constants';
-import type { SetupPart } from '@tvseri.es/schemas';
+import type { AppSetupService, SetupPart } from '@tvseri.es/schemas';
 import Image from 'next/image';
-import AppTile from '@/components/brand/AppTile';
 import { arrowRightGlyph, checkGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import ServiceIcon, {
+  type ServiceIconLayout,
+} from '@/components/ui/service/ServiceIcon';
 import cn from '@/lib/cn';
 import { isTmdbImage } from '@/lib/media/isTmdbImage';
 import { SETUP_COPY } from '@/lib/welcome/copy';
 import SetupWireDots from './SetupWireDots';
-import { STAGE_MARKS, type StageApp } from './stageMarks';
 
-/** Balanced 3×2 grid for the Services preview (alternating dark & vivid tones) */
-const SERVICE_PREVIEW: ReadonlyArray<
-  Readonly<{ app: StageApp; picked?: boolean; subtle?: boolean }>
-> = [
-  { app: 'netflix', picked: true },
-  { app: 'appletv', picked: true },
-  { app: 'paramount' },
-  { app: 'prime', subtle: true },
-  { app: 'bbc', subtle: true },
-  { app: 'disney', subtle: true },
-];
+/**
+ * A service in the stage: its TMDB logo at the Connected apps card's tile
+ * size and corners, lifted off the card. Lazy (next/image's default), never
+ * eager: the stage is hidden on a phone, so a phone never fetches them
+ */
+const STAGE_LOGO: ServiceIconLayout = {
+  className:
+    'block size-12 rounded-[13px] shadow-[0_12px_24px_-12px_rgb(0_0_0/0.7)] md:size-15 md:rounded-16',
+  size: 60,
+};
 
-/** High-contrast overlapping stack for History sync (red/black → vivid blue → amber/black) */
-const HISTORY_PREVIEW: ReadonlyArray<StageApp> = [
-  'netflix',
-  'paramount',
-  'plex',
-];
+/** The grid's first row draws full; the second steps back, unless it holds the member's own */
+const SUBTLE_FROM = 3;
 
 const STEP_AURA: Readonly<Record<SetupPart, string>> = {
   history:
@@ -104,15 +100,26 @@ export function SetupAura({
   );
 }
 
-function ServicesStage() {
+function StageLogo({ service }: Readonly<{ service: AppSetupService }>) {
+  return <ServiceIcon alt="" layout={STAGE_LOGO} logo={service.logo} />;
+}
+
+/** The member's own services ticked, else the region's most popular (the server's pick) */
+function ServicesStage({
+  services,
+}: Readonly<{ services: ReadonlyArray<AppSetupService> }>) {
+  if (services.length === 0) {
+    return null;
+  }
   return (
     <div className="grid grid-cols-3 gap-2.5">
-      {SERVICE_PREVIEW.map(({ app, picked, subtle }) => {
+      {services.map((service, index) => {
+        const subtle = !service.picked && index >= SUBTLE_FROM;
         const wrapClass = cn('relative', subtle && 'opacity-55');
         return (
-          <div className={wrapClass} key={app}>
-            <AppTile app={app} mark={STAGE_MARKS[app]} size="card" />
-            {picked ? (
+          <div className={wrapClass} key={service.id}>
+            <StageLogo service={service} />
+            {service.picked ? (
               <span className="absolute -top-1 -right-1 grid size-4.5 place-items-center rounded-full bg-white text-ink shadow-[0_3px_8px_rgb(0_0_0/0.55)]">
                 <Icon glyph={checkGlyph} size={11} />
               </span>
@@ -234,24 +241,29 @@ function UsernameStage({ handle }: Readonly<{ handle: string | null }>) {
   );
 }
 
-function HistoryStage() {
+/** The services that bring history in (the server's pick), flowing into tvseri.es */
+function HistoryStage({
+  services,
+}: Readonly<{ services: ReadonlyArray<AppSetupService> }>) {
   return (
     <div className="flex items-center justify-center gap-2.5 @[820px]:gap-4">
-      <div className="flex items-center">
-        {HISTORY_PREVIEW.map((app, index) => {
-          const stackClass = cn(
-            'relative',
-            index === 0 && 'z-3',
-            index === 1 && 'z-2 -ml-4 translate-y-1 @[820px]:-ml-3',
-            index === 2 && 'z-1 -ml-4 -translate-y-1 @[820px]:-ml-3',
-          );
-          return (
-            <div className={stackClass} key={app}>
-              <AppTile app={app} mark={STAGE_MARKS[app]} size="card" />
-            </div>
-          );
-        })}
-      </div>
+      {services.length > 0 ? (
+        <div className="flex items-center">
+          {services.map((service, index) => {
+            const stackClass = cn(
+              'relative',
+              index === 0 && 'z-3',
+              index === 1 && 'z-2 -ml-4 translate-y-1 @[820px]:-ml-3',
+              index === 2 && 'z-1 -ml-4 -translate-y-1 @[820px]:-ml-3',
+            );
+            return (
+              <div className={stackClass} key={service.id}>
+                <StageLogo service={service} />
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
 
       <div className="flex shrink-0 items-center gap-1.5 text-cyan">
         <SetupWireDots />
@@ -282,14 +294,16 @@ export function SetupStage({
   handle,
   next,
   posters,
+  services,
 }: Readonly<{
   handle: string | null;
   next: SetupPart;
   posters: ReadonlyArray<string>;
+  services: ReadonlyArray<AppSetupService>;
 }>) {
   switch (next) {
     case 'services':
-      return <ServicesStage />;
+      return <ServicesStage services={services} />;
     case 'watching':
       return <PosterFanStage mode="watching" posters={posters} />;
     case 'watched':
@@ -297,6 +311,6 @@ export function SetupStage({
     case 'username':
       return <UsernameStage handle={handle} />;
     case 'history':
-      return <HistoryStage />;
+      return <HistoryStage services={services} />;
   }
 }

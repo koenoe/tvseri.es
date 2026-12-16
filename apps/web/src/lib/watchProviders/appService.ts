@@ -1,12 +1,19 @@
 import type { AppSettingsService, WatchProvider } from '@tvseri.es/schemas';
 import { connectionServiceOf } from '@tvseri.es/utils';
 
-/** A service as the app's answers name it. Field by field: the contract only ever grows by choice */
+import { serviceName } from './serviceName';
+
+/**
+ * A service as the app's answers name it: by the name the web shows
+ * (`serviceName`: "Prime Video", not TMDB's "Amazon Prime Video"), so a
+ * service reads the same in both apps. Field by field: the contract only
+ * ever grows by choice
+ */
 export const toService = (provider: WatchProvider): AppSettingsService => ({
   connection: connectionServiceOf(provider),
   id: provider.id,
   logo: provider.logo,
-  name: provider.name,
+  name: serviceName(provider),
 });
 
 /**

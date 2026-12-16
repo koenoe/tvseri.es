@@ -87,6 +87,38 @@ struct WelcomeContractTests {
         #expect(setup.total == setup.bars.count)
     }
 
+    /// The art draws the server's services, by its names and logos, ticking
+    /// only the member's own (none before they pick).
+    @Test func theServicesStepsArtNamesRealServices() throws {
+        let overview = try Self.decoder.decode(ProfileOverview.self, from: Contract.data("app/profile-overview/day-zero.json"))
+        let setup = try #require(overview.owner?.setup)
+
+        #expect(setup.next == .services)
+        #expect(setup.preview.services.count == 6)
+        #expect(setup.preview.services.prefix(2).map(\.name) == ["Netflix", "BBC iPlayer"])
+        #expect(setup.preview.services.allSatisfy { !$0.logo.isEmpty && !$0.picked })
+        #expect(setup.preview.services.first?.streamingService == StreamingService(connection: "netflix", id: 8, logo: "https://assets.test/img/st_prov_netflix.png", name: "Netflix"))
+    }
+
+    /// A server from before the art named services, or one whose list is
+    /// unreadable to this build: the card still shows, its art without tiles.
+    @Test(arguments: [nil, "Netflix", [["id": "8"]]] as [(any Sendable)?])
+    func aPreviewWithoutReadableServicesDrawsNone(_ services: (any Sendable)?) throws {
+        var json = try #require(try JSONSerialization.jsonObject(with: Contract.data("app/profile-overview/day-zero.json")) as? [String: Any])
+        var owner = try #require(json["owner"] as? [String: Any])
+        var setup = try #require(owner["setup"] as? [String: Any])
+        var preview = try #require(setup["preview"] as? [String: Any])
+        preview["services"] = services
+        setup["preview"] = preview
+        owner["setup"] = setup
+        json["owner"] = owner
+        let overview = try Self.decoder.decode(ProfileOverview.self, from: JSONSerialization.data(withJSONObject: json))
+
+        let decoded = try #require(overview.owner?.setup)
+        #expect(decoded.preview.services.isEmpty)
+        #expect(decoded.preview.code == "S02E05")
+    }
+
     @Test func homeMeWithoutSetupHasNone() throws {
         let me = try Self.decoder.decode(HomeMe.self, from: Contract.data("app/home-me/member.json"))
 

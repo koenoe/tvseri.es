@@ -22,7 +22,7 @@ const status = (done: ReadonlyArray<string>): SetupStatus => ({
 const draw = (
   done: ReadonlyArray<string>,
   next?: string,
-  options?: { handle?: string; posters?: ReadonlyArray<string> },
+  options?: Parameters<typeof setupAnswer>[1],
 ) => {
   const setup = setupAnswer(status(done), options);
   if (!setup) {
@@ -41,7 +41,7 @@ describe('SetupRow', () => {
     ).toBeTruthy();
     expect(
       within(row)
-        .getByRole('link', { name: 'Mark what you’ve seen' })
+        .getByRole('link', { name: 'Add finished series' })
         .getAttribute('href'),
     ).toBe('/welcome?step=watched');
   });
@@ -62,7 +62,7 @@ describe('SetupRow', () => {
     const row = draw([], '/u/nina');
     expect(
       within(row)
-        .getByRole('link', { name: 'Pick your services' })
+        .getByRole('link', { name: 'Pick services' })
         .getAttribute('href'),
     ).toBe('/welcome?step=services&next=%2Fu%2Fnina');
   });
@@ -81,5 +81,58 @@ describe('SetupRow', () => {
     expect(imgs).toContain('https://img.test/center.jpg');
     expect(imgs).toContain('https://img.test/left.jpg');
     expect(imgs).toContain('https://img.test/right.jpg');
+  });
+
+  it('draws the server’s services in the stage, by their logos, ticking only the member’s own', () => {
+    const row = draw([], undefined, {
+      services: [
+        {
+          connection: 'netflix',
+          id: 8,
+          logo: 'https://image.tmdb.org/t/p/w92/netflix.jpg',
+          name: 'Netflix',
+          picked: true,
+        },
+        {
+          connection: null,
+          id: 41,
+          logo: 'https://image.tmdb.org/t/p/w92/itvx.jpg',
+          name: 'ITVX',
+          picked: false,
+        },
+      ],
+    });
+    const logos = [...row.querySelectorAll('img')].map((img) =>
+      img.getAttribute('src'),
+    );
+    expect(logos).toHaveLength(2);
+    expect(logos[0]).toContain('netflix.jpg');
+    expect(logos[1]).toContain('itvx.jpg');
+    // one tick, on the member's own
+    const ticks = [...row.querySelectorAll('img')].map(
+      (img) => img.parentElement?.querySelectorAll('span.rounded-full').length,
+    );
+    expect(ticks).toEqual([1, 0]);
+  });
+
+  it('draws the history stage’s services flowing into tvseri.es, and nothing invented without them', () => {
+    const history = ['services', 'watching', 'watched', 'username'];
+    const row = draw(history, undefined, {
+      services: [
+        {
+          connection: null,
+          id: 0,
+          logo: 'https://image.tmdb.org/t/p/w92/plex.jpg',
+          name: 'Plex',
+          picked: false,
+        },
+      ],
+    });
+    expect(
+      [...row.querySelectorAll('img')].map((img) => img.getAttribute('src')),
+    ).toEqual([expect.stringContaining('plex.jpg')]);
+    cleanup();
+    const bare = draw(history);
+    expect(bare.querySelectorAll('img')).toHaveLength(0);
   });
 });

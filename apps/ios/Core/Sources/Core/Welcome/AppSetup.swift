@@ -21,20 +21,63 @@ public struct AppSetup: Decodable, Sendable, Equatable {
         }
     }
 
-    /// The preview art's words: the username stage's address and its
-    /// `you` until the handle is known, `available` under it, and the
-    /// watching stage's sample episode `code`.
+    /// The preview art: the username stage's address and its `you` until
+    /// the handle is known, `available` under it, the watching stage's
+    /// sample episode `code`, and the services the services and history
+    /// stages draw (the server's pick, with TMDB's logos).
     public struct Preview: Decodable, Sendable, Equatable {
+        /// A service in the art; `picked` only when it is one of the
+        /// member's own.
+        public struct Service: Decodable, Sendable, Equatable, Identifiable {
+            public var connection: String?
+            public var id: Int
+            public var logo: String
+            public var name: String
+            public var picked: Bool
+
+            public init(connection: String? = nil, id: Int, logo: String, name: String, picked: Bool = false) {
+                self.connection = connection
+                self.id = id
+                self.logo = logo
+                self.name = name
+                self.picked = picked
+            }
+
+            /// As Settings draws it (`ServiceLogo`).
+            public var streamingService: StreamingService {
+                StreamingService(connection: connection, id: id, logo: logo, name: name)
+            }
+        }
+
         public var address: String
         public var available: String
         public var code: String
+        /// Empty from a server before the art named services, or when none
+        /// could be read: the stage then draws no service tiles, never
+        /// invented ones.
+        public var services: [Service]
         public var you: String
 
-        public init(address: String, available: String, code: String, you: String) {
+        public init(address: String, available: String, code: String, services: [Service] = [], you: String) {
             self.address = address
             self.available = available
             self.code = code
+            self.services = services
             self.you = you
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case address, available, code, services, you
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            address = try c.decode(String.self, forKey: .address)
+            available = try c.decode(String.self, forKey: .available)
+            code = try c.decode(String.self, forKey: .code)
+            // the art never takes the card down with it
+            services = (try? c.decodeIfPresent([Service].self, forKey: .services)) ?? []
+            you = try c.decode(String.self, forKey: .you)
         }
     }
 
@@ -61,7 +104,7 @@ public struct AppSetup: Decodable, Sendable, Equatable {
         }
     }
 
-    /// Step-specific CTA label, e.g. "Add watching", "Pick your services".
+    /// Step-specific CTA label, e.g. "Add series", "Connect a service".
     public var action: String
     public var bars: [Bar]
     /// Short explanation of what the next step unlocks.
@@ -72,7 +115,7 @@ public struct AppSetup: Decodable, Sendable, Equatable {
     public var empty: Empties
     /// Current username shown in the username preview stage (when known).
     public var handle: String?
-    /// Next step headline, e.g. "Say what you’re watching".
+    /// Next step headline, e.g. "Bring in your watch history".
     public var heading: String
     /// "What you’re watching next · 2 of 5 done"
     public var line: String

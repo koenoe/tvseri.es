@@ -102,7 +102,7 @@ describe('getSetup', () => {
 
   it('words a new member’s open setup, with the step Continue opens', async () => {
     answer(OPEN);
-    await expect(getSetup(fresh)).resolves.toMatchObject({
+    await expect(getSetup(fresh, 'GB')).resolves.toMatchObject({
       count: '1 of 5',
       line: 'What you’re watching next · 1 of 5 done',
       next: 'watching',
@@ -112,20 +112,22 @@ describe('getSetup', () => {
 
   it('is nothing once the API hides it', async () => {
     answer({ ...OPEN, hidden: true });
-    await expect(getSetup(fresh)).resolves.toBeNull();
+    await expect(getSetup(fresh, 'GB')).resolves.toBeNull();
   });
 
   it('reads setup for established accounts too (the API decides hidden)', async () => {
     const fetch = answer(OPEN);
     const old = session('2025-01-01T00:00:00.000Z');
-    await expect(getSetup(old)).resolves.toMatchObject({ next: 'watching' });
+    await expect(getSetup(old, 'GB')).resolves.toMatchObject({
+      next: 'watching',
+    });
     expect(fetch).toHaveBeenCalled();
   });
 
   it('reads nothing once Home’s connections show a connected service', async () => {
     const fetch = answer(OPEN);
     await expect(
-      getSetup(fresh, [{ service: 'netflix', status: 'ok' }]),
+      getSetup(fresh, 'GB', [{ service: 'netflix', status: 'ok' }]),
     ).resolves.toBeNull();
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -135,9 +137,9 @@ describe('getSetup', () => {
   // nothing that waits for a closed setup takes its place
   it('a failed or broken read is not known, never the slot’s failed state', async () => {
     answer({ error: 'boom' }, 500);
-    await expect(getSetup(fresh)).resolves.toBeUndefined();
+    await expect(getSetup(fresh, 'GB')).resolves.toBeUndefined();
     answer({ hidden: false });
-    await expect(getSetup(fresh)).resolves.toBeUndefined();
+    await expect(getSetup(fresh, 'GB')).resolves.toBeUndefined();
   });
 });
 

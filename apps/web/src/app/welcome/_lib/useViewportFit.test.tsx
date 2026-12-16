@@ -19,18 +19,18 @@ describe('useViewportFit', () => {
       const count = useViewportFit(serviceRestingCount);
       return <output>{count}</output>;
     }
-    resizeTo(1280, 800);
+    resizeTo(1280, 880);
     render(<Probe />);
     expect(screen.getByRole('status').textContent).toBe('14');
     const before = renders;
 
     // still two rows of seven
-    resizeTo(1300, 820);
-    resizeTo(1320, 860);
+    resizeTo(1300, 900);
+    resizeTo(1320, 960);
     expect(renders).toBe(before);
 
     // a third row fits
-    resizeTo(1320, 960);
+    resizeTo(1320, 990);
     expect(screen.getByRole('status').textContent).toBe('21');
     expect(renders).toBe(before + 1);
   });

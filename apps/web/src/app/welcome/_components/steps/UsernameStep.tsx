@@ -22,6 +22,14 @@ const CARD_CLASS = cn(CARD_SURFACE, CARD_PAD, 'flex flex-col gap-4 md:p-7');
  * live, with alternatives to cycle (Another one). The draft is the stage's
  * (`useUsernameForm`): the bar's Continue submits this form from outside.
  */
+/** `text` cut after its last `separator` (kept on the head); all of it the tail without one */
+const splitLast = (text: string, separator: string): [string, string] => {
+  const at = text.lastIndexOf(separator);
+  return at === -1
+    ? ['', text]
+    : [text.slice(0, at + separator.length), text.slice(at + separator.length)];
+};
+
 export default function UsernameStep({
   form,
   onSubmit,
@@ -40,6 +48,8 @@ export default function UsernameStep({
   );
   const words = welcome.username;
   const handle = form.hint.canSave ? form.draft : form.saved.username;
+  // the length ("3 to 30") never breaks across lines
+  const [rulesHead, rulesTail] = splitLast(words.rules, ' · ');
   return (
     <div className="relative h-full">
       <WelcomeScroll>
@@ -77,8 +87,9 @@ export default function UsernameStep({
                     {words.another}
                   </Button>
                 ) : null}
-                <span className="text-caption text-white/60">
-                  {words.rules}
+                <span className="text-caption text-pretty text-white/60">
+                  {rulesHead}
+                  <span className="whitespace-nowrap">{rulesTail}</span>
                 </span>
               </div>
             </form>

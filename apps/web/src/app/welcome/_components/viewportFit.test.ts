@@ -76,8 +76,9 @@ function isVisibleAt(
 
 const WIDTHS = [390, 767, 768, 900, 1023, 1024, 1440] as const;
 const HEIGHTS = [
-  667, 800, 913, 914, 943, 944, 960, 961, 1051, 1052, 1059, 1060, 1189, 1190,
-  1270, 1271, 1327, 1328, 1400,
+  667, 800, 861, 862, 913, 914, 925, 926, 943, 944, 960, 961, 985, 986, 1049,
+  1050, 1051, 1052, 1059, 1060, 1109, 1110, 1173, 1174, 1189, 1190, 1233, 1234,
+  1270, 1271, 1297, 1298, 1400,
 ] as const;
 
 describe('serviceRestingCount', () => {
@@ -85,11 +86,22 @@ describe('serviceRestingCount', () => {
   // the logos under their + badges: 5 until lg
   it('lays the tiles out 3, 5 and 7 across', () => {
     expect(serviceRestingCount(390, 800)).toBe(6);
-    expect(serviceRestingCount(768, 800)).toBe(10);
-    // a tablet's two-line title: its rows wait one row's height longer
-    expect(serviceRestingCount(768, 1024)).toBe(10);
-    expect(serviceRestingCount(1023, 1052)).toBe(15);
-    expect(serviceRestingCount(1024, 800)).toBe(14);
+    expect(serviceRestingCount(768, 1000)).toBe(10);
+    expect(serviceRestingCount(1024, 900)).toBe(14);
+  });
+
+  // the card ends above the floating Skip (measured: the two-line title at
+  // md, the one-line one from lg): one row rather than a card under Skip
+  it('shows only the rows that end above Skip', () => {
+    expect(serviceRestingCount(768, 900)).toBe(5);
+    expect(serviceRestingCount(768, 926)).toBe(10);
+    expect(serviceRestingCount(1023, 1050)).toBe(15);
+    expect(serviceRestingCount(1024, 800)).toBe(7);
+    expect(serviceRestingCount(1024, 862)).toBe(14);
+    expect(serviceRestingCount(1440, 986)).toBe(21);
+    expect(serviceRestingCount(1440, 1400)).toBe(35);
+    // a phone keeps two rows: its Skip sits under the card
+    expect(serviceRestingCount(390, 667)).toBe(6);
   });
 });
 

@@ -51,7 +51,8 @@ export const WIDE_COLUMN = cn(COLUMN, FOOT_ROOM, 'max-w-page');
 export const CENTERED_WIDE_COLUMN = cn(COLUMN, CENTERED, 'max-w-page');
 /** Connected apps card width matching Settings 1:1 (904px inner) so action rows sit on one line */
 export const SETTINGS_COLUMN = cn(COLUMN, CENTERED, 'max-w-[968px]');
-export const NARROW_COLUMN = cn(COLUMN, CENTERED, 'max-w-[640px]');
+/** The username's cards 720 wide, as the prototype draws them (720 + the 32px gutters) */
+export const NARROW_COLUMN = cn(COLUMN, CENTERED, 'max-w-[784px]');
 /** Cards that belong together (the username's field and its preview): 24px apart, as the prototype, not the column's gap */
 export const CARD_STACK = 'flex flex-col gap-6';
 

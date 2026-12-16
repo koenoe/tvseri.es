@@ -28,7 +28,10 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-beforeAll(() => {
+beforeAll(async () => {
+  // The sheet is a lazy chunk: transformed up front, so a busy full run
+  // can't push the click's import past findByRole's wait
+  await import('./WatchingStatusSheet');
   MotionGlobalConfig.skipAnimations = true;
   HTMLDialogElement.prototype.showModal = function showModal(
     this: HTMLDialogElement,

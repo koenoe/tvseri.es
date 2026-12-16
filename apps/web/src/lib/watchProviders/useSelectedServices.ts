@@ -77,8 +77,9 @@ export function useSelectedServices(
         applyOptimistic(action);
         // A thrown action (offline, a server error) is a failed save too:
         // the ledger must still settle it
+        // Ids alone: the API names each service from TMDB
         const result = await updateWatchProviders({
-          watchProviders: [...list],
+          watchProviders: list.map(({ id }) => ({ id })),
         }).catch(() => null);
         const ok = result?.ok === true;
         const kept = result?.ok ? result.data : undefined;

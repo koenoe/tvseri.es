@@ -1,13 +1,13 @@
 import 'server-only';
 
 import type {
+  CreateListItem,
   CreateWatchedItemBatch,
   DeleteWatchedItemBatch,
   EpisodeRef,
   LibraryIds,
   SeriesPrefs,
   SeriesStatus,
-  TvSeries,
   UpdateSeriesPrefs,
   WatchProvider,
   WatchSource,
@@ -16,7 +16,7 @@ import type {
 
 import { apiFetch } from '@/lib/api/client';
 
-import { chunk } from './batch';
+import { chunk, providerRef } from './batch';
 
 /**
  * The API calls behind marking (all private, never cached). Every call takes
@@ -233,7 +233,7 @@ export async function postScope(
       : '/user/:id/watched/series/:seriesId/season/:season';
   const items = await apiFetch<ProgressItem[]>(path, {
     accessToken: auth.accessToken,
-    body: { ...input.when, watchProvider: input.watchProvider },
+    body: { ...input.when, watchProvider: providerRef(input.watchProvider) },
     method: 'POST',
     params: {
       id: auth.userId,
@@ -280,20 +280,18 @@ export function patchPrefs(
 export async function addToList(
   auth: Auth,
   list: 'favorites' | 'watchlist',
-  series: Pick<TvSeries, 'id' | 'posterPath' | 'slug' | 'status' | 'title'>,
+  seriesId: number,
   /** When it was added: Undo of a removal puts the original date back */
   createdAt?: number,
 ): Promise<void> {
+  // The id alone: the API names the item from TMDB
+  const body: CreateListItem = {
+    ...(createdAt === undefined ? {} : { createdAt }),
+    id: seriesId,
+  };
   await apiFetch('/user/:id/list/:list', {
     accessToken: auth.accessToken,
-    body: {
-      ...(createdAt === undefined ? {} : { createdAt }),
-      id: series.id,
-      posterPath: series.posterPath,
-      slug: series.slug,
-      status: series.status,
-      title: series.title,
-    },
+    body,
     method: 'POST',
     params: { id: auth.userId, list },
   });

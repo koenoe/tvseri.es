@@ -155,22 +155,20 @@ describe('POST /api/app/series/:id/marks', () => {
       .mocked(fetch)
       .mock.calls.filter(([url]) => String(url).endsWith('/watched/batch'))
       .map(([, init]) => JSON.parse(String(init?.body)));
-    // the stub API stores what it's sent; the real one takes the names from
-    // TMDB by these ids (apps/api/test/displayFromTmdb.test.ts)
+    // ids and numbers only: the API names the row from TMDB by them
+    // (apps/api/test/displayFromTmdb.test.ts)
     expect(sent).toEqual([
       [
         expect.objectContaining({
-          episode: expect.objectContaining({
-            episodeNumber: 5,
-            seasonNumber: 3,
-          }),
-          tvSeries: expect.objectContaining({
-            id: Number(BEAR),
-            title: 'The Bear',
-          }),
+          episode: { episodeNumber: 5, runtime: 35, seasonNumber: 3 },
+          tvSeries: { id: Number(BEAR) },
+          watchProvider: { id: 337 },
         }),
       ],
     ]);
+    expect(Object.keys(sent[0][0]).sort()).toEqual(
+      ['episode', 'tvSeries', 'userId', 'watchProvider', 'watchedAt'].sort(),
+    );
   });
 
   it('Undo of an unmark puts a sync’s record back as it was, source and all', async () => {

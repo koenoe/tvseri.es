@@ -64,52 +64,40 @@ export function stampFor(
   }
 }
 
-type SeriesFields = Pick<TvSeries, 'id' | 'posterPath' | 'slug' | 'title'>;
+type SeriesFields = Pick<TvSeries, 'id'>;
 
-const toSeriesForWatched = (series: SeriesFields) => ({
-  id: series.id,
-  posterPath: series.posterPath ?? '',
-  slug: series.slug,
-  title: series.title,
-});
+/** A service as a write names it: by id, the API names it from TMDB */
+export const providerRef = (
+  provider: Pick<WatchProvider, 'id'> | null | undefined,
+) => (provider ? { id: provider.id } : null);
 
 export type EpisodeLookup = (ref: EpisodeRef) => Episode | undefined;
 
 /**
  * The episode a restore puts back when TMDB no longer lists it: the record's
- * own number and minutes, no title, date or still (the API shows what it
- * knows of the show).
+ * own number and minutes, no air date (the API shows what it knows of the
+ * series).
  */
 const fromRecord = (
   ref: EpisodeRef,
   when: RestoreWhen,
-): Pick<
-  Episode,
-  | 'airDate'
-  | 'episodeNumber'
-  | 'runtime'
-  | 'seasonNumber'
-  | 'stillPath'
-  | 'title'
-> => ({
+): Pick<Episode, 'airDate' | 'episodeNumber' | 'runtime' | 'seasonNumber'> => ({
   airDate: '',
   episodeNumber: ref.episodeNumber,
   runtime: when.runtime ?? 0,
   seasonNumber: ref.seasonNumber,
-  stillPath: '',
-  title: '',
 });
 
 /**
- * Batch items for `POST /user/:id/watched/batch`. A mark of an episode the
- * lookup doesn't know (not in TMDB's season) is left out: the API needs its
- * metadata. So is a mark of an episode that hasn't aired (`hasAired`), as
- * the page refuses it and the API's batch route doesn't check. A restore is
+ * Batch items for `POST /user/:id/watched/batch`: ids and numbers only, the
+ * API names the series, episode and service from TMDB. A mark of an episode
+ * the lookup doesn't know (not in TMDB's season) is left out. So is a mark
+ * of an episode that hasn't aired (`hasAired`), as the page refuses it and
+ * the API's batch route doesn't check. A restore is
  * exempt from both: it puts back a record the user had, even when TMDB has
  * since moved the date or dropped the episode (then from the record itself,
- * `fromRecord`). A restore keeps its own service, only when it is one of
- * `knownProviders` (a name alone can't be trusted to carry a logo), and its
- * import.
+ * `fromRecord`). A restore keeps its own service when the record's name is
+ * one of `knownProviders` (the API takes it by id), and its import.
  */
 export function toBatchItems(
   input: Readonly<{
@@ -125,7 +113,7 @@ export function toBatchItems(
     watchProvider: WatchProvider | null;
   }>,
 ): CreateWatchedItemBatch {
-  const tvSeries = toSeriesForWatched(input.series);
+  const tvSeries = { id: input.series.id };
   return input.episodes.flatMap((ref) => {
     const { when } = ref;
     const restore = when.kind === 'restore' ? when : null;
@@ -142,24 +130,23 @@ export function toBatchItems(
         // Undo keeps the record's tag: where it came from survives the round trip
         ...(restore?.source ? { source: restore.source } : {}),
         episode: {
-          airDate: episode.airDate ?? '',
           episodeNumber: episode.episodeNumber,
           runtime: Math.min(
             Math.max(episode.runtime ?? 0, 0),
             MAX_EPISODE_RUNTIME,
           ),
           seasonNumber: episode.seasonNumber,
-          stillPath: episode.stillPath || null,
-          title: episode.title ?? '',
         },
         tvSeries,
         userId: input.userId,
         watchedAt: stamp.watchedAt,
-        watchProvider: restore
-          ? (input.knownProviders.find(
-              (provider) => provider.name === restore.provider,
-            ) ?? null)
-          : input.watchProvider,
+        watchProvider: providerRef(
+          restore
+            ? input.knownProviders.find(
+                (provider) => provider.name === restore.provider,
+              )
+            : input.watchProvider,
+        ),
       },
     ];
   });
@@ -172,7 +159,7 @@ export function toDeleteItems(
     userId: string;
   }>,
 ): DeleteWatchedItemBatch {
-  const tvSeries = toSeriesForWatched(input.series);
+  const tvSeries = { id: input.series.id };
   return input.episodes.map((ref) => ({
     episodeNumber: ref.episodeNumber,
     seasonNumber: ref.seasonNumber,

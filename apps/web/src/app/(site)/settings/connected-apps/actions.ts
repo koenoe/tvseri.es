@@ -241,12 +241,11 @@ export async function keepInServices(
   ) {
     return okResult(undefined);
   }
-  const back = [...list];
-  back.splice(
-    Math.min(place.output, back.length),
-    0,
-    CONNECTION_PROVIDERS[service.output] as WatchProvider,
-  );
+  // Ids alone: the API names each service
+  const back = list.map(({ id }) => ({ id }));
+  back.splice(Math.min(place.output, back.length), 0, {
+    id: CONNECTION_PROVIDERS[service.output].id,
+  });
   const saved = await updateWatchProviders({ watchProviders: back });
   return saved.ok ? okResult(undefined) : saved;
 }

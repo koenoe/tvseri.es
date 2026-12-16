@@ -1,8 +1,9 @@
-import type {
-  Episode,
-  ImportBatch,
-  TvSeries,
-  WatchProvider,
+import {
+  type Episode,
+  type ImportBatch,
+  MAX_EPISODE_RUNTIME,
+  type TvSeries,
+  type WatchProvider,
 } from '@tvseri.es/schemas';
 
 import type { MatchResult } from './matcher';
@@ -19,7 +20,8 @@ export type ImportItemRow = Readonly<{
 }>;
 
 /**
- * The API's batch item for a matched row. "I don't remember" (`watchedAt`
+ * The API's batch item for a matched row: ids and numbers only, the API names
+ * the series, episode and service from TMDB. "I don't remember" (`watchedAt`
  * null) is `dateUnknown` with `now` as the time it was marked, as the mark
  * routes do.
  */
@@ -29,21 +31,16 @@ export const toImportItem = (
 ): ImportBatch[number] => ({
   ...(matched.watchedAt === null ? { dateUnknown: true as const } : {}),
   episode: {
-    airDate: matched.episode.airDate ?? '',
     episodeNumber: matched.episode.episodeNumber,
-    runtime: Math.min(Math.max(matched.episode.runtime ?? 0, 0), 1440),
+    runtime: Math.min(
+      Math.max(matched.episode.runtime ?? 0, 0),
+      MAX_EPISODE_RUNTIME,
+    ),
     seasonNumber: matched.seasonNumber,
-    stillPath: matched.episode.stillPath || null,
-    title: matched.episode.title ?? '',
   },
-  tvSeries: {
-    id: matched.tvSeries.id,
-    posterPath: matched.tvSeries.posterPath ?? '',
-    slug: matched.tvSeries.slug,
-    title: matched.tvSeries.title,
-  },
+  tvSeries: { id: matched.tvSeries.id },
   watchedAt: matched.watchedAt ?? now,
-  watchProvider: matched.watchProvider,
+  watchProvider: matched.watchProvider && { id: matched.watchProvider.id },
 });
 
 /**

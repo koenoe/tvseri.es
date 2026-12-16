@@ -245,6 +245,23 @@ describe('hide and the Library’s bulk actions (lists and prefs only)', () => {
     noWatchedWrite();
   });
 
+  it('adds by id alone: no read of the series, the API’s 404 is not-found', async () => {
+    const { loadSeriesForWrite } = await import('@/lib/series/forWrite');
+    vi.mocked(loadSeriesForWrite).mockClear();
+    await setInList({ list: 'watchlist', seriesId: 136315, value: true });
+    expect(api.addToList).toHaveBeenCalledWith(
+      { accessToken: 'token', userId: 'user-1' },
+      'watchlist',
+      136315,
+    );
+    expect(loadSeriesForWrite).not.toHaveBeenCalled();
+
+    vi.mocked(api.addToList).mockRejectedValueOnce(new ApiError(404));
+    expect(
+      await setInList({ list: 'favorites', seriesId: 9, value: true }),
+    ).toEqual({ error: 'not-found', ok: false });
+  });
+
   it('re-adds with the original date', async () => {
     await bulkLibrary({
       items: [{ addedAt: 1_700_000_000_000, id: 136315 }],
@@ -253,7 +270,7 @@ describe('hide and the Library’s bulk actions (lists and prefs only)', () => {
     expect(api.addToList).toHaveBeenCalledWith(
       { accessToken: 'token', userId: 'user-1' },
       'watchlist',
-      expect.objectContaining({ id: 136315 }),
+      136315,
       1_700_000_000_000,
     );
   });
@@ -369,7 +386,8 @@ describe('markEpisodes: a restore, and a plain mark', () => {
         dateUnknown: true,
         importId,
         watchedAt: Date.UTC(2024, 0, 1),
-        watchProvider: expect.objectContaining({ id: 0, name: 'Plex' }),
+        // Plex by id: the API names it
+        watchProvider: { id: 0 },
       }),
     ]);
     // Undo putting marks back is no new watching: a hidden show stays hidden

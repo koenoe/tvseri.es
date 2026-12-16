@@ -22,13 +22,20 @@ type Answer = Readonly<{
   ok: boolean;
 }>;
 const pending: Array<(answer: Answer) => void> = [];
-const sent: Array<ReadonlyArray<string>> = [];
+/** The ids each save sent: the API names the services itself */
+const sent: Array<ReadonlyArray<number>> = [];
 
 vi.mock('./actions', () => ({
   updateWatchProviders: (
-    input: Readonly<{ watchProviders: ReadonlyArray<WatchProvider> }>,
+    input: Readonly<{ watchProviders: ReadonlyArray<object> }>,
   ) => {
-    sent.push(input.watchProviders.map((p) => p.name));
+    // Ids and nothing else
+    sent.push(
+      input.watchProviders.map((p) => {
+        expect(Object.keys(p)).toEqual(['id']);
+        return (p as Readonly<{ id: number }>).id;
+      }),
+    );
     return new Promise<Answer>((resolve) => pending.push(resolve));
   },
 }));
@@ -66,7 +73,7 @@ describe('useSelectedServices', () => {
     );
     act(() => result.current.toggle(A));
     act(() => result.current.toggle(B));
-    expect(sent).toEqual([['Netflix'], ['Netflix', 'Prime Video']]);
+    expect(sent).toEqual([[8], [8, 9]]);
 
     await act(async () => pending[1]?.({ ok: true }));
     await act(async () => pending[0]?.({ ok: false }));
@@ -106,7 +113,7 @@ describe('useSelectedServices', () => {
   it('a reorder saves the list in its new order, shows it at once, and toasts nothing', async () => {
     const { result } = renderHook(() => useSelectedServices([A, B]));
     act(() => result.current.reorder([B.id, A.id]));
-    expect(sent).toEqual([['Prime Video', 'Netflix']]);
+    expect(sent).toEqual([[9, 8]]);
     expect(names(result.current.selected)).toEqual(['Prime Video', 'Netflix']);
     await act(async () => pending[0]?.({ ok: true }));
     expect(names(result.current.selected)).toEqual(['Prime Video', 'Netflix']);

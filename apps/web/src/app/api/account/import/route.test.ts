@@ -378,22 +378,11 @@ describe('POST /api/account/import', () => {
       await events(await POST(request({ rows: [row(0)] }, { dryRun: true })));
       const [check] = checkCalls();
       expect(check?.accessToken).toBe('session-token');
+      // Ids and numbers only: the API names the series and episode from TMDB
       expect(check?.body).toEqual([
         {
-          episode: {
-            airDate: '2024-01-01',
-            episodeNumber: 1,
-            runtime: 50,
-            seasonNumber: 1,
-            stillPath: '/still.jpg',
-            title: 'Common People',
-          },
-          tvSeries: {
-            id: 4,
-            posterPath: '/4.jpg',
-            slug: '4-black-mirror',
-            title: 'Black Mirror',
-          },
+          episode: { episodeNumber: 1, runtime: 50, seasonNumber: 1 },
+          tvSeries: { id: 4 },
           watchedAt: noon(2026, 11, 5),
           watchProvider: null,
         },
@@ -535,12 +524,13 @@ describe('POST /api/account/import', () => {
           }),
         ),
       );
+      // Netflix and Apple TV, by id: the API names them
       const items = batchCalls()[0]?.body as Array<{
-        watchProvider: { name: string } | null;
+        watchProvider: { id: number } | null;
       }>;
-      expect(items.map((i) => i.watchProvider?.name ?? null)).toEqual([
-        'Netflix',
-        'Apple TV',
+      expect(items.map((i) => i.watchProvider)).toEqual([
+        { id: 8 },
+        { id: 350 },
       ]);
       // The providers come from the user's region
       expect(

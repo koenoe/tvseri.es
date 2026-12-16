@@ -33,15 +33,11 @@ export type WatchProvider = v.InferOutput<typeof WatchProviderSchema>;
 /**
  * A streaming service as the mark, batch and import bodies name it: its id
  * (Plex is 0). The API stores TMDB's name and logo for it (History is read
- * on public profiles); what older clients still send along is accepted,
- * bounded as before, and ignored.
+ * on public profiles). A plain object: what the previous web deploy still
+ * sends along is dropped.
  */
 export const WatchProviderBodySchema = v.object({
-  color: v.optional(v.string()),
   id: v.pipe(v.number(), v.integer(), v.minValue(0)),
-  logo: v.optional(v.pipe(v.string(), v.maxLength(500))),
-  logoPath: v.optional(LogoPathSchema),
-  name: v.optional(ProviderNameSchema),
 });
 
 /** Most streaming services one user keeps */
@@ -63,12 +59,9 @@ export type WatchProviderInput = v.InferOutput<typeof WatchProviderInputSchema>;
 /**
  * One of a member's services as a client saves it: its id. The API stores
  * TMDB's name and logo and works out the colour (a member's services are
- * read on public profiles); what older clients still send along is
- * accepted, bounded as before, and ignored.
+ * read on public profiles). What the previous web deploy still sends along
+ * is dropped.
  */
 export const WatchProviderRefSchema = v.object({
-  color: v.optional(HexColorSchema),
   id: PositiveIdSchema,
-  logoPath: v.optional(LogoPathSchema),
-  name: v.optional(ProviderNameSchema),
 });

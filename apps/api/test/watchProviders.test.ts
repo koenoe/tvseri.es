@@ -157,16 +157,12 @@ describe('streaming services (PUT /me/watch-providers)', () => {
     ).toEqual([]);
   });
 
+  // A service is its id: names, logos and colours an older client sends are
+  // dropped (the test above), so only the id can be wrong
   it.each([
-    [
-      'a logo path that is a URL',
-      { logoPath: 'https://tracker.example/p.gif' },
-    ],
-    ['a logo path outside TMDB’s shape', { logoPath: '/../x.gif' }],
     ['a fractional id', { id: 1.5 }],
-    ['an empty name', { name: '' }],
-    ['a long name', { name: 'x'.repeat(101) }],
-    ['a colour that is not a hex', { color: 'url(x)' }],
+    ['a negative id', { id: -1 }],
+    ['a name without an id', { id: undefined }],
   ])('refuses %s', async (_, overrides) => {
     seedUser();
     expect((await put([provider(overrides)])).status).toBe(400);

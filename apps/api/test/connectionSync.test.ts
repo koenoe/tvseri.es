@@ -773,20 +773,8 @@ describe('a sync run', () => {
       '00000000-0000-4000-8000-000000000000',
       [
         {
-          episode: {
-            airDate: '2020-01-15',
-            episodeNumber: 3,
-            runtime: 30,
-            seasonNumber: 1,
-            stillPath: null,
-            title: 'Episode 3',
-          },
-          tvSeries: {
-            id: 1,
-            posterPath: '/1.jpg',
-            slug: 'show-one',
-            title: 'Show One',
-          },
+          episode: { episodeNumber: 3, runtime: 30, seasonNumber: 1 },
+          tvSeries: { id: 1 },
           watchedAt: NOW - DAY,
         },
       ],

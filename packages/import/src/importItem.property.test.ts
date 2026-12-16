@@ -45,34 +45,38 @@ const checkItem = (
   ep: Episode,
   seasonNumber: number,
 ) => {
+  // Ids and numbers only: the API names the series and episode from TMDB
+  expect(Object.keys(item.episode).sort()).toEqual([
+    'episodeNumber',
+    'runtime',
+    'seasonNumber',
+  ]);
   expect(item.episode).toMatchObject({
-    airDate: ep.airDate ?? '',
     episodeNumber: ep.episodeNumber,
     seasonNumber,
-    title: ep.title ?? '',
   });
-  expect(item.tvSeries).toEqual({
-    id: 1396,
-    posterPath: '/bb.jpg',
-    slug: 'breaking-bad',
-    title: 'Breaking Bad',
-  });
+  expect(item.tvSeries).toEqual({ id: 1396 });
   expect(item.dateUnknown === true).toBe(at === null);
   expect(item.watchedAt).toBe(at ?? NOW);
   expect(item.episode.runtime).toBeGreaterThanOrEqual(0);
   expect(item.episode.runtime).toBeLessThanOrEqual(1440);
-  const still = item.episode.stillPath;
-  expect(still === null || (still ?? '').length > 0).toBe(true);
 };
 
 describe('import-12: an import item stays inside the API schema', () => {
-  it('toImportItem: unknown date exactly when there is none, runtime in a day, no empty still', () => {
+  it('toImportItem: unknown date exactly when there is none, runtime in a day, ids only', () => {
     fc.assert(
       fc.property(
         episode,
         tvSeries,
         watchedAt,
-        fc.option(fc.constant({ id: 8 } as unknown as WatchProvider)),
+        fc.option(
+          fc.constant({
+            id: 8,
+            logo: '',
+            logoPath: '/n.jpg',
+            name: 'Netflix',
+          } satisfies WatchProvider),
+        ),
         fc.integer({ max: 20, min: 0 }),
         (ep, series, at, provider, seasonNumber) => {
           const item = toImportItem(
@@ -86,7 +90,7 @@ describe('import-12: an import item stays inside the API schema', () => {
             NOW,
           );
           checkItem(item, at, ep, seasonNumber);
-          expect(item.watchProvider).toBe(provider);
+          expect(item.watchProvider).toEqual(provider && { id: 8 });
         },
       ),
     );

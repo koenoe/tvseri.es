@@ -122,10 +122,7 @@ const RULES: Readonly<Record<Writer, Rule>> = {
  */
 export type EpisodeMark = WatchedWhen &
   Readonly<{
-    episode: Pick<
-      EpisodeForWatched,
-      'episodeNumber' | 'runtime' | 'seasonNumber'
-    >;
+    episode: EpisodeForWatched;
     importId?: string;
     /** A restore: the source the record had (absent: unknown, kept so) */
     source?: WatchSource;

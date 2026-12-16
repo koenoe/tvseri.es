@@ -1,4 +1,7 @@
-import { MAX_EPISODES_PER_SERIES_MARK } from '@tvseri.es/constants';
+import {
+  MAX_EPISODES_PER_SERIES_MARK,
+  PLEX_WATCH_PROVIDER,
+} from '@tvseri.es/constants';
 import {
   compareEpisodes,
   MIN_WATCHED_AT,
@@ -6,7 +9,7 @@ import {
   type WatchedItem,
 } from '@tvseri.es/schemas';
 import { lastWatchOf, SNOOZE_MS } from '@tvseri.es/utils';
-
+import { providersFor } from '../settings/store.ts';
 import {
   airedEpisodes,
   DISNEY_PROVIDER,
@@ -14,6 +17,7 @@ import {
   type StubEpisode,
   type StubShow,
   TODAY,
+  watchProviders,
 } from './catalog.ts';
 import { isRecord } from './http.ts';
 import {
@@ -42,21 +46,30 @@ export const checkWatchedAt = (value: unknown): string | null =>
     ? null
     : 'watchedAt must be an integer between 2000 and now + 1 day';
 
-const toProvider = (value: unknown): Provider | undefined => {
+/**
+ * A service by id, named as the API names it: TMDB's name and logo from the
+ * services the stub lists (the API reads every region's), Plex its own
+ */
+const providerById = (id: number): NonNullable<Provider> => {
+  const known = [
+    PLEX_WATCH_PROVIDER,
+    ...watchProviders('US'),
+    ...providersFor('GB'),
+    ...providersFor('DE'),
+  ].find((provider) => provider.id === id);
+  return known
+    ? { logoPath: known.logoPath, name: known.name }
+    : { logoPath: '', name: `Service ${id}` };
+};
+
+/** A body's service: by id (anything else is ignored, as the API drops it) */
+export const toProvider = (value: unknown): Provider | undefined => {
   if (value === null) {
     return null;
   }
-  if (
-    isRecord(value) &&
-    typeof value.name === 'string' &&
-    typeof value.id === 'number'
-  ) {
-    return {
-      logoPath: typeof value.logoPath === 'string' ? value.logoPath : '',
-      name: value.name,
-    };
-  }
-  return undefined;
+  return isRecord(value) && typeof value.id === 'number'
+    ? providerById(value.id)
+    : undefined;
 };
 
 /** The body of the mark routes (`CreateWatchedItemSchema`), or a 400 message. */

@@ -431,11 +431,13 @@ async function updatePrefs(
   }
 }
 
-/** Adds a show to, or removes it from, Favourites or the watchlist. */
+/**
+ * Adds a show to, or removes it from, Favourites or the watchlist: by id, the
+ * API names the item from TMDB (a 404 for an id it doesn't know).
+ */
 async function setInList(
   ctx: ViewerContext,
   { list, seriesId, value }: CommandOf<'set-in-list'>,
-  options: WriteOptions,
 ): Promise<WriteResult<undefined>> {
   try {
     const authContext = { accessToken: ctx.accessToken, userId: ctx.id };
@@ -446,11 +448,7 @@ async function setInList(
       }
       return okResult(undefined);
     }
-    const series = await (options.series ?? loadSeriesForWrite(seriesId));
-    if (!series) {
-      return actionError('not-found');
-    }
-    await addToList(authContext, list, series);
+    await addToList(authContext, list, seriesId);
     if (list === 'favorites') {
       historyChanged(ctx.id);
     }
@@ -498,12 +496,8 @@ async function bulkLibrary(
           return;
         case 'favourites-add':
         case 'watchlist-add': {
-          const series = await loadSeriesForWrite(id);
-          if (!series) {
-            throw new ApiError(404);
-          }
           const list = op === 'favourites-add' ? 'favorites' : 'watchlist';
-          await addToList(auth, list, series, addedAt);
+          await addToList(auth, list, id, addedAt);
           return;
         }
       }

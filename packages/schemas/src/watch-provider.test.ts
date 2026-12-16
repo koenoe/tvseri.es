@@ -18,48 +18,28 @@ const accepts = (provider: unknown) =>
   v.safeParse(WatchProviderBodySchema, provider).success;
 
 describe('WatchProviderBodySchema', () => {
-  it('takes a TMDB service, one without a logo, and Plex (id 0)', () => {
-    expect(accepts(PROVIDER)).toBe(true);
-    expect(accepts({ ...PROVIDER, logoPath: '' })).toBe(true);
-    expect(accepts({ ...PROVIDER, id: 0, name: 'Plex' })).toBe(true);
-  });
-
-  it('takes a service named by id alone: the API names it from TMDB', () => {
+  it('takes a service by id: TMDB ids and Plex (0)', () => {
     expect(accepts({ id: 8 })).toBe(true);
+    expect(accepts({ id: 0 })).toBe(true);
     expect(accepts({ id: 1.5 })).toBe(false);
     expect(accepts({ id: -1 })).toBe(false);
-    expect(
-      v.safeParse(UpdateWatchProvidersForUserSchema, {
-        watchProviders: [{ id: 8 }],
-      }).success,
-    ).toBe(true);
+    expect(accepts({ name: 'Netflix' })).toBe(false);
   });
 
-  it('refuses a name past 100 characters or an empty one', () => {
-    expect(accepts({ ...PROVIDER, name: 'x'.repeat(100) })).toBe(true);
-    expect(accepts({ ...PROVIDER, name: 'x'.repeat(101) })).toBe(false);
-    expect(accepts({ ...PROVIDER, name: '' })).toBe(false);
+  it('drops what the previous web deploy sends along: the API names the service from TMDB', () => {
+    // Any name or logo: none of it is stored, so none of it can refuse a body
+    const old = { ...PROVIDER, color: '#000', name: 'x'.repeat(500) };
+    expect(v.parse(WatchProviderBodySchema, old)).toEqual({ id: 8 });
+    expect(
+      v.parse(UpdateWatchProvidersForUserSchema, { watchProviders: [old] }),
+    ).toEqual({ watchProviders: [{ id: 8 }] });
   });
 
-  it('refuses a logo path that is not a TMDB image path', () => {
-    for (const logoPath of [
-      'https://evil.example/x.jpg',
-      '/../../x.jpg',
-      '/x.jpg?q=1',
-      `/${'a'.repeat(5000)}.html`,
-    ]) {
-      expect(accepts({ ...PROVIDER, logoPath })).toBe(false);
-    }
-  });
-
-  it('holds in the mark and batch bodies', () => {
-    const long = { ...PROVIDER, name: 'x'.repeat(101) };
+  it('holds in the mark and batch bodies, which keep only ids and numbers', () => {
     expect(
-      v.safeParse(CreateWatchedItemSchema, { watchProvider: long }).success,
-    ).toBe(false);
-    expect(
-      v.safeParse(CreateWatchedItemSchema, { watchProvider: PROVIDER }).success,
-    ).toBe(true);
+      v.parse(CreateWatchedItemSchema, { watchProvider: PROVIDER }),
+    ).toEqual({ watchProvider: { id: 8 } });
+    // The previous web deploy's row, with every display field it used to send
     const row = {
       episode: {
         airDate: '2020-01-01',
@@ -74,15 +54,18 @@ describe('WatchProviderBodySchema', () => {
       watchedAt: Date.UTC(2025, 0, 1),
     };
     expect(
-      v.safeParse(CreateWatchedItemBatchSchema, [
+      v.parse(CreateWatchedItemBatchSchema, [
         { ...row, watchProvider: PROVIDER },
-      ]).success,
-    ).toBe(true);
-    expect(
-      v.safeParse(CreateWatchedItemBatchSchema, [
-        { ...row, watchProvider: long },
-      ]).success,
-    ).toBe(false);
+      ]),
+    ).toEqual([
+      {
+        episode: { episodeNumber: 1, runtime: 30, seasonNumber: 1 },
+        tvSeries: { id: 1 },
+        userId: 'user',
+        watchedAt: Date.UTC(2025, 0, 1),
+        watchProvider: { id: 8 },
+      },
+    ]);
   });
 });
 

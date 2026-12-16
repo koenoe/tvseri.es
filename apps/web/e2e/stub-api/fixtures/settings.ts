@@ -167,19 +167,14 @@ export const ACCOUNT_ROUTES: readonly StubRoute[] = [
   },
   {
     handle: me(({ body }, { state }) => {
-      const sent = providerInputs(body);
+      const sent = providerInputs(body, [
+        ...providersFor('GB'),
+        ...providersFor('DE'),
+      ]);
       if (!sent) {
         return fail(400, 'Invalid body');
       }
-      // As the API does: it builds each logo itself (clients send the path)
-      const known = [...providersFor('GB'), ...providersFor('DE')];
-      state.user = {
-        ...state.user,
-        watchProviders: sent.map((provider) => ({
-          ...provider,
-          logo: known.find((p) => p.id === provider.id)?.logo ?? '',
-        })),
-      };
+      state.user = { ...state.user, watchProviders: [...sent] };
       return ok(meOf(state));
     }),
     method: 'PUT',

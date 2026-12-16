@@ -10,7 +10,7 @@ import { shuffleGlyph } from '@/components/ui/icon/glyphs';
 import cn from '@/lib/cn';
 
 import { USERNAME_FORM, type UsernameForm } from '../../_lib/useUsernameForm';
-import { NARROW_COLUMN } from '../layout';
+import { CARD_STACK, NARROW_COLUMN } from '../layout';
 import StepHead from '../StepHead';
 import WelcomeScroll from '../WelcomeScroll';
 import UsernamePreview from './UsernamePreview';
@@ -45,41 +45,45 @@ export default function UsernameStep({
       <WelcomeScroll>
         <main className={NARROW_COLUMN}>
           <StepHead body={words.body} title={words.title} />
-          <form
-            className={CARD_CLASS}
-            id={USERNAME_FORM}
-            noValidate
-            onSubmit={handleSubmit}
-          >
-            <UsernameField
-              checking={form.checking}
-              className="gap-4"
-              enterKeyHint="next"
-              hideLabel
-              hint={form.hint}
-              label={words.title}
-              marked
-              onChange={form.change}
-              prefix={words.address}
-              // the card's small address, as signed off
-              prefixClassName="text-body-sm"
-              value={form.draft}
-            />
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              {words.alternatives.length > 0 ? (
-                <Button
-                  icon={shuffleGlyph}
-                  onClick={form.another}
-                  size="sm"
-                  variant="tonal"
-                >
-                  {words.another}
-                </Button>
-              ) : null}
-              <span className="text-caption text-white/60">{words.rules}</span>
-            </div>
-          </form>
-          <UsernamePreview handle={handle} welcome={welcome} />
+          <div className={CARD_STACK}>
+            <form
+              className={CARD_CLASS}
+              id={USERNAME_FORM}
+              noValidate
+              onSubmit={handleSubmit}
+            >
+              <UsernameField
+                checking={form.checking}
+                className="gap-4"
+                enterKeyHint="next"
+                hideLabel
+                hint={form.hint}
+                label={words.title}
+                marked
+                onChange={form.change}
+                prefix={words.address}
+                // the card's small address, as signed off
+                prefixClassName="text-body-sm"
+                value={form.draft}
+              />
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                {words.alternatives.length > 0 ? (
+                  <Button
+                    icon={shuffleGlyph}
+                    onClick={form.another}
+                    size="sm"
+                    variant="tonal"
+                  >
+                    {words.another}
+                  </Button>
+                ) : null}
+                <span className="text-caption text-white/60">
+                  {words.rules}
+                </span>
+              </div>
+            </form>
+            <UsernamePreview handle={handle} welcome={welcome} />
+          </div>
         </main>
       </WelcomeScroll>
     </div>

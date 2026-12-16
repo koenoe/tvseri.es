@@ -10,12 +10,12 @@ const clamp = (value: number, min: number, max: number): number =>
   Math.max(min, Math.min(max, value));
 
 // ---------------------------------------------------------------------------
-// Step 1: Services (`POPULAR_GRID_CLASS`: 3 cols <768px, 7 cols >=768px)
+// Step 1: Services (`PICK_GRID_CLASS`: 3 cols <768px, 5 <1024px, 7 from 1024)
 // Rows = clamp(floor((height - 500) / 138), 2, 5):
-//   < 914px  → 2 rows (6 / 14)
-//   >= 914px → 3 rows (9 / 21)
-//   >= 1052px → 4 rows (12 / 28)
-//   >= 1190px → 5 rows (15 / 35)
+//   < 914px  → 2 rows (6 / 10 / 14)
+//   >= 914px → 3 rows (9 / 15 / 21)
+//   >= 1052px → 4 rows (12 / 20 / 28)
+//   >= 1190px → 5 rows (15 / 25 / 35)
 // ---------------------------------------------------------------------------
 
 export const SERVICE_MAX_SLOTS = 35;
@@ -25,39 +25,68 @@ export const SERVICE_SLOT_INDICES: ReadonlyArray<number> = Array.from(
   (_, index) => index,
 );
 
+const serviceCols = (width: number) =>
+  width >= 1024 ? 7 : width >= 768 ? 5 : 3;
+
+const serviceRows = (height: number) =>
+  clamp(Math.floor((height - 500) / 138), 2, 5);
+
 export function serviceRestingCount(width: number, height: number): number {
-  const cols = width >= 768 ? 7 : 3;
-  const rows = clamp(Math.floor((height - 500) / 138), 2, 5);
-  return cols * rows;
+  return serviceCols(width) * serviceRows(height);
 }
+
+/**
+ * Per width range, the class that shows a tile once the viewport is tall
+ * enough for its row: 2 rows always, then 3, 4 and 5 by height. Literal
+ * strings, so Tailwind finds them.
+ */
+const SHOW_FROM_ROWS = [
+  {
+    cols: 3,
+    show: [
+      'max-md:flex',
+      'max-md:[@media(min-height:914px)]:flex',
+      'max-md:[@media(min-height:1052px)]:flex',
+      'max-md:[@media(min-height:1190px)]:flex',
+    ],
+  },
+  {
+    cols: 5,
+    show: [
+      'md:max-lg:flex',
+      'md:max-lg:[@media(min-height:914px)]:flex',
+      'md:max-lg:[@media(min-height:1052px)]:flex',
+      'md:max-lg:[@media(min-height:1190px)]:flex',
+    ],
+  },
+  {
+    cols: 7,
+    show: [
+      'lg:flex',
+      'lg:[@media(min-height:914px)]:flex',
+      'lg:[@media(min-height:1052px)]:flex',
+      'lg:[@media(min-height:1190px)]:flex',
+    ],
+  },
+] as const;
 
 /**
  * Pure-CSS visibility class for a resting service tile/ghost at `index`
  * (0..34), matching `serviceRestingCount` at every width and height.
  */
 export function serviceSlotClass(index: number): string {
-  if (index < 6) {
+  // the rows each width range needs before the tile shows (2 to 5)
+  const needs = SHOW_FROM_ROWS.map(({ cols }) =>
+    Math.max(2, Math.ceil((index + 1) / cols)),
+  );
+  if (needs.every((rows) => rows === 2)) {
     return '';
   }
-  if (index < 9) {
-    return 'max-md:hidden max-md:[@media(min-height:914px)]:flex';
-  }
-  if (index < 12) {
-    return 'max-md:hidden max-md:[@media(min-height:1052px)]:flex';
-  }
-  if (index < 14) {
-    return 'max-md:hidden max-md:[@media(min-height:1190px)]:flex';
-  }
-  if (index === 14) {
-    return 'hidden max-md:[@media(min-height:1190px)]:flex md:[@media(min-height:914px)]:flex';
-  }
-  if (index < 21) {
-    return 'hidden md:[@media(min-height:914px)]:flex';
-  }
-  if (index < 28) {
-    return 'hidden md:[@media(min-height:1052px)]:flex';
-  }
-  return 'hidden md:[@media(min-height:1190px)]:flex';
+  const shows = SHOW_FROM_ROWS.flatMap(({ show }, range) => {
+    const rows = needs[range] ?? 6;
+    return rows <= 5 ? [show[rows - 2]] : [];
+  });
+  return ['hidden', ...shows].join(' ');
 }
 
 // ---------------------------------------------------------------------------

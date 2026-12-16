@@ -1,4 +1,4 @@
-import { POPULAR_GRID_CLASS } from '@/components/services/popularStyles';
+import { PICK_GRID_CLASS } from '@/components/services/popularStyles';
 import Button from '@/components/ui/button/Button';
 import { CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import { PULSE } from '@/components/ui/ghost/ghosts';
@@ -11,7 +11,7 @@ import { WELCOME_COPY } from '@/lib/welcome/copy';
 
 import { SERVICE_SLOT_INDICES, serviceSlotClass } from '../../viewportFit';
 
-const GHOST_GRID_CLASS = cn(POPULAR_GRID_CLASS, PULSE);
+const GHOST_GRID_CLASS = cn(PICK_GRID_CLASS, PULSE);
 
 /** The picker's tiles while a region's services load, as many as fit */
 export function ServiceGhostGrid() {

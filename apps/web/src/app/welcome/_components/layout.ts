@@ -52,6 +52,8 @@ export const CENTERED_WIDE_COLUMN = cn(COLUMN, CENTERED, 'max-w-page');
 /** Connected apps card width matching Settings 1:1 (904px inner) so action rows sit on one line */
 export const SETTINGS_COLUMN = cn(COLUMN, CENTERED, 'max-w-[968px]');
 export const NARROW_COLUMN = cn(COLUMN, CENTERED, 'max-w-[640px]');
+/** Cards that belong together (the username's field and its preview): 24px apart, as the prototype, not the column's gap */
+export const CARD_STACK = 'flex flex-col gap-6';
 
 export const HEAD = 'flex flex-col items-center gap-4 text-center';
 export const HEAD_TITLE = 'font-display text-display text-balance text-white';

@@ -80,6 +80,17 @@ const HEIGHTS = [
   1270, 1271, 1400,
 ] as const;
 
+describe('serviceRestingCount', () => {
+  // 7 columns of tiles at 768 cut the names off ("BBC iPlay…") and crowded
+  // the logos under their + badges: 5 until lg
+  it('lays the tiles out 3, 5 and 7 across', () => {
+    expect(serviceRestingCount(390, 800)).toBe(6);
+    expect(serviceRestingCount(768, 800)).toBe(10);
+    expect(serviceRestingCount(1023, 914)).toBe(15);
+    expect(serviceRestingCount(1024, 800)).toBe(14);
+  });
+});
+
 describe('viewportFit CSS ↔ JS parity', () => {
   it('matches serviceRestingCount at every width and height', () => {
     for (const width of WIDTHS) {

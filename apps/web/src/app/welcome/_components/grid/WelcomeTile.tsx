@@ -147,7 +147,7 @@ const WelcomeTile = memo(function WelcomeTile({
           </button>
         ) : null}
       </div>
-      <div className="flex min-w-0 flex-col gap-0.5 px-0.5">
+      <div className="flex min-w-0 flex-col gap-0.5">
         <span className="truncate text-tile-title text-white">
           {tile.title}
         </span>

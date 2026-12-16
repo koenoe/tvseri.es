@@ -11,6 +11,7 @@ import type { Rest } from '@/lib/watchProviders/popular';
 import PickGrid from './PickGrid';
 import PopularHead from './PopularHead';
 import {
+  PICK_GRID_CLASS,
   POPULAR_CARD_CLASS,
   POPULAR_GRID_CLASS,
   POPULAR_MORE_CLASS,
@@ -118,7 +119,7 @@ export default function PopularCard({
     NO_MATCH
   ) : (
     <PickGrid
-      className={POPULAR_GRID_CLASS}
+      className={PICK_GRID_CLASS}
       folded={capped}
       onToggle={onToggle}
       picked={pick.picked}

@@ -51,7 +51,7 @@ export default function GridGhost({
                   <span
                     className={cn('block aspect-2/3 rounded-12', GHOST_FILL)}
                   />
-                  <div className="flex flex-col gap-1.5 px-0.5">
+                  <div className="flex flex-col gap-1.5">
                     <span className={cn(BAR, 'h-4 w-3/4')} />
                     {subline ? <span className={cn(BAR, 'h-3 w-1/2')} /> : null}
                   </div>

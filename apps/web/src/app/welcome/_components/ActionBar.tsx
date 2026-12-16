@@ -17,8 +17,9 @@ import {
   actionBarClass,
 } from './layout';
 
+/** `-ml-1.5` takes back its padding: the check lines up with the logo's edge */
 const QUIET_CLASS =
-  'pointer-events-auto inline-flex h-11 cursor-pointer items-center gap-1.5 px-1.5 text-body-sm font-medium whitespace-nowrap text-white/60 transition-colors hover:text-white disabled:pointer-events-none disabled:opacity-50';
+  'pointer-events-auto -ml-1.5 inline-flex h-11 cursor-pointer items-center gap-1.5 px-1.5 text-body-sm font-medium whitespace-nowrap text-white/60 transition-colors hover:text-white disabled:pointer-events-none disabled:opacity-50';
 
 /** The bar's quiet way out on the left (the last step's Skip & finish) */
 export type QuietAction = Readonly<{
@@ -87,7 +88,9 @@ export default function ActionBar({
             {WELCOME_COPY.actions.back}
           </Button>
         ) : (
-          <span className="md:hidden" />
+          // between sm and md the primary keeps its place on the right; on a
+          // phone it takes the row, flush with the column (no gap before it)
+          <span className="hidden sm:max-md:block" />
         )}
         <Button
           aria-disabled={blocked}

@@ -1,7 +1,7 @@
 import {
+  PICK_GRID_CLASS,
   POPULAR_CARD_CLASS,
   POPULAR_FILTER_CLASS,
-  POPULAR_GRID_CLASS,
   POPULAR_HEAD_CLASS,
   POPULAR_MORE_CLASS,
   POPULAR_TITLE_CLASS,
@@ -72,7 +72,7 @@ export default function ServicesGhost() {
                 </span>
               </div>
             </div>
-            <div className={POPULAR_GRID_CLASS}>
+            <div className={PICK_GRID_CLASS}>
               {SERVICE_SLOT_INDICES.map((key) => {
                 const tileClass = cn(
                   'flex flex-col items-center gap-2 rounded-16 px-2 pt-4 pb-3',

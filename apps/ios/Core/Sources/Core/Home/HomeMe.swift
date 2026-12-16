@@ -28,6 +28,8 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         /// An In progress row's line: a synced watch of the last week, as
         /// the server words it ("S02E06 · BBC iPlayer, Mon"); nil otherwise.
         public var recentSyncLabel: String?
+        /// The line's short form, the service alone, for a row too narrow for it
+        public var recentSyncService: String?
         public var runtime: Double
         public var season: Int
         public var seasonDone: Int
@@ -43,7 +45,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         private enum CodingKeys: String, CodingKey {
             case airedCount, airedPercent, allOutOn, backdrop, backdropColor
             case code, dripFact, episode, episodeTitle, facts, hasMoreAiredSeasons, lastWatchedAt
-            case lastWatchedCode, lastWatchedLabel, logo, logoRatio, poster, recentSyncLabel, runtime, season, seasonDone
+            case lastWatchedCode, lastWatchedLabel, logo, logoRatio, poster, recentSyncLabel, recentSyncService, runtime, season, seasonDone
             case seriesId, slug, still, timeLeftMinutes, title, totalCount
             case toWatch, watchedCount
         }
@@ -65,6 +67,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
             lastWatchedCode = try c.decodeIfPresent(String.self, forKey: .lastWatchedCode)
             lastWatchedLabel = try c.decodeIfPresent(String.self, forKey: .lastWatchedLabel)
             recentSyncLabel = try c.decodeIfPresent(String.self, forKey: .recentSyncLabel)
+            recentSyncService = try c.decodeIfPresent(String.self, forKey: .recentSyncService)
             logo = try c.decode(String.self, forKey: .logo)
             logoRatio = try c.decodeIfPresent(Double.self, forKey: .logoRatio)
             poster = try c.decode(String.self, forKey: .poster)

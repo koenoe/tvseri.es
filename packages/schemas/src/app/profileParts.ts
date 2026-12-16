@@ -102,9 +102,14 @@ export const AppContinueItemSchema = v.strictObject({
   poster: v.string(),
   /**
    * An In progress row's line (`recentSyncLabel`): a synced watch of the
-   * last week, "S02E06 · BBC iPlayer, Mon"; null otherwise
+   * last week, "BBC iPlayer, Mon"; null otherwise
    */
   recentSyncLabel: v.nullable(v.string()),
+  /**
+   * The same line's short form, the service alone ("Prime Video"), for a
+   * row too narrow for the whole line; null with `recentSyncLabel`
+   */
+  recentSyncService: v.nullable(v.string()),
   runtime: v.number(),
   season: v.number(),
   /** Done in the season (watched or skipped) */

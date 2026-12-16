@@ -105,12 +105,18 @@ struct InProgressLane: View {
                             BadgePill(text: item.code, variant: .code(minWidth: 50, height: 20))
 
                             if showsRecentSync, let recent = item.recentSyncLabel, !recent.isEmpty {
-                                // The web's row: the words alone, no glyph.
-                                Text(recent)
-                                    .kitFont(.meta)
-                                    .monospacedDigit()
-                                    .foregroundStyle(.white.opacity(0.6))
-                                    .lineLimit(1)
+                                // The web's row: the words alone, no glyph. A row too
+                                // narrow for the day draws the service alone, never a
+                                // cut-off "Prime Video, M…" (owner, 16 Dec).
+                                ViewThatFits(in: .horizontal) {
+                                    syncLine(recent, frame: "lane-sync-full")
+                                    if let service = item.recentSyncService, !service.isEmpty {
+                                        syncLine(service, frame: "lane-sync-short")
+                                    }
+                                }
+                                // Offered the whole width left of the badge, never half
+                                // of it shared with the Spacer below.
+                                .layoutPriority(1)
                             } else if let drip = item.dripFact, !drip.isEmpty {
                                 IconLine(.binge13, size: 12, gap: Spacing.s4, iconStyle: AnyShapeStyle(.white.opacity(0.6))) {
                                     Text(drip)
@@ -149,5 +155,15 @@ struct InProgressLane: View {
                 onOpenRemote(item, frame)
             }
         }
+    }
+
+    /// The row's synced line, in the row's meta type
+    private func syncLine(_ words: String, frame: String) -> some View {
+        Text(words)
+            .kitFont(.meta)
+            .monospacedDigit()
+            .foregroundStyle(.white.opacity(0.6))
+            .lineLimit(1)
+            .recordsSnapshotFrame(frame)
     }
 }

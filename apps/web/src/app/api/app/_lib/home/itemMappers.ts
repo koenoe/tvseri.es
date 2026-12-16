@@ -10,6 +10,7 @@ import {
   lastWatchedLabel,
   ownerFacts,
   recentSyncLabel,
+  recentSyncService,
 } from '@/components/up-next/upNextCopy';
 import { ticketDate } from '@/lib/home/premiereFormat';
 import { bingeRowFact } from '@/lib/profile/upNextWait';
@@ -73,6 +74,7 @@ export function continueItemOf(
       : null,
     poster: item.posterImage,
     recentSyncLabel: recentSyncLabel(item, now),
+    recentSyncService: recentSyncService(item, now),
     runtime: item.runtime ?? 0,
     season: item.season,
     seasonDone: done,

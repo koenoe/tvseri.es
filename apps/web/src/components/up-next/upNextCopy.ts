@@ -162,6 +162,22 @@ export function recentSyncLabel(
     : null;
 }
 
+/**
+ * The row line's short form, the service alone ("Prime Video"): a row too
+ * narrow for `recentSyncLabel` draws this instead, never a cut-off day
+ */
+export function recentSyncService(
+  item: Pick<UpNextItem, 'lastWatchedAt' | 'lastWatchedSource'>,
+  now: number,
+): string | null {
+  const service = item.lastWatchedSource
+    ? serviceOfSource(item.lastWatchedSource)
+    : null;
+  return service !== null && recentSyncLabel(item, now) !== null
+    ? APP_NAMES[service]
+    : null;
+}
+
 /** "Last watched S02E01 yesterday" / "… Oct 26"; synced watches lead with their service */
 export function lastWatchedLabel(
   item: Pick<

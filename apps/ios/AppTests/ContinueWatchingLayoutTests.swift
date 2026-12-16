@@ -114,6 +114,22 @@ extension WindowSuites {
             return (SnapshotFrames.frames, SnapshotFrames.mounted)
         }
 
+        /// Open wide, a row's synced line that won't fit beside the badge
+        /// draws the service alone, never a cut-off day ("Prime Video, M…",
+        /// 16 Dec); one that fits keeps its day.
+        @Test(arguments: [("Prime Video, Mon", "Prime Video", "lane-sync-full"), ("BBC iPlayer, last night", "BBC iPlayer", "lane-sync-short")])
+        func aRowsSyncedLineDropsItsDayRatherThanCutOff(_ line: String, _ service: String, _ drawn: String) async throws {
+            var data = try Self.data(series: 3, longTitle: false)
+            for index in data.items.indices.dropFirst() {
+                data.items[index].recentSyncLabel = line
+                data.items[index].recentSyncService = service
+            }
+            let (_, mounted) = try await Self.drawn(Self.section(data), in: SnapshotWindow.wide)
+            let other = drawn == "lane-sync-short" ? "lane-sync-full" : "lane-sync-short"
+            #expect((mounted[drawn] ?? 0) > 0, "\(line): \(drawn) isn't drawn")
+            #expect((mounted[other] ?? 0) == 0, "\(line): \(other) is drawn too")
+        }
+
         // MARK: - The sync note
 
         /// Open wide in the title row, on its line: the row keeps its height.

@@ -25,11 +25,6 @@ struct ProfileStatsView: View {
     }
 
     var body: some View {
-        page
-    }
-
-    @ViewBuilder
-    private var page: some View {
         // The numbers are only ever the picked year's (`session.stats`); the
         // year is picked from the page's Filter sheet (owner, 10 Dec: no
         // pills). Until they land the same sections

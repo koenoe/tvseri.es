@@ -63,9 +63,10 @@ extension HomeScreen {
             .padding(.bottom, pose.sectionGap)
         }
         // The Spotlight's art runs to the top edge under the status bar and
-        // under the Duo's right vertical bar; `TopEdgeClip` clips ONLY `y >= 0`
-        // so scrolled-off cards never peek above the top during zoom scale-down
-        // without cutting off the trailing bleed under the vertical bar.
+        // under the Duo's right vertical bar; `TopEdgeClip` keeps only
+        // `y >= -topInset` (the status bar's band and below), so scrolled-off
+        // cards never peek above it during zoom scale-down, without cutting off
+        // the trailing bleed under the vertical bar.
         .ignoresSafeArea(.container, edges: .top)
         .ignoresSafeArea(.keyboard)
         .clipShape(TopEdgeClip(topInset: insets.top > 0 ? insets.top : 120))

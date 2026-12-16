@@ -271,7 +271,7 @@ extension WindowSuites {
             let probes = VStack(alignment: .leading, spacing: Spacing.s20) {
                 ProfileOutNowLane(session: session, outNow: outNow, toast: ToastCenter())
                     .recordsSnapshotFrame("probe-outNow").frame(width: column)
-                ProfileCatchingUpLane(session: session, catchingUp: catchingUp, isDayZero: false, toast: ToastCenter())
+                ProfileCatchingUpLane(catchingUp: catchingUp, isDayZero: false, toast: ToastCenter())
                     .recordsSnapshotFrame("probe-catchingUp").frame(width: column)
                 ProfileComingUpLane(comingUp: comingUp)
                     .recordsSnapshotFrame("probe-comingUp").frame(width: column)

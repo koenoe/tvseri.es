@@ -34,16 +34,6 @@ extension View {
     }
 }
 
-/// `placeholderState(active)` as a modifier, for `EpisodeFacts`, which
-/// another branch is changing; it moves to `placeholderState(_:)` there.
-struct ConditionalPlaceholder: ViewModifier {
-    let active: Bool
-
-    func body(content: Content) -> some View {
-        content.placeholderState(active)
-    }
-}
-
 extension EnvironmentValues {
     /// A block above pulses already: ghosts inside it add no pulse of their own.
     @Entry var insideGhostPulse = false
@@ -91,8 +81,6 @@ enum GhostLook {
 /// white/14 edge on white/6; failed the dashed edge alone. It doesn't pulse
 /// itself: the block around it does (`ghostPulse(look.pulses)`).
 struct Ghost<S: InsettableShape>: View {
-    typealias Look = GhostLook
-
     let shape: S
     var look: GhostLook = .loading
     /// The fill on the white remote surface (`rkLine`) instead of white/5.

@@ -6,7 +6,6 @@ import SwiftUI
 /// strip (tapping `k` marks `0...k` watched with Undo), next-up subtitle, and
 /// season runway metadata.
 struct ProfileCatchingUpLane: View {
-    @Bindable var session: ProfileSession
     let catchingUp: ProfileOverview.CatchingUp
     let isDayZero: Bool
     let toast: ToastCenter

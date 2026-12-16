@@ -10,8 +10,6 @@ import SwiftUI
 @Observable
 @MainActor
 final class SearchState {
-    static var maxQueryLength: Int { SearchSession.maxQueryLength }
-
     let session: SearchSession
     var isOpen = false
     var shouldFocusOnOpen = true
@@ -49,13 +47,8 @@ final class SearchState {
     var isStale: Bool { session.isStale }
     var failedQuery: String? { session.failedQuery }
     var recent: [SearchRecentSeries] { session.recent }
-    var effectiveQueryEmpty: Bool { session.effectiveQueryEmpty }
     var showsRecents: Bool { session.showsRecents }
     var topResult: SearchSession.Top? { session.topResult }
-
-    static func normalizedKey(_ raw: String) -> String {
-        SearchSession.normalizedKey(raw)
-    }
 
     // MARK: - Presentation & navigation lifecycle
 

@@ -13,7 +13,6 @@ struct ProfileStatsGlanceSection: View {
     @Environment(\.redactionReasons) private var redaction
 
     private static let singleLetterMonths = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
-    private static let shortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
@@ -118,7 +117,7 @@ struct ProfileStatsGlanceSection: View {
     private var monthAxis: some View {
         if kitWide {
             HStack(spacing: 0) {
-                ForEach(Self.shortMonths, id: \.self) { label in
+                ForEach(RelativeDate.shortMonths, id: \.self) { label in
                     Text(label)
                         .kitFont(.caption)
                         .foregroundStyle(.white.opacity(0.6))

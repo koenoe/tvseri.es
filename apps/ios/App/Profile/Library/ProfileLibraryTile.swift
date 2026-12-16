@@ -13,7 +13,7 @@ struct ProfileLibraryTile: View {
     let isSelecting: Bool
     let isSelected: Bool
     let onToggleSelect: () -> Void
-    let onToggleWatchlist: (Bool) -> Void
+    let onToggleWatchlist: () -> Void
     let onOpenRemote: (CGRect) -> Void
     /// The shelf the tile is on: the owner's Watching shelf long-presses as
     /// In progress (the Remote), the owner's Stopped shelf offers Watching
@@ -107,7 +107,7 @@ struct ProfileLibraryTile: View {
                                 ? "Remove \(tile.title) from watchlist"
                                 : "Add \(tile.title) to watchlist"
                         ) {
-                            onToggleWatchlist(relation.onWatchlist)
+                            onToggleWatchlist()
                         }
                         .padding(Spacing.s8)
                     }

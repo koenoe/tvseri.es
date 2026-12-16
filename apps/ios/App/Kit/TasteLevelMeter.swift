@@ -45,11 +45,6 @@ struct TasteLevelMeter: View {
         self.size = size
     }
 
-    init(level: SeriesMe.TasteLevel, compact: Bool = false) {
-        self.level = level
-        self.size = compact ? .chip : .row
-    }
-
     var body: some View {
         let theme = TasteLevelTheme.resolve(level)
         // On a placeholder answer the meter is a flat ghost: every bar

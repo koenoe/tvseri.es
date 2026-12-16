@@ -32,8 +32,6 @@ struct GlassCapsule: ButtonStyle {
 }
 
 extension ButtonStyle where Self == GlassCapsule {
-    static var glassCapsule: GlassCapsule { GlassCapsule() }
-
     static func glassCapsule(
         _ size: CapsuleSize = .md,
         leadingIcon: Bool = false,

@@ -29,7 +29,7 @@ struct ShellOverlaysTests {
                         } else {
                             .series(.history(SeriesOverlayTarget(
                                 page: SeriesPage(id: 1, region: "US", model: model),
-                                fallbackSeries: Series.untitled(id: 1)
+                                fallbackSeries: Series.placeholder(ground: "", id: 1)
                             )))
                         }
                         overlays.open(target)

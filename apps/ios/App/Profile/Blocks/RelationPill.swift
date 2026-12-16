@@ -13,9 +13,7 @@ struct RelationPill: View {
     let badge: ProfileRelationBadge
     var variant: Variant = .slice
 
-    private static let greenTint = Color(.sRGB, red: 143 / 255, green: 220 / 255, blue: 90 / 255)
     private static let bothLoveText = Color(.sRGB, red: 201 / 255, green: 242 / 255, blue: 173 / 255)
-    private static let newText = Color(.sRGB, red: 185 / 255, green: 236 / 255, blue: 149 / 255)
 
     var body: some View {
         let iconSize: CGFloat = variant == .slice ? 13 : 11
@@ -40,7 +38,7 @@ struct RelationPill: View {
             }
         }
         .shadow(
-            color: badge.kind == .bothLove ? Self.greenTint.opacity(0.18) : .black.opacity(0.15),
+            color: badge.kind == .bothLove ? Color.superGreen.opacity(0.18) : .black.opacity(0.15),
             radius: badge.kind == .bothLove ? 7 : 6,
             y: badge.kind == .bothLove ? 0 : 4
         )
@@ -60,7 +58,7 @@ struct RelationPill: View {
     private var textColor: Color {
         switch badge.kind {
         case .bothLove: Self.bothLoveText
-        case .new: Self.newText
+        case .new: Color.superGreenInk
         default: .white.opacity(0.85)
         }
     }
@@ -68,9 +66,9 @@ struct RelationPill: View {
     private var backgroundColor: Color {
         switch (variant, badge.kind) {
         case (.slice, .bothLove):
-            Self.greenTint.opacity(0.20)
+            Color.superGreen.opacity(0.20)
         case (.slice, .new):
-            Self.greenTint.opacity(0.14)
+            Color.superGreen.opacity(0.14)
         case (.slice, _):
             .white.opacity(0.08)
         case (.tile, .bothLove):
@@ -84,8 +82,8 @@ struct RelationPill: View {
 
     private var ringColor: Color? {
         switch badge.kind {
-        case .bothLove: Self.greenTint.opacity(0.40)
-        case .new: Self.greenTint.opacity(0.22)
+        case .bothLove: Color.superGreen.opacity(0.40)
+        case .new: Color.superGreen.opacity(0.22)
         default: .white.opacity(0.08)
         }
     }

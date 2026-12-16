@@ -15,7 +15,6 @@ struct ProfileCalendarDayContent: View {
     /// LB39: one pager per page); on in the day's popover, card and sheet.
     var showsSteps = true
     var onNavigate: () -> Void
-    var onDismiss: () -> Void
 
     @Environment(\.closedCardDrag) private var closedCardDrag
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

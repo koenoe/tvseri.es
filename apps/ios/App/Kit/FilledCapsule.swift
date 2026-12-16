@@ -32,8 +32,6 @@ struct FilledCapsule: ButtonStyle {
 }
 
 extension ButtonStyle where Self == FilledCapsule {
-    static var filledCapsule: FilledCapsule { FilledCapsule() }
-
     static func filledCapsule(wide: Bool) -> FilledCapsule {
         FilledCapsule(wide: wide)
     }

@@ -17,8 +17,8 @@ enum ChipPaintCommit {
 }
 
 /// 5-column equal-width `MarkChip` grid with native drag-to-paint runs:
-/// - **Horizontal drag** across chips (`|vx| > |vy| * 1.15`) OR **press-and-hold
-///   (0.28 s) + drag** in any direction paints a consecutive run without fighting
+/// - **Horizontal drag** across chips (`|vx| > |vy| * 0.85`) OR **press-and-hold
+///   (0.20 s) + drag** in any direction paints a consecutive run without fighting
 ///   the enclosing vertical `ScrollView`.
 /// - **Plain vertical drag** yields straight to the `ScrollView`.
 /// - **Single tap** invokes `onTap`.

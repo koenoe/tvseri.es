@@ -21,8 +21,7 @@ struct LibraryCalendarDay: View {
                     calendar: calendar,
                     selectedDate: date,
                     showsSteps: false,
-                    onNavigate: {},
-                    onDismiss: {}
+                    onNavigate: {}
                 )
                 .recordsSnapshotFrame("calendar-day")
             } else {

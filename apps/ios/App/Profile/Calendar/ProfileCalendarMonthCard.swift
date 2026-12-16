@@ -171,8 +171,8 @@ struct ProfileCalendarMonthCard: View {
         let name = "\(month.label) \(String(month.year))"
         // The Library page's narrow header: the name at title3 (canvas, 10 Dec).
         let nameToken: KitFont = narrowHeader ? .title3 : .title2
-        let nameSize: CGFloat? = narrowHeader ? nil : kitWide ? 30 : 20
-        let nameLine: CGFloat? = narrowHeader ? nil : kitWide ? 36 : 28
+        let nameSize: CGFloat? = narrowHeader ? nil : 30
+        let nameLine: CGFloat? = narrowHeader ? nil : 36
         return HStack(alignment: .center, spacing: Spacing.s12) {
             ZStack(alignment: .leading) {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
@@ -317,9 +317,8 @@ struct ProfileCalendarMonthCard: View {
             if monthHasHeld {
                 HStack(spacing: Spacing.s6) {
                     if showsPosters {
-                        let badgeBg = Color(.sRGB, red: 14 / 255, green: 17 / 255, blue: 18 / 255)
                         ZStack {
-                            Circle().fill(badgeBg)
+                            Circle().fill(ProfileCalendarDayCell.badgeGround)
                             Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1)
                             GlyphIcon(glyph: .binge13, size: 11)
                                 .foregroundStyle(.white.opacity(0.8))

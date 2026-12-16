@@ -1514,7 +1514,7 @@
       }
     },
     "tabDiscover": {
-      "comment": "Tab: Discover (placeholder for now).",
+      "comment": "Tab: Discover.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {

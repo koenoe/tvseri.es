@@ -54,7 +54,6 @@ struct ScheduleTicketView: View {
         self.compactLayout = false
         self.source = source
         self.menuSurface = menuSurface
-        self.onBeforeNavigate = nil
     }
 
     init(

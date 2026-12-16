@@ -40,10 +40,7 @@ struct ProfileCalendarDayPopoverOverlay: View {
                     let content = ProfileCalendarDayContent(
                         calendar: calendar,
                         selectedDate: $selectedDate,
-                        showHeader: true,
-                        asSheet: false,
-                        onNavigate: onNavigate,
-                        onDismiss: onClose
+                        onNavigate: onNavigate
                     )
                     .padding(14)
 

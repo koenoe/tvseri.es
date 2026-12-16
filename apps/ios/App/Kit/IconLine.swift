@@ -58,15 +58,17 @@ struct IconLine<Words: View>: View {
         frame: String = "",
         @ViewBuilder words: () -> Words
     ) {
-        self.mark = glyph.map(Mark.glyph)
-        self.size = size
-        self.font = font
-        self.lineHeight = lineHeight
-        self.gap = gap
-        self.iconWeight = iconWeight
-        self.iconStyle = iconStyle
-        self.frame = frame
-        self.words = words()
+        self.init(
+            mark: glyph.map(Mark.glyph),
+            size: size,
+            font: font,
+            lineHeight: lineHeight,
+            gap: gap,
+            iconWeight: iconWeight,
+            iconStyle: iconStyle,
+            frame: frame,
+            words: words()
+        )
     }
 
     /// An SF Symbol the glyph set has no drawing for.
@@ -81,7 +83,31 @@ struct IconLine<Words: View>: View {
         frame: String = "",
         @ViewBuilder words: () -> Words
     ) {
-        self.mark = .symbol(systemName)
+        self.init(
+            mark: .symbol(systemName),
+            size: size,
+            font: font,
+            lineHeight: lineHeight,
+            gap: gap,
+            iconWeight: iconWeight,
+            iconStyle: iconStyle,
+            frame: frame,
+            words: words()
+        )
+    }
+
+    private init(
+        mark: Mark?,
+        size: CGFloat,
+        font: KitFont,
+        lineHeight: CGFloat?,
+        gap: CGFloat,
+        iconWeight: Font.Weight,
+        iconStyle: AnyShapeStyle?,
+        frame: String,
+        words: Words
+    ) {
+        self.mark = mark
         self.size = size
         self.font = font
         self.lineHeight = lineHeight
@@ -89,7 +115,7 @@ struct IconLine<Words: View>: View {
         self.iconWeight = iconWeight
         self.iconStyle = iconStyle
         self.frame = frame
-        self.words = words()
+        self.words = words
     }
 
     var body: some View {

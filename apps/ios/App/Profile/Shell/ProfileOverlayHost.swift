@@ -159,8 +159,7 @@ struct ProfileOverlayHost: ViewModifier {
                 showHeader: false,
                 asSheet: false,
                 maxScrollHeight: max(180, maxContentHeight - Spacing.s16),
-                onNavigate: { presentation.close() },
-                onDismiss: { presentation.close() }
+                onNavigate: { presentation.close() }
             )
             .padding(.top, Spacing.s12)
             .padding(.horizontal, Spacing.s16)
@@ -188,8 +187,7 @@ private struct ProfileCalendarDaySheetView: View {
                         selectedDate: $activeDate,
                         showHeader: false,
                         asSheet: true,
-                        onNavigate: onClose,
-                        onDismiss: onClose
+                        onNavigate: onClose
                     )
                     .padding(.horizontal, Spacing.s20)
                     .padding(.top, Spacing.s4)

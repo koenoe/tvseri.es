@@ -84,7 +84,10 @@ struct DesignSystemGuardrailTests {
         var found: [String: Int] = [:]
         for case let url as URL in files where url.pathExtension == "swift" {
             let lines = try String(contentsOf: url, encoding: .utf8).components(separatedBy: "\n")
-            let name = url.path().replacingOccurrences(of: app.path(), with: "").trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            // Both resolved: the enumerator may hand back /private/tmp for a checkout under /tmp
+            let name = url.resolvingSymlinksInPath().path()
+                .replacingOccurrences(of: app.resolvingSymlinksInPath().path(), with: "")
+                .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             for (index, line) in lines.enumerated() where line.contains("HStack(") {
                 // A `GlyphIcon` in the stack's first lines, then words.
                 for at in (index + 1)..<min(lines.count, index + 5) {

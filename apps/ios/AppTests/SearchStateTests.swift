@@ -18,7 +18,7 @@ struct SearchStateTests {
         let model = DemoServices.model(.signedOut)
         let long = String(repeating: "a", count: 120)
         state.updateQuery(long, model: model)
-        #expect(state.query.count == SearchState.maxQueryLength)
+        #expect(state.query.count == SearchSession.maxQueryLength)
     }
 
     @Test

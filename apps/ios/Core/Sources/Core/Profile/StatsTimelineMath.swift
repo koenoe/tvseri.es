@@ -26,7 +26,6 @@ public nonisolated enum StatsTimelineMath {
     public static let quarters = ["Jan–Mar", "Apr–Jun", "Jul–Sep", "Oct–Dec"]
 
     private static let daySeconds: Double = 86_400
-    private static let shortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     private static let fullMonths = [
         "January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December",
@@ -56,7 +55,7 @@ public nonisolated enum StatsTimelineMath {
             let fraction = span > 0 ? max(0, (monthStart - start) / span) : 0
             return MonthTick(
                 month: monthIndex,
-                shortLabel: shortMonths[monthIndex],
+                shortLabel: RelativeDate.shortMonths[monthIndex],
                 fullLabel: fullMonths[monthIndex],
                 fraction: fraction
             )

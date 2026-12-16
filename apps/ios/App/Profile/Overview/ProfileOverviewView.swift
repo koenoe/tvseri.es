@@ -67,7 +67,6 @@ struct ProfileOverviewView: View {
             Group {
                 if let favourites = overview.favourites {
                     ProfileFavouritesSection(
-                        session: session,
                         favourites: favourites,
                         isOwner: isOwner,
                         isDayZero: isDayZero,
@@ -169,7 +168,6 @@ struct ProfileOverviewView: View {
     ) -> some View {
         if let match = visitor.match {
             ProfileVisitorMatchCard(
-                session: session,
                 match: match,
                 username: identity.username,
                 toast: toast,
@@ -183,7 +181,6 @@ struct ProfileOverviewView: View {
         }
 
         ProfileVisitorWatchingNowSection(
-            session: session,
             watchingNow: visitor.watchingNow,
             toast: toast
         )
@@ -203,7 +200,6 @@ struct ProfileOverviewView: View {
             VStack(alignment: .leading, spacing: Spacing.s20) {
                 if let alsoWatching = visitor.alsoWatching {
                     ProfileAlsoWatchingLane(
-                        session: session,
                         alsoWatching: alsoWatching,
                         username: identity.username,
                         hasWatchingNow: visitor.watchingNow != nil,

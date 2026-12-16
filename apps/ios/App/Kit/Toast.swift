@@ -188,13 +188,14 @@ struct ToastOverlay: View {
                 let hasMultipleLines = (item.undo != nil && item.extra != nil) || (typeSize.isAccessibilitySize && (item.undo != nil || item.extra != nil))
                 let shape = hasMultipleLines ? AnyShape(RoundedRectangle(cornerRadius: 20)) : AnyShape(Capsule())
                 let fullWidth = fillsClosedWidth && pose == .closed
-                // One line is a 44 pt capsule: the words take 12 above and
+                // One line is a 48 pt capsule: the words take 12 above and
                 // below, the action its own 44 target, no padding stacked on it.
                 let hasAction = item.undo != nil || item.extra != nil
-                toastSurface(toastBody(item, stackActions: hasMultipleLines, fullWidth: fullWidth)
+                toastBody(item, stackActions: hasMultipleLines, fullWidth: fullWidth)
                     .padding(.leading, Spacing.s24)
                     .padding(.trailing, !hasMultipleLines && hasAction ? Spacing.s16 : Spacing.s24)
-                    .frame(maxWidth: fullWidth ? .infinity : nil, alignment: .leading), shape: shape)
+                    .frame(maxWidth: fullWidth ? .infinity : nil, alignment: .leading)
+                    .glassEffect(.regular, in: shape)
                     .shadow(color: .black.opacity(0.32), radius: 16, y: 8)
                     .recordsSnapshotFrame("toast")
                     .offset(y: max(0, dragY))
@@ -252,12 +253,6 @@ struct ToastOverlay: View {
         .sensoryFeedback(.error, trigger: center.current?.id) { _, _ in
             !isCovered && center.current?.isError == true
         }
-    }
-
-    @ViewBuilder
-    private func toastSurface(_ content: some View, shape: AnyShape) -> some View {
-        content
-            .glassEffect(.regular, in: shape)
     }
 
     @ViewBuilder

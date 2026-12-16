@@ -152,8 +152,7 @@ struct HubTileFace: View {
     static func wordmarkHeight(_ size: HubTile.Size, wide: Bool) -> CGFloat {
         switch size {
         case .big: wide ? 30 : 19
-        case .compact: wide ? 23 : 15
-        case .small: wide ? 23 : 15
+        case .compact, .small: wide ? 23 : 15
         }
     }
 

@@ -549,8 +549,7 @@ struct HistoricalBugPropertyTests {
                     showHeader: false,
                     asSheet: false,
                     maxScrollHeight: 480,
-                    onNavigate: {},
-                    onDismiss: {}
+                    onNavigate: {}
                 )
                 .frame(width: 334)
                 .environment(model)
@@ -857,7 +856,7 @@ extension WindowSuites {
                 isSelecting: false,
                 isSelected: false,
                 onToggleSelect: {},
-                onToggleWatchlist: { _ in },
+                onToggleWatchlist: {},
                 onOpenRemote: { _ in }
             )
             .frame(width: tileWidth, alignment: .topLeading)

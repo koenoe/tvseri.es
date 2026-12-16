@@ -14,7 +14,6 @@ struct ProfileStatsEveryDaySection: View {
     @State private var preparedCache: EveryDayPrepared?
 
     private static let stepAlphas: [Double] = [0.045, 0.14, 0.26, 0.46, 0.82]
-    private static let shortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
     var body: some View {
         let prepared = resolvedPrepared
@@ -86,7 +85,7 @@ struct ProfileStatsEveryDaySection: View {
         return LazyVGrid(columns: columns, spacing: Spacing.s16) {
             ForEach(prepared.months, id: \.monthIndex) { monthData in
                 VStack(alignment: .leading, spacing: Spacing.s6) {
-                    Text(Self.shortMonths[monthData.monthIndex])
+                    Text(RelativeDate.shortMonths[monthData.monthIndex])
                         .kitFont(.caption)
                         .foregroundStyle(.white.opacity(0.6))
 
@@ -150,7 +149,7 @@ struct ProfileStatsEveryDaySection: View {
 
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 HStack(spacing: 0) {
-                    ForEach(Self.shortMonths, id: \.self) { label in
+                    ForEach(RelativeDate.shortMonths, id: \.self) { label in
                         Text(label)
                             .kitFont(.caption)
                             .foregroundStyle(.white.opacity(0.6))

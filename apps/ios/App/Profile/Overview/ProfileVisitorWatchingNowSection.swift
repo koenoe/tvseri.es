@@ -6,7 +6,6 @@ import SwiftUI
 /// heading `"Watching now"` with shared `360 / 420 pt` hero card, `NewToYouTag(.hero)`
 /// top-left, `WatchlistAdd` top-right, 3 facts, and frosted `UpNextBar`.
 struct ProfileVisitorWatchingNowSection: View {
-    @Bindable var session: ProfileSession
     let watchingNow: ProfileOverview.WatchingNow?
     let toast: ToastCenter
 

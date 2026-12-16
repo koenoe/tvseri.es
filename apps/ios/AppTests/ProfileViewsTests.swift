@@ -172,8 +172,7 @@ extension WindowSuites {
                             selectedDate: .constant(target.date),
                             showHeader: false,
                             asSheet: false,
-                            onNavigate: {},
-                            onDismiss: {}
+                            onNavigate: {}
                         )
                         .padding(.horizontal, Spacing.s16)
                         .padding(.bottom, Spacing.s16)
@@ -196,8 +195,7 @@ extension WindowSuites {
                     selectedDate: .constant(target.date),
                     showHeader: true,
                     asSheet: true,
-                    onNavigate: {},
-                    onDismiss: {}
+                    onNavigate: {}
                 )
                 .padding(.horizontal, Spacing.s20)
                 .padding(.top, Spacing.s16)

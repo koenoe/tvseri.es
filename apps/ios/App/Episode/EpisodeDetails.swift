@@ -88,7 +88,6 @@ struct EpisodeDetails: View {
                 EpisodeRecordRow(
                     episode: episode,
                     fill: floatingFill,
-                    groundColor: Color(ink: series.art.backdropColor).mix(with: .white, by: 0.03, in: .device),
                     startWithDatePicker: startWithDatePicker,
                     showingDatePanel: $showingDatePanel,
                     onToggleWatch: onToggleWatch,

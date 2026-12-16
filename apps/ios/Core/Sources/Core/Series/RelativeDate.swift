@@ -20,7 +20,8 @@ public enum RelativeDate {
     }
 
     private static let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-    private static let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    /// The web's English month abbreviations, which the Stats pages share.
+    public static let shortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
     private static let utc: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
@@ -48,7 +49,7 @@ public enum RelativeDate {
         case 1: words = "Yesterday"
         case 2...6: words = weekdays[utc.component(.weekday, from: day) - 1]
         default:
-            let monthDay = "\(months[(parts.month ?? 1) - 1]) \(parts.day ?? 1)"
+            let monthDay = "\(shortMonths[(parts.month ?? 1) - 1]) \(parts.day ?? 1)"
             let sameYear = parts.year == today.year
             words = sameYear ? monthDay : "\(monthDay), \(parts.year ?? 0)"
         }
@@ -108,7 +109,7 @@ public enum RelativeDate {
         guard let month = parts.month, let year = parts.year, (1...12).contains(month) else {
             return nil
         }
-        return "\(months[month - 1]) \(year)"
+        return "\(shortMonths[month - 1]) \(year)"
     }
 
     /// True when both moments fall on one UTC day.

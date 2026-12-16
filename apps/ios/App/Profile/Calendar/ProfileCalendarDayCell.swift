@@ -8,6 +8,11 @@ import SwiftUI
 /// - Held Tall (`669×951`) & Open Wide (`951×669`, `CellPosters.tsx`): rounded card
 ///   with stacked miniature posters (`40×60` Tall, `46×69` Wide), marks, and `×N`.
 struct ProfileCalendarDayCell: View, Equatable {
+    /// Today's number, and the ground of a premiere or finale ring.
+    static let deepInk = Color(.sRGB, red: 18 / 255, green: 22 / 255, blue: 22 / 255)
+    /// The ×N and held badges' ground, here and in the month's key.
+    static let badgeGround = Color(.sRGB, red: 14 / 255, green: 17 / 255, blue: 18 / 255)
+
     nonisolated enum DotMark: Equatable, Sendable {
         case premiere
         case finale
@@ -134,10 +139,9 @@ struct ProfileCalendarDayCell: View, Equatable {
         let faded = !model.inMonth || gone
         let shownMarks = Array(model.dotMarks.prefix(3))
         let overflowCount = model.dotMarks.count - shownMarks.count
-        let todayInk = Color(.sRGB, red: 18 / 255, green: 22 / 255, blue: 22 / 255)
 
         let numberColor: Color = if model.isToday {
-            todayInk
+            Self.deepInk
         } else if model.isOpen {
             .white
         } else if !model.inMonth {
@@ -319,14 +323,13 @@ struct ProfileCalendarDayCell: View, Equatable {
             }
             .overlay(alignment: .topLeading) {
                 if model.hasPremiere || model.hasFinale {
-                    let ringGround = Color(.sRGB, red: 18 / 255, green: 22 / 255, blue: 22 / 255)
                     Group {
                         if model.hasPremiere {
                             Circle()
                                 .fill(Color.pink)
                         } else {
                             Circle()
-                                .fill(ringGround)
+                                .fill(Self.deepInk)
                                 .overlay {
                                     Circle().strokeBorder(Color.cyan, lineWidth: 2.5)
                                 }
@@ -334,7 +337,7 @@ struct ProfileCalendarDayCell: View, Equatable {
                     }
                     .frame(width: 10, height: 10)
                     .overlay {
-                        Circle().strokeBorder(ringGround, lineWidth: 1.5)
+                        Circle().strokeBorder(Self.deepInk, lineWidth: 1.5)
                     }
                     .opacity(contentOpacity)
                     .offset(x: -3, y: -3)
@@ -342,14 +345,13 @@ struct ProfileCalendarDayCell: View, Equatable {
             }
             .overlay(alignment: .topTrailing) {
                 if model.episodeCount > 1 {
-                    let badgeBg = Color(.sRGB, red: 14 / 255, green: 17 / 255, blue: 18 / 255)
                     Text("×\(model.episodeCount)")
                         .kitFont(.overline, tracking: 0)
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(model.isPast || !model.inMonth ? 0.6 : 1))
                         .padding(.horizontal, 5)
                         .frame(height: 18)
-                        .background(badgeBg, in: .capsule)
+                        .background(Self.badgeGround, in: .capsule)
                         .overlay {
                             Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1)
                         }
@@ -359,9 +361,8 @@ struct ProfileCalendarDayCell: View, Equatable {
             }
             .overlay(alignment: .bottomTrailing) {
                 if model.allHeld {
-                    let badgeBg = Color(.sRGB, red: 14 / 255, green: 17 / 255, blue: 18 / 255)
                     ZStack {
-                        Circle().fill(badgeBg)
+                        Circle().fill(Self.badgeGround)
                         Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1)
                         GlyphIcon(glyph: .binge13, size: 11)
                             .foregroundStyle(.white.opacity(0.8))

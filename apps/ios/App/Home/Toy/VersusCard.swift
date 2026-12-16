@@ -100,15 +100,14 @@ struct VersusCard: View {
         VersusResult(hint: versus.hint, chosen: chosen.map { $0 == .left ? pair.left : pair.right })
     }
 
-    @ViewBuilder private var another: some View {
-        if versus.pairs.count > 1 {
-            ToyCapsule(title: versus.another ?? ToyWords.anotherPair, icon: .shuffle16) {
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) {
-                    shown = (shown + 1) % versus.pairs.count
-                    chosen = nil
-                }
-                tapTick += 1
+    /// Only with more than one pair: both callers check.
+    private var another: some View {
+        ToyCapsule(title: versus.another ?? ToyWords.anotherPair, icon: .shuffle16) {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) {
+                shown = (shown + 1) % versus.pairs.count
+                chosen = nil
             }
+            tapTick += 1
         }
     }
 }

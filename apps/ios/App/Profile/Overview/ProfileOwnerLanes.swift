@@ -47,7 +47,6 @@ struct ProfileOwnerLanes: View {
         lane("almostDone") {
             if let almostDone = owner.almostDone {
                 ProfileAlmostDoneLane(
-                    session: session,
                     almostDone: almostDone,
                     hasUpNext: hasUpNext,
                     isDayZero: isDayZero,
@@ -91,7 +90,6 @@ struct ProfileOwnerLanes: View {
         lane("catchingUp") {
             if let catchingUp = owner.catchingUp {
                 ProfileCatchingUpLane(
-                    session: session,
                     catchingUp: catchingUp,
                     isDayZero: isDayZero,
                     toast: toast,

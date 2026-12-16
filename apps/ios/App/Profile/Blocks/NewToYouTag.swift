@@ -14,8 +14,6 @@ struct NewToYouTag: View {
 
     @Environment(\.redactionReasons) private var redaction
 
-    private static let greenInk = Color(.sRGB, red: 185 / 255, green: 236 / 255, blue: 149 / 255)
-    private static let greenFill = Color(.sRGB, red: 143 / 255, green: 220 / 255, blue: 90 / 255)
     private static let darkGlass = Color(.sRGB, red: 15 / 255, green: 21 / 255, blue: 17 / 255)
 
     var body: some View {
@@ -27,7 +25,7 @@ struct NewToYouTag: View {
                     .lineLimit(1)
             }
         }
-        .foregroundStyle(Self.greenInk)
+        .foregroundStyle(Color.superGreenInk)
         .fixedSize(horizontal: true, vertical: false)
         .padding(.leading, compact ? leadingCompactPadding : leadingPadding)
         .padding(.trailing, compact ? leadingCompactPadding : trailingPadding)
@@ -37,11 +35,11 @@ struct NewToYouTag: View {
             case .hero, .art:
                 Capsule()
                     .fill(Self.darkGlass.opacity(0.8))
-                    .overlay { Capsule().fill(Self.greenFill.opacity(0.18)) }
+                    .overlay { Capsule().fill(Color.superGreen.opacity(0.18)) }
                     .shadow(color: .black.opacity(0.7), radius: 7, y: 3)
             case .inline:
                 Capsule()
-                    .fill(Self.greenFill.opacity(0.13))
+                    .fill(Color.superGreen.opacity(0.13))
             }
         }
         // A ghost carries no green: on a placeholder answer it's a flat ghost

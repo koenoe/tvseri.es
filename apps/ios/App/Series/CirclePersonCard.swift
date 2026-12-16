@@ -7,7 +7,6 @@ import SwiftUI
 /// line 3 state glyph + state label. Tapping opens the member's profile.
 struct CirclePersonCard: View {
     let person: SeriesMe.CirclePerson
-    var inInspector = false
     var onDismissSheet: (() -> Void)? = nil
 
     @Environment(\.memberNavigator) private var members

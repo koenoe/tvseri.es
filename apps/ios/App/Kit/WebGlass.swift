@@ -5,15 +5,16 @@ import SwiftUI
 /// hero cards so frosted bars/pills keep web's deep smoky blur and top-lit specular edge without
 /// milky UIKit luminance boost or all-around white borders.
 enum WebGlass {
-    /// Exact web `UpNextArt` / `HeroArt` backdrop shade ink (`rgb(22, 27, 29)`).
-    static let cardShadeInk = Color(.sRGB, red: 22 / 255, green: 27 / 255, blue: 29 / 255)
+    /// Exact web `UpNextArt` / `HeroArt` backdrop shade ink (`rgb(22, 27, 29)`),
+    /// the bakes' `cardShadeCGColor`.
+    static let cardShadeInk = Color(cgColor: cardShadeCGColor)
     /// Web `BAR_GLASS`: `bg-white/[0.03]`
     static let barTintOpacity: Double = 0.03
     /// Web `GlassPill` / compact card pill: `bg-white/[0.06]`
     static let pillTintOpacity: Double = 0.06
     /// Web `GLASS`: `backdrop-blur-[12px]`
     nonisolated static let blurRadius: CGFloat = 12
-    /// `cardShadeInk` for the bakes.
+    /// The card shade for the bakes, off the main actor.
     nonisolated static var cardShadeCGColor: CGColor {
         CGColor(srgbRed: 22 / 255, green: 27 / 255, blue: 29 / 255, alpha: 1)
     }

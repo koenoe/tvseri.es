@@ -5,7 +5,6 @@ import SwiftUI
 /// count pill, cap 2 borderless `bg-white/4` rows (`40 × 60` poster, code pill,
 /// relative date, `NewToYouTag(.inline)`, and `32 × 32` `WatchlistAdd` circle).
 struct ProfileAlsoWatchingLane: View {
-    @Bindable var session: ProfileSession
     let alsoWatching: ProfileOverview.AlsoWatching
     let username: String
     let hasWatchingNow: Bool

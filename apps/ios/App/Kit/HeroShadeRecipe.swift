@@ -34,8 +34,6 @@ nonisolated struct HeroShadeRecipe: Equatable {
     /// 55% this far below it, the colour itself at the ambient's foot.
     let fadeAbove: CGFloat
     let fadeBelow: CGFloat
-    /// The ambient's blur.
-    let blur: CGFloat
     /// The desktop's left tint, at full strength; `sideStrength` scales it.
     let side: Stops
     /// 0 in a portrait window, rising to 1 at 4:3 landscape.
@@ -65,8 +63,6 @@ nonisolated struct HeroShadeRecipe: Equatable {
         headerEnd = height * 130 / band
         fadeAbove = height * 120 / band
         fadeBelow = height * 80 / band
-        // The phone's 44 px blur on its band, relative to the box.
-        blur = height * 44 / band
         sideStrength = Self.sideStrength(window)
     }
 

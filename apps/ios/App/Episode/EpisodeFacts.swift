@@ -63,20 +63,19 @@ struct EpisodeFacts: View {
                         MetaItem(text: episode.runtime, glyph: .clock13)
                     }
                     EpisodeRating(rating: loadingExtras ? Episode.Rating(rated: false, text: "8.4 IMDb") : episode.rating)
-                        .modifier(ConditionalPlaceholder(active: loadingExtras))
+                        .placeholderState(loadingExtras)
                 }
             }
             if extrasFailed {
                 CreditsUnavailable()
             } else {
                 EpisodeFaces(credits: loadingExtras ? Episode.placeholder.credits : episode.credits)
-                    .modifier(ConditionalPlaceholder(active: loadingExtras))
+                    .placeholderState(loadingExtras)
             }
             if record {
                 EpisodeRecordRow(
                     episode: episode,
                     fill: .white.opacity(0.08),
-                    groundColor: Color(ink: series.art.backdropColor).mix(with: .white, by: 0.03, in: .device),
                     startWithDatePicker: startWithDatePicker,
                     showingDatePanel: $showingDatePanel,
                     onToggleWatch: onToggleWatch,

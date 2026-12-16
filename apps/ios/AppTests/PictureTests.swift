@@ -26,7 +26,7 @@ struct PictureTests {
     func eachKindAsksForOneFileOpenTallAndWide(_ kind: Picture.Kind, _ sent: String, _ asked: String) {
         let url = Self.tmdb(sent, "/a.jpg")
         for pose in [Pose.tall, .wide] {
-            #expect(Picture.address(url, kind: kind, pose: pose, displayScale: 3)?.absoluteString == Self.tmdb(asked, "/a.jpg"))
+            #expect(Picture.address(url, slot: kind.slot, pose: pose, displayScale: 3)?.absoluteString == Self.tmdb(asked, "/a.jpg"))
         }
     }
 
@@ -44,7 +44,7 @@ struct PictureTests {
     ])
     func closedAPosterAsksForTheSmallerFile(_ kind: Picture.Kind, _ sent: String, _ asked: String) {
         let url = Self.tmdb(sent, "/a.jpg")
-        #expect(Picture.address(url, kind: kind, pose: .closed, displayScale: 3)?.absoluteString == Self.tmdb(asked, "/a.jpg"))
+        #expect(Picture.address(url, slot: kind.slot, pose: .closed, displayScale: 3)?.absoluteString == Self.tmdb(asked, "/a.jpg"))
     }
 
     /// The closed file still covers the closed row's poster in pixels.
@@ -61,7 +61,7 @@ struct PictureTests {
         let failed = PictureSource.current(PictureSource.candidates(poster, kind: .poster, standIn: ""), failed: [poster])
         #expect(missing == nil)
         #expect(failed == nil)
-        #expect(Picture.address("", kind: .poster, pose: .closed, displayScale: 3) == nil)
+        #expect(Picture.address("", slot: Picture.Kind.poster.slot, pose: .closed, displayScale: 3) == nil)
     }
 
     @Test func aStillFallsToItsStandInThenThePlaceholder() {

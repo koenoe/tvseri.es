@@ -140,7 +140,7 @@ struct ProfileLibraryView: View {
                             toast.show(LibrarySelection.cappedMessage, isError: true)
                         }
                     },
-                    onToggleWatchlist: { _ in
+                    onToggleWatchlist: {
                         model.press(
                             .watchlist,
                             seriesID: tile.id,

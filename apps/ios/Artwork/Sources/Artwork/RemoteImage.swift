@@ -21,11 +21,6 @@ public struct RemoteImage<Loading: View>: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// The web's `--ease-out`, cubic-bezier(0.23, 1, 0.32, 1), over 600 ms.
-    private static var fade: Animation {
-        .timingCurve(0.23, 1, 0.32, 1, duration: 0.6)
-    }
-
     /// - Parameters:
     ///   - alignment: where a fitted picture sits in its frame (title art
     ///     sits bottom-leading).
@@ -63,7 +58,7 @@ public struct RemoteImage<Loading: View>: View {
                     .serialize(by: DecodingCacheSerializer.shared)
                     // Memory hits draw on frame 1 without fading; only fresh
                     // loads fade in over 600 ms.
-                    .loadTransition(fades && !reduceMotion ? .opacity : AnyTransition.identity, animation: fades && !reduceMotion ? Self.fade : nil)
+                    .loadTransition(fades && !reduceMotion ? .opacity : AnyTransition.identity, animation: fades && !reduceMotion ? Animation.pictureFade : nil)
                     .placeholder { placeholder }
                     .onSuccess { result in
                         let image = result.image
@@ -78,5 +73,13 @@ public struct RemoteImage<Loading: View>: View {
                     .aspectRatio(contentMode: contentMode)
             }
             .clipped()
+    }
+}
+
+extension Animation {
+    /// A picture's fade in, shared by the baked glass and the hero's veil:
+    /// the web's `--ease-out`, cubic-bezier(0.23, 1, 0.32, 1), over 600 ms.
+    public static var pictureFade: Animation {
+        .timingCurve(0.23, 1, 0.32, 1, duration: 0.6)
     }
 }

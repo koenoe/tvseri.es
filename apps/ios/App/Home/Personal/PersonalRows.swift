@@ -12,7 +12,8 @@ struct ThisWeekSection: View {
     @Environment(\.pose) private var pose
     @State private var phoneExpanded = false
 
-    private static let phoneShown = 3
+    /// Rows a phone shows before the fold pill; the ghost holds as many.
+    static let phoneShown = 3
 
     var body: some View {
         if !items.isEmpty {
@@ -65,8 +66,6 @@ struct ThisWeekGhost: View {
 
     @Environment(\.pose) private var pose
 
-    private static let phoneShown = 3
-
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.headGap) {
             SectionHeader(
@@ -80,7 +79,7 @@ struct ThisWeekGhost: View {
 
             Group {
                 if pose == .closed {
-                    let visibleCount = min(max(count, 1), Self.phoneShown)
+                    let visibleCount = min(max(count, 1), ThisWeekSection.phoneShown)
                     VStack(spacing: Spacing.s12) {
                         ForEach(0..<visibleCount, id: \.self) { _ in
                             ScheduleTicketGhost()
@@ -88,7 +87,7 @@ struct ThisWeekGhost: View {
                         // The "N more this week" pill's place past three
                         // (web `ThisWeekGhost`'s fold), so the tickets and
                         // what follows land where their ghosts were.
-                        if count > Self.phoneShown {
+                        if count > ThisWeekSection.phoneShown {
                             Ghost(shape: Capsule())
                                 .frame(width: 144, height: CapsuleSize.sm.height)
                         }
@@ -251,7 +250,6 @@ struct IfYouLikedCard: View {
     let data: HomeMe.IfYouLiked
 
     @Environment(AppModel.self) private var model
-    @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.dynamicTypeSize) private var typeSize
 

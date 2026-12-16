@@ -23,7 +23,7 @@ struct TasteLevelTheme: Sendable, Equatable {
         switch level {
         case .super:
             TasteLevelTheme(
-                color: Color(.sRGB, red: 143 / 255, green: 220 / 255, blue: 90 / 255),
+                color: .superGreen,
                 glowTint: 0.13,
                 litSteps: 6,
                 word: "Super"
@@ -72,4 +72,12 @@ struct TasteLevelTheme: Sendable, Equatable {
             )
         }
     }
+}
+
+extension Color {
+    /// The Super tier's green, which the Profile's "New to you" and "Both
+    /// love" marks share (the web's one hex).
+    static let superGreen = Color(.sRGB, red: 143 / 255, green: 220 / 255, blue: 90 / 255)
+    /// Words on that green ("New to you").
+    static let superGreenInk = Color(.sRGB, red: 185 / 255, green: 236 / 255, blue: 149 / 255)
 }

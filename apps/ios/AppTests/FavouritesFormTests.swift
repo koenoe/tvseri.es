@@ -84,7 +84,6 @@ extension WindowSuites {
             let favourites = try #require(overview.favourites)
             let model = DemoServices.model(.signedIn)
             let section = ProfileFavouritesSection(
-                session: ProfileSession(username: "alex"),
                 favourites: favourites,
                 isOwner: true,
                 isDayZero: false,
@@ -159,7 +158,6 @@ extension WindowSuites {
             let overview = ProfilePlaceholders.decode(DemoProfileData.overviewOwner) as ProfileOverview
             let favourites = try #require(overview.favourites)
             let section = ProfileFavouritesSection(
-                session: ProfileSession(username: "alex"),
                 favourites: favourites,
                 isOwner: true,
                 isDayZero: false,

@@ -20,7 +20,6 @@ struct ProfileSectionHead<Trailing: View>: View {
     var size: Size = .main
     var dotColor: Color? = nil
     var dotHollow = false
-    var dotGlow = false
     var count: Int? = nil
     @ViewBuilder let trailing: () -> Trailing
 
@@ -29,7 +28,6 @@ struct ProfileSectionHead<Trailing: View>: View {
         size: Size = .main,
         dotColor: Color? = nil,
         dotHollow: Bool = false,
-        dotGlow: Bool = false,
         count: Int? = nil,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
@@ -37,7 +35,6 @@ struct ProfileSectionHead<Trailing: View>: View {
         self.size = size
         self.dotColor = dotColor
         self.dotHollow = dotHollow
-        self.dotGlow = dotGlow
         self.count = count
         self.trailing = trailing
     }
@@ -46,7 +43,7 @@ struct ProfileSectionHead<Trailing: View>: View {
         HStack(alignment: .center, spacing: 14) {
             HStack(alignment: .center, spacing: 10) {
                 if let dotColor {
-                    ProfileDot(color: dotColor, hollow: dotHollow, glow: dotGlow)
+                    ProfileDot(color: dotColor, hollow: dotHollow)
                 }
 
                 Text(title)
@@ -80,7 +77,6 @@ extension ProfileSectionHead where Trailing == EmptyView {
         size: Size = .main,
         dotColor: Color? = nil,
         dotHollow: Bool = false,
-        dotGlow: Bool = false,
         count: Int? = nil
     ) {
         self.init(
@@ -88,7 +84,6 @@ extension ProfileSectionHead where Trailing == EmptyView {
             size: size,
             dotColor: dotColor,
             dotHollow: dotHollow,
-            dotGlow: dotGlow,
             count: count,
             trailing: { EmptyView() }
         )

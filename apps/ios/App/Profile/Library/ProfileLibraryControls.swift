@@ -10,9 +10,4 @@ final class ProfileLibraryControls {
         didSet { if !isSelecting { selection.clear() } }
     }
     var selection = LibrarySelection()
-
-    /// Another shelf: nothing selected carries over.
-    func reset() {
-        isSelecting = false
-    }
 }

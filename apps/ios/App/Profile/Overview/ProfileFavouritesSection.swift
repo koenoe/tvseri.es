@@ -6,7 +6,6 @@ import SwiftUI
 /// the profile's one accordion (`SliceAccordion`) of up to 5 favourites, owner
 /// finished suggestions when empty, and visitor `RelationPill`.
 struct ProfileFavouritesSection: View {
-    @Bindable var session: ProfileSession
     let favourites: ProfileOverview.Favourites
     let isOwner: Bool
     let isDayZero: Bool

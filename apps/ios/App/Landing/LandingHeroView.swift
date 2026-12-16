@@ -122,11 +122,11 @@ private struct LandingTitle: View {
     let wide: Bool
 
     var body: some View {
-        let name = Text(verbatim: title).typesettingLanguage(language(lang))
+        let name = Text(verbatim: title).typesettingLanguage(TitleWall.language(lang))
         Group {
             if let native {
                 let own = Text(verbatim: native.text)
-                    .typesettingLanguage(language(native.lang))
+                    .typesettingLanguage(TitleWall.language(native.lang))
                     .foregroundStyle(.white.opacity(0.6))
                 if wide {
                     Text("\(name)\u{2003}\(own)")
@@ -141,10 +141,6 @@ private struct LandingTitle: View {
         .foregroundStyle(.white)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
-    }
-
-    private func language(_ code: String) -> Locale.Language {
-        code.isEmpty ? Locale.Language(identifier: "en") : Locale.Language(identifier: code)
     }
 }
 

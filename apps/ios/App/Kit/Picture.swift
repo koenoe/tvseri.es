@@ -195,11 +195,6 @@ struct Picture: View {
         return URL(string: TMDBImage.sized(url, pixels: pixels))
     }
 
-    /// The address for a kind's own slot.
-    static func address(_ url: String, kind: Kind, pose: Pose, displayScale: CGFloat) -> URL? {
-        address(url, slot: kind.slot, pose: pose, displayScale: displayScale)
-    }
-
     /// The widest a slot draws in `pose` where that's under its box. Closed,
     /// a poster is at most the row's 140 (420 px on the Duo: TMDB's w500,
     /// not the open rows' w780). The other slots ask for the same file in

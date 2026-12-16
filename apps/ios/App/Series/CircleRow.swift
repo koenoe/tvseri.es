@@ -163,7 +163,7 @@ private struct CircleNamedPerson: View {
     var body: some View {
         HStack(spacing: 7) {
             if let level = person.level, level != .unknown {
-                TasteLevelMeter(level: level, compact: true)
+                TasteLevelMeter(level: level, size: .chip)
             }
             Text(person.username)
                 .kitFont(.meta, weight: .semibold)

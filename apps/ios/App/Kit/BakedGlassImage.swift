@@ -1,3 +1,4 @@
+import Artwork
 import SwiftUI
 
 /// Draws a glass bake (`GlassBake`) stretched to its frame. A bake already
@@ -39,11 +40,6 @@ struct BakedGlassImage: View {
             guard !Task.isCancelled else { return }
         }
         guard let baked = await GlassBake.bake(key, make: make), !Task.isCancelled else { return }
-        withAnimation(resizing || reduceMotion || !fades ? nil : Self.fade) { last = baked }
-    }
-
-    /// `RemoteImage`'s fade: the web's `--ease-out` over 600 ms.
-    private static var fade: Animation {
-        .timingCurve(0.23, 1, 0.32, 1, duration: 0.6)
+        withAnimation(resizing || reduceMotion || !fades ? nil : Animation.pictureFade) { last = baked }
     }
 }

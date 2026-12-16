@@ -67,7 +67,6 @@ struct CirclePanelBody: View {
                             ForEach(group.people) { person in
                                 CirclePersonCard(
                                     person: person,
-                                    inInspector: inInspector,
                                     onDismissSheet: onDismissSheet
                                 )
                             }

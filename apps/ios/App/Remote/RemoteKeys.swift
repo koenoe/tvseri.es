@@ -68,11 +68,7 @@ struct RemoteKeys: View {
                     glyph: .history20,
                     state: .ready
                 ) {
-                    if let onOpenHistory {
-                        onOpenHistory()
-                    } else {
-                        onClose?()
-                    }
+                    openHistory()
                 }
                 KeyButton(title: .addToFavourites, glyph: .heart20, state: .off) {}
                     .ghostFace(key, fill: .rkLine)
@@ -118,11 +114,7 @@ struct RemoteKeys: View {
                     glyph: .history20,
                     state: .ready
                 ) {
-                    if let onOpenHistory {
-                        onOpenHistory()
-                    } else {
-                        onClose?()
-                    }
+                    openHistory()
                 }
                 KeyButton(title: .addToFavourites, glyph: .heart20, state: .off) {}
                 KeyButton(title: .addToWatchlist, glyph: .bookmark20, state: .off) {}
@@ -191,12 +183,7 @@ struct RemoteKeys: View {
                     glyph: .history20,
                     state: .ready
                 ) {
-                    // DESIGN.md: host owns closing Remote before presenting Watch History.
-                    if let onOpenHistory {
-                        onOpenHistory()
-                    } else {
-                        onClose?()
-                    }
+                    openHistory()
                 }
                 .keyboardShortcut("e", modifiers: [])
 
@@ -405,6 +392,16 @@ struct RemoteKeys: View {
 
     private func state(of key: RemoteKey) -> RemoteKeyState {
         model.isSigningIn && pressed == key ? .pending : .ready
+    }
+
+    /// Edit watch history. DESIGN.md: the host owns closing the Remote
+    /// before it presents Watch History; without one the key just closes.
+    private func openHistory() {
+        if let onOpenHistory {
+            onOpenHistory()
+        } else {
+            onClose?()
+        }
     }
 
     private func signIn(from key: RemoteKey) {

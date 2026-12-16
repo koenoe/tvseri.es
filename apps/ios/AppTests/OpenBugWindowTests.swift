@@ -112,7 +112,7 @@ extension WindowSuites {
                 let view = NavigationStack {
                     ProfileLibraryTile(
                         tile: tile, isOwner: true, showHeart: true, isSelecting: false, isSelected: false,
-                        onToggleSelect: {}, onToggleWatchlist: { _ in }, onOpenRemote: { _ in }
+                        onToggleSelect: {}, onToggleWatchlist: {}, onOpenRemote: { _ in }
                     )
                     .frame(width: 112)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

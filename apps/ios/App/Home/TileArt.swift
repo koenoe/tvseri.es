@@ -31,9 +31,9 @@ struct TileArt: View {
             }
             .overlay(alignment: .bottomLeading) {
                 TitleArt(logo: logo, title: title, variant: variant, box: logoBox)
-                    .padding(.leading, sideInset)
-                    .padding(.trailing, sideInset)
-                    .padding(.bottom, footInset)
+                    .padding(.leading, inset)
+                    .padding(.trailing, inset)
+                    .padding(.bottom, inset)
             }
             .clipped()
     }
@@ -62,14 +62,8 @@ struct TileArt: View {
         }
     }
 
-    private var sideInset: CGFloat {
-        switch style {
-        case .lead: pose == .wide ? Spacing.s20 : Spacing.s16
-        case .ticket: Spacing.s16
-        }
-    }
-
-    private var footInset: CGFloat {
+    /// The same inset at the sides and the foot.
+    private var inset: CGFloat {
         switch style {
         case .lead: pose == .wide ? Spacing.s20 : Spacing.s16
         case .ticket: Spacing.s16

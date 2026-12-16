@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 /// Posters in a grid at the page's width (the web's `ShowGridList`, a
-/// length's "All series"): two across closed, four held tall, five open
+/// length's "All series"): two across closed, three held tall, five open
 /// wide; 12 across and 20 down apart (16 and 28 open wide). Each the shared
 /// poster tile over its caption.
 struct PosterGrid: View {

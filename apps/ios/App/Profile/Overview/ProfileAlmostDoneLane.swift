@@ -5,7 +5,6 @@ import SwiftUI
 /// borderless `bg-white/4` rows with segmented progress bars, responsive `toGo`
 /// placement, and an optimistic eye toggle with Undo toast.
 struct ProfileAlmostDoneLane: View {
-    @Bindable var session: ProfileSession
     let almostDone: ProfileOverview.AlmostDone
     let hasUpNext: Bool
     let isDayZero: Bool

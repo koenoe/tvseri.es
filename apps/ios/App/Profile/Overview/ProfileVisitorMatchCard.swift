@@ -7,7 +7,6 @@ import SwiftUI
 /// tappable tier-underlined `ProofLine`, and 3-column `New to you` poster grid
 /// with bottom-centered `WatchlistAdd` circles.
 struct ProfileVisitorMatchCard: View {
-    @Bindable var session: ProfileSession
     let match: ProfileOverview.Match
     let username: String
     let toast: ToastCenter

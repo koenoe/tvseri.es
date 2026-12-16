@@ -227,7 +227,7 @@ struct ProfilePickOneSection: View {
                     .environment(\.toastCenter, toast)
             } else {
                 Button {
-                    pickAnother(deckCount: deckCount)
+                    pickAnother()
                 } label: {
                     HStack(spacing: Spacing.s8) {
                         GlyphIcon(glyph: .shuffle16, size: 16)
@@ -255,9 +255,9 @@ struct ProfilePickOneSection: View {
         orderedCards = deck
     }
 
-    private func pickAnother(deckCount: Int) {
+    private func pickAnother() {
         var deck = activeCards
-        guard deckCount > 1 else { return }
+        guard deck.count > 1 else { return }
         let shift = Int.random(in: 1..<deck.count)
         let prefix = Array(deck.prefix(shift))
         deck.removeFirst(shift)

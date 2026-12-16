@@ -127,7 +127,7 @@ struct HeroVeil: View {
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .animation(reduceMotion ? nil : Self.fade, value: shown)
+        .animation(reduceMotion ? nil : Animation.pictureFade, value: shown)
     }
 
     /// Holds the copy for this box, or waits for the ambient to load and
@@ -217,10 +217,5 @@ struct HeroVeil: View {
                 context.fill(CGRect(x: 0, y: CGFloat(row), width: size.width, height: 1))
             }
         }
-    }
-
-    /// `RemoteImage`'s fade: the web's `--ease-out` over 600 ms.
-    private static var fade: Animation {
-        .timingCurve(0.23, 1, 0.32, 1, duration: 0.6)
     }
 }

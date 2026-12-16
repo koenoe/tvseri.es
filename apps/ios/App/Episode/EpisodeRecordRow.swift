@@ -11,7 +11,6 @@ struct EpisodeRecordRow: View {
     /// White/8 in the column open wide; a solid mix of the ground when it
     /// floats over the credits closed.
     let fill: Color
-    var groundColor: Color = Color(white: 0.14)
     var startWithDatePicker = false
     @Binding var showingDatePanel: Bool
     var onToggleWatch: (() -> Void)? = nil

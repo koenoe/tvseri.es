@@ -5,8 +5,8 @@ import SwiftUI
 /// server's order (Directed by, Written by, Guest starring, Starring, the
 /// rest): each role's overline, then crew as names and cast as name ·
 /// character pairs in two equal columns. Open wide it's the board's roll
-/// (blocks 48 apart after a 300 pt lead, so the names rise from the box's
-/// middle); closed and tall the web's below-lg list (16 apart, crew names on
+/// (blocks 32 apart after a 100 pt lead, so the names start clear of the top
+/// fade); closed and tall the web's below-lg list (16 apart, crew names on
 /// one line). The roll draws it twice; the copy is hidden from VoiceOver.
 struct CreditBlocks: View {
     let credits: [Episode.Credit]

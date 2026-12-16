@@ -35,6 +35,12 @@ struct TitleWall: View {
             }
         }
     }
+
+    /// A title's typesetting language, English where the answer names none;
+    /// the landing hero sets its name the same way.
+    static func language(_ code: String) -> Locale.Language {
+        Locale.Language(identifier: code.isEmpty ? "en" : code)
+    }
 }
 
 /// A card: the card surface under a 4 pt rule in its colour, the title in
@@ -62,13 +68,13 @@ private struct TitleCardView: View {
                         .foregroundStyle(.white)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
-                        .typesettingLanguage(Self.language(lines.lang))
+                        .typesettingLanguage(TitleWall.language(lines.lang))
                     if !lines.other.isEmpty {
                         Text(verbatim: lines.other)
                             .kitFont(.meta, evenLines: true)
                             .foregroundStyle(.white.opacity(0.6))
                             .lineLimit(1)
-                            .typesettingLanguage(Self.language(lines.otherLang))
+                            .typesettingLanguage(TitleWall.language(lines.otherLang))
                     }
                 }
                 // Its own two lines first; the spacer under it gives way.
@@ -99,9 +105,5 @@ private struct TitleCardView: View {
         .seriesZoomSource(route)
         .accessibilityLabel(Text(verbatim: lines.title))
         .accessibilityValue(Text(verbatim: ([lines.other] + meta.map { $0.text.text(wide: wide) }).filter { !$0.isEmpty }.joined(separator: ", ")))
-    }
-
-    static func language(_ code: String) -> Locale.Language {
-        Locale.Language(identifier: code.isEmpty ? "en" : code)
     }
 }

@@ -8,13 +8,13 @@ describe('shelfPart: the welcome step a shelf counts on', () => {
     expect(shelfPart('watchlist')).toBe('watching');
   });
 
-  it('counts Up to date and Finished on Watched', () => {
+  it('counts Up to date, Finished and Stopped on Watched: history', () => {
     expect(shelfPart('up-to-date')).toBe('watched');
     expect(shelfPart('finished')).toBe('watched');
+    expect(shelfPart('stopped')).toBe('watched');
   });
 
-  it('counts Stopped and the views over shelves on neither', () => {
-    expect(shelfPart('stopped')).toBeNull();
+  it('counts the views over shelves on neither', () => {
     expect(shelfPart('favourites')).toBeNull();
     expect(shelfPart('all')).toBeNull();
   });

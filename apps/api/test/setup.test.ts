@@ -32,6 +32,15 @@ const listItem = (list: string, id: number) => ({
   sk: `LIST#${list}#ITEM#${id}`,
 });
 
+const stopped = (id: number) => ({
+  paused: 'stop',
+  pausedAt: NOW,
+  pk: `USER#${USER_ID}`,
+  seriesId: id,
+  sk: `PREF#SERIES#${id}`,
+  stoppedAt: { at: NOW, code: 'S01E05' },
+});
+
 const plexToken = {
   createdAt: new Date(NOW).toISOString(),
   gsi1pk: `USER#${USER_ID}#TYPE#plex`,
@@ -123,12 +132,21 @@ describe('Setup status', () => {
     });
   });
 
-  // A season stop picked on Watched lands In progress
   it('counts In progress as watching only', async () => {
     newUser();
     db.seed('Lists', [listItem('IN_PROGRESS', 1)]);
     expect(await status()).toMatchObject({
       parts: { watched: false, watching: true },
+    });
+  });
+
+  // Owner decision 16 Dec: a partial watch picked on Watched is history.
+  // It lands Stopped, still on the In progress list, and counts on Watched
+  it('counts a stopped series as watched only, whatever list holds it', async () => {
+    newUser();
+    db.seed('Lists', [listItem('IN_PROGRESS', 1), stopped(1)]);
+    expect(await status()).toMatchObject({
+      parts: { watched: true, watching: false },
     });
   });
 
@@ -252,9 +270,10 @@ describe('Setup status', () => {
       expect(await readsOf()).toEqual(reads(2));
     });
 
-    it('then the four lists when nothing is connected', async () => {
+    // The Library's own read: its lists and its prefs (a stop is a pref)
+    it('then the library when nothing is connected', async () => {
       newUser();
-      expect(await readsOf()).toEqual(reads(2 + 4));
+      expect(await readsOf()).toEqual(reads(2 + 2));
     });
   });
 });

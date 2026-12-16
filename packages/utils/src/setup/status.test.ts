@@ -103,13 +103,13 @@ describe('setupStatusOf', () => {
       ).toMatchObject({ watched: false, watching: true });
     });
 
-    it('counts the watchlist as watching, and a stopped series as neither', () => {
+    it('counts the watchlist as watching, and a stopped series as watched', () => {
       expect(
         setupStatusOf(member(), { ...NOTHING, shelves: ['watchlist'] }).parts,
       ).toMatchObject({ watched: false, watching: true });
       expect(
         setupStatusOf(member(), { ...NOTHING, shelves: ['stopped'] }).parts,
-      ).toMatchObject({ watched: false, watching: false });
+      ).toMatchObject({ watched: true, watching: false });
     });
   });
 

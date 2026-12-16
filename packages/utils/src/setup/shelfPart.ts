@@ -4,17 +4,17 @@ import type { LibraryShelf, SetupPart } from '@tvseri.es/schemas';
 export type ShelfPart = Extract<SetupPart, 'watched' | 'watching'>;
 
 /**
- * Owner decision 16 Dec 2026: each series counts once, by the shelf it sits
- * on (`listSync` decides it). Up to date is Watched's, so "Seen it all" on a
- * running series counts there; a season stop lands on Watching. The
- * watchlist counts on Watching, the step that offers it; Stopped, and the
- * views over shelves, on neither.
+ * Owner decisions 16 Dec 2026: each series counts once, by the shelf it
+ * sits on. Watched is history: Up to date ("Seen it all" on a running
+ * series), Finished and Stopped (a partial watch picked there). The
+ * watchlist counts on Watching, the step that offers it; the views over
+ * shelves on neither.
  */
 const SHELF_PART: Readonly<Record<LibraryShelf, ShelfPart | null>> = {
   all: null,
   favourites: null,
   finished: 'watched',
-  stopped: null,
+  stopped: 'watched',
   'up-to-date': 'watched',
   watching: 'watching',
   watchlist: 'watching',

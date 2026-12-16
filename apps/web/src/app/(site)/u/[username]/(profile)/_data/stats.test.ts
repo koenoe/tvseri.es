@@ -13,7 +13,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
   apiFetch,
 }));
 
-const { loadYearSoFar } = await import('./stats');
+const { loadYearSoFar } = await import('@/lib/stats/yearSoFar');
 const { getSummary } = await import('@/lib/stats/loaders');
 
 beforeEach(() => {

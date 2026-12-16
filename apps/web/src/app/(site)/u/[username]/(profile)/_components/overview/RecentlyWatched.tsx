@@ -8,6 +8,7 @@ import SectionHead from '@/components/ui/section/SectionHead';
 import cn from '@/lib/cn';
 import { formatWhen } from '@/lib/format/when';
 import { isNewToViewer } from '@/lib/marking/librarySets';
+import { stackWatched, type WatchedStack } from '@/lib/profile/stackWatched';
 import profilePath from '@/lib/routing/profilePath';
 import showPath from '@/lib/routing/showPath';
 import { loadViewerLibrary } from '../../_data/library';
@@ -18,10 +19,6 @@ import { loadRecent } from './recently-watched/loadRecent';
 import SingleTile from './recently-watched/SingleTile';
 import StackTile from './recently-watched/StackTile';
 import { SLOT_WIDTH } from './recently-watched/slotWidth';
-import {
-  stackWatched,
-  type WatchedStack,
-} from './recently-watched/stackWatched';
 import type { TileData } from './recently-watched/tiles';
 
 const TILES = 5;

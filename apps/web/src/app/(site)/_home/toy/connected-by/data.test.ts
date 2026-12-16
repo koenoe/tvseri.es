@@ -9,7 +9,7 @@ vi.mock('@/lib/api/client', () => ({
   isUpstreamFailure: () => true,
 }));
 
-const { getOwnPaths } = await import('./data');
+const { getOwnPaths } = await import('@/lib/home/connectedByData');
 
 const DAY = '2026-11-17';
 const SHARED_START = 1;

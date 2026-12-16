@@ -24,7 +24,7 @@ import {
   themeSeries,
 } from '@/lib/discover/theme/themeCopy';
 import { loadSeries } from '@/lib/series/loaders';
-
+import { getShowSummaries, summaryIds } from '@/lib/series/summaries';
 import { discoverQueryString, getDiscoverShows } from '../data/discover';
 import {
   bestRated,
@@ -35,7 +35,6 @@ import {
   landingFactsOf,
   whereToStartSource,
 } from '../data/rowSources';
-import { getShowSummaries, summaryIds } from '../data/summaries';
 import type { TileShow } from '../data/tileShow';
 import type { RowLoader } from '../landing/planRow';
 

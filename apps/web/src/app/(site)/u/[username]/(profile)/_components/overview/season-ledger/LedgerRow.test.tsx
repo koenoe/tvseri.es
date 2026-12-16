@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import MotionProvider from '@/components/motion/MotionProvider';
+import type { HoleState } from '@/lib/profile/ledgerLines';
 import LedgerRow from './LedgerRow';
-import type { HoleState } from './ledgerLines';
 import type { LedgerEpisodeView } from './loadLedger';
 
 const episode: LedgerEpisodeView = {

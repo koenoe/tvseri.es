@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { spotlightCard } from './model';
+import { spotlightCard } from '@/lib/stats/firstlastModel';
 
 describe('spotlightCard', () => {
   const item = {

@@ -2,7 +2,7 @@ import { closeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { spokenAirDate } from '@/lib/format/airDate';
 
-import type { CalendarDayModel } from '../_lib/calendarModel';
+import type { CalendarDayModel } from '@/lib/profile/calendarModel';
 
 /**
  * The popover's and the sheet's head: the day ("Friday December 4"), what

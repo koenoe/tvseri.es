@@ -9,7 +9,7 @@ import {
   nightShareText,
   peakIndex,
   peakText,
-} from './model';
+} from '@/lib/stats/whenModel';
 
 const hours2025 = [
   26, 8, 3, 1, 0, 0, 0, 2, 1, 2, 3, 4, 5, 9, 13, 11, 9, 7, 15, 37, 88, 149, 134,

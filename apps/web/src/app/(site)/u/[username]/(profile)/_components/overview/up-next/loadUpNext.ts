@@ -4,15 +4,14 @@ import type { TvSeries } from '@tvseri.es/schemas';
 import { formatDuration } from '@tvseri.es/utils';
 
 import type { UpNextFact } from '@/components/up-next/upNextCopy';
+import { circleLine, seasonsLabel } from '@/lib/profile/heroCopy';
 import { loadSeasonForWrite } from '@/lib/series/forWrite';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
-
 import { loadCircle } from '../../../_data/circle';
 import { loadOverview } from '../../../_data/overview';
 import type { Profile } from '../../../_data/profile';
 import { loadTrending } from '../../../_data/trending';
 import { orNull } from '../../../_lib/orNull';
-import { circleLine, seasonsLabel } from './heroCopy';
 
 /** A borrowed show for an empty Up next (from your circle, else Popular this week) */
 export type HeroPick = Readonly<{

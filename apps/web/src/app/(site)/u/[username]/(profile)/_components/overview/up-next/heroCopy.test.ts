@@ -1,7 +1,7 @@
 import type { Episode, LibraryIds, Season } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 import { isNewToViewer } from '@/lib/marking/librarySets';
-import { circleLine, seasonsLabel, visitorFacts } from './heroCopy';
+import { circleLine, seasonsLabel, visitorFacts } from '@/lib/profile/heroCopy';
 
 describe('visitor and pick copy', () => {
   it('says what the show is', () => {

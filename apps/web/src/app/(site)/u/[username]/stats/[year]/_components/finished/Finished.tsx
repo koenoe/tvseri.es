@@ -28,6 +28,12 @@ import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 import { libraryPath } from '@/lib/routing/profilePath';
 import {
+  FINISHED_TILES,
+  type FinishedTile,
+  finishedFacts,
+  finishedTile,
+} from '@/lib/stats/finishedModel';
+import {
   getFinished,
   getSeriesArt,
   isUnavailable,
@@ -35,12 +41,6 @@ import {
 } from '@/lib/stats/loaders';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
-import {
-  FINISHED_TILES,
-  type FinishedTile,
-  finishedFacts,
-  finishedTile,
-} from './model';
 
 type Tile = Readonly<{ art: SeriesArt | null; tile: FinishedTile }>;
 

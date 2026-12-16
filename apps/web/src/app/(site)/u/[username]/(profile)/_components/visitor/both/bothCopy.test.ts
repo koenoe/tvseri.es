@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { factsLine, nextLabel, relationLine } from './bothCopy';
+import { factsLine, nextLabel, relationLine } from '@/lib/profile/bothCopy';
 
 describe('nextLabel', () => {
   it('words the three kinds', () => {

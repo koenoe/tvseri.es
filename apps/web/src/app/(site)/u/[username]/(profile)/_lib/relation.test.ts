@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { relationOf } from './relation';
+import { relationOf } from '@/lib/profile/relation';
 
 const ids = {
   favorites: [1],

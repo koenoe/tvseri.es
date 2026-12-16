@@ -9,9 +9,9 @@ import { bingeGlyph, clockGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import { recentSyncLabel } from '@/components/up-next/upNextCopy';
 import cn from '@/lib/cn';
+import { finishLine } from '@/lib/home/personalFormat';
 import { bingeRowFact, upNextWait } from '@/lib/profile/upNextWait';
 import showPath from '@/lib/routing/showPath';
-
 import {
   CONTINUE_REMOTE,
   IN_PROGRESS_ROW,
@@ -19,7 +19,6 @@ import {
   LANE_POSTER_EMPTY,
   LANE_REMOTE,
 } from './continueLayout';
-import { finishLine } from './format';
 
 const REMOTE = cn(CONTINUE_REMOTE, LANE_REMOTE);
 

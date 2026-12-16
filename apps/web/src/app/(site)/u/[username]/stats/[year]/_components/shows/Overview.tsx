@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import { type TimelineRow, weekCss } from './model';
+import { type TimelineRow, weekCss } from '@/lib/stats/showsModel';
 
 const at = (start: number, weeks: number): CSSProperties => ({
   left: weekCss(start),

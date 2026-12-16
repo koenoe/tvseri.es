@@ -4,10 +4,6 @@ import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import cn from '@/lib/cn';
 import { getWhen, isUnavailable } from '@/lib/stats/loaders';
-import StatsUnavailable from '../../../_components/StatsUnavailable';
-import type { SectionProps } from '../types';
-import Lane, { LaneGhost } from '../ui/Lane';
-import Bars from './Bars';
 import {
   bulkNote,
   daytimeText,
@@ -15,7 +11,11 @@ import {
   nightShareText,
   peakText,
   WEEKDAY_NAMES,
-} from './model';
+} from '@/lib/stats/whenModel';
+import StatsUnavailable from '../../../_components/StatsUnavailable';
+import type { SectionProps } from '../types';
+import Lane, { LaneGhost } from '../ui/Lane';
+import Bars from './Bars';
 
 const HOUR_AXIS = ['00', '06', '12', '18', '23'] as const;
 const WEEKDAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;

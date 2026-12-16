@@ -11,7 +11,7 @@ import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
 import SharedRelationPill, {
   type RelationPillLayout,
 } from '@/components/ui/relation/RelationPill';
-import { RELATION_LABEL, type Relation } from '../../../_lib/relation';
+import { RELATION_LABEL, type Relation } from '@/lib/profile/relation';
 
 const ICON: Readonly<Record<Relation, Glyph | ToggleGlyph>> = {
   'both-love': heartGlyph,

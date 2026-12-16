@@ -9,7 +9,7 @@ import {
   proofLine,
   relationTags,
   seasonsAndEpisodes,
-} from './circleCopy';
+} from '@/lib/profile/circleCopy';
 
 const show = (
   title: string,

@@ -6,7 +6,7 @@ import { useRef } from 'react';
 import { usePillGlide } from '@/components/motion/usePillGlide';
 import cn from '@/lib/cn';
 import { monthName } from '@/lib/format/months';
-import { monthOf } from '../_lib/calendarDates';
+import { monthOf } from '@/lib/profile/calendarDates';
 import { useCalendarUrl, writeCalendarUrl } from '../_lib/calendarUrl';
 import { MONTH_ROW } from './calendarStyles';
 

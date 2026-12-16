@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
 import { PAGE } from '@/components/circle/rowBoxes';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import {
+  CIRCLE_COPY,
+  circleCounts,
+  visitorCopy,
+} from '@/lib/profile/circleCopy';
 import { readProfileCounts } from '@/lib/profile/counts';
 import Hole from '../_components/blocks/Hole';
 import SubpageHeader, {
@@ -12,7 +17,6 @@ import {
   type ProfileParams,
   profileMetadata,
 } from '../_data/profile';
-import { CIRCLE_COPY, circleCounts, visitorCopy } from '../_lib/circleCopy';
 import CircleSkeleton from './_components/CircleSkeleton';
 import OwnerCircle from './_components/OwnerCircle';
 import OwnerCounts from './_components/OwnerCounts';

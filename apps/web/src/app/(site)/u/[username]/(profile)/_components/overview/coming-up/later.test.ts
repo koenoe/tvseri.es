@@ -1,7 +1,7 @@
 import type { HeldLaterItem, WaitingForItem } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { laterRows } from './later';
+import { laterRows } from '@/lib/profile/later';
 
 // Wed Dec 2, 2026, noon UTC (the board's day)
 const NOW = Date.parse('2026-12-02T12:00:00Z');

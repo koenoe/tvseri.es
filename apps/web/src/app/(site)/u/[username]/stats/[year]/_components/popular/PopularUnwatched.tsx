@@ -15,10 +15,14 @@ import {
   getWatchedSeries,
   isUnavailable,
 } from '@/lib/stats/loaders';
+import {
+  POPULAR_SLOTS,
+  popularMeta,
+  unwatchedPopular,
+} from '@/lib/stats/popularModel';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
 import AddToWatchlist from './AddToWatchlist';
-import { POPULAR_SLOTS, popularMeta, unwatchedPopular } from './model';
 
 const TILE = `relative flex min-w-0 flex-col ${CAPTION_STACK_GAP} [--tile-radius:10px]`;
 const GHOST_TILE = `flex flex-col ${CAPTION_STACK_GAP}`;

@@ -1,7 +1,7 @@
 import type { PickItem } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { reasonLine, subline } from './copy';
+import { reasonLine, subline } from '@/lib/home/ifYouLikedCopy';
 
 const item = (
   kind: PickItem['reason']['kind'],

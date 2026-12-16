@@ -7,7 +7,11 @@ import { arrowLeftGlyph, arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 
-import { NOMINAL_WEEKS, type TimelineRow, weekCss } from './model';
+import {
+  NOMINAL_WEEKS,
+  type TimelineRow,
+  weekCss,
+} from '@/lib/stats/showsModel';
 
 const SPRING = { damping: 40, stiffness: 400, type: 'spring' } as const;
 

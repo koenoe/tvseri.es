@@ -5,7 +5,7 @@ import {
   longestStreakYet,
   streakBracket,
   weekTitle,
-} from './model';
+} from '@/lib/stats/headerModel';
 
 const metrics = (
   totalRuntime: number,

@@ -2,7 +2,7 @@
 
 import useOwnSearchParams from '@/lib/navigation/useOwnSearchParams';
 
-import { monthOf, parseDay, parseMonth } from './calendarDates';
+import { monthOf, parseDay, parseMonth } from '@/lib/profile/calendarDates';
 
 /**
  * The calendar's place in its URL: `?month=2026-12` (left out for this

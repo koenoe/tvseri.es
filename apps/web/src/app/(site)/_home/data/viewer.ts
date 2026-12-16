@@ -7,11 +7,11 @@ import { cache } from 'react';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { resolveRegion } from '@/lib/geo';
+import { getOwnPaths } from '@/lib/home/connectedByData';
 import { homeSources } from '@/lib/home/loaders';
 import { type HomeRows, planHome } from '@/lib/home/rows';
 import { startOf } from '@/lib/home/viewerPaths';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
-import { getOwnPaths } from '../toy/connected-by/data';
 import {
   continueShowIds,
   getIfYouLiked,

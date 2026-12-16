@@ -20,11 +20,10 @@ import TitleArt, {
 } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
-
+import { type SpotlightCard, spotlightCard } from '@/lib/stats/firstlastModel';
 import { getSpotlight, isUnavailable } from '@/lib/stats/loaders';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
-import { type SpotlightCard, spotlightCard } from './model';
 
 const CARD_ART = titleArt({ variant: 'card' });
 

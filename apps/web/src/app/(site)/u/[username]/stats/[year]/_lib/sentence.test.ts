@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { headline, sentenceText, yearSentence } from './sentence';
+import { headline, sentenceText, yearSentence } from '@/lib/stats/sentence';
 
 const metrics = (
   episodeCount: number,

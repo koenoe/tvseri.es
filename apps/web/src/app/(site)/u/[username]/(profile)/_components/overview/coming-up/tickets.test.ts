@@ -1,7 +1,7 @@
 import type { ComingUpItem, HeldLaterItem } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { liveComingUp, nothingAhead } from './tickets';
+import { liveComingUp, nothingAhead } from '@/lib/profile/tickets';
 
 const item = (over: Partial<ComingUpItem>): ComingUpItem => ({
   date: '2026-11-11',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { popularMeta, unwatchedPopular } from './model';
+import { popularMeta, unwatchedPopular } from '@/lib/stats/popularModel';
 
 const show = (id: number, genre: string | null = 'Drama', episodes = 8) => ({
   episodes,

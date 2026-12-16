@@ -54,11 +54,7 @@ export function fetchMetricsSummary(
   );
 }
 
-export type MetricsRoutesParams = Readonly<{
-  country?: string;
-  days?: number;
-  device?: string;
-}>;
+export type MetricsRoutesParams = MetricsSummaryParams;
 
 export function fetchMetricsRoutes(
   params: MetricsRoutesParams,

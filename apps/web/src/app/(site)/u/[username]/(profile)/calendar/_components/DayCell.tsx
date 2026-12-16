@@ -4,7 +4,7 @@ import { memo } from 'react';
 
 import cn from '@/lib/cn';
 
-import type { CalendarDayModel } from '../_lib/calendarModel';
+import type { CalendarDayModel } from '@/lib/profile/calendarModel';
 import CellDots from './CellDots';
 import CellPosters from './CellPosters';
 import { DAY_CELL } from './calendarStyles';

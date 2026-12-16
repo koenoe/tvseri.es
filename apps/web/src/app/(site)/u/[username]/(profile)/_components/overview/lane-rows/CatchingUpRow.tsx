@@ -16,8 +16,8 @@ import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
 import cn from '@/lib/cn';
+import { type RunwayView, runPlan, runwayView } from '@/lib/profile/runway';
 import showPath from '@/lib/routing/showPath';
-
 import CatchUpRun from '../catching-up/CatchUpRun';
 import {
   CATCHING_UP_HEAD,
@@ -26,7 +26,6 @@ import {
   CATCHING_UP_TEXT,
   CATCHING_UP_TITLE,
 } from '../catching-up/runLayout';
-import { type RunwayView, runPlan, runwayView } from '../catching-up/runway';
 import useNextUpLabel from '../catching-up/useNextUpLabel';
 
 const POSTER_IMAGE = cn(

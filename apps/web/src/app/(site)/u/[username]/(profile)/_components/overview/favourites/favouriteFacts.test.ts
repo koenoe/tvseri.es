@@ -1,7 +1,7 @@
 import type { ListItemFacts } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { favouriteFacts, suggestionFacts } from './favouriteFacts';
+import { favouriteFacts, suggestionFacts } from '@/lib/profile/favouriteFacts';
 
 // Thu 12 Nov 2026
 const NOW = Date.UTC(2026, 10, 12, 15);

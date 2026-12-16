@@ -5,7 +5,7 @@ import {
   formatStatsRuntime,
   formatYearHours,
   percentageDelta,
-} from './format';
+} from '@/lib/stats/format';
 
 describe('formatStatsRuntime', () => {
   it('writes weeks, days and hours, rounded to the hour', () => {

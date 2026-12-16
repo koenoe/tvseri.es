@@ -9,10 +9,9 @@ import {
 } from '@/components/ui/progress/ProgressTrack';
 import TileLink from '@/components/ui/tile/TileLink';
 import cn from '@/lib/cn';
+import type { LaterText, LaterRow as Row } from '@/lib/profile/later';
 import showPath from '@/lib/routing/showPath';
-
 import { LANE_ROW } from '../../blocks/Lane';
-import type { LaterText, LaterRow as Row } from './later';
 
 const LINK = cn(LANE_ROW, 'transition-colors hover:bg-white/6');
 const POSTER =

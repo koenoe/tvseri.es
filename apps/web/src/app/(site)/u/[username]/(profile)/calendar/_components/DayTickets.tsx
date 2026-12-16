@@ -3,7 +3,7 @@ import { type ComponentType, Fragment, type ReactNode } from 'react';
 
 import Ticket from '@/components/ticket/Ticket';
 import { monthsBetween, ticketText } from '@/components/ticket/ticketText';
-import type { CalendarDayModel, DayTicket } from '../_lib/calendarModel';
+import type { CalendarDayModel, DayTicket } from '@/lib/profile/calendarModel';
 
 /** A calendar ticket as the overview's Ticket reads it: its first episode leads */
 const itemOf = (

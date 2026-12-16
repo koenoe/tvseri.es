@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { countryAlpha, countryCode, dotPaths, rankCountries } from './model';
+import {
+  countryAlpha,
+  countryCode,
+  dotPaths,
+  rankCountries,
+} from '@/lib/stats/mapModel';
 
 describe('countryCode', () => {
   it('matches the API’s English names back to ISO codes', () => {

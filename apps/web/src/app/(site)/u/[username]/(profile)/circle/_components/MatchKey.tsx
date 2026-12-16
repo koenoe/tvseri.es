@@ -1,7 +1,7 @@
 import type { TasteLevel } from '@tvseri.es/schemas';
 
 import { LEVELS, STRONGEST_FIRST } from '@/lib/circle/levels';
-import { CIRCLE_COPY } from '../../_lib/circleCopy';
+import { CIRCLE_COPY } from '@/lib/profile/circleCopy';
 
 function KeyRow({ level }: Readonly<{ level: TasteLevel }>) {
   const { hex, word } = LEVELS[level];

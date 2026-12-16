@@ -1,7 +1,7 @@
 import type { CatchingUpItem } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { refsUpTo, runChips, runPlan, runwayView } from './runway';
+import { refsUpTo, runChips, runPlan, runwayView } from '@/lib/profile/runway';
 
 const item = (over: Partial<CatchingUpItem> = {}): CatchingUpItem => ({
   episodeRuntimes: [58, 58, 58, 58],

@@ -13,7 +13,7 @@ import {
   seasonRuns,
   splitColumns,
   statesOf,
-} from './ledgerLines';
+} from '@/lib/profile/ledgerLines';
 
 describe('seasonRuns', () => {
   it('is one full run for a season without holes', () => {

@@ -4,7 +4,7 @@ import { plural } from '@tvseri.es/utils';
 import BarTip from '@/components/ui/chart/BarTip';
 import ChartTable from '@/components/ui/chart/ChartTable';
 import cn from '@/lib/cn';
-import { barHeightRatio, peakIndex } from './model';
+import { barHeightRatio, peakIndex } from '@/lib/stats/whenModel';
 
 /**
  * Each as tall as its share of the highest, at least 2px. Mouse only: the bars

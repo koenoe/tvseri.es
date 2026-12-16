@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { SeriesBase } from '@/lib/marking/types';
 import type { UpNextProof } from '@/lib/marking/upNext';
+import { runPlan } from '@/lib/profile/runway';
 import { liveCatchingUp, needsFreshRun } from './live';
-import { runPlan } from './runway';
 
 const codes = (season: number, from: number, count: number) =>
   Array.from(

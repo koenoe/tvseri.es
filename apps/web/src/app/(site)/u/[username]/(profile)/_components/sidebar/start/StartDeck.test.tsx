@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
+import type { StartCard } from '@/lib/profile/startCards';
 import StartDeck from './StartDeck';
-import type { StartCard } from './startCards';
 
 // TileLink prefetches on intent through the app router
 vi.mock('next/navigation', () => ({

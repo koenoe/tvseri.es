@@ -1,4 +1,4 @@
-import { visitorCopy } from '../../_lib/circleCopy';
+import { visitorCopy } from '@/lib/profile/circleCopy';
 import type { VisitorCircle as Lists } from '../_data/people';
 import CircleSection from './CircleSection';
 import VisitorList from './VisitorList';

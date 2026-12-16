@@ -3,8 +3,8 @@ import LevelLine from '@/components/circle/LevelLine';
 import PersonRow from '@/components/circle/PersonRow';
 import SharedCount from '@/components/circle/SharedCount';
 import Badge from '@/components/ui/button/Badge';
+import { CIRCLE_COPY, proofLine } from '@/lib/profile/circleCopy';
 import FollowButton from '../../_components/shell/FollowButton';
-import { CIRCLE_COPY, proofLine } from '../../_lib/circleCopy';
 import WatchingLine from './WatchingLine';
 
 const NO_TAGS = [] as const;

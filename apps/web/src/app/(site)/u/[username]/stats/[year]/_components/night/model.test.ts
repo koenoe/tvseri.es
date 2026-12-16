@@ -7,7 +7,7 @@ import {
   longDay,
   nightLine,
   pickBinge,
-} from './model';
+} from '@/lib/stats/nightModel';
 
 const ep = (seriesId: number, seasonNumber: number, episodeNumber: number) => ({
   episodeNumber,

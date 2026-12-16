@@ -11,7 +11,7 @@ import {
   isUnavailable,
   type Unavailable,
 } from '@/lib/cache/unavailable';
-
+import { getShowSummaries, summaryIds } from '@/lib/series/summaries';
 import {
   type DiscoverShows,
   discoverQueryString,
@@ -26,7 +26,6 @@ import {
   landingFactsOf,
   whereToStartSource,
 } from '../data/rowSources';
-import { getShowSummaries, summaryIds } from '../data/summaries';
 import type { RowLoader } from '../landing/planRow';
 import type { RankedShow } from '../landing/types';
 import { toRowShow } from '../landing/types';

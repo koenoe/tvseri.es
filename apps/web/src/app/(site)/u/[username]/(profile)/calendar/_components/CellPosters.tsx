@@ -2,8 +2,8 @@ import * as m from 'motion/react-m';
 
 import cn from '@/lib/cn';
 
-import { dayNumber } from '../_lib/calendarDates';
-import type { CalendarDayModel } from '../_lib/calendarModel';
+import { dayNumber } from '@/lib/profile/calendarDates';
+import type { CalendarDayModel } from '@/lib/profile/calendarModel';
 import { TODAY_RING } from './calendarStyles';
 import PosterStack from './PosterStack';
 import TodayFlash from './TodayFlash';

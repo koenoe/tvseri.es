@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { finishedFacts, finishedTile, seasonsLabel } from './model';
+import {
+  finishedFacts,
+  finishedTile,
+  seasonsLabel,
+} from '@/lib/stats/finishedModel';
 
 describe('seasonsLabel', () => {
   it('names one season', () => {

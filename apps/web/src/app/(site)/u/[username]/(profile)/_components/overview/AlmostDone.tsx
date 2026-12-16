@@ -2,10 +2,11 @@ import LaneRowGhost from '@/components/lane-row/LaneRowGhost';
 import EmptyState from '@/components/ui/empty/EmptyState';
 import { Ghost, ghostCircle, TextLine } from '@/components/ui/ghost/ghosts';
 import { flagGlyph } from '@/components/ui/icon/glyphs';
+import { closestLabel } from '@/lib/profile/almostDoneCopy';
+import { isDayZero } from '@/lib/profile/dayZero';
 import { libraryPath } from '@/lib/routing/profilePath';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
-import { isDayZero } from '../../_lib/dayZero';
 import { upNextProofFor } from '../../_lib/upNextProof';
 import HeadLink from '../blocks/HeadLink';
 import LaneGhost, {
@@ -15,7 +16,6 @@ import LaneGhost, {
 } from '../blocks/LaneGhost';
 import { LANE_CAPS } from '../blocks/laneCaps';
 import AlmostDoneLane from './almost-done/AlmostDoneLane';
-import { closestLabel } from './almost-done/almostDoneCopy';
 import {
   ALMOST_DONE_POSTER,
   ALMOST_DONE_ROW,

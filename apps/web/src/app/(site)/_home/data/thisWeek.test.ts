@@ -1,7 +1,7 @@
 import type { ComingUpItem } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { thisWeekOf } from './thisWeek';
+import { thisWeekOf } from '@/lib/home/thisWeek';
 
 const airing = (
   seriesId: number,

@@ -14,7 +14,7 @@ import { withServerSeason } from '@/lib/marking/serverSeason';
 import type { EpisodeRef, SeriesBase } from '@/lib/marking/types';
 import { type UpNextProof, withProvenSeason } from '@/lib/marking/upNext';
 
-import { minutesLeftWithout } from './runway';
+import { minutesLeftWithout } from '@/lib/profile/runway';
 
 const rank = (ref: EpisodeRef) =>
   ref.seasonNumber * 100_000 + ref.episodeNumber;

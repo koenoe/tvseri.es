@@ -6,7 +6,7 @@ import {
   progressLabel,
   seasonSegments,
   toGoLabel,
-} from './almostDoneCopy';
+} from '@/lib/profile/almostDoneCopy';
 
 describe('Almost done copy', () => {
   it('draws the episodes still to watch at the end of the season', () => {

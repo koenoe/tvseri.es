@@ -10,7 +10,7 @@ import {
   monthSummary,
   pickDay,
   todayName,
-} from './calendarModel';
+} from '@/lib/profile/calendarModel';
 
 const show = (seriesId: number, title: string): CalendarShow => ({
   onWatchlist: false,

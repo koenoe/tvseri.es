@@ -14,10 +14,10 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import SectionHead from '@/components/ui/section/SectionHead';
 import cn from '@/lib/cn';
 import { readCount } from '@/lib/profile/counts';
+import { slotAt } from '@/lib/profile/startCards';
 import type { Profile } from '../../_data/profile';
 import { orNull } from '../../_lib/orNull';
 import { LinkGhost } from '../blocks/LaneGhost';
-
 import {
   DECK_BUTTONS,
   DECK_CARD,
@@ -30,7 +30,6 @@ import {
 import { loadStartDeck, type StartSource } from './start/loadStart';
 import { PICK_AGAIN_GLYPH, PICK_AGAIN_LABEL } from './start/pickAgain';
 import StartDeck from './start/StartDeck';
-import { slotAt } from './start/startCards';
 import WatchlistLink from './start/WatchlistLink';
 
 const NOT_NOW = circleButtonStyles({ className: FLAT, size: 44 });

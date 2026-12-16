@@ -7,10 +7,8 @@ import {
   screen,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
+import type { TimelineRow } from '@/lib/stats/showsModel';
 import { playFrames } from '@/test/playFrames';
-
-import type { TimelineRow } from './model';
 import TimelineBoard from './TimelineBoard';
 
 // The fold plays on this file's frames (`playFrames`), not on a real clock:

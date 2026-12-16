@@ -9,8 +9,8 @@ import { holdScrollLock } from '@/components/ui/dialog/scrollLock';
 import { WIDE } from '@/lib/media/breakpoints';
 import useMediaQuery from '@/lib/media/useMediaQuery';
 
-import { monthCells } from '../_lib/calendarDates';
-import { type CalendarModel, nearDated } from '../_lib/calendarModel';
+import { monthCells } from '@/lib/profile/calendarDates';
+import { type CalendarModel, nearDated } from '@/lib/profile/calendarModel';
 import DayPopover from './DayPopover';
 
 const SCRIM_IN = {

@@ -1,9 +1,8 @@
 'use client';
 
 import RollingCount from '@/components/motion/RollingCount';
-
+import { circleCountParts } from '@/lib/profile/circleCopy';
 import { useFollowingShown } from '../../_components/shell/followCount';
-import { circleCountParts } from '../../_lib/circleCopy';
 
 /**
  * "8 following · 6 followers" on your own Circle, in `circleCounts`'

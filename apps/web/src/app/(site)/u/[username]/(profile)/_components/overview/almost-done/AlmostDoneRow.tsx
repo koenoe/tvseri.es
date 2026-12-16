@@ -5,16 +5,15 @@ import Image from 'next/image';
 import LaneRow from '@/components/lane-row/LaneRow';
 import { clockGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-import showPath from '@/lib/routing/showPath';
-
-import ToggleEye from '../../blocks/ToggleEye';
 import {
   FINISH_WORDS,
   finishLabel,
   progressLabel,
   seasonSegments,
   toGoLabel,
-} from './almostDoneCopy';
+} from '@/lib/profile/almostDoneCopy';
+import showPath from '@/lib/routing/showPath';
+import ToggleEye from '../../blocks/ToggleEye';
 import { ALMOST_DONE_POSTER_FRAME, ALMOST_DONE_ROW } from './almostDoneLayout';
 
 export default function AlmostDoneRow({

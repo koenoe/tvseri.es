@@ -3,6 +3,7 @@ import { TextLine } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { getStatsClock } from '@/lib/stats/clock';
 import { getStatsPageYears } from '@/lib/stats/getYears';
+import { longestStreakYet, streakBracket } from '@/lib/stats/headerModel';
 import {
   getDaily,
   getGenres,
@@ -11,11 +12,10 @@ import {
   getWeekly,
   isUnavailable,
 } from '@/lib/stats/loaders';
+import { type SentencePart, yearSentence } from '@/lib/stats/sentence';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
-import { type SentencePart, yearSentence } from '../../_lib/sentence';
 import ShareButton from '../share/ShareButton';
 import type { SectionProps } from '../types';
-import { longestStreakYet, streakBracket } from './model';
 import WeekChart from './WeekChart';
 
 /** The best of a list by count, most first (the API's order isn't promised) */

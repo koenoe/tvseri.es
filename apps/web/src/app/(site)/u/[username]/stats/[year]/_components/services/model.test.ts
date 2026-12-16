@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildServices, type ProviderInput, seriesLine } from './model';
+import {
+  buildServices,
+  type ProviderInput,
+  seriesLine,
+} from '@/lib/stats/servicesModel';
 
 const names = (...titles: string[]) =>
   titles.map((title, id) => ({ id, title }));

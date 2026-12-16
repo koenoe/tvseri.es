@@ -10,7 +10,7 @@ import { BACKDROP } from '@/components/ui/dialog/dialogStyles';
 import ModalShell from '@/components/ui/dialog/ModalShell';
 import SheetHandle from '@/components/ui/dialog/SheetHandle';
 
-import type { CalendarDayModel } from '../_lib/calendarModel';
+import type { CalendarDayModel } from '@/lib/profile/calendarModel';
 import DayHeader from './DayHeader';
 import DayTickets from './DayTickets';
 

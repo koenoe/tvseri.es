@@ -16,7 +16,7 @@ import {
   sliderWeek,
   TOP_ROWS,
   weekPercent,
-} from './model';
+} from '@/lib/stats/showsModel';
 
 const DAY = 24 * 60 * 60 * 1000;
 const weeksWith = (indexes: ReadonlyArray<number>) =>

@@ -1,7 +1,7 @@
 import cn from '@/lib/cn';
 
-import { dayNumber } from '../_lib/calendarDates';
-import type { CalendarDayModel } from '../_lib/calendarModel';
+import { dayNumber } from '@/lib/profile/calendarDates';
+import type { CalendarDayModel } from '@/lib/profile/calendarModel';
 import { DOT_DATE, DOT_ROW, HELD_MARK, MARK_FILL } from './calendarStyles';
 import TodayFlash from './TodayFlash';
 

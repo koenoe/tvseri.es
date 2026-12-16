@@ -6,7 +6,7 @@ import {
   moreGenreLength,
   reasonLine,
   watchlistShareLine,
-} from './format';
+} from '@/lib/home/personalFormat';
 
 describe('finishLine', () => {
   it('reads as the lane draws it', () => {

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { dealRandom, seasonsLabel, sendToBack, slotAt } from './startCards';
+import {
+  dealRandom,
+  seasonsLabel,
+  sendToBack,
+  slotAt,
+} from '@/lib/profile/startCards';
 
 describe('copy', () => {
   it('counts seasons', () => {

@@ -12,11 +12,9 @@ import {
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import cn from '@/lib/cn';
-
+import type { HoleState } from '@/lib/profile/ledgerLines';
 import { LANE_ROW_BUTTON } from '../../blocks/laneRowButton';
 import { LEDGER_BUTTONS, LEDGER_HOLE, LEDGER_SETTLED } from './ledgerLayout';
-
-import type { HoleState } from './ledgerLines';
 import type { LedgerEpisodeView } from './loadLedger';
 
 const SKIPPED = cn(LANE_ROW_BUTTON, 'text-white/80');

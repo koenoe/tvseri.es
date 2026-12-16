@@ -13,7 +13,7 @@ import {
   PHONE_WEEK_PX,
   scrollForWindow,
   sliderWeek,
-} from './model';
+} from '@/lib/stats/showsModel';
 
 type Grab = Readonly<{ offset: number; origin: number; track: number }>;
 

@@ -16,7 +16,7 @@ import {
   monthHasHeld,
   monthSummary,
   todayName,
-} from '../_lib/calendarModel';
+} from '@/lib/profile/calendarModel';
 import { useCalendarNav } from '../_lib/useCalendarNav';
 import { MONTH_PANEL } from './calendarStyles';
 import DayOverlay from './DayOverlay';

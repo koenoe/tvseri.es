@@ -4,10 +4,9 @@ import type { Glyph } from '@/components/ui/icon/types';
 import LengthFacts from '@/components/ui/meta/LengthFacts';
 import Row from '@/components/ui/row/Row';
 import BackdropTile from '@/components/ui/tile/BackdropTile';
-import type { ShowSummary } from '@/lib/discover/data/summaries';
 import { moreGenreTitle } from '@/lib/home/homeCopy';
-
-import { moreGenreLength, watchlistShareLine } from './format';
+import { moreGenreLength, watchlistShareLine } from '@/lib/home/personalFormat';
+import type { ShowSummary } from '@/lib/series/summaries';
 
 /** The row header takes a plain glyph: the bookmark's outline (watchlist) */
 const WATCHLIST_GLYPH: Glyph = { outline: bookmarkGlyph.outline };

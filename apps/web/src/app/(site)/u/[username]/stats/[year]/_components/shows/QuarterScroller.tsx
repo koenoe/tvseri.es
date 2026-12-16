@@ -12,7 +12,7 @@ import {
   PHONE_WEEK_PX,
   QUARTERS,
   type TimelineRow,
-} from './model';
+} from '@/lib/stats/showsModel';
 import Overview from './Overview';
 import OverviewSlider from './OverviewSlider';
 import { SWITCH_ITEM, SWITCH_TRACK } from './switchLook';

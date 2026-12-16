@@ -10,12 +10,12 @@ import {
   monthOf,
   shiftMonth,
   weekStart,
-} from '../_lib/calendarDates';
+} from '@/lib/profile/calendarDates';
 import {
   type CalendarModel,
   coversMonth,
   dayLabel,
-} from '../_lib/calendarModel';
+} from '@/lib/profile/calendarModel';
 import { WEEK_ROW, WEEKS } from './calendarStyles';
 import DayCell from './DayCell';
 import WeekdayRow from './WeekdayRow';

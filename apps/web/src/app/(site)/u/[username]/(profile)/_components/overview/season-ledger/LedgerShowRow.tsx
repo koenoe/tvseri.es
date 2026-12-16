@@ -4,10 +4,9 @@ import { ringGlyph, seasonGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
+import { missingLabel, type moreHoles } from '@/lib/profile/ledgerLines';
 import showPath from '@/lib/routing/showPath';
 import { LEDGER_SHOW_ROW, LEDGER_SHOW_TEXT } from './ledgerLayout';
-
-import { missingLabel, type moreHoles } from './ledgerLines';
 import type { LedgerView } from './loadLedger';
 
 export default function LedgerShowRow({

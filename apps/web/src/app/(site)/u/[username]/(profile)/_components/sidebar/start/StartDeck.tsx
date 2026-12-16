@@ -19,8 +19,12 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import NetworkWordmark from '@/components/ui/network/NetworkWordmark';
 import TileLink from '@/components/ui/tile/TileLink';
 import cn from '@/lib/cn';
+import {
+  dealRandom,
+  type StartCard,
+  sendToBack,
+} from '@/lib/profile/startCards';
 import showPath from '@/lib/routing/showPath';
-
 import AddCurrent from './AddCurrent';
 import DeckFan from './DeckFan';
 import {
@@ -32,7 +36,6 @@ import {
   DECK_TOP_WITH_BADGE,
 } from './deckLayout';
 import { PICK_AGAIN_GLYPH, PICK_AGAIN_LABEL } from './pickAgain';
-import { dealRandom, type StartCard, sendToBack } from './startCards';
 
 /** The top card's link: over its slot, above every card (the top is z 5) */
 const POSTER_LINK = 'absolute inset-0 z-6 rounded-14';

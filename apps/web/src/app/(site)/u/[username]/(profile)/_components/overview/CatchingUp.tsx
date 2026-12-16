@@ -9,9 +9,9 @@ import {
 import { completeGlyph } from '@/components/ui/icon/glyphs';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import cn from '@/lib/cn';
+import { isDayZero } from '@/lib/profile/dayZero';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
-import { isDayZero } from '../../_lib/dayZero';
 import { upNextProofFor } from '../../_lib/upNextProof';
 import LaneGhost, { GhostRows, ShowAllGhost } from '../blocks/LaneGhost';
 import { LANE_CAPS } from '../blocks/laneCaps';

@@ -4,7 +4,6 @@ import { type PointerEvent, useCallback } from 'react';
 
 import ChartTable from '@/components/ui/chart/ChartTable';
 import cn from '@/lib/cn';
-import { monthName } from '@/lib/stats/weeks';
 import {
   cellLabel,
   type DayCounts,
@@ -13,7 +12,8 @@ import {
   monthGrids,
   STEP_FILLS,
   yearGrid,
-} from './model';
+} from '@/lib/stats/everydayModel';
+import { monthName } from '@/lib/stats/weeks';
 import {
   MONTH_CELL,
   MONTH_COLUMN,

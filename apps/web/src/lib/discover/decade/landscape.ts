@@ -1,7 +1,7 @@
 import { formatGrouped } from '@tvseri.es/utils';
 import { decadeKicker, decadeReason } from '@/lib/discover/decade/reason';
 import { formatSeasons } from '@/lib/discover/format';
-import type { ShowSummary } from '../data/summaries';
+import type { ShowSummary } from '@/lib/series/summaries';
 import type { TileShow } from '../data/tileShow';
 import { layoutTreemap, type TreemapCell, voteBars } from './treemap';
 

@@ -9,10 +9,9 @@ import {
   isUnavailable,
   type Unavailable,
 } from '@/lib/cache/unavailable';
-
+import { getShowSummaries, summaryIds } from '@/lib/series/summaries';
 import { discoverQueryString, getDiscoverShows } from '../data/discover';
 import { discoverRowSource } from '../data/rowSources';
-import { getShowSummaries, summaryIds } from '../data/summaries';
 import type { RowLoader } from '../landing/planRow';
 import {
   buildLandscape,

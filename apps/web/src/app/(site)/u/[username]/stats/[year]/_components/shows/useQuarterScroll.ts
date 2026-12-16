@@ -10,7 +10,7 @@ import {
   PHONE_TRACK_PX,
   PHONE_WEEK_PX,
   quarterStarts,
-} from './model';
+} from '@/lib/stats/showsModel';
 
 /**
  * A flag on just the pointers, set only when it changes: an inherited custom

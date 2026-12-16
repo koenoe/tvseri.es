@@ -12,16 +12,16 @@ import ServiceIcon, {
 import cn from '@/lib/cn';
 
 import { getProviders, isUnavailable } from '@/lib/stats/loaders';
-import { serviceStatusWords } from '@/lib/stats/servicesModel';
-import StatsUnavailable from '../../../_components/StatsUnavailable';
-import type { SectionProps } from '../types';
-import Lane, { LaneGhost } from '../ui/Lane';
 import {
   buildServices,
   type ServiceStatus,
+  serviceStatusWords,
   type UnusedService,
   type UsedService,
-} from './model';
+} from '@/lib/stats/servicesModel';
+import StatsUnavailable from '../../../_components/StatsUnavailable';
+import type { SectionProps } from '../types';
+import Lane, { LaneGhost } from '../ui/Lane';
 
 type Chip = Readonly<{
   /** In the profile's services: filled; otherwise an outline */

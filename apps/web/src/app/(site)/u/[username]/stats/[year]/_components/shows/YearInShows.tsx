@@ -3,14 +3,14 @@ import SectionHead from '@/components/ui/section/SectionHead';
 import cn from '@/lib/cn';
 import { getStatsClock } from '@/lib/stats/clock';
 import { getFinished, getShows, isUnavailable } from '@/lib/stats/loaders';
-import StatsUnavailable from '../../../_components/StatsUnavailable';
-import type { SectionProps } from '../types';
 import {
   buildTimeline,
   endReference,
   openingQuarter,
   PHONE_ROWS,
-} from './model';
+} from '@/lib/stats/showsModel';
+import StatsUnavailable from '../../../_components/StatsUnavailable';
+import type { SectionProps } from '../types';
 import TimelineBoard from './TimelineBoard';
 
 /** The rules (finished, still watching, top 20) live in `model.ts`. */

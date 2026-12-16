@@ -66,7 +66,7 @@ vi.mock('@/lib/geo', () => ({ resolveRegion: async () => 'GB' }));
 vi.mock('@/lib/marking/server/api', () => ({
   fetchLibraryIds: () => when(answers.library, LIBRARY),
 }));
-vi.mock('../toy/connected-by/data', () => ({
+vi.mock('@/lib/home/connectedByData', () => ({
   // a cold Connected by search can take the read's whole timeout
   getOwnPaths: () => when(answers.ownPaths, [path(500, 4, 5)]),
 }));

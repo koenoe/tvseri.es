@@ -1,6 +1,7 @@
 import TicketGhost from '@/components/ticket/TicketGhost';
 import EmptyState from '@/components/ui/empty/EmptyState';
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
+import { nothingAhead } from '@/lib/profile/tickets';
 import profilePath from '@/lib/routing/profilePath';
 import { loadOverview, loadWaitingFor } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
@@ -9,7 +10,6 @@ import Lane from '../blocks/Lane';
 import LaneGhost, { LinkGhost, ShowAllGhost } from '../blocks/LaneGhost';
 import { LANE_CAPS } from '../blocks/laneCaps';
 import ComingUpRows from './coming-up/ComingUpRows';
-import { nothingAhead } from './coming-up/tickets';
 
 /**
  * The four nearest of its rows, near to far. The tickets of the next 30 days

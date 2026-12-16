@@ -12,15 +12,15 @@ import type { ViewerContext } from '@/auth/viewerContext';
 import { loadUpNextArt } from '@/components/up-next/loadUpNextArt';
 import { apiFetch } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { apiDate } from '@/lib/home/day';
+import type { ContinueWatchingData } from '@/lib/home/order';
+import { thisWeekOf } from '@/lib/home/thisWeek';
 import {
   getShowSummaries,
   type ShowSummary,
   summaryIds,
-} from '@/lib/discover/data/summaries';
-import { apiDate } from '@/lib/home/day';
-import type { ContinueWatchingData } from '@/lib/home/order';
+} from '@/lib/series/summaries';
 import { type SetupFacts, viewerSetup } from '@/lib/welcome/viewerSetup';
-import { thisWeekOf } from './thisWeek';
 
 /**
  * The streamed half of the home page: only ever called inside a Suspense

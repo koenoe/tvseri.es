@@ -4,12 +4,12 @@ import type {
   StatsSummary,
 } from '@tvseri.es/schemas';
 import { formatGrouped } from '@tvseri.es/utils';
+import { formatStatsRuntime, formatYearHours } from '@/lib/stats/format';
+import { streakBracket } from '@/lib/stats/headerModel';
+import { headline } from '@/lib/stats/sentence';
 import type { YearState } from '@/lib/stats/statsYear';
 import { WEEKS } from '@/lib/stats/weeks';
 import { joinAnd } from '@/lib/text/fitNames';
-import { streakBracket } from '../_components/header/model';
-import { formatStatsRuntime, formatYearHours } from '../_lib/format';
-import { headline } from '../_lib/sentence';
 
 /**
  * Derived from the page's own reads: only what the public page shows. Pure, so

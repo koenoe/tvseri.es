@@ -6,7 +6,7 @@
 
 import { formatRuntime } from '@tvseri.es/utils';
 
-import { wholeHours } from '../../_lib/watchTime';
+import { wholeHours } from '@/lib/stats/watchTime';
 
 /**
  * Time watched as the profile writes it: days and hours ("5d 1h",

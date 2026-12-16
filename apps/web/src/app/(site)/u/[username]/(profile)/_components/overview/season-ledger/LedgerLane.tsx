@@ -10,9 +10,6 @@ import cn from '@/lib/cn';
 import { useSetAsideShows } from '@/lib/marking/hooks';
 import useIntentSeed from '@/lib/marking/useIntentSeed';
 import useMarking from '@/lib/marking/useMarking';
-import Lane, { LANE_BODY } from '../../blocks/Lane';
-import LedgerRow from './LedgerRow';
-import LedgerShowRow from './LedgerShowRow';
 import {
   choiceFor,
   type HoleState,
@@ -21,7 +18,10 @@ import {
   moreHoles,
   nextLabel,
   statesOf,
-} from './ledgerLines';
+} from '@/lib/profile/ledgerLines';
+import Lane, { LANE_BODY } from '../../blocks/Lane';
+import LedgerRow from './LedgerRow';
+import LedgerShowRow from './LedgerShowRow';
 import type { LedgerEpisodeView, LedgerView } from './loadLedger';
 import SeasonChart from './SeasonChart';
 

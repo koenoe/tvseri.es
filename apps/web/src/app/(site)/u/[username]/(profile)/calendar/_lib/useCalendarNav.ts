@@ -3,8 +3,12 @@
 import { addMonths } from '@tvseri.es/utils';
 import { useCallback, useRef, useState } from 'react';
 
-import { monthOf } from './calendarDates';
-import { type CalendarModel, coversMonth, pickDay } from './calendarModel';
+import { monthOf } from '@/lib/profile/calendarDates';
+import {
+  type CalendarModel,
+  coversMonth,
+  pickDay,
+} from '@/lib/profile/calendarModel';
 import { useCalendarUrl, writeCalendarUrl } from './calendarUrl';
 
 /**

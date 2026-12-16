@@ -14,15 +14,15 @@ import SectionHead from '@/components/ui/section/SectionHead';
 import cn from '@/lib/cn';
 import { WIDE } from '@/lib/media/breakpoints';
 import { matchesNow } from '@/lib/media/useMediaQuery';
-import Legend from './Legend';
-import { MonthAxis, MonthGrid } from './MonthAxis';
 import {
   PHONE_ROWS,
   rowsToShow,
   type SortOrder,
   type TimelineRow,
   TOP_ROWS,
-} from './model';
+} from '@/lib/stats/showsModel';
+import Legend from './Legend';
+import { MonthAxis, MonthGrid } from './MonthAxis';
 import QuarterScroller from './QuarterScroller';
 import SortSwitch from './SortSwitch';
 import TimelineRowView from './TimelineRowView';

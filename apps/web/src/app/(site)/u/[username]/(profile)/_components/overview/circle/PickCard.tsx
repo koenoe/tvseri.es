@@ -8,8 +8,8 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import { PICTURE_LAYER } from '@/components/ui/picture/pictureSurface';
 import TileLink from '@/components/ui/tile/TileLink';
 import TitleArt, { TitleArtFoot } from '@/components/ui/title/TitleArt';
+import { pickReason, seasonsAndEpisodes } from '@/lib/profile/circleCopy';
 import showPath from '@/lib/routing/showPath';
-import { pickReason, seasonsAndEpisodes } from '../../../_lib/circleCopy';
 import type { LoadedPick } from './loadCircle';
 import PersonChip from './PersonChip';
 

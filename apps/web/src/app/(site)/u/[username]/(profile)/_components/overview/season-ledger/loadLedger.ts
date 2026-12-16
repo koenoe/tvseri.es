@@ -3,11 +3,10 @@ import 'server-only';
 import type { Ledger, LedgerDetail, LedgerShow } from '@tvseri.es/schemas';
 
 import { apiFetch } from '@/lib/api/client';
+import { airedLabel } from '@/lib/profile/ledgerLines';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
-
 import { type Profile, withToken } from '../../../_data/profile';
 import { orNull } from '../../../_lib/orNull';
-import { airedLabel } from './ledgerLines';
 
 /** How many shows with holes the lane can step through ("Next: <show>") */
 const SHOWS = 4;

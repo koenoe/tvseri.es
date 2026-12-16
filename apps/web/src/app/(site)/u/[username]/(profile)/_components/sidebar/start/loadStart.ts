@@ -5,15 +5,14 @@ import type { ListItemWithFacts } from '@tvseri.es/schemas';
 import { apiFetch } from '@/lib/api/client';
 import { statusLabel } from '@/lib/format/status';
 import { borrowable, withoutShows } from '@/lib/profile/borrowable';
+import { cardOfSeries } from '@/lib/profile/cardOfSeries';
+import { type StartCard, seasonsLabel } from '@/lib/profile/startCards';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
-
 import { loadCircle } from '../../../_data/circle';
 import { loadViewerLibrary } from '../../../_data/library';
 import { type Profile, withToken } from '../../../_data/profile';
 import { orNull } from '../../../_lib/orNull';
 import { borrowedUpNextIds } from '../../overview/up-next/loadUpNext';
-import { cardOfSeries } from './cardOfSeries';
-import { type StartCard, seasonsLabel } from './startCards';
 import { loadTrendingCards } from './trending';
 
 /** Where the deck's cards come from: the owner's own list first */

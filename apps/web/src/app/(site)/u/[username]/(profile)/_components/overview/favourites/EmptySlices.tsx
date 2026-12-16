@@ -10,9 +10,9 @@ import { heartGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import TileLink from '@/components/ui/tile/TileLink';
 import TitleArt, { TitleArtShade } from '@/components/ui/title/TitleArt';
+import { suggestionFacts } from '@/lib/profile/favouriteFacts';
 import showPath from '@/lib/routing/showPath';
 import AddToFavourites from './AddToFavourites';
-import { suggestionFacts } from './favouriteFacts';
 import type { Tile } from './loadFavourites';
 
 export function introSlice({

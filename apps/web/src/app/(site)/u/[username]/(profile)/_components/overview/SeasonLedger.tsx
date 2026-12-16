@@ -10,9 +10,10 @@ import { seasonGlyph } from '@/components/ui/icon/glyphs';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
+import { isDayZero } from '@/lib/profile/dayZero';
+import { LEDGER_ROWS } from '@/lib/profile/ledgerLines';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
-import { isDayZero } from '../../_lib/dayZero';
 import Lane from '../blocks/Lane';
 import LaneGhost, { LinkGhost } from '../blocks/LaneGhost';
 import { LANE_ROW_BUTTON } from '../blocks/laneRowButton';
@@ -26,7 +27,6 @@ import {
   LEDGER_SHOW_ROW,
   LEDGER_SHOW_TEXT,
 } from './season-ledger/ledgerLayout';
-import { LEDGER_ROWS } from './season-ledger/ledgerLines';
 import { loadLedger } from './season-ledger/loadLedger';
 
 /**

@@ -1,14 +1,12 @@
 import type { SharedShow, TasteMatchResponse } from '@tvseri.es/schemas';
 import TileLink from '@/components/ui/tile/TileLink';
-
-import showPath from '@/lib/routing/showPath';
-
 import {
   NO_SHARED_LINE,
   PROOF_SHOWS,
   proofParts,
   separatorBefore,
-} from './matchCopy';
+} from '@/lib/profile/matchCopy';
+import showPath from '@/lib/routing/showPath';
 
 const NAME =
   '-mx-[3px] rounded-[5px] px-[3px] py-px font-semibold text-white underline decoration-[rgb(var(--acr)/0.6)] decoration-2 underline-offset-[3px] transition-[background-color,color,box-shadow] hover:bg-[var(--ac)] hover:text-ground-deep hover:no-underline focus-visible:bg-[var(--ac)] focus-visible:text-ground-deep focus-visible:no-underline focus-visible:outline-hidden';

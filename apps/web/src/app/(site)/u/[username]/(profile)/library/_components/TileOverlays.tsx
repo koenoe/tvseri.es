@@ -28,9 +28,12 @@ import RelationPill, {
 } from '@/components/ui/relation/RelationPill';
 import cn from '@/lib/cn';
 import { useLibrarySelect } from '@/lib/marking/hooks';
-
+import {
+  RELATION_LABEL,
+  type Relation,
+  relationOf,
+} from '@/lib/profile/relation';
 import { useWatchlistAdd } from '../../_components/blocks/WatchlistAdd';
-import { RELATION_LABEL, type Relation, relationOf } from '../../_lib/relation';
 
 export function ProgressLine({
   aired,

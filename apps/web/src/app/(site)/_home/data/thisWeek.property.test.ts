@@ -2,7 +2,7 @@ import type { ComingUpItem } from '@tvseri.es/schemas';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { thisWeekOf } from './thisWeek';
+import { thisWeekOf } from '@/lib/home/thisWeek';
 
 const RUNS = { numRuns: 300, seed: 20261130 } as const;
 

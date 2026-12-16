@@ -8,10 +8,9 @@ import {
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
-
+import { isDayZero } from '@/lib/profile/dayZero';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
-import { isDayZero } from '../../_lib/dayZero';
 import LaneGhost, {
   GhostRows,
   LinkGhost,

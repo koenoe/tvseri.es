@@ -1,8 +1,8 @@
 import 'server-only';
 
+import { cardOfSeries } from '@/lib/profile/cardOfSeries';
+import type { StartCard } from '@/lib/profile/startCards';
 import { loadTrending } from '../../../_data/trending';
-import { cardOfSeries } from './cardOfSeries';
-import type { StartCard } from './startCards';
 
 /** Enough for a full deck after Up next's three borrowed shows */
 const MAX = 12;

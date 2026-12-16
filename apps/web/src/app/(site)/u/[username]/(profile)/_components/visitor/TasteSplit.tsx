@@ -5,16 +5,16 @@ import { Ghost, TextLine } from '@/components/ui/ghost/ghosts';
 import { chevronRightGlyph, usersGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
-import type { Profile } from '../../_data/profile';
-import Lane, { LANE_ROW } from '../blocks/Lane';
-import LaneGhost, { GhostRows, LANE_ROW_GHOST } from '../blocks/LaneGhost';
-import { loadMatch } from './loadMatch';
 import {
   type SplitRow,
   type SplitSide,
   theirRow,
   yourRow,
-} from './split/splitCopy';
+} from '@/lib/profile/splitCopy';
+import type { Profile } from '../../_data/profile';
+import Lane, { LANE_ROW } from '../blocks/Lane';
+import LaneGhost, { GhostRows, LANE_ROW_GHOST } from '../blocks/LaneGhost';
+import { loadMatch } from './loadMatch';
 
 const SPLIT_LINES_CLASS = 'flex min-w-0 flex-1 flex-col gap-3';
 

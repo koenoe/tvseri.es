@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { filterZero } from './filterZero';
+import { filterZero } from '@/lib/profile/filterZero';
 
 const MARCH = '2025-03';
 

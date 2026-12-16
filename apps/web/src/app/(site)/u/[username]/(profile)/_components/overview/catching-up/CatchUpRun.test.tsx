@@ -19,8 +19,8 @@ vi.mock('@/lib/marking/useIntentSeed', () => ({
   }),
 }));
 
+import type { RunChip, RunPlan } from '@/lib/profile/runway';
 import CatchUpRun from './CatchUpRun';
-import type { RunChip, RunPlan } from './runway';
 
 const chip = (episode: number): RunChip => ({
   code: `S05E0${episode}`,

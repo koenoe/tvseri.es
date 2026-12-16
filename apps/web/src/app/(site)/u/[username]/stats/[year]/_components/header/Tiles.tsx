@@ -12,7 +12,13 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
 import cn from '@/lib/cn';
-
+import {
+  buildTiles,
+  directionWord,
+  type TileDelta,
+  type TileIcon,
+  type TileModel,
+} from '@/lib/stats/headerModel';
 import {
   getFavoritesCount,
   getSummary,
@@ -20,13 +26,6 @@ import {
 } from '@/lib/stats/loaders';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
-import {
-  buildTiles,
-  directionWord,
-  type TileDelta,
-  type TileIcon,
-  type TileModel,
-} from './model';
 
 const GLYPHS: Readonly<Record<TileIcon, Glyph | ToggleGlyph>> = {
   average: calendarGlyph,

@@ -4,9 +4,8 @@ import type { Calendar } from '@tvseri.es/schemas';
 import { noDateCount } from '@tvseri.es/utils';
 
 import { apiFetch } from '@/lib/api/client';
-
+import type { CalendarData } from '@/lib/profile/calendarModel';
 import { type Profile, withToken } from '../../_data/profile';
-import type { CalendarData } from '../_lib/calendarModel';
 
 export type LoadedCalendar = Readonly<{
   grid: CalendarData;

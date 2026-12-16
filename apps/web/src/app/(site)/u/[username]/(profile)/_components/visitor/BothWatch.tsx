@@ -17,6 +17,12 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
 import { levelStyle } from '@/lib/circle/levels';
 import cn from '@/lib/cn';
+import {
+  factsLine,
+  type NextLabel,
+  nextLabel,
+  relationLine,
+} from '@/lib/profile/bothCopy';
 import { libraryPath } from '@/lib/routing/profilePath';
 import showPath from '@/lib/routing/showPath';
 import type { Profile } from '../../_data/profile';
@@ -28,12 +34,6 @@ import LaneGhost, {
   LinkGhost,
 } from '../blocks/LaneGhost';
 import { LANE_CAPS } from '../blocks/laneCaps';
-import {
-  factsLine,
-  type NextLabel,
-  nextLabel,
-  relationLine,
-} from './both/bothCopy';
 import { loadMatch } from './loadMatch';
 
 const RELATION_GLYPH = {

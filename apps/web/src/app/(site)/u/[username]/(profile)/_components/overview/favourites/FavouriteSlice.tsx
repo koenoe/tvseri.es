@@ -2,9 +2,9 @@ import {
   type SliceParts,
   showSlice,
 } from '@/components/ui/accordion/showSlice';
+import { favouriteFacts } from '@/lib/profile/favouriteFacts';
+import type { Relation } from '@/lib/profile/relation';
 import showPath from '@/lib/routing/showPath';
-import type { Relation } from '../../../_lib/relation';
-import { favouriteFacts } from './favouriteFacts';
 import type { Tile } from './loadFavourites';
 import RelationPill from './RelationPill';
 

@@ -88,7 +88,7 @@ export type AppConfig = Readonly<{
   allow: Allow;
   findOrCreateUser: (
     input: Readonly<{ country: string | null; email: string; name?: string }>,
-  ) => Promise<Pick<User, 'id' | 'role'>>;
+  ) => Promise<SignedIn>;
   /** Where the code form's redirect may go: the clients' callback origins */
   formTargets: readonly string[];
   /**
@@ -414,10 +414,7 @@ export function createApp(config: AppConfig) {
       // The pages' script (the code page, a passkey): the redirect as data (same origin only; the
       // cookies the issuer cleared are on the context and still go out)
       if (req.headers.get(SCRIPT_HEADER) === '1' && next) {
-        return Response.json(
-          { next },
-          { headers: { 'Cache-Control': 'no-store' } },
-        );
+        return Response.json({ next }, { headers: NO_STORE });
       }
       return response;
     },

@@ -1,11 +1,10 @@
 import type { TvSeries, UpNextItem } from '@tvseri.es/schemas';
 import UpNextFacts from '@/components/up-next/UpNextFacts';
 import UpNextItemCard from '@/components/up-next/UpNextItemCard';
+import { visitorFacts } from '@/lib/profile/heroCopy';
 import showPath from '@/lib/routing/showPath';
-
 import NewToYouTag from '../../blocks/NewToYouTag';
 import WatchlistAdd from '../../blocks/WatchlistAdd';
-import { visitorFacts } from './heroCopy';
 
 export default function VisitorHero({
   isNew,

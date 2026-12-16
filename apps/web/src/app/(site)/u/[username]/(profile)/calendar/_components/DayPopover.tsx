@@ -6,7 +6,7 @@ import { type KeyboardEvent, type RefObject, useId } from 'react';
 import { EASE_OUT, SHEET_EASE } from '@/components/motion/ease';
 import AnchoredPopover from '@/components/ui/popover/AnchoredPopover';
 
-import type { CalendarDayModel } from '../_lib/calendarModel';
+import type { CalendarDayModel } from '@/lib/profile/calendarModel';
 import DayHeader from './DayHeader';
 import DaySteps from './DaySteps';
 import DayTickets from './DayTickets';

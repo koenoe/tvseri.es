@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { theirRow, yourRow } from './splitCopy';
+import { theirRow, yourRow } from '@/lib/profile/splitCopy';
 
 describe('split rows', () => {
   it('compares their count with yours, theirs first, the larger as the scale', () => {

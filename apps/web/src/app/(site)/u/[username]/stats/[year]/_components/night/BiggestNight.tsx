@@ -33,10 +33,6 @@ import {
   isUnavailable,
   type SeriesArt,
 } from '@/lib/stats/loaders';
-import { dateMs, shortDay } from '@/lib/stats/weeks';
-import StatsUnavailable from '../../../_components/StatsUnavailable';
-import type { SectionProps } from '../types';
-import Lane, { LaneGhost } from '../ui/Lane';
 import {
   alsoBigText,
   bingeText,
@@ -45,7 +41,11 @@ import {
   type NightSeries,
   nightLine,
   pickBinge,
-} from './model';
+} from '@/lib/stats/nightModel';
+import { dateMs, shortDay } from '@/lib/stats/weeks';
+import StatsUnavailable from '../../../_components/StatsUnavailable';
+import type { SectionProps } from '../types';
+import Lane, { LaneGhost } from '../ui/Lane';
 
 /** The night's picture layer, on the show's colour (white at 5% without one) */
 const NIGHT_PICTURE = cn(PICTURE_LAYER, 'bg-white/5');

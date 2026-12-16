@@ -2,7 +2,7 @@ import { HIT_Y } from '@/components/ui/button/hitArea';
 import { Segmented, SegmentedItem } from '@/components/ui/button/Segmented';
 import cn from '@/lib/cn';
 
-import type { SortOrder } from './model';
+import type { SortOrder } from '@/lib/stats/showsModel';
 import { SWITCH_ITEM, SWITCH_TRACK } from './switchLook';
 
 const OPTIONS: ReadonlyArray<Readonly<{ label: string; value: SortOrder }>> = [

@@ -10,7 +10,7 @@ import {
   monthGrids,
   streakText,
   yearGrid,
-} from './model';
+} from '@/lib/stats/everydayModel';
 
 const days = [
   { date: '2025-01-04', episodes: 4 },

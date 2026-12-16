@@ -9,7 +9,7 @@ import PosterTile from '@/components/ui/tile/PosterTile';
 
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import { becauseYouWatchedTitle } from '@/lib/home/homeCopy';
-import { becauseSubtitle, reasonLine } from './format';
+import { becauseSubtitle, reasonLine } from '@/lib/home/personalFormat';
 
 /** A reason's glyph: the icon its fact carries in the app's answer */
 const REASON_GLYPH = (kind: PickReason['kind']): Glyph =>

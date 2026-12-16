@@ -12,7 +12,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
   apiFetch: (...args: unknown[]) => apiFetch(...args),
 }));
 
-const { getShowSummaries, summaryIds } = await import('./summaries');
+const { getShowSummaries, summaryIds } = await import('@/lib/series/summaries');
 const { getWhereToStart } = await import('./whereToStart');
 const { getDiscoverShows } = await import('./discover');
 const { getLandingFacts } = await import('./facts');

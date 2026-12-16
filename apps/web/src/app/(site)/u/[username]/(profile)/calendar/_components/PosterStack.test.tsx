@@ -4,7 +4,7 @@ import { cleanup, render } from '@testing-library/react';
 import type { CalendarShow } from '@tvseri.es/schemas';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import type { CalendarDayModel } from '../_lib/calendarModel';
+import type { CalendarDayModel } from '@/lib/profile/calendarModel';
 import PosterStack from './PosterStack';
 
 afterEach(cleanup);

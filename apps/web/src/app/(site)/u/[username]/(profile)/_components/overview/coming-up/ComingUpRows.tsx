@@ -12,15 +12,14 @@ import FlashRing from '@/components/motion/FlashRing';
 import Ticket from '@/components/ticket/Ticket';
 import { monthsBetween, ticketText } from '@/components/ticket/ticketText';
 import { useSeriesViews } from '@/lib/marking/hooks';
+import { laterRows } from '@/lib/profile/later';
+import { liveComingUp, type TabWait } from '@/lib/profile/tickets';
 import { knownBinge } from '@/lib/series/airingBingeClient';
 import { waitingIn } from '@/lib/series/binge';
 import { subscribeCachedJson } from '@/lib/series/useCachedJson';
-
 import CappedRows from '../../blocks/CappedRows';
 import { LANE_CAPS } from '../../blocks/laneCaps';
 import LaterRow from './LaterRow';
-import { laterRows } from './later';
-import { liveComingUp, type TabWait } from './tickets';
 
 const keyOf = (item: ComingUpItem) =>
   `${item.seriesId}-${item.season}-${item.episode}`;

@@ -4,18 +4,18 @@ import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 
 import cn from '@/lib/cn';
-import { getDaily, isUnavailable } from '@/lib/stats/loaders';
-import StatsUnavailable from '../../../_components/StatsUnavailable';
-import type { SectionProps } from '../types';
-import Lane, { LaneGhost } from '../ui/Lane';
-import DayHeatmaps from './heatmap';
 import {
   busiestDayText,
   busiestWeekText,
   dayCounts,
   STEP_FILLS,
   streakText,
-} from './model';
+} from '@/lib/stats/everydayModel';
+import { getDaily, isUnavailable } from '@/lib/stats/loaders';
+import StatsUnavailable from '../../../_components/StatsUnavailable';
+import type { SectionProps } from '../types';
+import Lane, { LaneGhost } from '../ui/Lane';
+import DayHeatmaps from './heatmap';
 import {
   MONTH_COLUMN,
   MONTH_FIT,

@@ -5,9 +5,8 @@ import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { POSTER_LIFT_MOVE } from '@/components/motion/posterLift';
 import cn from '@/lib/cn';
-
+import { type StartCard, slotAt } from '@/lib/profile/startCards';
 import { DECK_CARD, DECK_FAN } from './deckLayout';
-import { type StartCard, slotAt } from './startCards';
 
 /** The rim is a layer over the poster: an inset shadow on the card would sit under it */
 const CARD = `${DECK_CARD} image-rim bg-ground shadow-[0_24px_40px_-14px_rgb(0_0_0/0.85)]`;

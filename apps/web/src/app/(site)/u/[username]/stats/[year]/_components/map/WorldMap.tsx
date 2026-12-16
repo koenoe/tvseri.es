@@ -1,6 +1,11 @@
 'use client';
 
-import { type CountryCount, countryAlpha, dotPaths, MAP_SIZE } from './model';
+import {
+  type CountryCount,
+  countryAlpha,
+  dotPaths,
+  MAP_SIZE,
+} from '@/lib/stats/mapModel';
 
 const DOT = { strokeLinecap: 'round', strokeWidth: 2.6 } as const;
 

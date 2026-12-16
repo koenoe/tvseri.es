@@ -4,10 +4,10 @@ import { ViewTransition } from 'react';
 import BarTip from '@/components/ui/chart/BarTip';
 import ChartTable from '@/components/ui/chart/ChartTable';
 import { SHORT_MONTHS } from '@/lib/format/months';
+import { type StreakBracket, weekTitle } from '@/lib/stats/headerModel';
 import { weekLabel } from '@/lib/stats/weeks';
 import { YEAR_WEEKS_SHARE, yearWeeksName } from '../../../../_lib/yearWeeks';
 import { weekLinesLayout, weekLinesSvg } from '../../../_components/weekLines';
-import { type StreakBracket, weekTitle } from './model';
 import grow from './weekGrow.module.css';
 
 type Props = Readonly<{

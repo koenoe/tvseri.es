@@ -5,7 +5,7 @@ import Icon from '@/components/ui/icon/Icon';
 import { CAPTION_META_TYPE } from '@/components/ui/tile/caption/captionStyles';
 import PosterTile from '@/components/ui/tile/PosterTile';
 
-import { type ReasonLine, reasonLine } from './copy';
+import { type ReasonLine, reasonLine } from '@/lib/home/ifYouLikedCopy';
 
 const GLYPH: Readonly<Record<ReasonLine['kind'], typeof tagGlyph>> = {
   genre: tagGlyph,

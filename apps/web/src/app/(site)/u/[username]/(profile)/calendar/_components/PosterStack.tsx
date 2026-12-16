@@ -5,7 +5,7 @@ import { bingeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 
-import type { CalendarDayModel } from '../_lib/calendarModel';
+import type { CalendarDayModel } from '@/lib/profile/calendarModel';
 import { COUNT_BADGE, HELD, HELD_BADGE, MARK_FILL } from './calendarStyles';
 
 const STACK = 'absolute top-[30px] left-1/2 -ml-[23px] block h-[69px] w-[46px]';

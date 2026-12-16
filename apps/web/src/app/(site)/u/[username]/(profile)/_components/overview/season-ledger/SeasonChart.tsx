@@ -1,14 +1,12 @@
 import cn from '@/lib/cn';
-
-import { LEDGER_CHART, LEDGER_SEASON } from './ledgerLayout';
-
 import {
   chartColumns,
   chartLabel,
   type Hole,
   type HoleState,
   seasonRuns,
-} from './ledgerLines';
+} from '@/lib/profile/ledgerLines';
+import { LEDGER_CHART, LEDGER_SEASON } from './ledgerLayout';
 import type { LedgerView } from './loadLedger';
 
 type Props = Readonly<{

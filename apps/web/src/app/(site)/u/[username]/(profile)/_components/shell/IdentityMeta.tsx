@@ -8,12 +8,12 @@ import {
 } from '@/components/ui/identity/IdentityLines';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { CIRCLE_COPY } from '@/lib/profile/circleCopy';
 import type { ProfileCounts } from '@/lib/profile/counts';
 import { readProfileCounts } from '@/lib/profile/counts';
 import profilePath from '@/lib/routing/profilePath';
 import { loadFollowState } from '../../_data/follow';
 import type { Profile } from '../../_data/profile';
-import { CIRCLE_COPY } from '../../_lib/circleCopy';
 import EpisodesCount from './EpisodesCount';
 import FinishedCount from './FinishedCount';
 import FollowersCount from './FollowersCount';

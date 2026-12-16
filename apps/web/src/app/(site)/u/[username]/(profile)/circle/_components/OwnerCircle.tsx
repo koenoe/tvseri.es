@@ -2,8 +2,8 @@ import type { CirclePeople } from '@tvseri.es/schemas';
 import { LIST } from '@/components/circle/rowBoxes';
 import EmptyState from '@/components/ui/empty/EmptyState';
 import { usersGlyph } from '@/components/ui/icon/glyphs';
+import { CIRCLE_COPY, followNobodyLine } from '@/lib/profile/circleCopy';
 import FindPeople from '../../_components/overview/circle/FindPeople';
-import { CIRCLE_COPY, followNobodyLine } from '../../_lib/circleCopy';
 import CircleSection from './CircleSection';
 import OwnerPersonRow from './OwnerPersonRow';
 

@@ -1,7 +1,7 @@
 import PersonRow from '@/components/circle/PersonRow';
+import { relationTags } from '@/lib/profile/circleCopy';
 import type { FollowItem } from '@/lib/profile/views';
 import FollowButton from '../../_components/shell/FollowButton';
-import { relationTags } from '../../_lib/circleCopy';
 import WatchingLine from './WatchingLine';
 
 /**

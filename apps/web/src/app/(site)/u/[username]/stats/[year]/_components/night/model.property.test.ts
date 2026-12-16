@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { nightLine } from './model';
+import { nightLine } from '@/lib/stats/nightModel';
 
 const RUNS = { numRuns: 300, seed: 20261130 } as const;
 

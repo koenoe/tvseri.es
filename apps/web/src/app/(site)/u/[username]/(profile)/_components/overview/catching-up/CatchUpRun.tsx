@@ -7,8 +7,8 @@ import { codeRange } from '@/lib/marking/copy';
 import { nextKey, pressMark } from '@/lib/marking/pressGate';
 import useIntentSeed from '@/lib/marking/useIntentSeed';
 import useMarking from '@/lib/marking/useMarking';
+import { type RunChip, type RunPlan, refsUpTo } from '@/lib/profile/runway';
 import { CHIP, RUN_CLASS, RUN_LINE_CLASS } from './runLayout';
-import { type RunChip, type RunPlan, refsUpTo } from './runway';
 
 type Props = Readonly<{
   /** The show page, for "+N" and the next season's chip */

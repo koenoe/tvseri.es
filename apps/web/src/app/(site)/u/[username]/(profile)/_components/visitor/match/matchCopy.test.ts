@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { compatibilityLead, proofParts, separatorBefore } from './matchCopy';
+import {
+  compatibilityLead,
+  proofParts,
+  separatorBefore,
+} from '@/lib/profile/matchCopy';
 
 describe('copy', () => {
   it('leads with the level or says there is not enough', () => {

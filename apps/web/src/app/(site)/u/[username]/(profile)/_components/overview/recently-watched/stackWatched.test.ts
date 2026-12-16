@@ -1,7 +1,7 @@
 import type { WatchedItem } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { rangeLabel, stackWatched } from './stackWatched';
+import { rangeLabel, stackWatched } from '@/lib/profile/stackWatched';
 
 const watched = (
   seriesId: number,

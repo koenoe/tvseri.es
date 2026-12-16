@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { wholeHours } from './watchTime';
+import { wholeHours } from '@/lib/stats/watchTime';
 
 describe('wholeHours', () => {
   it('rounds the half hour up and less down', () => {

@@ -252,7 +252,7 @@
       "shows": []
     },
     "setup": {
-      "action": "Pick your services",
+      "action": "Pick services",
       "bars": [
         {
           "done": false,
@@ -287,7 +287,7 @@
         }
       },
       "handle": "nina",
-      "heading": "Pick your streaming services",
+      "heading": "Where do you watch?",
       "line": "Your services next · 0 of 5 done",
       "next": "services",
       "posters": [],
@@ -295,7 +295,51 @@
         "address": "tvseri.es/u/",
         "available": "Available · yours immediately",
         "code": "S02E05",
-        "you": "you"
+        "you": "you",
+        "services": [
+          {
+            "connection": "netflix",
+            "id": 8,
+            "logo": "https://assets.test/img/st_prov_netflix.png",
+            "name": "Netflix",
+            "picked": false
+          },
+          {
+            "connection": "bbc",
+            "id": 38,
+            "logo": "https://assets.test/img/st_prov_iplayer.png",
+            "name": "BBC iPlayer",
+            "picked": false
+          },
+          {
+            "connection": "appletv",
+            "id": 350,
+            "logo": "https://assets.test/img/st_prov_appletv.png",
+            "name": "Apple TV",
+            "picked": false
+          },
+          {
+            "connection": "prime",
+            "id": 9,
+            "logo": "https://assets.test/img/st_prov_prime.png",
+            "name": "Prime Video",
+            "picked": false
+          },
+          {
+            "connection": "disney",
+            "id": 337,
+            "logo": "https://assets.test/img/pp_prov_disney.png",
+            "name": "Disney+",
+            "picked": false
+          },
+          {
+            "connection": null,
+            "id": 41,
+            "logo": "https://assets.test/img/st_prov_itvx.png",
+            "name": "ITVX",
+            "picked": false
+          }
+        ]
       },
       "title": "Finish setting up",
       "total": 5

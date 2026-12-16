@@ -396,7 +396,13 @@ async function buildOwnerOverview(
         accessToken: token,
         schema: SetupStatusSchema,
       }),
-    ).then((status) => resolveSetupAnswer(status, username)),
+    ).then(async (status) =>
+      resolveSetupAnswer(status, {
+        handle: username,
+        picked: (await viewer.user())?.watchProviders ?? [],
+        region,
+      }),
+    ),
     optionalProfileRead(apiFetch<Circle>('/me/circle', { accessToken: token })),
     optionalProfileRead(apiFetch<Ledger>('/me/ledger', { accessToken: token })),
     optionalProfileRead(

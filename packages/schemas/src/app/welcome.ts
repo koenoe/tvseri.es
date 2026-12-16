@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 
 import { SetupPartSchema } from '../user';
+import { AppSettingsServiceSchema } from './settings';
 
 /**
  * The welcome after sign-up and the Finish setting up row, one shape for
@@ -24,13 +25,24 @@ const AppSetupEmptySchema = v.strictObject({
 });
 
 /**
+ * A streaming service in the card's art, as Settings lists it (TMDB's name
+ * and logo), `picked` only when it is one of the member's own services
+ */
+const AppSetupServiceSchema = v.strictObject({
+  ...AppSettingsServiceSchema.entries,
+  picked: v.boolean(),
+});
+
+export type AppSetupService = v.InferOutput<typeof AppSetupServiceSchema>;
+
+/**
  * Finish setting up, while the member has no connected app (a sync or
  * Plex) and hasn't chosen Skip & finish: the row on Home and the profile,
  * the account menu's item and the empty states that lead back into the
  * welcome. null once hidden.
  */
 export const AppSetupSchema = v.strictObject({
-  /** Step-specific CTA label, e.g. "Add watching", "Pick your services" */
+  /** Step-specific CTA label, e.g. "Add series", "Connect a service" */
   action: v.string(),
   bars: v.array(AppSetupBarSchema),
   /** Short explanation of what the next step unlocks */
@@ -52,14 +64,16 @@ export const AppSetupSchema = v.strictObject({
   /** Up to 3 poster URLs for the Watching / Watched preview stage */
   posters: v.array(v.string()),
   /**
-   * The preview art's words: the username stage's address ("tvseri.es/u/",
-   * `you` until the handle is known, `available` under it) and the watching
-   * stage's sample episode `code`
+   * The preview art: the username stage's address ("tvseri.es/u/", `you`
+   * until the handle is known, `available` under it), the watching stage's
+   * sample episode `code`, and the services the services and history
+   * stages draw (empty on the other steps, or when none could be read)
    */
   preview: v.strictObject({
     address: v.string(),
     available: v.string(),
     code: v.string(),
+    services: v.array(AppSetupServiceSchema),
     you: v.string(),
   }),
   /** "Finish setting up" */

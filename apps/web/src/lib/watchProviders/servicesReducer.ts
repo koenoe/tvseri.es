@@ -1,5 +1,7 @@
 import type { WatchProvider } from '@tvseri.es/schemas';
 
+import { holdsService } from './sameService';
+
 export type ToggleAction = Readonly<{
   provider: WatchProvider;
   type: 'add' | 'remove';
@@ -12,7 +14,8 @@ export type WatchProviderAction =
 
 /**
  * The viewer's selected services, in their order (the first one wins Where
- * to watch): add at the end (never twice), remove by id, reorder by ids.
+ * to watch): add at the end (never twice), remove every entry of the same
+ * service (`holdsService`: another region's id too), reorder by ids.
  */
 export function servicesReducer(
   state: ReadonlyArray<WatchProvider>,
@@ -22,11 +25,15 @@ export function servicesReducer(
     return reorder(state, action.order);
   }
   const { provider } = action;
-  const has = state.some((p) => p.id === provider.id);
+  const has = holdsService(state)(provider);
   if (action.type === 'add') {
     return has ? state : [...state, provider];
   }
-  return has ? state.filter((p) => p.id !== provider.id) : state;
+  if (!has) {
+    return state;
+  }
+  const same = holdsService([provider]);
+  return state.filter((p) => !same(p));
 }
 
 /**
@@ -66,6 +73,6 @@ export function toggleAction(
 ): ToggleAction {
   return {
     provider,
-    type: state.some((p) => p.id === provider.id) ? 'remove' : 'add',
+    type: holdsService(state)(provider) ? 'remove' : 'add',
   };
 }

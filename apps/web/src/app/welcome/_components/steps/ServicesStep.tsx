@@ -9,6 +9,7 @@ import { useRegionPicker } from '@/components/services/useRegionPicker';
 import { useSavedRegion } from '@/lib/region/useSavedRegion';
 import { droppedServices } from '@/lib/watchProviders/dropped';
 import { popularLabel } from '@/lib/watchProviders/popular';
+import { heldIds } from '@/lib/watchProviders/sameService';
 import type { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 import { droppedNote } from '@/lib/welcome/words';
@@ -54,7 +55,8 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
     [choose, region],
   );
   const picker = useRegionPicker(region, onPick);
-  const pickedIds = new Set(services.selected.map((provider) => provider.id));
+  // pressed as the same service too: a pick under another region's id
+  const pickedIds = heldIds(services.selected, view.providers);
   const { query, rest, setQuery, showAll, toggleAll } = useServicesPicker(
     view.providers,
     pickedIds,
@@ -80,9 +82,10 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
     view.providers.length === 0
       ? WELCOME_COPY.region.popular
       : popularLabel(country, query);
+  const pickedCount = services.selected.length;
   const count =
-    pickedIds.size > 0
-      ? fill(welcome.services.picked, { n: pickedIds.size })
+    pickedCount > 0
+      ? fill(welcome.services.picked, { n: pickedCount })
       : welcome.services.none;
   const pick = { count, picked: pickedIds, slotClass: serviceSlotClass };
   const placeholder = pending ? (

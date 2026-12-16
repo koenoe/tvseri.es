@@ -12,6 +12,7 @@ import {
 import { showToast } from '@/components/ui/toast/showToast';
 import { SAVE_FAILED } from '@/lib/actions/saveFailed';
 import { updateWatchProviders } from './actions';
+import { holdsService } from './sameService';
 import { createSaveLedger } from './saveLedger';
 import { serviceName } from './serviceName';
 import {
@@ -86,7 +87,8 @@ export function useSelectedServices(
           showToast({ title: SAVE_FAILED, tone: 'error' });
         } else if (
           action.type === 'remove' &&
-          kept?.some((p) => p.id === action.provider.id)
+          kept &&
+          holdsService(kept)(action.provider)
         ) {
           showToast({ title: keptTitle(action.provider) });
         } else if (waits && seq === latest.current) {

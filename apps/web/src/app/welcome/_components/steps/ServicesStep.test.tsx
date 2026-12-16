@@ -123,3 +123,41 @@ describe('ServicesStep: a region switch names the picked services it leaves out'
     expect(screen.queryByText(NOTE)).toBeNull();
   });
 });
+
+describe('ServicesStep: a pick under another region’s id', () => {
+  beforeEach(() => {
+    saved.pending = false;
+    saved.region = 'NL';
+  });
+
+  it('shows the region’s tile picked, and a tap toggles that service', async () => {
+    const primeUk = provider(9, 'Amazon Prime Video');
+    const primeNl = provider(119, 'Prime Video');
+    const toggle = vi.fn();
+    render(
+      <ServicesStep
+        onTop={vi.fn()}
+        services={
+          {
+            ...SERVICES,
+            committed: [primeUk],
+            selected: [primeUk],
+            toggle,
+          } as never
+        }
+        top={null}
+        view={viewIn('NL', [NETFLIX, primeNl, VIDEOLAND])}
+      />,
+    );
+    const tile = screen.getByRole('button', { name: /Prime Video/ });
+    expect(tile.getAttribute('aria-pressed')).toBe('true');
+    expect(
+      screen
+        .getByRole('button', { name: /Netflix/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('false');
+
+    await userEvent.setup().click(tile);
+    expect(toggle).toHaveBeenCalledWith(primeNl);
+  });
+});

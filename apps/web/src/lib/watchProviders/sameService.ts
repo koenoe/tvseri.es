@@ -1,19 +1,32 @@
 import type { WatchProvider } from '@tvseri.es/schemas';
-import { connectionServiceOf } from '@tvseri.es/utils';
+import { connectionServiceOf, sameService } from '@tvseri.es/utils';
 
 type Named = Pick<WatchProvider, 'id' | 'name'>;
 
 /**
- * Whether a list holds a provider: by id, or as the same connectable service
- * under another region's id (Prime Video is 9 in one region, 119 in another)
+ * Whether a list holds a provider as the same service: by id or name
+ * (`sameService`), or as the same connectable service under another
+ * region's id and name (Prime Video is 9 in one region, 119 in another).
+ * The one matcher for picks, the reducer and a region switch.
  */
 export function holdsService(
   list: ReadonlyArray<Named>,
 ): (provider: Named) => boolean {
-  const ids = new Set(list.map((p) => p.id));
   const services = new Set(list.flatMap((p) => connectionServiceOf(p) ?? []));
   return (provider) => {
+    if (list.some((held) => sameService(held, provider))) {
+      return true;
+    }
     const service = connectionServiceOf(provider);
-    return ids.has(provider.id) || (service !== null && services.has(service));
+    return service !== null && services.has(service);
   };
+}
+
+/** The ids of a region's providers that the picks hold: the tiles pressed */
+export function heldIds(
+  picked: ReadonlyArray<Named>,
+  providers: ReadonlyArray<Named>,
+): ReadonlySet<number> {
+  const held = holdsService(picked);
+  return new Set(providers.filter(held).map((provider) => provider.id));
 }

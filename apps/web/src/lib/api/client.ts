@@ -309,12 +309,15 @@ export function createApiClient(transport: ApiTransport) {
    * Per-request dedupe of identical GETs. The timeout signal opts out of
    * Next's own fetch dedupe, so it is done here. Keyed on a string because
    * React's `cache` compares objects by identity; the key holds the canonical
-   * path and the viewer's token. Outside a React render (route handlers,
+   * path, the viewer's token and the timeout. Outside a React render (route handlers,
    * server actions) it is a no-op.
    */
   const dedupedGet = transport.dedupe(
-    (path: string, accessToken: string | null) =>
-      send({ accessToken: accessToken ?? undefined, method: 'GET', path }),
+    (path: string, accessToken: string | null, timeoutMs: number | undefined) =>
+      send(
+        { accessToken: accessToken ?? undefined, method: 'GET', path },
+        { timeoutMs },
+      ),
   );
 
   /**
@@ -357,7 +360,7 @@ export function createApiClient(transport: ApiTransport) {
     try {
       reply =
         method === 'GET'
-          ? await dedupedGet(fullPath, accessToken ?? null)
+          ? await dedupedGet(fullPath, accessToken ?? null, timeoutMs)
           : await send(
               {
                 accessToken,

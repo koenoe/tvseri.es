@@ -21,6 +21,9 @@ struct WelcomeCardFacts: View {
 
     private let blockTop = WelcomeCardLayout.blockTop
 
+    /// A rating with votes: the box a series' rating takes.
+    private static let ghostRating = Series.IMDb(rating: Series.IMDb.Rating(value: "0.0", votes: "0K"), url: nil)
+
     var body: some View {
         if let series {
             loaded(series)
@@ -59,12 +62,15 @@ struct WelcomeCardFacts: View {
                 GhostLine(.meta, width: .points(72))
                 GhostLine(.meta, width: .points(116))
                 Spacer(minLength: 0)
+                // The age rating's and the service's 30 pt box.
                 Ghost(shape: RoundedRectangle(cornerRadius: 6))
-                    .frame(width: 24, height: 24)
+                    .frame(width: 30, height: 30)
             }
             .padding(.top, metaTop)
 
-            VStack(alignment: .leading, spacing: Spacing.s6) {
+            // Each line is the text's own line box, so three stack as three
+            // lines of the synopsis do: no gap between them.
+            VStack(alignment: .leading, spacing: 0) {
                 GhostLine(.synopsis, width: .fraction(0.96))
                 GhostLine(.synopsis, width: .fraction(0.88))
                 GhostLine(.synopsis, width: .fraction(0.62))
@@ -72,8 +78,14 @@ struct WelcomeCardFacts: View {
             .padding(.top, blockTop)
 
             if isOut {
-                Ghost(shape: RoundedRectangle(cornerRadius: 6))
-                    .frame(width: 84, height: 22)
+                // The rating's own box, so the card keeps its height when
+                // the series lands (16 Dec: 22 here against its 40).
+                IMDbRating(imdb: Self.ghostRating)
+                    .hidden()
+                    .overlay(alignment: .leading) {
+                        Ghost(shape: RoundedRectangle(cornerRadius: 6))
+                            .frame(width: 84, height: 22)
+                    }
                     .padding(.top, blockTop)
             }
         }

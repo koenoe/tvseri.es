@@ -28,7 +28,7 @@ struct SignInSheet: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-            .measuresFittedSheet($measuredHeight)
+            .measuresFittedSheet($measuredHeight, wholePoints: true)
             .navigationTitle(Text(verbatim: SignInOverlayBody.title(of: overlay, in: model.config.signIn)))
             .toolbarTitleDisplayMode(.inline)
             .sheetChrome()

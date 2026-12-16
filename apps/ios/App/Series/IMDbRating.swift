@@ -91,6 +91,24 @@ struct IMDbRating: View {
         .fixedSize()
     }
 
+    /// The rated badge's height, its votes under the value, each line as
+    /// `Text` lays it out (rounded up to the pixel): for a ghost's box or a
+    /// sheet's estimate before the series lands.
+    static func ratedHeight(wide: Bool, typeSize: DynamicTypeSize, displayScale: CGFloat) -> CGFloat {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
+        let pixel = max(1, displayScale)
+        func laidOut(_ face: CGFloat, box: CGFloat) -> CGFloat {
+            box - face + (face * pixel).rounded(.up) / pixel
+        }
+        let valueFace = KitFont.uiFont(face: .inter, size: wide ? 28 : 24, weight: .semibold, textStyle: .title2, typeSize: typeSize, legibility: nil).lineHeight
+        let value = laidOut(valueFace, box: UIFontMetrics(forTextStyle: .title2).scaledValue(for: wide ? 26 : 24, compatibleWith: traits))
+        let metaSpec = KitFont.meta.spec(wide: wide)
+        let votesFace = KitFont.uiFont(face: metaSpec.face, size: metaSpec.size, weight: metaSpec.weight, textStyle: metaSpec.textStyle, typeSize: typeSize, legibility: nil).lineHeight
+        let votes = laidOut(votesFace, box: KitFont.meta.lineBox(wide: wide, lineHeight: 13, typeSize: typeSize))
+        let star = UIFontMetrics(forTextStyle: .title3).scaledValue(for: wide ? 28 : 26, compatibleWith: traits)
+        return max(star, value + Spacing.s2 + votes)
+    }
+
     @ViewBuilder private func starView(size: CGFloat, rated: Bool) -> some View {
         if rated {
             GlyphIcon(glyph: .star13, fitting: Glyph.star13.drawn(at: size))

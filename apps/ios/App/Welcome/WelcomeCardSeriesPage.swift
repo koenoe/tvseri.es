@@ -69,9 +69,9 @@ enum WelcomeCardLayout {
         func line(_ token: KitFont, _ weight: Font.Weight? = nil) -> CGFloat {
             token.laidOutLineBox(wide: wide, weight: weight, typeSize: typeSize, displayScale: displayScale)
         }
-        let meta = metaTop(compact: compact) + max(24, line(.meta))
-        let synopsis = blockTop + 3 * line(.synopsis) + 2 * Spacing.s6
-        let rating: CGFloat = isOut ? blockTop + 22 : 0
+        let meta = metaTop(compact: compact) + max(30, line(.meta))
+        let synopsis = blockTop + 3 * line(.synopsis)
+        let rating: CGFloat = isOut ? blockTop + IMDbRating.ratedHeight(wide: wide, typeSize: typeSize, displayScale: displayScale) : 0
         let answers = blockTop + line(.bodySm, .semibold) + Spacing.s12 + CapsuleSize.md.scaledHeight(at: typeSize)
         return titleBox(compact: compact).height + meta + synopsis + rating + answers
     }

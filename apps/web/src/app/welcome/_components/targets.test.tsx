@@ -129,7 +129,7 @@ describe('the offline banner', () => {
         label="Continue"
         offline="You’re offline."
         onBack={vi.fn()}
-        primary={vi.fn()}
+        primary={vi.fn<() => void>()}
       />,
     );
     const status = screen.getByRole('status');

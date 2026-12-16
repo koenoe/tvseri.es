@@ -12,6 +12,19 @@ struct ScreenLoaderTests {
 
     private let screen = Screen<Greeting>(key: "greeting", path: "/api/app/greeting")
 
+    /// A greeting that counts how often it is decoded
+    private struct CountedGreeting: Decodable, Sendable {
+        static let decodes = Mutex(0)
+        let text: String
+
+        init(from decoder: any Decoder) throws {
+            Self.decodes.withLock { $0 += 1 }
+            text = try decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .text)
+        }
+
+        private enum CodingKeys: String, CodingKey { case text }
+    }
+
     private func loader(_ h: Harness) -> (ScreenLoader, FileSnapshotStore) {
         let store = FileSnapshotStore(directory: FileManager.default.temporaryDirectory.appending(path: "snapshots-\(UUID().uuidString)"))
         return (ScreenLoader(client: h.client, store: store), store)
@@ -42,6 +55,26 @@ struct ScreenLoaderTests {
         let greeting = try await loader.load(screen)
 
         #expect(greeting == Greeting(text: "hello"))
+        #expect(await h.server.requests.last?.value(forHTTPHeaderField: "If-None-Match") == #""v1""#)
+    }
+
+    /// A poll of an unchanged page costs no body and no decode: the value
+    /// decoded before comes back as it is.
+    @Test func a304HandsBackTheDecodedAnswerWithoutDecodingAgain() async throws {
+        let h = Harness()
+        try await h.signIn()
+        await h.server.answerAPI { _ in (200, ["ETag": #""v1""#], Data(#"{"text":"hello"}"#.utf8)) }
+        let (loader, _) = loader(h)
+        let counted = Screen<CountedGreeting>(key: "counted", path: "/api/app/greeting")
+        _ = try await loader.load(counted)
+        let decodes = CountedGreeting.decodes.withLock { $0 }
+
+        await h.server.answerAPI { _ in (304, ["ETag": #""v1""#], Data()) }
+        let again = try await loader.load(counted, joining: false)
+        _ = try await loader.load(counted, joining: false)
+
+        #expect(again.text == "hello")
+        #expect(CountedGreeting.decodes.withLock { $0 } == decodes)
         #expect(await h.server.requests.last?.value(forHTTPHeaderField: "If-None-Match") == #""v1""#)
     }
 

@@ -29,10 +29,14 @@ public final class ScreenLoader: Sendable {
         /// a screen never stored doesn't try the disk on every pass.
         private struct Missing: Sendable {}
 
-        /// A public answer the server gave at `at` (`load`'s freshness).
-        struct Answered: Sendable {
+        /// A decoded answer beside the ETag of the snapshot it was read
+        /// from, so a 304 hands it back as it is: no disk read, no decode,
+        /// the same value. `answeredAt`: when the server gave a public
+        /// answer (`load`'s freshness); nil for one read from the disk.
+        struct Kept: Sendable {
             let value: any Sendable
-            let at: Date
+            let etag: String?
+            let answeredAt: Date?
         }
 
         private let state = Mutex(State())
@@ -46,8 +50,8 @@ public final class ScreenLoader: Sendable {
                 switch s.cache.value(for: key) {
                 case nil: nil
                 case is Missing: .some(nil)
-                case let answered as Answered: (answered.value as? Value).map { .some($0) }
-                case let kept: (kept as? Value).map { .some($0) }
+                case let kept as Kept: (kept.value as? Value).map { .some($0) }
+                default: nil
                 }
             }
         }
@@ -55,8 +59,17 @@ public final class ScreenLoader: Sendable {
         /// The answer for `key` if the server gave it at `since` or later.
         func answered<Value>(_ key: String, as type: Value.Type, since: Date) -> Value? {
             state.withLock { s in
-                guard let answered = s.cache.value(for: key) as? Answered, answered.at >= since else { return nil }
-                return answered.value as? Value
+                guard let kept = s.cache.value(for: key) as? Kept,
+                      let at = kept.answeredAt, at >= since else { return nil }
+                return kept.value as? Value
+            }
+        }
+
+        /// The decoded answer for `key` with its snapshot's ETag
+        func kept<Value>(_ key: String, as type: Value.Type) -> (value: Value, etag: String?)? {
+            state.withLock { s in
+                guard let kept = s.cache.value(for: key) as? Kept, let value = kept.value as? Value else { return nil }
+                return (value, kept.etag)
             }
         }
 
@@ -325,11 +338,12 @@ public final class ScreenLoader: Sendable {
             return known
         }
         let generation = memory.generation
-        guard let decoded = store.read(screen.key).flatMap({ try? decode(Value.self, $0.body) }) else {
+        guard let snapshot = store.read(screen.key),
+              let decoded = try? decode(Value.self, snapshot.body) else {
             memory.setMissing(screen.key, ifGeneration: generation)
             return nil
         }
-        memory.set(decoded, for: screen.key, ifGeneration: generation)
+        memory.set(Memory.Kept(value: decoded, etag: snapshot.etag, answeredAt: nil), for: screen.key, ifGeneration: generation)
         return decoded
     }
 
@@ -375,15 +389,25 @@ public final class ScreenLoader: Sendable {
             return answered
         }
         return try await inFlight.run(key: screen.key, isMember: isMember, joining: joining) { [self] ticket throws(LoadError) in
-            let snapshot = screen.persists ? store.read(screen.key) : nil
-            let kept = snapshot.flatMap { try? decode(Value.self, $0.body) }
-            let etag = kept == nil ? nil : snapshot?.etag
+            // The decoded answer in memory, else the disk's, decoded once
+            // and kept: a 304 hands it back as it is
+            let known = screen.persists ? memory.kept(screen.key, as: Value.self) : nil
+            let kept: Value?
+            let etag: String?
+            if let known {
+                (kept, etag) = (known.value, known.etag)
+            } else {
+                let snapshot = screen.persists ? store.read(screen.key) : nil
+                kept = snapshot.flatMap { try? decode(Value.self, $0.body) }
+                etag = kept == nil ? nil : snapshot?.etag
+            }
 
             let response = try await get(screen, ifNoneMatch: etag)
             if response.isNotModified {
                 if let kept {
-                    if !isMember {
-                        _ = inFlight.writeIfCurrent(ticket) { memory.set(Memory.Answered(value: kept, at: now()), for: screen.key) }
+                    let answeredAt: Date? = isMember ? nil : now()
+                    _ = inFlight.writeIfCurrent(ticket) {
+                        memory.set(Memory.Kept(value: kept, etag: etag, answeredAt: answeredAt), for: screen.key)
                     }
                     return kept
                 }
@@ -444,8 +468,8 @@ public final class ScreenLoader: Sendable {
                 }
                 return
             }
-            let kept: any Sendable = screen.access == .public ? Memory.Answered(value: decoded, at: now()) : decoded
-            memory.set(kept, for: screen.key)
+            let answeredAt: Date? = screen.access == .public ? now() : nil
+            memory.set(Memory.Kept(value: decoded, etag: response.etag, answeredAt: answeredAt), for: screen.key)
             store.write(Snapshot(body: response.body, etag: response.etag), for: screen.key)
         }
         if !wrote {

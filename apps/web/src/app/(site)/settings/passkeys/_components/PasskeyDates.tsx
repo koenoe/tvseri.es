@@ -1,6 +1,10 @@
 'use client';
 
 import LocalMoment from '@/components/connections/LocalMoment';
+import { PASSKEY_DATES } from '@/lib/passkeys/passkeyCopy';
+
+const ADDED = `${PASSKEY_DATES.added} `;
+const LAST_USED = `${PASSKEY_DATES.lastUsed} `;
 
 /**
  * "Added Nov 3 · Last used yesterday": days in the viewer's own zone, so
@@ -14,12 +18,12 @@ export default function PasskeyDates({
   const used = lastUsedAt === null ? null : Date.parse(lastUsedAt);
   return (
     <>
-      <LocalMoment at={added} prefix="Added " style="day" />
+      <LocalMoment at={added} prefix={ADDED} style="day" />
       {' · '}
       {used === null ? (
-        'Not used yet'
+        PASSKEY_DATES.unused
       ) : (
-        <LocalMoment at={used} prefix="Last used " style="day" />
+        <LocalMoment at={used} prefix={LAST_USED} style="day" />
       )}
     </>
   );

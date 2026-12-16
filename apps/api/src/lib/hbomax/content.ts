@@ -307,6 +307,10 @@ const RouteIncludedSchema = v.object({
   ),
 });
 
+/** The session's or the service's, not the route's: never the routeless alarm */
+const isServiceWide = (failure: ReadFailure) =>
+  failure.reason === 'signed-out' || failure.reason === 'unavailable';
+
 /**
  * Fallback for an individual played episode not placed by the market's shows
  * listing (e.g. a withdrawn show or a brand-new season since the daily build):
@@ -331,7 +335,7 @@ const routeShowOf = async (
     `${session.hosts.content}/cms/routes/video/watch/${videoId}?include=default`,
   );
   if (!read.ok) {
-    if (read.reason !== 'signed-out') {
+    if (!isServiceWide(read)) {
       tellRouteless(`the request failed (${read.reason})`);
     }
     return read;
@@ -401,7 +405,10 @@ type Video = v.InferOutput<typeof NamingSchema>['data'][number];
  * Played videos by id, each with its show's name; an id the catalogue lost
  * is absent. A video whose answer links no show (the listing's way since
  * 3 Dec 2026) takes the show the catalogue placed it in (`shownIn`), or falls
- * back to its watch route (`/cms/routes/video/watch/:id`).
+ * back to its watch route (`/cms/routes/video/watch/:id`), asked once per
+ * season. A busy route fails the read on its season (`busy`), as other
+ * readers' title lookups do; one in `readPast` leaves its season's episodes
+ * out instead. `answered`: the seasons whose route answered.
  */
 export const nameVideos = async (
   session: HboSession,
@@ -409,8 +416,14 @@ export const nameVideos = async (
   pace: () => Promise<void>,
   shownIn: ReadonlyMap<string, string> = new Map(),
   knownShowNames: ReadonlyMap<string, string> = new Map(),
+  readPast: ReadonlySet<string> = new Set(),
 ): Promise<
-  Readonly<{ ok: true; videos: ReadonlyMap<string, NamedVideo> }> | ReadFailure
+  | Readonly<{
+      answered: ReadonlyArray<string>;
+      ok: true;
+      videos: ReadonlyMap<string, NamedVideo>;
+    }>
+  | ReadFailure
 > => {
   const found: Video[] = [];
   const shows = new Map<string, string>(knownShowNames);
@@ -439,6 +452,10 @@ export const nameVideos = async (
   // route once per season (shared by every episode of that season on the page)
   const routed = new Map<string, string>();
   const routedSeasons = new Map<string, string | null>();
+  const answered: string[] = [];
+  /** Busy run after run and read past: their episodes are left out */
+  const pastTitles = new Set<string>();
+  const leftOut = new Set<string>();
   for (const video of found) {
     if (
       video.attributes.videoType !== 'EPISODE' ||
@@ -448,6 +465,11 @@ export const nameVideos = async (
       continue;
     }
     const season = video.relationships?.season?.data?.id;
+    const title = season ?? video.id;
+    if (pastTitles.has(title)) {
+      leftOut.add(video.id);
+      continue;
+    }
     if (season && routedSeasons.has(season)) {
       const showId = routedSeasons.get(season);
       if (showId) {
@@ -460,11 +482,23 @@ export const nameVideos = async (
       if (looked.reason === 'signed-out') {
         return looked;
       }
+      if (looked.reason === 'unavailable') {
+        if (!readPast.has(title)) {
+          return { ...looked, busy: [title] };
+        }
+        console.warn(
+          `[${LABEL}] ${title}'s plays left out: its watch route busy run after run`,
+        );
+        pastTitles.add(title);
+        leftOut.add(video.id);
+        continue;
+      }
       if (season) {
         routedSeasons.set(season, null);
       }
       continue;
     }
+    answered.push(title);
     if (season) {
       routedSeasons.set(season, looked.showId);
     }
@@ -499,11 +533,14 @@ export const nameVideos = async (
   }
   const videos = new Map<string, NamedVideo>();
   for (const video of found) {
+    if (leftOut.has(video.id)) {
+      continue;
+    }
     const show = showOf(video);
     videos.set(video.id, {
       ...video.attributes,
       showName: show ? (shows.get(show) ?? null) : null,
     });
   }
-  return { ok: true, videos };
+  return { answered, ok: true, videos };
 };

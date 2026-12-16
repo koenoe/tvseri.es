@@ -13,10 +13,11 @@ import { showToast } from '@/components/ui/toast/showToast';
 import { settled } from '@/lib/actions/settled';
 import { DANGER_FILLED_BUTTON } from '@/lib/connections/appButtons';
 import { removePasskey } from '@/lib/passkeys/actions';
-import { PASSKEY_DONE, passkeyErrorText } from '@/lib/passkeys/passkeyCopy';
-
-const DESCRIPTION =
-  'You won’t be able to sign in with it any more. Your device keeps it until you delete it there too.';
+import {
+  PASSKEY_DONE,
+  PASSKEY_REMOVE,
+  passkeyErrorText,
+} from '@/lib/passkeys/passkeyCopy';
 
 /**
  * Remove's confirm. A passkey already gone (removed on another device)
@@ -66,11 +67,11 @@ export default function RemovePasskeyDialog({
       setError(passkeyErrorText('remove', result.error));
     });
   };
-  const title = passkey ? `Remove ${passkey.name}?` : 'Remove passkey?';
+  const title = PASSKEY_REMOVE.title(passkey?.name ?? null);
 
   return (
     <Dialog
-      description={DESCRIPTION}
+      description={PASSKEY_REMOVE.message}
       onOpenChange={openChange}
       open={open}
       restoreFocus={restoreFocus}
@@ -90,7 +91,7 @@ export default function RemovePasskeyDialog({
           pending={pending}
           variant="tonal"
         >
-          Remove passkey
+          {PASSKEY_REMOVE.confirm}
         </Button>
       </DialogFooter>
     </Dialog>

@@ -309,8 +309,14 @@ const entriesOf = async (
   plays: ReadonlyArray<Play>,
   firstIndex: number,
   pace: () => Promise<void>,
+  readPast: ReadonlySet<string> | undefined,
 ): Promise<
-  Readonly<{ entries: ReadonlyArray<HistoryEntry>; ok: true }> | ReadFailure
+  | Readonly<{
+      answered: ReadonlyArray<string>;
+      entries: ReadonlyArray<HistoryEntry>;
+      ok: true;
+    }>
+  | ReadFailure
 > => {
   const named = await nameVideos(
     session,
@@ -324,6 +330,7 @@ const entriesOf = async (
         show && showName ? [[show, showName]] : [],
       ),
     ),
+    readPast,
   );
   if (!named.ok) {
     return named;
@@ -361,7 +368,7 @@ const entriesOf = async (
       `[${LABEL}] ${unknown} plays left out: the catalogue can’t name them`,
     );
   }
-  return { entries, ok: true };
+  return { answered: named.answered, entries, ok: true };
 };
 
 export const hbomaxReader: ServiceReader = {
@@ -418,8 +425,8 @@ export const hbomaxReader: ServiceReader = {
       ok: true,
       session: {
         readPage: sweptPages<Play>({
-          entriesOf: (plays, firstIndex) =>
-            entriesOf(session, plays, firstIndex, pace),
+          entriesOf: (plays, firstIndex, { readPast }) =>
+            entriesOf(session, plays, firstIndex, pace, readPast),
           pageSize: PAGE_PLAYS,
           sweep: (hasTime) =>
             sweep(session, profileId, kids, plan, hasTime, pace),

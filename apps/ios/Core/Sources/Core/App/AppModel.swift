@@ -131,9 +131,11 @@ public final class AppModel {
     /// Signs in through the browser. `open` shows the URL and hands back the
     /// callback URL, or `nil` when the member cancelled. `provider` (a way's
     /// id from the config) opens that way in directly; none, the auth
-    /// server's start page.
-    public func signIn(via provider: String? = nil, through open: (URL) async throws -> URL?) async {
-        guard startSigningIn() else { return }
+    /// server's start page. True once the new session has begun (signed in
+    /// already, it replaces the session: a fresh sign-in).
+    @discardableResult
+    public func signIn(via provider: String? = nil, through open: (URL) async throws -> URL?) async -> Bool {
+        guard startSigningIn() else { return false }
         defer { isSigningIn = false }
 
         let request = SignInRequest(server: services.authServer, callbackHost: services.callbackHost, provider: provider)
@@ -143,17 +145,42 @@ public final class AppModel {
             callback = try await open(request.url)
         } catch {
             signInError = .unavailable
-            return
+            return false
         }
-        guard let callback else { return }
+        guard let callback else { return false }
         do {
-            guard let code = try request.code(from: callback) else { return }
+            guard let code = try request.code(from: callback) else { return false }
             try await beginSession(startedAt: startedAt) { server throws(RefreshFailure) in
                 try await server.exchange(code: code, verifier: request.verifier, redirectURI: request.redirectURI)
             }
+            return true
         } catch {
             signInError = error
+            return false
         }
+    }
+
+    /// A fresh sign-in over the session, in the browser sheet, for a change
+    /// that wants a recent one (403 `ReauthRequired`: adding a passkey). The
+    /// same member again: the session it replaced has its refresh token
+    /// revoked. Another account at that sheet: two members' data never mix
+    /// on the device, so the session ends (signed out) and the member signs
+    /// in as whoever they meant. A failure is this flow's to say, not the
+    /// sign-in card's.
+    public func signInAgain(through open: (URL) async throws -> URL?) async -> ReauthOutcome {
+        let member = me?.id
+        let replaced = await services.session.refreshToken()
+        guard await signIn(via: nil, through: open) else {
+            guard let error = signInError else { return .cancelled }
+            signInError = nil
+            return .failed(error)
+        }
+        await revoke(replaced)
+        guard me?.id == member else {
+            await signOut()
+            return .otherAccount
+        }
+        return .signedInAgain
     }
 
     /// Trades Apple's credential with the nonce its request carried, then

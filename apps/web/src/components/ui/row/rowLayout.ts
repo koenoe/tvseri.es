@@ -84,6 +84,13 @@ export const ROW_IMAGE_SIZES: Readonly<Record<RowTiles, string>> = {
 };
 
 /**
+ * Where a row's placeholder and failed slots sit under its header: where its
+ * cards do (the rail's `--row-rail-pt`, `row.css`), so neither moves what is
+ * below when the row arrives or fails
+ */
+export const ROW_SLOTS_RAIL = 'pt-[var(--row-rail-pt,24px)] pb-6';
+
+/**
  * A page's own look for the shared row and tile, as tokens (no fork): set
  * on a wrapper inside the frame, so they win over the tile grid's values.
  * The tokens and their defaults:

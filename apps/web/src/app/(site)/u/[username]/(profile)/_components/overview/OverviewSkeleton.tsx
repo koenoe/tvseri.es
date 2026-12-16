@@ -87,7 +87,7 @@ function VisitorSkeleton() {
   return (
     <>
       <Ph name="watching-now">
-        <UpNextSkeleton title="Watching now" />
+        <UpNextSkeleton visitor />
       </Ph>
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-5">

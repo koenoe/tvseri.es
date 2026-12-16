@@ -2556,6 +2556,30 @@
           }
         }
       }
+    },
+    "passkeyReauth": {
+      "comment": "The web’s words (passkeyCopy.ts). Toast: 403 ReauthRequired, adding a passkey wants a recent sign-in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For your security, adding a passkey needs a recent sign-in."
+          }
+        }
+      }
+    },
+    "signInAgain": {
+      "comment": "The web’s words (passkeyCopy.ts). The ReauthRequired toast’s action: a fresh sign-in, then the add again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in again"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

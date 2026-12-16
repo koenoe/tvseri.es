@@ -16,6 +16,7 @@ import { PHONE } from '@/lib/media/breakpoints';
 import useMediaQuery from '@/lib/media/useMediaQuery';
 
 import {
+  foldedOnPhone,
   PHONE_SHOWN,
   WEEK_FOLD,
   WEEK_ITEM,
@@ -54,12 +55,14 @@ export default function WeekTickets({
       <ul className={WEEK_RAIL} id={railId} role="list">
         <AnimatePresence custom={folds} initial={false}>
           {shown.map((ticket, index) => {
-            const folded = !open && index >= PHONE_SHOWN;
+            const itemClass = foldedOnPhone(index, open)
+              ? WEEK_ITEM_FOLDED
+              : WEEK_ITEM;
             return (
               <FoldPresence
                 appear={folds}
                 as="li"
-                className={folded ? WEEK_ITEM_FOLDED : WEEK_ITEM}
+                className={itemClass}
                 key={ticket.key}
                 spacing
                 whenAsked

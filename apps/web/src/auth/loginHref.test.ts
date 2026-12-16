@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { loginHref, loginHrefHere } from './loginHref';
+import { freshLoginHref, loginHref, loginHrefHere } from './loginHref';
 
 describe('loginHref', () => {
   it('returns to the page with its query after signing in', () => {
@@ -20,6 +20,14 @@ describe('loginHref', () => {
       expect(loginHref(returnTo)).toBe('/api/auth/login?returnTo=%2F');
     },
   );
+});
+
+describe('freshLoginHref', () => {
+  it('asks the login route for a sign-in even with a session', () => {
+    expect(freshLoginHref('/settings/passkeys')).toBe(
+      '/api/auth/login?returnTo=%2Fsettings%2Fpasskeys&fresh=1',
+    );
+  });
 });
 
 describe('loginHrefHere', () => {

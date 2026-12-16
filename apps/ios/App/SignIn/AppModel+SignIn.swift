@@ -3,13 +3,25 @@ import Core
 import SwiftUI
 
 extension AppModel {
-    /// Signs in through the auth server's pages in the system browser sheet,
-    /// in a private session, coming back through the https callback
-    /// (`/sign-in/ios`), opened straight on `provider` (a way's id from the
+    /// Signs in through the auth server's pages in the browser sheet
+    /// (`browserSheet`), opened straight on `provider` (a way's id from the
     /// config). The shell updates in place once it succeeds.
     func signIn(with session: WebAuthenticationSession, via provider: String?) async {
+        await signIn(via: provider, through: browserSheet(session))
+    }
+
+    /// A fresh sign-in over the session in the same sheet, for a change that
+    /// wants a recent one (403 `ReauthRequired`: adding a passkey).
+    func signInAgain(with session: WebAuthenticationSession) async -> ReauthOutcome {
+        await signInAgain(through: browserSheet(session))
+    }
+
+    /// The auth server's pages in the system browser sheet, in a private
+    /// session, coming back through the https callback (`/sign-in/ios`);
+    /// `nil` when the member closed it.
+    private func browserSheet(_ session: WebAuthenticationSession) -> (URL) async throws -> URL? {
         let host = callbackHost
-        await signIn(via: provider) { url in
+        return { url in
             do {
                 return try await session.authenticate(
                     using: url,

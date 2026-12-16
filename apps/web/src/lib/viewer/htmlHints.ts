@@ -8,6 +8,8 @@ import { SETUP_HINT, SETUP_HINT_KEY, SETUP_HINT_VERSION } from './setupHintKey';
 
 export { SETUP_HINT_KEY, SETUP_HINT_VERSION };
 
+import type { profileRole } from './profileRole';
+
 /**
  * Hints for placeholders that depend on the viewer or on the date, set on
  * `<html>` before the first paint so CSS can pick the right placeholder with
@@ -71,6 +73,10 @@ export { SETUP_HINT_KEY, SETUP_HINT_VERSION };
  * - `data-plex="none|wait|on|paused"` on `/settings/connected-apps`, for a
  *   signed-in viewer whose Plex hint is on this browser: the closed card's
  *   placeholder says the viewer's last known state.
+ * - `data-up-next="empty"` on a profile's overview, for a signed-in viewer:
+ *   its Watching now (your own Up next) was the empty line when it loaded
+ *   here last (`UP_NEXT_HINT_KEY`), so its placeholder is that line, not
+ *   the card. Without a hint, the card.
  * - `data-shelves="stopped"` on a Library, for a signed-in viewer:
  *   the shelves left out at 0 that their own nav drew on their last visit
  *   here (`ShelvesHint`), so its ghost draws them (`globals.css`; only your
@@ -102,7 +108,7 @@ export const PLEX_HINT_VERSION = 1;
 export const WEEK_HINT_KEY = 'tvseries:week-hint';
 export const WEEK_HINT_VERSION = 2;
 
-/** What Home's Continue watching slot drew last, `{ v, u, s, y?, l? }` (`persistHomeHint`), one entry per browser. */
+/** What Home's Continue watching slot drew last, `{ v, u, s, y?, l?, p? }` (`persistHomeHint`), one entry per browser. */
 export const SLOT_HINT_KEY = 'tvseries:home-slot-hint';
 export const SLOT_HINT_VERSION = 1;
 
@@ -122,6 +128,14 @@ export const SHELVES_HINT_KEY = 'tvseries:shelves-hint';
 const SHELVES_HINT_VERSION = 1;
 
 /**
+ * The profiles whose up-next block loaded as the empty line here, `{ v, u, n }`
+ * with `n` their usernames, lowercase, the latest last (`persistUpNextHint`),
+ * one entry per browser.
+ */
+export const UP_NEXT_HINT_KEY = 'tvseries:up-next-hint';
+const UP_NEXT_HINT_VERSION = 1;
+
+/**
  * What belongs to a signed-in viewer: a browser signed out (the pre-paint
  * script) or told the viewer is gone (`forgetViewer`) keeps none of it. The
  * prompt hint stays: it holds a visitor's answers too. Search's recents
@@ -135,6 +149,7 @@ export const VIEWER_HINT_KEYS: ReadonlyArray<string> = [
   CIRCLE_HINT_KEY,
   SHELVES_HINT_KEY,
   SETUP_HINT_KEY,
+  UP_NEXT_HINT_KEY,
   VIEWER_RECENTS_KEY,
   LEGACY_RECENTS_KEY,
 ];
@@ -148,6 +163,7 @@ export type HintKeys = Readonly<
     | 'setup'
     | 'shelves'
     | 'slot'
+    | 'upNext'
     | 'week',
     HintKey
   >
@@ -161,6 +177,7 @@ export const HINT_KEYS: HintKeys = {
   setup: SETUP_HINT,
   shelves: [SHELVES_HINT_KEY, SHELVES_HINT_VERSION],
   slot: [SLOT_HINT_KEY, SLOT_HINT_VERSION],
+  upNext: [UP_NEXT_HINT_KEY, UP_NEXT_HINT_VERSION],
   week: [WEEK_HINT_KEY, WEEK_HINT_VERSION],
 };
 
@@ -179,6 +196,7 @@ export function applyHtmlHints({
   keys,
   newAccount,
   path,
+  role,
   root,
   storage,
   user,
@@ -192,6 +210,8 @@ export function applyHtmlHints({
   /** this sign-in created the account (the welcome cookie): nothing tracked */
   newAccount: boolean;
   path: string;
+  /** `profileRole` (passed in, as `keys`): whose profile the path is */
+  role: typeof profileRole;
   root: Pick<HTMLElement, 'removeAttribute' | 'setAttribute'>;
   storage: Pick<Storage, 'getItem' | 'removeItem'> | null;
   /** the display cookie's username (`readCookieUser`), null signed out */
@@ -214,6 +234,7 @@ export function applyHtmlHints({
       'plex',
       'shelves',
       'setup',
+      'up-next',
     ]) {
       root.removeAttribute(`data-${name}`);
     }
@@ -224,8 +245,7 @@ export function applyHtmlHints({
         'data-stats-year',
         shown < year ? 'finished' : shown === year ? 'current' : 'future',
       );
-      user &&
-        stats[1]?.toLowerCase() === user.toLowerCase() &&
+      role(stats[1] ?? '', user) === 'owner' &&
         shown <= cardYear &&
         root.setAttribute('data-stats-share', '');
     }
@@ -266,6 +286,11 @@ export function applyHtmlHints({
       : null;
     if (drawn != null) {
       root.setAttribute('data-shelves', drawn);
+    }
+    // an overview whose up-next block was the empty line last here
+    const overview = /^\/u\/([^/]+)$/.exec(path)?.[1]?.toLowerCase();
+    if (overview && read(keys.upNext, user)?.n?.indexOf(overview) > -1) {
+      root.setAttribute('data-up-next', 'empty');
     }
     const home = path === '/';
     // Finish setting up, open when Home or the profile last drew it here; its

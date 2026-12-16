@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 
 /// Passkeys' Add card (a Settings card): what a passkey does, and Add a
@@ -6,6 +7,7 @@ import SwiftUI
 struct AddPasskeyCard: View {
     let canAdd: Bool
     let isAdding: Bool
+    let words: PasskeyWords.Add
     let onAdd: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -17,10 +19,10 @@ struct AddPasskeyCard: View {
 
         layout {
             VStack(alignment: .leading, spacing: 2) {
-                Text(.addPasskey)
+                Text(verbatim: words.title)
                     .kitFont(.bodySm, weight: .semibold)
                     .foregroundStyle(.white)
-                Text(canAdd ? .addPasskeyLine : .passkeyLimitLine)
+                Text(verbatim: canAdd ? words.line : words.limit)
                     .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
                     .fixedSize(horizontal: false, vertical: true)
@@ -37,12 +39,12 @@ struct AddPasskeyCard: View {
                         GlyphIcon(glyph: .plus12, size: 16, textStyle: .subheadline)
                             .accessibilityHidden(true)
                     }
-                    Text(.addPasskeyButton)
+                    Text(verbatim: words.action)
                 }
             }
             .buttonStyle(BorderedCapsule(size: .sm))
             .disabled(!canAdd || isAdding)
-            .accessibilityLabel(Text(.addPasskey))
+            .accessibilityLabel(Text(verbatim: words.title))
             // Beside the text the label never truncates: the text wraps.
             .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
             .recordsSnapshotFrame("passkeys-add")

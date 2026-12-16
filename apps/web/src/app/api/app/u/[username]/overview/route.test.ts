@@ -116,7 +116,9 @@ describe('GET /api/app/u/[username]/overview', () => {
     );
     const ninaUser = PEOPLE.nina.user as { createdAt: string };
     const previousCreatedAt = ninaUser.createdAt;
-    ninaUser.createdAt = '2026-11-12T11:00:00.000Z';
+    // After renames began stamping the username (13 Dec 2026), as every new
+    // account is: her own handle counts only once she keeps or changes it
+    ninaUser.createdAt = '2026-12-14T11:00:00.000Z';
     try {
       const res = await GET(
         appRequest('/u/nina/overview', { viewer: PEOPLE.nina.user.id }),

@@ -10,9 +10,23 @@ public enum PasskeyAddOutcome: Sendable, Equatable {
     case limit
     /// The passkey didn't check out, or its challenge ran out: start again.
     case notVerified
+    /// The sign-in is too old to add one (ten minutes): sign in again, then add.
+    case reauthRequired
     /// The session ended under it: ask to sign in.
     case signedOut
     case failed
+}
+
+/// How a fresh sign-in over the session ended (`AppModel.signInAgain`).
+public enum ReauthOutcome: Sendable, Equatable {
+    /// The same member, signed in just now: go on with what wanted it.
+    case signedInAgain
+    /// The member closed the sheet: nothing changed.
+    case cancelled
+    /// It didn't finish (offline, refused): the old session stands.
+    case failed(SignInError)
+    /// Another account signed in: the session ended, signed out.
+    case otherAccount
 }
 
 /// How a rename or a remove ended.

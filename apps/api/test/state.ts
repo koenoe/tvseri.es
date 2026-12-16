@@ -2,7 +2,7 @@ import { resetBreakers } from '@/lib/upstream/breaker';
 import { overrideBudget, resetBudgets } from '@/lib/upstream/budget';
 import { resetDedupe } from '@/utils/dedupe';
 
-import { db, sqsMessages } from './db';
+import { db, sentEmails, sqsMessages } from './db';
 import { resetHttp } from './fakeHttp';
 
 /**
@@ -17,5 +17,6 @@ export const resetTestState = () => {
   overrideBudget({ perSecond: Number.POSITIVE_INFINITY });
   db.reset();
   resetHttp();
+  sentEmails.length = 0;
   sqsMessages.length = 0;
 };

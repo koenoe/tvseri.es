@@ -83,8 +83,10 @@ export const LANE_GHOST_BODY = cn(
  * Beside the tile (lg): equal height to the Up next tile when 3 rows are shown
  * (`LANE_ROWS`), and only as tall as its rows when fewer than 3.
  */
-export const laneHeight = (rows: number) =>
-  rows >= LANE_ROWS ? 'lg:flex lg:flex-col lg:self-stretch' : 'lg:self-start';
+export const laneStretches = (rows: number) => rows >= LANE_ROWS;
+
+export const laneHeight = (stretch: boolean) =>
+  stretch ? 'lg:flex lg:flex-col lg:self-stretch' : 'lg:self-start';
 
 /** Placeholder height matching `laneHeight`: stretched unless hinted to 1 or 2 rows */
 export const LANE_GHOST_HEIGHT =

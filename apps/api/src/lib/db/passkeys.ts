@@ -144,7 +144,11 @@ export const renamePasskey = (userId: string, id: string, name: string) =>
     }),
   );
 
-/** False when the account has no such passkey; its claim goes with it */
+/**
+ * False when the account has no such passkey; its claim goes with it. A
+ * claim already gone (a half-finished cleanup) doesn't keep the passkey on
+ * the account; one naming another account does.
+ */
 export const removePasskey = async (userId: string, id: string) => {
   const failed = await transactIf(
     new TransactWriteItemsCommand({
@@ -160,7 +164,7 @@ export const removePasskey = async (userId: string, id: string) => {
         },
         {
           Delete: {
-            ConditionExpression: 'userId = :userId',
+            ConditionExpression: 'attribute_not_exists(pk) OR userId = :userId',
             ExpressionAttributeValues: marshall({ ':userId': userId }),
             Key: marshall({ pk: passkeyClaimKey(id) }),
             TableName: Resource.Users.name,

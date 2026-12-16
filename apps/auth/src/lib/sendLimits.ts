@@ -34,7 +34,8 @@ const matcherFor = (edgeKey: string) => {
 
 /**
  * Where a code request comes from, for the per-network caps in the patch
- * (10 sends an hour and 30 a day, and 10 tries a day per address):
+ * (10 sends an hour and 30 a day, and 10 tries a day per address), and a
+ * passkey sign-in, for its tries an hour (`PASSKEY_SOURCE_TRIES`):
  * - with the edge key (`AUTH_EDGE_KEY_HEADER`, so it came through the auth
  *   router): the viewer's IP address as CloudFront states it
  *   (`CloudFront-Viewer-Address`, `ip:port`, forwarded by the router's

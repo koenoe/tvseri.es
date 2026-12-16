@@ -156,6 +156,7 @@ const MODULES = {
   'lib/stats/watchTime': () => import('@/lib/stats/watchTime'),
   'lib/stats/whenModel': () => import('@/lib/stats/whenModel'),
   'lib/stats/worldDots': () => import('@/lib/stats/worldDots'),
+  'lib/viewer/profileRole': () => import('@/lib/viewer/profileRole'),
   'lib/viewer/setupHintKey': () => import('@/lib/viewer/setupHintKey'),
   'lib/watchProviders/dropped': () => import('@/lib/watchProviders/dropped'),
   'lib/watchProviders/pickWhere': () =>

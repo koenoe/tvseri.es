@@ -1,4 +1,4 @@
-import type { ListItemFacts, Overview, TvSeries } from '@tvseri.es/schemas';
+import type { ListItemFacts, TvSeries } from '@tvseri.es/schemas';
 
 import type { StubRequest, StubResponse, StubRoute } from '../types.ts';
 import { providerInputs } from './settings/providerInput.ts';
@@ -9,11 +9,9 @@ import {
   heavyLedger,
   heavyLedgerDetail,
   heavyMatch,
-  heavyOverview,
   heavyWaitingFor,
   miraLedger,
   miraLedgerDetail,
-  miraOverview,
   miraWaitingFor,
 } from './user-profile/heavy.ts';
 import { fail, ok, viewerIdOf } from './user-profile/http.ts';
@@ -32,11 +30,9 @@ import {
   alexHeldLater,
   alexLedger,
   alexLedgerDetail,
-  alexOverview,
   alexWaitingFor,
-  emptyOverview,
-  samOverview,
 } from './user-profile/overview.ts';
+import { overviewOf } from './user-profile/overviews.ts';
 import {
   historyItems,
   UNDATED,
@@ -64,7 +60,6 @@ import {
   writeFollow,
 } from './user-profile/social.ts';
 import { sourceCounts } from './user-profile/sources.ts';
-import { kitOverview, raeOverview } from './user-profile/states.ts';
 import { day, daysAgo } from './user-profile/time.ts';
 import { withWatching } from './user-profile/watchingFollows.ts';
 
@@ -119,83 +114,6 @@ const withViewer = (
   const viewer = viewerOf(request);
   return viewer ? handle(viewer) : undefined;
 };
-
-/** juno's tracker, as a visitor reads it */
-const junoOverview = (): Overview => ({
-  ...emptyOverview(),
-  upNext: [
-    {
-      ...identity('haikyu'),
-      airDate: '2020-01-10',
-      code: 'S03E02',
-      episode: 2,
-      episodeTitle: 'Guess Monster',
-      isLatest: false,
-      lastWatchedAt: daysAgo(0, 9),
-      lastWatchedCode: 'S03E01',
-      nextSeasonTba: false,
-      nextToAir: null,
-      runtime: 24,
-      season: 3,
-      seasonFinale: false,
-      seasonTotal: 10,
-      seasonWatched: 1,
-      timeLeftMinutes: 216,
-      toWatch: 9,
-    },
-    {
-      ...identity('witchHat'),
-      code: 'S01E08',
-      episode: 8,
-      isLatest: false,
-      lastWatchedAt: daysAgo(5),
-      lastWatchedCode: 'S01E07',
-      nextSeasonTba: false,
-      nextToAir: null,
-      runtime: 24,
-      season: 1,
-      seasonFinale: false,
-      seasonTotal: 13,
-      seasonWatched: 7,
-      timeLeftMinutes: 144,
-      toWatch: 6,
-    },
-    {
-      ...identity('xmen'),
-      code: 'S02E04',
-      episode: 4,
-      isLatest: false,
-      lastWatchedAt: daysAgo(5),
-      lastWatchedCode: 'S02E03',
-      nextSeasonTba: false,
-      nextToAir: null,
-      runtime: 35,
-      season: 2,
-      seasonFinale: false,
-      seasonTotal: 10,
-      seasonWatched: 3,
-      timeLeftMinutes: 245,
-      toWatch: 7,
-    },
-  ],
-});
-
-const overviewOf = (name: Name): Overview =>
-  name === 'alex'
-    ? alexOverview()
-    : name === 'rae'
-      ? raeOverview()
-      : name === 'juno'
-        ? junoOverview()
-        : name === 'sam'
-          ? samOverview()
-          : name === 'marathonwatcher-2026'
-            ? heavyOverview()
-            : name === 'mira'
-              ? miraOverview()
-              : name === 'kit'
-                ? kitOverview()
-                : emptyOverview();
 
 const heldLaterOf = (name: Name) =>
   name === 'alex' || name === 'rae' ? alexHeldLater() : [];

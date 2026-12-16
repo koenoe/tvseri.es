@@ -18,12 +18,14 @@ import { BINGE_CONTROLS } from './layout';
 
 /**
  * Under 390px (and again under 360) a step smaller with less padding, so Nights
- * fits a 320px screen. Pressed again and again, so its target reaches 2px into
+ * fits a 320px screen; from xl a step smaller too, as the controls share the
+ * row (`BINGE_CONTROLS`). Each step's line height is the type token's, which
+ * the one-line, centred choices don't show. Pressed again and again, so its target reaches 2px into
  * each 4px gap and 4px to the group's edge, the neighbours' targets meeting
  * without overlap. The chosen fill is its `::before`, so it glides to the next
  * option chosen (`ChoiceButton`).
  */
-export const BINGE_OPTION = `${FILL_BEFORE} h-9 xl:h-12 cursor-pointer after:absolute after:-inset-x-0.5 after:-inset-y-1 rounded-8 px-1.5 text-center text-body-sm xl:text-[13px] font-medium max-[389px]:px-1 max-[389px]:text-[13px] max-[359px]:px-0.5 max-[359px]:text-[12px] whitespace-nowrap text-white/60 tabular-nums transition-colors duration-150 hover:text-white aria-pressed:text-white aria-pressed:before:bg-white/16`;
+export const BINGE_OPTION = `${FILL_BEFORE} h-9 xl:h-12 cursor-pointer after:absolute after:-inset-x-0.5 after:-inset-y-1 rounded-8 px-1.5 text-center text-body-sm xl:text-meta font-medium max-[389px]:px-1 max-[389px]:text-meta max-[359px]:px-0.5 max-[359px]:text-caption whitespace-nowrap text-white/60 tabular-nums transition-colors duration-150 hover:text-white aria-pressed:text-white aria-pressed:before:bg-white/16`;
 
 export const BINGE_PACE_OPTION = cn(
   BINGE_OPTION,

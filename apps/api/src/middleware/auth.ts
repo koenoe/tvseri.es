@@ -1,5 +1,9 @@
 import { createClient } from '@openauthjs/openauth/client';
-import { ACCOUNT_GONE } from '@tvseri.es/constants';
+import {
+  ACCOUNT_GONE,
+  REAUTH_REQUIRED,
+  RECENT_SIGN_IN,
+} from '@tvseri.es/constants';
 import { subjects, type User } from '@tvseri.es/schemas';
 import type { MiddlewareHandler } from 'hono';
 import { every } from 'hono/combine';
@@ -14,6 +18,11 @@ import { enforcePrivateCache } from './cacheControl';
 export type Auth = Readonly<{
   /** The client the token was issued to (`aud`): website, dashboard, ios */
   client: string;
+  /**
+   * When the session signed in (epoch seconds; the token's `signedInAt`,
+   * which a refresh keeps); none on a token from before it
+   */
+  signedInAt?: number;
   user: User;
 }>;
 
@@ -98,8 +107,10 @@ export const auth = (): MiddlewareHandler<{
         await keepLinkedServices(userRecord),
       );
 
+      const { signedInAt } = verified.subject.properties;
       c.set('auth', {
         client: verified.aud,
+        ...(signedInAt !== undefined && { signedInAt }),
         user,
       });
 
@@ -155,6 +166,27 @@ const checkAuthAdmin = (): MiddlewareHandler<{ Variables: Variables }> => {
 };
 
 export const requireAuth = (): SignedInGuard => every(auth(), checkAuth());
+
+/**
+ * For a change that adds a way into the account (a passkey), after
+ * `requireAuth()`: a session that signed in over `RECENT_SIGN_IN` ago, or
+ * whose token doesn't say when, gets `ReauthRequired` (403), and the client
+ * asks the member to sign in again. A stolen session alone can't add one.
+ */
+export const requireRecentSignIn = (): MiddlewareHandler<{
+  Variables: SignedInVariables;
+}> => {
+  return async (c, next) => {
+    const { signedInAt } = c.get('auth');
+    if (
+      signedInAt === undefined ||
+      Date.now() / 1000 - signedInAt > RECENT_SIGN_IN
+    ) {
+      throw new HTTPException(403, { message: REAUTH_REQUIRED });
+    }
+    await next();
+  };
+};
 
 export const requireAuthAdmin = (): SignedInGuard =>
   every(auth(), checkAuthAdmin());

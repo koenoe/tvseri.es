@@ -7,6 +7,7 @@ import type {
   SeriesPrefs,
   UpNextItem,
   WaitingFor,
+  WatchingNow,
 } from '@tvseri.es/schemas';
 
 import {
@@ -27,11 +28,17 @@ import {
   returnsSoon,
   type ShowState,
   upNextStates,
+  type WatchedEpisode,
   waitingForLater,
+  watchingNowOf,
 } from '@tvseri.es/utils';
 
 import { bingeDayFor, bingeKey, readBingeDays } from '@/lib/bingeDay';
-import { EMPTY_PREFS, getAllSeriesPrefs } from '@/lib/db/prefs';
+import {
+  EMPTY_PREFS,
+  getAllSeriesPrefs,
+  getSeriesPrefsMany,
+} from '@/lib/db/prefs';
 import {
   type FollowedShow,
   followedShows,
@@ -376,6 +383,85 @@ const knownBingeDays = (states: ReadonlyArray<ShowState>): KnownBingeDays =>
 const NOTHING_WAITING: WaitingFor = { items: [] };
 
 /**
+ * Up next's series: the most recent In progress ones (`MAX_IN_PROGRESS`),
+ * each analysed from its facts, prefs and watched items; one TMDB doesn't
+ * know is left out. The overview and what someone is watching now both
+ * start here, by the same rule (`upNextStates`).
+ */
+const analyzeTracked = (
+  tracked: ReadonlyArray<Readonly<{ id: number }>>,
+  read: Readonly<{
+    facts: ReadonlyMap<number, SeriesFacts>;
+    prefs: ReadonlyMap<number, SeriesPrefs>;
+    watched: ReadonlyMap<number, ReadonlyArray<WatchedEpisode>>;
+  }>,
+  now: number,
+): ShowState[] =>
+  tracked.flatMap((item) => {
+    const showFacts = read.facts.get(item.id);
+    return showFacts
+      ? [
+          analyzeShow(
+            {
+              facts: showFacts,
+              prefs: read.prefs.get(item.id) ?? EMPTY_PREFS,
+              watched: read.watched.get(item.id) ?? [],
+            },
+            now,
+          ),
+        ]
+      : [];
+  });
+
+/**
+ * TMDB calls one follow list page or Circle may make for the facts of the
+ * people's series. Stored facts are free (stale ones are served) and a
+ * member's own views keep theirs stored; only a series with none stored
+ * past the cap is left out of that view, as it would be from their Up next
+ * if TMDB couldn't be read, until a later view stores it.
+ */
+const MAX_WATCHING_TMDB_CALLS = 20;
+const WATCHING_CONCURRENCY = 10;
+
+/**
+ * What someone is watching now (`watchingNowOf`: Up next's first series),
+ * read as their Up next is: their In progress series, prefs, watched items
+ * and facts.
+ */
+const readWatchingNow = async (
+  userId: string,
+  now: number,
+): Promise<WatchingNow | null> => {
+  const tracked = await readInProgress(userId);
+  if (tracked.length === 0) {
+    return null;
+  }
+  const ids = tracked.map((item) => item.id);
+  const [facts, prefs, watched] = await Promise.all([
+    getSeriesFacts(ids),
+    getSeriesPrefsMany(userId, ids),
+    readShowItems(userId, ids),
+  ]);
+  return watchingNowOf(analyzeTracked(tracked, { facts, prefs, watched }, now));
+};
+
+/** `readWatchingNow` for each of many people (the follow lists, Circle) */
+export const readWatchingNowMany = (
+  userIds: ReadonlyArray<string>,
+  now: number,
+): Promise<ReadonlyMap<string, WatchingNow | null>> => {
+  const limit = createLimiter(WATCHING_CONCURRENCY);
+  return withTmdbCap(MAX_WATCHING_TMDB_CALLS, async () => {
+    const read = await Promise.all(
+      userIds.map((id) =>
+        limit(async () => [id, await readWatchingNow(id, now)] as const),
+      ),
+    );
+    return new Map(read);
+  });
+};
+
+/**
  * The profile overview, computed per request: the in-progress shows
  * (facts, prefs, per-show summaries) feed Up next, Almost done, Out now,
  * Catching up and Paused; Coming up adds the watchlist and the finished shows
@@ -407,21 +493,7 @@ export const getOverview = async (
     readShowItems(userId, trackedIds),
   ]);
 
-  const analyzed = tracked.flatMap((item) => {
-    const showFacts = facts.get(item.id);
-    return showFacts
-      ? [
-          analyzeShow(
-            {
-              facts: showFacts,
-              prefs: prefs.get(item.id) ?? EMPTY_PREFS,
-              watched: watched.get(item.id) ?? [],
-            },
-            now,
-          ),
-        ]
-      : [];
-  });
+  const analyzed = analyzeTracked(tracked, { facts, prefs, watched }, now);
   // Shows not in progress: only their prefs' wait matters here
   const unwatchedState = (showFacts: SeriesFacts) =>
     analyzeShow(

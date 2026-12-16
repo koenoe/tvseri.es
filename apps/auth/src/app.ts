@@ -9,6 +9,7 @@ import {
   GOOGLE_UNVERIFIED_DESCRIPTION,
 } from '@tvseri.es/constants';
 import { subjects, type User } from '@tvseri.es/schemas';
+import { authSubject } from '@tvseri.es/utils';
 import { Hono } from 'hono';
 import { csrf } from 'hono/csrf';
 import type { JWTPayload } from 'jose';
@@ -214,6 +215,8 @@ export function createApp(config: AppConfig) {
   const csp = contentSecurityPolicy(config.formTargets);
   const toIssuer = atOrigin(new URL(config.issuer));
   const checkEdgeKey = edgeKeyCheck(config.edgeKey);
+  // Where a request comes from, for the code sends' and passkey tries' caps
+  const sourceOf = sendSourceFor(config.edgeKey);
 
   /**
    * The website's Apple sign-in, after OpenAuth's provider checked the
@@ -322,13 +325,13 @@ export function createApp(config: AppConfig) {
         dailySends: config.dailySends,
         // The patch's fixed code, checked against the authorization's client
         fixedCode: config.fixedCode,
-        source: sendSourceFor(config.edgeKey),
+        source: sourceOf,
         // The patch's expiry: the same value the email and the page say
         ttl: config.codeTtl,
       }),
       google: config.google,
       [APPLE_NATIVE]: apple?.native ?? inert<AppleNativeResult>(),
-      [PASSKEY]: PasskeyProvider(config.passkeys),
+      [PASSKEY]: PasskeyProvider(config.passkeys, sourceOf),
       [PASSKEY_NATIVE]: PasskeyNativeProvider(config.passkeys),
     },
     refresh: config.refresh,
@@ -337,8 +340,19 @@ export function createApp(config: AppConfig) {
     subjects,
     success: async (ctx, value, req) => {
       const country = req.headers.get('cloudfront-viewer-country');
-      const signIn = (user: SignedIn) =>
-        ctx.subject('user', { id: user.id, role: user.role });
+      // The subject stays the hash of `{ id, role }` (`authSubject`), where
+      // account deletion finds the refresh rows; the sign-in time rides
+      // beside it and a refresh copies it
+      const signIn = async (user: SignedIn) =>
+        ctx.subject(
+          'user',
+          {
+            id: user.id,
+            role: user.role,
+            signedInAt: Math.floor(Date.now() / 1000),
+          },
+          { subject: await authSubject(user.id, user.role) },
+        );
 
       if (value.provider === APPLE_NATIVE) {
         return answerApp(await appleAppUser(value, country), signIn);

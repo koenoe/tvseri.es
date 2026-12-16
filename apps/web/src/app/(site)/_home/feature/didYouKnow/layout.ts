@@ -9,37 +9,39 @@ import cn from '@/lib/cn';
 import { PICTURE_CARD } from '../../pictureCard';
 
 /**
- * The deck: the facts stacked in one place. From lg a 240px band, the
- * number beside the text and the dots bottom right; below lg
- * the phone's stack, whatever the width (at 800 the band's text column would
- * run under the dots), its foot one row: "Open {series}" bottom left, the
- * dots bottom right. A picture card (`PICTURE_CARD`), its edge in the
- * card's own colour: the page colour under its 25% black, so the edge
- * disappears on a light page colour too (a fixed near-black would draw a
- * black outline there).
+ * The deck: the facts stacked in one place, the dots top right at every
+ * width (`DECK_DOTS`). From lg a 240px band, the number beside the text;
+ * below lg the phone's stack, whatever the width (at 800 the band's text
+ * column would run under the dots), "Open {series}" bottom left. A picture
+ * card (`PICTURE_CARD`), its edge in the card's own colour: the page colour
+ * under its 25% black, so the edge disappears on a light page colour too (a
+ * fixed near-black would draw a black outline there). The card clips what
+ * leaves it, so the dots' title opens below them (`tipSide`), and it is a
+ * size container so a long title wraps inside it.
  */
 export const DECK = cn(
   PICTURE_CARD,
-  'grid grid-cols-1 rounded-14 bg-black/25 [--picture-edge:color-mix(in_srgb,var(--color-page)_75%,black)] md:rounded-16 lg:h-60',
+  '@container grid grid-cols-1 rounded-14 bg-black/25 [--picture-edge:color-mix(in_srgb,var(--color-page)_75%,black)] md:rounded-16 lg:h-60',
 );
 
 export const DECK_LABEL =
   'absolute top-6 left-4 z-3 max-w-[calc(100%-120px)] [text-shadow:0_1px_8px_rgb(0_0_0/0.6)] lg:left-10';
 
 /**
- * The dots (`PageDots`), the deck's only control, top right opposite the label
- * (`DECK_LABEL` sits 24px from top at 20px tall → centred at 34px; the 44px
- * dots row at `top-3` (12px) centres on the same 34px line).
+ * The dots (`PageDots`), the deck's only control, top right opposite the
+ * label: the label's 20px line 24px down centres at 34px, as does the 44px
+ * dots row 12px down. Above them is the card's clipped edge, so their title
+ * opens below, and wraps to keep 16px from the card's left edge (with the
+ * row's right inset: `--tip-card-inset`).
  */
-export const DECK_DOTS = 'absolute top-3 right-1 z-3 flex lg:right-4';
+export const DECK_DOTS =
+  'absolute top-3 right-1 z-3 flex [--tip-card-inset:20px] lg:right-4 lg:[--tip-card-inset:32px]';
 
 /**
  * One fact's text: the number column beside the sentence column (stacked
- * below lg, under the label, "Open {series}" on the foot's row: 26px of
- * padding centres its 36px on the dots' line, 44px above the foot). From lg
- * it stops 140px from the right, 40px left of the dots (28px in, four of
- * them 72px wide), so a long "Open …" never runs under them; at 1440 the
- * text column keeps its 520px.
+ * below lg, under the label, "Open {series}" last). From lg it stops 140px
+ * from the right, 40px left of the dots (28px in, four of them 72px wide),
+ * so the text column never runs under them; at 1440 it keeps its 520px.
  */
 export const FACT_BODY =
   'relative flex flex-col items-start gap-4 px-4 pt-16 pb-6.5 lg:absolute lg:inset-y-0 lg:right-35 lg:left-10 lg:flex-row lg:items-center lg:gap-9 lg:p-0 lg:pt-5.5';

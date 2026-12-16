@@ -5,7 +5,6 @@ import {
   SERIES_CIRCLE_STATES,
   type SeriesCircleState,
   type TasteIds,
-  type WatchingNow,
 } from '@tvseri.es/schemas';
 
 /**
@@ -40,19 +39,11 @@ export type LibraryEntry = Readonly<{
   snoozedAt: number | null;
   /** When the snooze runs out, while it is snoozed; null otherwise */
   snoozedUntil: number | null;
-  /** When wait-to-binge was set while the wait still holds; null/absent otherwise */
-  waitingAt?: number | null;
 }>;
 
 /** In progress and not stopped: Watching, a snoozed show too */
 const isWatching = (entry: LibraryEntry) =>
   entry.activeAt !== null && entry.stoppedAt === null;
-
-/** Watching and not set aside by a snooze or wait-to-binge: what someone watches now */
-const isWatchingNow = (entry: LibraryEntry) =>
-  isWatching(entry) &&
-  entry.snoozedAt === null &&
-  (entry.waitingAt ?? null) === null;
 
 /**
  * For owner and visitors alike: Watching leaves stopped shows out and keeps
@@ -169,25 +160,4 @@ export const toLibraryIds = (
     watched: ids((entry) => entry.finishedAt ?? entry.upToDateAt),
     watchlist: ids((entry) => entry.watchlistAt),
   };
-};
-
-/** What someone is watching now: their latest In progress show they haven't stopped or snoozed */
-export const watchingNow = (
-  entries: ReadonlyArray<LibraryEntry>,
-): WatchingNow | null => {
-  let latest: LibraryEntry | null = null;
-  for (const entry of entries) {
-    if (
-      isWatchingNow(entry) &&
-      (!latest ||
-        (entry.activeAt ?? 0) > (latest.activeAt ?? 0) ||
-        ((entry.activeAt ?? 0) === (latest.activeAt ?? 0) &&
-          entry.id < latest.id))
-    ) {
-      latest = entry;
-    }
-  }
-  return latest
-    ? { seriesId: latest.id, slug: latest.slug, title: latest.title }
-    : null;
 };

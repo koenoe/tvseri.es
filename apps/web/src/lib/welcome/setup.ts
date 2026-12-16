@@ -26,10 +26,10 @@ export function nextSetupPart(status: SetupStatus): SetupPart {
 }
 
 /**
- * Finish setting up, worded: the card on Home and the profile, and the empty
- * states that lead back into the welcome. One builder for the web and the
- * app's answers. null once the API hides it (`hidden`: a service or Plex
- * connected, or dismissed).
+ * Finish setting up, worded: the card on Home and the profile, the account
+ * menu's item and the empty states that lead back into the welcome. One
+ * builder for the web and the app's answers. null once the API says hidden
+ * (a connected app, or Skip & finish: `setupStatusOf`).
  */
 export function setupAnswer(
   status: SetupStatus,

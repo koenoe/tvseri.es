@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from 'vitest';
-
 import {
   applyHtmlHints,
   HINT_KEYS,
   SETUP_HINT_KEY,
   VIEWER_HINT_KEYS,
 } from '@/lib/viewer/htmlHints';
+import { profileRole } from '@/lib/viewer/profileRole';
 
 import { persistSetupHint } from './setupHint';
 
@@ -29,6 +29,7 @@ const held = (path: string) => {
     keys: HINT_KEYS,
     newAccount: false,
     path,
+    role: profileRole,
     root,
     storage: window.localStorage,
     user: 'kit',

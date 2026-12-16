@@ -10,6 +10,7 @@ import { browserStorage } from '@/lib/browserStorage';
 import { lastCardYear } from '@/lib/stats/statsYear';
 
 import { applyHtmlHints, HINT_KEYS, VIEWER_HINT_KEYS } from './htmlHints';
+import { profileRole } from './profileRole';
 import { applyWelcomeStep } from './welcomeStep';
 
 /**
@@ -32,6 +33,7 @@ export default function RouteHints() {
       keys: HINT_KEYS,
       newAccount: readCookieUser(document.cookie, WELCOME_COOKIE_NAME) !== null,
       path: pathname,
+      role: profileRole,
       root: document.documentElement,
       storage: browserStorage(),
       user: readDisplayUsername(document.cookie),

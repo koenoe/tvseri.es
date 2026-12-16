@@ -9,7 +9,7 @@ import * as v from 'valibot';
 import type { LibraryOn } from './library-page';
 import type { SharedShow, TasteLevel } from './profile-page';
 
-/** What someone is watching now: their most recent In progress show they haven't stopped */
+/** What someone is watching now: their Up next's first series (`watchingNowOf`) */
 export const WatchingNowSchema = v.object({
   seriesId: v.number(),
   slug: v.string(),

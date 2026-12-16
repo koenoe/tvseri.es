@@ -6,6 +6,9 @@ import { toSafeReturnTo } from './returnTo';
  */
 export const LOGIN_PATH = '/api/auth/login';
 
+/** The login route's ask for a real sign-in over a session (`freshLoginHref`) */
+export const FRESH_PARAM = 'fresh';
+
 /**
  * Sign in: the login route (a full navigation, never a client route), coming
  * back to `returnTo` (a same-origin path with its query; anything else is
@@ -13,6 +16,14 @@ export const LOGIN_PATH = '/api/auth/login';
  */
 export function loginHref(returnTo: unknown): string {
   return `${LOGIN_PATH}?returnTo=${encodeURIComponent(toSafeReturnTo(returnTo))}`;
+}
+
+/**
+ * `loginHref` through the auth server even with a good session, for a change
+ * that wants a recent sign-in (`ReauthRequired`: adding a passkey)
+ */
+export function freshLoginHref(returnTo: unknown): string {
+  return `${loginHref(returnTo)}&${FRESH_PARAM}=1`;
 }
 
 /** `loginHref` back to this page, path and query (browser only) */

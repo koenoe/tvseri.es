@@ -1,4 +1,4 @@
-import type { UpNextItem } from '@tvseri.es/schemas';
+import type { UpNextItem, WatchingNow } from '@tvseri.es/schemas';
 import { resolveSeasonMinutes } from '../runtime/minutesFor';
 import { isOver } from '../series/status';
 import { upNextPlaceOf } from './place';
@@ -29,6 +29,25 @@ export const upNextStates = (states: ReadonlyArray<ShowState>): UpNextState[] =>
         state.nextUp !== null && !isSetAside(state),
     )
     .sort(byRecent);
+
+/**
+ * What someone is watching now: Up next's first series, so the follow lists,
+ * Circle and a visitor's Watching now can never say otherwise than Up next
+ * (a series is on Watching exactly when it has an Up next). Null when Up next
+ * is empty.
+ */
+export const watchingNowOf = (
+  states: ReadonlyArray<ShowState>,
+): WatchingNow | null => {
+  const head = upNextStates(states)[0];
+  return head
+    ? {
+        seriesId: head.facts.id,
+        slug: head.facts.slug,
+        title: head.facts.title,
+      }
+    : null;
+};
 
 export const buildUpNext = (states: ReadonlyArray<ShowState>): UpNextItem[] =>
   upNextStates(states).flatMap((state) => {

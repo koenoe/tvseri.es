@@ -67,7 +67,7 @@ export const BatchMarkQuerySchema = v.object({
   restore: v.optional(v.literal('true')),
 });
 
-/** `?include=watching` reads two small items per row: the Circle pages are 24 */
+/** `?include=watching` reads each row's Up next (`readWatchingNowMany`): the Circle pages are 24 */
 const FOLLOW_WATCHING_MAX_LIMIT = 24;
 
 /** The follow lists; with `include=watching` each row gains `watching` */

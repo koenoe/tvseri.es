@@ -1,9 +1,21 @@
+import { Storage } from '@openauthjs/openauth/storage/storage';
+import { AUTH_EDGE_KEY_HEADER } from '@tvseri.es/constants';
 import { createTestAuthenticator } from '@tvseri.es/utils/passkeyAuthenticator';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { checkPasskeyAssertion } from './lib/passkeys/signIn';
+import {
+  PASSKEY,
+  PASSKEY_NATIVE,
+  PasskeyNativeProvider,
+  PasskeyProvider,
+} from './lib/passkeys/provider';
+import {
+  checkPasskeyAssertion,
+  createPasskeySignIn,
+  PASSKEY_SOURCE_TRIES,
+} from './lib/passkeys/signIn';
 import { browser, ORIGIN } from './testing/browser';
-import { authorizeUrl, createTestApp } from './testing/testApp';
+import { authorizeUrl, createTestApp, TEST_EDGE_KEY } from './testing/testApp';
 
 /**
  * Passkey sign-in: the sign-in pages' (OpenAuth's `success`, the code to
@@ -46,10 +58,12 @@ const postJson = (
   app: ReturnType<typeof createTestApp>['app'],
   path: string,
   body: unknown,
+  headers: Readonly<Record<string, string>> = {},
 ) =>
   app.request(`${ORIGIN}${path}`, {
     body: JSON.stringify(body),
     headers: {
+      ...headers,
       'content-type': 'application/json',
       cookie: [...b.jar].map(([k, v]) => `${k}=${v}`).join('; '),
       origin: ORIGIN,
@@ -262,6 +276,70 @@ describe('the sign-in pages’ passkey', () => {
     expect(res.status).toBe(400);
   });
 
+  it('gives options without keeping anything: the start page asks on every load', async () => {
+    const { app, storage } = setup();
+    const kept = async () => {
+      const keys: string[] = [];
+      for await (const [key] of Storage.scan(storage, [])) {
+        keys.push(key.join('/'));
+      }
+      return keys;
+    };
+    const before = await kept();
+    await optionsFor(app);
+    await optionsFor(app);
+    expect(await kept()).toEqual(before);
+  });
+
+  it('refuses a challenge whose time was stretched', async () => {
+    const { app, b, passkey } = setup();
+    await b.get(authorizeUrl(ORIGIN));
+    const { challenge } = await optionsFor(app);
+    const bytes = Buffer.from(challenge, 'base64url');
+    // Every byte in turn: whichever carries the expiry, a change shows
+    for (const at of [0, 16, 20, bytes.length - 1]) {
+      const changed = Buffer.from(bytes);
+      changed[at] = (changed[at] ?? 0) ^ 0xff;
+      const answer = passkey.assert(
+        { challenge: changed.toString('base64url') },
+        { origin: ORIGIN, rpId: 'localhost' },
+      );
+      expect((await postJson(b, app, '/passkey/verify', answer)).status).toBe(
+        400,
+      );
+    }
+  });
+
+  it('stops one network’s tries for the hour at the cap; another still signs in', async () => {
+    const { app, b, passkey } = setup();
+    const from = (address: string) => ({
+      'cloudfront-viewer-address': `${address}:443`,
+      [AUTH_EDGE_KEY_HEADER]: TEST_EDGE_KEY,
+    });
+    await b.get(authorizeUrl(ORIGIN));
+    const answer = passkey.assert(await optionsFor(app), { origin: ORIGIN });
+    const busy = from('198.51.100.10');
+    for (let i = 0; i < PASSKEY_SOURCE_TRIES; i++) {
+      await postJson(b, app, '/passkey/verify', answer, busy);
+    }
+    const stopped = await postJson(b, app, '/passkey/verify', answer, busy);
+    expect(stopped.status).toBe(503);
+    expect(await stopped.json()).toMatchObject({
+      error: 'temporarily_unavailable',
+    });
+
+    await b.get(authorizeUrl(ORIGIN));
+    const fresh = passkey.assert(await optionsFor(app), { origin: ORIGIN });
+    const other = await postJson(
+      b,
+      app,
+      '/passkey/verify',
+      fresh,
+      from('203.0.113.7'),
+    );
+    expect(other.status).toBe(200);
+  });
+
   it('takes its posts only from the auth pages', async () => {
     const { app } = setup();
     const res = await app.request(`${ORIGIN}/passkey/verify`, {
@@ -413,5 +491,21 @@ describe('checkPasskeyAssertion against SimpleWebAuthn’s fixture', () => {
         rp: { ...rp, id: 'tvseri.es' },
       }),
     ).rejects.toThrow(/RP ID/);
+  });
+});
+
+describe('the two passkey providers', () => {
+  it('each go by their own issuer key, so logs and the issuer tell them apart', () => {
+    const signIn = createPasskeySignIn({
+      accounts: {
+        find: async () => undefined,
+        findUser: async () => null,
+        recordUse: async () => false,
+      },
+      challengeKey: 'key',
+      rp: { id: 'localhost', origins: [ORIGIN] },
+    });
+    expect(PasskeyProvider(signIn, () => undefined).type).toBe(PASSKEY);
+    expect(PasskeyNativeProvider(signIn).type).toBe(PASSKEY_NATIVE);
   });
 });

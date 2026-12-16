@@ -26,7 +26,9 @@ import * as v from 'valibot';
  * - 400 `PasskeyNotVerified`: the new passkey didn't check out, or its
  *   challenge was used or expired: start the add again;
  * - 409 `PasskeyAlreadyAdded`: the passkey is on an account already;
- * - 409 `PasskeyLimit`: the account has its ten passkeys.
+ * - 409 `PasskeyLimit`: the account has its ten passkeys;
+ * - 403 `ReauthRequired`: adding a passkey wants a recent sign-in (ten
+ *   minutes): ask the member to sign in again, then add.
  */
 export const AppErrorSchema = v.strictObject({
   error: v.picklist([
@@ -39,6 +41,7 @@ export const AppErrorSchema = v.strictObject({
     'PasskeyAlreadyAdded',
     'PasskeyLimit',
     'PasskeyNotVerified',
+    'ReauthRequired',
     'Saved',
     'Unauthorized',
     'Unavailable',

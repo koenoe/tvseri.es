@@ -5,11 +5,9 @@ import { useLayoutEffect } from 'react';
 
 import { readDisplayUsername } from '@/auth/displayUsername';
 
-import {
-  isVisitorOf,
-  OWNER_VISITOR_SHEET,
-  VISITOR_RULE,
-} from './ownerVisitorRule';
+import { profileRole } from '@/lib/viewer/profileRole';
+
+import { OWNER_VISITOR_SHEET, VISITOR_RULE } from './ownerVisitorRule';
 
 type SheetWindow = Window & { [OWNER_VISITOR_SHEET]?: CSSStyleSheet };
 
@@ -23,7 +21,7 @@ export default function OwnerVisitorSync() {
   useLayoutEffect(() => {
     const page = username ? decodeURIComponent(username) : null;
     const viewer = readDisplayUsername(document.cookie);
-    const visitor = page !== null && isVisitorOf(page, viewer);
+    const visitor = page !== null && profileRole(page, viewer) === 'visitor';
     const target = window as SheetWindow;
     let sheet = target[OWNER_VISITOR_SHEET];
     if (!sheet) {

@@ -6,7 +6,6 @@ import {
   shelfCounts,
   shelvesOf,
   toLibraryIds,
-  watchingNow,
 } from './entry';
 import { LibraryQueryError, queryShelf, type ShelfQuery } from './shelf';
 
@@ -474,7 +473,7 @@ describe('seek pagination', () => {
   });
 });
 
-describe('the match and the circle', () => {
+describe('the match', () => {
   it('reads the list ids as the taste match does, the stopped ones too', () => {
     expect(toLibraryIds(LIBRARY)).toEqual({
       favorites: [1, 2],
@@ -484,27 +483,5 @@ describe('the match and the circle', () => {
       watched: [2, 5, 9],
       watchlist: [6, 7, 8],
     });
-  });
-
-  it('is watching their latest show they have not stopped, snoozed or set to wait to binge', () => {
-    expect(watchingNow(LIBRARY)).toEqual({
-      seriesId: 3,
-      slug: 'the-white-lotus',
-      title: 'The White Lotus',
-    });
-    expect(
-      watchingNow([
-        entry(10, 'Tonnano', { activeAt: 20, waitingAt: 15 }),
-        entry(11, 'Dexter: Resurrection', { activeAt: 10 }),
-      ]),
-    ).toEqual({
-      seriesId: 11,
-      slug: 'dexter-resurrection',
-      title: 'Dexter: Resurrection',
-    });
-    expect(
-      watchingNow([entry(4, 'Severance', { activeAt: 9, stoppedAt: 9 })]),
-    ).toBeNull();
-    expect(watchingNow([])).toBeNull();
   });
 });

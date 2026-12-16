@@ -2,18 +2,23 @@
 
 import { useCallback, useId, useState, useSyncExternalStore } from 'react';
 
+import PasskeyAddLine from '@/components/passkeys/PasskeyAddLine';
 import { usePasskeyAdd } from '@/components/passkeys/usePasskeyAdd';
 import { supportsWebAuthn } from '@/components/passkeys/useWebAuthnSupport';
 import Button from '@/components/ui/button/Button';
 import { lockGlyph, plusGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-import cn from '@/lib/cn';
+import { focusOnMount } from '@/lib/a11y/focusOnMount';
 import {
   dismissOffer,
   isOfferDismissed,
   subscribeOfferDismissal,
 } from '@/lib/passkeys/offerDismissal';
-import { PASSKEY_OFFER } from '@/lib/passkeys/passkeyCopy';
+import {
+  PASSKEY_ADD,
+  PASSKEY_NOT_NOW,
+  PASSKEY_OFFER,
+} from '@/lib/passkeys/passkeyCopy';
 
 const BOX =
   'flex items-center gap-4 rounded-16 bg-black/22 px-6 py-4 max-md:flex-wrap';
@@ -24,11 +29,6 @@ const BOX =
  * offer is only ever added, never drawn and then taken away.
  */
 const HIDDEN_ON_SERVER = () => false;
-
-/** Where focus lands when the offer goes: the line that says where it went */
-const focusOnMount = (element: HTMLParagraphElement | null) => {
-  element?.focus();
-};
 
 /**
  * The quiet offer on Home for an account made in the last day with no passkey
@@ -54,8 +54,15 @@ export default function PasskeyOffer({ userId }: Readonly<{ userId: string }>) {
   if (gone) {
     const said =
       gone === 'added' ? PASSKEY_OFFER.added : PASSKEY_OFFER.dismissed;
+    // Seen, not only read out: focus lands here as the pressed button goes,
+    // and a focus ring needs something on screen to draw round (WCAG 2.4.7)
     return (
-      <p className="sr-only" ref={focusOnMount} role="status" tabIndex={-1}>
+      <p
+        className="text-body-sm text-white/60"
+        ref={focusOnMount}
+        role="status"
+        tabIndex={-1}
+      >
         {said}
       </p>
     );
@@ -63,11 +70,6 @@ export default function PasskeyOffer({ userId }: Readonly<{ userId: string }>) {
   if (!shown) {
     return null;
   }
-  const line = error ?? PASSKEY_OFFER.body;
-  const lineClasses = cn(
-    'text-body-sm',
-    error ? 'text-danger' : 'text-white/60',
-  );
   return (
     <section aria-labelledby={titleId} className={BOX}>
       <Icon className="shrink-0 text-white/80" glyph={lockGlyph} size={20} />
@@ -75,22 +77,24 @@ export default function PasskeyOffer({ userId }: Readonly<{ userId: string }>) {
         <b className="text-body font-semibold text-white" id={titleId}>
           {PASSKEY_OFFER.title}
         </b>
-        <span aria-live="polite" className={lineClasses}>
-          {line}
-        </span>
+        <PasskeyAddLine
+          className="text-body-sm text-white/60"
+          error={error}
+          idle={PASSKEY_OFFER.body}
+        />
       </span>
       <span className="flex shrink-0 gap-2 max-md:w-full max-md:justify-end">
         <Button onClick={notNow} variant="quiet">
-          Not now
+          {PASSKEY_NOT_NOW}
         </Button>
         <Button
-          aria-label={PASSKEY_OFFER.title}
+          aria-label={PASSKEY_ADD.title}
           icon={plusGlyph}
           onClick={add}
           pending={pending}
           variant="tonal"
         >
-          Add
+          {PASSKEY_ADD.action}
         </Button>
       </span>
     </section>

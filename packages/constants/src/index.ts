@@ -8,7 +8,12 @@ export {
   GOOGLE_UNVERIFIED_DESCRIPTION,
   isAuthNotice,
 } from './authNotice';
-export { ACCOUNT_GONE, ISSUER_TTL } from './authSession';
+export {
+  ACCOUNT_GONE,
+  ISSUER_TTL,
+  REAUTH_REQUIRED,
+  RECENT_SIGN_IN,
+} from './authSession';
 export { awsHttpOptions } from './awsHttp';
 export {
   CACHE_LIFE,

@@ -9,6 +9,12 @@ export const subjects = createSubjects({
   user: v.object({
     id: v.string(),
     role: RoleSchema,
+    /**
+     * When the member signed in (epoch seconds), kept through every refresh,
+     * for what asks for a recent sign-in (adding a passkey). Optional:
+     * tokens from before it have none, which counts as not recent.
+     */
+    signedInAt: v.optional(v.number()),
   }),
 });
 

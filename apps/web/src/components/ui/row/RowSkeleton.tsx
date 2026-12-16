@@ -5,7 +5,7 @@ import type { Glyph } from '@/components/ui/icon/types';
 import RowFrame from './RowFrame';
 import RowGhosts, { type GhostCaption, TitleGhost } from './RowGhosts';
 import RowHeader from './RowHeader';
-import type { RowLook, RowTiles } from './rowLayout';
+import { ROW_SLOTS_RAIL, type RowLook, type RowTiles } from './rowLayout';
 
 type Props = Readonly<{
   /** the lines under each tile, where the loaded tile has them (`RowGhosts`) */
@@ -86,7 +86,7 @@ export default function RowSkeleton({
           {switcher}
         </div>
       ) : null}
-      <div className="pt-[var(--row-rail-pt,24px)] pb-6">
+      <div className={ROW_SLOTS_RAIL}>
         <RowGhosts caption={caption} look="loading" tile={tileGhost} />
       </div>
     </RowFrame>

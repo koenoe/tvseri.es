@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from 'vitest';
-
 import {
   applyHtmlHints,
   HINT_KEYS,
@@ -9,6 +8,7 @@ import {
   VIEWER_HINT_KEYS,
   WEEK_HINT_KEY,
 } from '@/lib/viewer/htmlHints';
+import { profileRole } from '@/lib/viewer/profileRole';
 
 import { persistHomeHint } from './persistHomeHint';
 
@@ -24,6 +24,7 @@ const home = () => {
     keys: HINT_KEYS,
     newAccount: false,
     path: '/',
+    role: profileRole,
     root,
     storage: window.localStorage,
     user: 'kit',

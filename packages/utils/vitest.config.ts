@@ -6,6 +6,7 @@ export default defineConfig({
     env: {
       SST_RESOURCES_JSON: JSON.stringify({
         ConnectionsKey: { keyId: 'test-connections-key' },
+        EmailSender: { sender: 'example.com' },
       }),
     },
     environment: 'node',

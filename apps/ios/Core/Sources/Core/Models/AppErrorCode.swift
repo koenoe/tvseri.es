@@ -32,15 +32,18 @@ public enum AppErrorCode: String, OpenEnum {
     case passkeyAlreadyAdded = "PasskeyAlreadyAdded"
     /// 409: the account has its ten passkeys.
     case passkeyLimit = "PasskeyLimit"
+    /// 403: adding a passkey wants a recent sign-in (ten minutes); sign in
+    /// again, then add.
+    case reauthRequired = "ReauthRequired"
     case unknown
 
-    /// A 400 or 409 the client tells apart (`APIError.refused`): its status
-    /// alone is shared with other refusals (`PasskeyLimit` and
-    /// `PasskeyAlreadyAdded` are both 409). Every other 400 and 409 stays a
-    /// status (`unexpectedStatus`), as its callers read it.
+    /// A 400, 403 or 409 the client tells apart (`APIError.refused`): its
+    /// status alone is shared with other refusals (`PasskeyLimit` and
+    /// `PasskeyAlreadyAdded` are both 409). Every other 400, 403 and 409
+    /// stays a status (`unexpectedStatus`), as its callers read it.
     public var isRefusal: Bool {
         switch self {
-        case .passkeyNotVerified, .passkeyAlreadyAdded, .passkeyLimit: true
+        case .passkeyNotVerified, .passkeyAlreadyAdded, .passkeyLimit, .reauthRequired: true
         default: false
         }
     }

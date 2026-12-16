@@ -3,20 +3,23 @@ import type {
   CircleRow,
   TasteIds,
   User,
+  WatchingNow,
 } from '@tvseri.es/schemas';
-import { type LibraryEntry, toLibraryIds, watchingNow } from '@tvseri.es/utils';
+import { type LibraryEntry, toLibraryIds } from '@tvseri.es/utils';
 
 import { type FollowUser, getFollowers, getFollowing } from '@/lib/db/follow';
 import { readLibrary } from '@/lib/library';
+import { readWatchingNowMany } from '@/lib/overview';
 import { byClosestMatch, computeTaste } from '@/lib/tasteMatch';
 import { createLimiter } from '@/utils/limit';
 
 /**
  * The owner's Circle: everyone you follow, ranked by taste
  * match, then the people who follow you that you don't follow back. One
- * library read per person (two Queries of their Lists partition), nothing
- * from TMDB: the level, shared count, the proof line's titles and
- * what they are watching all come from the two libraries.
+ * library read per person (two Queries of their Lists partition) for the
+ * level, shared count and the proof line's titles; what they are watching
+ * is their Up next's first series, read as the follow lists read it
+ * (`readWatchingNowMany`).
  */
 
 /** Rows at most (following first); more is `capped` */
@@ -48,6 +51,7 @@ const toRow = (
   person: Person,
   viewer: Readonly<{ ids: TasteIds; entries: ReadonlyArray<LibraryEntry> }>,
   entries: ReadonlyArray<LibraryEntry>,
+  watching: WatchingNow | null,
 ): CircleRow & Readonly<{ score: number }> => {
   const taste = computeTaste(viewer.ids, toLibraryIds(entries));
   return {
@@ -65,7 +69,7 @@ const toRow = (
     },
     score: taste.score,
     username: person.user.username,
-    watching: watchingNow(entries),
+    watching,
   };
 };
 
@@ -104,12 +108,23 @@ export const getCirclePeople = async (
   const listed = people.slice(0, CIRCLE_PEOPLE_CAP);
 
   const limit = createLimiter(LIBRARY_CONCURRENCY);
-  const libraries = await Promise.all(
-    listed.map((person) => limit(() => readLibrary(person.user.id))),
-  );
+  const [libraries, watching] = await Promise.all([
+    Promise.all(
+      listed.map((person) => limit(() => readLibrary(person.user.id))),
+    ),
+    readWatchingNowMany(
+      listed.map((person) => person.user.id),
+      Date.now(),
+    ),
+  ]);
   const self = { entries: own.entries, ids: toLibraryIds(own.entries) };
   const rows = listed.map((person, index) =>
-    toRow(person, self, libraries[index]?.entries ?? []),
+    toRow(
+      person,
+      self,
+      libraries[index]?.entries ?? [],
+      watching.get(person.user.id) ?? null,
+    ),
   );
 
   return {

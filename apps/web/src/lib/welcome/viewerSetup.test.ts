@@ -22,7 +22,7 @@ const OPEN = {
   },
   welcomeSeen: true,
 };
-const MEMBER = { username: 'nina' };
+const MEMBER = { createdAt: '2026-12-15T09:00:00.000Z', username: 'nina' };
 const CONNECTION = { service: 'netflix', status: 'signed-out' };
 
 const answer = (body: unknown, status = 200) => {

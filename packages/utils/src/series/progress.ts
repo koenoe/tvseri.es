@@ -40,7 +40,8 @@ export type ShowProgress = Readonly<{
   /**
    * The next episode to watch: after the latest/highest watched episode when
    * started (never suggesting an untouched earlier season like S01E01 while
-   * watching S07), else the first open episode.
+   * S07 has more), else the first open episode. Null exactly when nothing
+   * aired is open.
    */
   nextUp: EpisodeRef | null;
   /** Any regular episode watched, aired or not (specials and skips aside) */
@@ -101,8 +102,10 @@ const isAfterEpisode = (a: EpisodeRef, b: EpisodeRef): boolean =>
  * - Started at a later season (`firstWatchedSeason > 1`, e.g. jumped straight
  *   into Season 7 on Netflix without touching Seasons 1–6): advance from the
  *   highest watched episode first (`S07E09` -> `S07E10` / `S08E01`), then any
- *   remaining open episode from `firstWatchedSeason` onward, and never fall
- *   back to untouched earlier seasons like `S01E01`.
+ *   remaining open episode from `firstWatchedSeason` onward, and only fall
+ *   back to an untouched earlier season (`S01E01`) once nothing from there on
+ *   is open: a show with an open episode is Watching, and Watching always
+ *   has an Up next.
  */
 function pickNextUp(
   open: ReadonlyArray<EpisodeRef>,
@@ -124,6 +127,7 @@ function pickNextUp(
   return (
     open.find((ref) => isAfterEpisode(ref, highestWatched)) ??
     open.find((ref) => ref.seasonNumber >= firstWatchedSeason) ??
+    open[0] ??
     null
   );
 }

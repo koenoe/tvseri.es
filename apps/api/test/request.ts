@@ -9,6 +9,8 @@ type RequestOptions = Readonly<{
   admin?: boolean;
   /** The client the token was issued to (`website` otherwise) */
   client?: string;
+  /** When the session signed in, epoch seconds (just now otherwise); null: none */
+  signedInAt?: number | null;
   body?: unknown;
   headers?: Record<string, string>;
   apiKey?: string | null;
@@ -22,9 +24,14 @@ export const request = (path: string, options: RequestOptions = {}) => {
   }
   if (options.as) {
     const role = options.admin ? 'admin' : 'user';
-    headers.authorization = options.client
-      ? `Bearer test-token:${options.as}:${role}:${options.client}`
-      : `Bearer test-token:${options.as}${options.admin ? ':admin' : ''}`;
+    const signedIn =
+      options.signedInAt === undefined
+        ? ''
+        : `:${options.signedInAt ?? 'none'}`;
+    headers.authorization =
+      options.client || signedIn
+        ? `Bearer test-token:${options.as}:${role}:${options.client ?? 'website'}${signedIn}`
+        : `Bearer test-token:${options.as}${options.admin ? ':admin' : ''}`;
   }
   if (options.body !== undefined) {
     headers['content-type'] = 'application/json';

@@ -1,19 +1,16 @@
 /**
  * The welcome's own API routes, as `apps/api` answers them:
  *
- * - `GET /me/setup` (`lib/setup.ts`): the five parts from what the viewer
- *   has in this stub: services from Settings' copy of the user, watching
- *   and watched from the show store's marks and watchlist (by the API's
- *   rules, `stateOf`), the username's stamp, an import as history; hidden
- *   once all five are done or 30 days after sign-up.
+ * - `GET /me/setup` (`lib/setup.ts`): the API's own rule (`setupStatusOf`)
+ *   on what the viewer has in this stub: services and the username from
+ *   Settings' copy of the user, watching and watched from the show store's
+ *   marks and watchlist (by the API's rules, `stateOf`), Plex as the
+ *   connection (the stub links no streaming service).
  * - `PUT /me/welcome` (`WelcomeUpdateSchema`): stamps on the user, once, so
- *   `GET /me` carries them too.
+ *   `GET /me` carries them too; answers every stamp stored.
  */
-import {
-  SETUP_PARTS,
-  type SetupStatus,
-  WelcomeUpdateSchema,
-} from '@tvseri.es/schemas';
+import { type SetupStatus, WelcomeUpdateSchema } from '@tvseri.es/schemas';
+import { setupStatusOf } from '@tvseri.es/utils';
 import * as v from 'valibot';
 
 import type { StubRoute } from '../types.ts';
@@ -21,10 +18,6 @@ import { settingsOf } from './settings/store.ts';
 import { fail, isResponse, ok, requireViewer } from './show/http.ts';
 import { userState } from './show/store.ts';
 import { stateOf } from './show/viewerState.ts';
-
-const DAY = 86_400_000;
-const ESTABLISHED_ACCOUNT_MS = 30 * DAY;
-const GENERATED_USERNAME = /^[a-z]+-[a-z]+-[1-9]\d{0,2}$/;
 
 const setupOf = (userId: string): SetupStatus | null => {
   const settings = settingsOf(userId);
@@ -38,19 +31,8 @@ const setupOf = (userId: string): SetupStatus | null => {
         (id) => stateOf(marks, id).state,
       )
     : [];
-  const established =
-    Date.now() - Date.parse(user.createdAt) > ESTABLISHED_ACCOUNT_MS;
-  const history =
-    Boolean(settings.plex) ||
-    Boolean(settings.lastImport && !settings.lastImport.undoneAt);
-  const parts = {
-    history,
-    services: (user.watchProviders?.length ?? 0) > 0,
-    username:
-      user.usernameChosenAt !== undefined ||
-      (established &&
-        user.welcomeSeenAt === undefined &&
-        !GENERATED_USERNAME.test(user.username)),
+  return setupStatusOf(user, {
+    connected: Boolean(settings.plex),
     watched: states.some(
       (state) => state === 'finished' || state === 'up-to-date',
     ),
@@ -58,17 +40,7 @@ const setupOf = (userId: string): SetupStatus | null => {
       (state) =>
         state === 'watching' || state === 'watchlist' || state === 'up-to-date',
     ),
-  };
-  const doneCount = SETUP_PARTS.filter((part) => parts[part]).length;
-  return {
-    doneCount,
-    hidden:
-      user.welcomeDismissedAt !== undefined ||
-      doneCount === SETUP_PARTS.length ||
-      (history && user.welcomeSeenAt === undefined),
-    parts,
-    welcomeSeen: user.welcomeSeenAt !== undefined,
-  };
+  });
 };
 
 export const routes: readonly StubRoute[] = [
@@ -113,7 +85,9 @@ export const routes: readonly StubRoute[] = [
         stamps.welcomeDismissedAt = settings.user.welcomeDismissedAt ?? now;
       }
       settings.user = { ...settings.user, ...stamps };
-      return ok(stamps);
+      const { usernameChosenAt, welcomeDismissedAt, welcomeSeenAt } =
+        settings.user;
+      return ok({ usernameChosenAt, welcomeDismissedAt, welcomeSeenAt });
     },
     method: 'PUT',
     path: '/me/welcome',

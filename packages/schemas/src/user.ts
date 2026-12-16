@@ -204,18 +204,25 @@ export const SetupPartSchema = v.picklist(SETUP_PARTS);
 
 /**
  * `GET /me/setup`: where the member's setup stands, read from what they have
- * (nothing is stored per part but the username's stamp)
+ * (nothing is stored per part but the username's stamp). The rule is
+ * `setupStatusOf` (@tvseri.es/utils)
  */
 export const SetupStatusSchema = v.object({
   doneCount: v.number(),
-  /** Gone: every part done, explicitly dismissed, or a pre-welcome account that already has connected apps */
+  /**
+   * Gone: a connected app (a streaming service or Plex), or Skip & finish
+   * (`welcomeDismissedAt`), for good. A hidden status's parts may be unread
+   */
   hidden: v.boolean(),
   parts: v.object({
-    /** A history that keeps itself: Plex, an import (not undone) or a connected service */
+    /** A history that keeps itself: a connected streaming service or Plex (an import doesn't count) */
     history: v.boolean(),
     /** At least one streaming service picked */
     services: v.boolean(),
-    /** The username kept or changed (`usernameChosenAt`) */
+    /**
+     * The username kept or changed (`usernameChosenAt`); an account from
+     * before renames were stamped, by a handle that isn't a generated one
+     */
     username: v.boolean(),
     /** A series Finished or Up to date (seen it all, or a season of it) */
     watched: v.boolean(),

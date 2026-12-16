@@ -22,10 +22,12 @@ import {
   SHELVES_HINT_KEY,
   SLOT_HINT_KEY,
   SLOT_HINT_VERSION,
+  UP_NEXT_HINT_KEY,
   VIEWER_HINT_KEYS,
   WEEK_HINT_KEY,
   WEEK_HINT_VERSION,
 } from './htmlHints';
+import { profileRole } from './profileRole';
 
 const COOKIE = '__tvseries_user';
 
@@ -92,6 +94,7 @@ function run(
     keys: HINT_KEYS,
     newAccount: options.newAccount ?? false,
     path,
+    role: profileRole,
     root,
     storage,
     user: readDisplayUsername(options.cookie ?? `${COOKIE}=kit`),
@@ -201,6 +204,7 @@ describe('show library hint (the first-tracking prompt)', () => {
       CIRCLE_HINT_KEY,
       SHELVES_HINT_KEY,
       SETUP_HINT_KEY,
+      UP_NEXT_HINT_KEY,
       // search's recents are the viewer's too (`lib/search/recentsKeys`)
       VIEWER_RECENTS_KEY,
       LEGACY_RECENTS_KEY,

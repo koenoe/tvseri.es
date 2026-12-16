@@ -1,3 +1,5 @@
+import type { profileRole } from '@/lib/viewer/profileRole';
+
 /**
  * Owner or visitor, decided before the first paint. A profile's static shell
  * can't know who is looking (that is the session), but the URL names whose
@@ -18,21 +20,14 @@ export const OWNER_VISITOR_SHEET = '__tvOwnerVisitorSheet';
 
 export const VISITOR_RULE = `.${OWNER_VARIANT_CLASS}{display:none!important}.${VISITOR_VARIANT_CLASS}{display:contents!important}`;
 
-/** Is this someone else's profile? (case-insensitive: usernames are) */
-export const isVisitorOf = (
-  pageUsername: string,
-  viewerUsername: string | null,
-): boolean =>
-  viewerUsername !== null &&
-  pageUsername.toLowerCase() !== viewerUsername.toLowerCase();
-
 /**
  * The pre-paint rule, embedded by its source in the root pre-paint script
- * (`lib/viewer/viewerHintsScript`), so self-contained. On someone else's
- * profile (`/u/:name`, `viewer` the display cookie's name): a sheet with
- * `rule`, kept on `win[key]` for `OwnerVisitorSync` (which makes one itself
- * when there is none). On your own profile, off one or signed out: nothing,
- * the owner's placeholders show.
+ * (`lib/viewer/viewerHintsScript`), so self-contained: `role` is
+ * `profileRole`, passed in (the script embeds it once for every rule). On
+ * someone else's profile (`/u/:name`, `viewer` the display cookie's name): a
+ * sheet with `rule`, kept on `win[key]` for `OwnerVisitorSync` (which makes
+ * one itself when there is none). On your own profile, off one or signed
+ * out: nothing, the owner's placeholders show.
  */
 export function applyOwnerVisitor(
   pathname: string,
@@ -41,13 +36,10 @@ export function applyOwnerVisitor(
   rule: string,
   key: string,
   win: Record<string, unknown>,
+  role: typeof profileRole,
 ): void {
   const name = /^\/u\/([^/]+)/.exec(pathname)?.[1];
-  if (
-    name &&
-    viewer &&
-    decodeURIComponent(name).toLowerCase() !== viewer.toLowerCase()
-  ) {
+  if (name && role(decodeURIComponent(name), viewer) === 'visitor') {
     win[key] = sheet(rule);
   }
 }

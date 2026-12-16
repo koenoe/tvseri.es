@@ -165,7 +165,8 @@ describe('showProgress', () => {
     });
     expect(afterS7.nextUp).toEqual({ episodeNumber: 1, seasonNumber: 8 });
 
-    // Finished all of S7 and S8 without touching S1: no S01E01 suggestion
+    // Finished S7 and S8 with S1–S6 untouched: still Watching (episodes are
+    // open), so Up next goes back to the first open one rather than nothing
     const allLate = showProgress({
       seasons: multiSeason,
       skipped: [],
@@ -180,7 +181,8 @@ describe('showProgress', () => {
         ),
       ],
     });
-    expect(allLate.nextUp).toBeNull();
+    expect(listStateOf(allLate)).toBe('in_progress');
+    expect(allLate.nextUp).toEqual({ episodeNumber: 1, seasonNumber: 1 });
   });
 
   it('breaks the counts down per season', () => {

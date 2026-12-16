@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Core
 import SwiftUI
 import UIKit
@@ -11,6 +12,7 @@ struct PasskeysSettingsView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
+    @Environment(\.webAuthenticationSession) private var webSession
     @State private var isAdding = false
     @State private var renaming: Passkey?
     @State private var isRenaming = false
@@ -18,9 +20,14 @@ struct PasskeysSettingsView: View {
     @State private var removing: Passkey?
     @State private var isRemoving = false
 
+    /// The web's words from the last answer, else the app's own.
+    private var words: PasskeyWords {
+        data.passkeys?.words ?? .local
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
-            SettingsPageHeader(title: String(localized: .passkeys), lede: String(localized: .passkeysLede))
+            SettingsPageHeader(title: String(localized: .passkeys), lede: words.lede)
             content
         }
         .alert(Text(.renamePasskeyTitle), isPresented: $isRenaming, presenting: renaming) { passkey in
@@ -31,9 +38,9 @@ struct PasskeysSettingsView: View {
                 .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         .confirmationDialog(Text(.removePasskeyTitle(removing?.name ?? "")), isPresented: $isRemoving, titleVisibility: .visible, presenting: removing) { passkey in
-            Button(role: .destructive) { remove(passkey) } label: { Text(.removePasskeyConfirm) }
+            Button(role: .destructive) { remove(passkey) } label: { Text(verbatim: words.remove.confirm) }
         } message: { _ in
-            Text(.removePasskeyMessage)
+            Text(verbatim: words.remove.message)
         }
         .task { await data.loadPasskeys(model) }
         .onChange(of: name) { _, typed in
@@ -59,12 +66,13 @@ struct PasskeysSettingsView: View {
 
     private func passkeys(_ list: Passkeys) -> some View {
         let now = Date.now
+        let words = list.words ?? .local
         return VStack(alignment: .leading, spacing: Spacing.s8) {
             if list.passkeys.isEmpty {
-                PasskeysEmptyCard()
+                PasskeysEmptyCard(words: words.empty)
             }
             ForEach(list.passkeys) { passkey in
-                PasskeyRow(passkey: passkey, now: now) {
+                PasskeyRow(passkey: passkey, now: now, dates: words.dates) {
                     name = passkey.name
                     renaming = passkey
                     isRenaming = true
@@ -73,7 +81,7 @@ struct PasskeysSettingsView: View {
                     isRemoving = true
                 }
             }
-            AddPasskeyCard(canAdd: list.canAdd, isAdding: isAdding, onAdd: add)
+            AddPasskeyCard(canAdd: list.canAdd, isAdding: isAdding, words: words.add, onAdd: add)
                 .padding(.top, Spacing.s16)
         }
         .recordsSnapshotFrame("settings-passkeys")
@@ -86,41 +94,63 @@ struct PasskeysSettingsView: View {
         Task {
             let outcome = await model.addPasskey(name: UIDevice.current.model, through: PasskeySheets.register)
             isAdding = false
+            let words = self.words
             switch outcome {
             case let .added(list):
                 data.passkeys = list
-                toast?.show(String(localized: .passkeyAdded), isError: false)
+                toast?.show(words.done.add, isError: false)
             case .cancelled:
                 break
             case .alreadyAdded:
-                toast?.show(String(localized: .passkeyAlreadyAdded), isError: true)
+                toast?.show(words.errors.alreadyAdded, isError: true)
             case .limit:
-                toast?.show(String(localized: .passkeyLimitLine), isError: true)
+                toast?.show(words.add.limit, isError: true)
                 await data.loadPasskeys(model)
             case .notVerified:
-                toast?.show(String(localized: .passkeyNotVerified), isError: true)
+                toast?.show(words.errors.notVerified, isError: true)
+            case .reauthRequired:
+                toast?.show(words.errors.reauth, isError: true, undoLabel: words.reauthAction, undo: {
+                    await signInAgainThenAdd()
+                })
             case .signedOut:
                 toast?.showSignIn()
             case .failed:
-                toast?.show(String(localized: .passkeyAddFailed), isError: true)
+                toast?.show(words.errors.addFailed, isError: true)
             }
+        }
+    }
+
+    /// Adding one wants a sign-in from the last ten minutes (403
+    /// `ReauthRequired`): signed in already, so not the shell's sign-in card
+    /// (it is for a signed-out viewer, and would leave Settings), but the
+    /// auth server's sheet over this page, a fresh private session, then the
+    /// add again (`AppModel.signInAgain`).
+    private func signInAgainThenAdd() async {
+        switch await model.signInAgain(with: webSession) {
+        case .signedInAgain:
+            add()
+        case let .failed(error):
+            toast?.show(String(localized: error.message), isError: true)
+        case .cancelled, .otherAccount:
+            break
         }
     }
 
     private func rename(_ passkey: Passkey) {
         let typed = name
         Task {
+            let words = self.words
             switch await model.renamePasskey(passkey.id, to: typed) {
             case let .changed(list):
                 data.passkeys = list
-                toast?.show(String(localized: .passkeyRenamed), isError: false)
+                toast?.show(words.done.rename, isError: false)
             case .gone:
-                toast?.show(String(localized: .passkeyGone), isError: true)
+                toast?.show(words.errors.gone, isError: true)
                 await data.loadPasskeys(model)
             case .signedOut:
                 toast?.showSignIn()
             case .failed:
-                toast?.show(String(localized: .passkeyRenameFailed), isError: true)
+                toast?.show(words.errors.renameFailed, isError: true)
             }
         }
     }
@@ -129,17 +159,18 @@ struct PasskeysSettingsView: View {
     /// too, as the removal wanted (the web's).
     private func remove(_ passkey: Passkey) {
         Task {
+            let words = self.words
             switch await model.removePasskey(passkey.id) {
             case let .changed(list):
                 data.passkeys = list
-                toast?.show(String(localized: .passkeyRemoved), isError: false)
+                toast?.show(words.done.remove, isError: false)
             case .gone:
-                toast?.show(String(localized: .passkeyRemoved), isError: false)
+                toast?.show(words.done.remove, isError: false)
                 await data.loadPasskeys(model)
             case .signedOut:
                 toast?.showSignIn()
             case .failed:
-                toast?.show(String(localized: .passkeyRemoveFailed), isError: true)
+                toast?.show(words.errors.removeFailed, isError: true)
             }
         }
     }

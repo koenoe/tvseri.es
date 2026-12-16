@@ -205,6 +205,7 @@ export function createTestApp(
     issuer: options.issuer ?? 'http://localhost',
     passkeys: createPasskeySignIn({
       accounts: passkeyAccounts,
+      challengeKey: 'test-passkey-challenge-key',
       // The pages' origin, and the app's (`https://<rp id>`)
       rp: {
         id: issuerOrigin.hostname,

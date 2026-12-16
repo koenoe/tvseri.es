@@ -7,6 +7,8 @@ import SwiftUI
 struct PasskeyRow: View {
     let passkey: Passkey
     let now: Date
+    /// The words before its days (the answer's, or the app's own).
+    let dates: PasskeyWords.Dates
     let onRename: () -> Void
     let onRemove: () -> Void
 
@@ -17,7 +19,7 @@ struct PasskeyRow: View {
                     .kitFont(.bodySm, weight: .semibold)
                     .foregroundStyle(.white)
                     .lineLimit(1)
-                Text(verbatim: passkey.line(now: now))
+                Text(verbatim: passkey.line(now: now, words: dates))
                     .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
                     .fixedSize(horizontal: false, vertical: true)

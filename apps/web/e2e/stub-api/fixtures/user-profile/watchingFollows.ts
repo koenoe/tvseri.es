@@ -1,9 +1,8 @@
 import type { WatchingNow } from '@tvseri.es/schemas';
-import { watchingNow } from '@tvseri.es/utils';
 
 import type { StubResponse } from '../../types.ts';
 import { fail, ok } from './http.ts';
-import { entriesOf } from './pages-library.ts';
+import { watchingOf } from './overviews.ts';
 import type { PersonName } from './people.ts';
 import { personById } from './people.ts';
 
@@ -12,8 +11,8 @@ const WATCHING_MAX_LIMIT = 24;
 
 /**
  * `?include=watching` on `/user/:id/followers|following` (a visitor's
- * Circle): each row gains `watching` (their latest In progress show they
- * haven't stopped, or null). 400 for another `include` or `limit` above 24.
+ * Circle): each row gains `watching` (their Up next's first series, or
+ * null). 400 for another `include` or `limit` above 24.
  */
 export const withWatching = (
   query: URLSearchParams,
@@ -35,7 +34,7 @@ export const withWatching = (
     items: page.items.map((item) => {
       const person = personById(item.id);
       const watching: WatchingNow | null = person
-        ? watchingNow(entriesOf(person.user.username as PersonName))
+        ? watchingOf(person.user.username as PersonName)
         : null;
       return { ...item, watching };
     }),

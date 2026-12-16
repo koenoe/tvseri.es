@@ -6,6 +6,19 @@
  */
 export const ACCOUNT_GONE = 'AccountGone';
 
+/**
+ * The API's 403 code for a change that wants a recent sign-in (adding a
+ * passkey) from a session older than `RECENT_SIGN_IN`: the clients ask the
+ * member to sign in again, then try once more
+ */
+export const REAUTH_REQUIRED = 'ReauthRequired';
+
+/**
+ * How recent, in seconds: long enough for a sign-in and an add, short
+ * enough that a stolen session alone can't add a way in
+ */
+export const RECENT_SIGN_IN = 10 * 60;
+
 type TokenLifetimes = Readonly<{
   access: number;
   refresh: number;

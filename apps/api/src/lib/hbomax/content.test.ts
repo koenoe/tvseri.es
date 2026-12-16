@@ -335,6 +335,8 @@ describe('nameVideos', () => {
       calls.filter((u) => u.pathname.startsWith('/cms/routes/video/watch/')),
     ).toHaveLength(1);
     expect(asked('/content/shows')).toEqual([]);
+    // Answered: a season busy on an earlier run is no longer
+    expect(named.ok && named.answered).toEqual(['shared-season']);
   });
 
   it('uses known show names without calling /content/shows or watch routes', async () => {
@@ -382,6 +384,7 @@ describe('nameVideos', () => {
     });
     const named = await content.nameVideos(session(), ['ep-1'], unpaced);
     expect(named).toEqual({
+      answered: [],
       ok: true,
       videos: new Map([
         [
@@ -397,6 +400,47 @@ describe('nameVideos', () => {
       ]),
     });
     expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  // Busy is the service, not the route: the read stops and tries again
+  // later, never a showless episode that reads as a changed reader. The
+  // season is the busy title: its episodes share the one lookup
+  it('is busy on the season when its watch route is down, without the routeless alarm', async () => {
+    answering({
+      '/cms/routes/video/watch/ep-1': () => ({ status: 503 }),
+      '/content/videos': namingOnlySeasons,
+    });
+    expect(
+      await content.nameVideos(session(), ['ep-1'], unpaced),
+    ).toMatchObject({
+      busy: ['season-of-ep-1'],
+      ok: false,
+      reason: 'unavailable',
+    });
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  // Busy run after run: its plays are left out, as an id the catalogue
+  // lost is, so one broken route can't hold the sync up for good
+  it('leaves out a season the sync reads past when its watch route is busy again', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    answering({
+      '/cms/routes/video/watch/ep-1': () => ({ status: 503 }),
+      '/content/videos': namingOnlySeasons,
+    });
+    const named = await content.nameVideos(
+      session(),
+      ['ep-1'],
+      unpaced,
+      new Map(),
+      new Map(),
+      new Set(['season-of-ep-1']),
+    );
+    expect(named).toEqual({ answered: [], ok: true, videos: new Map() });
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('season-of-ep-1'),
+    );
+    expect(error).not.toHaveBeenCalled();
   });
 
   it('is signed out when the watch route refuses the bearer', async () => {

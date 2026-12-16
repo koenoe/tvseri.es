@@ -43,9 +43,9 @@ export default defineConfig({
     // Linked SST resources for tests (sst reads SST_RESOURCES_JSON)
     env: {
       SST_RESOURCES_JSON: JSON.stringify({
-        AuthEmail: { sender: 'example.com' },
         AuthUsers: { name: 'Users' },
         ConnectionsKey: { keyId: 'test-connections-key' },
+        EmailSender: { sender: 'example.com' },
       }),
     },
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],

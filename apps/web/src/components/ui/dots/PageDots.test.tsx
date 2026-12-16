@@ -46,13 +46,6 @@ const SECOND = finger(2);
 const pressAt = (x: number) =>
   fireEvent.click(row(), { clientX: 12 + x, detail: 1 });
 
-/** The dots drawn in the window, the pill one of them (the rest are faded out) */
-const shown = (container: HTMLElement) =>
-  [...container.querySelectorAll<HTMLElement>('[data-index]')]
-    .filter((dot) => !dot.className.includes('opacity-0'))
-    .map((dot) => Number(dot.dataset.index) + 1)
-    .sort((a, b) => a - b);
-
 describe('PageDots: one row, a slider', () => {
   it('is one control that says where it is', () => {
     draw(3, { current: 1 });
@@ -140,9 +133,11 @@ describe('PageDots: one row, a slider', () => {
     expect(props.onSelect).toHaveBeenCalledTimes(2);
   });
 
+  // which dots the window shows is `dotWindow`'s (dotWindow.test.ts)
   it('shows a window of eight dots past eight, the ends shrunk', () => {
     const { container } = draw(10);
-    expect(shown(container)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    // the pill, seven dots 16px apart, the row's 12px either side
+    expect(row().style.width).toBe('160px');
     const scale = (n: number) =>
       container.querySelector<HTMLElement>(`[data-index="${n - 1}"]`)?.style
         .scale;
@@ -151,15 +146,19 @@ describe('PageDots: one row, a slider', () => {
     expect(scale(8)).toBe('0.5');
   });
 
-  it('a row at its box’s left edge below lg starts the title at the dot, so it stays inside the box', () => {
-    const { container } = draw(3, { tipAlign: 'start-until-lg' });
+  // where the title stands (`tipAlign`, `tipSide`) is CSS: the e2e measures
+  // it (home-overflow.spec.ts: Did you know's stays inside its card)
+  it('titles the hovered dot, its edges at the dot’s', () => {
+    const { container } = draw(3);
     // current 0: the last dot 48–56, after the row's 12px padding
     fireEvent.pointerMove(row(), { clientX: 12 + 52, pointerType: 'mouse' });
     expect(row().style.getPropertyValue('--tip-start')).toBe('60px');
+    expect(row().style.getPropertyValue('--tip-end')).toBe('68px');
+    // the row is 80px wide (the dots' 56px, 12px either side): a title
+    // opened below in a clipping card wraps to the room left of this
+    expect(row().style.getPropertyValue('--tip-end-inset')).toBe('12px');
     const tip = container.querySelector('[aria-hidden="true"]');
     expect(tip?.textContent).toBe('Show 3');
-    expect(tip?.className).toContain('left-(--tip-start)');
-    expect(tip?.className).toContain('lg:left-(--tip-end)');
   });
 
   it('without a fill the pill is solid', () => {

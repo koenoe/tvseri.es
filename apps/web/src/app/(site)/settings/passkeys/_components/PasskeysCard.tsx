@@ -4,7 +4,7 @@ import type { Passkeys } from '@tvseri.es/schemas';
 import { useCallback, useId, useRef } from 'react';
 
 import { usePasskeyAdd } from '@/components/passkeys/usePasskeyAdd';
-import { PASSKEYS_EMPTY } from '@/lib/passkeys/passkeyCopy';
+import { PASSKEYS_EMPTY, PASSKEYS_TITLE } from '@/lib/passkeys/passkeyCopy';
 
 import { DataCard, DataRow } from '../../_components/DataCard';
 import AddPasskeyRow from './AddPasskeyRow';
@@ -62,9 +62,9 @@ export default function PasskeysCard({
   return (
     // a focus target only (a removal's last resort), never in the tab order
     <div className="outline-none" ref={cardRef} tabIndex={-1}>
-      <DataCard dot="bg-white/75" title="Your passkeys">
+      <DataCard dot="bg-white/75" title={PASSKEYS_TITLE}>
         {rows.length > 0 ? (
-          <ul aria-label="Your passkeys" className="flex flex-col gap-6">
+          <ul aria-label={PASSKEYS_TITLE} className="flex flex-col gap-6">
             {rows}
           </ul>
         ) : (

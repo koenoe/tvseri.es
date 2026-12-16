@@ -7,7 +7,7 @@ import {
   HINT_KEYS,
   VIEWER_HINT_KEYS,
 } from '@/lib/viewer/htmlHints';
-
+import { profileRole } from '@/lib/viewer/profileRole';
 import { persistShelvesHint } from './shelvesHint';
 
 afterEach(() => {
@@ -22,6 +22,7 @@ const shelves = (path = '/u/kit/library/watchlist') => {
     keys: HINT_KEYS,
     newAccount: false,
     path,
+    role: profileRole,
     root,
     storage: window.localStorage,
     user: 'kit',

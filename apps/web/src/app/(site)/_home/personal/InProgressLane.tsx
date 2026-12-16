@@ -10,6 +10,7 @@ import {
   LANE_TITLE_TEXT,
   laneBody,
   laneHeight,
+  laneStretches,
 } from './continueLayout';
 import InProgressRow from './InProgressRow';
 
@@ -32,8 +33,8 @@ export default function InProgressLane({
   now?: number;
 }>) {
   const rows = items.slice(1, 1 + LANE_ROWS);
-  const stretched = rows.length >= LANE_ROWS;
-  const heightClass = laneHeight(rows.length);
+  const stretched = laneStretches(rows.length);
+  const heightClass = laneHeight(stretched);
   const bodyClass = laneBody(stretched);
   // it rolls as marks here move it, as the profile's counts do
   const pill = <RollingCount value={count} />;

@@ -76,6 +76,9 @@ const row = (
 
 const lane = () => screen.getByRole('region', { name: /In progress/ });
 
+/** Text a screen reader reads: the rolling count's drawn digits are hidden */
+const SPOKEN = { ignore: '[aria-hidden="true"], [aria-hidden="true"] *' };
+
 describe('Continue watching’s In progress lane', () => {
   afterEach(cleanup);
 
@@ -91,7 +94,7 @@ describe('Continue watching’s In progress lane', () => {
     expect(within(lane()).getByText('Silo')).toBeTruthy();
 
     // the lane counts the rows it lists; the profile link keeps the total
-    expect(lane().querySelector('.sr-only')?.textContent).toBe('2');
+    expect(within(lane()).getByText('2', SPOKEN)).toBeTruthy();
     const profile = screen.getByRole('link', {
       name: 'Your profile · 3 in progress',
     });
@@ -117,13 +120,14 @@ describe('Continue watching’s In progress lane', () => {
     }
   });
 
-  it('hugs its rows when fewer than 3 and matches the tile height at 3 rows', () => {
+  // its height beside the tile is `laneStretches`'s (continueLayout.test.ts)
+  it('lists three rows at most, the count keeping every one after the tile’s', () => {
     live.mockImplementation((items) => items);
-    const { rerender } = render(row([bear, dark, silo]));
-    expect(lane().className).toContain('lg:self-start');
+    render(row([bear, dark, silo, show(4, 'Ozark'), show(5, 'Fargo')]));
 
-    rerender(row([bear, dark, silo, show(4, 'Ozark'), show(5, 'Fargo')]));
-    expect(lane().className).toContain('lg:self-stretch');
+    expect(within(lane()).getByText('Ozark')).toBeTruthy();
+    expect(within(lane()).queryByText('Fargo')).toBe(null);
+    expect(within(lane()).getByText('4', SPOKEN)).toBeTruthy();
   });
 
   it('draws no lane with one show: the phone’s profile link alone', () => {

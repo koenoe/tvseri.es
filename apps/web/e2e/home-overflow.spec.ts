@@ -194,6 +194,8 @@ test.describe('home overflow at 1440px', () => {
 // Did you know's dots sit top right opposite its label ("Did you know"),
 // centred on the label's line in the card's 16px right padding, while
 // "Open {series}" sits bottom left with the card's full width to itself.
+// 15 Dec 2026: the dots' title opened above them, past the card's top, and
+// the card clipped it: it opens below them, inside the card.
 test.describe('home overflow at 320px', () => {
   test.use({ viewport: { height: 844, width: 320 } });
   test.beforeEach(async ({ page }) => {
@@ -234,6 +236,42 @@ test.describe('home overflow at 320px', () => {
     expect(header?.misaligned).toBeLessThanOrEqual(1);
     expect(header?.dotsRightInset).toBe(16);
     expect(header?.clear).toBeGreaterThanOrEqual(0);
+
+    // the keyboard shows the title at once: each fact's, in turn
+    const deck = page
+      .getByRole('region', { name: LONG_TITLE_DAY.feature })
+      .first();
+    const dots = deck.getByRole('slider', { name: 'Facts' });
+    const tip = dots.locator(':scope > [aria-hidden="true"]');
+    const count = Number(await dots.getAttribute('aria-valuemax'));
+    await dots.focus();
+    await page.keyboard.press('Home');
+    for (let fact = 1; fact <= count; fact += 1) {
+      await expect(dots).toHaveAttribute('aria-valuenow', String(fact));
+      await expect(tip).toBeVisible();
+      const outside = await deck.evaluate((card) => {
+        const box = card.getBoundingClientRect();
+        const title = card
+          .querySelector('[data-page-dots] > [aria-hidden="true"]')
+          ?.getBoundingClientRect();
+        return title
+          ? {
+              bottom: Math.round(title.bottom - box.bottom),
+              left: Math.round(box.left - title.left),
+              right: Math.round(title.right - box.right),
+              top: Math.round(box.top - title.top),
+            }
+          : null;
+      });
+      expect(outside, `fact ${fact}`).not.toBeNull();
+      for (const [side, by] of Object.entries(outside ?? {})) {
+        expect(
+          by,
+          `fact ${fact}'s title leaves the card at its ${side}`,
+        ).toBeLessThanOrEqual(0);
+      }
+      await page.keyboard.press('ArrowRight');
+    }
   });
 });
 

@@ -28,10 +28,13 @@ const isTransport = (value: string): value is AuthenticatorTransport =>
 
 /**
  * WebAuthn's creation options for one account: a discoverable passkey (the
- * sign-in pages ask without an address) that verifies its user, since it's
- * the only factor. The user handle is the account id (a ULID, no personal
- * data); the address names the account in the passkey manager. The
- * account's passkeys are excluded, so a device that has one says so.
+ * sign-in pages ask without an address). User verification is preferred,
+ * not required: some providers (1Password on iOS, a clamshell Mac) answer
+ * UV=0 after unlocking, so the check below accepts it, as sign-in does
+ * (`apps/auth`'s `checkPasskeyAssertion`). The user handle is the account
+ * id (a ULID, no personal data); the address names the account in the
+ * passkey manager. The account's passkeys are excluded, so a device that
+ * has one says so.
  */
 export function passkeyCreationOptions({
   existing,

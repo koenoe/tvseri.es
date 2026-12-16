@@ -126,7 +126,8 @@ export const AppHomeMeSchema = v.strictObject({
   sections: v.array(AppHomeSectionSchema),
   /**
    * Finish setting up above Continue watching, and the empty states that
-   * lead back into the welcome; null once done or 30 days after sign-up
+   * lead back into the welcome; null once an app is connected (a sync or
+   * Plex) or the member chose Skip & finish
    */
   setup: v.nullable(AppSetupSchema),
   /** Series id (stringified) -> personalised Spotlight hook line */

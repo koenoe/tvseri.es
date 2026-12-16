@@ -69,3 +69,22 @@ export const appTokenSecretRandom = new random.RandomPassword(
     special: false,
   },
 );
+
+// The auth issuer's alone: it signs the passkey sign-in's challenges
+// (apps/auth/src/lib/passkeys/signIn.ts), so giving one keeps nothing. A new
+// value only fails the sign-ins started in the five minutes before it.
+// Bump `version` to replace it.
+const passkeyChallengeKeyRandom = new random.RandomPassword(
+  'PasskeyChallengeKeyRandom',
+  {
+    keepers: {
+      version: '1',
+    },
+    length: 48,
+    special: false,
+  },
+);
+
+export const passkeyChallengeKey = new sst.Linkable('PasskeyChallengeKey', {
+  properties: { value: passkeyChallengeKeyRandom.result },
+});

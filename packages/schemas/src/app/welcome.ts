@@ -24,9 +24,10 @@ const AppSetupEmptySchema = v.strictObject({
 });
 
 /**
- * Finish setting up, while any part is open and not dismissed: the card on
- * Home and the profile, and the empty states that lead back into the welcome.
- * null once done or dismissed.
+ * Finish setting up, while the member has no connected app (a sync or
+ * Plex) and hasn't chosen Skip & finish: the row on Home and the profile,
+ * the account menu's item and the empty states that lead back into the
+ * welcome. null once hidden.
  */
 export const AppSetupSchema = v.strictObject({
   /** Step-specific CTA label, e.g. "Add watching", "Pick your services" */

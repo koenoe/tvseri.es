@@ -53,6 +53,7 @@ struct ContractTests {
         ("PasskeyNotVerified", .passkeyNotVerified),
         ("PasskeyAlreadyAdded", .passkeyAlreadyAdded),
         ("PasskeyLimit", .passkeyLimit),
+        ("ReauthRequired", .reauthRequired),
         ("RateLimited", .unknown),
     ])
     func errorCodesDecodeAndAnUnknownOneIsUnknown(_ raw: String, _ code: AppErrorCode) throws {

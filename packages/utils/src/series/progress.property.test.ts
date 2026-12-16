@@ -101,31 +101,6 @@ describe('showProgress (marking-23, marking-24)', () => {
           progress.aired.length,
         );
         expect(progress.done).toBe(progress.watched + progress.skipped);
-        const watchedSet = new Set(input.watched);
-        const airedWatched = progress.aired.filter((ref) =>
-          watchedSet.has(episodeCode(ref)),
-        );
-        const highestWatched = airedWatched.at(-1) ?? null;
-        const firstWatchedSeason =
-          progress.seasons.find((s) => s.watched > 0)?.seasonNumber ?? null;
-        const expectedNext =
-          progress.open.length === 0
-            ? null
-            : firstWatchedSeason === null ||
-                firstWatchedSeason <= 1 ||
-                !highestWatched
-              ? (progress.open[0] ?? null)
-              : (progress.open.find(
-                  (ref) =>
-                    ref.seasonNumber > highestWatched.seasonNumber ||
-                    (ref.seasonNumber === highestWatched.seasonNumber &&
-                      ref.episodeNumber > highestWatched.episodeNumber),
-                ) ??
-                progress.open.find(
-                  (ref) => ref.seasonNumber >= firstWatchedSeason,
-                ) ??
-                null);
-        expect(progress.nextUp).toEqual(expectedNext);
 
         const watched = new Set(input.watched);
         const skipped = new Set(input.skipped);
@@ -163,6 +138,69 @@ describe('showProgress (marking-23, marking-24)', () => {
               input,
             ),
           );
+        }
+      }),
+    );
+  });
+
+  it('has an Up next exactly while something aired is open, and it is one of them', () => {
+    fc.assert(
+      fc.property(show, (input) => {
+        const progress = showProgress(input);
+        if (progress.open.length === 0) {
+          expect(progress.nextUp).toBeNull();
+        } else {
+          expect(progress.open).toContainEqual(progress.nextUp);
+        }
+      }),
+    );
+  });
+
+  it('is Watching exactly when it has an Up next, once started (#1022)', () => {
+    fc.assert(
+      fc.property(show, (input) => {
+        const progress = showProgress(input);
+        if (progress.started) {
+          expect(listStateOf(progress) === 'in_progress').toBe(
+            progress.nextUp !== null,
+          );
+        }
+      }),
+    );
+  });
+
+  it('starts from the first open episode unless the viewer began at a later season', () => {
+    fc.assert(
+      fc.property(show, (input) => {
+        const progress = showProgress(input);
+        const firstWatched = progress.seasons.find((s) => s.watched > 0);
+        if (!firstWatched || firstWatched.seasonNumber <= 1) {
+          expect(progress.nextUp).toEqual(progress.open[0] ?? null);
+        }
+      }),
+    );
+  });
+
+  it('never sends a viewer who began at a later season back while an episode after their furthest one is open', () => {
+    fc.assert(
+      fc.property(show, (input) => {
+        const progress = showProgress(input);
+        const firstWatched = progress.seasons.find((s) => s.watched > 0);
+        const watched = new Set(input.watched);
+        const furthest = progress.aired
+          .filter((ref) => watched.has(episodeCode(ref)))
+          .at(-1);
+        if (!firstWatched || firstWatched.seasonNumber <= 1 || !furthest) {
+          return;
+        }
+        const ahead = progress.open.filter(
+          (ref) =>
+            ref.seasonNumber > furthest.seasonNumber ||
+            (ref.seasonNumber === furthest.seasonNumber &&
+              ref.episodeNumber > furthest.episodeNumber),
+        );
+        if (ahead.length > 0) {
+          expect(ahead).toContainEqual(progress.nextUp);
         }
       }),
     );

@@ -85,6 +85,14 @@ describe('startPasskeyAddFor', () => {
       ok: false,
     });
   });
+
+  it('is `reauth-required` when the sign-in isn’t recent enough', async () => {
+    apiFetch.mockRejectedValue(new ApiError(403, 'ReauthRequired'));
+    expect(await startPasskeyAddFor(viewerWith({}))).toEqual({
+      error: 'reauth-required',
+      ok: false,
+    });
+  });
 });
 
 describe('finishPasskeyAddFor', () => {
@@ -115,6 +123,7 @@ describe('finishPasskeyAddFor', () => {
     [400, 'PasskeyNotVerified', 'not-verified'],
     [409, 'PasskeyAlreadyAdded', 'already-added'],
     [409, 'PasskeyLimit', 'limit'],
+    [403, 'ReauthRequired', 'reauth-required'],
     [401, undefined, 'unauthenticated'],
     [500, undefined, 'failed'],
   ] as const)('maps the API’s %i %s to `%s`', async (status, code, error) => {

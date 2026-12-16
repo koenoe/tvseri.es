@@ -16,10 +16,7 @@ export default function VisitorOverview({
 }: Readonly<{ profile: Profile }>) {
   return (
     <>
-      <Hole
-        fallback={<UpNextSkeleton title="Watching now" />}
-        title="Watching now"
-      >
+      <Hole fallback={<UpNextSkeleton visitor />} title="Watching now">
         <UpNext profile={profile} />
       </Hole>
       <div className="grid items-start gap-5 xl:grid-cols-2">

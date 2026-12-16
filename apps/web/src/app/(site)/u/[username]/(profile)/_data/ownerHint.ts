@@ -3,6 +3,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 
 import { readDisplayUsername } from '@/auth/displayUsername';
+import { profileRole } from '@/lib/viewer/profileRole';
 
 /**
  * Whether the display cookie names `username`: the guess the pre-paint rule
@@ -12,5 +13,5 @@ import { readDisplayUsername } from '@/auth/displayUsername';
  */
 export async function looksLikeOwnProfile(username: string): Promise<boolean> {
   const shown = readDisplayUsername((await cookies()).toString());
-  return shown?.toLowerCase() === username.toLowerCase();
+  return profileRole(username, shown) === 'owner';
 }

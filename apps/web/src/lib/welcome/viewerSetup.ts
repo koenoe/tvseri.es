@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { AppSetup, User } from '@tvseri.es/schemas';
+import { setupStatusOf } from '@tvseri.es/utils';
 
 import { ApiError } from '@/lib/api/client';
 
@@ -13,19 +14,23 @@ import { resolveSetupAnswer } from './setupPreview';
  * connected services (`GET /me/connections`). null or left out: not known.
  */
 export type SetupFacts = Readonly<{
-  user: Pick<User, 'username' | 'welcomeDismissedAt'>;
+  user: Pick<User, 'createdAt' | 'username' | 'welcomeDismissedAt'>;
   connections?: ReadonlyArray<unknown> | null;
 }>;
 
 /**
- * Finish setting up is known to be closed for good without asking the API:
- * dismissed (Skip & finish), or a streaming service connected (any stored
- * connection, signed out or not, as the API's rule counts it). One way only:
- * an open answer is always the API's (`hidden`), and Plex, which isn't in the
- * connections list, still asks.
+ * Finish setting up is known to be closed for good without asking the API,
+ * by the API's own rule (`setupStatusOf`): dismissed (Skip & finish), or a
+ * streaming service connected (any stored connection, signed out or not, as
+ * the API's `hasLinkedService` counts it). One way only: an open answer is
+ * always the API's, and Plex, which isn't in the connections list, still asks.
  */
 export const setupKnownClosed = ({ connections, user }: SetupFacts): boolean =>
-  user.welcomeDismissedAt !== undefined || (connections?.length ?? 0) > 0;
+  setupStatusOf(user, {
+    connected: (connections?.length ?? 0) > 0,
+    watched: false,
+    watching: false,
+  }).hidden;
 
 /**
  * Finish setting up for the signed-in viewer, worded (`setupAnswer`): the

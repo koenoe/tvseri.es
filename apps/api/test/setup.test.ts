@@ -1,13 +1,17 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { saveConnection } from '@/lib/db/connections';
 
 import { db } from './db';
+import { measureReads } from './readUnits';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 
 const DAY = 86_400_000;
-const NOW = Date.UTC(2026, 10, 12, 12);
+/** After renames began stamping `usernameChosenAt` (13 Dec 2026) */
+const NOW = Date.UTC(2026, 11, 20, 12);
+/** Before it: a handle of their own was chosen by a rename nothing stamped */
+const LEGACY = '2025-06-01T00:00:00.000Z';
 
 const status = async () => {
   const response = await request('/me/setup', { as: USER_ID });
@@ -37,6 +41,24 @@ const plexToken = {
   userId: USER_ID,
 };
 
+const connect = (service: 'netflix' | 'prime') =>
+  saveConnection({
+    createdAt: NOW - DAY,
+    lastSyncedAt: null,
+    latestEpisodeTitle: null,
+    latestTitle: null,
+    latestWatchedAt: null,
+    profileId: 'PROFILE',
+    profileName: null,
+    secret: 'sealed',
+    service,
+    status: 'ok',
+    total: null,
+    userAgent: null,
+    userId: USER_ID,
+    via: 'extension',
+  });
+
 const NONE = {
   history: false,
   services: false,
@@ -45,12 +67,20 @@ const NONE = {
   watching: false,
 };
 
+/** As sign-up makes one now: a generated handle */
 const newUser = (overrides: Readonly<Record<string, unknown>> = {}) =>
-  seedUser({ createdAt: new Date(NOW - DAY).toISOString(), ...overrides });
+  seedUser({
+    createdAt: new Date(NOW - DAY).toISOString(),
+    username: 'calm-otter-412',
+    ...overrides,
+  });
 
 describe('Setup status', () => {
-  it('starts at 0 of 5 for a new member who has not seen the welcome', async () => {
+  beforeEach(() => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+  });
+
+  it('starts at 0 of 5 for a new member who has not seen the welcome', async () => {
     newUser();
     expect(await status()).toEqual({
       doneCount: 0,
@@ -60,8 +90,7 @@ describe('Setup status', () => {
     });
   });
 
-  it('counts every part from what the member has', async () => {
-    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+  it('counts every part it can see while nothing is connected', async () => {
     newUser({
       usernameChosenAt: NOW - 1,
       watchProviders: [
@@ -82,16 +111,11 @@ describe('Setup status', () => {
       },
       welcomeSeen: true,
     });
-
-    db.seed('WebhookTokens', [plexToken]);
-    // All five: the row is gone at once
-    expect(await status()).toMatchObject({ doneCount: 5, hidden: true });
   });
 
   // Seen it all on a series still running lands on Up to date: it is both
   // followed (its next episodes come) and seen
   it('counts Up to date as watching and as watched', async () => {
-    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     newUser();
     db.seed('Lists', [listItem('UP_TO_DATE', 1)]);
     expect(await status()).toMatchObject({
@@ -100,7 +124,6 @@ describe('Setup status', () => {
   });
 
   it('counts the watchlist as watching', async () => {
-    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     newUser();
     db.seed('Lists', [listItem('WATCHLIST', 1)]);
     expect(await status()).toMatchObject({
@@ -108,49 +131,22 @@ describe('Setup status', () => {
     });
   });
 
-  it('counts an import as history', async () => {
-    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
-    newUser({
-      lastImport: { createdAt: NOW - DAY, importId: 'x', written: 10 },
-    });
-    expect(await status()).toMatchObject({ parts: { history: true } });
-  });
-
-  it('counts a connected streaming service as history', async () => {
-    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
-    newUser();
-    await saveConnection({
-      createdAt: NOW - DAY,
-      lastSyncedAt: null,
-      latestEpisodeTitle: null,
-      latestTitle: null,
-      latestWatchedAt: null,
-      profileId: 'PROFILE',
-      profileName: null,
-      secret: 'sealed',
-      service: 'prime',
-      status: 'ok',
-      total: null,
-      userAgent: null,
-      userId: USER_ID,
-      via: 'extension',
-    });
-    expect(await status()).toMatchObject({ parts: { history: true } });
-  });
-
-  it('keeps the row open for existing members without connected apps and hides it once dismissed or connected', async () => {
-    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+  // Owner decision 15 Dec: only a sync or Plex is a history that keeps itself
+  it('shows an old account with an import and no sync, its history not done', async () => {
     seedUser({
-      createdAt: new Date(NOW - 31 * DAY).toISOString(),
+      createdAt: LEGACY,
+      lastImport: { createdAt: NOW - 400 * DAY, importId: 'x', written: 10 },
       username: 'alice',
+      welcomeSeenAt: NOW - DAY,
     });
     expect(await status()).toMatchObject({
-      doneCount: 1,
       hidden: false,
       parts: { ...NONE, username: true },
     });
+  });
 
-    // An existing member who already connected a service before welcome stays hidden
+  it('hides once Plex is connected', async () => {
+    newUser();
     db.seed('WebhookTokens', [plexToken]);
     expect(await status()).toMatchObject({
       hidden: true,
@@ -158,13 +154,83 @@ describe('Setup status', () => {
     });
   });
 
-  it('hides the row once dismissed without connecting apps', async () => {
-    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+  it('hides once a streaming service is connected, later on too', async () => {
+    newUser();
+    expect(await status()).toMatchObject({ hidden: false });
+    await connect('prime');
+    expect(await status()).toMatchObject({
+      hidden: true,
+      parts: { history: true },
+    });
+  });
+
+  it('hides for good once dismissed', async () => {
     newUser();
     const response = await welcome({ dismissed: true });
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ welcomeDismissedAt: NOW });
-    expect(await status()).toMatchObject({ doneCount: 0, hidden: true });
+    vi.setSystemTime(NOW + 3 * 365 * DAY);
+    expect(await status()).toMatchObject({ hidden: true });
+  });
+
+  describe('reads', () => {
+    /**
+     * The read commands a setup request sends: the auth middleware's own read
+     * of the user is the GetItem; never a BatchGetItem per service
+     */
+    const readsOf = async () => {
+      const { report } = await measureReads(() => status());
+      const { BatchGetItemCommand, GetItemCommand, QueryCommand } =
+        report.commands;
+      return { BatchGetItemCommand, GetItemCommand, QueryCommand };
+    };
+    const reads = (queries: number) => ({
+      BatchGetItemCommand: undefined,
+      GetItemCommand: 1,
+      QueryCommand: queries === 0 ? undefined : queries,
+    });
+
+    it('nothing past the session once dismissed', async () => {
+      newUser({ welcomeDismissedAt: NOW - DAY });
+      await connect('netflix');
+      expect(await readsOf()).toEqual(reads(0));
+    });
+
+    // One Query on the connections whatever their number, Plex beside it,
+    // and no list read once either says connected
+    it('only the connections and Plex when connected', async () => {
+      newUser();
+      await connect('netflix');
+      await connect('prime');
+      expect(await readsOf()).toEqual(reads(2));
+    });
+
+    it('then the four lists when nothing is connected', async () => {
+      newUser();
+      expect(await readsOf()).toEqual(reads(2 + 4));
+    });
+  });
+});
+
+describe('The username part', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+  });
+
+  // The bug: the iOS app stamps "seen" when Finish setting up opens the
+  // welcome, which turned an older member's own handle back to not done
+  it('stays done for an older member with their own handle once the welcome is seen', async () => {
+    seedUser({ createdAt: LEGACY, username: 'alice' });
+    expect(await status()).toMatchObject({ parts: { username: true } });
+    expect((await welcome({ seen: true })).status).toBe(200);
+    expect(await status()).toMatchObject({
+      parts: { username: true },
+      welcomeSeen: true,
+    });
+  });
+
+  it('is not done for an older member who still has the generated handle', async () => {
+    seedUser({ createdAt: LEGACY, username: 'brave-heron-118' });
+    expect(await status()).toMatchObject({ parts: { username: false } });
   });
 });
 
@@ -181,6 +247,25 @@ describe('Welcome stamps', () => {
       welcomeSeenAt: NOW,
     });
     expect(await status()).toMatchObject({ welcomeSeen: true });
+  });
+
+  // The app's /api/app/me/welcome words its answer from this: an earlier
+  // stamp left out would read as never done
+  it('answers with every stamp stored, not only the one just made', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    newUser();
+    await welcome({ usernameChosen: true });
+    vi.setSystemTime(NOW + DAY);
+    expect(await (await welcome({ seen: true })).json()).toEqual({
+      usernameChosenAt: NOW,
+      welcomeSeenAt: NOW + DAY,
+    });
+    vi.setSystemTime(NOW + 2 * DAY);
+    expect(await (await welcome({ dismissed: true })).json()).toEqual({
+      usernameChosenAt: NOW,
+      welcomeDismissedAt: NOW + 2 * DAY,
+      welcomeSeenAt: NOW + DAY,
+    });
   });
 
   it('counts keeping the generated username as choosing it', async () => {

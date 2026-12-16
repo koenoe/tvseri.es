@@ -9,8 +9,10 @@ import {
   type StorageAdapter,
 } from '@openauthjs/openauth/storage/storage';
 import { authRefreshPartition, authSubject } from '@tvseri.es/utils';
+import { decodeJwt } from 'jose';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { createRefreshProperties } from './lib/refresh';
 import { browser, ORIGIN } from './testing/browser';
 import { fakeGoogleKey } from './testing/fakeGoogle';
 import { startFakeOidc } from './testing/fakeOidc';
@@ -156,6 +158,38 @@ describe('/revoke: successor hunk', () => {
     const other = await session(test);
     await post(test, '/revoke', { token: other.refresh_token });
     expect((await refresh(test, other.refresh_token)).status).toBe(400);
+  });
+});
+
+describe('the sign-in time (`signedInAt`, apps/auth/src/app.ts)', () => {
+  const propertiesOf = (accessToken: string) =>
+    decodeJwt(accessToken).properties as Readonly<Record<string, unknown>>;
+
+  it('rides in every access token, a refresh (and its role re-read) leaving it as signed in', async () => {
+    vi.useFakeTimers({
+      now: new Date('2026-12-13T10:00:00.000Z'),
+      toFake: ['Date'],
+    });
+    const test = createTestApp({
+      refresh: createRefreshProperties(async () => ({ role: 'admin' })),
+    });
+    const tokens = await session(test);
+    const signedInAt = Date.parse('2026-12-13T10:00:00.000Z') / 1000;
+    expect(propertiesOf(tokens.access_token)).toEqual({
+      id: 'user-1',
+      role: 'user',
+      signedInAt,
+    });
+
+    vi.setSystemTime(new Date('2026-12-13T10:09:00.000Z'));
+    const res = await refresh(test, tokens.refresh_token);
+    expect(res.status).toBe(200);
+    const refreshed = (await res.json()) as Tokens;
+    expect(propertiesOf(refreshed.access_token)).toEqual({
+      id: 'user-1',
+      role: 'admin',
+      signedInAt,
+    });
   });
 });
 

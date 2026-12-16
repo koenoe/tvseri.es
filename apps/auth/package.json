@@ -1,7 +1,6 @@
 {
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1189.0",
-    "@aws-sdk/client-sesv2": "^3.1189.0",
     "@aws-sdk/util-dynamodb": "^3.996.10",
     "@openauthjs/openauth": "0.4.3",
     "@simplewebauthn/server": "14.2.0",

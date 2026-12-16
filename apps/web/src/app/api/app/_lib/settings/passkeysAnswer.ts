@@ -7,6 +7,7 @@ import type {
 } from '@tvseri.es/schemas';
 
 import type { PasskeyCreation, PasskeyError } from '@/lib/account/passkeys';
+import { APP_PASSKEY_WORDS } from '@/lib/passkeys/passkeyCopy';
 
 import { appError } from '../appRoute';
 
@@ -16,7 +17,7 @@ import { appError } from '../appRoute';
  * contract, and the app's registration as the browser's JSON.
  */
 
-/** The list as the contract has it: only its own keys */
+/** The list as the contract has it: only its own keys, and the web's words */
 export const passkeysAnswer = ({
   canAdd,
   offer,
@@ -30,6 +31,7 @@ export const passkeysAnswer = ({
     lastUsedAt,
     name,
   })),
+  words: APP_PASSKEY_WORDS,
 });
 
 /**
@@ -86,6 +88,8 @@ export function passkeyRefusal(error: PasskeyError): Response {
       return appError('PasskeyAlreadyAdded', 409);
     case 'limit':
       return appError('PasskeyLimit', 409);
+    case 'reauth-required':
+      return appError('ReauthRequired', 403);
     case 'invalid':
       return appError('InvalidRequest', 400);
     case 'not-found':

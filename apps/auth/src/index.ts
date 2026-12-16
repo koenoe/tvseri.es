@@ -7,6 +7,7 @@ import {
   appleKeyFrom,
   createAppleClientSecrets,
 } from '@tvseri.es/utils/apple';
+import { sendEmail } from '@tvseri.es/utils/email';
 import { handle } from 'hono/aws-lambda';
 import { createRemoteJWKSet } from 'jose';
 import { Resource } from 'sst';
@@ -27,7 +28,6 @@ import { CODE_TTL } from './lib/codeLifetime';
 import { claimApple, findAppleClaim, keepAppleToken } from './lib/db/apple';
 import { passkeyAccounts } from './lib/db/passkeys';
 import { createUser, findUser } from './lib/db/user';
-import { sendEmail } from './lib/email';
 import { createPasskeySignIn } from './lib/passkeys/signIn';
 import { createRefreshProperties } from './lib/refresh';
 import { createReviewCode } from './lib/reviewCode';
@@ -124,6 +124,7 @@ const app = createApp({
   issuer: ISSUER_ORIGIN,
   passkeys: createPasskeySignIn({
     accounts: passkeyAccounts,
+    challengeKey: Resource.PasskeyChallengeKey.value,
     rp: PASSKEY_RELYING_PARTY,
   }),
   // A role changed in the database reaches the next refreshed token

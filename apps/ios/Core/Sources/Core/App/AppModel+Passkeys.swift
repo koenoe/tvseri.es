@@ -96,6 +96,7 @@ extension AppModel {
         case .api(.refused(.passkeyNotVerified)): .notVerified
         case .api(.refused(.passkeyAlreadyAdded)): .alreadyAdded
         case .api(.refused(.passkeyLimit)): .limit
+        case .api(.refused(.reauthRequired)): .reauthRequired
         default: error.endedSession ? .signedOut : .failed
         }
     }

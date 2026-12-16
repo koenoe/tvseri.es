@@ -184,9 +184,12 @@ describe('one member’s night, in requests', () => {
     }
     vi.setSystemTime(NIGHT);
     // The market's shows (names + season links) refresh once a day alongside the
-    // video listing: 20 shows a request, shared across every member
+    // video listing: 20 shows a request, shared across every member.
+    // Open 3 for each of 3 steps (9) + the new titles' listing (150 films: 8
+    // pages, episodes 1) + the market's shows (1,505 series: 76 pages,
+    // miniseries 1) + markers 201 + naming 1
     const refresh = await night(hbomaxReader, BEARER, FULL, calls, true);
-    expect(refresh).toBeGreaterThan(FILLER_SHOWS / 20);
+    expect(refresh).toBe(9 + 8 + 1 + 76 + 1 + 201 + 1);
     const plan = nightly(
       MEMBER_SHOWS.map((show) => `show-${show}`),
       WATCHLIST,

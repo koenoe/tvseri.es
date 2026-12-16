@@ -220,6 +220,8 @@ export const AppWelcomeSchema = v.strictObject({
     }),
     /** "On your profile so far · {n}": the rail of what the steps picked */
     onProfile: v.string(),
+    /** Streaming services shown before "More services", in the connect order */
+    shown: v.pipe(v.number(), v.integer(), v.minValue(1)),
   }),
   intro: v.strictObject({ ...AppHeadSchema.entries, start: v.string() }),
   /**

@@ -73,6 +73,7 @@ export function welcomeAnswer({
       body: copy.history.laterBody,
       link: { ...copy.history.link },
       onProfile: copy.history.onProfile,
+      shown: copy.history.shown,
       title: copy.history.title,
     },
     intro: { ...copy.intro },

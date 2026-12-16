@@ -64,6 +64,11 @@ export const WELCOME_COPY = {
     more: 'More services · {n}',
     /** Web non-Chromium: rail of picks made in the steps before */
     onProfile: 'On your profile so far · {n}',
+    /**
+     * Streaming services shown before More (owner QA 16 Dec 2026): three,
+     * so the Media server group (Plex) stays above the fold at any height
+     */
+    shown: 3,
     title: 'Bring in the rest',
     /** Web Chromium: picked services that don't support history sync yet */
     unconnectable:

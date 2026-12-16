@@ -26,6 +26,7 @@
       "title": "Bring in your watch history"
     },
     "onProfile": "On your profile so far · {n}",
+    "shown": 3,
     "title": "Bring in the rest"
   },
   "intro": {

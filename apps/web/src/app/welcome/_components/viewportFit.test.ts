@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  HISTORY_MAX_SLOTS,
-  historyFitCount,
-  historySlotClass,
   POSTER_MAX_SLOTS,
   posterSlotClass,
   posterTargetCount,
@@ -129,17 +126,6 @@ describe('viewportFit CSS ↔ JS parity', () => {
           posterTargetCount(width, height),
         );
       }
-    }
-  });
-
-  it('matches historyFitCount at every height (6 syncable services)', () => {
-    for (const height of HEIGHTS) {
-      const cssCount = Array.from({ length: HISTORY_MAX_SLOTS }, (_, i) =>
-        isVisibleAt(historySlotClass(i), 1280, height),
-      ).filter(Boolean).length;
-      expect(cssCount, `history h=${height}`).toBe(
-        historyFitCount(height, HISTORY_MAX_SLOTS),
-      );
     }
   });
 });

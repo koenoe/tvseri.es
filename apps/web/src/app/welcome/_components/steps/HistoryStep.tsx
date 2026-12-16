@@ -116,7 +116,11 @@ export default function HistoryStep({
   } else if (HistoryChromiumPanel) {
     content = (
       <Suspense fallback={HISTORY_GHOST}>
-        <HistoryChromiumPanel connections={connections} picked={picked} />
+        <HistoryChromiumPanel
+          connections={connections}
+          picked={picked}
+          shown={welcome.history.shown}
+        />
       </Suspense>
     );
   } else {

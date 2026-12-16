@@ -13,7 +13,6 @@ import { HIT_Y } from '@/components/ui/button/hitArea';
 import ExpandButton, {
   type ExpandLayout,
 } from '@/components/ui/fold/ExpandButton';
-import cn from '@/lib/cn';
 import { CONNECTIONS_COPY } from '@/lib/connections/copy';
 import type { ServiceCardStatus } from '@/lib/connections/serviceCard';
 import { serviceOrder } from '@/lib/connections/serviceOrder';
@@ -21,14 +20,8 @@ import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 
 import type { WelcomeConnections } from '../../_lib/types';
 import useConnections from '../../_lib/useConnections';
-import { useViewportFit } from '../../_lib/useViewportFit';
 import { RailSection } from '../ProfileRail';
-import {
-  HISTORY_MORE_CLASS,
-  historyFitCount,
-  historySlotClass,
-} from '../viewportFit';
-import { HISTORY_GROUPS } from './HistoryGhost';
+import { HISTORY_GROUPS, HISTORY_MORE } from './HistoryGhost';
 import WelcomePlex from './WelcomePlex';
 
 const MORE_LAYOUT: ExpandLayout = {
@@ -53,6 +46,8 @@ const IDLE_STATUS: ServiceCardStatus = {
 type Props = Readonly<{
   connections: WelcomeConnections | Promise<WelcomeConnections>;
   picked: ReadonlyArray<WatchProvider>;
+  /** Services shown before More (`welcome.history.shown`) */
+  shown: number;
 }>;
 
 /**
@@ -64,6 +59,7 @@ type Props = Readonly<{
 export default function HistoryChromiumPanel({
   connections: source,
   picked,
+  shown,
 }: Props) {
   const connections = useConnections(source);
   const [expanded, setExpanded] = useState(false);
@@ -74,10 +70,7 @@ export default function HistoryChromiumPanel({
     () => serviceOrder({}, picked, { manual: false }).order,
     [picked],
   );
-  const fitCount = useViewportFit((_, height) =>
-    historyFitCount(height, all.length),
-  );
-  const more = all.slice(fitCount);
+  const more = all.slice(shown);
 
   const unconnectable = useMemo(
     () =>
@@ -109,10 +102,6 @@ export default function HistoryChromiumPanel({
   const broughtInHeading = fill(WELCOME_COPY.history.broughtIn, {
     n: connections.broughtIn.length,
   });
-  const moreWrapClass = cn(
-    'flex justify-center pt-1',
-    !expanded && HISTORY_MORE_CLASS,
-  );
 
   return (
     <>
@@ -124,7 +113,9 @@ export default function HistoryChromiumPanel({
           >
             {all.map((service, index) => {
               const entry = connections.services[service];
-              const slotClass = expanded ? undefined : historySlotClass(index);
+              // past `shown`, kept mounted (an open card keeps its state)
+              const slotClass =
+                !expanded && index >= shown ? 'hidden' : undefined;
               const status = entry?.status ?? IDLE_STATUS;
               const syncNow = entry?.syncNow ?? false;
               return (
@@ -142,7 +133,7 @@ export default function HistoryChromiumPanel({
               <p className="text-meta text-white/60">{unconnectableNote}</p>
             ) : null}
             {more.length > 0 ? (
-              <div className={moreWrapClass}>
+              <div className={HISTORY_MORE}>
                 <ExpandButton
                   label={moreLabel}
                   layout={MORE_LAYOUT}

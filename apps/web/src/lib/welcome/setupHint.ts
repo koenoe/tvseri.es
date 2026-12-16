@@ -1,6 +1,7 @@
 import type { AppSetup } from '@tvseri.es/schemas';
 
 import { browserStorage } from '@/lib/browserStorage';
+import { writeHint } from '@/lib/viewer/hintStorage';
 import { SETUP_HINT } from '@/lib/viewer/setupHintKey';
 
 /** What the browser keeps of an open Finish setting up (only that it was open holds the card: `htmlHints.ts`) */
@@ -20,15 +21,8 @@ export function persistSetupHint(
   if (!username) {
     return;
   }
-  const [key, version] = SETUP_HINT;
-  const body = setup
-    ? { c: setup.count, n: setup.next, u: username, v: version }
-    : { u: username, v: version };
-  try {
-    browserStorage()?.setItem(key, JSON.stringify(body));
-  } catch {
-    // full or blocked storage: no hint
-  }
+  const body = setup ? { c: setup.count, n: setup.next } : {};
+  writeHint(browserStorage(), SETUP_HINT, body, username);
 }
 
 /** Only what the hint keeps crosses to the client (`SetupHint`), never the whole answer */

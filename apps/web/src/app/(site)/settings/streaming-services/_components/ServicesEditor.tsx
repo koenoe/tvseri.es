@@ -11,7 +11,7 @@ import { useRegionPicker } from '@/components/services/useRegionPicker';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
 import { useSavedRegion } from '@/lib/region/useSavedRegion';
 import { popularLabel, restOf } from '@/lib/watchProviders/popular';
-import { hasMismatch, regionLine } from '@/lib/watchProviders/region';
+import { hasMismatch, regionSourceLine } from '@/lib/watchProviders/region';
 import { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
 import type { RowSyncFacts } from '../../_lib/rowSync';
 import MismatchLine from './MismatchLine';
@@ -73,7 +73,7 @@ export default function ServicesEditor({
   const toggleAll = useCallback(() => setShowAll((value) => !value), []);
 
   const name = regionName(region);
-  const regionLineText = regionLine(region, detected);
+  const regionLineText = regionSourceLine(region, detected);
   const popular = popularLabel(name, query);
   const popularTitle = popularLabel(name, '');
   const mismatch = detected && hasMismatch(region, detected) ? detected : null;

@@ -1,7 +1,7 @@
 import { isCappedCount } from '@tvseri.es/constants';
 import type { GenreLandingFacts } from '@tvseri.es/schemas';
+import { andList } from '@/lib/format/list';
 import { formatCappedCount } from '@/lib/formatCount';
-import { joinAnd } from '@/lib/text/fitNames';
 
 import { formatPercent } from '../format';
 import type { LandingFact } from '../types';
@@ -47,7 +47,7 @@ export function oftenWith(
     return null;
   }
   return {
-    desktop: `Often with ${joinAnd(names)}`,
+    desktop: `Often with ${andList(names)}`,
     phone: `With ${names.join(', ')}`,
   };
 }

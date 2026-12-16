@@ -39,6 +39,20 @@ if (alertTopic) {
   emailAlerts('QueueFailureAlertsEmail', alertTopic.arn);
 }
 
+/**
+ * What every alarm here shares: any value above 0 in five minutes notifies
+ * the topic, and so does its return to OK
+ */
+const anyInFiveMinutes = (topicArn: $util.Input<string>) => ({
+  alarmActions: [topicArn],
+  comparisonOperator: 'GreaterThanThreshold',
+  evaluationPeriods: 1,
+  okActions: [topicArn],
+  period: 300,
+  threshold: 0,
+  treatMissingData: 'notBreaching',
+});
+
 /** Alarms when a dead-letter queue holds any message (production only) */
 export const alarmOnDeadLetters = (
   name: string,
@@ -48,18 +62,12 @@ export const alarmOnDeadLetters = (
     return;
   }
   new aws.cloudwatch.MetricAlarm(`${name}Alarm`, {
-    alarmActions: [alertTopic.arn],
+    ...anyInFiveMinutes(alertTopic.arn),
     alarmDescription: `Messages in ${name}: a queue or stream consumer failed after all retries`,
-    comparisonOperator: 'GreaterThanThreshold',
     dimensions: { QueueName: queue.nodes.queue.name },
-    evaluationPeriods: 1,
     metricName: 'ApproximateNumberOfMessagesVisible',
     namespace: 'AWS/SQS',
-    okActions: [alertTopic.arn],
-    period: 300,
     statistic: 'Maximum',
-    threshold: 0,
-    treatMissingData: 'notBreaching',
   });
 };
 
@@ -90,17 +98,11 @@ export const alarmOnLogLine = (
     pattern,
   });
   new aws.cloudwatch.MetricAlarm(`${name}Alarm`, {
-    alarmActions: [alertTopic.arn],
+    ...anyInFiveMinutes(alertTopic.arn),
     alarmDescription: description,
-    comparisonOperator: 'GreaterThanThreshold',
-    evaluationPeriods: 1,
     metricName: metric.name,
     namespace: metric.namespace,
-    okActions: [alertTopic.arn],
-    period: 300,
     statistic: 'Sum',
-    threshold: 0,
-    treatMissingData: 'notBreaching',
   });
 };
 
@@ -125,18 +127,12 @@ export const alarmOnFunctionErrors = (
   new aws.cloudwatch.MetricAlarm(
     `${name}ErrorsAlarm`,
     {
-      alarmActions: [topicArn],
+      ...anyInFiveMinutes(topicArn),
       alarmDescription: `${name} failed: its run threw, timed out or ran out of memory`,
-      comparisonOperator: 'GreaterThanThreshold',
       dimensions: { FunctionName: functionName },
-      evaluationPeriods: 1,
       metricName: 'Errors',
       namespace: 'AWS/Lambda',
-      okActions: [topicArn],
-      period: 300,
       statistic: 'Sum',
-      threshold: 0,
-      treatMissingData: 'notBreaching',
     },
     elsewhere && { provider: elsewhere.provider },
   );

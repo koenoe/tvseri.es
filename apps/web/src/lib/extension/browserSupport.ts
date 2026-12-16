@@ -14,25 +14,40 @@ export type BrowserFacts = Readonly<{
   chromium?: boolean;
 }>;
 
-// An iPad asking for the desktop site sends Safari's Mac user agent: Safari
-// is turned down anyway, so it needs no rule of its own
-const HANDHELD =
-  /Android|iPhone|iPad|iPod|Mobile|CriOS|FxiOS|EdgiOS|Silk|Kindle/;
-const NOT_CHROMIUM = /Firefox\/|SamsungBrowser\//;
-const CHROMIUM = /Chrome\/|Chromium\//;
+/** Where a browser stands for the extension: Chromium on a computer runs it */
+export type BrowserDevice = 'chromium' | 'computer' | 'phone';
 
-/** A phone or a tablet (Chromium's mobile hint, else the user agent) */
-export const isHandheld = ({ mobile, userAgent }: BrowserFacts): boolean =>
-  mobile === true || HANDHELD.test(userAgent);
-
-export function browserSupport(facts: BrowserFacts): BrowserSupport {
-  const { chromium, userAgent } = facts;
-  if (isHandheld(facts) || NOT_CHROMIUM.test(userAgent)) {
-    return 'unsupported';
+/**
+ * A phone or a tablet (Chromium's mobile hint, else the user agent), another
+ * computer browser, or Chromium on a computer. Self-contained, regexes
+ * inline: the welcome's pre-paint script is its source (`welcomeStep.ts`).
+ * An iPad asking for the desktop site sends Safari's Mac user agent: Safari
+ * is turned down anyway, so it needs no rule of its own. The hint only ever
+ * adds proof of Chromium: an odd brand list never turns Chrome down.
+ */
+export function browserDevice({
+  chromium,
+  mobile,
+  userAgent,
+}: BrowserFacts): BrowserDevice {
+  if (
+    mobile === true ||
+    /Android|iPhone|iPad|iPod|Mobile|CriOS|FxiOS|EdgiOS|Silk|Kindle/.test(
+      userAgent,
+    )
+  ) {
+    return 'phone';
   }
-  // The hint only ever adds proof: an odd brand list never turns Chrome down
-  return chromium || CHROMIUM.test(userAgent) ? 'supported' : 'unsupported';
+  if (/Firefox\/|SamsungBrowser\//.test(userAgent)) {
+    return 'computer';
+  }
+  return chromium || /Chrome\/|Chromium\//.test(userAgent)
+    ? 'chromium'
+    : 'computer';
 }
+
+export const browserSupport = (facts: BrowserFacts): BrowserSupport =>
+  browserDevice(facts) === 'chromium' ? 'supported' : 'unsupported';
 
 type HeaderReader = Readonly<{ get: (name: string) => string | null }>;
 

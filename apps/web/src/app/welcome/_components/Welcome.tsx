@@ -21,7 +21,7 @@ import ActionBar, { type PrimaryAction, type QuietAction } from './ActionBar';
 import StepBody from './StepBody';
 import StepIndicator from './StepIndicator';
 import { StepArrival } from './StepTitle';
-import TopBar from './TopBar';
+import TopBar, { LaterButton } from './TopBar';
 import WelcomeFrame from './WelcomeFrame';
 
 const SUBMIT_USERNAME: PrimaryAction = { form: USERNAME_FORM };
@@ -93,7 +93,8 @@ function WelcomeStage(view: WelcomeView) {
         quiet={quiet}
       />
     );
-  const topBar = <TopBar indicator={indicator} onLater={last ? null : leave} />;
+  const later = last ? null : <LaterButton onLater={leave} />;
+  const topBar = <TopBar indicator={indicator} later={later} />;
   return (
     <>
       {/* Outside the slide: a step change must not write the load's answer again */}

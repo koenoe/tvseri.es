@@ -19,14 +19,14 @@ import { RailSection, type RailTile } from '../ProfileRail';
 import StepHead from '../StepHead';
 import WelcomeScroll from '../WelcomeScroll';
 import ComputerCard from './ComputerCard';
-import HistoryGhost, { PlexGroupGhost } from './HistoryGhost';
+import HistoryGhost, { HISTORY_GROUPS, PlexGroupGhost } from './HistoryGhost';
 import WelcomePlex from './WelcomePlex';
 
 const chromiumPanelLoader = createLoader(() =>
   import('./HistoryChromiumPanel').then((module) => module.default),
 );
 
-const HISTORY_GHOST = <HistoryGhost pulse />;
+const HISTORY_GHOST = <HistoryGhost device="chromium" pulse />;
 const PLEX_GHOST = <PlexGroupGhost pulse />;
 
 type Source = WelcomeConnections | Promise<WelcomeConnections>;
@@ -62,7 +62,7 @@ function ElsewhereBody({
   return (
     <>
       <AppsAccordion needsYou="">
-        <div className="flex flex-col gap-8">
+        <div className={HISTORY_GROUPS} data-slot="welcome-history">
           <AppGroup note={null} title={CONNECTIONS_COPY.groups.streaming}>
             <ComputerCard device={device} path={path} siteUrl={siteUrl} />
           </AppGroup>

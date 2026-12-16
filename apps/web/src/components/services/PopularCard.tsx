@@ -11,7 +11,9 @@ import type { Rest } from '@/lib/watchProviders/popular';
 import PickGrid from './PickGrid';
 import PopularHead from './PopularHead';
 import {
+  PICK_CARD_CLASS,
   PICK_GRID_CLASS,
+  PICK_MORE_CLASS,
   POPULAR_CARD_CLASS,
   POPULAR_GRID_CLASS,
   POPULAR_MORE_CLASS,
@@ -30,10 +32,8 @@ const POPULAR_MORE: ExpandLayout = {
   button: POPULAR_MORE_CLASS,
   chevron: 13,
 };
-/** The welcome's card is its step's one section: more air, its fold centred */
-const PICK_CARD_CLASS = cn(POPULAR_CARD_CLASS, 'gap-7 md:p-7');
 const PICK_MORE: ExpandLayout = {
-  button: cn(POPULAR_MORE_CLASS, 'self-center pt-1'),
+  button: PICK_MORE_CLASS,
   chevron: 13,
 };
 
@@ -136,6 +136,7 @@ export default function PopularCard({
     <section
       aria-labelledby={titleId}
       className={pick ? PICK_CARD_CLASS : POPULAR_CARD_CLASS}
+      data-slot={pick ? 'welcome-card' : undefined}
     >
       {children === undefined ? (
         head

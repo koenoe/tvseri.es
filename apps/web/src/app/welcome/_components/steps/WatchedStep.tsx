@@ -108,7 +108,10 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
             {tabs.length > 1 ? (
               <div className="flex max-w-full justify-center">
                 <div className="max-w-full overflow-x-auto overscroll-x-contain scrollbar-none">
-                  <Segmented label={welcome.watched.title}>
+                  <Segmented
+                    data-slot="welcome-tabs"
+                    label={welcome.watched.title}
+                  >
                     {tabs.map((tab) => {
                       const pressed = tab.list === list;
                       const select = () => setSelectedList(tab.list);

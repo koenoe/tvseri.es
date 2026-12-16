@@ -10,9 +10,11 @@ export default function StepHead({
   title,
 }: Readonly<{ body: string; children?: ReactNode; title: string }>) {
   return (
-    <div className={HEAD}>
+    <div className={HEAD} data-slot="welcome-head">
       <StepTitle>{title}</StepTitle>
-      <p className={HEAD_BODY}>{body}</p>
+      <p className={HEAD_BODY} data-slot="welcome-body">
+        {body}
+      </p>
       {children}
     </div>
   );

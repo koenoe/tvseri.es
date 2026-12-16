@@ -1,4 +1,6 @@
-import { ButtonFace } from '@/components/ui/ghost/ghosts';
+import type { ReactNode } from 'react';
+
+import { ButtonFace, TextGhost } from '@/components/ui/ghost/ghosts';
 import { arrowLeftGlyph, arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import { GHOST_FILL, GHOST_FILL_OVER } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
@@ -9,41 +11,33 @@ import {
   ACTION_BAR_PRIMARY,
   actionBarClass,
   HEAD,
-  HEAD_TITLE_GHOST,
-  HEAD_TITLE_GHOST_BAR,
+  HEAD_BODY,
+  HEAD_TITLE,
 } from '../layout';
 
 /** A text line's ghost on the page, and on a card (`BAR_OVER`) */
 export const BAR = cn('block rounded-4', GHOST_FILL);
 export const BAR_OVER = cn('block rounded-4', GHOST_FILL_OVER);
 
-/** A step's title and its line, centred (`StepHead`) */
+/**
+ * A step's title and its line, centred (`StepHead`): the step's own words,
+ * unseen, in the head's own classes, so they wrap where the real ones do;
+ * `children` under them (the services step's pill)
+ */
 export function HeadGhost({
-  bodyLines = 1,
-  pill = false,
-  titleWidth = 'w-[min(420px,80vw)]',
-}: Readonly<{
-  bodyLines?: 1 | 2;
-  pill?: boolean;
-  titleWidth?: string;
-}>) {
-  const titleClass = cn(BAR, HEAD_TITLE_GHOST_BAR, titleWidth);
+  body,
+  children,
+  title,
+}: Readonly<{ body: ReactNode; children?: ReactNode; title: string }>) {
   return (
-    <div className={HEAD}>
-      <div className={HEAD_TITLE_GHOST}>
-        <span className={titleClass} />
-      </div>
-      <div className="flex w-full max-w-[560px] flex-col items-center gap-2">
-        <span className={cn(BAR, 'h-3.5 w-[min(460px,82vw)] md:h-4')} />
-        {bodyLines === 2 ? (
-          <span className={cn(BAR, 'h-3.5 w-[min(320px,60vw)] md:h-4')} />
-        ) : null}
-      </div>
-      {pill ? (
-        <div className="pt-2">
-          <span className={cn('block h-6 w-56 rounded-full', GHOST_FILL)} />
-        </div>
-      ) : null}
+    <div className={HEAD} data-placeholder="welcome-head">
+      <TextGhost as="div" className={HEAD_TITLE} placeholder="welcome-title">
+        {title}
+      </TextGhost>
+      <TextGhost className={HEAD_BODY} placeholder="welcome-body">
+        {body}
+      </TextGhost>
+      {children}
     </div>
   );
 }
@@ -58,10 +52,11 @@ export function FootGhost({
     <div
       aria-hidden="true"
       className={barClass}
+      data-placeholder="welcome-foot"
       data-quiet={last ? '' : undefined}
     >
       {last ? (
-        <span className="inline-flex h-11 items-center gap-1.5 px-1.5">
+        <span className="-ml-1.5 inline-flex h-11 items-center gap-1.5 px-1.5">
           <span className={cn(BAR, 'size-3.5 rounded-full')} />
           <span className={cn(BAR, 'h-3.5 w-22')} />
         </span>
@@ -72,7 +67,7 @@ export function FootGhost({
             {WELCOME_COPY.actions.back}
           </ButtonFace>
         ) : (
-          <span className="md:hidden" />
+          <span className="hidden sm:max-md:block" />
         )}
         <ButtonFace
           className={ACTION_BAR_PRIMARY}

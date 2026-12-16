@@ -7,11 +7,12 @@ import { WELCOME_COOKIE_NAME } from '@/auth/cookies';
 import { readCookieUser, readDisplayUsername } from '@/auth/displayUsername';
 
 import { browserStorage } from '@/lib/browserStorage';
+import { browserDevice } from '@/lib/extension/browserSupport';
 import { lastCardYear } from '@/lib/stats/statsYear';
 
 import { applyHtmlHints, HINT_KEYS, VIEWER_HINT_KEYS } from './htmlHints';
 import { profileRole } from './profileRole';
-import { applyWelcomeStep } from './welcomeStep';
+import { applyWelcomeStep, navigatorFacts } from './welcomeStep';
 
 /**
  * The same hints as the root pre-paint script, and the welcome's step, for
@@ -42,7 +43,11 @@ export default function RouteHints() {
     });
     // the welcome's document has its own script (`welcomeStepScript`)
     if (pathname === '/welcome') {
-      applyWelcomeStep(document.documentElement, window.location.search);
+      applyWelcomeStep(
+        document.documentElement,
+        window.location.search,
+        browserDevice(navigatorFacts(navigator)),
+      );
     }
   }, [pathname]);
   return null;

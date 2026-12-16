@@ -5,7 +5,7 @@ import type { AppWelcome, AppWelcomeTop } from '@tvseri.es/schemas';
 import Button from '@/components/ui/button/Button';
 import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 
-import { HEAD_BODY } from './layout';
+import { HEAD_BODY, INTRO_COLUMN, INTRO_SCROLL, INTRO_STACK } from './layout';
 import StepTitle from './StepTitle';
 import TopPill from './TopPill';
 
@@ -24,12 +24,14 @@ export default function Intro({
   welcome: AppWelcome;
 }>) {
   return (
-    <div className="h-full overflow-y-auto overscroll-y-contain scrollbar-none">
-      <main className="relative z-1 mx-auto flex min-h-full w-full max-w-page flex-col px-gutter pt-20 pb-20 md:pt-24 md:pb-28">
-        <div className="mt-auto flex max-w-[600px] flex-col items-start gap-5">
+    <div className={INTRO_SCROLL}>
+      <main className={INTRO_COLUMN}>
+        <div className={INTRO_STACK} data-slot="welcome-intro">
           <TopPill top={top} />
           <StepTitle>{welcome.intro.title}</StepTitle>
-          <p className={HEAD_BODY}>{welcome.intro.body}</p>
+          <p className={HEAD_BODY} data-slot="welcome-body">
+            {welcome.intro.body}
+          </p>
           <div className="pt-3">
             <Button
               className="min-w-[160px] justify-center"

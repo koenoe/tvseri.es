@@ -1,3 +1,4 @@
+import { CARD_PAD } from '@/components/ui/card/cardStyles';
 import cn from '@/lib/cn';
 
 /**
@@ -60,23 +61,34 @@ export const SETTINGS_COLUMN = cn(COLUMN, CENTERED, 'max-w-[968px]');
 export const NARROW_COLUMN = cn(COLUMN, CENTERED, 'max-w-[784px]');
 /** Cards that belong together (the username's field and its preview): 24px apart, as the prototype, not the column's gap */
 export const CARD_STACK = 'flex flex-col gap-6';
+/** The username's two cards, and their ghosts' (`UsernameGhost`) */
+export const USERNAME_CARD = cn(CARD_PAD, 'flex flex-col gap-4 md:p-7');
+/** The preview's handle */
+export const HANDLE_CLASS = 'truncate text-body-sm font-semibold text-white';
 
 export const HEAD = 'flex flex-col items-center gap-4 text-center';
 /**
  * From md to lg the 56px title wraps (a 704px column at 768), and that second
  * line costs the services card its place above Skip under 802px tall (one
  * row's height, `viewportFit`): there the title takes the phone's display
- * size and one line, as it has just under md. Its ghost follows.
+ * size and one line, as it has just under md. Its ghost draws the same words
+ * in these classes (`HeadGhost`), so it wraps with it.
  */
 export const HEAD_TITLE =
   'font-display text-display text-balance text-white md:max-lg:[@media(max-height:801px)]:text-[40px]/12';
-/** The title's one-line box in the skeleton (`HeadGhost`), and its bar */
-export const HEAD_TITLE_GHOST =
-  'flex h-12 w-full items-center justify-center md:h-16 md:max-lg:[@media(max-height:801px)]:h-12';
-export const HEAD_TITLE_GHOST_BAR =
-  'h-8 md:h-11 md:max-lg:[@media(max-height:801px)]:h-8';
 export const HEAD_BODY =
   'max-w-[560px] text-body-sm text-pretty text-white/80 md:text-body';
+
+/**
+ * The opening (`Intro`) and its ghost: a scroll pane, the column over the
+ * backdrop, and its stack at the column's foot
+ */
+export const INTRO_SCROLL =
+  'h-full overflow-y-auto overscroll-y-contain scrollbar-none';
+export const INTRO_COLUMN =
+  'relative z-1 mx-auto flex min-h-full w-full max-w-page flex-col px-gutter pt-20 pb-20 md:pt-24 md:pb-28';
+export const INTRO_STACK =
+  'mt-auto flex max-w-[600px] flex-col items-start gap-5';
 
 /** Shared poster grid for Watching, Watched, and their skeletons */
 export const WELCOME_POSTER_GRID =

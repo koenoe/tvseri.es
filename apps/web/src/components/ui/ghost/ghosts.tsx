@@ -83,6 +83,42 @@ export function TextLine({
   );
 }
 
+/**
+ * A bar three quarters of the type's size across each line the words take
+ * (`clone`: one per line, not one box around them all), the words unseen
+ */
+const WORDS_BAR =
+  'rounded-4 bg-linear-to-r from-white/5 to-white/5 bg-center bg-no-repeat box-decoration-clone text-transparent select-none [background-size:100%_0.75em]';
+
+/**
+ * Words the page already knows (its own copy), drawn unseen in the loaded
+ * text's own element classes (`className`) with a bar over every line: the
+ * ghost wraps where the text will, at every width, so nothing below it moves
+ * when the text arrives. Never a heading: the page's real one comes with it.
+ */
+export function TextGhost({
+  as: Tag = 'p',
+  children,
+  className,
+  placeholder,
+}: Readonly<{
+  as?: 'div' | 'p' | 'span';
+  children: ReactNode;
+  className: string;
+  /** `data-placeholder` (`e2e` parity) */
+  placeholder?: string;
+}>) {
+  return (
+    <Tag
+      aria-hidden="true"
+      className={className}
+      data-placeholder={placeholder}
+    >
+      <span className={WORDS_BAR}>{children}</span>
+    </Tag>
+  );
+}
+
 export const ghostCircle = (className?: string) =>
   circleButtonStyles({ className: cn(className, FLAT) });
 

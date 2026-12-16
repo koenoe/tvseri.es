@@ -1,99 +1,95 @@
 import {
-  PICK_GRID_CLASS,
-  POPULAR_CARD_CLASS,
+  PICK_CARD_CLASS,
+  PICK_COUNT_CLASS,
+  PICK_MORE_CLASS,
+  PICK_TITLE_CLASS,
+  PICK_TOOLS_CLASS,
   POPULAR_FILTER_CLASS,
   POPULAR_HEAD_CLASS,
-  POPULAR_MORE_CLASS,
   POPULAR_TITLE_CLASS,
 } from '@/components/services/popularStyles';
 import InputShell from '@/components/ui/field/InputShell';
-import { FLAT } from '@/components/ui/ghost/ghosts';
-import { GHOST_FILL, GHOST_FILL_OVER } from '@/components/ui/row/RowGhosts';
+import { FLAT, TextGhost, TextLine } from '@/components/ui/ghost/ghosts';
+import { GHOST_FILL_OVER } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
+import { popularLabel } from '@/lib/watchProviders/popular';
+import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 
 import { CENTERED_WIDE_COLUMN } from '../layout';
-import { SERVICE_SLOT_INDICES, serviceSlotClass } from '../viewportFit';
+import {
+  REGION_CHANGE_WORD,
+  REGION_LINE,
+  REGION_TEXT,
+} from '../steps/services/regionLineStyles';
+import ServiceGhostGrid from '../steps/services/ServiceGhostGrid';
+import { TopPillGhost } from '../TopPill';
 import WelcomeScroll from '../WelcomeScroll';
 import { BAR_OVER, FootGhost, HeadGhost } from './parts';
 
-const CARD_CLASS = cn(
-  POPULAR_CARD_CLASS,
-  'gap-7 shadow-none md:p-7',
-  GHOST_FILL,
-);
+const CARD_CLASS = cn(PICK_CARD_CLASS, 'shadow-none', GHOST_FILL_OVER);
 const FILTER_CLASS = cn(POPULAR_FILTER_CLASS, 'ml-0', FLAT);
-const HEAD_CLASS = cn(POPULAR_HEAD_CLASS, 'mb-0 justify-between');
-const MORE_CLASS = cn(POPULAR_MORE_CLASS, 'self-center pt-1');
+const HEAD_CLASS = cn(POPULAR_HEAD_CLASS, 'mb-0');
+const DOT = cn('size-2 shrink-0 rounded-full', GHOST_FILL_OVER);
 
-/** Step 1 (`ServicesStep`): the head and its pill, the Popular card's tiles */
+/** A usual country, for the lines that name the member's */
+const COUNTRY = 'United Kingdom';
+const TITLE = popularLabel(COUNTRY, '');
+const REGION = fill(WELCOME_COPY.region.line, {
+  country: COUNTRY,
+  origin: WELCOME_COPY.region.fromBrowser,
+});
+
+/**
+ * Step 1 (`ServicesStep`): the head and its pill, then the picker's card
+ * (`PopularCard`) in its own classes: the title and count, the filter, the
+ * region line, the tiles the viewport fits and Show all
+ */
 export default function ServicesGhost() {
   return (
     <div className="relative h-full">
       <WelcomeScroll>
         <div className={CENTERED_WIDE_COLUMN}>
-          <HeadGhost pill titleWidth="w-[min(480px,82vw)]" />
-          <div className={CARD_CLASS}>
+          <HeadGhost
+            body={WELCOME_COPY.services.body}
+            title={WELCOME_COPY.services.title}
+          >
+            <div className="max-w-full pt-2">
+              <TopPillGhost />
+            </div>
+          </HeadGhost>
+          <div className={CARD_CLASS} data-placeholder="welcome-card">
             <div className="flex flex-col gap-3.5">
               <div className={HEAD_CLASS}>
                 <span className={POPULAR_TITLE_CLASS}>
-                  <span
-                    className={cn(
-                      'size-2 shrink-0 rounded-full',
-                      GHOST_FILL_OVER,
-                    )}
-                  />
-                  <span className={cn(BAR_OVER, 'h-5 w-48')} />
+                  <span className={DOT} />
+                  <TextGhost as="span" className={PICK_TITLE_CLASS}>
+                    {TITLE}
+                  </TextGhost>
                 </span>
-                <div className="ml-auto flex items-center gap-3 max-md:w-full max-md:flex-wrap">
-                  <span className={cn(BAR_OVER, 'h-4 w-16')} />
+                <div className={PICK_TOOLS_CLASS}>
+                  <TextGhost as="span" className={PICK_COUNT_CLASS}>
+                    {WELCOME_COPY.services.none}
+                  </TextGhost>
                   <InputShell className={FILTER_CLASS}>
                     <span className="size-4" />
                   </InputShell>
                 </div>
               </div>
-              {/* the region line: two lines below sm (`RegionLine`) */}
-              <div className="flex items-start gap-2">
+              <div className={REGION_LINE}>
                 <span className="flex h-5 shrink-0 items-center">
                   <span className={cn(BAR_OVER, 'h-3.5 w-5')} />
                 </span>
-                <span className="flex min-w-0 flex-col">
-                  <span className="flex h-5 items-center gap-2">
-                    <span className={cn(BAR_OVER, 'h-4 w-60 max-w-full')} />
-                    <span
-                      className={cn(
-                        BAR_OVER,
-                        'h-4 w-12 shrink-0 max-sm:hidden',
-                      )}
-                    />
+                <TextGhost className={REGION_TEXT}>
+                  {REGION}{' '}
+                  <span className={REGION_CHANGE_WORD}>
+                    {WELCOME_COPY.region.change}
                   </span>
-                  <span className="flex h-5 items-center sm:hidden">
-                    <span className={cn(BAR_OVER, 'h-4 w-40')} />
-                  </span>
-                </span>
+                </TextGhost>
               </div>
             </div>
-            <div className={PICK_GRID_CLASS}>
-              {SERVICE_SLOT_INDICES.map((key) => {
-                const tileClass = cn(
-                  'flex flex-col items-center gap-2 rounded-16 px-2 pt-4 pb-3',
-                  GHOST_FILL_OVER,
-                  serviceSlotClass(key),
-                );
-                return (
-                  <span className={tileClass} key={key}>
-                    <span
-                      className={cn(
-                        'size-14 rounded-14 max-md:size-11',
-                        GHOST_FILL_OVER,
-                      )}
-                    />
-                    <span className={cn(BAR_OVER, 'h-3.5 w-14')} />
-                  </span>
-                );
-              })}
-            </div>
-            <span className={MORE_CLASS}>
-              <span className={cn(BAR_OVER, 'h-4 w-24')} />
+            <ServiceGhostGrid />
+            <span className={PICK_MORE_CLASS}>
+              <TextLine className="text-body-sm" width="w-24" />
             </span>
           </div>
         </div>

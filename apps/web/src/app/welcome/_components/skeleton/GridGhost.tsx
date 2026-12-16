@@ -1,64 +1,58 @@
+import {
+  segmentedItemStyles,
+  segmentedStyles,
+} from '@/components/ui/button/buttonStyles';
+import { FLAT } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
+import { watchedTabs } from '@/lib/welcome/answer';
+import { WELCOME_COPY } from '@/lib/welcome/copy';
 
-import { WELCOME_POSTER_GRID, WIDE_COLUMN } from '../layout';
-import { POSTER_SLOT_INDICES, posterSlotClass } from '../viewportFit';
+import { PosterGhostGrid, posterSubline } from '../grid/PosterGhost';
+import { WIDE_COLUMN } from '../layout';
 import WelcomeScroll from '../WelcomeScroll';
-import { BAR, FootGhost, HeadGhost } from './parts';
+import { FootGhost, HeadGhost } from './parts';
+
+const SEARCH = cn(
+  'mx-auto block h-12 w-full max-w-[560px] rounded-full',
+  GHOST_FILL,
+);
+const TABS = segmentedStyles({ className: FLAT });
+const TAB = segmentedItemStyles({ className: 'max-sm:px-2.5' });
+/** The tabs of a member with services, the usual row (its height is any row's) */
+const TAB_LABELS = watchedTabs(true).map((tab) => tab.label);
 
 /**
- * Steps 2 and 3 (Watching, Watched): the head, the search field, Watched's
- * tabs (`withTabs`), and the poster grid the viewport fits (`subline`: a
- * second line under each title)
+ * Steps 2 and 3 (`WatchingStep`, `WatchedStep`): the head in the step's
+ * words, the search field, Watched's tabs, and the poster grid the viewport
+ * fits
  */
 export default function GridGhost({
-  subline = false,
-  withTabs = false,
-}: Readonly<{ subline?: boolean; withTabs?: boolean }>) {
+  mode,
+}: Readonly<{ mode: 'watched' | 'watching' }>) {
+  const words = WELCOME_COPY[mode];
   return (
     <div className="relative h-full">
       <WelcomeScroll>
         <div className={WIDE_COLUMN}>
-          <HeadGhost
-            bodyLines={withTabs ? 2 : 1}
-            titleWidth={
-              withTabs ? 'w-[min(460px,82vw)]' : 'w-[min(440px,80vw)]'
-            }
-          />
+          <HeadGhost body={words.body} title={words.title} />
           <div className="flex flex-col items-stretch gap-5">
-            <span
-              className={cn(
-                'mx-auto block h-12 w-full max-w-[560px] rounded-full',
-                GHOST_FILL,
-              )}
-            />
-            {withTabs ? (
-              <div className="flex min-h-10 w-full justify-center">
-                <span
-                  className={cn(
-                    'block h-10 w-72 max-w-full rounded-full',
-                    GHOST_FILL,
-                  )}
-                />
+            <span className={SEARCH} data-placeholder="welcome-search" />
+            {mode === 'watched' ? (
+              <div className="flex max-w-full justify-center">
+                <div className="max-w-full overflow-hidden">
+                  <div className={TABS} data-placeholder="welcome-tabs">
+                    {TAB_LABELS.map((label) => (
+                      <span className={TAB} key={label}>
+                        {label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
             ) : null}
           </div>
-          <div className={WELCOME_POSTER_GRID}>
-            {POSTER_SLOT_INDICES.map((key) => {
-              const slotClass = cn('flex flex-col gap-2', posterSlotClass(key));
-              return (
-                <div className={slotClass} key={key}>
-                  <span
-                    className={cn('block aspect-2/3 rounded-12', GHOST_FILL)}
-                  />
-                  <div className="flex flex-col gap-1.5">
-                    <span className={cn(BAR, 'h-4 w-3/4')} />
-                    {subline ? <span className={cn(BAR, 'h-3 w-1/2')} /> : null}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <PosterGhostGrid subline={posterSubline(mode)} />
         </div>
       </WelcomeScroll>
       <FootGhost />

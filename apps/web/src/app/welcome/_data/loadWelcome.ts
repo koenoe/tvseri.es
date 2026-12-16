@@ -9,9 +9,9 @@ import { connection } from 'next/server';
 import auth from '@/auth';
 import { missingUser } from '@/auth/missingUser';
 import {
+  type BrowserDevice,
+  browserDevice,
   browserFactsFrom,
-  browserSupport,
-  isHandheld,
 } from '@/lib/extension/browserSupport';
 import { getRegionFromHeaders, resolveRegionFromHeaders } from '@/lib/geo';
 import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
@@ -28,7 +28,7 @@ import {
 import { loadWelcomeConnections } from './loadConnections';
 
 /** Where Bring in the rest can connect: Chromium on a computer, else later */
-export type WelcomeDevice = 'chromium' | 'computer' | 'phone';
+export type WelcomeDevice = BrowserDevice;
 
 export type WelcomeData = Readonly<{
   accessToken: string;
@@ -67,12 +67,7 @@ export async function loadWelcome(): Promise<WelcomeData> {
   const region = resolveRegionFromHeaders(user, headerStore);
   const picked = user.watchProviders ?? [];
   const facts = browserFactsFrom(headerStore);
-  const device: WelcomeDevice =
-    browserSupport(facts) === 'supported'
-      ? 'chromium'
-      : isHandheld(facts)
-        ? 'phone'
-        : 'computer';
+  const device = browserDevice(facts);
   const connections = loadWelcomeConnections(accessToken, user.role, {
     includeServices: device === 'chromium',
   }).catch(() => EMPTY_WELCOME_CONNECTIONS);

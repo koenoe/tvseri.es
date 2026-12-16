@@ -20,6 +20,11 @@ export const SETUP_LEFT =
 export const SETUP_EYEBROW = 'flex flex-wrap items-center gap-x-3 gap-y-2';
 
 export const SETUP_COPY_WRAP = 'flex flex-col gap-1.5';
+/** The step's heading, its body and the done count: the card's and its ghost's */
+export const SETUP_HEADING = 'text-title-2 text-balance text-white';
+export const SETUP_BODY =
+  'max-w-[470px] text-body-sm text-pretty text-white/80';
+export const SETUP_COUNT = 'text-body-sm text-white/60 tabular-nums';
 
 export const SETUP_STAGE =
   'relative z-2 hidden min-h-[186px] min-w-0 items-center justify-center @[680px]:flex';

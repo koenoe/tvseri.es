@@ -59,7 +59,12 @@ export default function StepTitle({
   );
   const titleClass = cn(HEAD_TITLE, 'outline-none');
   return (
-    <h1 className={titleClass} ref={focusOnArrival} tabIndex={-1}>
+    <h1
+      className={titleClass}
+      data-slot="welcome-title"
+      ref={focusOnArrival}
+      tabIndex={-1}
+    >
       {children}
     </h1>
   );

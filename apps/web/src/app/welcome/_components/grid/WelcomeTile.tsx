@@ -100,6 +100,7 @@ const WelcomeTile = memo(function WelcomeTile({
   return (
     <div
       className="group relative flex flex-col gap-2"
+      data-slot="welcome-tile"
       data-welcome-tile={tile.seriesId}
     >
       <div className="relative aspect-2/3 overflow-hidden rounded-12 bg-white/6">

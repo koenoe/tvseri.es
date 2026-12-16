@@ -40,7 +40,10 @@ export default function WelcomeSearch({
       : '';
 
   return (
-    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2">
+    <div
+      className="mx-auto flex w-full max-w-[560px] flex-col gap-2"
+      data-slot="welcome-search"
+    >
       <InputShell className="h-12 gap-2.5 rounded-full px-4">
         <Icon
           className="shrink-0 text-white/60"

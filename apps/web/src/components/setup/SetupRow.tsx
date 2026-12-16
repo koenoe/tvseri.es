@@ -10,9 +10,12 @@ import { welcomePath } from '@/lib/welcome/link';
 import { SetupAura, SetupStage } from './SetupPreview';
 import {
   SETUP_BARS,
+  SETUP_BODY,
   SETUP_CARD,
   SETUP_COPY_WRAP,
+  SETUP_COUNT,
   SETUP_EYEBROW,
+  SETUP_HEADING,
   SETUP_HELD_BACK,
   SETUP_LEFT,
   SETUP_SLOT,
@@ -67,9 +70,7 @@ export default function SetupRow({
               />
               {setup.title}
             </span>
-            <span className="text-body-sm text-white/60 tabular-nums">
-              {doneLabel}
-            </span>
+            <span className={SETUP_COUNT}>{doneLabel}</span>
             <span aria-hidden="true" className={SETUP_BARS}>
               {setup.bars.map((bar) => {
                 const isNext = !bar.done && bar.part === setup.next;
@@ -87,12 +88,8 @@ export default function SetupRow({
           </div>
 
           <div className={SETUP_COPY_WRAP}>
-            <h2 className="text-title-2 text-balance text-white">
-              {setup.heading}
-            </h2>
-            <p className="max-w-[470px] text-body-sm text-pretty text-white/80">
-              {setup.body}
-            </p>
+            <h2 className={SETUP_HEADING}>{setup.heading}</h2>
+            <p className={SETUP_BODY}>{setup.body}</p>
           </div>
 
           <Link className={CTA_CLASS} href={href}>

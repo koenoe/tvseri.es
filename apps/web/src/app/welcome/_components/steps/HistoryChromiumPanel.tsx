@@ -28,6 +28,7 @@ import {
   historyFitCount,
   historySlotClass,
 } from '../viewportFit';
+import { HISTORY_GROUPS } from './HistoryGhost';
 import WelcomePlex from './WelcomePlex';
 
 const MORE_LAYOUT: ExpandLayout = {
@@ -116,7 +117,7 @@ export default function HistoryChromiumPanel({
   return (
     <>
       <AppsAccordion needsYou={needsYou}>
-        <div className="flex flex-col gap-8">
+        <div className={HISTORY_GROUPS} data-slot="welcome-history">
           <AppGroup
             note={EXTENSION_NOTE}
             title={CONNECTIONS_COPY.groups.streaming}

@@ -21,10 +21,8 @@ import TopPill from '../TopPill';
 import { serviceSlotClass } from '../viewportFit';
 import WelcomeScroll from '../WelcomeScroll';
 import RegionLine from './services/RegionLine';
-import {
-  RegionFailed,
-  ServiceGhostGrid,
-} from './services/ServicesPlaceholders';
+import ServiceGhostGrid from './services/ServiceGhostGrid';
+import { RegionFailed } from './services/ServicesPlaceholders';
 import { useServicesPicker } from './services/useServicesPicker';
 import { useTopRefresh } from './services/useTopRefresh';
 
@@ -89,7 +87,7 @@ export default function ServicesStep({ onTop, services, top, view }: Props) {
       : welcome.services.none;
   const pick = { count, picked: pickedIds, slotClass: serviceSlotClass };
   const placeholder = pending ? (
-    <ServiceGhostGrid />
+    <ServiceGhostGrid pulse />
   ) : view.providers.length === 0 ? (
     <RegionFailed />
   ) : undefined;

@@ -1,0 +1,175 @@
+import {
+  type Box,
+  type Boxes,
+  expectSameBox,
+  NONE,
+  parityTable,
+} from './helpers/parity';
+import { namedViewports, VIEWPORTS } from './helpers/placeholders';
+import { signInAs } from './helpers/session';
+import { measureParity } from './helpers/shellParity';
+import { type Browser, expect, test } from './helpers/test';
+
+// Shell mechanism: `instant()` (`helpers/shellParity.ts`); the shell is the prerendered page `instant()` holds, with the welcome's pre-paint script applied (`data-welcome-step` and `data-welcome-device`).
+
+/**
+ * Placeholder parity for the welcome (`/welcome`, `WelcomeSkeleton`): the
+ * static shell draws the step `?step=` opens, and every part of it is where
+ * the page puts it when it streams in. The whole page swaps at once, so the
+ * layout-shift score can't see a jump: the boxes are the check. A step's
+ * title and line are its words, drawn unseen in their own classes, so they
+ * wrap where the page's do at every width (owner's rule: zero shift).
+ */
+
+const STEPS = [
+  'intro',
+  'services',
+  'watching',
+  'watched',
+  'username',
+  'history',
+] as const;
+type Step = (typeof STEPS)[number];
+
+const HEAD = ['welcome-steps', 'welcome-head', 'welcome-title', 'welcome-body'];
+
+/** What each step's placeholder holds, by name (`data-placeholder`/`data-slot`) */
+const PARTS: Readonly<Record<Step, ReadonlyArray<string>>> = {
+  history: [...HEAD, 'welcome-history', 'welcome-foot'],
+  intro: ['welcome-intro', 'welcome-pill', 'welcome-title', 'welcome-body'],
+  services: [...HEAD, 'welcome-pill', 'welcome-card', 'welcome-foot'],
+  username: [
+    ...HEAD,
+    'welcome-username-card',
+    'welcome-preview-card',
+    'welcome-foot',
+  ],
+  watched: [
+    ...HEAD,
+    'welcome-search',
+    'welcome-tabs',
+    'welcome-grid',
+    'welcome-tile',
+    'welcome-foot',
+  ],
+  watching: [
+    ...HEAD,
+    'welcome-search',
+    'welcome-grid',
+    'welcome-tile',
+    'welcome-foot',
+  ],
+};
+
+/**
+ * The grid's length is its suggestions' (a page, often more than the
+ * viewport fits): its place and width are exact, its height is the data's
+ */
+const DATA_HEIGHT = new Set(['welcome-grid']);
+
+/**
+ * The first box on screen of each name: the shell holds every step's
+ * placeholder (`name#1`… in document order), shown only on its own step
+ */
+function onScreen(boxes: Boxes): Boxes {
+  const first: Record<string, Box> = {};
+  for (const [key, box] of Object.entries(boxes)) {
+    const name = key.replace(/#\d+$/, '');
+    if (!first[name] && box.height > 0) {
+      first[name] = box;
+    }
+  }
+  return first;
+}
+
+const pathOf = (step: Step) =>
+  step === 'intro' ? '/welcome' : `/welcome?step=${step}`;
+
+async function measureStep(
+  browser: Browser,
+  baseURL: string | undefined,
+  step: Step,
+  viewport: Readonly<{ height: number; width: number }>,
+  userAgent?: string,
+) {
+  const context = await browser.newContext({ userAgent, viewport });
+  await signInAs(context, 'nina');
+  const page = await context.newPage();
+  const measured = await measureParity(page, {
+    baseURL,
+    goto: () => page.goto(pathOf(step)),
+    ready: () =>
+      expect(
+        page.locator('[data-placeholder="welcome-title"]:visible').first(),
+      ).toBeVisible(),
+  });
+  await context.close();
+  return {
+    ...measured,
+    placeholders: onScreen(measured.placeholders),
+    slots: onScreen(measured.slots),
+  };
+}
+
+function expectStep(
+  measured: Awaited<ReturnType<typeof measureStep>>,
+  step: Step,
+) {
+  for (const name of PARTS[step]) {
+    const placeholder = measured.placeholders[name];
+    expect(placeholder, `placeholder ${name} was not on screen`).toBeDefined();
+    expectSameBox(name, placeholder ?? NONE, measured.slots[name] ?? NONE, {
+      heightTolerance: DATA_HEIGHT.has(name)
+        ? Number.POSITIVE_INFINITY
+        : undefined,
+    });
+  }
+}
+
+for (const viewport of namedViewports('phone', 'desktop')) {
+  test.describe(`welcome placeholders at ${viewport.width}px`, () => {
+    for (const step of STEPS) {
+      test(`${step}: every part is where the page puts it`, async ({
+        baseURL,
+        browser,
+      }) => {
+        const measured = await measureStep(browser, baseURL, step, viewport);
+        console.log(parityTable(measured, `welcome ${step} ${viewport.name}`));
+        expectStep(measured, step);
+      });
+    }
+  });
+}
+
+// From md to lg a title wraps where a tablet is tall enough for it (from
+// 802px: `HEAD_TITLE`); its ghost is its words, so it wraps there too
+test('services at 800×1000: the two-line title holds its place', async ({
+  baseURL,
+  browser,
+}) => {
+  const measured = await measureStep(
+    browser,
+    baseURL,
+    'services',
+    VIEWPORTS.tablet,
+  );
+  console.log(parityTable(measured, 'welcome services tablet'));
+  expectStep(measured, 'services');
+});
+
+// A phone is drawn the last step off Chromium on a computer: the card that
+// says to connect on a computer, and its own line (`data-welcome-device`)
+test('history on an iPhone: the computer card holds its place', async ({
+  baseURL,
+  browser,
+}) => {
+  const measured = await measureStep(
+    browser,
+    baseURL,
+    'history',
+    VIEWPORTS.phone,
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  );
+  console.log(parityTable(measured, 'welcome history iphone'));
+  expectStep(measured, 'history');
+});

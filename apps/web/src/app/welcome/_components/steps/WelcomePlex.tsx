@@ -4,6 +4,7 @@ import MediaServerGroup from '@/components/connections/MediaServerGroup';
 import PlexPanel from '@/components/connections/PlexPanel';
 
 import type { WelcomeConnections } from '../../_lib/types';
+import { PLEX_GROUP } from './HistoryGhost';
 
 /** Bring in your history's Plex, on every browser: below the services */
 export default function WelcomePlex({
@@ -13,7 +14,7 @@ export default function WelcomePlex({
     return null;
   }
   return (
-    <div className="border-t border-white/8 pt-8">
+    <div className={PLEX_GROUP}>
       <MediaServerGroup>
         <PlexPanel
           {...connections.plex}

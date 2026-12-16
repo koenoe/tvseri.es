@@ -8,7 +8,6 @@ import type {
 import { useEffect } from 'react';
 
 import Button from '@/components/ui/button/Button';
-import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 import {
   type WelcomeStanding,
@@ -19,43 +18,14 @@ import {
 import type { Grid } from '../../_lib/useSuggestions';
 import { useViewportFit } from '../../_lib/useViewportFit';
 import type { SearchState } from '../../_lib/useWelcomeSearch';
-import { WELCOME_POSTER_GRID, welcomePosterGrid } from '../layout';
+import { welcomePosterGrid } from '../layout';
+import { posterTargetCount } from '../viewportFit';
 import {
-  POSTER_SLOT_INDICES,
-  posterSlotClass,
-  posterTargetCount,
-} from '../viewportFit';
+  PosterGhostGrid,
+  PosterGhostTiles,
+  posterSubline,
+} from './PosterGhost';
 import WelcomeTile from './WelcomeTile';
-
-const APPEND_GHOST_KEYS = [0, 1, 2, 3, 4, 5] as const;
-
-function GhostTiles({ adaptive = false }: Readonly<{ adaptive?: boolean }>) {
-  const keys = adaptive ? POSTER_SLOT_INDICES : APPEND_GHOST_KEYS;
-  return (
-    <>
-      {keys.map((key) => {
-        const slot = adaptive ? posterSlotClass(key) : '';
-        const tileClass = slot
-          ? `flex flex-col gap-2 ${slot}`
-          : 'flex flex-col gap-2';
-        return (
-          <div aria-hidden="true" className={tileClass} key={key}>
-            <span className={`aspect-2/3 rounded-12 ${GHOST_FILL}`} />
-            <span className={`h-4 w-3/4 rounded-4 ${GHOST_FILL}`} />
-          </div>
-        );
-      })}
-    </>
-  );
-}
-
-function GhostGrid() {
-  return (
-    <div aria-hidden="true" className={WELCOME_POSTER_GRID}>
-      <GhostTiles adaptive />
-    </div>
-  );
-}
 
 function GridMessage({
   action,
@@ -162,6 +132,9 @@ export default function WelcomeGrid({
     visibleSuggestions.length,
   ]);
 
+  const subline = posterSubline(mode);
+  const ghostGrid = <PosterGhostGrid pulse subline={subline} />;
+
   if (trimmed) {
     if (search.kind === 'loading' && search.ghosts) {
       return (
@@ -169,7 +142,7 @@ export default function WelcomeGrid({
           <p aria-live="polite" className="text-meta text-white/60">
             {WELCOME_COPY.search.searching}
           </p>
-          <GhostGrid />
+          {ghostGrid}
         </div>
       );
     }
@@ -217,7 +190,7 @@ export default function WelcomeGrid({
             {countLabel}
           </p>
         ) : null}
-        <div className={resultsGrid}>
+        <div className={resultsGrid} data-slot="welcome-grid">
           {items.map((tile, index) => {
             const tileState = states.get(tile.seriesId) ?? tile.state;
             const standing = welcomeStanding(mode, tileState);
@@ -244,7 +217,7 @@ export default function WelcomeGrid({
   }
 
   if (grid.status === 'loading' && grid.items.length === 0) {
-    return <GhostGrid />;
+    return ghostGrid;
   }
   if (grid.status === 'error' && grid.items.length === 0) {
     return (
@@ -264,7 +237,7 @@ export default function WelcomeGrid({
 
   return (
     <div className="flex flex-col gap-10">
-      <div className={suggestionsGrid}>
+      <div className={suggestionsGrid} data-slot="welcome-grid">
         {visibleSuggestions.map((tile, index) => {
           const tileState = states.get(tile.seriesId) ?? tile.state;
           const standing = welcomeStanding(mode, tileState);
@@ -285,7 +258,7 @@ export default function WelcomeGrid({
             />
           );
         })}
-        {loadingMore ? <GhostTiles /> : null}
+        {loadingMore ? <PosterGhostTiles subline={subline} /> : null}
       </div>
       <div className="flex justify-center">
         {grid.nextPage ? (

@@ -2,21 +2,14 @@ import Dot from '@/components/ui/lane/Dot';
 import cn from '@/lib/cn';
 
 import {
+  PICK_COUNT_CLASS,
+  PICK_TITLE_CLASS,
+  PICK_TOOLS_CLASS,
   POPULAR_FILTER_CLASS,
   POPULAR_HEAD_CLASS,
   POPULAR_TITLE_CLASS,
 } from './popularStyles';
 import ServiceFilter from './ServiceFilter';
-
-/**
- * The welcome's card is its step's one section: a level-2 title at the
- * step's weight, the count beside the filter, the filter only when there is
- * something to filter
- */
-const PICK_TITLE_CLASS =
-  'min-w-0 break-words text-body font-semibold text-white';
-const PICK_TOOLS_CLASS =
-  'ml-auto flex items-center gap-3 max-md:w-full max-md:flex-wrap';
 
 /** Popular's title with its dot, and the filter (with the welcome's count) */
 export default function PopularHead({
@@ -62,10 +55,7 @@ export default function PopularHead({
       </span>
       {pick ? (
         <div className={PICK_TOOLS_CLASS}>
-          <span
-            aria-live="polite"
-            className="text-meta text-white/60 tabular-nums"
-          >
+          <span aria-live="polite" className={PICK_COUNT_CLASS}>
             {count}
           </span>
           {filter}

@@ -63,6 +63,7 @@ export default function ActionBar({
     <div
       className={barClass}
       data-quiet={quiet ? '' : undefined}
+      data-slot="welcome-foot"
       ref={clearToastOverPageBar}
     >
       {quiet ? (

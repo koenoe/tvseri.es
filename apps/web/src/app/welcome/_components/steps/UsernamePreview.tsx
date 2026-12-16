@@ -3,14 +3,15 @@
 import type { AppWelcome, AppWelcomeTile } from '@tvseri.es/schemas';
 import { useMemo } from 'react';
 
-import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
+import { CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import cn from '@/lib/cn';
 import { pickedLine } from '@/lib/welcome/words';
 
 import { useTiles } from '../../_lib/TilesContext';
+import { HANDLE_CLASS, USERNAME_CARD } from '../layout';
 import ProfileRail from '../ProfileRail';
 
-const CARD_CLASS = cn(CARD_SURFACE, CARD_PAD, 'flex flex-col gap-4 md:p-7');
+const CARD_CLASS = cn(CARD_SURFACE, USERNAME_CARD);
 
 /** What the profile shows so far: the handle, the picks' line and posters */
 export default function UsernamePreview({
@@ -41,12 +42,9 @@ export default function UsernamePreview({
   }, [known, states]);
   const handleLabel = `@${handle}`;
   return (
-    <div className={CARD_CLASS}>
+    <div className={CARD_CLASS} data-slot="welcome-preview-card">
       <div className="flex flex-col gap-1.5">
-        <span
-          className="truncate text-body-sm font-semibold text-white"
-          title={handleLabel}
-        >
+        <span className={HANDLE_CLASS} title={handleLabel}>
           {handleLabel}
         </span>
         {picked.tiles.length > 0 ? (

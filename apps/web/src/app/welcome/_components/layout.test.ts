@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  HEAD_TITLE,
-  HEAD_TITLE_GHOST,
-  HEAD_TITLE_GHOST_BAR,
-  WELCOME_POSTER_GRID,
-  welcomePosterGrid,
-} from './layout';
+import { HEAD_TITLE, WELCOME_POSTER_GRID, welcomePosterGrid } from './layout';
 
 /** md to lg, under the 802px a two-line title's one row of services needs */
 const SHORT_TABLET = 'md:max-lg:[@media(max-height:801px)]:';
@@ -16,15 +10,6 @@ describe('a step title on a short tablet window', () => {
   // line put the services card under Skip at 768x700
   it('takes the phone display size, one line, from md to lg under 802px tall', () => {
     expect(HEAD_TITLE.split(' ')).toContain(`${SHORT_TABLET}text-[40px]/12`);
-  });
-
-  it('gives its ghost the same one-line box', () => {
-    expect(HEAD_TITLE_GHOST.split(' ')).toEqual(
-      expect.arrayContaining(['h-12', 'md:h-16', `${SHORT_TABLET}h-12`]),
-    );
-    expect(HEAD_TITLE_GHOST_BAR.split(' ')).toEqual(
-      expect.arrayContaining(['h-8', 'md:h-11', `${SHORT_TABLET}h-8`]),
-    );
   });
 
   it('leaves lg and taller windows at the display size', () => {

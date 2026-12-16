@@ -1,6 +1,6 @@
 'use client';
 
-import type { SpotlightLines } from '@tvseri.es/schemas';
+import { SpotlightLineSchema, type SpotlightLines } from '@tvseri.es/schemas';
 import { useCallback, useSyncExternalStore } from 'react';
 import * as v from 'valibot';
 
@@ -15,18 +15,7 @@ export const SpotlightLinesSchema: v.GenericSchema<unknown, SpotlightLines> =
   v.object({
     lines: v.record(
       v.string(),
-      v.fallback(
-        v.nullable(
-          v.variant('kind', [
-            v.object({
-              kind: v.picklist(['favorite', 'finished', 'up-to-date']),
-              title: v.string(),
-            }),
-            v.object({ genre: v.string(), kind: v.literal('top-rated') }),
-          ]),
-        ),
-        null,
-      ),
+      v.fallback(v.nullable(SpotlightLineSchema), null),
     ),
   });
 

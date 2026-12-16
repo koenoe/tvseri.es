@@ -361,7 +361,7 @@ export type ToyOfTheDay = v.InferOutput<typeof ToyOfTheDaySchema>;
  * under the meta row): like a favourite, a finished show or one they're up to
  * date with, or top rated in its genre and unseen. The web writes the sentence.
  */
-const SpotlightLineSchema = v.pipe(
+export const SpotlightLineSchema = v.pipe(
   v.variant('kind', [
     v.object({
       kind: v.picklist(['favorite', 'finished', 'up-to-date']),

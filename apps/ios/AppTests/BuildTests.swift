@@ -25,6 +25,33 @@ struct BuildTests {
             // Pulse's log sweep (its own manifest isn't shipped by SwiftPM)
             "NSPrivacyAccessedAPICategoryFileTimestamp": ["C617.1"],
         ])
+
+        // The same answers as App Store Connect's privacy questions: linked to
+        // the member or not, by purpose, and nothing used to track
+        let collected = try #require(manifest["NSPrivacyCollectedDataTypes"] as? [[String: Any]])
+        #expect(collected.allSatisfy { $0["NSPrivacyCollectedDataTypeTracking"] as? Bool == false })
+        let declared = Dictionary(uniqueKeysWithValues: collected.compactMap { entry -> (String, String)? in
+            guard let kind = entry["NSPrivacyCollectedDataType"] as? String,
+                  let linked = entry["NSPrivacyCollectedDataTypeLinked"] as? Bool,
+                  let purposes = entry["NSPrivacyCollectedDataTypePurposes"] as? [String]
+            else { return nil }
+            let short = kind.replacingOccurrences(of: "NSPrivacyCollectedDataType", with: "")
+            let purpose = purposes.map { $0.replacingOccurrences(of: "NSPrivacyCollectedDataTypePurpose", with: "") }
+            return (short, "\(linked ? "linked" : "unlinked") \(purpose.joined(separator: ","))")
+        })
+        #expect(declared == [
+            "EmailAddress": "linked AppFunctionality",
+            "Name": "linked AppFunctionality",
+            "UserID": "linked AppFunctionality",
+            "OtherUserContent": "linked AppFunctionality",
+            "CoarseLocation": "linked AppFunctionality",
+            // App Attest's per-install key, kept without the account
+            "DeviceID": "unlinked AppFunctionality",
+            // the request logs: path with searches, timing, app version
+            "SearchHistory": "unlinked Analytics",
+            "ProductInteraction": "unlinked Analytics",
+            "PerformanceData": "unlinked Analytics",
+        ])
     }
 
     @Test func declaresNoNonExemptEncryption() {

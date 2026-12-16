@@ -27,7 +27,6 @@ struct WelcomeCover: View {
     @State private var swipeHaptic = 0
     @State private var railScrollGuard = WelcomeRailScrollGuard()
     @State private var isOffline = false
-    @Namespace private var posterZoom
 
     private var session: WelcomeSession { run.session }
 
@@ -47,7 +46,6 @@ struct WelcomeCover: View {
                 sheet: { target in
                     WelcomeCardOverlayContent(target: target, run: run, onBackdrop: setArt)
                         .environment(\.toastCenter, run.toast)
-                        .navigationTransition(.zoom(sourceID: target.tile.seriesId, in: posterZoom))
                 },
                 cardHeader: { _ in EmptyView() },
                 cardBody: { target, maxContentHeight in
@@ -133,7 +131,6 @@ struct WelcomeCover: View {
             WelcomeStepContent(
                 welcome: welcome,
                 run: run,
-                posterZoom: posterZoom,
                 onStart: start,
                 onAdvance: advanceOrClose,
                 onFocusArt: setArt
@@ -213,13 +210,25 @@ struct WelcomeCover: View {
                 .transition(.opacity)
             }
         } else if !session.failed, let skeleton = WelcomeLoadingSkeleton.stepIndex(for: run.startPart) {
-            WelcomeStepIndicator(index: skeleton.index, total: skeleton.total, label: WelcomeFlow.stepLabel(index: skeleton.index, total: skeleton.total))
-                .allowsHitTesting(false)
-                .frame(height: SheetClose.diameter)
-                .padding(.top, WelcomeTopChrome.top(pose: pose, windowSafeTop: windowSafeTop, cameraLine: windowCameraLine))
-                .ignoresSafeArea(.container, edges: .top)
-                .frame(maxWidth: .infinity, alignment: .top)
-                .transition(.opacity)
+            // The same row as the loaded step's, Back included, so the dots
+            // never move as the answer lands; nothing in it acts yet, and
+            // Later waits for the server's word.
+            WelcomeTopChrome(
+                step: WelcomeTopChrome.Step(
+                    index: skeleton.index,
+                    total: skeleton.total,
+                    label: WelcomeFlow.stepLabel(index: skeleton.index, total: skeleton.total),
+                    canGoBack: true,
+                    backLabel: ""
+                ),
+                laterLabel: "",
+                showsLater: false,
+                onBack: {},
+                onLater: {}
+            )
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .transition(.opacity)
         }
     }
 

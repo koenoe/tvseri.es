@@ -5,7 +5,6 @@ import SwiftUI
 struct WelcomeStepContent: View {
     let welcome: Welcome
     let run: WelcomeRun
-    let posterZoom: Namespace.ID
     let onStart: () -> Void
     let onAdvance: () -> Void
     let onFocusArt: (WelcomeArt) -> Void
@@ -41,7 +40,6 @@ struct WelcomeStepContent: View {
             welcome: welcome,
             session: session,
             search: run.search,
-            posterZoom: posterZoom,
             onFocusArt: { onFocusArt(WelcomeArt(backdrop: $0, color: $1)) },
             onOpenCard: { run.cardPresenter.open(WelcomeCardOverlay(part: part, tile: $0)) },
             onRunAnswer: { [run, model] answer, tile, page in

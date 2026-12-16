@@ -121,7 +121,7 @@ struct WelcomeUpToPanel: View {
                     }
                 }
             } else if failed {
-                RetryLine(message: welcome.watching.upTo.failed) {
+                RetryLine(message: "\(welcome.watching.upTo.failed)") {
                     await onRetry()
                 }
             } else {

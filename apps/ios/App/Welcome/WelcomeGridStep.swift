@@ -10,7 +10,6 @@ struct WelcomeGridStep: View {
     let welcome: Welcome
     let session: WelcomeSession
     let search: WelcomeGridSearch
-    let posterZoom: Namespace.ID
     let onFocusArt: (String, String?) -> Void
     let onOpenCard: (WelcomeTile) -> Void
     let onRunAnswer: (WelcomeAnswer, WelcomeTile, SeriesPage) async -> Void
@@ -135,14 +134,14 @@ struct WelcomeGridStep: View {
                     .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
                 }
             case .failed:
-                RetryLine(message: welcome.search.error) {
+                RetryLine(message: "\(welcome.search.error)", detail: "\(welcome.search.errorBody)") {
                     await session.search(trimmed, for: part, model: model)
                 }
             }
         } else if grid.loading && grid.tiles.isEmpty {
             ghostGrid
         } else if grid.failed && grid.tiles.isEmpty {
-            RetryLine(message: welcome.search.suggestionsFailed) {
+            RetryLine(message: "\(welcome.search.suggestionsFailed)") {
                 await session.loadPage(activeList, model: model)
             }
         } else {
@@ -154,7 +153,7 @@ struct WelcomeGridStep: View {
                     }
                 }
                 if grid.failed && !grid.tiles.isEmpty {
-                    RetryLine(message: welcome.search.moreFailed) {
+                    RetryLine(message: "\(welcome.search.moreFailed)") {
                         await session.loadPage(activeList, model: model)
                     }
                 } else if grid.nextPage != nil {
@@ -192,7 +191,6 @@ struct WelcomeGridStep: View {
                     mode: part,
                     heldOnWatching: part == .watched && session.isWatching(tile.seriesId),
                     onWatching: welcome.watched.onWatching,
-                    zoom: posterZoom,
                     onTap: { handleTap(tile) },
                     onSeasons: { onOpenCard(tile) }
                 )

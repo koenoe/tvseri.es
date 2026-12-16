@@ -1,4 +1,5 @@
 import Core
+import Foundation
 import Observation
 
 /// One opening of the welcome: what the cover owns for its whole run, made

@@ -2,8 +2,11 @@ import Core
 import SwiftUI
 
 /// Overlay target for presenting `WelcomeSeriesCard` through `DuoOverlayHost`,
-/// matching `EpisodeSheet` 1:1 on every pose:
-/// - Held tall (iPhone / Duo Tall): `.sheet` with `.navigationTransition(.zoom)`
+/// as `EpisodeSheet` on every pose:
+/// - Held tall (iPhone / Duo Tall): the fitted `.sheet`, without
+///   `EpisodeSheet`'s zoom: the sheet whose detents hung on a turn
+///   (bb710872a) keeps the plain sheet until a turn with the zoom is proven
+///   on the device
 /// - Closed Duo: bar-clearing `ClosedBottomCard` (large, overlay grabber)
 /// - Open wide Duo: `WideModalOverlay` (scale + fade modal, rotation-safe)
 struct WelcomeCardOverlay: @MainActor DuoOverlay {

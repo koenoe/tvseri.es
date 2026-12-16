@@ -37,7 +37,7 @@ struct WelcomeCameraClearanceTests {
 
     /// Any camera inside the row leaves its control clear of it, and the
     /// layout's own inset is never cut.
-    @Test(arguments: stride(from: 0.0, through: 440.0, by: 20.0))
+    @Test(arguments: Array(stride(from: 0.0, through: 440.0, by: 20.0)))
     func aControlNeverOverlapsTheCamera(_ x: Double) {
         let camera = CGRect(x: x, y: 44, width: 26, height: 26)
         let clearance = WelcomeCameraClearance(cameras: [camera], row: Self.row)

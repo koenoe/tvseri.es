@@ -1,7 +1,6 @@
 import Core
 import SwiftUI
 
-extension SettingsData: ServicesPageHolding {}
 
 /// The screens' side of Core's `ServicesEditor`: the model's writes, the
 /// page's snappy animation and the screen's toasts.

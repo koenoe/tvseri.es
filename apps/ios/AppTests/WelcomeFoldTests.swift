@@ -69,9 +69,10 @@ extension WindowSuites {
 
         /// The series card follows the pose through both folds (the sheet held
         /// tall, the fitted card closed, the modal open wide), and the held-tall
-        /// sheet, with its measured detent and the zoom from the poster, turns
-        /// open wide and back without a stall: the fix in bb710872a and the
-        /// zoom 578677ec7 put back.
+        /// sheet, with its measured detent, turns open wide and back without a
+        /// stall (bb710872a). A window resize isn't the device's turn: the
+        /// detents that hung there pass here too, so this guards stalls of
+        /// our own, and the zoom stays off until a turn proves it on the Duo.
         @Test func theSeriesCardFoldsAndTurnsInEveryForm() async throws {
             for path in Self.paths {
                 let model = DemoServices.model(.signedIn)
@@ -126,7 +127,10 @@ extension WindowSuites {
                 #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["welcome-card"] != nil }, limit: 300), "\(part): the closed card never showed")
                 try await Task.sleep(for: .milliseconds(700))
                 let card = try #require(SnapshotFrames.frames["welcome-card"])
-                #expect(card.height < pose.size.height - 120, "\(part): the card filled the window (\(card))")
+                // The card's cap is the window less 12 above and 8 below
+                // (`ClosedBottomCard`); a fitted card stops at its content.
+                let cap = pose.size.height - Spacing.s12 - Spacing.s8
+                #expect(card.height < cap - 1, "\(part): the card filled the window (\(card))")
                 #expect(abs(card.maxY - (pose.size.height - Spacing.s8)) <= 1, "\(part): the card's foot is \(card.maxY), not 8 above the bezel")
             }
         }

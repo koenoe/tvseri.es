@@ -30,17 +30,19 @@ struct WelcomeTopChrome: View {
     var body: some View {
         let insets = clearance.insets(base: baseInset)
         ZStack {
-            if let step {
-                WelcomeStepIndicator(index: step.index, total: step.total, label: step.label)
-                    .allowsHitTesting(false)
+            if let step, !dotsBesideBack {
+                indicator(step)
             }
-            HStack(spacing: Spacing.s8) {
+            HStack(spacing: Spacing.s12) {
                 if let step, step.canGoBack {
                     Button(step.backLabel, systemImage: "chevron.left", action: onBack)
                         .labelStyle(.iconOnly)
                         .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
                         .foregroundStyle(.primary)
                         .buttonStyle(.glassCircle(SheetClose.diameter))
+                }
+                if let step, dotsBesideBack {
+                    indicator(step)
                 }
                 Spacer(minLength: 0)
                 if showsLater {
@@ -63,10 +65,23 @@ struct WelcomeTopChrome: View {
         .frame(maxWidth: .infinity, alignment: .top)
     }
 
+    /// Closed upright the row is too narrow for the dots centred between
+    /// Back and the server's `Later` beside the camera, so they follow Back.
+    private var dotsBesideBack: Bool { pose == .closed }
+
+    private func indicator(_ step: Step) -> some View {
+        WelcomeStepIndicator(index: step.index, total: step.total, label: step.label)
+            .allowsHitTesting(false)
+    }
+
     /// The measured clearance; closed upright with no region reported at
     /// all (the window's own read found none either), the outer camera's
     /// usual reach, so `Later` never sits where touches are suppressed.
     private var clearance: WelcomeCameraClearance {
+        // The open display's row sits on the status line, clear of its
+        // camera (device-checked); only the outer display's camera, upright
+        // or turned, moves the controls.
+        guard pose != .tall, !kitWide else { return WelcomeCameraClearance() }
         guard camera == WelcomeCameraClearance(), pose == .closed, windowSafeTop == 0, windowCameraLine == nil else {
             return camera
         }

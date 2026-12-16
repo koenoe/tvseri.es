@@ -8,6 +8,14 @@ enum WelcomeLayout {
     /// the steps' top bar) and a step's first line.
     static let stepTopPadding: CGFloat = Spacing.s16
 
+    /// The foot's search field: open wide it stops at 400, so it and
+    /// Continue centre as one group under the content about as wide as the
+    /// web's search (560), never the window's width (owner, 16 Dec); closed
+    /// and held tall it fills the row beside Continue.
+    static func searchMaxWidth(kitWide: Bool) -> CGFloat {
+        kitWide ? 400 : .infinity
+    }
+
     static func horizontalInset(for pose: Pose, kitWide: Bool) -> CGFloat {
         if kitWide { return Spacing.s64 + Spacing.s32 }
         return switch pose {

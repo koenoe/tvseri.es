@@ -117,7 +117,7 @@ struct WelcomeGridStep: View {
                             .kitFont(.meta)
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.6))
-                        posterGrid(items)
+                        posterGrid(items, whole: true)
                     }
                 }
             case .offline:
@@ -147,7 +147,7 @@ struct WelcomeGridStep: View {
         } else {
             VStack(spacing: Spacing.s24) {
                 VStack(spacing: max(pose.gutter, Spacing.s20)) {
-                    posterGrid(visibleSuggestions)
+                    posterGrid(visibleSuggestions, whole: grid.nextPage == nil && !grid.loading)
                     if grid.loading && !grid.tiles.isEmpty {
                         ghostGrid
                     }
@@ -181,25 +181,35 @@ struct WelcomeGridStep: View {
         }
     }
 
-    private func posterGrid(_ tiles: [WelcomeTile]) -> some View {
-        LazyVGrid(columns: posterColumns, spacing: max(pose.gutter, Spacing.s20)) {
-            ForEach(tiles) { tile in
-                let liveState = session.state(tile.seriesId) ?? tile.state
-                WelcomePosterTile(
-                    tile: tile,
-                    state: liveState,
-                    mode: part,
-                    standing: session.standing(tile.seriesId, on: part),
-                    heldWords: part == .watched ? welcome.watched.onWatching : welcome.watching.onWatched,
-                    onTap: { handleTap(tile) },
-                    onSeasons: { onOpenCard(tile) }
-                )
+    /// A whole set shorter than the row centres under the head, each tile
+    /// still one column wide; a set with a page to come keeps the full row,
+    /// which that page fills, so its tiles never jump left when it lands.
+    private func posterGrid(_ tiles: [WelcomeTile], whole: Bool) -> some View {
+        let tracks = whole && !tiles.isEmpty ? min(tiles.count, columnCount) : columnCount
+        return WelcomeShortRow(columns: columnCount, tracks: tracks, spacing: pose.gutter) {
+            LazyVGrid(columns: posterColumns(tracks), spacing: max(pose.gutter, Spacing.s20)) {
+                ForEach(tiles) { tile in
+                    poster(tile)
+                        .recordsSnapshotFrame("welcome-tile-\(tile.seriesId)")
+                }
             }
         }
     }
 
+    private func poster(_ tile: WelcomeTile) -> some View {
+        WelcomePosterTile(
+            tile: tile,
+            state: session.state(tile.seriesId) ?? tile.state,
+            mode: part,
+            standing: session.standing(tile.seriesId, on: part),
+            heldWords: part == .watched ? welcome.watched.onWatching : welcome.watching.onWatched,
+            onTap: { handleTap(tile) },
+            onSeasons: { onOpenCard(tile) }
+        )
+    }
+
     private var ghostGrid: some View {
-        LazyVGrid(columns: posterColumns, spacing: max(pose.gutter, Spacing.s20)) {
+        LazyVGrid(columns: posterColumns(columnCount), spacing: max(pose.gutter, Spacing.s20)) {
             ForEach(0..<12, id: \.self) { _ in
                 VStack(alignment: .leading, spacing: Spacing.s6) {
                     Ghost(shape: RoundedRectangle(cornerRadius: 10))
@@ -212,9 +222,12 @@ struct WelcomeGridStep: View {
         .accessibilityHidden(true)
     }
 
-    private var posterColumns: [GridItem] {
-        let count = WelcomeLayout.posterColumnCount(for: pose, kitWide: kitWide)
-        return Array(repeating: GridItem(.flexible(), spacing: pose.gutter, alignment: .top), count: count)
+    private var columnCount: Int {
+        WelcomeLayout.posterColumnCount(for: pose, kitWide: kitWide)
+    }
+
+    private func posterColumns(_ count: Int) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: pose.gutter, alignment: .top), count: count)
     }
 
     private func emptyMessage(title: String, body: String) -> some View {

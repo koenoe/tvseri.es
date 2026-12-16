@@ -39,6 +39,8 @@ struct WelcomeBottomBar: View {
                         style: .welcome(height: barHeight, floating: true),
                         onSubmitQuery: { _ in }
                     )
+                    .frame(maxWidth: WelcomeLayout.searchMaxWidth(kitWide: kitWide))
+                    .recordsSnapshotFrame("welcome-foot-search")
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .leading)))
                 } else if part == .history {
                     finishButton
@@ -61,6 +63,7 @@ struct WelcomeBottomBar: View {
                         disabled: part == .username && run.usernameAction.disabled,
                         action: onPrimary
                     )
+                    .recordsSnapshotFrame("welcome-foot-primary")
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
                 }
             }

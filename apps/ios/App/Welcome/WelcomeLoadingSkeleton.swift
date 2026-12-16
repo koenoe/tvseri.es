@@ -242,7 +242,7 @@ struct WelcomeLoadingSkeleton: View {
             if withSearch {
                 Ghost(shape: Capsule())
                     .frame(height: barHeight)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: WelcomeLayout.searchMaxWidth(kitWide: kitWide))
             } else if withDismiss {
                 HStack(spacing: Spacing.s6) {
                     Ghost(shape: Circle())
@@ -259,6 +259,7 @@ struct WelcomeLoadingSkeleton: View {
                 .frame(width: withSearch ? 124 : 136, height: barHeight)
         }
         .padding(.horizontal, horizontalInset)
+        .frame(maxWidth: .infinity)
         .padding(.top, Spacing.s8)
         .padding(.bottom, Spacing.s12)
     }

@@ -18,6 +18,13 @@ export type AppService = Readonly<{
     reconnect: string;
     /** The setup steps while not connected */
     steps: ReadonlyArray<string>;
+    /**
+     * The sync row's failures that send the web's member to the extension
+     * or the service's site: in the app, Connect again signs in afresh
+     */
+    syncFailed: Readonly<
+      Partial<Record<'profile-changed' | 'signed-out', string>>
+    >;
   }>;
   /**
    * The brand's colours as values, for a client that draws them itself:
@@ -59,6 +66,12 @@ const appCopy = (
       : 'Press Done once you’re signed in.',
     last,
   ],
+  syncFailed: {
+    'signed-out': `${name} signed this connection out. Press Connect again and sign in.`,
+    ...(profiles && {
+      'profile-changed': `${name} is on a different profile than the one you connected, so the sync stopped rather than mix in someone else’s viewing. Press Connect again, sign in and switch to the profile you want, then press Done.`,
+    }),
+  },
 });
 
 /** The web card's last step, where the app's says the same */

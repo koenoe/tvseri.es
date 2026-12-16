@@ -5,3 +5,13 @@ export const CONNECTIONS_COPY = {
     streaming: 'Streaming services',
   },
 } as const;
+
+/**
+ * Why Netflix is first and HBO Max last: Settings' cards' order, said once.
+ * An export of its own, so the welcome's bundle (which has no hint) leaves it out.
+ */
+export const ORDER_HINT_COPY = {
+  lead: 'Problems first, then in the order of your',
+  /** Linked to Streaming services, where the member orders them */
+  link: 'streaming services',
+} as const;

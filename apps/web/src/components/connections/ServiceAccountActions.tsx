@@ -13,6 +13,7 @@ import {
 } from '@/lib/connections/actions';
 import { DANGER_BUTTON, MD_BUTTON } from '@/lib/connections/appButtons';
 import { appErrorText } from '@/lib/connections/appState';
+import { disconnectWords } from '@/lib/connections/cardWords';
 import { appToggleId } from './AppsAccordion';
 import ConfirmRow from './ConfirmRow';
 import { useConnectedService } from './ServiceContext';
@@ -39,8 +40,7 @@ export default function ServiceAccountActions({
   const { ask, asking, cancel, close, trigger } = useConfirm<'disconnect'>();
   const [pending, startTransition] = useTransition();
   const [alsoRemove, setAlsoRemove] = useState(signedOut);
-  const confirm = `Disconnect ${name}`;
-  const warning = `Your ${name} history stops syncing here. What’s already marked stays.`;
+  const words = disconnectWords(name);
   // Each ask starts from the service's state, not the last answer
   const askDisconnect = () => {
     setAlsoRemove(signedOut);
@@ -66,16 +66,19 @@ export default function ServiceAccountActions({
       const { removedAt } = result.data;
       showToast(
         removedAt === null
-          ? { title: `${name} disconnected: nothing more syncs` }
+          ? { title: words.disconnected }
           : {
-              action: { label: 'Undo', onClick: () => undoRemove(removedAt) },
-              title: `${name} disconnected and removed from Your services`,
+              action: {
+                label: words.undo,
+                onClick: () => undoRemove(removedAt),
+              },
+              title: words.removed,
             },
       );
     });
   const choice = (
     <Checkbox checked={alsoRemove} onChange={setAlsoRemove}>
-      {`Also remove ${name} from Your services`}
+      {words.alsoRemove}
     </Checkbox>
   );
   return (
@@ -88,21 +91,21 @@ export default function ServiceAccountActions({
           ref={disconnectTrigger}
           variant="tonal"
         >
-          Disconnect
+          {words.label}
         </Button>
       </div>
       <AnimatePresence initial={false}>
         {asking === 'disconnect' ? (
           <ConfirmRow
             choice={choice}
-            confirm={confirm}
+            confirm={words.confirm}
             key="disconnect"
             onCancel={cancel}
             onConfirm={disconnect}
             pending={pending}
             tone="danger"
           >
-            {warning}
+            {words.warning}
           </ConfirmRow>
         ) : null}
       </AnimatePresence>

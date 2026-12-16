@@ -15,6 +15,18 @@ import {
 
 const ColourSchema = v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/i));
 
+/**
+ * A moment the app words on its own clock: `prefix`, then the instant by
+ * `formatMoment` in `style` (`contract/rules/relative-date`): `at` "today
+ * at 21:14", `day` "Oct 2", `day-first` "Today, 21:14", `time-first`
+ * "21:14 today"
+ */
+const AppMomentSchema = v.strictObject({
+  at: v.number(),
+  prefix: v.string(),
+  style: v.picklist(['at', 'day', 'day-first', 'time-first']),
+});
+
 /** A closed card's pill: only what its status line doesn't say */
 const AppConnectionPillSchema = v.strictObject({
   /**
@@ -120,8 +132,33 @@ export const AppConnectionCardSchema = v.strictObject({
     ground: ColourSchema,
     pill: v.strictObject({ fill: ColourSchema, ink: ColourSchema }),
   }),
-  /** Connect's label ("Connect", "Connect again"); null while connected and well */
+  /**
+   * Connect's label ("Connect Netflix", "Connect again"); null while
+   * connected and well. A changed profile has Connect again too: the
+   * member signs in afresh on the profile they want
+   */
   connect: v.nullable(v.string()),
+  /**
+   * Disconnect (`ServiceAccountActions`), while linked: the button, the
+   * question it asks first, and taking the service out of Your services
+   * too, which leads when the service signed the link out
+   */
+  disconnect: v.nullable(
+    v.strictObject({
+      /** Disconnect alone: "Disconnect Netflix" */
+      confirm: v.string(),
+      label: v.string(),
+      message: v.string(),
+      remove: v.strictObject({
+        /** Disconnect and take it out of Your services */
+        confirm: v.string(),
+        /** The member's likely pick: the service signed the link out */
+        first: v.boolean(),
+      }),
+    }),
+  ),
+  /** A fact the state doesn't change ("Manual sync only"; `short` where room is tight) */
+  fact: v.nullable(v.strictObject({ short: v.string(), word: v.string() })),
   id: ConnectionServiceSchema,
   /** TMDB's logo, as Settings' services carry it */
   logo: v.string(),
@@ -129,8 +166,11 @@ export const AppConnectionCardSchema = v.strictObject({
   /** In place of the steps: why the app can't connect it (the extension does) */
   note: v.nullable(v.string()),
   pill: v.nullable(AppConnectionPillSchema),
-  /** The profile the sync reads, where the service has them */
-  profile: v.nullable(v.strictObject({ name: v.string(), title: v.string() })),
+  /**
+   * The profile row while linked, where the service has profiles: "Netflix
+   * profile", "Robin · 1,203 episodes in its history"
+   */
+  profile: v.nullable(v.strictObject({ line: v.string(), title: v.string() })),
   /** Above the connected body once the service signed the session out */
   reconnect: v.nullable(v.string()),
   /** How far back, while the first sync is still to start; null otherwise */
@@ -141,14 +181,26 @@ export const AppConnectionCardSchema = v.strictObject({
   state: v.picklist(['none', 'on', 'signed-out', 'wait']),
   /** The status line under the name */
   status: v.strictObject({
-    /** The last sync, worded after `text` on the app's clock; null for none */
+    /** The last sync, worded after `text` on the app's clock (`at` style); null for none */
     at: v.nullable(v.number()),
+    /**
+     * The mark before the text: a ring (`none`), a dashed ring (`wait`),
+     * the brand's dot (`receiving`), a stop square (`paused`), a short bar
+     * (`dash`, can't connect here)
+     */
+    dot: v.picklist(['dash', 'none', 'paused', 'receiving', 'wait']),
     /** White while it syncs as it should; quiet otherwise */
     strong: v.boolean(),
     text: v.string(),
   }),
   /** The setup steps while not connected */
   steps: v.array(v.string()),
+  /**
+   * The card's ground (`appSurface`): the brand's tint only while data
+   * flows (`connected`), dimmed with no brand edge where the app can't
+   * connect it (`unavailable`), plain otherwise
+   */
+  surface: v.picklist(['available', 'connected', 'unavailable']),
   /**
    * The Sync row while connected (`ServiceSyncRow`): its line, a lead and
    * counts that roll on their own; null while not connected
@@ -162,6 +214,8 @@ export const AppConnectionCardSchema = v.strictObject({
           words: v.string(),
         }),
       ),
+      /** "Last sync today at 21:14", before the lead; null before the first */
+      last: v.nullable(AppMomentSchema),
       lead: v.nullable(v.string()),
       /** When the run under way was asked for, while it waits or runs: the app reads the page again until it ends */
       running: v.nullable(v.number()),
@@ -175,20 +229,30 @@ export const AppConnectionCardSchema = v.strictObject({
 /** `GET /api/app/me/connections`: the page, in the cards' order */
 export const AppConnectedAppsSchema = v.strictObject({
   cards: v.array(AppConnectionCardSchema),
+  /** The groups' headings; the cards sit under `streaming` */
+  groups: v.strictObject({
+    streaming: v.strictObject({
+      /**
+       * Under the title: "Problems first, then in the order of your
+       * streaming services", the link's words opening Streaming services
+       */
+      hint: v.strictObject({ lead: v.string(), link: v.string() }),
+      title: v.string(),
+    }),
+  }),
   lede: v.string(),
   /** Where "More you can connect" starts: the first card under it; the count when none is */
   more: v.pipe(v.number(), v.integer(), v.minValue(0)),
   /** The card that opens on arrival: the first one the member has to act on; null when none */
   opens: v.nullable(ConnectionServiceSchema),
-  /** The Settings row's line ("Netflix connected"); null when nothing is connected */
-  summary: v.nullable(v.string()),
+  /**
+   * The Settings row's line ("Netflix connected", "Plex receiving"; an
+   * invite, "Netflix, Prime Video and more", when nothing is connected)
+   */
+  summary: v.string(),
+  /** In place of `summary` where the line ends with a moment ("Plex receiving · 21:14 today"); null otherwise */
+  summaryAt: v.nullable(AppMomentSchema),
   words: v.strictObject({
-    /** Disconnect, and the question it asks first */
-    disconnect: v.strictObject({
-      confirm: v.string(),
-      label: v.string(),
-      message: v.string(),
-    }),
     /** Done in the sign-in, which hands the session over */
     done: v.string(),
     /** The heading over the services the member doesn't have */

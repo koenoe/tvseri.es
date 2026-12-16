@@ -10,17 +10,30 @@ import {
   type ConnectionService,
   type ConnectionSummary,
   canSyncNow,
+  isManualSync,
+  type WebhookStatus,
 } from '@tvseri.es/schemas';
 import { CONNECTION_PROVIDERS, generateTmdbImageUrl } from '@tvseri.es/utils';
 import { appNeedingYou } from '@/lib/connections/appNeedingYou';
+import { appSurface, STATE_DOT } from '@/lib/connections/appState';
 import { serviceCardPill } from '@/lib/connections/cardPill';
 import {
+  CONNECT_AGAIN,
+  connectLabel,
+  disconnectWords,
+  MANUAL_SYNC_PILL,
+  profileLine,
+} from '@/lib/connections/cardWords';
+import {
+  connectedAppsMoment,
   connectedAppsSummary,
   connectedAppsText,
   type ServiceStatuses,
 } from '@/lib/connections/connectedAppsLine';
+import { CONNECTIONS_COPY, ORDER_HINT_COPY } from '@/lib/connections/copy';
 import { serviceOrder } from '@/lib/connections/serviceOrder';
 import {
+  serviceLook,
   serviceStateFrom,
   serviceStatusText,
 } from '@/lib/connections/serviceState';
@@ -41,12 +54,6 @@ import { linkFailureText } from '@/lib/extension/extension';
 const LEDE = 'Your streaming services mark episodes watched here.';
 
 const WORDS: AppConnectedApps['words'] = {
-  disconnect: {
-    confirm: 'Disconnect',
-    label: 'Disconnect',
-    message:
-      'Your synced episodes stay. The sync stops until you connect again.',
-  },
   done: 'Done',
   more: 'More you can connect',
   unreachable: 'Couldn’t reach tvseri.es. Check your connection and try again.',
@@ -54,6 +61,19 @@ const WORDS: AppConnectedApps['words'] = {
 
 const SYNC_TITLE = 'Sync';
 const SYNC_NOW = 'Sync now';
+
+const GROUPS: AppConnectedApps['groups'] = {
+  streaming: {
+    hint: ORDER_HINT_COPY,
+    title: CONNECTIONS_COPY.groups.streaming,
+  },
+};
+
+/**
+ * The app's Disconnect offers taking the service out of Your services as a
+ * second choice in its question, where the web's confirm has a checkbox
+ */
+const REMOVE_TOO = 'Disconnect and remove from Your services';
 
 /**
  * How far back (`ServiceScopeRow`, `SinceDialog`), for a first sync still
@@ -96,6 +116,7 @@ const factsOf = (summary: ConnectionSummary | undefined) =>
         profileName: summary.profileName,
         status: summary.status,
         sync: summary.sync,
+        total: summary.total ?? null,
       }
     : null;
 
@@ -109,25 +130,46 @@ const stateOf = (facts: Facts | null): AppConnectionCard['state'] => {
     : 'none';
 };
 
+/**
+ * The service as the app's card words it: the web's words, but where a
+ * failure sends the member to the extension or the service's site, the
+ * app's Connect again instead
+ */
+const appWorded = (id: ConnectionService) => {
+  const service = connectedService(id);
+  const { app } = appService(id);
+  return {
+    ...service,
+    copy: {
+      ...service.copy,
+      syncFailed: { ...service.copy.syncFailed, ...app.syncFailed },
+    },
+  };
+};
+
 const cardOf = (
   id: ConnectionService,
   summary: ConnectionSummary | undefined,
   role: string | undefined,
 ): AppConnectionCard => {
-  const service = connectedService(id);
+  const service = appWorded(id);
   const { app, colours } = appService(id);
   const facts = factsOf(summary);
   const state = stateOf(facts);
-  const stopped = syncStopped(facts?.sync ?? null);
-  const pill = serviceCardPill(state, facts?.sync ?? null);
-  const profileName = summary?.profileName ?? null;
-  const { profileTitle } = service.copy;
+  const sync = facts?.sync ?? null;
+  const stopped = syncStopped(sync);
   const signIn = appSignIn(id);
   // Disney+: the app can't sign in to it. Its card says the extension
   // connects it, as the web's in a browser without the extension; a link
   // the extension made shows as any other, with Disconnect
   const extensionOnly = signIn === null;
   const unavailable = extensionOnly && state === 'none';
+  // The web's look: an unavailable card is dimmed, with a bar for its dot
+  const look = unavailable ? 'unavailable' : serviceLook(state);
+  // A changed profile: only the member can switch back, and in the app that
+  // is signing in afresh on the right profile
+  const relink =
+    state === 'signed-out' || (stopped && sync?.error === 'profile-changed');
   // The web's `serviceCardPlan`: the API says who may (`canSyncNow`); a
   // service the app can't sign in to syncs through the extension, and a
   // link signed out has Connect again instead
@@ -139,15 +181,16 @@ const cardOf = (
   // Only a first sync not yet started asks how far back
   const asks =
     syncNow && summary.lastSyncedAt === null && summary.sync === null;
-  const sync = summary?.sync ?? null;
-  const line = summary
+  const line = facts
     ? syncLine(
         service,
         sync,
         state === 'signed-out',
-        summary.unresolvedCount + (sync?.unresolvedOverflow ?? 0),
+        (summary?.unresolvedCount ?? 0) + (sync?.unresolvedOverflow ?? 0),
       )
     : null;
+  const { profileTitle } = service.copy;
+  const disconnect = disconnectWords(service.name);
   return {
     colours,
     // Only where the app can sign in: no sign-in, no Connect
@@ -155,44 +198,64 @@ const cardOf = (
       signIn === null
         ? null
         : state === 'none'
-          ? 'Connect'
-          : state === 'signed-out'
-            ? 'Connect again'
+          ? connectLabel(service.name)
+          : relink
+            ? CONNECT_AGAIN
             : null,
+    disconnect: facts && {
+      confirm: disconnect.confirm,
+      label: disconnect.label,
+      message: disconnect.warning,
+      remove: { confirm: REMOVE_TOO, first: state === 'signed-out' },
+    },
+    fact: isManualSync(id)
+      ? { short: MANUAL_SYNC_PILL.short, word: MANUAL_SYNC_PILL.word }
+      : null,
     id,
     logo: generateTmdbImageUrl(CONNECTION_PROVIDERS[id].logoPath, 'w154'),
     name: service.name,
     note: unavailable ? service.copy.unavailable : null,
-    pill: unavailable ? serviceCardPill('unavailable', null) : pill,
+    pill: serviceCardPill(unavailable ? 'unavailable' : state, sync),
     profile:
-      profileTitle && profileName
-        ? { name: profileName, title: profileTitle }
+      facts && profileTitle !== null
+        ? { line: profileLine(facts), title: profileTitle }
         : null,
     reconnect:
       state !== 'signed-out'
         ? null
         : extensionOnly
-          ? service.copy.syncFailed['signed-out']
+          ? connectedService(id).copy.syncFailed['signed-out']
           : app.reconnect,
     scope: asks
       ? scopeOf(service.name, summary, service.copy.everything)
       : null,
     // While there's a Connect to press
-    signIn: state === 'none' || state === 'signed-out' ? signIn : null,
+    signIn: state === 'none' || relink ? signIn : null,
     state,
     status: {
       // `on`'s words end where the last sync's moment goes
       at: state === 'on' ? (facts?.lastSyncedAt ?? null) : null,
+      dot: STATE_DOT[look],
       strong: state === 'on' && !stopped,
-      text: serviceStatusText(service, state, profileName, stopped),
+      text: serviceStatusText(
+        service,
+        state,
+        facts?.profileName ?? null,
+        stopped,
+      ),
     },
     steps: state === 'none' && !extensionOnly ? [...app.steps] : [],
+    surface: appSurface(look),
     sync: line && {
       counts: line.counts.map(({ count, key, words }) => ({
         count,
         key,
         words,
       })),
+      last:
+        facts?.lastSyncedAt == null
+          ? null
+          : { at: facts.lastSyncedAt, prefix: 'Last sync ', style: 'at' },
       lead: line.lead,
       running: sync && isSyncing(sync) ? sync.requestedAt : null,
       title: SYNC_TITLE,
@@ -206,6 +269,8 @@ export function connectionsAnswer(
   /** The member's services (Your services), in their order */
   providers: ReadonlyArray<Readonly<{ id: number; name: string }>>,
   summaries: ReadonlyArray<ConnectionSummary>,
+  /** Plex's status, for the Settings line; null when it didn't answer */
+  plex: WebhookStatus | null,
   /** The viewer's role: who may Sync now is `canSyncNow`'s call */
   role?: string,
 ): AppConnectedApps {
@@ -215,13 +280,16 @@ export function connectionsAnswer(
   );
   const { more, order } = serviceOrder(statuses, providers);
   const opens = appNeedingYou(statuses);
-  const summary = connectedAppsSummary(null, statuses);
+  const summary = connectedAppsSummary(plex, statuses);
+  const moment = connectedAppsMoment(summary, plex);
   return {
     cards: order.map((id) => cardOf(id, linked.get(id), role)),
+    groups: GROUPS,
     lede: LEDE,
     more,
     opens: opens === '' || opens === 'plex' ? null : opens,
-    summary: summary.kind === 'none' ? null : connectedAppsText(summary),
+    summary: connectedAppsText(summary),
+    summaryAt: moment && { ...moment, style: 'time-first' },
     words: WORDS,
   };
 }

@@ -4,6 +4,7 @@ import {
 } from '@tvseri.es/schemas';
 
 import { apiFetch } from '@/lib/api/client';
+import { loadPlexStatus } from '@/lib/connections/loadPlex';
 
 import { appRoute } from '../../_lib/appRoute';
 import { connectionsAnswer } from '../../_lib/settings/connectionsAnswer';
@@ -15,14 +16,21 @@ import { connectionsAnswer } from '../../_lib/settings/connectionsAnswer';
  * its writes.
  */
 export const GET = appRoute(async (viewer): Promise<AppConnectedApps> => {
-  const [user, { connections }] = await Promise.all([
+  const [user, { connections }, plex] = await Promise.all([
     viewer.user(),
     apiFetch('/me/connections', {
       accessToken: viewer.accessToken,
       schema: ConnectionSummaryListSchema,
     }),
+    // Only for the Settings line: a Plex that doesn't answer is left out
+    loadPlexStatus(viewer.accessToken),
   ]);
   // No member found is no services, as Home's and the overview's answers
   // take it; a deleted account already threw AccountGone
-  return connectionsAnswer(user?.watchProviders ?? [], connections, user?.role);
+  return connectionsAnswer(
+    user?.watchProviders ?? [],
+    connections,
+    plex,
+    user?.role,
+  );
 });

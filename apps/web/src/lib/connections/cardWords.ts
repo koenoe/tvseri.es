@@ -34,3 +34,15 @@ export const profileLine = ({
   ]
     .filter(Boolean)
     .join(' · ');
+
+/** Disconnect, its confirm and what it says after, in the service's name */
+export const disconnectWords = (name: string) =>
+  ({
+    alsoRemove: `Also remove ${name} from Your services`,
+    confirm: `Disconnect ${name}`,
+    disconnected: `${name} disconnected: nothing more syncs`,
+    label: 'Disconnect',
+    removed: `${name} disconnected and removed from Your services`,
+    undo: 'Undo',
+    warning: `Your ${name} history stops syncing here. What’s already marked stays.`,
+  }) as const;

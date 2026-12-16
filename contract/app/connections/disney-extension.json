@@ -10,6 +10,19 @@
         }
       },
       "connect": null,
+      "disconnect": {
+        "confirm": "Disconnect Disney+",
+        "label": "Disconnect",
+        "message": "Your Disney+ history stops syncing here. What’s already marked stays.",
+        "remove": {
+          "confirm": "Disconnect and remove from Your services",
+          "first": true
+        }
+      },
+      "fact": {
+        "short": "Manual",
+        "word": "Manual sync only"
+      },
       "id": "disney",
       "logo": "https://image.tmdb.org/t/p/w154/97yvRBw1GzX7fXprcF80er19ot.jpg",
       "name": "Disney+",
@@ -18,19 +31,29 @@
         "tone": "warning",
         "word": "Needs you"
       },
-      "profile": null,
+      "profile": {
+        "line": "Your profile",
+        "title": "Disney+ profile"
+      },
       "reconnect": "Disney+ signed this connection out. Connect again through the extension.",
       "scope": null,
       "signIn": null,
       "state": "signed-out",
       "status": {
         "at": null,
+        "dot": "none",
         "strong": false,
         "text": "Signed out · reconnect"
       },
       "steps": [],
+      "surface": "available",
       "sync": {
         "counts": [],
+        "last": {
+          "at": 1794431640000,
+          "prefix": "Last sync ",
+          "style": "at"
+        },
         "lead": "No sync has run yet.",
         "running": null,
         "title": "Sync"
@@ -46,7 +69,9 @@
           "ink": "#ffffff"
         }
       },
-      "connect": "Connect",
+      "connect": "Connect Netflix",
+      "disconnect": null,
+      "fact": null,
       "id": "netflix",
       "logo": "https://image.tmdb.org/t/p/w154/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
       "name": "Netflix",
@@ -70,6 +95,7 @@
       "state": "none",
       "status": {
         "at": null,
+        "dot": "none",
         "strong": false,
         "text": "Not connected"
       },
@@ -78,6 +104,7 @@
         "Switch to the profile whose history you want here, then press Done.",
         "Your watched episodes sync from Netflix and show up here."
       ],
+      "surface": "available",
       "sync": null,
       "syncNow": null
     },
@@ -90,7 +117,9 @@
           "ink": "#000000"
         }
       },
-      "connect": "Connect",
+      "connect": "Connect Apple TV+",
+      "disconnect": null,
+      "fact": null,
       "id": "appletv",
       "logo": "https://image.tmdb.org/t/p/w154/mcbz1LgtErU9p4UdbZ0rG6RTWHX.jpg",
       "name": "Apple TV+",
@@ -114,6 +143,7 @@
       "state": "none",
       "status": {
         "at": null,
+        "dot": "none",
         "strong": false,
         "text": "Not connected"
       },
@@ -122,6 +152,7 @@
         "Press Done once you’re signed in.",
         "The first sync brings in your Apple TV+ viewing with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
       ],
+      "surface": "available",
       "sync": null,
       "syncNow": null
     },
@@ -134,7 +165,9 @@
           "ink": "#ffffff"
         }
       },
-      "connect": "Connect",
+      "connect": "Connect Paramount+",
+      "disconnect": null,
+      "fact": null,
       "id": "paramount",
       "logo": "https://image.tmdb.org/t/p/w154/h5DcR0J2EESLitnhR8xLG1QymTE.jpg",
       "name": "Paramount+",
@@ -158,6 +191,7 @@
       "state": "none",
       "status": {
         "at": null,
+        "dot": "none",
         "strong": false,
         "text": "Not connected"
       },
@@ -166,6 +200,7 @@
         "Switch to the profile whose history you want here, then press Done.",
         "The first sync takes a few minutes longer while it looks through Paramount+. After that, your watched episodes sync each night and show up here."
       ],
+      "surface": "available",
       "sync": null,
       "syncNow": null
     },
@@ -178,7 +213,9 @@
           "ink": "#00141c"
         }
       },
-      "connect": "Connect",
+      "connect": "Connect Prime Video",
+      "disconnect": null,
+      "fact": null,
       "id": "prime",
       "logo": "https://image.tmdb.org/t/p/w154/pvske1MyAoymrs5bguRfVqYiM9a.jpg",
       "name": "Prime Video",
@@ -202,6 +239,7 @@
       "state": "none",
       "status": {
         "at": null,
+        "dot": "none",
         "strong": false,
         "text": "Not connected"
       },
@@ -210,6 +248,7 @@
         "Switch to the profile whose history you want here, then press Done.",
         "Your watched episodes sync from Prime Video and show up here."
       ],
+      "surface": "available",
       "sync": null,
       "syncNow": null
     },
@@ -222,7 +261,9 @@
           "ink": "#000000"
         }
       },
-      "connect": "Connect",
+      "connect": "Connect HBO Max",
+      "disconnect": null,
+      "fact": null,
       "id": "hbomax",
       "logo": "https://image.tmdb.org/t/p/w154/jbe4gVSfRlbPTdESXhEKpornsfu.jpg",
       "name": "HBO Max",
@@ -246,6 +287,7 @@
       "state": "none",
       "status": {
         "at": null,
+        "dot": "none",
         "strong": false,
         "text": "Not connected"
       },
@@ -254,6 +296,7 @@
         "Switch to the profile whose history you want here, then press Done.",
         "The first sync takes a few minutes longer while it looks through HBO Max. After that, new episodes sync each night and show up here. A series you start and finish in one go can take up to a week to appear."
       ],
+      "surface": "available",
       "sync": null,
       "syncNow": null
     },
@@ -266,7 +309,9 @@
           "ink": "#1f0612"
         }
       },
-      "connect": "Connect",
+      "connect": "Connect BBC iPlayer",
+      "disconnect": null,
+      "fact": null,
       "id": "bbc",
       "logo": "https://image.tmdb.org/t/p/w154/nc8Tpsr8SqCbsTUogPDD06gGzB3.jpg",
       "name": "BBC iPlayer",
@@ -290,6 +335,7 @@
       "state": "none",
       "status": {
         "at": null,
+        "dot": "none",
         "strong": false,
         "text": "Not connected"
       },
@@ -298,20 +344,26 @@
         "Press Done once you’re signed in.",
         "The first sync brings in your iPlayer history with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
       ],
+      "surface": "available",
       "sync": null,
       "syncNow": null
     }
   ],
+  "groups": {
+    "streaming": {
+      "hint": {
+        "lead": "Problems first, then in the order of your",
+        "link": "streaming services"
+      },
+      "title": "Streaming services"
+    }
+  },
   "lede": "Your streaming services mark episodes watched here.",
   "more": 4,
   "opens": "disney",
   "summary": "Disney+ signed out",
+  "summaryAt": null,
   "words": {
-    "disconnect": {
-      "confirm": "Disconnect",
-      "label": "Disconnect",
-      "message": "Your synced episodes stay. The sync stops until you connect again."
-    },
     "done": "Done",
     "more": "More you can connect",
     "unreachable": "Couldn’t reach tvseri.es. Check your connection and try again."

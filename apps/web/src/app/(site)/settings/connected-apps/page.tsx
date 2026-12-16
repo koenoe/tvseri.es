@@ -10,7 +10,7 @@ import { HowItWorksDialog } from '@/components/extension/HowItWorks';
 import { listOrderGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import StreamedSlot from '@/components/ui/StreamedSlot';
-import { CONNECTIONS_COPY } from '@/lib/connections/copy';
+import { CONNECTIONS_COPY, ORDER_HINT_COPY } from '@/lib/connections/copy';
 import { NOTE_LINK } from '../_components/noteLink';
 import SectionErrorBoundary from '../_components/SectionErrorBoundary';
 import SectionHeader from '../_components/SectionHeader';
@@ -35,9 +35,9 @@ const ORDER_HINT = (
   <p className="-mt-1.5 flex items-center gap-2 text-meta text-white/60">
     <Icon className="shrink-0" glyph={listOrderGlyph} size={14} />
     <span>
-      Problems first, then in the order of your{' '}
+      {ORDER_HINT_COPY.lead}{' '}
       <Link className={NOTE_LINK} href="/settings/streaming-services">
-        streaming services
+        {ORDER_HINT_COPY.link}
       </Link>
     </span>
   </p>

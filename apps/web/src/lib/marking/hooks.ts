@@ -395,19 +395,31 @@ export function useRecheckViewer(): void {
 /**
  * Seeds a show the page didn't (the Remote on a tile): fetches its marking
  * state once when `enabled` and signed in (`ensureSeries`, shared with the
- * hover warm-up of `useShowActions().prepare`). Returns the view when ready.
+ * hover warm-up of `useShowActions().prepare`). Returns the view when ready;
+ * `onFailed` hears of a fetch that didn't seed it, so the caller can disarm
+ * and let the next intent fetch again.
  */
 export function useEnsureSeries(
   seriesId: number,
   enabled: boolean,
+  onFailed?: () => void,
 ): SeriesBase | undefined {
   const store = useMarkingStoreApi();
   const view = useSeriesView(seriesId);
   const signedIn = useIsSignedIn();
   useEffect(() => {
-    if (enabled && signedIn) {
-      void ensureSeries(store, seriesId);
+    if (!enabled || !signedIn) {
+      return;
     }
-  }, [enabled, seriesId, signedIn, store]);
+    let current = true;
+    void ensureSeries(store, seriesId).then((seeded) => {
+      if (current && !seeded) {
+        onFailed?.();
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [enabled, seriesId, signedIn, store, onFailed]);
   return view;
 }

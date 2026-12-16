@@ -26,9 +26,10 @@ type Queued = Readonly<{
  *
  * `pending` is true while such a click waits, so the control can draw
  * itself pressed at once. If the seed doesn't land, the click is dropped
- * with the shared error toast, `onFail` lets the control undo what it drew,
- * and the next intent fetches again. `run` resolves with the action's result
- * (a command's write, for `pressMark`), or nothing when it was dropped.
+ * (at once when the fetch fails) with the shared error toast, `onFail` lets
+ * the control undo what it drew, and the next intent fetches again. `run`
+ * resolves with the action's result (a command's write, for `pressMark`), or
+ * nothing when it was dropped.
  *
  * @example
  * const { intent, pending, run } = useIntentSeed(seriesId);
@@ -37,7 +38,6 @@ type Queued = Readonly<{
 export default function useIntentSeed(seriesId: number) {
   const [armed, setArmed] = useState(false);
   const [pending, setPending] = useState(false);
-  const view = useEnsureSeries(seriesId, armed);
   const queued = useRef<Queued | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -47,6 +47,30 @@ export default function useIntentSeed(seriesId: number) {
       timer.current = null;
     }
   }, []);
+
+  const fail = useCallback(() => {
+    const dropped = queued.current;
+    queued.current = null;
+    timer.current = null;
+    setPending(false);
+    setArmed(false);
+    dropped?.onFail?.();
+    dropped?.done(undefined);
+    showToast({ title: ERROR_MESSAGE, tone: 'error' });
+  }, []);
+
+  // A seed that failed disarms, or the next intent would find it armed and
+  // fetch nothing; a click waiting on it is dropped now, not at the timeout
+  const seedFailed = useCallback(() => {
+    if (queued.current) {
+      stopTimer();
+      fail();
+    } else {
+      setArmed(false);
+    }
+  }, [fail, stopTimer]);
+
+  const view = useEnsureSeries(seriesId, armed, seedFailed);
 
   // The one place that has to wait for the store: run the queued click once
   // the seed lands (no event fires then)
@@ -77,17 +101,6 @@ export default function useIntentSeed(seriesId: number) {
   );
 
   const intent = useCallback(() => setArmed(true), []);
-
-  const fail = useCallback(() => {
-    const dropped = queued.current;
-    queued.current = null;
-    timer.current = null;
-    setPending(false);
-    setArmed(false);
-    dropped?.onFail?.();
-    dropped?.done(undefined);
-    showToast({ title: ERROR_MESSAGE, tone: 'error' });
-  }, []);
 
   const run = useCallback(
     (action: () => unknown, onFail?: () => void): Promise<unknown> => {

@@ -5,13 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   enabled: [] as boolean[],
+  /** fails the seed in flight, as `ensureSeries` answering false */
+  failSeed: (() => {}) as () => void,
   view: undefined as object | undefined,
 }));
 const showToast = vi.hoisted(() => vi.fn());
 
 vi.mock('./hooks', () => ({
-  useEnsureSeries: (_id: number, enabled: boolean) => {
+  useEnsureSeries: (_id: number, enabled: boolean, onFailed?: () => void) => {
     state.enabled.push(enabled);
+    state.failSeed = () => onFailed?.();
     return state.view;
   },
 }));
@@ -72,6 +75,35 @@ describe('useIntentSeed', () => {
     expect(state.enabled.at(-1)).toBe(false);
     act(() => result.current.intent());
     expect(state.enabled.at(-1)).toBe(true);
+  });
+
+  it('fetches again on the next intent after a hover seed failed', () => {
+    const { result } = renderHook(() => useIntentSeed(1));
+    act(() => result.current.intent());
+    expect(state.enabled.at(-1)).toBe(true);
+    act(() => state.failSeed());
+    expect(state.enabled.at(-1)).toBe(false);
+    expect(showToast).not.toHaveBeenCalled();
+    act(() => result.current.intent());
+    expect(state.enabled.at(-1)).toBe(true);
+  });
+
+  it('drops a waiting click at once when its seed fails', () => {
+    const { result } = renderHook(() => useIntentSeed(1));
+    const onFail = vi.fn();
+    act(() => {
+      void result.current.run(vi.fn(), onFail);
+    });
+    act(() => state.failSeed());
+    expect(onFail).toHaveBeenCalledOnce();
+    expect(result.current.pending).toBe(false);
+    expect(showToast).toHaveBeenCalledWith(
+      expect.objectContaining({ tone: 'error' }),
+    );
+    act(() => {
+      vi.advanceTimersByTime(SEED_TIMEOUT_MS);
+    });
+    expect(showToast).toHaveBeenCalledOnce();
   });
 
   // `pressMark` keeps the control inert until `run` settles

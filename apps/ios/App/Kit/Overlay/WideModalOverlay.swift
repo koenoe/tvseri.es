@@ -6,6 +6,9 @@ import SwiftUI
 /// cleanly without UIKit `.sheet` width limits.
 struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View {
     let item: Item?
+    /// A short task's card (the no-scene Sign in): this wide, as tall as
+    /// its content, centred in the window, instead of the full-width card.
+    var fittedWidth: CGFloat?
     var cornerRadius: CGFloat = 34
     var leadingBarInset: CGFloat = 0
     var trailingBarInset: CGFloat = 0
@@ -34,12 +37,15 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
             ZStack {
                 if let item {
                     content(item)
+                        .frame(width: fittedWidth)
                         .background { background(item) }
                         .overlay {
                             shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5)
                                 .allowsHitTesting(false)
                         }
                         .clipShape(shape)
+                        // The card's own frame, for the window tests.
+                        .recordsSnapshotFrame("overlay-surface")
                         .shadow(color: .black.opacity(0.42), radius: 28, y: 12)
                         .padding(.vertical, Spacing.s8)
                         .padding(.leading, max(Spacing.s8, leadingBarInset + Spacing.s8))

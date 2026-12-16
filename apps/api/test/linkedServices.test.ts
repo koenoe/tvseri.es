@@ -1,10 +1,11 @@
 import { type ConnectionService, UserSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { addWatchProvider } from '@/lib/db/user/linkedServices';
 
 import { db } from './db';
+import { fakeProviderCatalogue } from './fixtures/tmdb';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 
@@ -18,6 +19,11 @@ const NETFLIX = { id: 8, logo: '', logoPath: '/n.jpg', name: 'Netflix' };
 const CHANNEL_4 = { id: 103, logo: '', logoPath: '/c4.jpg', name: 'Channel 4' };
 const PLEX = { id: 538, logo: '', logoPath: '/plex.jpg', name: 'Plex' };
 const ITVX = { id: 41, logo: '', logoPath: '/itvx.jpg', name: 'ITVX' };
+
+// A save stores each service as TMDB lists it, by id
+beforeEach(() => {
+  fakeProviderCatalogue([CHANNEL_4, PLEX, ITVX]);
+});
 
 /** A stored connection, as a link leaves it (only what the reads look at) */
 const seedConnection = (service: ConnectionService) =>

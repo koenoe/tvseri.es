@@ -1,4 +1,5 @@
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
+import { NETFLIX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import type { SQSEvent } from 'aws-lambda';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -23,6 +24,7 @@ import { listItems } from './stream';
 let nextShow = 7700;
 
 const WATCHED_AT = Date.UTC(2025, 2, 1);
+// As a client sends it: the stored name and logo are TMDB's, by id
 const NETFLIX = { id: 8, logo: '', logoPath: '/n.jpg', name: 'Netflix' };
 const SYNC_TAG = 'netflix-sync:0b9c1f9e-2f4b-4c3a-9a51-3f6f5d0c7e21';
 
@@ -51,29 +53,40 @@ const setup = () => {
 
 const pad = (value: number) => String(value).padStart(3, '0');
 
-/** The stored row the API writes for one episode, every attribute */
+/** When `newShow`'s episode airs on the fake TMDB (a week apart), as stored */
+const airDateOf = (season: number, episode: number) => {
+  const first = { 0: '2020-12-25', 1: '2020-01-01', 2: '2021-01-01' }[season];
+  return new Date(
+    Date.parse(`${first}T00:00:00Z`) + (episode - 1) * 7 * 86_400_000,
+  ).toISOString();
+};
+
+/**
+ * The stored row the API writes for one episode, every attribute: the show
+ * and episode as the fake TMDB has them, whatever the request sent
+ */
 const storedRow = (
   show: number,
   season: number,
   episode: number,
   extra: Readonly<Record<string, unknown>> = {},
 ) => ({
-  episodeAirDate: '2020-01-01',
+  episodeAirDate: airDateOf(season, episode),
   episodeNumber: episode,
-  episodeStillPath: null,
+  episodeStillPath: `/still-${season}-${episode}.jpg`,
   episodeTitle: `Episode ${episode}`,
   gsi1pk: `USER#${USER_ID}#SERIES#${show}`,
   gsi1sk: `S${pad(season)}#E${pad(episode)}`,
   gsi2pk: `USER#${USER_ID}#WATCHED`,
   gsi2sk: WATCHED_AT,
   pk: `USER#${USER_ID}`,
-  posterPath: '/p.jpg',
+  posterPath: `/poster-${show}.jpg`,
   runtime: 30,
   seasonNumber: season,
   seriesId: show,
   sk: `SERIES#${show}#S${pad(season)}#E${pad(episode)}`,
-  slug: 'show',
-  title: 'Show',
+  slug: `show-${show}`,
+  title: `Show ${show}`,
   userId: USER_ID,
   watchedAt: WATCHED_AT,
   watchProviderId: null,
@@ -155,7 +168,7 @@ describe('a viewer marks episodes (POST /watched/batch)', () => {
     const netflix = {
       source: 'here',
       watchProviderId: 8,
-      watchProviderLogoPath: '/n.jpg',
+      watchProviderLogoPath: NETFLIX_WATCH_PROVIDER.logoPath,
       watchProviderName: 'Netflix',
     };
     const {
@@ -218,12 +231,19 @@ describe('a viewer marks episodes (POST /watched/batch)', () => {
     ]);
   });
 
-  it('writes episodes TMDB does not list, from the request alone', async () => {
+  it('writes episodes TMDB does not list, with none of the request’s text', async () => {
     const show = setup();
 
     await post('/watched/batch', [batchRow(show, 1, 99)]);
 
-    expect(watchedRows()).toEqual([storedRow(show, 1, 99, { source: 'here' })]);
+    expect(watchedRows()).toEqual([
+      storedRow(show, 1, 99, {
+        episodeAirDate: '',
+        episodeStillPath: null,
+        episodeTitle: '',
+        source: 'here',
+      }),
+    ]);
   });
 
   // HS Final decision 5: Change date keeps the source, a hand re-mark replaces it
@@ -368,7 +388,7 @@ describe('a viewer marks a season', () => {
       userId: USER_ID,
       watchedAt: WATCHED_AT,
       watchProviderId: 8,
-      watchProviderLogoPath: '/n.jpg',
+      watchProviderLogoPath: NETFLIX_WATCH_PROVIDER.logoPath,
       watchProviderName: 'Netflix',
     };
     expect(codesOf(watchedRows())).toEqual(['S01E01', 'S01E02']);
@@ -719,7 +739,8 @@ describe('a Plex scrobble (the scrobble Lambda)', () => {
       {
         episodeAirDate: '2020-01-08T00:00:00.000Z',
         episodeNumber: 2,
-        episodeStillPath: '',
+        // The season's copy of the episode, not the /find answer's
+        episodeStillPath: '/still-1-2.jpg',
         episodeTitle: 'Episode 2',
         gsi1pk: `USER#${USER_ID}#SERIES#${show}`,
         gsi1sk: 'S001#E002',

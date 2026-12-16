@@ -16,7 +16,7 @@ import type {
 } from 'aws-lambda';
 import * as v from 'valibot';
 
-import { getShow } from '@/lib/catalogue';
+import { readShow } from '@/lib/catalogue';
 import { isLiveUser } from '@/lib/db/user';
 import { eachRecordInTime } from '@/lib/sqs';
 import { findByExternalId, searchTvSeries } from '@/lib/tmdb/discover';
@@ -104,8 +104,8 @@ const processScrobble = async (record: SQSRecord) => {
 
       if (externalEpisode) {
         episode = externalEpisode;
-        // List fields only: no preferred images / dominant colour needed
-        tvSeries = await getShow(externalEpisode.tvSeriesId);
+        // Through the copy the write reads its names from: one TMDB read
+        tvSeries = await readShow(externalEpisode.tvSeriesId, 'mark');
         break;
       }
     }
@@ -124,6 +124,8 @@ const processScrobble = async (record: SQSRecord) => {
     titleMatches = named.length;
     const [only] = named;
     if (only && named.length === 1) {
+      // TMDB itself, not the season copy (up to an hour old): a new
+      // episode missing from the copy would skip the watch for good
       const found = await fetchTvSeriesEpisode(
         only.id,
         seasonNumber,
@@ -173,13 +175,11 @@ const processScrobble = async (record: SQSRecord) => {
     payload.userId,
     [
       {
+        // recordMarks stores TMDB's names and images by these numbers
         episode: {
-          airDate: episode.airDate,
           episodeNumber: episode.episodeNumber,
           runtime: episode.runtime,
           seasonNumber: episode.seasonNumber,
-          stillPath: episode.stillPath,
-          title: episode.title,
         },
         tvSeries,
         // When the scrobble was queued, not processed: retries, duplicate
@@ -196,7 +196,10 @@ const processScrobble = async (record: SQSRecord) => {
   );
 };
 
-// One scrobble's worst case: TMDB reads with their retries (~13.5 s)
+// One scrobble's worst case: TMDB reads with their retries (~13.5 s). The
+// write reads the show and season it stores names from through their stored
+// copies: a cold scrobble adds the season read (and, found by title, the
+// show's), a warm one none
 const SCROBBLE_RESERVE_MS = 15_000;
 
 /**

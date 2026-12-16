@@ -1,7 +1,7 @@
 import { parseEpisodeCode } from '@tvseri.es/schemas';
 
 import { readShow } from '@/lib/catalogue';
-import { seasonsForMark } from './catalog';
+import { seasonNumbersOf, seasonsForMark } from './catalog';
 
 /**
  * The codes of episodes TMDB lists for a show, in the order given: each is
@@ -16,14 +16,7 @@ export const listedEpisodeCodes = async <Code extends string>(
   codes: ReadonlyArray<Code>,
 ): Promise<Code[]> => {
   const refs = codes.map((code) => ({ code, ref: parseEpisodeCode(code) }));
-  // Only the show's own seasons are fetched: codes for seasons it doesn't
-  // have (S000…S999 in a crafted request) would each cost TMDB a read and
-  // store a null
-  const series = await readShow(seriesId, 'mark');
-  const own = new Set([
-    ...(series?.seasons ?? []).map((season) => season.seasonNumber),
-    ...(series?.specials ? [0] : []),
-  ]);
+  const own = seasonNumbersOf(await readShow(seriesId, 'mark'));
   const seasons = await seasonsForMark(
     seriesId,
     refs.flatMap(({ ref }) =>

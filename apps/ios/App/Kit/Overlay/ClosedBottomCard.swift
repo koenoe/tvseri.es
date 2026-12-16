@@ -162,6 +162,8 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                                 .allowsHitTesting(false)
                         }
                         .clipShape(shape)
+                        // The card's own frame, for the window tests.
+                        .recordsSnapshotFrame("overlay-surface")
                         .background {
                             background(item, expanded)
                                 .clipShape(shape)

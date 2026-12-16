@@ -1,4 +1,5 @@
 import { vValidator } from '@hono/valibot-validator';
+import { PLEX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import {
   CreateListItemSchema,
   type CreateWatchedItem,
@@ -20,6 +21,7 @@ import { type Context, Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import * as v from 'valibot';
 
+import { providerForWrite, showForWrite } from '@/lib/catalogue';
 import { forgetCircleSnapshot } from '@/lib/circleSnapshot';
 import {
   type FollowStatuses,
@@ -101,8 +103,12 @@ const parseWatchProviderFromBody = async (
   body: CreateWatchedItem,
   tvSeriesId: number,
 ) => {
-  if (body.watchProvider !== null) {
-    return body.watchProvider;
+  // A named service by id, as TMDB lists it (never the body's name or logo)
+  if (body.watchProvider) {
+    return providerForWrite(body.watchProvider.id);
+  }
+  if (body.watchProvider === null) {
+    return null;
   }
   if (body.region) {
     return fetchTvSeriesWatchProvider(tvSeriesId, body.region);
@@ -479,7 +485,11 @@ app.post(
           source ??
           watchSourceOf({
             importId,
-            watchProviderName: mark.watchProvider?.name,
+            // By id: a name the body sends is ignored
+            watchProviderName:
+              mark.watchProvider?.id === PLEX_WATCH_PROVIDER.id
+                ? PLEX_WATCH_PROVIDER.name
+                : undefined,
           }),
       }),
       ...(importId &&
@@ -612,9 +622,18 @@ app.post(
     const user = c.get('user');
     const listId = c.req.param('list').toUpperCase();
     const body = c.req.valid('json');
+    // What the item shows is TMDB's, never the client's (a 404 when TMDB
+    // doesn't know the id)
+    const show = await showForWrite(body.id);
 
     await addToList({
-      item: body,
+      item: {
+        ...body,
+        posterPath: show.posterPath,
+        slug: show.slug,
+        status: show.status,
+        title: show.title,
+      },
       listId,
       userId: user.id,
     });

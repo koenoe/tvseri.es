@@ -34,7 +34,7 @@ import { writeWatchedBatch } from '@/lib/imports/write';
 import { MIN_OPEN_MS } from '@/lib/upstream/breaker';
 import { db, sqsMessages } from './db';
 import { fakeFetch, onTmdb } from './fakeHttp';
-import { fakeShow } from './fixtures/tmdb';
+import { fakeProviderCatalogue, fakeShow } from './fixtures/tmdb';
 import { lambdaContext } from './lambdaContext';
 import { seedLibrary } from './library';
 import { measureReads } from './readUnits';
@@ -1181,13 +1181,15 @@ describe('a sync run', () => {
     ];
     await syncNow();
     const [first] = queued();
-    for (const outcome of [{ later: 300 }, { later: 300 }, 'failed']) {
-      expect(await runSync(first!, () => true, noPause)).toEqual(outcome);
-    }
     // As if the failed run had written this episode before it stopped
+    // (written first: a write reads the show, and the failures below open
+    // TMDB's breaker)
     await writeWatchedBatch(USER_ID, syncTag('netflix', first!.runId), [
       showOneEpisode,
     ]);
+    for (const outcome of [{ later: 300 }, { later: 300 }, 'failed']) {
+      expect(await runSync(first!, () => true, noPause)).toEqual(outcome);
+    }
 
     onTmdb('/search/tv', { results: [] }, { query: { query: 'broken' } });
     // The failed runs' 500s opened TMDB's breaker (their other search came
@@ -2436,6 +2438,10 @@ describe('a sync through any reader', () => {
     watchedAt,
   });
   const PROVIDER = { id: 99, logo: '', logoPath: '/x.jpg', name: 'Elsewhere' };
+  // The service the fake reader writes as, in TMDB's list
+  beforeEach(() => {
+    fakeProviderCatalogue([PROVIDER]);
+  });
 
   /** A reader for a service the loop knows nothing about */
   const fakeReader = (
@@ -3124,6 +3130,10 @@ describe('a sync through any reader', () => {
 
 describe('an unfinished episode with a later one started after it', () => {
   const PROVIDER = { id: 99, logo: '', logoPath: '/x.jpg', name: 'Elsewhere' };
+  // The service the fake reader writes as, in TMDB's list
+  beforeEach(() => {
+    fakeProviderCatalogue([PROVIDER]);
+  });
 
   /** Show One, Season 1: as a service names it */
   const showOne = (
@@ -3369,6 +3379,10 @@ describe('an unfinished episode with a later one started after it', () => {
 // HS States 4: a sync matched the wrong show; later syncs skip that match
 describe('not this show', () => {
   const PROVIDER = { id: 99, logo: '', logoPath: '/x.jpg', name: 'Elsewhere' };
+  // The service the fake reader writes as, in TMDB's list
+  beforeEach(() => {
+    fakeProviderCatalogue([PROVIDER]);
+  });
   const BASE = '/me/connections/netflix/not-this-show';
 
   /** Show One, Season 1, as the service names it */

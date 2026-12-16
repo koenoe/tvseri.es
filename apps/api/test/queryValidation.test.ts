@@ -88,9 +88,11 @@ describe('more bounded inputs', () => {
     );
   });
 
-  it('a list item needs a positive integer id, bounded strings and a plausible time', async () => {
+  it('a list item needs a positive integer id and a plausible time; what it shows is TMDB’s', async () => {
     const { seedUser, USER_ID } = await import('./seed');
+    const { fakeShow } = await import('./fixtures/tmdb');
     seedUser();
+    fakeShow({ id: 1, seasons: [{ airDate: '2020-01-01', episodes: 1 }] });
     const add = (body: Record<string, unknown>) =>
       request(`/user/${USER_ID}/list/favorites`, {
         as: USER_ID,
@@ -108,7 +110,8 @@ describe('more bounded inputs', () => {
     expect((await add({})).status).toBe(201);
     expect((await add({ id: 1.5 })).status).toBe(400);
     expect((await add({ id: -1 })).status).toBe(400);
-    expect((await add({ title: 'x'.repeat(1001) })).status).toBe(400);
+    // Ignored: the title is TMDB's, whatever an old client sends
+    expect((await add({ title: 'x'.repeat(1001) })).status).toBe(201);
     expect((await add({ createdAt: 12 })).status).toBe(400);
   });
 });

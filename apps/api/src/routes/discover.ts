@@ -1,23 +1,14 @@
 import { vValidator } from '@hono/valibot-validator';
-import {
-  CACHE_LIFE,
-  LANDING_TYPES,
-  WATCH_PROVIDER_PREDEFINED_COLOR,
-} from '@tvseri.es/constants';
-import {
-  normalizeDiscoverQuery,
-  parseDiscoverPage,
-  type WatchProvider,
-} from '@tvseri.es/schemas';
-import { UNKNOWN_COLOR } from '@tvseri.es/utils';
+import { CACHE_LIFE, LANDING_TYPES } from '@tvseri.es/constants';
+import { normalizeDiscoverQuery, parseDiscoverPage } from '@tvseri.es/schemas';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import * as v from 'valibot';
 
 import { readThroughDay } from '@/lib/db/cache/readThroughDay';
-import { detectDominantColorsFromImages } from '@/lib/detectDominantColorFromImage';
 import { buildGoDeeper } from '@/lib/goDeeper';
 import { getLandingCounts, getLandingFacts } from '@/lib/landingFacts';
+import { withProviderColors } from '@/lib/providerColors';
 import { fetchDiscoverTvSeries } from '@/lib/tmdb/discover';
 import { fetchCountries, fetchLanguages } from '@/lib/tmdb/reference';
 import { fetchWatchProviders } from '@/lib/tmdb/watchProviders';
@@ -26,28 +17,6 @@ import { DayQuerySchema } from '@/utils/dayParam';
 import { WatchProvidersQuerySchema } from '@/utils/params';
 
 const app = new Hono();
-
-const enrichWatchProvidersWithColors = async (
-  watchProviders: WatchProvider[],
-) => {
-  // Only providers without a predefined colour need a (cached) detection
-  const detectedColors = await detectDominantColorsFromImages({
-    paths: watchProviders.flatMap((provider) =>
-      !WATCH_PROVIDER_PREDEFINED_COLOR[provider.name] && provider.logoPath
-        ? [provider.logoPath]
-        : [],
-    ),
-    size: 'w92',
-  });
-
-  return watchProviders.map((provider) => ({
-    ...provider,
-    color:
-      WATCH_PROVIDER_PREDEFINED_COLOR[provider.name] ||
-      (provider.logoPath ? detectedColors.get(provider.logoPath) : undefined) ||
-      UNKNOWN_COLOR,
-  }));
-};
 
 app.get('/', async (c) => {
   const page = parseDiscoverPage(c.req.query('page'));
@@ -171,8 +140,7 @@ app.get(
     c.header('Cache-Control', cacheHeader('medium'));
 
     if (includeColors === 'true') {
-      const enrichedWatchProviders =
-        await enrichWatchProvidersWithColors(watchProviders);
+      const enrichedWatchProviders = await withProviderColors(watchProviders);
       return c.json(enrichedWatchProviders);
     }
 

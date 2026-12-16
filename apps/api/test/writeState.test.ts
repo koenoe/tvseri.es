@@ -452,7 +452,7 @@ describe('a write answers the series’ new state when asked (?include=state)', 
 
     const marked = await mark(show, [2], '');
     expect(await marked.text()).toMatchInlineSnapshot(
-      `"[{"source":"here","episodeAirDate":"2020-01-01","episodeNumber":2,"episodeStillPath":null,"episodeTitle":"E2","posterPath":"/p.jpg","runtime":30,"seasonNumber":1,"seriesId":9690,"slug":"s","title":"S","userId":"01JUSERAAAAAAAAAAAAAAAAAAA","watchedAt":1794355200000,"watchProviderId":null,"watchProviderLogoPath":null,"watchProviderName":null}]"`,
+      `"[{"source":"here","episodeAirDate":"2020-01-08T00:00:00.000Z","episodeNumber":2,"episodeStillPath":"/still-1-2.jpg","episodeTitle":"Episode 2","posterPath":"/poster-9690.jpg","runtime":30,"seasonNumber":1,"seriesId":9690,"slug":"show-9690","title":"Show 9690","userId":"01JUSERAAAAAAAAAAAAAAAAAAA","watchedAt":1794355200000,"watchProviderId":null,"watchProviderLogoPath":null,"watchProviderName":null}]"`,
     );
     const listed = await request(`/user/${USER_ID}/list/favorites`, {
       as: USER_ID,

@@ -3,6 +3,15 @@
  * enrichment a caller draws (the admin's picks, colours, logo checks,
  * MDBList's lists), over the raw TMDB reads in lib/tmdb.
  */
+
+export {
+  providerForWrite,
+  providersForWrite,
+  showForWrite,
+  showsForWrite,
+  UnknownSeriesError,
+  UnknownWatchProviderError,
+} from './forWrite';
 export { fetchTvSeriesImageChoices } from './imageChoices';
 export {
   fetchMostPopularTvSeriesThisMonth,

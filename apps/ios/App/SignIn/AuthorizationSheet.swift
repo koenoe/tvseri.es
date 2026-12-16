@@ -4,17 +4,25 @@ import UIKit
 /// One run of the system's authorization sheet (`ASAuthorizationController`)
 /// as an async call: Sign in with Apple, a saved passkey, or a new passkey,
 /// alone or together in one sheet. Answers what the member picked, `nil`
-/// when they closed it, or throws the platform's error.
+/// when they closed it, or throws the platform's error. One sheet at a time:
+/// a call while one is up answers `nil` at once and the sheet up stays.
 @MainActor
 final class AuthorizationSheet: NSObject {
     /// The sheet up: the controller holds its delegate weakly, so this keeps
-    /// it alive until the platform answers.
+    /// it alive until the platform answers. A second sheet put here released
+    /// the first, whose call then never answered: sign-in hung (15 Dec).
     private static var inFlight: AuthorizationSheet?
 
     private var continuation: CheckedContinuation<ASAuthorization?, any Error>?
     private var controller: ASAuthorizationController?
 
-    static func perform(_ requests: [ASAuthorizationRequest]) async throws -> ASAuthorization? {
+    /// `run` puts the sheet up (tests stand in for the platform).
+    static func perform(
+        _ requests: [ASAuthorizationRequest],
+        run: (ASAuthorizationController) -> Void = { $0.performRequests() }
+    ) async throws -> ASAuthorization? {
+        // Refused, as a closed sheet: the member is already answering one.
+        guard inFlight == nil else { return nil }
         let sheet = AuthorizationSheet()
         let controller = ASAuthorizationController(authorizationRequests: requests)
         controller.delegate = sheet
@@ -23,7 +31,7 @@ final class AuthorizationSheet: NSObject {
         inFlight = sheet
         return try await withCheckedThrowingContinuation { continuation in
             sheet.continuation = continuation
-            controller.performRequests()
+            run(controller)
         }
     }
 

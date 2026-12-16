@@ -26,7 +26,7 @@ import { seasonForMark } from '@/lib/marking/catalog';
 import { searchTvSeries } from '@/lib/tmdb/discover';
 import { db } from './db';
 import { onTmdb } from './fakeHttp';
-import { fakeShow } from './fixtures/tmdb';
+import { fakeProviderCatalogue, fakeShow } from './fixtures/tmdb';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 import { runSync } from './syncStep';
@@ -584,6 +584,8 @@ beforeEach(() => {
     vi.spyOn(console, level).mockImplementation(() => {});
   }
   fakeKms();
+  // The fake reader's service, in TMDB's list
+  fakeProviderCatalogue([{ id: 99, logoPath: '/x.jpg', name: 'Fake' }]);
   fakeShow({
     id: 1,
     name: 'Show One',

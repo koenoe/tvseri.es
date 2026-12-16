@@ -70,7 +70,7 @@ import {
 } from '@/lib/stats/nightModel';
 import { unwatchedPopular } from '@/lib/stats/popularModel';
 import { headline, sentenceText, yearSentence } from '@/lib/stats/sentence';
-import { buildServices } from '@/lib/stats/servicesModel';
+import { buildServices, serviceStatusWords } from '@/lib/stats/servicesModel';
 import { buildTimeline, endReference } from '@/lib/stats/showsModel';
 import {
   hasShareCard,
@@ -87,19 +87,6 @@ import {
 
 import { AppNotFound, degradedIf } from '../appRoute';
 import { identityOf } from './profileUser';
-
-const statusWord = (
-  kind: 'synced' | 'listed' | 'unlisted',
-  username: string,
-) =>
-  kind === 'synced'
-    ? 'Synced'
-    : kind === 'listed'
-      ? `In ${username}’s services`
-      : `Not in ${username}’s services`;
-
-const statusShortWord = (kind: 'synced' | 'listed' | 'unlisted') =>
-  kind === 'synced' ? 'Synced' : kind === 'listed' ? 'Listed' : 'Not listed';
 
 /**
  * A series' art; a read that throws counts as failed, as `Unavailable` does
@@ -621,17 +608,20 @@ export async function answerProfileStats(
         statusLong: u.line,
         statusShort: 'Unused',
       })),
-      used: builtServices.used.map((u) => ({
-        count: Number.parseInt(u.shows, 10) || 0,
-        fraction: usedMax > 0 ? u.bar / 100 : 0,
-        logo: u.logo ?? '',
-        name: u.name,
-        statusKind: u.status === 'unlisted' ? 'not-listed' : u.status,
-        statusLong: statusWord(u.status, userLoaded.username),
-        statusShort: statusShortWord(u.status),
-        subtitle: u.line,
-        topShows: [],
-      })),
+      used: builtServices.used.map((u) => {
+        const words = serviceStatusWords(u.status, userLoaded.username);
+        return {
+          count: Number.parseInt(u.shows, 10) || 0,
+          fraction: usedMax > 0 ? u.bar / 100 : 0,
+          logo: u.logo ?? '',
+          name: u.name,
+          statusKind: u.status === 'unlisted' ? 'not-listed' : u.status,
+          statusLong: words.long,
+          statusShort: words.short,
+          subtitle: u.line,
+          topShows: [],
+        };
+      }),
       usedCount: builtServices.count,
     },
     shareCardPath: shareAllowed

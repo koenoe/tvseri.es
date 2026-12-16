@@ -2024,7 +2024,7 @@ nonisolated enum DemoProfileData {
             "logo": "https://image.tmdb.org/t/p/w92/6uhKBfmtzFqOcLousHwZuzcrScK.jpg",
             "name": "Apple TV",
             "statusKind": "synced",
-            "statusLong": "Synced from Apple TV",
+            "statusLong": "Synced",
             "statusShort": "Synced",
             "subtitle": "Severance, Bad Monkey",
             "topShows": ["Severance", "Bad Monkey"]

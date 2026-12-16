@@ -18,6 +18,27 @@ export type ListedService = Readonly<{
  */
 export type ServiceStatus = 'synced' | 'listed' | 'unlisted';
 
+/**
+ * A service's status as the Services lane words it, on the web and in the
+ * app: `long` from md, `short` on a phone. Synced says no name: the row
+ * already names the service.
+ */
+export const serviceStatusWords = (
+  status: ServiceStatus | 'unused',
+  username: string,
+): Readonly<{ long: string; short: string }> => {
+  switch (status) {
+    case 'synced':
+      return { long: 'Synced', short: 'Synced' };
+    case 'listed':
+      return { long: `In ${username}’s services`, short: 'Listed' };
+    case 'unlisted':
+      return { long: `Not in ${username}’s services`, short: 'Not listed' };
+    default:
+      return { long: 'Listed, not used', short: 'Unused' };
+  }
+};
+
 export type UsedService = Readonly<{
   key: string;
   name: string;

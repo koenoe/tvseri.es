@@ -12,6 +12,7 @@ import ServiceIcon, {
 import cn from '@/lib/cn';
 
 import { getProviders, isUnavailable } from '@/lib/stats/loaders';
+import { serviceStatusWords } from '@/lib/stats/servicesModel';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
 import Lane, { LaneGhost } from '../ui/Lane';
@@ -32,41 +33,21 @@ type Chip = Readonly<{
   short: string;
 }>;
 
-const chipFor = (
-  status: ServiceStatus | 'unused',
-  name: string,
-  username: string,
-): Chip => {
-  switch (status) {
-    case 'synced':
-      return {
-        filled: true,
-        glyph: linkGlyph,
-        label: `Synced from ${name}`,
-        short: 'Synced',
-      };
-    case 'listed':
-      return {
-        filled: true,
-        glyph: variantWalletGlyph,
-        label: `In ${username}’s services`,
-        short: 'Listed',
-      };
-    case 'unlisted':
-      return {
-        filled: false,
-        glyph: plusGlyph,
-        label: `Not in ${username}’s services`,
-        short: 'Not listed',
-      };
-    default:
-      return {
-        filled: false,
-        glyph: variantWalletGlyph,
-        label: 'Listed, not used',
-        short: 'Unused',
-      };
-  }
+const GLYPH: Readonly<Record<ServiceStatus | 'unused', Glyph>> = {
+  listed: variantWalletGlyph,
+  synced: linkGlyph,
+  unlisted: plusGlyph,
+  unused: variantWalletGlyph,
+};
+
+const chipFor = (status: ServiceStatus | 'unused', username: string): Chip => {
+  const words = serviceStatusWords(status, username);
+  return {
+    filled: status === 'synced' || status === 'listed',
+    glyph: GLYPH[status],
+    label: words.long,
+    short: words.short,
+  };
 };
 
 const LOGO: ServiceIconLayout = {
@@ -209,7 +190,7 @@ function UsedRow({
   service,
   username,
 }: Readonly<{ service: UsedService; username: string }>) {
-  const chip = chipFor(service.status, service.name, username);
+  const chip = chipFor(service.status, username);
   const strong = service.status !== 'unlisted';
   return (
     <ServiceRow
@@ -229,7 +210,7 @@ function UnusedRow({
   service,
   username,
 }: Readonly<{ service: UnusedService; username: string }>) {
-  const chip = chipFor('unused', service.name, username);
+  const chip = chipFor('unused', username);
   return (
     <ServiceRow
       bar={0}

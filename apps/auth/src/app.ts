@@ -9,7 +9,7 @@ import {
   APPLE_REFUSED_DESCRIPTION,
   GOOGLE_UNVERIFIED_DESCRIPTION,
 } from '@tvseri.es/constants';
-import { subjects, type User } from '@tvseri.es/schemas';
+import { subjects } from '@tvseri.es/schemas';
 import { authSubject } from '@tvseri.es/utils';
 import { Hono } from 'hono';
 import { csrf } from 'hono/csrf';
@@ -42,6 +42,7 @@ import {
   edgeKeyCheck,
   sendSourceFor,
 } from './lib/sendLimits';
+import type { SignedIn } from './lib/signedIn';
 import { contentSecurityPolicy, FONT } from './ui/assets';
 import { CodeUI } from './ui/code';
 import { clientHint, doorFor, hintCookie } from './ui/door';
@@ -54,8 +55,6 @@ import { changeAddressPage, SelectUI } from './ui/select';
  * back” before it leaves.
  */
 export const SCRIPT_HEADER = 'x-tvs-js';
-
-type SignedIn = Pick<User, 'id' | 'role'>;
 
 /** A native sign-in that didn't go through, answered as `/token`'s JSON */
 type NativeRefusal = Readonly<{

@@ -15,14 +15,7 @@ import { Note, type NoteCopy } from './note';
 
 const NAMES: Readonly<Record<string, string>> = {
   apple: 'Apple',
-  discord: 'Discord',
-  facebook: 'Facebook',
-  github: 'GitHub',
   google: 'Google',
-  microsoft: 'Microsoft',
-  slack: 'Slack',
-  twitch: 'Twitch',
-  x: 'X',
 };
 
 // Up to 3 providers each get a full-width “Continue with …”; from 4 they sit

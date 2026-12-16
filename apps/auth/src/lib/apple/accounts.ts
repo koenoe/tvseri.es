@@ -1,8 +1,6 @@
-import type { User } from '@tvseri.es/schemas';
+import type { SignedIn } from '../signedIn';
 
 import { AppleRefused } from './errors';
-
-type SignedIn = Pick<User, 'id' | 'role'>;
 
 /** Who an Apple identity token names, its claims read (`identity.ts`) */
 export type AppleIdentity = Readonly<{

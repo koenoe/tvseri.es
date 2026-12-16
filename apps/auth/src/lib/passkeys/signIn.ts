@@ -9,13 +9,11 @@ import {
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
 } from '@simplewebauthn/server';
-import type { User } from '@tvseri.es/schemas';
 import {
   PASSKEY_CHALLENGE_TTL,
   type StoredPasskey,
 } from '@tvseri.es/utils/passkeys';
-
-type SignedIn = Pick<User, 'id' | 'role'>;
+import type { SignedIn } from '../signedIn';
 
 /** The relying party a sign-in is checked against */
 export type PasskeyRelyingParty = Readonly<{
@@ -292,7 +290,6 @@ export function createPasskeySignIn({
         userVerification: 'preferred',
       });
     },
-    rp,
 
     /**
      * `source`: the network the answer came from (`sendSourceFor`), whose

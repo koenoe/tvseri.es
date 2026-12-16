@@ -1,5 +1,5 @@
-import { GetItemCommand, UpdateItemCommand } from '@aws-sdk/client-dynamodb';
-import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
+import { UpdateItemCommand } from '@aws-sdk/client-dynamodb';
+import { marshall } from '@aws-sdk/util-dynamodb';
 import { RoleSchema } from '@tvseri.es/schemas';
 import { passkeyClaimKey, passkeysKey, userKey } from '@tvseri.es/utils';
 import { readStoredPasskeys } from '@tvseri.es/utils/passkeys';
@@ -7,6 +7,7 @@ import { Resource } from 'sst';
 
 import type { PasskeyAccounts } from '../passkeys/signIn';
 import client from './client';
+import { getItem } from './getItem';
 
 /**
  * A sign-in's share of the passkeys the API adds (apps/api/src/lib/db/passkeys.ts):
@@ -14,17 +15,6 @@ import client from './client';
  * passkey added or removed a moment ago counts, and the counter and last
  * use moved on each sign-in.
  */
-
-const getItem = async (pk: string) => {
-  const { Item } = await client.send(
-    new GetItemCommand({
-      ConsistentRead: true,
-      Key: marshall({ pk }),
-      TableName: Resource.AuthUsers.name,
-    }),
-  );
-  return Item ? unmarshall(Item) : undefined;
-};
 
 const isConditionFailure = (error: unknown) =>
   error instanceof Error && error.name === 'ConditionalCheckFailedException';

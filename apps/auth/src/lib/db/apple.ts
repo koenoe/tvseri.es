@@ -1,9 +1,8 @@
 import {
   ConditionalCheckFailedException,
-  GetItemCommand,
   PutItemCommand,
 } from '@aws-sdk/client-dynamodb';
-import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
+import { marshall } from '@aws-sdk/util-dynamodb';
 import { appleClaimKey, appleTokensKey } from '@tvseri.es/utils';
 import { APPLE_SEAL_SERVICE } from '@tvseri.es/utils/apple';
 import { encryptSecret } from '@tvseri.es/utils/sealedSecret';
@@ -12,17 +11,7 @@ import { Resource } from 'sst';
 import type { AppleAccounts } from '../apple/accounts';
 import type { KeepAppleToken } from '../apple/complete';
 import client from './client';
-
-const getItem = async (pk: string) => {
-  const { Item } = await client.send(
-    new GetItemCommand({
-      ConsistentRead: true,
-      Key: marshall({ pk }),
-      TableName: Resource.AuthUsers.name,
-    }),
-  );
-  return Item ? unmarshall(Item) : undefined;
-};
+import { getItem } from './getItem';
 
 /** The user an Apple ID's claim names (`APPLE#<sub>`) */
 export const findAppleClaim: AppleAccounts['findClaim'] = async (sub) => {

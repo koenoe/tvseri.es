@@ -36,19 +36,31 @@ export function recordFollow(userId: string, delta: 1 | -1): void {
 
 /**
  * A count to show: `count` from the server, plus the change made here
- * since, until the server's count moves (then it already holds it).
+ * since, until the server's count moves (then it already holds it). A change
+ * after it moved counts from that count, not from the one before it.
  */
 function useShown(change: Change | undefined, count: number): number {
   const [seen, setSeen] = useState<Readonly<{
+    /** The server's count this change adds to */
     base: number;
     id: number;
+    /** `change.delta` when it was seen */
+    delta: number;
+    /** The part of `delta` the base already holds */
+    held: number;
   }> | null>(null);
   if (change && seen?.id !== change.id) {
-    // The count shown when this follow happened: the base it adds to
-    setSeen({ base: seen?.base ?? count, id: change.id });
+    const moved = seen !== null && seen.base !== count;
+    setSeen({
+      base: seen && !moved ? seen.base : count,
+      delta: change.delta,
+      held: moved ? seen.delta : (seen?.held ?? 0),
+      id: change.id,
+    });
   }
-  const base = change && seen?.id === change.id ? seen.base : null;
-  return change && base === count ? count + change.delta : count;
+  return change && seen?.id === change.id && seen.base === count
+    ? count + change.delta - seen.held
+    : count;
 }
 
 export function useFollowersShown(userId: string, count: number): number {

@@ -54,6 +54,28 @@ describe('FollowersCount', () => {
     ).toBeTruthy();
   });
 
+  it('an unfollow after the server counted the follow comes off that count', () => {
+    const { rerender } = render(
+      <FollowersCount followers={10} following={0} userId="u-follow-9" />,
+    );
+    act(() => recordFollow('u-follow-9', 1));
+    // The stream counted the follow
+    rerender(
+      <FollowersCount followers={11} following={0} userId="u-follow-9" />,
+    );
+    act(() => recordFollow('u-follow-9', -1));
+    expect(
+      screen.getByText(spokenLine('10 followers · 0 following')),
+    ).toBeTruthy();
+    // ...and once the stream counts the unfollow too
+    rerender(
+      <FollowersCount followers={10} following={0} userId="u-follow-9" />,
+    );
+    expect(
+      screen.getByText(spokenLine('10 followers · 0 following')),
+    ).toBeTruthy();
+  });
+
   it('takes an unfollow back off', () => {
     render(<FollowersCount followers={5} following={0} userId="u-follow-2" />);
     act(() => recordFollow('u-follow-2', -1));

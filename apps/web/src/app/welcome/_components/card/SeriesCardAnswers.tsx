@@ -14,6 +14,8 @@ import {
 import { picksEpisode, type WelcomeAnswer } from '@/lib/welcome/answers';
 import { fill } from '@/lib/welcome/copy';
 
+import { PICKER_NOTE } from './PickerPanel';
+
 const ANSWER_BUTTON = 'shrink-0 whitespace-nowrap';
 
 type Props = Readonly<{
@@ -29,9 +31,10 @@ type Props = Readonly<{
 /**
  * The focus card's answer controls: Watchlist for any unaired series (both
  * Watching and Watched), Watching's two choices (Up to / Just started: a
- * series seen all of belongs on Watched), or Watched's season stops (All of
- * it + Up to season n; for one season, All of it + Part of it…, which opens
- * the episode picker). Buttons wrap rather than truncate so every choice
+ * series seen all of belongs on Watched), or Watched's: All of it, and the
+ * stops that put it on Stopped (Stopped after Sn; for one season, Stopped
+ * part way…, which opens the episode picker), with the note that says so.
+ * Buttons wrap rather than truncate so every choice
  * reads in full.
  */
 export default function SeriesCardAnswers({
@@ -101,7 +104,8 @@ export default function SeriesCardAnswers({
   const pickSeasonStop = (seasonNumber: number) =>
     onChoose({ kind: 'season', seasonNumber });
   const compactStops = seasons.length > COMPACT_SEASON_LIMIT;
-  const partOf = picksEpisode(mode, seasons);
+  const partWay = picksEpisode(mode, seasons);
+  const stops = compactStops || partWay || stopSeasons.length > 0;
 
   return (
     <div className="flex flex-col items-start gap-3">
@@ -118,7 +122,7 @@ export default function SeriesCardAnswers({
         >
           {welcome.watched.allOfIt}
         </Button>
-        {compactStops || partOf ? (
+        {compactStops || partWay ? (
           <Button
             className={ANSWER_BUTTON}
             data-stage-focus=""
@@ -127,11 +131,15 @@ export default function SeriesCardAnswers({
             size="lg"
             variant="glass"
           >
-            {partOf ? welcome.watched.partOf : welcome.watched.pickSeason}
+            {partWay
+              ? welcome.watched.stoppedPartWay
+              : welcome.watched.pickSeason}
           </Button>
         ) : (
           stopSeasons.map((seasonNumber) => {
-            const label = fill(welcome.watched.upToSeason, { n: seasonNumber });
+            const label = fill(welcome.watched.stoppedAfter, {
+              label: `S${seasonNumber}`,
+            });
             const chooseSeason = () => pickSeasonStop(seasonNumber);
             return (
               <Button
@@ -147,6 +155,7 @@ export default function SeriesCardAnswers({
           })
         )}
       </div>
+      {stops ? <p className={PICKER_NOTE}>{welcome.watched.stopNote}</p> : null}
     </div>
   );
 }

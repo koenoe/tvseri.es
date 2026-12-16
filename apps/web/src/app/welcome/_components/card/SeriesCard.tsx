@@ -27,14 +27,23 @@ import useStageFocus from './useStageFocus';
 const WORDS_COLUMN =
   'relative mt-auto mb-8 ml-10 flex max-w-[660px] flex-col items-start gap-5 lg:mb-12 lg:ml-14 max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:max-w-none max-[56rem]:px-5 max-[56rem]:pb-[max(24px,env(safe-area-inset-bottom))]';
 
-/** The seasons to offer: the viewer's (`seasonsToOffer`) once seeded, the card's count before */
+/**
+ * The seasons to offer: the viewer's (`seasonsToOffer`) once seeded, the
+ * card's aired count before, and the tile's count while the card loads, so
+ * the choices (the stops, or Stopped part way…) take their shape on the
+ * first frame
+ */
 const cardSeasons = (
   view: Parameters<typeof seasonsToOffer>[0] | undefined,
   card: WelcomeCard | null | undefined,
+  tileSeasons: number | null | undefined,
 ): ReadonlyArray<number> =>
   view
     ? seasonsToOffer(view)
-    : Array.from({ length: card?.seasons ?? 0 }, (_, index) => index + 1);
+    : Array.from(
+        { length: (card ? card.seasons : tileSeasons) ?? 0 },
+        (_, index) => index + 1,
+      );
 
 type Props = Readonly<{
   mode: 'watched' | 'watching';
@@ -69,7 +78,7 @@ export default function SeriesCard({
   const pickingUpTo = seriesId !== null && pickingUpToFor === seriesId;
   const pageColor = toPageColor(card?.backdropColor ?? current?.backdropColor);
   const surfaceStyle = { '--color-page': pageColor } as CSSProperties;
-  const seasons = cardSeasons(view, card);
+  const seasons = cardSeasons(view, card, current?.seasons);
   const dialogTitle = current?.title ?? '';
   const stageKey = pickingUpTo ? `picker-${seriesId}` : `rich-${seriesId}`;
 

@@ -53,10 +53,11 @@ const card: WelcomeCard = {
   year: '2008',
 };
 
-/** The card's season count, set per test (a one-season series) */
-const shape = { seasons: 8 };
+/** The card's season count, set per test (a one-season series), or still loading */
+const shape = { loading: false, seasons: 8 };
 vi.mock('../../_lib/useSeriesCard', () => ({
-  default: () => ({ ...card, seasons: shape.seasons }),
+  default: () =>
+    shape.loading ? undefined : { ...card, seasons: shape.seasons },
 }));
 vi.mock('./useSeriesSeed', () => ({
   default: () => ({ failed: false, retry: () => undefined, view: undefined }),
@@ -104,6 +105,7 @@ afterAll(() => {
 });
 afterEach(() => {
   cleanup();
+  shape.loading = false;
   shape.seasons = 8;
 });
 
@@ -185,34 +187,57 @@ describe('SeriesCard season stops', () => {
   });
 });
 
-describe('SeriesCard on Watched, a one-season series', () => {
-  it('offers All of it and Part of it…, and Part of it… opens the episode picker, focus and Back as I’m up to…', () => {
+describe('SeriesCard on Watched: All of it, or where it stopped', () => {
+  const button = (name: string) => screen.queryByRole('button', { name });
+
+  it('labels the stops Stopped after S1… for every season but the last, which is All of it', () => {
+    shape.seasons = 4;
+    renderCard('watched');
+    expect(button(welcome.watched.allOfIt)).not.toBeNull();
+    for (const label of ['S1', 'S2', 'S3']) {
+      expect(button(`Stopped after ${label}`), label).not.toBeNull();
+    }
+    expect(button('Stopped after S4')).toBeNull();
+    expect(button(welcome.watched.stoppedPartWay)).toBeNull();
+  });
+
+  it('offers Stopped part way… on a one-season series, opening the episode picker with focus and Back as I’m up to…', () => {
     shape.seasons = 1;
     renderCard('watched');
-    expect(
-      screen.getByRole('button', { name: welcome.watched.allOfIt }),
-    ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Up to season/ })).toBeNull();
-    const partOf = screen.getByRole('button', {
-      name: welcome.watched.partOf,
+    expect(button(welcome.watched.allOfIt)).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /^Stopped after/ })).toBeNull();
+    const partWay = screen.getByRole('button', {
+      name: welcome.watched.stoppedPartWay,
     });
-    pressWithKeyboard(partOf);
-    const question = screen.getByRole('heading', {
-      name: 'Which episode did you watch last?',
-    });
-    expect(document.activeElement).toBe(question);
+    pressWithKeyboard(partWay);
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', {
+        name: 'Which episode did you watch last?',
+      }),
+    );
     pressWithKeyboard(screen.getByRole('button', { name: 'Back' }));
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: welcome.watched.partOf }),
+      screen.getByRole('button', { name: welcome.watched.stoppedPartWay }),
     );
   });
 
-  it('keeps the season stops for a series with more seasons', () => {
-    shape.seasons = 3;
+  it('says under the stops that they go on Stopped, and not where only All of it shows', () => {
+    shape.seasons = 2;
     renderCard('watched');
-    expect(
-      screen.queryByRole('button', { name: welcome.watched.partOf }),
-    ).toBeNull();
-    expect(screen.getByRole('button', { name: 'Up to season 2' })).toBeTruthy();
+    expect(screen.getByText(welcome.watched.stopNote)).toBeTruthy();
+    cleanup();
+    shape.seasons = 0;
+    renderCard('watched');
+    expect(screen.queryByText(welcome.watched.stopNote)).toBeNull();
+  });
+
+  // the row takes its shape on the first frame: nothing moves when the card lands
+  it('draws the choices from the tile’s season count while the card loads', () => {
+    shape.loading = true;
+    renderCard('watched');
+    expect(button('Stopped after S7')).toBeNull();
+    // the tile's 8 seasons are more than fit as buttons
+    expect(button(welcome.watched.pickSeason)).not.toBeNull();
+    expect(screen.getByText(welcome.watched.stopNote)).toBeTruthy();
   });
 });

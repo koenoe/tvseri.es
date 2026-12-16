@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
 
+/** A picker's quiet note ("Marks it and everything before it."), and the answers' stop note */
+export const PICKER_NOTE = 'text-caption text-white/60';
+
 const PICKER_PANEL =
   'flex w-full flex-col gap-4 rounded-16 bg-white/8 p-5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] backdrop-blur-md';
 
@@ -24,7 +27,7 @@ export default function PickerPanel({
         >
           {title}
         </h3>
-        <p className="text-caption text-white/60">{note}</p>
+        <p className={PICKER_NOTE}>{note}</p>
       </div>
       {children}
     </div>

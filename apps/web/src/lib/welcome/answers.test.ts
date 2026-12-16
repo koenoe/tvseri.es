@@ -4,6 +4,7 @@ vi.mock('next/navigation', () => ({
   unstable_isUnrecognizedActionError: () => false,
 }));
 
+import { airedRegularEpisodes } from '@/lib/marking/progress';
 import { flush, SERIES, setup } from '@/lib/marking/testing/commandsHarness';
 
 import {
@@ -51,11 +52,16 @@ describe('writeFor', () => {
     });
   });
 
-  it('Stopped part way… stops after the episode picked', () => {
+  it('Stopped part way… stops after the episode picked; at the last aired one it is all of it', () => {
     const ref = { episodeNumber: 2, seasonNumber: 1 };
-    expect(writeFor({ kind: 'stopAt', ref }, fresh().view())).toEqual({
+    const view = fresh().view();
+    expect(writeFor({ kind: 'stopAt', ref }, view)).toEqual({
       kind: 'stopAt',
       ref,
+    });
+    const last = airedRegularEpisodes(view).at(-1)!;
+    expect(writeFor({ kind: 'stopAt', ref: last }, view)).toEqual({
+      kind: 'markSeen',
     });
   });
 

@@ -102,7 +102,8 @@ const isWatchlisted = (view: SeriesBase) => view.status?.isWatchlisted === true;
  * now (`view`, seeded before the press): null when it changes nothing.
  * Just started marks the first aired episode alone; a season stop stops
  * after that season's last aired episode (`stopAt`: on Stopped), all of it
- * for the last aired season; Stopped part way… after the episode; Remove
+ * for the last aired season; Stopped part way… after the episode (all of it
+ * at the last aired one); Remove
  * unmarks the
  * regular episodes, or takes a series with none watched off the watchlist.
  */
@@ -117,8 +118,15 @@ export function writeFor(
     }
     case 'upTo':
       return { kind: 'markUpTo', ref: answer.ref };
-    case 'stopAt':
-      return { kind: 'stopAt', ref: answer.ref };
+    case 'stopAt': {
+      // history up to the last aired episode is all of it
+      const last = airedRegularEpisodes(view).at(-1);
+      return last &&
+        last.seasonNumber === answer.ref.seasonNumber &&
+        last.episodeNumber === answer.ref.episodeNumber
+        ? { kind: 'markSeen' }
+        : { kind: 'stopAt', ref: answer.ref };
+    }
     case 'seenAll':
       return { kind: 'markSeen' };
     case 'season': {

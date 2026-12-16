@@ -96,17 +96,25 @@ export function stopRestoredBy(
 }
 
 /**
- * Undo of a write that stopped the show (`stopAt`) puts back the answer it
- * replaced, as the stop's own Undo does (none: Paused asks again). Null
- * otherwise.
+ * Undo of a write that stopped the show (`stopAt`): the answer it replaced
+ * comes back, as the stop's own Undo puts it (none: Paused asks again); a
+ * show stopped before, at another place, is stopped again where it was (the
+ * API places it from the marks put back). Null otherwise.
  */
 export function stopUndoneBy(
   prior: SeriesBase,
   current: SeriesBase,
 ): MarkingOp | null {
-  return !isStopped(prior.prefs) && isStopped(current.prefs)
-    ? { kind: 'prefs', patch: { paused: prior.prefs?.paused ?? null } }
-    : null;
+  if (!isStopped(current.prefs)) {
+    return null;
+  }
+  if (!isStopped(prior.prefs)) {
+    return { kind: 'prefs', patch: { paused: prior.prefs?.paused ?? null } };
+  }
+  const was = prior.prefs?.stoppedAt ?? null;
+  return was?.code === current.prefs?.stoppedAt?.code
+    ? null
+    : { kind: 'prefs', patch: { paused: 'stop', stoppedAt: was } };
 }
 
 /** The stop `ops` leave: stopped, not, or unchanged (`undefined`) */

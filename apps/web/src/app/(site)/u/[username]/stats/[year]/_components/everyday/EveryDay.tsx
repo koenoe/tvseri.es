@@ -28,10 +28,7 @@ export default async function EveryDay({ user, year }: SectionProps) {
   const daily = await getDaily(user.id, year);
   if (isUnavailable(daily)) {
     return (
-      <StatsUnavailable
-        placeholder={<EveryDaySkeleton />}
-        title={'Every day'}
-      />
+      <StatsUnavailable placeholder={<EveryDaySkeleton />} title="Every day" />
     );
   }
   if (daily.activeDays === 0) {

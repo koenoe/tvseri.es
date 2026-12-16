@@ -58,8 +58,6 @@ export function FilterStatus({
 
 type Month = Readonly<{ key: MonthKey; title: string }>;
 
-const GO = CLEAR;
-
 const EVERYTHING =
   'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-meta font-medium whitespace-nowrap text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.2)] transition-[background-color,scale] duration-150 ease-out hover:bg-white/6 active:scale-96 max-md:hidden';
 
@@ -102,7 +100,7 @@ export function FilterZero({
       ) : null}
       <div className="mt-1 flex gap-2.5 max-md:mt-0">
         {next ? (
-          <Link className={GO} href={nextHref} onClick={jump}>
+          <Link className={CLEAR} href={nextHref} onClick={jump}>
             <span className="max-md:hidden">
               Go to the next month with some
             </span>

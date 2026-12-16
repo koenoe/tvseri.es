@@ -31,12 +31,12 @@ const CARD_ART = titleArt({ variant: 'card' });
 const GLASS =
   'bg-white/5 backdrop-blur-[12px] shadow-[inset_0_7px_14px_0_rgb(255_255_255/0.03),inset_0_0.5px_0.5px_0_rgb(255_255_255/0.06),inset_0_0.25px_0.25px_0_rgb(255_255_255/0.12),0_10px_15px_-3px_rgb(0_0_0/0.1),0_4px_6px_-4px_rgb(0_0_0/0.1)]';
 
+const LABEL_PILL = `absolute top-4 left-4 z-3 flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-caption text-white/80 ${GLASS}`;
+
 /**
  * The whole card links to the show. 300 tall, also on a phone, where it is full
  * width (as the landing's Start here tile).
  */
-const LABEL_PILL = `absolute top-4 left-4 z-3 flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-caption text-white/80 ${GLASS}`;
-
 function SpotlightArticle({
   card,
   label,
@@ -97,7 +97,7 @@ export default async function FirstAndLast({ user, year }: SectionProps) {
     return (
       <StatsUnavailable
         placeholder={<FirstAndLastSkeleton />}
-        title={'First and last'}
+        title="First and last"
       />
     );
   }

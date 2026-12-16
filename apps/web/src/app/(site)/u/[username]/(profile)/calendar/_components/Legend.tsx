@@ -16,9 +16,8 @@ const ITEM = 'inline-flex items-center gap-1.5';
 const DOT = 'size-2.5 rounded-full max-md:size-2';
 const PREMIERE = cn(DOT, MARK_FILL.premiere);
 const FINALE = cn(DOT, MARK_FILL.finale);
-const COUNT_ITEM = cn(ITEM, 'max-md:hidden');
-/** Desktop draws the held glyph, as its posters do; a phone its hollow ring */
-const HELD_ITEM = cn(ITEM, 'max-md:hidden');
+/** The count, and the held glyph (as the posters draw it), from md; a phone draws its hollow ring */
+const DESKTOP_ITEM = cn(ITEM, 'max-md:hidden');
 const HELD_DOT_ITEM = cn(ITEM, 'md:hidden');
 const HELD_SWATCH = cn(DOT, HELD_MARK);
 
@@ -38,12 +37,12 @@ export default function Legend({ held = false }: Readonly<{ held?: boolean }>) {
         <span className={FINALE} />
         Finale
       </span>
-      <span className={COUNT_ITEM}>
+      <span className={DESKTOP_ITEM}>
         <span className={COUNT_BADGE}>×N</span>· episodes that day
       </span>
       {held ? (
         <>
-          <span className={HELD_ITEM}>
+          <span className={DESKTOP_ITEM}>
             <span className={HELD_BADGE}>
               <Icon glyph={bingeGlyph} size={11} />
             </span>

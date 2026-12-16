@@ -64,7 +64,7 @@ function toOption(
  * Waiting to binge · Snoozed with their counts (`watchingStatus` says
  * which). The pick is in the URL (`?filter=`): each row links there, and a
  * plain press goes through `onFilter` (the toolbar's transition). Nothing
- * without counts (an API before them) or with neither filter.
+ * without counts (every shelf but Watching) or with neither filter.
  */
 export default function WatchingStatus({
   active,

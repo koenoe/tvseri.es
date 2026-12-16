@@ -25,7 +25,6 @@ struct WelcomeServicesStep: View {
     @State private var orderedRegion: String = ""
     @State private var droppedServices: [String] = []
     @State private var pendingSwitchSelected: [StreamingService] = []
-    @State private var retryingFailed = false
 
     var body: some View {
         ScrollView {
@@ -43,7 +42,7 @@ struct WelcomeServicesStep: View {
                 if let page = settingsData.services {
                     servicesContent(page)
                 } else if settingsData.servicesFailed {
-                    failedServicesCard
+                    WelcomeServicesFailedCard(welcome: welcome, settingsData: settingsData)
                 } else {
                     servicesContent(.placeholder)
                         .placeholderState()
@@ -94,50 +93,14 @@ struct WelcomeServicesStep: View {
             ? String(localized: .popularIn(page.region.inSentence))
             : String(localized: .matchingQuery(needle))
 
-        let gridGap: CGFloat = Spacing.s12
-
         VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s20 : Spacing.s24) {
             VStack(alignment: .leading, spacing: Spacing.s12) {
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
-                    Text(verbatim: heading)
-                        .kitFont(pose == .closed ? .tileTitle : .body, weight: .semibold)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.9)
-                    Spacer(minLength: Spacing.s8)
-                    Text(verbatim: countText)
-                        .kitFont(.meta)
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.6))
-                }
+                WelcomeServicesHeading(heading: heading, count: countText)
 
-                // Quiet inline region line matching prototype `.regionLine` + `.tlink`.
-                let origin = page.region.chosen ? welcome.region.fromAccount : welcome.region.fromDevice
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
-                    Text(verbatim: CountryFlag.emoji(page.region.code))
-                        .font(.system(size: 14))
-                        .accessibilityHidden(true)
-                    // wraps, never cut off (the web's `RegionLine`): closed, the
-                    // country and where it came from take two lines
-                    Text(verbatim: Welcome.fill(welcome.region.line, ["country": page.region.inSentence, "origin": origin]))
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button {
-                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
-                            pickingRegion.toggle()
-                        }
-                    } label: {
-                        Text(verbatim: welcome.region.change)
-                            .kitFont(.meta, weight: .medium)
-                            .foregroundStyle(.white.opacity(0.8))
-                            .underline(true, color: .white.opacity(0.3))
+                WelcomeRegionLine(welcome: welcome, region: page.region) {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
+                        pickingRegion.toggle()
                     }
-                    .buttonStyle(.plain)
-                    .padding(.vertical, Spacing.s4)
-                    .contentShape(Rectangle().inset(by: -Spacing.s12))
-                    .accessibilityLabel(Text(verbatim: Welcome.fill(welcome.region.changeLabel, ["country": page.region.inSentence])))
-                    Spacer(minLength: 0)
                 }
 
                 if !droppedServices.isEmpty {
@@ -178,120 +141,31 @@ struct WelcomeServicesStep: View {
             }
 
             if editor.switchingRegion {
-                serviceGhostGrid(count: cols * fitRows)
+                WelcomeServiceGhostGrid(rows: fitRows)
             } else if shown.isEmpty, !needle.isEmpty {
                 Text(.noServiceMatches)
                     .kitFont(.meta)
                     .foregroundStyle(.white.opacity(0.6))
             } else {
-                LazyVGrid(columns: gridColumns(gap: gridGap), spacing: gridGap) {
-                    ForEach(shown) { service in
-                        let isPicked = selectedIDs.contains(service.id)
-                        Button {
-                            toggle(service, in: page)
-                        } label: {
-                            ServiceTileFace(service: service, picked: isPicked, nameLines: 2)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text(verbatim: service.name))
-                        .accessibilityAddTraits(isPicked ? [.isSelected] : [])
-                    }
+                WelcomeServiceTiles(services: shown, picked: selectedIDs, columns: cols) { service in
+                    toggle(service, in: page)
                 }
             }
 
             if canFold && !editor.switchingRegion {
-                Button {
+                WelcomeShowAllButton(showingAll: showAll, total: ordered.count) {
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
                         showAll.toggle()
                     }
-                } label: {
-                    HStack(spacing: Spacing.s4) {
-                        Text(verbatim: showAll ? String(localized: .showFewer) : String(localized: .showAllCount(ordered.count)))
-                            .kitFont(.bodySm, weight: .medium)
-                        GlyphIcon(glyph: .chevronDown15, size: 13)
-                            .rotationEffect(.degrees(showAll ? 180 : 0))
-                            .accessibilityHidden(true)
-                    }
-                    .foregroundStyle(.white.opacity(0.8))
-                    .padding(.vertical, Spacing.s4)
-                    .contentShape(Rectangle().inset(by: -Spacing.s12))
                 }
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.top, Spacing.s4)
             }
         }
         .padding(WelcomeLayout.cardPadding(for: pose))
         .settingsCard()
-    }
-
-    /// Prototype `svc-failed`: keeps the Popular card shell with `×`,
-    /// the error line + Try again button, and two rows of ghost service tiles.
-    private var failedServicesCard: some View {
-        let count = columnCount * 2
-        return VStack(alignment: .leading, spacing: pose == .closed ? Spacing.s20 : Spacing.s24) {
-            Text(verbatim: welcome.region.popular)
-                .kitFont(pose == .closed ? .tileTitle : .body, weight: .semibold)
-                .foregroundStyle(.white)
-
-            HStack(spacing: Spacing.s12) {
-                GlyphIcon(glyph: .close16, size: 16)
-                    .foregroundStyle(.white.opacity(0.75))
-                    .accessibilityHidden(true)
-                Text(verbatim: welcome.region.failed)
-                    .kitFont(.bodySm)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: Spacing.s8)
-                Button {
-                    retryingFailed = true
-                    Task {
-                        await settingsData.loadServices(model)
-                        retryingFailed = false
-                    }
-                } label: {
-                    Text(.tryAgain)
-                }
-                .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
-                .disabled(retryingFailed)
-            }
-            .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s12)
-            .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 14))
-
-            serviceGhostGrid(count: count)
-        }
-        .padding(WelcomeLayout.cardPadding(for: pose))
-        .settingsCard()
-    }
-
-    private func serviceGhostGrid(count: Int) -> some View {
-        LazyVGrid(columns: gridColumns(gap: Spacing.s12), spacing: Spacing.s12) {
-            ForEach(0..<count, id: \.self) { _ in
-                VStack(spacing: Spacing.s8) {
-                    Ghost(shape: RoundedRectangle(cornerRadius: 12))
-                        .frame(width: 56, height: 56)
-                    GhostLine(.caption, width: .points(54))
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, Spacing.s16)
-                .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16)
-                        .strokeBorder(.white.opacity(0.06), lineWidth: 1)
-                }
-            }
-        }
-        .ghostPulse()
-        .accessibilityHidden(true)
     }
 
     private var columnCount: Int {
         WelcomeLayout.serviceColumnCount(for: pose, kitWide: kitWide)
-    }
-
-    private func gridColumns(gap: CGFloat) -> [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: gap), count: columnCount)
     }
 
     private func syncOrder() {

@@ -1,34 +1,5 @@
 import Core
-import Observation
 import SwiftUI
-
-/// Bridges `WelcomeUsernameStep` with `WelcomeCover`'s floating primary button
-/// so Continue stays in one consistent place across all five steps.
-@MainActor
-@Observable
-final class WelcomeUsernameAction {
-    var disabled = false
-    /// Optimistically holds the username submitted in this Welcome run so
-    /// navigating Back from Step 5 before `saveProfile` settles still shows it.
-    @ObservationIgnored var submittedUsername: String?
-    @ObservationIgnored private(set) var ownerID: UUID?
-    @ObservationIgnored private var onSubmit: (() -> Void)?
-
-    func register(owner: UUID, submit: @escaping () -> Void) {
-        ownerID = owner
-        onSubmit = submit
-    }
-
-    func unregister(owner: UUID) {
-        guard ownerID == owner else { return }
-        ownerID = nil
-        onSubmit = nil
-    }
-
-    func triggerSubmit() {
-        onSubmit?()
-    }
-}
 
 /// Step 4 (Username): reuses `UsernameField` and `UsernameChecker`, lets the
 /// member cycle alternatives ("Another one"), and either keeps the generated
@@ -74,6 +45,7 @@ struct WelcomeUsernameStep: View {
                     UsernameField(
                         username: $draft.username,
                         hint: hint,
+                        address: welcome.username.address,
                         focus: $fieldFocused,
                         showLabel: false,
                         submitLabel: .continue,
@@ -106,7 +78,11 @@ struct WelcomeUsernameStep: View {
                 .padding(WelcomeLayout.cardPadding(for: pose))
                 .settingsCard()
 
-                profilePreview
+                WelcomeProfilePreview(
+                    welcome: welcome,
+                    session: session,
+                    handle: canSubmit ? draft.username : draft.savedUsername
+                )
             }
             .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
             .padding(.top, WelcomeLayout.stepTopPadding)
@@ -137,43 +113,6 @@ struct WelcomeUsernameStep: View {
 
     private var hint: UsernameHint {
         checker.hint(for: draft)
-    }
-
-    private var profilePreview: some View {
-        let tiles = session.answered.compactMap { session.tile($0) }.filter { $0.state != nil }
-        let watching = tiles.count { $0.state?.kind == .watching }
-        let caughtUp = tiles.count { $0.state?.isSeen == true }
-        let watchlist = tiles.count { $0.state?.kind == .watchlist }
-        let parts = [
-            watching > 0 ? Welcome.fill(welcome.username.picked.watching, ["n": String(watching)]) : nil,
-            caughtUp > 0 ? Welcome.fill(welcome.username.picked.caughtUp, ["n": String(caughtUp)]) : nil,
-            watchlist > 0 ? Welcome.fill(welcome.username.picked.watchlist, ["n": String(watchlist)]) : nil,
-        ].compactMap { $0 }
-        let shownHandle = canSubmit ? draft.username : draft.savedUsername
-
-        return VStack(alignment: .leading, spacing: Spacing.s16) {
-            VStack(alignment: .leading, spacing: Spacing.s6) {
-                Text(verbatim: "@\(shownHandle)")
-                    .kitFont(.tileTitle)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                if parts.isEmpty {
-                    Text(verbatim: welcome.username.nothingPicked)
-                        .kitFont(.bodySm)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    Text(verbatim: parts.joined(separator: " · "))
-                        .kitFont(.meta)
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.6))
-                }
-            }
-            WelcomeProfileRail(tiles: tiles)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(WelcomeLayout.cardPadding(for: pose))
-        .settingsCard()
     }
 
     private var canSubmit: Bool {

@@ -73,6 +73,11 @@ final class UsernameChecker {
 struct UsernameField: View {
     @Binding var username: String
     let hint: UsernameHint
+    /// The profile's address before the field: the welcome's comes from the
+    /// server (`username.address`); Settings' Profile has no answer of its
+    /// own to carry it and keeps the site's.
+    var address = "tvseri.es/u/"
+
     var focus: FocusState<Bool>.Binding
     var showLabel = true
     var submitLabel: SubmitLabel = .done
@@ -84,7 +89,7 @@ struct UsernameField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
             SettingsTextField(label: String(localized: .fieldUsername), showLabel: showLabel, invalid: isRefused, focused: focus.wrappedValue, style: style) {
-                Text(verbatim: "tvseri.es/u/")
+                Text(verbatim: address)
                     .foregroundStyle(.white.opacity(0.6))
                     .accessibilityHidden(true)
                 TextField(String(localized: .fieldUsername), text: $username)

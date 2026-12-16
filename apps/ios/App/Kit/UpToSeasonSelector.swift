@@ -13,6 +13,9 @@ struct UpToSeasonSelector: View {
     /// pick) and the row still when it fits. Off by default, as the series
     /// page's row; the welcome's panel turns it on.
     var followsActive = false
+    /// A season's words: the welcome's come from the server (`watched.season`);
+    /// the series page's sheet words its own in the app, as the rest of it.
+    var label: (Int) -> String = { "Season \($0)" }
     let onSelect: (Int) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -32,7 +35,7 @@ struct UpToSeasonSelector: View {
                                 Circle()
                                     .fill(dotColor(for: season))
                                     .frame(width: 6, height: 6)
-                                Text(verbatim: "Season \(season.seasonNumber)")
+                                Text(verbatim: label(season.seasonNumber))
                                     .kitFont(.bodySm, weight: .medium)
                                     .foregroundStyle(selected ? .white : .white.opacity(0.6))
                             }

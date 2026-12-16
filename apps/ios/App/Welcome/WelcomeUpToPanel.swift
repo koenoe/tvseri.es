@@ -42,6 +42,7 @@ struct WelcomeUpToPanel: View {
                         seasons: seasons,
                         activeNumber: active?.seasonNumber ?? 1,
                         followsActive: true,
+                        label: { Welcome.fill(welcome.watched.season, ["n": String($0)]) },
                         onSelect: { selectedSeason = $0 }
                     )
                 }

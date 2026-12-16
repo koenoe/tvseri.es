@@ -15,6 +15,7 @@ struct WelcomeCoverTopBar: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.windowCameraLine) private var windowCameraLine
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var session: WelcomeSession { run.session }
 
@@ -54,7 +55,7 @@ struct WelcomeCoverTopBar: View {
                 onLater: onLater
             )
             .transition(.opacity)
-        } else if session.welcome == nil, !session.failed, let skeleton = WelcomeLoadingSkeleton.stepIndex(for: run.startPart) {
+        } else if session.welcome == nil, !session.failed, let skeleton = run.skeletonStep {
             // The same row as the loaded step's, Back included, so the dots
             // never move as the answer lands; nothing in it acts yet, and
             // Later waits for the server's word.
@@ -79,7 +80,7 @@ struct WelcomeCoverTopBar: View {
         } else {
             // No row (a failed load): its room stays, as with a row.
             Color.clear
-                .frame(height: WelcomeTopChrome.reserved(pose: pose, windowSafeTop: windowSafeTop, cameraLine: windowCameraLine))
+                .frame(height: WelcomeTopChrome.reserved(pose: pose, windowSafeTop: windowSafeTop, cameraLine: windowCameraLine, typeSize: typeSize))
         }
     }
 }

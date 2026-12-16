@@ -10,6 +10,10 @@ import Observation
 @MainActor
 final class WelcomeRun: Identifiable {
     let startPart: SetupPart?
+    /// The welcome's steps as the server last said (the config's, stored, or
+    /// its bundled default), for the skeleton's dots before the welcome's
+    /// own answer lands.
+    let steps: [SetupPart]
     let session: WelcomeSession
     let settings = SettingsData()
     let servicesEditor = ServicesEditor()
@@ -20,6 +24,7 @@ final class WelcomeRun: Identifiable {
 
     init(at part: SetupPart?, model: AppModel?) {
         startPart = part
+        steps = model?.config.welcome.steps ?? []
         session = WelcomeSession(at: part)
         if let model {
             session.paint(model: model)
@@ -29,6 +34,11 @@ final class WelcomeRun: Identifiable {
 }
 
 extension WelcomeRun {
+    /// The skeleton's dots: the start step's place among the server's steps.
+    var skeletonStep: (index: Int, total: Int)? {
+        WelcomeLoadingSkeleton.stepIndex(for: startPart, in: steps)
+    }
+
     /// Saves a grid's or a card's answer and toasts the server's words, with
     /// Undo when the answer can be taken back.
     func answer(_ answer: WelcomeAnswer, for tile: WelcomeTile, in part: SetupPart, page: SeriesPage, model: AppModel) async {

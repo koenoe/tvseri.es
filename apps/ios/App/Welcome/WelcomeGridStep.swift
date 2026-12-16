@@ -5,6 +5,10 @@ import SwiftUI
 /// - Watching: tap any poster to open `WelcomeSeriesCard` and say where you're up to.
 /// - Watched: tabs (`On your services`, `Top rated`, `Trending`), tap a poster to
 ///   toggle "Seen it all" with Undo toast, or tap its layers badge to pick a season.
+///
+/// The body never reads the search's query, only whether there is one
+/// (`WelcomeGridSearch.hasQuery`): a keystroke re-draws the field and the
+/// search's task (`WelcomeGridSearchRunner`), never the grid.
 struct WelcomeGridStep: View {
     let part: SetupPart
     let welcome: Welcome
@@ -20,19 +24,6 @@ struct WelcomeGridStep: View {
 
     private var activeList: WelcomeList {
         part == .watching ? .watching : session.watchedList
-    }
-
-    private var grid: WelcomeSession.Grid {
-        session.grid(activeList)
-    }
-
-    /// The grid's tiles this step offers (`WelcomeSession.suggestions`).
-    private var visibleSuggestions: [WelcomeTile] {
-        session.suggestions(grid.tiles, for: part)
-    }
-
-    private var searchState: WelcomeSession.Search {
-        session.searchState(part)
     }
 
     var body: some View {
@@ -55,7 +46,15 @@ struct WelcomeGridStep: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                 }
 
-                gridContent
+                if search.hasQuery {
+                    WelcomeGridSearchResults(part: part, welcome: welcome, session: session) { tiles in
+                        posterGrid(tiles, whole: true)
+                    }
+                } else {
+                    WelcomeSuggestionsGrid(part: part, list: activeList, welcome: welcome, session: session) { tiles, whole in
+                        posterGrid(tiles, whole: whole)
+                    }
+                }
             }
             .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
             .padding(.top, WelcomeLayout.stepTopPadding)
@@ -64,191 +63,31 @@ struct WelcomeGridStep: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
+        .background { WelcomeGridSearchRunner(part: part, session: session, search: search) }
         .task(id: activeList) {
             if session.grid(activeList).tiles.isEmpty {
                 await session.loadPage(activeList, model: model)
             }
             if pose != .closed,
-               visibleSuggestions.count < 18,
+               session.suggestions(session.grid(activeList).tiles, for: part).count < 18,
                session.grid(activeList).nextPage != nil,
                !session.grid(activeList).loading
             {
                 await session.loadPage(activeList, model: model)
             }
         }
-        .task(id: search.query) {
-            let trimmed = search.query.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.isEmpty {
-                await session.search("", for: part, model: model)
-                return
-            }
-            do {
-                try await Task.sleep(for: .milliseconds(150))
-            } catch {
-                return
-            }
-            await session.search(trimmed, for: part, model: model)
-        }
     }
 
-    // MARK: Grid
-
-    @ViewBuilder
-    private var gridContent: some View {
-        let trimmed = search.query.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty {
-            switch searchState {
-            case .idle, .searching:
-                VStack(alignment: .leading, spacing: Spacing.s12) {
-                    Text(verbatim: welcome.search.searching)
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                    ghostGrid
-                }
-            case .results(_, let items):
-                if items.isEmpty {
-                    emptyMessage(
-                        title: Welcome.fill(welcome.grid.noResults, ["q": trimmed]),
-                        body: welcome.grid.noResultsBody
-                    )
-                } else {
-                    VStack(alignment: .leading, spacing: Spacing.s12) {
-                        Text("^[\(items.count) result](inflect: true)")
-                            .kitFont(.meta)
-                            .monospacedDigit()
-                            .foregroundStyle(.white.opacity(0.6))
-                        posterGrid(items, whole: true)
-                    }
-                }
-            case .offline:
-                VStack(spacing: Spacing.s12) {
-                    emptyMessage(
-                        title: welcome.search.offline,
-                        body: welcome.search.offlineBody
-                    )
-                    Button {
-                        Task { await session.search(trimmed, for: part, model: model) }
-                    } label: {
-                        Text(verbatim: welcome.search.retry)
-                    }
-                    .buttonStyle(.borderedCapsule(.sm, leadingIcon: false))
-                }
-            case .failed:
-                RetryLine(message: "\(welcome.search.error)", detail: "\(welcome.search.errorBody)") {
-                    await session.search(trimmed, for: part, model: model)
-                }
-            }
-        } else if grid.loading && grid.tiles.isEmpty {
-            ghostGrid
-        } else if grid.failed && grid.tiles.isEmpty {
-            RetryLine(message: "\(welcome.search.suggestionsFailed)") {
-                await session.loadPage(activeList, model: model)
-            }
-        } else {
-            VStack(spacing: Spacing.s24) {
-                VStack(spacing: max(pose.gutter, Spacing.s20)) {
-                    posterGrid(visibleSuggestions, whole: grid.nextPage == nil && !grid.loading)
-                    if grid.loading && !grid.tiles.isEmpty {
-                        ghostGrid
-                    }
-                }
-                if grid.failed && !grid.tiles.isEmpty {
-                    RetryLine(message: "\(welcome.search.moreFailed)") {
-                        await session.loadPage(activeList, model: model)
-                    }
-                } else if grid.nextPage != nil {
-                    Button {
-                        Task { await session.loadPage(activeList, model: model) }
-                    } label: {
-                        HStack(spacing: Spacing.s8) {
-                            if grid.loading {
-                                ProgressView()
-                                    .tint(.white)
-                                    .controlSize(.small)
-                            }
-                            Text(verbatim: welcome.grid.showMore)
-                        }
-                    }
-                    .buttonStyle(.borderedCapsule(.md, leadingIcon: false))
-                    .disabled(grid.loading)
-                } else if !grid.tiles.isEmpty {
-                    Text(verbatim: welcome.grid.end)
-                        .kitFont(.bodySm)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .multilineTextAlignment(.center)
-                }
-            }
-        }
-    }
-
-    /// A whole set shorter than the row centres under the head, each tile
-    /// still one column wide; a set with a page to come keeps the full row,
-    /// which that page fills, so its tiles never jump left when it lands.
-    private func posterGrid(_ tiles: [WelcomeTile], whole: Bool) -> some View {
-        let tracks = whole && !tiles.isEmpty ? min(tiles.count, columnCount) : columnCount
-        return WelcomeShortRow(columns: columnCount, tracks: tracks, spacing: pose.gutter) {
-            LazyVGrid(columns: posterColumns(tracks), spacing: max(pose.gutter, Spacing.s20)) {
-                ForEach(tiles) { tile in
-                    poster(tile)
-                        .recordsSnapshotFrame("welcome-tile-\(tile.seriesId)")
-                }
-            }
-        }
-    }
-
-    private func poster(_ tile: WelcomeTile) -> some View {
-        WelcomePosterTile(
-            tile: tile,
-            mode: part,
-            standing: session.standing(tile.seriesId, on: part),
-            answerLabel: answerLabel(tile),
-            onTap: { handleTap(tile) },
-            onSeasons: { onOpenCard(tile) }
+    private func posterGrid(_ tiles: [WelcomeTile], whole: Bool) -> WelcomePosterGrid {
+        WelcomePosterGrid(
+            tiles: tiles,
+            whole: whole,
+            part: part,
+            welcome: welcome,
+            session: session,
+            onTap: handleTap,
+            onSeasons: onOpenCard
         )
-    }
-
-    /// The tile's words (`WelcomeTileWords`) around its state's label.
-    private func answerLabel(_ tile: WelcomeTile) -> String {
-        guard let state = session.state(tile.seriesId) ?? tile.state,
-              let words = session.words(tile.seriesId, on: part)
-        else { return "" }
-        return welcome.words(words, label: state.label)
-    }
-
-    private var ghostGrid: some View {
-        LazyVGrid(columns: posterColumns(columnCount), spacing: max(pose.gutter, Spacing.s20)) {
-            ForEach(0..<12, id: \.self) { _ in
-                VStack(alignment: .leading, spacing: Spacing.s6) {
-                    Ghost(shape: RoundedRectangle(cornerRadius: 10))
-                        .aspectRatio(2 / 3, contentMode: .fit)
-                    GhostLine(.caption, width: .fraction(0.75))
-                }
-            }
-        }
-        .ghostPulse()
-        .accessibilityHidden(true)
-    }
-
-    private var columnCount: Int {
-        WelcomeLayout.posterColumnCount(for: pose, kitWide: kitWide)
-    }
-
-    private func posterColumns(_ count: Int) -> [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: pose.gutter, alignment: .top), count: count)
-    }
-
-    private func emptyMessage(title: String, body: String) -> some View {
-        VStack(spacing: Spacing.s6) {
-            Text(verbatim: title)
-                .kitFont(.body, weight: .medium)
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-            Text(verbatim: body)
-                .kitFont(.bodySm)
-                .foregroundStyle(.white.opacity(0.6))
-                .multilineTextAlignment(.center)
-        }
-        .padding(.vertical, Spacing.s32)
     }
 
     // MARK: Actions
@@ -284,5 +123,32 @@ struct WelcomeGridStep: View {
 
     private var currentRegion: String {
         model.me?.region ?? Locale.appRegion
+    }
+}
+
+/// Runs the search 150 ms after typing stops, on its own: the one view that
+/// reads the query, so a keystroke invalidates it alone.
+private struct WelcomeGridSearchRunner: View {
+    let part: SetupPart
+    let session: WelcomeSession
+    let search: WelcomeGridSearch
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Color.clear
+            .task(id: search.query) {
+                let trimmed = search.query.trimmingCharacters(in: .whitespacesAndNewlines)
+                if trimmed.isEmpty {
+                    await session.search("", for: part, model: model)
+                    return
+                }
+                do {
+                    try await Task.sleep(for: .milliseconds(150))
+                } catch {
+                    return
+                }
+                await session.search(trimmed, for: part, model: model)
+            }
     }
 }

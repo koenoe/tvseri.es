@@ -39,6 +39,7 @@ struct WelcomeTopChrome: View {
     @Environment(\.kitWide) private var kitWide
     @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.windowCameraLine) private var windowCameraLine
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var camera = WelcomeCameraClearance()
 
     var body: some View {
@@ -55,7 +56,7 @@ struct WelcomeTopChrome: View {
             // line. Held tall the row sits wholly in the status bar and the
             // bar holds nothing: the row moves up onto its line there, its
             // hit areas with it.
-            let below = Self.belowSafeTop(pose: pose, windowSafeTop: windowSafeTop, cameraLine: windowCameraLine)
+            let below = Self.belowSafeTop(pose: pose, windowSafeTop: windowSafeTop, cameraLine: windowCameraLine, typeSize: typeSize)
             Color.clear
                 .frame(height: max(0, below))
                 .overlay(alignment: .bottom) {
@@ -90,7 +91,9 @@ struct WelcomeTopChrome: View {
             .padding(.leading, insets.leading)
             .padding(.trailing, insets.trailing)
         }
-        .frame(height: SheetClose.diameter)
+        // Grows down from its line with the text size, never clipping
+        // `Later`: 44 at the default sizes, as Back.
+        .frame(minHeight: Self.rowHeight(typeSize))
         .frame(maxWidth: .infinity)
         .background {
             Color.clear.onGeometryChange(for: WelcomeCameraClearance.self) { proxy in
@@ -129,9 +132,19 @@ struct WelcomeTopChrome: View {
             : WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide)
     }
 
+    /// The row's height: Back's 44, or `Later`'s line and its padding when
+    /// the reader's text size makes that taller, so it never clips at the
+    /// accessibility sizes. The wider of the two widths' lines, so the room
+    /// a step keeps is never short of the row.
+    static func rowHeight(_ typeSize: DynamicTypeSize) -> CGFloat {
+        let line = max(KitFont.bodySm.lineBox(wide: false, typeSize: typeSize), KitFont.bodySm.lineBox(wide: true, typeSize: typeSize))
+        return max(SheetClose.diameter, line + WelcomeLaterPill.verticalPadding * 2)
+    }
+
     /// The row's top in the window: centred on the wordmark's line, the
     /// status clock's open wide and held tall and the outer camera's closed;
-    /// under the status bar on an upright iPhone.
+    /// under the status bar on an upright iPhone. A taller row (larger
+    /// text) keeps this top and grows down.
     static func top(pose: Pose, windowSafeTop: CGFloat, cameraLine: CGFloat?) -> CGFloat {
         switch pose {
         case .wide, .tall:
@@ -147,19 +160,22 @@ struct WelcomeTopChrome: View {
 
     /// How much of the window, below its safe top, the row covers: the
     /// steps' scroll views keep their content clear of it.
-    static func reserved(pose: Pose, windowSafeTop: CGFloat, cameraLine: CGFloat?) -> CGFloat {
-        max(0, belowSafeTop(pose: pose, windowSafeTop: windowSafeTop, cameraLine: cameraLine))
+    static func reserved(pose: Pose, windowSafeTop: CGFloat, cameraLine: CGFloat?, typeSize: DynamicTypeSize) -> CGFloat {
+        max(0, belowSafeTop(pose: pose, windowSafeTop: windowSafeTop, cameraLine: cameraLine, typeSize: typeSize))
     }
 
     /// How far the row's foot is below the safe top: negative held tall,
     /// where the whole row is in the status bar.
-    private static func belowSafeTop(pose: Pose, windowSafeTop: CGFloat, cameraLine: CGFloat?) -> CGFloat {
-        top(pose: pose, windowSafeTop: windowSafeTop, cameraLine: cameraLine) + SheetClose.diameter - windowSafeTop
+    private static func belowSafeTop(pose: Pose, windowSafeTop: CGFloat, cameraLine: CGFloat?, typeSize: DynamicTypeSize) -> CGFloat {
+        top(pose: pose, windowSafeTop: windowSafeTop, cameraLine: cameraLine) + rowHeight(typeSize) - windowSafeTop
     }
 }
 
-/// `Later`: the cover's way out, a glass capsule as tall as Back.
+/// `Later`: the cover's way out, a glass capsule as tall as Back, taller
+/// with the text.
 private struct WelcomeLaterPill: View {
+    static let verticalPadding = Spacing.s6
+
     let label: String
     let action: () -> Void
 
@@ -169,7 +185,8 @@ private struct WelcomeLaterPill: View {
                 .kitFont(.bodySm, weight: .medium)
                 .foregroundStyle(.white.opacity(0.9))
                 .padding(.horizontal, Spacing.s16)
-                .frame(height: SheetClose.diameter)
+                .padding(.vertical, Self.verticalPadding)
+                .frame(minHeight: SheetClose.diameter)
                 .glassEffect(.regular.interactive(), in: .capsule)
         }
         .buttonStyle(.plain)

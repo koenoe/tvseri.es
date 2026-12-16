@@ -260,10 +260,7 @@ public final class WelcomeSession {
         }
         search[part] = .searching(q)
         do throws(LoadError) {
-            guard let region = await loadCatalogue(model: model)?.region else {
-                throw LoadError.api(.notFound)
-            }
-            let answer = try await model.load(.welcomeSearch(q, region: region))
+            let answer = try await model.load(.welcomeSearch(q))
             guard search[part] == .searching(q) else { return }
             let merged = mergeInSessionStates(answer.items)
             remember(merged)

@@ -53,25 +53,43 @@ struct WelcomeCopyContractTests {
     }
 
     /// The suggestions route is public and kept by the CDN on its raw URL:
-    /// no token, the region upper case, the services sorted once each.
-    @Test func suggestionsAreAskedPubliclyForOneSpellingOfTheCatalogue() {
+    /// no token, the region upper case, the services sorted once each, and
+    /// only on the lists whose order reads them (the server's
+    /// `SERVICE_LISTS`), so Top rated and Trending are one copy per region.
+    @Test(arguments: [
+        (WelcomeList.watching, ["watching", "2", "GB", "8,119,337"]),
+        (.onYourServices, ["on-your-services", "2", "GB", "8,119,337"]),
+        (.topRated, ["top-rated", "2", "GB"]),
+        (.trending, ["trending", "2", "GB"]),
+    ])
+    func suggestionsAreAskedPubliclyByWhatTheirListReads(_ list: WelcomeList, _ values: [String]) {
         let catalogue = WelcomeCatalogue(region: "gb", services: [337, 8, 119, 8])
-        let screen = Screen<WelcomeSuggestions>.welcomeSuggestions(.watching, page: 2, catalogue: catalogue)
+        let screen = Screen<WelcomeSuggestions>.welcomeSuggestions(list, page: 2, catalogue: catalogue)
 
         #expect(screen.access == .public)
-        #expect(screen.queryItems.map(\.name) == ["list", "page", "region", "services"])
-        #expect(screen.queryItems.map(\.value) == ["watching", "2", "GB", "8,119,337"])
+        #expect(screen.queryItems.map(\.name) == Array(["list", "page", "region", "services"].prefix(values.count)))
+        #expect(screen.queryItems.map(\.value) == values)
         #expect(!screen.persists)
 
-        let none = Screen<WelcomeSuggestions>.welcomeSuggestions(.topRated, catalogue: WelcomeCatalogue(region: "NL", services: []))
+        // The key follows the query: other services, the same copy when
+        // the list doesn't read them.
+        let other = Screen<WelcomeSuggestions>.welcomeSuggestions(list, page: 2, catalogue: WelcomeCatalogue(region: "GB", services: [8]))
+        #expect((other.key == screen.key) == !list.readsServices)
+    }
+
+    @Test func aFirstPageWithoutServicesPersists() {
+        let none = Screen<WelcomeSuggestions>.welcomeSuggestions(.watching, catalogue: WelcomeCatalogue(region: "NL", services: []))
         #expect(none.queryItems.map(\.name) == ["list", "page", "region"])
         #expect(none.persists)
-        #expect(none.key != screen.key)
+    }
 
-        let search = Screen<WelcomeSuggestions>.welcomeSearch("bear", region: "gb")
+    /// A search is asked by its words alone: the same answer in every region.
+    @Test func aSearchIsAskedByItsWordsAlone() {
+        let search = Screen<WelcomeSuggestions>.welcomeSearch("bear")
         #expect(search.access == .public)
-        #expect(search.queryItems.map(\.name) == ["q", "region"])
-        #expect(search.queryItems.map(\.value) == ["bear", "GB"])
+        #expect(search.queryItems.map(\.name) == ["q"])
+        #expect(search.queryItems.map(\.value) == ["bear"])
+        #expect(search.key == "welcome-search-bear")
     }
 
     @Test func everyOrderOfTheSameServicesIsOneCatalogue() {

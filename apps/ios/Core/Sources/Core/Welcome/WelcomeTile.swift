@@ -171,3 +171,12 @@ public enum WelcomeList: String, OpenEnum, CaseIterable {
     case onYourServices = "on-your-services"
     case unknown
 }
+
+extension WelcomeList {
+    /// Whether the list's order reads the member's services (the server's
+    /// `SERVICE_LISTS`): only these ask with them, so the CDN keeps one copy
+    /// of Top rated and Trending per region.
+    public var readsServices: Bool {
+        self == .onYourServices || self == .watching
+    }
+}

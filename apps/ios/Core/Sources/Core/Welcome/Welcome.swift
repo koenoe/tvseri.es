@@ -328,11 +328,12 @@ extension Screen where Value == WelcomeSuggestions {
             URLQueryItem(name: "page", value: String(page)),
             URLQueryItem(name: "region", value: catalogue.region),
         ]
-        if let services = catalogue.servicesQuery {
+        let services = list.readsServices ? catalogue.servicesQuery : nil
+        if let services {
             query.append(URLQueryItem(name: "services", value: services))
         }
         return Screen(
-            key: "welcome-\(list.rawValue)-\(page)-\(catalogue.region)-\(catalogue.servicesQuery ?? "")",
+            key: "welcome-\(list.rawValue)-\(page)-\(catalogue.region)-\(services ?? "")",
             path: "/api/app/welcome/suggestions",
             access: .public,
             queryItems: query,
@@ -340,15 +341,14 @@ extension Screen where Value == WelcomeSuggestions {
         )
     }
 
-    /// A search over every series, for both grids: public, and the same
-    /// whatever the member's services.
-    public static func welcomeSearch(_ query: String, region: String) -> Screen {
-        let region = region.uppercased()
-        return Screen(
-            key: "welcome-search-\(region)-\(query)",
+    /// A search over every series, for both grids: public, and asked by
+    /// its words alone, the same answer in every region and for any services.
+    public static func welcomeSearch(_ query: String) -> Screen {
+        Screen(
+            key: "welcome-search-\(query)",
             path: "/api/app/welcome/suggestions",
             access: .public,
-            query: ["q": query, "region": region],
+            query: ["q": query],
             persists: false
         )
     }

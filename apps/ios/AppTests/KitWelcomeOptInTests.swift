@@ -8,7 +8,8 @@ extension WindowSuites {
     /// The welcome restyled shared pieces app-wide (15 Dec): the toast ran
     /// the closed width, the find field grew to a 44 pt capsule. Every other
     /// screen keeps main's look; the welcome opts in. These pin main's
-    /// geometry by default and the welcome's behind its opt-in.
+    /// geometry by default and the welcome's behind its opt-in. The toast's
+    /// height and its place open wide are the welcome's everywhere (16 Dec).
     @MainActor
     struct KitWelcomeOptInTests {
         private nonisolated static let snapshotDir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]
@@ -31,21 +32,32 @@ extension WindowSuites {
             #expect(abs(long.midX - content / 2) <= 1, "a long toast isn't centred: \(long)")
         }
 
-        /// Open wide it sits in the right pane, clear of the fold, centred
-        /// there; held tall it's centred on the window.
+        /// Open wide it sits in the right pane, clear of the fold, flush
+        /// with the pane's trailing margin, where the page's actions end
+        /// (16 Dec: the welcome's placement, now every screen's); held tall
+        /// it's centred on the window.
         @Test func wideAndTallToastsKeepTheirPlaces() async throws {
             let wide = SnapshotWindow.wide
             let wideFrame = try await toastFrame(in: wide, message: "Added to watchlist")
             let content = wide.size.width - wide.bar
-            let leadingPane = wide.size.width / 2 - Spacing.foldGap / 2 - Spacing.page
-            let paneStart = Spacing.page + leadingPane + Spacing.foldGap
             let paneEnd = content - Spacing.page
             #expect(wideFrame.minX >= wide.size.width / 2, "open wide the toast crosses the fold: \(wideFrame)")
-            #expect(abs(wideFrame.midX - (paneStart + paneEnd) / 2) <= 1, "open wide the toast isn't centred in the right pane: \(wideFrame)")
+            #expect(abs(wideFrame.maxX - paneEnd) <= 1, "open wide the toast ends at \(wideFrame.maxX), not the pane's margin \(paneEnd)")
 
             let tall = SnapshotWindow.tall
             let tallFrame = try await toastFrame(in: tall, message: "Added to watchlist")
             #expect(abs(tallFrame.midX - tall.size.width / 2) <= 1, "held tall the toast isn't centred: \(tallFrame)")
+        }
+
+        /// A one-line toast is a 48 pt capsule in every pose: its words take 12
+        /// above and below, and the action's 44 pt target never stacks the
+        /// capsule's padding on top (16 Dec: the welcome's height, every
+        /// screen's; it was 68).
+        @Test func aOneLineToastIsAFortyEightPointCapsule() async throws {
+            for pose in [SnapshotWindow.closed, SnapshotWindow.wide, SnapshotWindow.tall] {
+                let frame = try await toastFrame(in: pose, message: "Stopped Severance at S01E01")
+                #expect(abs(frame.height - 48) <= 1, "\(pose.name): the toast is \(frame.height) pt tall")
+            }
         }
 
         /// The welcome's cover opts in: closed the capsule runs its own

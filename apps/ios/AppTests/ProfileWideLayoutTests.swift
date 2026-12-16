@@ -91,42 +91,38 @@ extension WindowSuites {
         }
 
         /// From your circle across the whole window (the Library's sidebar
-        /// away): a card is the width its row can show less a gap and the
-        /// next card's peek (the web's `pickRow.ts`: one card in view and 64
-        /// of the next), measured on the row's own width as every row's
-        /// tiles are. It was the fold's leading pane less the same, whatever
-        /// room the page had, so the whole page showed two narrow cards and
-        /// a third peeking (13 Dec).
+        /// away): the first card is as wide as the row, so it lines up with
+        /// the blocks above it, and the next one peeks in the page's margin
+        /// past the column (16 Dec: the owner's call, over the web's
+        /// one-card-and-64-of-the-next). It was the fold's leading pane less
+        /// the peek, whatever room the page had (13 Dec).
         @Test func circlePicksTakeTheWholePagesRoom() async throws {
             let shown = try await circlePicks(in: Self.pose)
             let first = try #require(shown.cards.first)
             let second = try #require(shown.cards.dropFirst().first)
             // The page's edge is the row's: the simulator keeps its own room beside the bar.
             #expect(abs(first.minX - shown.row.minX) < 1, "the first card starts at \(first.minX), the page at \(shown.row.minX)")
-            #expect(abs(first.width - (shown.row.width - 80)) < 1, "the first card is \(first.width) pt wide in a \(shown.row.width) pt row")
+            #expect(abs(first.width - shown.row.width) < 1, "the first card is \(first.width) pt wide in a \(shown.row.width) pt row")
             #expect(abs(second.minX - first.maxX - Spacing.s16) < 1, "the gutter is \(second.minX - first.maxX)")
-            #expect(abs((shown.row.maxX - second.minX) - 64) < 1, "\(shown.row.maxX - second.minX) of the next card shows")
         }
 
-        /// The same row in the Library's column beside its sidebar (390):
-        /// narrower than the fold's leading pane, so a card keeps the pane's
-        /// width and its words their room.
-        @Test func circlePicksKeepTheirWidthInTheLibrarysColumn() async throws {
+        /// The same row in the Library's column beside its sidebar (390),
+        /// narrower than the fold's leading pane: still the column's width,
+        /// the width of the blocks above it.
+        @Test func circlePicksTakeTheLibrarysColumn() async throws {
             let shown = try await circlePicks(in: Self.pose, column: 390)
             let first = try #require(shown.cards.first)
-            let pane = Self.pose.size.width / 2 - Spacing.foldGap / 2 - Spacing.page
             #expect(abs(shown.row.width - 390) < 1, "the row is \(shown.row.width) pt wide")
-            #expect(abs(first.width - (pane - 80)) < 1, "the first card is \(first.width) pt wide, the pane's less the peek")
+            #expect(abs(first.width - 390) < 1, "the first card is \(first.width) pt wide")
         }
 
-        /// Closed and held tall the card is the web's phone one: the page's
-        /// width less a 10 gap and 30 of the next, as it was.
-        @Test func circlePicksKeepThePhonesWidth() async throws {
+        /// Closed and held tall the same: the page's width, the next card
+        /// peeking in the page's margin.
+        @Test func circlePicksTakeThePhonesPage() async throws {
             for pose in [SnapshotWindow.closed, SnapshotWindow.tall] {
                 let shown = try await circlePicks(in: pose)
                 let first = try #require(shown.cards.first)
-                let page = pose.size.width - pose.bar - Spacing.page * 2
-                #expect(abs(first.width - (page - 8)) < 1, "\(pose.name): the first card is \(first.width) pt wide")
+                #expect(abs(first.width - shown.row.width) < 1, "\(pose.name): the first card is \(first.width) pt wide in a \(shown.row.width) pt row")
             }
         }
 

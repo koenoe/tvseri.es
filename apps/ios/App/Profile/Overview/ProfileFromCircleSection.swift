@@ -75,20 +75,15 @@ struct ProfileFromCircleSection: View {
         }
     }
 
-    /// A card beside others. Open wide it is the width the row can show less
-    /// a gap and the next card's peek (the web's `PICK_WIDTH`: one card in
-    /// view and 64 of the next), measured on the row's own width as every
-    /// row's tiles are: the page's room, or the Library's column beside its
-    /// sidebar. A column narrower than the fold's leading pane (the Library's)
-    /// keeps the pane's card, so the words keep theirs; that pane's width
-    /// alone was every card's, whatever room the page had (13 Dec).
-    /// Closed and held tall, the web's phone card: a 10 gap and 30 of the next.
+    /// A card beside others: as wide as its row, so it lines up with the
+    /// blocks above, and the next one peeks in the page's margin, where the
+    /// row runs to the window's edge (16 Dec, the owner's call over the web's
+    /// one card and 64 of the next). Until the row is measured, the fold's
+    /// pane open wide, the page closed or held tall.
     private var carouselCardWidth: CGFloat {
-        if kitWide, let leadingPane {
-            return max(260, max(leadingPane, rowWidth) - 80)
-        }
-        let contentWidth = max(280, windowSafeWidth - Spacing.page * 2)
-        return max(260, contentWidth - 8)
+        if rowWidth > 0 { return rowWidth }
+        if kitWide, let leadingPane { return leadingPane }
+        return max(280, windowSafeWidth - Spacing.page * 2)
     }
 
     private func pickCard(_ pick: ProfileOverview.CirclePick) -> some View {

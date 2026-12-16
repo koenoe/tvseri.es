@@ -149,9 +149,6 @@ struct ToastOverlay: View {
     /// The side margins; nil is the page's (`Spacing.page`). Welcome's cover
     /// passes its own grid's inset.
     var horizontalPadding: CGFloat? = nil
-    /// Open wide, where the toast sits in the right pane: centred by default;
-    /// Welcome's cover sets `.trailing` to end flush with its action bar.
-    var wideAlignment: Alignment = .center
     /// Closed, the capsule runs the content width with its actions at the
     /// trailing end. Off by default (the toast hugs its words); Welcome's
     /// cover turns it on.
@@ -182,9 +179,12 @@ struct ToastOverlay: View {
                 let hasMultipleLines = (item.undo != nil && item.extra != nil) || (typeSize.isAccessibilitySize && (item.undo != nil || item.extra != nil))
                 let shape = hasMultipleLines ? AnyShape(RoundedRectangle(cornerRadius: 20)) : AnyShape(Capsule())
                 let fullWidth = fillsClosedWidth && pose == .closed
+                // One line is a 44 pt capsule: the words take 12 above and
+                // below, the action its own 44 target, no padding stacked on it.
+                let hasAction = item.undo != nil || item.extra != nil
                 toastSurface(toastBody(item, stackActions: hasMultipleLines, fullWidth: fullWidth)
-                    .padding(.horizontal, Spacing.s16)
-                    .padding(.vertical, Spacing.s12)
+                    .padding(.leading, Spacing.s24)
+                    .padding(.trailing, !hasMultipleLines && hasAction ? Spacing.s16 : Spacing.s24)
                     .frame(maxWidth: fullWidth ? .infinity : nil, alignment: .leading), shape: shape)
                     .shadow(color: .black.opacity(0.32), radius: 16, y: 8)
                     .recordsSnapshotFrame("toast")
@@ -210,7 +210,8 @@ struct ToastOverlay: View {
                             }
                     )
                     .padding(.leading, kitWide ? (leadingPane ?? 0) + Spacing.foldGap : 0)
-                    .frame(maxWidth: .infinity, alignment: kitWide ? wideAlignment : .center)
+                    // Open wide, flush with the pane's trailing margin, where the page's actions end
+                    .frame(maxWidth: .infinity, alignment: kitWide ? .trailing : .center)
                     .padding(.horizontal, horizontalPadding ?? Spacing.page)
                     .padding(.bottom, (pose.tabBarAtFoot(windowSafeTop: windowSafeTop) ? Spacing.s24 : Spacing.s16) + barClearance)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
@@ -254,11 +255,12 @@ struct ToastOverlay: View {
     private func toastBody(_ item: ToastItem, stackActions: Bool, fullWidth: Bool) -> some View {
         let lines: Int? = typeSize.isAccessibilitySize ? nil : 2
         if stackActions {
-            VStack(alignment: .leading, spacing: Spacing.s6) {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
                 Text(item.message)
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(.white)
                     .lineLimit(lines)
+                    .padding(.top, Spacing.s12)
                 HStack(spacing: Spacing.s12) {
                     if let extra = item.extra, let extraLabel = item.extraLabel {
                         actionButton(extraLabel, itemID: item.id, action: extra)
@@ -267,6 +269,7 @@ struct ToastOverlay: View {
                         actionButton(item.undoLabel ?? "Undo", itemID: item.id, action: action(of: item, undo: undo))
                     }
                 }
+                .padding(.bottom, Spacing.s4)
             }
         } else {
             HStack(spacing: Spacing.s12) {
@@ -274,6 +277,7 @@ struct ToastOverlay: View {
                     .kitFont(.bodySm, weight: .medium)
                     .foregroundStyle(.white)
                     .lineLimit(lines)
+                    .padding(.vertical, Spacing.s12)
                 if fullWidth, item.extra != nil || item.undo != nil {
                     Spacer(minLength: 0)
                 }

@@ -231,7 +231,6 @@ describe('a Paramount+ history', () => {
             season: 1,
             title: 'Tulsa King',
             watchedAt: NOW - DAY,
-            watchProvider: 'Paramount Plus',
           },
           unfinished: true,
           watchedAt: NOW - DAY,

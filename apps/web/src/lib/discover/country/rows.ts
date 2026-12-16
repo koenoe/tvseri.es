@@ -23,11 +23,10 @@ import {
 } from '../data/rowSources';
 import type { RowLoader } from '../landing/planRow';
 import { toRowShow } from '../landing/types';
+import { COUNTRY_NEW_YEARS } from './countryCopy';
 
 /** "Best from": rated by TMDB voters, 50 votes or more */
 const BEST_VOTES = 50;
-/** "New from": first aired in the last 3 years */
-const NEW_YEARS = 3;
 
 /**
  * The window starts on the first of the month, so the query (and its cache key)
@@ -39,7 +38,11 @@ async function getNewFrom(code: string): Promise<DiscoverShows | Unavailable> {
 
   const today = new Date();
   const from = new Date(
-    Date.UTC(today.getUTCFullYear() - NEW_YEARS, today.getUTCMonth(), 1),
+    Date.UTC(
+      today.getUTCFullYear() - COUNTRY_NEW_YEARS,
+      today.getUTCMonth(),
+      1,
+    ),
   );
   const found = await getDiscoverShows(
     discoverQueryString({

@@ -12,24 +12,20 @@ import {
 } from '@/lib/cache/unavailable';
 
 /**
- * All-time favourites (`GET /collection/top-rated`), uncached. An outage is
- * `Unavailable`.
- */
-const readTopRatedShows = (): Promise<ReadonlyArray<TvSeries> | Unavailable> =>
-  tryApi(() => apiFetch<ReadonlyArray<TvSeries>>('/collection/top-rated'));
-
-/**
- * All-time favourites, cached for the welcome's top-rated list and
- * day-zero Library ("Seen any of these?"): 24 well-known shows on `short`
- * (matching the API's 12 h list refresh), tagged `home`; an outage is kept
- * only for the outage life (`unavailable`).
+ * All-time favourites (`GET /collection/top-rated`), cached for the
+ * welcome's top-rated list and day-zero Library ("Seen any of these?"): 24
+ * well-known shows on `short` (matching the API's 12 h list refresh), tagged
+ * `home`; an outage is `Unavailable`, kept only for the outage life
+ * (`unavailable`).
  */
 export async function loadTopRatedShows(): Promise<
   ReadonlyArray<TvSeries> | Unavailable
 > {
   'use cache';
   cacheTag(tags.home);
-  const shows = await readTopRatedShows();
+  const shows = await tryApi(() =>
+    apiFetch<ReadonlyArray<TvSeries>>('/collection/top-rated'),
+  );
   cacheLifeFor('short', shows);
   return shows;
 }

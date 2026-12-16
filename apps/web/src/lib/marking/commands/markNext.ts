@@ -1,7 +1,7 @@
 import { episodeCode } from '@tvseri.es/schemas';
 
 import { settled } from '@/lib/actions/settled';
-import { markedMessage, WATCHING_AGAIN } from '../copy';
+import { markedMessage, withWatchingAgain } from '../copy';
 import { isWatched, nextEpisode } from '../progress';
 import { libraryAfter, withMembership } from '../state';
 import type { Core } from './core';
@@ -53,7 +53,7 @@ export const createMarkNext =
       });
       deps.toast({
         icon: 'eye',
-        title: resumed ? `${marked} · ${WATCHING_AGAIN}` : marked,
+        title: withWatchingAgain(marked, resumed),
       });
       // The seeded view holds the mark: its lists by the API's rule, so
       // a Next up that was the last one lands in Finished. Without it,

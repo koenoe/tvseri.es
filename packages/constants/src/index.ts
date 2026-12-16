@@ -63,7 +63,7 @@ export {
   LOGO_PATH,
   LOGO_VIEWBOX,
 } from './logo';
-export { NETWORKS } from './networks';
+export { MADE_FOR_MIN_NETWORKS, NETWORKS } from './networks';
 export { CATCHING_UP_MIN } from './overview';
 export { PAGE_COLOR_VERSION } from './pageColor';
 export {

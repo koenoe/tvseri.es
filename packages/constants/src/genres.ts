@@ -1,3 +1,5 @@
+import { ownEntry } from './ownEntry';
+
 /**
  * The one hand-written line under each genre's name.
  * Short, plain lines.
@@ -29,4 +31,4 @@ const GENRE_LINES: Readonly<Record<string, string>> = {
 
 /** The genre's line, or undefined for a slug that isn't a genre landing */
 export const genreLine = (slug: string): string | undefined =>
-  GENRE_LINES[slug];
+  ownEntry(GENRE_LINES, slug);

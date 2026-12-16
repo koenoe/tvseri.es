@@ -1,8 +1,8 @@
 import type { TvSeries } from '@tvseri.es/schemas';
 import { isOver, isSeasonPremiere, plural } from '@tvseri.es/utils';
 import { formatAirDayMonth } from '@/lib/format/airDate';
+import { andList } from '@/lib/format/list';
 import { seasonPremieresText } from '@/lib/format/premiere';
-import { joinAnd } from '@/lib/text/fitNames';
 
 /** The fields the hook line is built from (creators: only their names) */
 export type HookSource = Pick<
@@ -54,7 +54,7 @@ const MAX_NAMES = 3;
 
 /** "A", "A and B", "A, B and C" */
 const joinNames = (names: ReadonlyArray<string>): string =>
-  joinAnd(names.slice(0, MAX_NAMES));
+  andList(names.slice(0, MAX_NAMES));
 
 /** "Season 4 premieres Nov 17", or "Season 4 is out" once the day has passed */
 function premiereLine(series: HookSource, day: string | undefined): string {

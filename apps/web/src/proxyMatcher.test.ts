@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { unstable_doesMiddlewareMatch as doesProxyMatch } from 'next/experimental/testing/server';
@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SESSION_COOKIE_NAME } from './auth/cookies';
 import { config } from './proxy';
+import { sourceFiles } from './test/sourceFiles';
 
 /**
  * The proxy is the only place a session is refreshed; route handlers read the
@@ -29,20 +30,10 @@ const ADAPTER = path.join(API_DIR, 'handlers.ts');
  */
 const APP_ROUTE = /\b(?:appRoute|publicAppRoute)\(/;
 
-function filesMatching(dir: string, pattern: RegExp): ReadonlyArray<string> {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const file = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      return filesMatching(file, pattern);
-    }
-    return /\.tsx?$/.test(entry.name) &&
-      !entry.name.includes('.test.') &&
-      file !== ADAPTER &&
-      pattern.test(readFileSync(file, 'utf8'))
-      ? [file]
-      : [];
-  });
-}
+const filesMatching = (dir: string, pattern: RegExp) =>
+  sourceFiles(dir).filter(
+    (file) => file !== ADAPTER && pattern.test(readFileSync(file, 'utf8')),
+  );
 
 const sessionReadingFiles = (dir: string) => filesMatching(dir, READS_SESSION);
 

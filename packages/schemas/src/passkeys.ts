@@ -49,7 +49,8 @@ export type Passkeys = v.InferOutput<typeof PasskeysSchema>;
 /** `PATCH /me/passkeys/:id` */
 export const RenamePasskeySchema = v.object({ name: PasskeyNameSchema });
 
-const Base64UrlSchema = v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]+$/));
+/** WebAuthn's ids and challenges, as the browser and the app send them */
+export const Base64UrlSchema = v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]+$/));
 
 /**
  * `POST /me/passkeys/options`' answer: WebAuthn's creation options as JSON

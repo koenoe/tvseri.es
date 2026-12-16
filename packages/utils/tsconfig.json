@@ -1,12 +1,8 @@
 {
   "compilerOptions": {
-    "allowJs": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "noEmit": true,
-    "paths": {
-      "@/*": ["./src/*"]
-    },
     "types": ["node"]
   },
   "exclude": ["node_modules"],

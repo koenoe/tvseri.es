@@ -14,8 +14,8 @@ const more = (current: number, previous: number, word: string) =>
       : `As many ${word}`;
 
 /**
- * The year in one line, from the runtime and shows arrows: "Fewer hours,
- * more shows" (page sentence and share card). Null for a year in progress or
+ * The year in one line, from the runtime and series arrows: "Fewer hours,
+ * more series" (page sentence and share card). Null for a year in progress or
  * without a previous year to compare with.
  */
 export function headline(
@@ -37,9 +37,9 @@ type SentenceInput = Readonly<{
   joinedYear: number;
   year: number;
   username: string;
-  /** The two biggest genres, most shows first */
+  /** The two biggest genres, most series first */
   genres: ReadonlyArray<string>;
-  /** The provider with most shows */
+  /** The provider with most series */
   provider: string | null;
   longestStreakYet: boolean;
 }>;

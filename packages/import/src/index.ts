@@ -16,7 +16,8 @@ export {
   seriesCandidateOf,
   titleKey,
 } from './matcher';
-export { namesEpisode, netflixRow } from './netflixRow';
+export { namesEpisode } from './namesEpisode';
+export { netflixRow } from './netflixRow';
 export { paramountRow } from './paramountRow';
 export {
   parseEpisodeNumber,

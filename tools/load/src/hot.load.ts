@@ -25,7 +25,14 @@ import { seedFollow } from '../../../apps/api/test/follows';
 import { seedLibrary, seedWatched } from '../../../apps/api/test/library';
 import { seedUser } from '../../../apps/api/test/seed';
 import { createFleet } from './fleet';
-import { type Call, homePage, personPage, showPage } from './mix';
+import {
+  type Call,
+  homePage,
+  personPage,
+  profilePage,
+  showPage,
+  signedInHome,
+} from './mix';
 import { env, percentile, writeReport } from './report';
 import { castOf, installSyntheticUpstream } from './upstream';
 
@@ -65,14 +72,12 @@ const calls = (date: string, week: string): ReadonlyArray<Call> => {
         .slice(0, 2)
         .flatMap((personId) => personPage(personId)),
     ),
+    // The visit mix's signed-in reads, grouped as one kind here
     ...[
-      '/me/overview?view=up-next',
-      `/me/home/because-you-watched?date=${date}`,
-      `/me/home/if-you-liked?date=${date}`,
-      '/me/home/more-genre',
-      '/me/overview',
-      `/me/person/${castOf(1)[0]}/watched`,
-    ].map((path) => ({ as: USER, kind: 'me', path })),
+      ...signedInHome(USER, date),
+      ...profilePage(USER),
+      { path: `/me/person/${castOf(1)[0]}/watched` },
+    ].map(({ path }) => ({ as: USER, kind: 'me', path })),
     ...watchingCalls(),
   ];
 };
@@ -245,7 +250,6 @@ const runHot = async () => {
   }
 
   const report = {
-    commit: process.env.LOAD_LABEL ?? 'unlabelled',
     dynamoPerRequest: mean(all.map((sample) => sample.dynamo)),
     dynamoRoundsSum: [...roundsByKind.values()].reduce((a, b) => a + b, 0),
     failures: Object.fromEntries(failures),

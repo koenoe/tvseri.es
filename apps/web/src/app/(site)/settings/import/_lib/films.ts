@@ -1,5 +1,6 @@
 import { formatGrouped } from '@tvseri.es/utils';
-import { joinAnd, withMore } from '@/lib/text/fitNames';
+import { andList } from '@/lib/format/list';
+import { withMore } from '@/lib/text/fitNames';
 import type { ColumnMapping } from './columns';
 import { readRow } from './readRow';
 
@@ -37,5 +38,5 @@ export function filmsLine(
   if (titles.length === 0) {
     return `${formatGrouped(total)} films and specials`;
   }
-  return rest > 0 ? withMore(titles, total) : joinAnd(titles);
+  return rest > 0 ? withMore(titles, total) : andList(titles);
 }

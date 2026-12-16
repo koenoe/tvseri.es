@@ -1,4 +1,5 @@
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
+import { UNDATED_LINE, WATCHED_UNDATED } from '@/lib/marking/copy';
 import type { EpisodeState, WatchRecord } from '@/lib/marking/types';
 
 import {
@@ -85,8 +86,8 @@ export function toRecordStub({
   if (state === 'unknown' || state === 'watched') {
     return {
       dateAction: 'Change date',
-      desktop: { line: 'Don’t remember when', sub: null },
-      phone: { line: 'Watched · don’t remember when' },
+      desktop: { line: UNDATED_LINE, sub: null },
+      phone: { line: WATCHED_UNDATED },
       pressed: true,
     };
   }

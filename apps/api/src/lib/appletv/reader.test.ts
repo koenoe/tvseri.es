@@ -343,7 +343,6 @@ describe('the shelf', () => {
           season: 4,
           title: 'Ted Lasso',
           watchedAt: T0 - HOUR,
-          watchProvider: 'Apple TV',
         },
         watchedAt: T0 - HOUR,
       },

@@ -4,9 +4,8 @@ import { PASSKEY_LIMIT } from '@tvseri.es/utils/passkeys';
 import type { PasskeyError } from '@/lib/account/passkeys';
 
 /**
- * The words of Settings' Passkeys and of the offer after sign-up. Server-safe
- * (`serverSafe.test.ts`), so the section, the offer and the app's answers
- * (`passkeysAnswer`'s `words`) share them.
+ * The words of Settings' Passkeys. Server-safe (`serverSafe.test.ts`), so
+ * the section and the app's answers (`passkeysAnswer`'s `words`) share them.
  */
 
 export const PASSKEYS_LEDE =
@@ -67,12 +66,6 @@ export const PASSKEY_REMOVE = {
 
 type PasskeyStep = 'add' | 'rename' | 'remove';
 
-const VERB: Readonly<Record<PasskeyStep, string>> = {
-  add: 'add',
-  remove: 'remove',
-  rename: 'rename',
-};
-
 /** The toast once a step is done */
 export const PASSKEY_DONE: Readonly<Record<PasskeyStep, string>> = {
   add: 'Passkey added',
@@ -109,7 +102,7 @@ export function passkeyErrorText(
       return 'tvseri.es has been updated. Reload to try again.';
     case 'invalid':
     case 'failed':
-      return `Couldn’t ${VERB[step]} the passkey. Try again.`;
+      return `Couldn’t ${step} the passkey. Try again.`;
   }
 }
 

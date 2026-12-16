@@ -23,7 +23,6 @@ describe('netflixRow', () => {
         season: 'Stranger Things 4',
         title: 'Stranger Things',
         watchedAt: 1_763_000_000_000,
-        watchProvider: 'Netflix',
       },
     });
   });
@@ -56,7 +55,6 @@ describe('netflixRow', () => {
         season: 'Season 1',
         title: 'Dark',
         watchedAt: 5,
-        watchProvider: 'Netflix',
       },
     });
   });

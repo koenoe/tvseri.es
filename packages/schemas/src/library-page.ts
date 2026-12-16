@@ -1,5 +1,5 @@
 /**
- * The profile Library: eight shelves over one user's lists and prefs.
+ * The profile Library: seven shelves over one user's lists and prefs.
  * `GET /user/:id/library` (counts) and `GET /user/:id/library/:shelf` (one
  * page of a shelf).
  */

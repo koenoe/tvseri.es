@@ -414,7 +414,6 @@ describe('hbomaxReader.readPage', () => {
             season: 1,
             title: 'Heaven’s Gate: The Cult of Cults',
             watchedAt: T0,
-            watchProvider: 'HBO Max',
           },
           watchedAt: T0,
         },

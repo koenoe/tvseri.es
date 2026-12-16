@@ -1,10 +1,7 @@
 import type { ImportRow } from '@tvseri.es/schemas';
 
-import { namesEpisode } from './netflixRow';
+import { namesEpisode } from './namesEpisode';
 import { parseEpisodeNumber } from './parseEntry';
-
-/** The watch provider name a synced iPlayer row carries */
-const BBC_IPLAYER = 'BBC iPlayer';
 
 /** What iPlayer's catalogue says about the played episode */
 type BbcEpisode = Readonly<{
@@ -39,7 +36,6 @@ export const bbcRow = (
     season,
     title: episode.title.trim(),
     watchedAt,
-    watchProvider: BBC_IPLAYER,
   };
   return namesEpisode(row) ? row : null;
 };

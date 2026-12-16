@@ -1,36 +1,29 @@
 /** Web Vitals histograms, fixed edges per metric so bins merge by summing */
 
-import { countIntoBins, percentileFromBins } from './histogram';
+import type { WebVitalName } from '@tvseri.es/schemas';
 
-export type WebVitalMetricName = 'CLS' | 'FCP' | 'INP' | 'LCP' | 'TTFB';
+import { countIntoBins, percentileFromBins } from './histogram';
 
 /**
  * Bin edges in display units: ms for INP, s for LCP/FCP/TTFB, unitless for
  * CLS. They include web.dev's "good" and "needs improvement" thresholds and
  * are finest around them.
  */
-const HISTOGRAM_EDGES: Readonly<Record<WebVitalMetricName, readonly number[]>> =
-  {
-    CLS: [0, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.25, 0.35, 0.5, Infinity],
-    FCP: [0, 0.5, 1.0, 1.5, 1.8, 2.2, 2.6, 3.0, 4.0, 5.0, Infinity],
-    INP: [0, 50, 100, 150, 200, 300, 400, 500, 750, 1000, Infinity],
-    LCP: [0, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 6.0, 8.0, Infinity],
-    TTFB: [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.8, 2.5, 4.0, Infinity],
-  } as const;
+const HISTOGRAM_EDGES: Readonly<Record<WebVitalName, readonly number[]>> = {
+  CLS: [0, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.25, 0.35, 0.5, Infinity],
+  FCP: [0, 0.5, 1.0, 1.5, 1.8, 2.2, 2.6, 3.0, 4.0, 5.0, Infinity],
+  INP: [0, 50, 100, 150, 200, 300, 400, 500, 750, 1000, Infinity],
+  LCP: [0, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 6.0, 8.0, Infinity],
+  TTFB: [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.8, 2.5, 4.0, Infinity],
+} as const;
 
 /** web-vitals reports LCP/FCP/TTFB in ms; their bins are in seconds */
-const toHistogramUnits = (
-  value: number,
-  metric: WebVitalMetricName,
-): number => {
+const toHistogramUnits = (value: number, metric: WebVitalName): number => {
   if (metric === 'INP' || metric === 'CLS') return value;
   return value / 1000;
 };
 
-const fromHistogramUnits = (
-  value: number,
-  metric: WebVitalMetricName,
-): number => {
+const fromHistogramUnits = (value: number, metric: WebVitalName): number => {
   if (metric === 'INP' || metric === 'CLS') return value;
   return value * 1000;
 };
@@ -38,7 +31,7 @@ const fromHistogramUnits = (
 /** Bins for raw web-vitals values (ms for the timings) */
 export const buildHistogramBins = (
   values: number[],
-  metric: WebVitalMetricName,
+  metric: WebVitalName,
 ): number[] =>
   countIntoBins(
     values.map((value) => toHistogramUnits(value, metric)),
@@ -48,7 +41,7 @@ export const buildHistogramBins = (
 /** A percentile (0–100) of a metric's bins, in raw units (ms for timings) */
 export const percentileFromHistogram = (
   bins: number[],
-  metric: WebVitalMetricName,
+  metric: WebVitalName,
   percentile: number,
 ): number => {
   const edges = HISTOGRAM_EDGES[metric];

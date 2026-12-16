@@ -1,4 +1,4 @@
-import type { LibraryShelf } from '@tvseri.es/schemas';
+import { type LibraryShelf, librarySortsOf } from '@tvseri.es/schemas';
 import { FLAT } from '@/components/ui/ghost/ghosts';
 import {
   checkGlyph,
@@ -11,7 +11,7 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import OwnerVisitor from '@/components/ui/viewer/OwnerVisitor';
 import cn from '@/lib/cn';
-import { sortLabel, sortsOf } from '@/lib/library/shelfCopy';
+import { sortLabel } from '@/lib/library/shelfCopy';
 import { SHELVES } from '@/lib/library/shelves';
 import { FIRST_PAGE } from './gridStyles';
 import TileGhosts from './TileGhosts';
@@ -44,7 +44,7 @@ function ToolbarGhost({
   shelf,
 }: Readonly<{ owner: boolean; shelf: LibraryShelf }>) {
   const meta = SHELVES[shelf];
-  const sort = sortsOf(shelf)[0] ?? 'az';
+  const sort = librarySortsOf(shelf)[0];
   const find = `Find in ${meta.label}`;
   return (
     <div

@@ -312,7 +312,6 @@ describe('disneyReader’s history', () => {
           season: 2,
           title: 'The Bear',
           watchedAt: Date.parse('2025-04-01T20:00:00.123Z'),
-          watchProvider: 'Disney+',
         },
         watchedAt: Date.parse('2025-04-01T20:00:00.123Z'),
       },

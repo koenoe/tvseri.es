@@ -1,6 +1,7 @@
 import type { EpisodeOption, SeriesCandidate } from '@tvseri.es/schemas';
 import { episodeCode } from '@tvseri.es/schemas';
 import { plural, toSlug } from '@tvseri.es/utils';
+import { andList } from '@/lib/format/list';
 import type { ImportProblem, ImportProblemKind } from '@/lib/import/contract';
 import { seriesLabel } from '@/lib/series/showLabelOf';
 
@@ -59,11 +60,6 @@ const shareLine = (
     ? 'A series with a similar name'
     : 'Series with similar names';
 };
-
-const joinYears = (years: ReadonlyArray<string>) =>
-  years.length < 2
-    ? years.join('')
-    : `${years.slice(0, -1).join(', ')} and ${years.at(-1)}`;
 
 export type UnmatchedLine = Readonly<{
   key: string;
@@ -136,7 +132,7 @@ export function unmatchedLines(
         title: group.title,
         why:
           years.length > 1
-            ? `${shareLine(group.title, group.candidates)} (${joinYears(years)}).`
+            ? `${shareLine(group.title, group.candidates)} (${andList(years)}).`
             : `${shareLine(group.title, group.candidates)}.`,
       };
     });

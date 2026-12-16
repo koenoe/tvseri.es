@@ -299,7 +299,7 @@ export async function addToList(
 
 export async function removeFromList(
   auth: Auth,
-  list: 'favorites' | 'in_progress' | 'watchlist',
+  list: 'favorites' | 'watchlist',
   seriesId: number,
 ): Promise<void> {
   await apiFetch('/user/:id/list/:list/:itemId', {

@@ -3,10 +3,11 @@ import type {
   AppAddPasskeyInput,
   AppPasskeyCreation,
   AppPasskeys,
+  PasskeyCreationOptions,
   Passkeys,
 } from '@tvseri.es/schemas';
 
-import type { PasskeyCreation, PasskeyError } from '@/lib/account/passkeys';
+import type { PasskeyError } from '@/lib/account/passkeys';
 import { APP_PASSKEY_WORDS } from '@/lib/passkeys/passkeyCopy';
 
 import { appError } from '../appRoute';
@@ -39,7 +40,7 @@ export const passkeysAnswer = ({
  * relying party (the provider can't make a passkey without one)
  */
 export const passkeyCreationAnswer = (
-  options: PasskeyCreation,
+  options: PasskeyCreationOptions,
 ): AppPasskeyCreation | null =>
   options.rp.id
     ? {

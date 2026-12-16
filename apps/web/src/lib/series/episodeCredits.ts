@@ -10,9 +10,9 @@ export type CreditPerson = Readonly<{
   /**
    * The person page's slug, so a link goes straight to the canonical URL:
    * without it the page redirects there in the stream, and the screen stays
-   * empty until the redirect lands. Absent in an answer cached before it.
+   * empty until the redirect lands.
    */
-  slug?: string;
+  slug: string;
 }>;
 
 export type CrewBlock = Readonly<{

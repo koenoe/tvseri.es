@@ -1,7 +1,7 @@
 'use client';
 
 import type { IconSize } from '@/components/ui/icon/types';
-import showPath from '@/lib/routing/showPath';
+import showPath, { historySheetHref } from '@/lib/routing/showPath';
 
 import { LazyTileRemote } from './LazyRemote';
 import type { SeasonSectionProps } from './SeasonSection';
@@ -31,9 +31,8 @@ export default function RowRemote({
     title: string;
   }>) {
   const base = showPath(seriesId, slug);
-  const historyHref = season
-    ? `${base}?season=${season}&history`
-    : `${base}?history`;
+  // Specials (season 0) open the sheet without a season
+  const historyHref = historySheetHref(base, season || undefined);
   return (
     <LazyTileRemote
       binge={binge}

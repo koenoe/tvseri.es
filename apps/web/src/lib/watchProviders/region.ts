@@ -7,7 +7,7 @@ export const regionSource = (
   detected: string | null,
 ): 'chosen' | 'detected' => (region === detected ? 'detected' : 'chosen');
 
-export const regionLine = (region: string, detected: string | null) =>
+export const regionSourceLine = (region: string, detected: string | null) =>
   `${
     regionSource(region, detected) === 'detected'
       ? 'Detected from your location'

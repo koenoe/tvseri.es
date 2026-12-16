@@ -165,7 +165,6 @@ const harbour = (episodeNumber: number, index: number, at: number) => ({
   season: 'Series 2',
   title: 'Harbour Lights',
   watchedAt: at,
-  watchProvider: 'BBC iPlayer',
 });
 
 describe('bbcReader.link', () => {
@@ -259,7 +258,6 @@ describe('bbcReader.open', () => {
               season: 'Series 1',
               title: 'Fen Country',
               watchedAt: T0 - 2 * DAY,
-              watchProvider: 'BBC iPlayer',
             },
             watchedAt: T0 - 2 * DAY,
           },
@@ -272,7 +270,6 @@ describe('bbcReader.open', () => {
               season: 'Series 2',
               title: 'Dove',
               watchedAt: T0 - 4 * DAY,
-              watchProvider: 'BBC iPlayer',
             },
             watchedAt: T0 - 4 * DAY,
           },

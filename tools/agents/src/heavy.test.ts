@@ -7,6 +7,7 @@ import {
   enqueue,
   type HeavyRecord,
   newId,
+  parseHeavyArgs,
   pruneStale,
   readConfig,
   readState,
@@ -25,7 +26,6 @@ afterEach(() => {
 const record = (pid: number, at: number): HeavyRecord => ({
   branch: 'b',
   command: `job ${pid}`,
-  heartbeatAt: new Date(at).toISOString(),
   id: newId(pid, at),
   lstart: `start ${pid}`,
   pid,
@@ -107,5 +107,27 @@ describe('heavy semaphore', () => {
   it('reads slots from config.json (one by default), with an env override', () => {
     expect(readConfig(dir, {}).slots).toBe(1);
     expect(readConfig(dir, { AGENTS_HEAVY_SLOTS: '3' }).slots).toBe(3);
+  });
+});
+
+describe('agents:heavy arguments', () => {
+  it('takes --max-wait in minutes, 0 meaning only a slot free now', () => {
+    expect(
+      parseHeavyArgs(['--max-wait', '5', '--', 'pnpm', 'build'], '/repo'),
+    ).toMatchObject({ command: ['pnpm', 'build'], maxWaitMinutes: 5 });
+    expect(
+      parseHeavyArgs(['--max-wait', '0', '--', 'pnpm', 'build'], '/repo'),
+    ).toMatchObject({ maxWaitMinutes: 0 });
+  });
+
+  it('refuses a --max-wait that is no finite number of minutes, rather than waiting forever or never', () => {
+    for (const value of ['soon', 'Infinity', '1e999']) {
+      expect(() =>
+        parseHeavyArgs(['--max-wait', value, '--', 'pnpm', 'build'], '/repo'),
+      ).toThrow('--max-wait');
+    }
+    expect(() =>
+      parseHeavyArgs(['--max-wait', '--', 'pnpm', 'build'], '/repo'),
+    ).toThrow('--max-wait');
   });
 });

@@ -1,9 +1,7 @@
 /// <reference types="node" />
 import {
   createHash,
-  createPrivateKey,
   generateKeyPairSync,
-  type KeyObject,
   randomBytes,
   sign,
 } from 'node:crypto';
@@ -144,7 +142,7 @@ export function createTestAuthenticator(
       const signature = sign(
         'sha256',
         concat(authData, sha256(clientDataJSON)),
-        createPrivateKey(privateKey.export({ format: 'pem', type: 'pkcs8' })),
+        privateKey,
       );
       const handle = at.userHandle === undefined ? userHandle : at.userHandle;
       return {
@@ -164,7 +162,7 @@ export function createTestAuthenticator(
     /** The credential id, base64url */
     id,
     /** For Playwright's virtual authenticator: the key as PKCS#8, base64 */
-    privateKeyPkcs8: (privateKey as KeyObject)
+    privateKeyPkcs8: privateKey
       .export({ format: 'der', type: 'pkcs8' })
       .toString('base64'),
     /** The COSE public key a server stores */

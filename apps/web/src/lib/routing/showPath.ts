@@ -9,6 +9,15 @@ export default function showPath(
   return slug ? `/${id}/${slug}` : `/${id}`;
 }
 
+/**
+ * A show page's link that opens its watch-history sheet: `?history`, or
+ * `?season=N&history` on a season (the sheet's own query, `urlState`)
+ */
+export const historySheetHref = (showHref: string, season?: number) =>
+  season === undefined
+    ? `${showHref}?history`
+    : `${showHref}?season=${season}&history`;
+
 const SHOW_HREF = /^\/(\d+)(?:[/?#]|$)/;
 
 /**

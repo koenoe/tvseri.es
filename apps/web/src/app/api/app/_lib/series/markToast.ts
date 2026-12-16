@@ -29,7 +29,7 @@ import {
   unmarkedRunMessage,
   unskippedMessage,
   upToWhat,
-  WATCHING_AGAIN,
+  withWatchingAgain,
 } from '@/lib/marking/copy';
 import {
   codeOf,
@@ -350,9 +350,7 @@ function titleOf(context: ToastInput): string | null {
     case 'mark-scope':
     case 'mark-next': {
       const marked = markTitle(input, context);
-      return marked && endedStop(context)
-        ? `${marked} · ${WATCHING_AGAIN}`
-        : marked;
+      return marked ? withWatchingAgain(marked, endedStop(context)) : marked;
     }
     case 'unmark-episodes':
       return unmarkTitle(input, context);

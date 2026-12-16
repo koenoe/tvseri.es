@@ -125,8 +125,9 @@ export const allOutSeasonsAt = (
     'lastEpisodeToAir' | 'nextEpisodeToAir' | 'seasons' | 'status'
   >,
   now: number,
+  /** `airedEpisodesAt(facts, now).bySeason`, when the caller has it already */
+  aired = airedEpisodesAt(facts, now).bySeason,
 ): ReadonlyMap<number, AllOut> => {
-  const aired = airedEpisodesAt(facts, now).bySeason;
   const listed = listedSeasonsAt(facts, now);
   return new Map(
     facts.seasons.flatMap((season) => {
@@ -153,18 +154,18 @@ export const progressAt = (
     skipped: ReadonlyArray<string>;
   }>,
   now: number,
-): ShowProgress => {
-  const { bySeason } = airedEpisodesAt(facts, now);
-  return showProgress({
+  /** `airedEpisodesAt(facts, now).bySeason`, when the caller has it already */
+  aired = airedEpisodesAt(facts, now).bySeason,
+): ShowProgress =>
+  showProgress({
     seasons: facts.seasons.map((season) => ({
-      airedCount: bySeason[season.seasonNumber] ?? 0,
+      airedCount: aired[season.seasonNumber] ?? 0,
       firstEpisodeNumber: season.firstEpisodeNumber,
       seasonNumber: season.seasonNumber,
     })),
     skipped: marks.skipped,
     watched: marks.watched,
   });
-};
 
 /**
  * The facts' seasons as the counting rule (`countedSeasons`) reads them at

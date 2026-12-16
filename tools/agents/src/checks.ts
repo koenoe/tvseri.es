@@ -53,22 +53,21 @@ const TEST: Step = { argv: ['pnpm', 'test', TURBO_LIMIT], name: 'test' };
 const CLASSIC_SCROLLBARS = { E2E_CLASSIC_SCROLLBARS: '1' };
 
 /**
- * What goes to main (`agents:gate`): the checks, the whole Playwright suite,
- * and the placeholder specs again as slow as a macOS runner, where parity
- * races show (e2e/README.md). The suite's `next build` is the checks' web
- * build, with its own TypeScript pass. The slow pass runs after the suite,
- * not beside it: beside a full suite its renderer starved and parity checks
- * failed. `--no-deps`
- * leaves out the admin teardown: it guards the shells the suite measured,
- * and the slow pass measures placeholders only.
- */
-/**
  * Vitest's default is a worker per core but one, per package: two packages
  * at once beside tsc and knip held 18 forks, and one died (SIGSEGV) with swap
  * near full. Four each in the gate; CI and agents:checks keep the default.
  */
 const GATE_TEST: Step = { ...TEST, env: { VITEST_MAX_WORKERS: '4' } };
 
+/**
+ * What goes to main (`agents:gate`): the checks, the whole Playwright suite,
+ * and the placeholder specs again as slow as a macOS runner, where parity
+ * races show (e2e/README.md). The suite's `next build` is the checks' web
+ * build, with its own TypeScript pass. The slow pass runs after the suite,
+ * not beside it: beside a full suite its renderer starved and parity checks
+ * failed. `--no-deps` leaves out the admin teardown: it guards the shells
+ * the suite measured, and the slow pass measures placeholders only.
+ */
 export const gatePhases = (): readonly Phase[] => [
   // No build beside the tests here, so they share the first phase
   [LINT, CHECK_TYPES, KNIP, GATE_TEST],

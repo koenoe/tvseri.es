@@ -1,6 +1,7 @@
 import {
   isReservedUsername,
   USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
   USERNAME_TOO_LONG,
   UsernameSchema,
 } from '@tvseri.es/schemas';
@@ -68,8 +69,8 @@ export function usernameHint({
 }
 
 function ruleMessage(draft: string): string {
-  if (draft.length < 3) {
-    return 'At least 3 characters';
+  if (draft.length < USERNAME_MIN_LENGTH) {
+    return `At least ${USERNAME_MIN_LENGTH} characters`;
   }
   if (draft.length > USERNAME_MAX_LENGTH) {
     return USERNAME_TOO_LONG;

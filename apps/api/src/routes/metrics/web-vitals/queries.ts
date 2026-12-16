@@ -1,5 +1,5 @@
 import { unmarshall } from '@aws-sdk/util-dynamodb';
-import type { WebVitalAggregate } from '@tvseri.es/schemas';
+import type { WebVitalAggregate, WebVitalName } from '@tvseri.es/schemas';
 import {
   computeRESFromStats,
   mergeHistogramBins,
@@ -59,7 +59,7 @@ export const aggregateSummaries = (
   const totalPageviews = items.reduce((sum, item) => sum + item.pageviews, 0);
 
   const aggregateMetric = (
-    metricName: 'CLS' | 'FCP' | 'INP' | 'LCP' | 'TTFB',
+    metricName: WebVitalName,
   ): WebVitalAggregate['CLS'] => {
     const totalCount = items.reduce(
       (sum, item) => sum + item[metricName].count,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fitNames, joinAnd, textWidth, withMore } from './fitNames';
+import { fitNames, textWidth, withMore } from './fitNames';
 
 const TITLES = ['Peaky Blinders', 'Gangs of London', 'MobLand'];
 
@@ -45,14 +45,5 @@ describe('fitNames', () => {
 
   it('scales with the font size', () => {
     expect(textWidth('Barry', 16)).toBeCloseTo((textWidth('Barry') * 16) / 12);
-  });
-});
-
-describe('joinAnd', () => {
-  it('reads as a sentence', () => {
-    expect(joinAnd([])).toBe('');
-    expect(joinAnd(['A'])).toBe('A');
-    expect(joinAnd(['A', 'B'])).toBe('A and B');
-    expect(joinAnd(['A', 'B', 'C'])).toBe('A, B and C');
   });
 });

@@ -1,11 +1,10 @@
 {
   "compilerOptions": {
-    "module": "ESNext", // or "NodeNext"
-    "moduleResolution": "Bundler", // or "NodeNext"
-    "noEmit": true,
-    "noUncheckedIndexedAccess": true
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true
   },
   "exclude": ["node_modules"],
   "extends": "@tvseri.es/typescript-config/base.json",
-  "include": ["tmdb-v3.d.ts", "tmdb-v4.d.ts", "./src/**/*.ts"]
+  "include": ["tmdb-v3.d.ts", "./src/**/*.ts"]
 }

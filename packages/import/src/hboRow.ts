@@ -1,9 +1,6 @@
 import type { ImportRow } from '@tvseri.es/schemas';
 
-import { namesEpisode } from './netflixRow';
-
-/** The watch provider name a synced HBO Max row carries */
-const HBO_MAX = 'HBO Max';
+import { namesEpisode } from './namesEpisode';
 
 /** What HBO Max's catalogue says about a played video */
 type HboVideo = Readonly<{
@@ -36,7 +33,6 @@ export const hboRow = (
     season: video.seasonNumber ?? '',
     title: video.showName?.trim() ?? '',
     watchedAt,
-    watchProvider: HBO_MAX,
   };
   return namesEpisode(row) ? row : null;
 };

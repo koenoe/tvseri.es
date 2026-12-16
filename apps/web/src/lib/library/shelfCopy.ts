@@ -1,10 +1,8 @@
-import {
-  type BulkLibraryOp,
-  type LibraryCounts,
-  type LibraryShelf,
-  type LibrarySort,
-  librarySortsOf,
-  type WatchingFilter,
+import type {
+  BulkLibraryOp,
+  LibraryCounts,
+  LibraryShelf,
+  LibrarySort,
 } from '@tvseri.es/schemas';
 
 export type ShelfCopyMeta = Readonly<{
@@ -129,11 +127,6 @@ export function sortLabel(shelf: LibraryShelf, sort: LibrarySort): string {
   }
   return SORT_LABEL[sort];
 }
-
-export const sortsOf = (
-  shelf: LibraryShelf,
-  filter: WatchingFilter | null = null,
-): ReadonlyArray<LibrarySort> => librarySortsOf(shelf, filter);
 
 export const visitorDescription = (shelf: LibraryShelf, username: string) =>
   `${username}’s ${

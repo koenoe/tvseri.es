@@ -4,6 +4,7 @@ import { AppProfileLedgerSchema } from './profileLedger';
 import {
   AppContinueItemSchema,
   AppProfileIdentitySchema,
+  AppProfileProviderIconSchema,
   AppProfileRelationKindSchema,
   AppThisWeekItemSchema,
 } from './profileParts';
@@ -25,12 +26,7 @@ export const AppProfileWatchProvidersResultSchema = v.strictObject({
    * when the list left it out, so Settings settles on this
    */
   services: v.array(AppSettingsServiceSchema),
-  watchesOn: v.array(
-    v.strictObject({
-      logo: v.string(),
-      name: v.string(),
-    }),
-  ),
+  watchesOn: v.array(AppProfileProviderIconSchema),
   watchesOnExtra: v.number(),
 });
 

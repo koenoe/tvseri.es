@@ -4,7 +4,6 @@ import {
   airYear,
   formatAirDate,
   formatCountdown,
-  formatMonthYear,
   formatWatchedDay,
 } from './format';
 
@@ -58,9 +57,5 @@ describe('watched dates', () => {
     expect(formatWatchedDay(Date.UTC(2026, 10, 12, 8), { now: null })).toBe(
       'Nov 12, 2026',
     );
-  });
-
-  it('names a stack month', () => {
-    expect(formatMonthYear(Date.UTC(2025, 6, 2, 20))).toBe('Jul 2025');
   });
 });

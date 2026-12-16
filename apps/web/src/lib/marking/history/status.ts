@@ -1,6 +1,7 @@
 import type { WatchSource } from '@tvseri.es/schemas';
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 
+import { UNDATED_LINE, WATCHED_UNDATED } from '@/lib/marking/copy';
 import type { WatchRecord } from '@/lib/marking/types';
 import { formatWatchedAt } from '@/lib/series/episodes/format';
 import { isElsewhere, sourceLabel } from '@/lib/watchSource/look';
@@ -20,7 +21,7 @@ export function chipStatus(
   timeZone: string,
 ): string {
   if (state === 'nd') {
-    return 'Don’t remember when';
+    return UNDATED_LINE;
   }
   if (state === 'w' && record) {
     return formatWatchedAt(record.watchedAt, now, timeZone);
@@ -46,7 +47,7 @@ export function chipTitle(
   upTo: boolean,
   source?: WatchSource,
 ): string {
-  const said = state === 'nd' ? 'Watched · don’t remember when' : status;
+  const said = state === 'nd' ? WATCHED_UNDATED : status;
   const from =
     isWatchedChip(state) && isElsewhere(source)
       ? ` · ${sourceLabel(source)}`

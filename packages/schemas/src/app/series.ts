@@ -54,13 +54,13 @@ export const AppSeriesSchema = v.strictObject({
       more: v.nullable(v.string()),
     }),
   ),
+  /** The cast didn't load: "The cast didn't load." in its place (`Cast`) */
+  castFailed: v.boolean(),
   /**
    * The age rating beside the meta line in the region the app names
    * (`?region=`, else US); null where the series has none there (or it
    * didn't load)
    */
-  /** The cast didn't load: "The cast didn't load." in its place (`Cast`) */
-  castFailed: v.boolean(),
   contentRating: v.nullable(
     v.strictObject({
       /** Spoken: "Rated 15" */

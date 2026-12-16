@@ -2,7 +2,7 @@ import {
   EpisodeCodeSchema,
   type LibraryIds,
   PausedChoiceSchema,
-  type StoppedAt,
+  StoppedAtSchema,
   type WaitSeason,
   WatchSourceSchema,
 } from '@tvseri.es/schemas';
@@ -15,7 +15,7 @@ import type { SeriesSeed } from './types';
  * shapes the rest of the code uses, every key listed (`satisfies`): a field
  * the type gains fails to compile here rather than vanishing from the answer.
  * The parts `@tvseri.es/schemas` has a schema for (episode codes, watch
- * sources) come from there; it has only types for these answers, and
+ * sources, a stop's place) come from there; it has only types for these answers, and
  * `SeriesSeed` is the web's own shape. Tolerant where the API may be newer
  * than this page: an unknown `source`, a skipped code that is no episode.
  */
@@ -65,11 +65,6 @@ const WaitSeasonSchema = v.object({
   season: v.number(),
   until: v.nullable(v.string()),
 } satisfies Entries<WaitSeason>);
-
-const StoppedAtSchema = v.object({
-  at: v.number(),
-  code: EpisodeCodeSchema,
-} satisfies Entries<StoppedAt>);
 
 const StatusSchema = v.object({
   isFavorited: v.boolean(),

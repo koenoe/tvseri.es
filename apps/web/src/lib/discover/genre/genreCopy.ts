@@ -4,9 +4,14 @@
  * list's).
  */
 
+/** The best list's floor of TMDB votes (its subtitle says it: a test pins them together) */
+export const GENRE_BEST_VOTES = 1000;
+/** "New in": first aired in this many months */
+export const GENRE_NEW_MONTHS = 12;
+
 export const GENRE_COPY = {
   bestSubtitle: 'Highest rated on TMDB, 1,000+ votes',
-  freshSubtitle: 'First aired in the last 12 months',
+  freshSubtitle: `First aired in the last ${GENRE_NEW_MONTHS} months`,
   trendingSubtitle: 'This week on TMDB',
 } as const;
 

@@ -4,12 +4,12 @@ import type {
   StatsSummary,
 } from '@tvseri.es/schemas';
 import { formatGrouped } from '@tvseri.es/utils';
+import { andList } from '@/lib/format/list';
 import { formatStatsRuntime, formatYearHours } from '@/lib/stats/format';
 import { streakBracket } from '@/lib/stats/headerModel';
 import { headline } from '@/lib/stats/sentence';
 import type { YearState } from '@/lib/stats/statsYear';
 import { WEEKS } from '@/lib/stats/weeks';
-import { joinAnd } from '@/lib/text/fitNames';
 
 /**
  * Derived from the page's own reads: only what the public page shows. Pure, so
@@ -201,7 +201,7 @@ const listOf = (names: ReadonlyArray<string>, more: boolean) => {
   if (more) {
     return `${names.join(', ')} and more`;
   }
-  return joinAnd(names);
+  return andList(names);
 };
 
 /**

@@ -126,11 +126,6 @@ export const AppContinueItemSchema = v.strictObject({
   watchedCount: v.number(),
 });
 
-const AppThisWeekProviderSchema = v.strictObject({
-  logo: v.string(),
-  name: v.string(),
-});
-
 export const AppThisWeekItemSchema = v.strictObject({
   airDate: v.string(),
   backdrop: v.string(),
@@ -148,7 +143,7 @@ export const AppThisWeekItemSchema = v.strictObject({
   note: v.nullable(v.string()),
   onWatchlist: v.boolean(),
   poster: v.string(),
-  provider: v.nullable(AppThisWeekProviderSchema),
+  provider: v.nullable(AppProfileProviderIconSchema),
   season: v.number(),
   seriesId: v.number(),
   title: v.string(),

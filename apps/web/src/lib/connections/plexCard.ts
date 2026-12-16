@@ -8,8 +8,6 @@ export type PlexPanelStatus = Readonly<{
   /** The account "Only …" names: the saved one, else the last scrobble's */
   account: ScrobbleAccount | null;
   connected: boolean;
-  /** A webhook URL exists (its token stays on the server until Show or Copy) */
-  hasUrl: boolean;
   lastReceivedAt: number | null;
   onlyAccountId: number | null;
   paused: boolean;
@@ -27,7 +25,6 @@ const NOT_CONNECTED: PlexCardPlan = {
   panel: {
     account: null,
     connected: false,
-    hasUrl: false,
     lastReceivedAt: null,
     onlyAccountId: null,
     paused: false,
@@ -49,7 +46,6 @@ export function plexCardPlan(status: WebhookStatus): PlexCardPlan {
     panel: {
       account: status.onlyAccount ?? status.lastAccount,
       connected: true,
-      hasUrl: true,
       lastReceivedAt: status.lastReceivedAt,
       onlyAccountId: status.onlyAccount?.id ?? null,
       paused: status.paused,

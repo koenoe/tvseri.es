@@ -12,7 +12,7 @@ import {
 } from '@/lib/cache/unavailable';
 import { getLandingCounts, landingCountsKey } from '@/lib/discover/data/counts';
 import { GENRE_TILES } from '@/lib/discover/hubTiles';
-import { type RankedShow, rankedShows } from './allTime';
+import { type NumberedPoster, rankedShows } from './allTime';
 
 /**
  * The same API read (and CDN key) as Home's pick deck; `short` like it and the
@@ -20,7 +20,7 @@ import { type RankedShow, rankedShows } from './allTime';
  * are cached.
  */
 export async function getAllTimeFavourites(): Promise<
-  ReadonlyArray<RankedShow> | Unavailable
+  ReadonlyArray<NumberedPoster> | Unavailable
 > {
   'use cache';
   cacheTag(tags.discover);

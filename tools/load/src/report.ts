@@ -15,9 +15,15 @@ export const percentile = (values: ReadonlyArray<number>, p: number) => {
   );
 };
 
-/** One JSON line on stdout, also appended to LOAD_OUT when set */
-export const writeReport = (report: unknown) => {
-  const line = JSON.stringify(report);
+/**
+ * One JSON line on stdout, also appended to LOAD_OUT when set; `commit` is
+ * the run's LOAD_LABEL, so runs of two builds compare
+ */
+export const writeReport = (report: Readonly<Record<string, unknown>>) => {
+  const line = JSON.stringify({
+    commit: process.env.LOAD_LABEL ?? 'unlabelled',
+    ...report,
+  });
   console.log(line);
   if (process.env.LOAD_OUT) {
     appendFileSync(process.env.LOAD_OUT, `${line}\n`);

@@ -9,7 +9,7 @@ import { PICTURE_LAYER } from '@/components/ui/picture/pictureSurface';
 import TileLink from '@/components/ui/tile/TileLink';
 import TitleArt, { TitleArtFoot } from '@/components/ui/title/TitleArt';
 import { pickReason, seasonsAndEpisodes } from '@/lib/profile/circleCopy';
-import showPath from '@/lib/routing/showPath';
+import showPath, { historySheetHref } from '@/lib/routing/showPath';
 import type { LoadedPick } from './loadCircle';
 import PersonChip from './PersonChip';
 
@@ -56,7 +56,7 @@ export default function PickCard({
     background: `linear-gradient(0deg, rgb(10 13 14 / 0.3) 0, transparent 186px), linear-gradient(270deg, ${tint(ink, 0)} 0%, ${tint(ink, 63)} 60%, ${tint(ink, 70)} 100%), radial-gradient(${tint(ink, 0)} 0%, ${tint(ink, 70)} 100%)`,
   };
   const tinted: CSSProperties = { backgroundColor: ink };
-  const historyHref = `${href}?history`;
+  const historyHref = historySheetHref(href);
   return (
     <article
       aria-label={series.title}

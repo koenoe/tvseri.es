@@ -5,7 +5,7 @@ import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
 import { missingLabel, type moreHoles } from '@/lib/profile/ledgerLines';
-import showPath from '@/lib/routing/showPath';
+import showPath, { historySheetHref } from '@/lib/routing/showPath';
 import { LEDGER_SHOW_ROW, LEDGER_SHOW_TEXT } from './ledgerLayout';
 import type { LedgerView } from './loadLedger';
 
@@ -20,7 +20,7 @@ export default function LedgerShowRow({
   view: LedgerView;
 }>) {
   const href = showPath(view.seriesId, view.slug);
-  const historyHref = more ? `${href}?season=${more.season}&history` : href;
+  const historyHref = more ? historySheetHref(href, more.season) : href;
   const seasons = plural(view.seasonCount, 'season');
   return (
     <div className={LEDGER_SHOW_ROW}>

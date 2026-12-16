@@ -1,6 +1,6 @@
 import type { CircleMatch, CirclePerson, CirclePick } from '@tvseri.es/schemas';
 import { formatGrouped, plural } from '@tvseri.es/utils';
-import { joinAnd } from '@/lib/text/fitNames';
+import { andList } from '@/lib/format/list';
 
 /**
  * The circle's words: the Circle page's rows and the overview's From your
@@ -47,7 +47,7 @@ function bothDo(shows: ReadonlyArray<Shared>): string {
     groups.set(verb, [...(groups.get(verb) ?? []), show.title]);
   }
   return [...groups]
-    .map(([verb, titles]) => `${verb} ${joinAnd(titles)}`)
+    .map(([verb, titles]) => `${verb} ${andList(titles)}`)
     .join(' and ');
 }
 
@@ -73,7 +73,7 @@ export function proofLine({
     return `You share ${plural(sharedCount, 'series')}`;
   }
   if (level === 'very-low') {
-    return `Different taste: you share ${joinAnd(named.map((show) => show.title))}`;
+    return `Different taste: you share ${andList(named.map((show) => show.title))}`;
   }
   if (level === 'low') {
     const rest = sharedCount - 1;
@@ -120,7 +120,7 @@ export function relationTags({
   if (isMe) {
     return ['It’s you'];
   }
-  return isFollower ? ['Follows you'] : [];
+  return isFollower ? [CIRCLE_COPY.followsYou] : [];
 }
 
 /** Under "You don’t follow anyone yet": how, and who already follows you */

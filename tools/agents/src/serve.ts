@@ -28,6 +28,7 @@ import {
   type Liveness,
   type LoadedEntry,
   loadEntries,
+  portBlock,
   type ServerEntry,
   type ServerMode,
   type ServerProc,
@@ -334,10 +335,7 @@ export const serve = async (ctx: Context, argv: readonly string[]) => {
       mode: options.mode,
       name: options.name,
       port,
-      ports:
-        options.mode === 'stub'
-          ? [port, port + STUB_API_OFFSET, port + STUB_AUTH_OFFSET]
-          : [port],
+      ports: options.mode === 'stub' ? portBlock(port) : [port],
       procs: [],
       startedAt,
       stream: ctx.stream,

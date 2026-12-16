@@ -47,6 +47,8 @@ const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
 export const isReservedUsername = (username: string): boolean =>
   RESERVED_USERNAMES.has(username);
 
+export const USERNAME_MIN_LENGTH = 3;
+
 /**
  * A generated handle is at most 25 ("honorable-hummingbird-999"). Older
  * usernames (up to 128) stay valid to read and are never rewritten: only a new
@@ -65,7 +67,7 @@ const USERNAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
  */
 export const UsernameSchema = v.pipe(
   v.string(),
-  v.minLength(3),
+  v.minLength(USERNAME_MIN_LENGTH),
   v.maxLength(USERNAME_MAX_LENGTH, USERNAME_TOO_LONG),
   v.regex(USERNAME_PATTERN, 'Use lowercase letters, digits and single hyphens'),
   v.check((username) => !isReservedUsername(username), 'That name is reserved'),
@@ -73,8 +75,8 @@ export const UsernameSchema = v.pipe(
 
 /**
  * A handle as someone types it into search to find a member: an optional
- * leading `@`, any case (usernames are stored lowercase), 3 to
- * `USERNAME_MAX_LENGTH` characters like `UsernameSchema`. Exact match only:
+ * leading `@`, any case (usernames are stored lowercase),
+ * `USERNAME_MIN_LENGTH` to `USERNAME_MAX_LENGTH` characters like `UsernameSchema`. Exact match only:
  * never a prefix.
  */
 export const MemberHandleSchema = v.pipe(
@@ -82,7 +84,7 @@ export const MemberHandleSchema = v.pipe(
   v.trim(),
   v.toLowerCase(),
   v.transform((input) => input.replace(/^@/, '')),
-  v.minLength(3),
+  v.minLength(USERNAME_MIN_LENGTH),
   v.maxLength(USERNAME_MAX_LENGTH),
   v.regex(USERNAME_PATTERN),
 );

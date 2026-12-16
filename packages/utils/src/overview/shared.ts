@@ -9,6 +9,10 @@ import type { EpisodeRef, ShowState } from './showState';
 /** Coming up's window, in days: tickets, a premiere's runway */
 export const WINDOW_DAYS = 30;
 
+/** Days to go that fall within Coming up's window: today up to 30 days on */
+export const inWindow = (daysToGo: number) =>
+  daysToGo >= 0 && daysToGo <= WINDOW_DAYS;
+
 const poster = (state: ShowState) =>
   state.facts.posterPath ? buildPosterImageUrl(state.facts.posterPath) : '';
 

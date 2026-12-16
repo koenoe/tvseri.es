@@ -1,4 +1,5 @@
 import { NETWORKS } from './networks';
+import { ownEntry } from './ownEntry';
 import { THEMES, type Theme } from './themes';
 
 /**
@@ -90,15 +91,6 @@ ti tk tl tn to tr ts tt tw ty ug uk ur uz ve vi vo wa wo xh yi yo za zh zu cn`.s
     /\s+/,
   ),
 );
-
-/**
- * A table's own entry for a slug: never one inherited from `Object.prototype`
- * (`constructor`, `__proto__`, `toString`...)
- */
-const ownEntry = <T>(
-  table: Readonly<Record<string, T>>,
-  slug: string,
-): T | undefined => (Object.hasOwn(table, slug) ? table[slug] : undefined);
 
 export const themeBySlug = (slug: string): Theme | undefined =>
   ownEntry(THEMES, slug);

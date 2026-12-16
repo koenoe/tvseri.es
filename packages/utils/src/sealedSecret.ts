@@ -148,7 +148,7 @@ export const openSecret = async (
   }
 };
 
-/** Needs kms:Decrypt (sync worker only); throws on a malformed, tampered or foreign secret */
+/** Needs kms:Decrypt (account deletion, for `apple`); throws on a malformed, tampered or foreign secret */
 export const decryptSecret = async (
   userId: string,
   service: string,

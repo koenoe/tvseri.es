@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 
 // Shared by the current and the previous year
-export const StatsMetricsSchema = v.object({
+const StatsMetricsSchema = v.object({
   avgPerDay: v.number(),
   episodeCount: v.number(),
   longestStreak: v.number(),
@@ -11,14 +11,14 @@ export const StatsMetricsSchema = v.object({
 
 export type StatsMetrics = Readonly<v.InferOutput<typeof StatsMetricsSchema>>;
 
-export const StatsSummarySchema = v.object({
+const StatsSummarySchema = v.object({
   current: StatsMetricsSchema,
   previous: StatsMetricsSchema,
 });
 
 export type StatsSummary = Readonly<v.InferOutput<typeof StatsSummarySchema>>;
 
-export const StatsFavoritesCountSchema = v.object({
+const StatsFavoritesCountSchema = v.object({
   current: v.number(),
   previous: v.number(),
 });
@@ -46,7 +46,7 @@ const StatsSpotlightTvSeriesSchema = v.object({
 });
 
 // The first or the last watch
-export const StatsSpotlightItemSchema = v.nullable(
+const StatsSpotlightItemSchema = v.nullable(
   v.object({
     episode: StatsSpotlightEpisodeSchema,
     tvSeries: StatsSpotlightTvSeriesSchema,
@@ -59,7 +59,7 @@ export type StatsSpotlightItem = Readonly<
   v.InferOutput<typeof StatsSpotlightItemSchema>
 >;
 
-export const StatsSpotlightSchema = v.object({
+const StatsSpotlightSchema = v.object({
   first: StatsSpotlightItemSchema,
   last: StatsSpotlightItemSchema,
 });
@@ -68,7 +68,7 @@ export type StatsSpotlight = Readonly<
   v.InferOutput<typeof StatsSpotlightSchema>
 >;
 
-export const StatsWeeklyItemSchema = v.object({
+const StatsWeeklyItemSchema = v.object({
   episodes: v.number(),
   runtimeHours: v.number(),
   totalRuntime: v.number(),
@@ -79,7 +79,7 @@ export type StatsWeeklyItem = Readonly<
   v.InferOutput<typeof StatsWeeklyItemSchema>
 >;
 
-export const StatsGenreItemSchema = v.object({
+const StatsGenreItemSchema = v.object({
   count: v.number(),
   genre: v.string(),
 });
@@ -88,7 +88,7 @@ export type StatsGenreItem = Readonly<
   v.InferOutput<typeof StatsGenreItemSchema>
 >;
 
-export const StatsProviderItemSchema = v.object({
+const StatsProviderItemSchema = v.object({
   count: v.number(),
   defaultColor: v.string(),
   /**
@@ -113,13 +113,13 @@ export type StatsProviderItem = Readonly<
 >;
 
 // Country name → count
-export const StatsCountriesSchema = v.record(v.string(), v.number());
+const StatsCountriesSchema = v.record(v.string(), v.number());
 
 export type StatsCountries = Readonly<
   v.InferOutput<typeof StatsCountriesSchema>
 >;
 
-export const StatsWatchedSeriesItemSchema = v.object({
+const StatsWatchedSeriesItemSchema = v.object({
   id: v.number(),
   posterImage: v.nullable(v.string()),
   slug: v.string(),

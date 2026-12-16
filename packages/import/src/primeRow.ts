@@ -69,8 +69,6 @@ export const primeEpisode = (
   return match && number > 0 ? { name: (match[2] ?? '').trim(), number } : null;
 };
 
-const PRIME_VIDEO = 'Amazon Prime Video';
-
 /**
  * The caller resolves the season (from the title, else its detail page). `null`
  * for a trailer or extra.
@@ -99,6 +97,5 @@ export const primeRow = (
     season: where.season,
     title: where.show,
     watchedAt,
-    watchProvider: PRIME_VIDEO,
   };
 };

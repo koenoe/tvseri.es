@@ -11,12 +11,11 @@ import {
 } from '@tvseri.es/utils';
 
 import { longWeekdayMonthDay } from '@/lib/format/date';
+import type { SeriesArt } from '@/lib/stats/loaders';
 import { dateMs, monthName, shortDay } from '@/lib/stats/weeks';
 
-/** A show's regular seasons and their sizes (`SeriesArt['seasons']`) */
-export type SeasonSizes = ReadonlyArray<
-  Readonly<{ number: number; episodes: number; firstEpisodeNumber?: number }>
-> | null;
+/** A series' regular seasons and their sizes */
+export type SeasonSizes = SeriesArt['seasons'] | null;
 
 export type NightSeries = Readonly<{
   seriesId: number;

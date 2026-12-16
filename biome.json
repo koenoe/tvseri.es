@@ -100,8 +100,6 @@
     }
   },
   "overrides": [
-    { "includes": [".editorconfig"] },
-    { "includes": ["LICENSE"] },
     {
       "includes": ["**/*.d.ts"],
       "linter": {

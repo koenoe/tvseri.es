@@ -1,4 +1,4 @@
-import { encodeToBase64Url } from './stringBase64Url';
+/// <reference types="node" />
 import toSlug from './toSlug';
 
 /**
@@ -31,7 +31,7 @@ export const userKey = (userId: string) => `${USER_KEY_PREFIX}${userId}`;
 export const normaliseEmail = (email: string) => email.trim().toLowerCase();
 
 export const emailKey = (email: string) =>
-  `EMAIL#${encodeToBase64Url(normaliseEmail(email))}`;
+  `EMAIL#${Buffer.from(normaliseEmail(email)).toString('base64url')}`;
 
 /**
  * A username's index key. Lookups take what someone typed; a stored

@@ -2,7 +2,7 @@ import { type EpisodeRef, shortCode } from '@tvseri.es/schemas';
 import { formatDuration, plural } from '@tvseri.es/utils';
 
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
-import { shortCodeRange } from '@/lib/marking/copy';
+import { shortCodeRange, WATCHED_UNDATED } from '@/lib/marking/copy';
 import { codeOf } from '@/lib/marking/progress';
 import { type Clock, formatWatchedDay } from '@/lib/series/episodes/format';
 import {
@@ -169,7 +169,7 @@ export function segmentTip(item: MarkedEpisode, clock: Clock): SegmentTip {
   }
   const title = `${shortCode(episode.episodeNumber)} · ${episode.title}`;
   if (item.mark === 'unknown') {
-    return { detail: 'Watched · don’t remember when · Unmark', title };
+    return { detail: `${WATCHED_UNDATED} · Unmark`, title };
   }
   if (item.mark === 'watched' && item.record) {
     // The wall's words for the day (`formatWatchedDay`, one rule): the year

@@ -18,6 +18,7 @@ import {
   yearOf,
 } from '@tvseri.es/utils';
 
+import { orList } from './list';
 import { MONTH_NAMES, SHORT_MONTHS } from './months';
 
 /** The window's middle month (the earlier of two) */
@@ -153,14 +154,8 @@ export type EstimateNote = ReturnType<typeof estimateNote>;
 const monthsRange = ({ max, min }: MonthRange, joiner = '–') =>
   min === max ? plural(min, 'month') : `${min}${joiner}${max} months`;
 
-/** "January, February or March" */
-const either = (names: ReadonlyArray<string>) =>
-  names.length > 1
-    ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`
-    : (names[0] ?? '');
-
 const monthNames = (months: ReadonlyArray<number>) =>
-  either(months.map((month) => MONTH_NAMES[month - 1] ?? ''));
+  orList(months.map((month) => MONTH_NAMES[month - 1] ?? ''));
 
 const basisReason = ({ basis, confidence }: ReturnEstimate) => {
   switch (basis.kind) {

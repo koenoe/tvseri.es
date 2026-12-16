@@ -247,12 +247,7 @@ async function loadSeriesCreditsShaped(
   if (isUnavailable(credits)) {
     return credits;
   }
-  return (
-    credits && {
-      cast: credits.cast,
-      crew: credits.crew ?? [],
-    }
-  );
+  return credits && { cast: credits.cast, crew: credits.crew };
 }
 
 /**

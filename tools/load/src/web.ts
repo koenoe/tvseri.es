@@ -69,11 +69,20 @@ export const createWeb = (api: ApiSend, now: () => number) => {
     const value = api(read).then((answer) => answer.status);
     const pending = { until: Number.POSITIVE_INFINITY, value };
     entries.set(read.cache.key, pending);
-    void value.then((status) => {
-      pending.until =
-        now() +
-        (status >= 500 || status === 429 ? OUTAGE_MS : read.cache.lifeMs);
-    });
+    void value.then(
+      (status) => {
+        pending.until =
+          now() +
+          (status >= 500 || status === 429 ? OUTAGE_MS : read.cache.lifeMs);
+      },
+      // A fill that threw would otherwise hold its key for good: the next
+      // read tries again, as Next's handler does after a failed fill
+      () => {
+        if (entries.get(read.cache.key) === pending) {
+          entries.delete(read.cache.key);
+        }
+      },
+    );
     return value;
   };
 

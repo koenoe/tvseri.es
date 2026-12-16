@@ -3,7 +3,7 @@
 import { LazyShowRemote, LazyTileRemote } from '@/components/remote/LazyRemote';
 import { useMarkingStoreApi } from '@/lib/marking/MarkingProvider';
 import type { TileView } from '@/lib/profile/tileView';
-import showPath from '@/lib/routing/showPath';
+import showPath, { historySheetHref } from '@/lib/routing/showPath';
 import { type LeaveReason, offWatchlistReason } from '../_lib/useShelfTiles';
 import { useTileContext } from './tileContext';
 
@@ -47,7 +47,10 @@ function useLeftReason() {
 export default function OwnerRemote({ tile }: Readonly<{ tile: TileView }>) {
   const { leave, shelf } = useTileContext();
   const leftReason = useLeftReason();
-  const historyHref = `${showPath(tile.id, tile.slug)}?season=${tile.historySeason}&history`;
+  const historyHref = historySheetHref(
+    showPath(tile.id, tile.slug),
+    tile.historySeason,
+  );
   if (shelf === 'watching' || shelf === 'stopped') {
     return (
       <LazyTileRemote

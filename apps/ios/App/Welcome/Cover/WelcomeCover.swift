@@ -4,9 +4,9 @@ import SwiftUI
 /// The full-screen welcome (Final · D · Stage): a full-bleed opening styled
 /// like `SignedOutScreen`, then the server's steps one at a time, each saving
 /// as it goes. The top row and the foot are the steps' bars
-/// (`safeAreaBar`), so their scroll views fade under them with the system's
-/// soft edge, and one horizontal grid runs through the row, the step and
-/// the foot in every pose.
+/// (`safeAreaBar`, each holding its controls), so their scroll views fade
+/// under both with the system's soft edge, and one horizontal grid runs
+/// through the row, the step and the foot in every pose.
 ///
 /// Its state lives in the run (`WelcomeRun`), made once where the cover is
 /// presented; the search lives in its own model, so typing never redraws
@@ -112,7 +112,7 @@ struct WelcomeCover: View {
         .safeAreaBar(edge: .top, spacing: 0) { topBar }
         .safeAreaBar(edge: .bottom, spacing: 0) { bottomBar }
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
-        .overlay(alignment: .top) { topChrome }
+        .overlay(alignment: .top) { openingChrome }
         .background {
             WelcomeCoverBackground(
                 backdrop: activeArt.backdrop,
@@ -154,14 +154,15 @@ struct WelcomeCover: View {
 
     // MARK: Bars
 
-    /// The room the top row covers on a step (the row itself floats over
-    /// it on the hardware's line), and the offline line under it.
+    /// A step's top row, in the room it covers below the safe top, and the
+    /// offline line under it. The row is the bar's own content, so the
+    /// system's soft edge rises behind it as the step scrolls, as under the
+    /// foot.
     @ViewBuilder
     private var topBar: some View {
         if !session.flow.isOpening, session.welcome != nil || run.startPart != nil {
             VStack(spacing: Spacing.s8) {
-                Color.clear
-                    .frame(height: WelcomeTopChrome.reserved(pose: pose, windowSafeTop: windowSafeTop, cameraLine: windowCameraLine))
+                stepTopRow
                 if isOffline, let welcome = session.welcome {
                     WelcomeOfflineBanner(text: welcome.actions.offline)
                         .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
@@ -180,35 +181,42 @@ struct WelcomeCover: View {
         }
     }
 
+    /// The opening's `Later`, floating over the full-bleed art: the opening
+    /// has no bar, so nothing reserves room above it.
     @ViewBuilder
-    private var topChrome: some View {
-        if let welcome = session.welcome {
-            if session.flow.isOpening {
-                WelcomeTopChrome(
-                    step: nil,
-                    laterLabel: welcome.actions.later,
-                    showsLater: true,
-                    onBack: {},
-                    onLater: onClose
-                )
-                .transition(.opacity)
-            } else if let index = session.flow.index {
-                WelcomeTopChrome(
-                    step: WelcomeTopChrome.Step(
-                        index: index,
-                        total: session.flow.steps.count,
-                        label: session.flow.stepLabel(welcome.actions) ?? "",
-                        canGoBack: session.flow.canGoBack,
-                        backLabel: welcome.actions.back
-                    ),
-                    laterLabel: welcome.actions.later,
-                    showsLater: !session.flow.isLast,
-                    onBack: goBack,
-                    onLater: onClose
-                )
-                .transition(.opacity)
-            }
-        } else if !session.failed, let skeleton = WelcomeLoadingSkeleton.stepIndex(for: run.startPart) {
+    private var openingChrome: some View {
+        if let welcome = session.welcome, session.flow.isOpening {
+            WelcomeTopChrome(
+                step: nil,
+                laterLabel: welcome.actions.later,
+                showsLater: true,
+                placement: .floating,
+                onBack: {},
+                onLater: onClose
+            )
+            .transition(.opacity)
+        }
+    }
+
+    @ViewBuilder
+    private var stepTopRow: some View {
+        if let welcome = session.welcome, let index = session.flow.index {
+            WelcomeTopChrome(
+                step: WelcomeTopChrome.Step(
+                    index: index,
+                    total: session.flow.steps.count,
+                    label: session.flow.stepLabel(welcome.actions) ?? "",
+                    canGoBack: session.flow.canGoBack,
+                    backLabel: welcome.actions.back
+                ),
+                laterLabel: welcome.actions.later,
+                showsLater: !session.flow.isLast,
+                placement: .bar,
+                onBack: goBack,
+                onLater: onClose
+            )
+            .transition(.opacity)
+        } else if session.welcome == nil, !session.failed, let skeleton = WelcomeLoadingSkeleton.stepIndex(for: run.startPart) {
             // The same row as the loaded step's, Back included, so the dots
             // never move as the answer lands; nothing in it acts yet, and
             // Later waits for the server's word.
@@ -223,12 +231,17 @@ struct WelcomeCover: View {
                 ),
                 laterLabel: "",
                 showsLater: false,
+                placement: .bar,
                 onBack: {},
                 onLater: {}
             )
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .transition(.opacity)
+        } else {
+            // No row (a failed load): its room stays, as with a row.
+            Color.clear
+                .frame(height: WelcomeTopChrome.reserved(pose: pose, windowSafeTop: windowSafeTop, cameraLine: windowCameraLine))
         }
     }
 

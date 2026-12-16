@@ -1,0 +1,130 @@
+import Core
+import SwiftUI
+import Testing
+import UIKit
+@testable import tvseries
+
+extension WindowSuites {
+    /// The welcome's top row is its step's top bar, so what scrolls under
+    /// Back, the dots and `Later` softens with the system's edge, as under
+    /// the foot; at rest nothing sits under it. The owner saw the last row's
+    /// titles run crisp under the row open wide (16 Dec): the bar then held
+    /// only an empty spacer and the row floated over it.
+    ///
+    /// Measured on the drawn window (which draws the system's edge, as the
+    /// foot's in `welcome-services-*` shows): the same content is drawn twice,
+    /// at rest below the bar and scrolled up under it, and under the bar its
+    /// detail (summed brightness steps between neighbouring pixels) must fall
+    /// well short of its own crisp drawing.
+    @MainActor
+    struct WelcomeScrollEdgeTests {
+        @Test(arguments: ["closed", "tall", "wide", "promax"])
+        func theTopRowSoftensWhatScrollsUnderItAndNothingAtRest(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            // Services scrolls in every pose; every step shares the bar.
+            let window = try SnapshotWindow.show(
+                WelcomeCover(run: WelcomeRun(at: .services, model: model), onClose: {}).environment(model),
+                in: pose
+            )
+            defer { window.isHidden = true }
+            AccessibilityTree.enable()
+
+            let title = "Which services do you use?"
+            let found = await SnapshotWindow.frames(until: { AccessibilityTree.first(in: window) { $0 == title } != nil }, limit: 300)
+            try #require(found, "\(poseName): the services step never showed")
+            try? await Task.sleep(for: .milliseconds(700))
+            let scroll = try #require(SnapshotWindow.primaryScroll(in: window), "\(poseName): the services step doesn't scroll")
+            await SnapshotWindow.frames(untilStill: { scroll.contentSize })
+            await SnapshotWindow.settle()
+
+            // At rest: the step starts at the bar's foot, the row 8 pt above
+            // it (its line unmoved), and nothing of the step under the bar.
+            let rest = -scroll.adjustedContentInset.top
+            #expect(abs(scroll.contentOffset.y - rest) < 1, "\(poseName): the step isn't at rest (\(scroll.contentOffset.y) vs \(rest))")
+            let scrollFrame = scroll.convert(scroll.bounds, to: window)
+            let barFoot = scrollFrame.minY + scroll.adjustedContentInset.top
+            #expect(barFoot > SheetClose.diameter, "\(poseName): the top bar holds no room for the row (foot at \(barFoot))")
+            let later = try #require(AccessibilityTree.first(in: window) { $0 == "Set up later" }, "\(poseName): no Set up later")
+            let laterFrame = AccessibilityTree.frame(of: later, in: window)
+            #expect(abs(laterFrame.maxY + Spacing.s8 - barFoot) < 1, "\(poseName): the row moved: Set up later ends at \(laterFrame.maxY), the bar at \(barFoot)")
+            let heading = try #require(AccessibilityTree.first(in: window) { $0 == title })
+            let headingFrame = AccessibilityTree.frame(of: heading, in: window)
+            #expect(headingFrame.minY >= barFoot - 0.5, "\(poseName): at rest the heading (\(headingFrame.minY)) runs under the bar (\(barFoot))")
+
+            // The row's controls, kept out of the measure with room for
+            // their glass and shadow.
+            let controls = AccessibilityTree.elements(in: window) { !$0.isEmpty }
+                .map { AccessibilityTree.frame(of: $0, in: window) }
+                .filter { $0.minY < barFoot && $0.maxY > 0 }
+                .map { $0.insetBy(dx: -12, dy: -12) }
+            let atRest = SnapshotWindow.draw(window)
+            save(atRest, "welcome-top-edge-rest-\(poseName)")
+
+            // Scrolled by the bar's height and a margin, what sat just below
+            // the bar at rest is under it.
+            let lift = (barFoot + 16).rounded()
+            scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: rest + lift), animated: false)
+            await SnapshotWindow.frames(30)
+            let scrolled = SnapshotWindow.draw(window)
+            save(scrolled, "welcome-top-edge-scrolled-\(poseName)")
+
+            // The bar's band where the scroll reaches (it runs under the bar).
+            let bandTop = max(0, scrollFrame.minY)
+            let band = CGRect(x: scrollFrame.minX, y: bandTop, width: scrollFrame.width, height: barFoot - bandTop)
+            let crisp = try Detail.sum(in: atRest, band: band.offsetBy(dx: 0, dy: lift), skipping: controls.map { $0.offsetBy(dx: 0, dy: lift) })
+            let under = try Detail.sum(in: scrolled, band: band, skipping: controls)
+            // The step's heading and body give the crisp drawing its detail;
+            // without it the comparison says nothing.
+            try #require(crisp > 0, "\(poseName): nothing below the bar to scroll under it")
+            #expect(
+                under < crisp * 0.75,
+                "\(poseName): no soft edge under the top row: the scrolled step keeps \(Int(under * 100 / crisp))% of its detail there"
+            )
+        }
+
+        private func save(_ image: UIImage, _ name: String) {
+            guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
+            SnapshotPNG.write(image, to: URL(filePath: folder).appending(path: "\(name).png"))
+        }
+    }
+}
+
+/// How much detail a drawing has in a band: the summed brightness steps
+/// between neighbouring pixels, across and down, outside the rects skipped.
+@MainActor
+private enum Detail {
+    static func sum(in image: UIImage, band: CGRect, skipping: [CGRect]) throws -> Double {
+        let cg = try #require(image.cgImage)
+        let width = cg.width, height = cg.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try #require(CGContext(
+            data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let scale = image.scale
+        let pixels = CGRect(x: band.minX * scale, y: band.minY * scale, width: band.width * scale, height: band.height * scale)
+            .integral
+            .intersection(CGRect(x: 0, y: 0, width: width - 1, height: height - 1))
+        guard !pixels.isNull else { return 0 }
+        let skipped = skipping.map { CGRect(x: $0.minX * scale, y: $0.minY * scale, width: $0.width * scale, height: $0.height * scale) }
+
+        func brightness(_ x: Int, _ y: Int) -> Int {
+            let index = (y * width + x) * 4
+            return (Int(bytes[index]) * 2126 + Int(bytes[index + 1]) * 7152 + Int(bytes[index + 2]) * 722) / 10000
+        }
+
+        var total = 0.0
+        for y in Int(pixels.minY)..<Int(pixels.maxY) {
+            for x in Int(pixels.minX)..<Int(pixels.maxX) {
+                let point = CGPoint(x: CGFloat(x) + 0.5, y: CGFloat(y) + 0.5)
+                if skipped.contains(where: { $0.contains(point) }) { continue }
+                let here = brightness(x, y)
+                total += Double(abs(brightness(x + 1, y) - here) + abs(brightness(x, y + 1) - here))
+            }
+        }
+        return total
+    }
+}

@@ -5,11 +5,25 @@ import SwiftUI
 /// clock open wide and held tall, the outer camera closed): Back and the
 /// step dots on a step, `Later` everywhere but the last step. It stands in
 /// from a camera that reaches it, wherever the system reports one.
+///
+/// On a step the row is the cover's top `safeAreaBar`, so the step's scroll
+/// fades under it with the same soft edge as under the foot: the system draws
+/// a bar's edge only behind what the bar holds, and an empty bar beside a
+/// floating row drew none (owner, 16 Dec). The opening reserves no room, so
+/// its `Later` floats over the full-bleed art.
 struct WelcomeTopChrome: View {
+    /// Where the row sits: over the cover on the opening, in the top bar on
+    /// a step. Both put it on the same line in the window.
+    enum Placement {
+        case floating
+        case bar
+    }
+
     /// Nil on the opening, which has only `Later`.
     let step: Step?
     let laterLabel: String
     let showsLater: Bool
+    let placement: Placement
     let onBack: () -> Void
     let onLater: () -> Void
 
@@ -28,6 +42,29 @@ struct WelcomeTopChrome: View {
     @State private var camera = WelcomeCameraClearance()
 
     var body: some View {
+        let top = Self.top(pose: pose, windowSafeTop: windowSafeTop, cameraLine: windowCameraLine)
+        switch placement {
+        case .floating:
+            row
+                .padding(.top, top)
+                .ignoresSafeArea(.container, edges: .top)
+                .frame(maxWidth: .infinity, alignment: .top)
+        case .bar:
+            // The bar starts at the safe top and holds the room the row
+            // covers below it, so the row's foot on the bar's is the floating
+            // line. Held tall the row sits wholly in the status bar and the
+            // bar holds nothing: the row moves up onto its line there, its
+            // hit areas with it.
+            let below = Self.belowSafeTop(pose: pose, windowSafeTop: windowSafeTop, cameraLine: windowCameraLine)
+            Color.clear
+                .frame(height: max(0, below))
+                .overlay(alignment: .bottom) {
+                    row.offset(y: min(0, below))
+                }
+        }
+    }
+
+    private var row: some View {
         let insets = clearance.insets(base: baseInset)
         ZStack {
             if let step, !dotsBesideBack {
@@ -60,9 +97,6 @@ struct WelcomeTopChrome: View {
                 return WelcomeCameraClearance(cameras: cameras, row: CGRect(origin: .zero, size: proxy.size))
             } action: { camera = $0 }
         }
-        .padding(.top, Self.top(pose: pose, windowSafeTop: windowSafeTop, cameraLine: windowCameraLine))
-        .ignoresSafeArea(.container, edges: .top)
-        .frame(maxWidth: .infinity, alignment: .top)
     }
 
     /// Closed upright the row is too narrow for the dots centred between
@@ -113,7 +147,13 @@ struct WelcomeTopChrome: View {
     /// How much of the window, below its safe top, the row covers: the
     /// steps' scroll views keep their content clear of it.
     static func reserved(pose: Pose, windowSafeTop: CGFloat, cameraLine: CGFloat?) -> CGFloat {
-        max(0, top(pose: pose, windowSafeTop: windowSafeTop, cameraLine: cameraLine) + SheetClose.diameter - windowSafeTop)
+        max(0, belowSafeTop(pose: pose, windowSafeTop: windowSafeTop, cameraLine: cameraLine))
+    }
+
+    /// How far the row's foot is below the safe top: negative held tall,
+    /// where the whole row is in the status bar.
+    private static func belowSafeTop(pose: Pose, windowSafeTop: CGFloat, cameraLine: CGFloat?) -> CGFloat {
+        top(pose: pose, windowSafeTop: windowSafeTop, cameraLine: cameraLine) + SheetClose.diameter - windowSafeTop
     }
 }
 

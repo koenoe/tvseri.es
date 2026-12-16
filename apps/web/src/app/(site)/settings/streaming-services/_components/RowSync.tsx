@@ -9,6 +9,7 @@ import {
   connectionServiceOf,
   countryInSentence,
   isPlexProvider,
+  pickedServiceOf,
   regionName,
 } from '@tvseri.es/utils';
 import Link from 'next/link';
@@ -46,9 +47,13 @@ import {
   rowSyncLine,
 } from '../../_lib/rowSync';
 
-/** What a row links to in Connected apps: its service, or the media server for TMDB's Plex */
+/**
+ * What a row links to in Connected apps: its service, or the media server for
+ * TMDB's Plex. A plan of a service (Netflix with Ads) is its own pick: a
+ * plain row, as the API lets a save remove it while the service syncs
+ */
 export const rowSyncKeyOf = (provider: WatchProvider): RowSyncKey | null => {
-  const service = connectionServiceOf(provider);
+  const service = pickedServiceOf(provider);
   if (service) {
     return service;
   }
@@ -94,6 +99,8 @@ export function RowSyncProvider({
   region: string;
 }>) {
   const value = useMemo<RowSync>(() => {
+    // Which sync account the region lists: Where to watch shows Netflix
+    // under its plan with ads too
     const listed = new Set(providers.map(connectionServiceOf));
     return {
       browser,

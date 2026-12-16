@@ -7,7 +7,7 @@ import {
   type WatchProvider,
   type WatchProviderInput,
 } from '@tvseri.es/schemas';
-import { connectionServiceOf, sameService, userKey } from '@tvseri.es/utils';
+import { pickedServiceOf, sameService, userKey } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 
 import { toWatchProvider, withLinkedServices } from '@/lib/watchProviders';
@@ -105,15 +105,16 @@ export const removeLinkedService = async (
 ): Promise<number | null> => {
   const fresh = (await findUser({ consistent: true, userId: user.id })) ?? user;
   const list = fresh.watchProviders ?? [];
+  // The service itself, never a plan of it picked beside it (Netflix with Ads)
   const at = list.findIndex(
-    (provider) => connectionServiceOf(provider) === service,
+    (provider) => pickedServiceOf(provider) === service,
   );
   if (at === -1) {
     return null;
   }
   await updateUser(fresh, {
     watchProviders: list.filter(
-      (provider) => connectionServiceOf(provider) !== service,
+      (provider) => pickedServiceOf(provider) !== service,
     ),
   });
   return at;
@@ -131,13 +132,14 @@ export const addWatchProvider = async (
 ): Promise<boolean> => {
   const user = await findUser({ userId });
   const current = user?.watchProviders ?? [];
-  // A connectable service under any of its names (Netflix's plan with ads)
-  const service = connectionServiceOf(provider);
+  // A connectable service under any region's id or name, never a plan of
+  // it: Netflix with Ads listed is no Netflix
+  const service = pickedServiceOf(provider);
   if (
     !user ||
     current.some((listed) =>
       service
-        ? connectionServiceOf(listed) === service
+        ? pickedServiceOf(listed) === service
         : sameService(listed, provider),
     )
   ) {

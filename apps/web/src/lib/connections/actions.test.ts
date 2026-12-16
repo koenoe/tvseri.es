@@ -311,6 +311,22 @@ describe('keepInServices: Undo of "Also remove"', () => {
     expect(saved()).toBeUndefined();
   });
 
+  it('puts Netflix back beside the plan with ads: two picks', async () => {
+    apiFetch.mockResolvedValueOnce(
+      user([
+        [1796, 'Netflix Standard with Ads'],
+        [103, 'Channel 4'],
+      ]),
+    );
+    apiFetch.mockResolvedValueOnce(user([]));
+    expect((await keepInServices('netflix', 0)).ok).toBe(true);
+    expect(saved()).toEqual([
+      'Netflix',
+      'Netflix Standard with Ads',
+      'Channel 4',
+    ]);
+  });
+
   it('refuses a service it can’t connect, or a place that isn’t one', async () => {
     expect(await keepInServices('hulu', 0)).toEqual({
       error: 'invalid',

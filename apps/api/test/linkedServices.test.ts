@@ -19,10 +19,17 @@ const NETFLIX = { id: 8, logo: '', logoPath: '/n.jpg', name: 'Netflix' };
 const CHANNEL_4 = { id: 103, logo: '', logoPath: '/c4.jpg', name: 'Channel 4' };
 const PLEX = { id: 538, logo: '', logoPath: '/plex.jpg', name: 'Plex' };
 const ITVX = { id: 41, logo: '', logoPath: '/itvx.jpg', name: 'ITVX' };
+/** Netflix's plan with ads: syncs as Netflix, yet the member's own pick */
+const NETFLIX_ADS = {
+  id: 1796,
+  logo: '',
+  logoPath: '/na.jpg',
+  name: 'Netflix Standard with Ads',
+};
 
 // A save stores each service as TMDB lists it, by id
 beforeEach(() => {
-  fakeProviderCatalogue([CHANNEL_4, PLEX, ITVX]);
+  fakeProviderCatalogue([CHANNEL_4, PLEX, ITVX, NETFLIX_ADS]);
 });
 
 /** A stored connection, as a link leaves it (only what the reads look at) */
@@ -133,6 +140,51 @@ describe('linking with a full list', () => {
   });
 });
 
+describe('Netflix with Ads beside a connected Netflix: two picks', () => {
+  it('a link adds Netflix though the plan with ads is listed', async () => {
+    seedUser({ watchProviders: [NETFLIX_ADS] });
+    seedConnection('netflix');
+
+    expect(await addWatchProvider(USER_ID, NETFLIX)).toBe(true);
+    expect(stored()).toEqual(['Netflix Standard with Ads', 'Netflix']);
+  });
+
+  it('a link into a full list that holds the plan still adds Netflix', async () => {
+    const full = [
+      NETFLIX_ADS,
+      ...Array.from({ length: 59 }, (_, index) => ({
+        id: 1000 + index,
+        logo: '',
+        logoPath: '',
+        name: `Service ${index + 1}`,
+      })),
+    ];
+    seedUser({ watchProviders: full });
+    seedConnection('netflix');
+
+    expect(await addWatchProvider(USER_ID, NETFLIX)).toBe(true);
+    expect(stored()).toHaveLength(60);
+    expect(stored()?.[0]).toBe('Netflix Standard with Ads');
+    expect(stored()?.at(-1)).toBe('Netflix');
+  });
+
+  it('a save of only the plan keeps the connected Netflix', async () => {
+    seedUser({ watchProviders: [NETFLIX, NETFLIX_ADS] });
+    seedConnection('netflix');
+
+    expect((await save([NETFLIX_ADS])).status).toBe(200);
+    expect(stored()).toEqual(['Netflix', 'Netflix Standard with Ads']);
+  });
+
+  it('a save without the plan removes it: it doesn’t sync on its own', async () => {
+    seedUser({ watchProviders: [NETFLIX_ADS, NETFLIX] });
+    seedConnection('netflix');
+
+    expect((await save([NETFLIX])).status).toBe(200);
+    expect(stored()).toEqual(['Netflix']);
+  });
+});
+
 describe('PUT /me/watch-providers with a connected service', () => {
   it('reorders it like any other', async () => {
     seedUser({ watchProviders: [NETFLIX, CHANNEL_4] });
@@ -207,6 +259,24 @@ describe('DELETE /me/connections/:service?remove=services', () => {
     expect(
       db.dump('Connections').some((item) => item.sk === 'SERVICE#netflix'),
     ).toBe(false);
+  });
+
+  it('takes out Netflix only, never the plan with ads picked beside it', async () => {
+    seedUser({ watchProviders: [NETFLIX_ADS, NETFLIX, CHANNEL_4] });
+    seedConnection('netflix');
+
+    const response = await disconnect('?remove=services');
+    expect(await response.json()).toEqual({ removedAt: 1 });
+    expect(stored()).toEqual(['Netflix Standard with Ads', 'Channel 4']);
+  });
+
+  it('says Netflix wasn’t listed when only the plan with ads is', async () => {
+    seedUser({ watchProviders: [NETFLIX_ADS, CHANNEL_4] });
+    seedConnection('netflix');
+
+    const response = await disconnect('?remove=services');
+    expect(await response.json()).toEqual({ removedAt: null });
+    expect(stored()).toEqual(['Netflix Standard with Ads', 'Channel 4']);
   });
 
   it('says it wasn’t listed when it wasn’t', async () => {

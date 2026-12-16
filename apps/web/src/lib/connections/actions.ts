@@ -9,7 +9,7 @@ import {
   UserSchema,
   type WatchProvider,
 } from '@tvseri.es/schemas';
-import { CONNECTION_PROVIDERS, connectionServiceOf } from '@tvseri.es/utils';
+import { CONNECTION_PROVIDERS, pickedServiceOf } from '@tvseri.es/utils';
 import { refresh, revalidatePath } from 'next/cache';
 import * as v from 'valibot';
 
@@ -212,7 +212,8 @@ export async function disconnectConnection(
 /**
  * Undo of "Also remove … from Your services": the service back in the
  * member's list at the place it left (or the end, if the list got shorter
- * since), never twice
+ * since), never twice. A plan of it picked beside it (Netflix with Ads) is
+ * another pick, so it never stands in for the service
  */
 export async function keepInServices(
   input: unknown,
@@ -236,9 +237,7 @@ export async function keepInServices(
   } catch (error) {
     return apiFailure('settings', error);
   }
-  if (
-    list.some((provider) => connectionServiceOf(provider) === service.output)
-  ) {
+  if (list.some((provider) => pickedServiceOf(provider) === service.output)) {
     return okResult(undefined);
   }
   const back = [...list];

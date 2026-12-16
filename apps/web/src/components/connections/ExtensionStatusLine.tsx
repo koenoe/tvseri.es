@@ -6,18 +6,24 @@ import type { ReactNode } from 'react';
 import { HIT_Y } from '@/components/ui/button/hitArea';
 import { extensionGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import cn from '@/lib/cn';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
 import { EXTENSION_STORE_URL } from '@/lib/extension/extension';
 import { useExtensionPing } from '@/lib/extension/useExtension';
 
 import LineSkeleton from './LineSkeleton';
-import { GROUP_NOTE_CLASS } from './layout';
+import {
+  EXTENSION_NOTE_CLASS,
+  EXTENSION_NOTE_DOT,
+  EXTENSION_NOTE_ICON,
+  EXTENSION_NOTE_TEXT,
+} from './layout';
 
 /**
  * Clipped sideways only (`clip` keeps the other axis visible), so the
  * links' reach above and below isn't cut off with the overflow
  */
-const TEXT = 'min-w-0 overflow-x-clip text-ellipsis';
+const TEXT = cn(EXTENSION_NOTE_TEXT, 'overflow-x-clip text-ellipsis');
 /** An inline link in the 20px line, reaching about 40px to the pointer */
 const LINK = `relative font-medium text-white/80 underline decoration-white/30 underline-offset-3 transition-colors hover:text-white ${HIT_Y[12]}`;
 
@@ -60,13 +66,15 @@ export default function ExtensionStatusLine({
   }
   const answerClass = answer === 'checking' ? undefined : ANSWER;
   return (
-    <p className={GROUP_NOTE_CLASS} role="status">
-      <Icon glyph={extensionGlyph} size={14} />
+    <p className={EXTENSION_NOTE_CLASS} role="status">
+      <span className={EXTENSION_NOTE_ICON}>
+        <Icon glyph={extensionGlyph} size={14} />
+      </span>
       <span className={TEXT}>
         <Link className={LINK} href="/extension">
           Chrome extension
-        </Link>{' '}
-        ·{' '}
+        </Link>
+        <span className={EXTENSION_NOTE_DOT}> · </span>
         <span className={answerClass} key={answer}>
           {state}
         </span>

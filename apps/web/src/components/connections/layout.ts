@@ -5,6 +5,20 @@
 export const GROUP_NOTE_CLASS =
   'flex h-5 min-w-0 items-center gap-2 whitespace-nowrap text-meta text-white/60';
 
+/**
+ * The extension's note: below `sm` its answer ("Not installed · Add to
+ * Chrome") doesn't fit beside "Chrome extension", so it always takes a second
+ * 20px line there (`EXTENSION_NOTE_TEXT`), whatever the answer: the note's
+ * height never changes as it fills in. The icon keeps to the first line.
+ */
+export const EXTENSION_NOTE_CLASS = `${GROUP_NOTE_CLASS} max-sm:h-10 max-sm:items-start`;
+/** The note's words: one line from `sm`, two below it (each its own row) */
+export const EXTENSION_NOTE_TEXT = 'min-w-0 max-sm:flex max-sm:flex-col';
+/** The ` · ` between the name and the answer, on the one-line note only */
+export const EXTENSION_NOTE_DOT = 'max-sm:hidden';
+/** The icon's 20px row, so it sits on the first line */
+export const EXTENSION_NOTE_ICON = 'flex h-5 shrink-0 items-center';
+
 /** A group's cards, 16px apart (`AppGroup`, `ServicesSkeleton`) */
 export const APP_CARDS_CLASS = 'flex flex-col gap-4';
 

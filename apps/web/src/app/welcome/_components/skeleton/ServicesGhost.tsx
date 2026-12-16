@@ -51,10 +51,25 @@ export default function ServicesGhost() {
                   </InputShell>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className={cn(BAR_OVER, 'h-3.5 w-5 shrink-0')} />
-                <span className={cn(BAR_OVER, 'h-4 w-60 max-w-full')} />
-                <span className={cn(BAR_OVER, 'h-4 w-12 shrink-0')} />
+              {/* the region line: two lines below sm (`RegionLine`) */}
+              <div className="flex items-start gap-2">
+                <span className="flex h-5 shrink-0 items-center">
+                  <span className={cn(BAR_OVER, 'h-3.5 w-5')} />
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="flex h-5 items-center gap-2">
+                    <span className={cn(BAR_OVER, 'h-4 w-60 max-w-full')} />
+                    <span
+                      className={cn(
+                        BAR_OVER,
+                        'h-4 w-12 shrink-0 max-sm:hidden',
+                      )}
+                    />
+                  </span>
+                  <span className="flex h-5 items-center sm:hidden">
+                    <span className={cn(BAR_OVER, 'h-4 w-40')} />
+                  </span>
+                </span>
               </div>
             </div>
             <div className={POPULAR_GRID_CLASS}>

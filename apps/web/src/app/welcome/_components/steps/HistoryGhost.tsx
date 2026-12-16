@@ -1,6 +1,11 @@
+import type { ReactNode } from 'react';
+
 import { APP_CARD_CLASS } from '@/components/connections/AppCard';
 import {
   APP_TOGGLE_CLASS,
+  EXTENSION_NOTE_CLASS,
+  EXTENSION_NOTE_ICON,
+  EXTENSION_NOTE_TEXT,
   GROUP_NOTE_CLASS,
 } from '@/components/connections/layout';
 import { PULSE } from '@/components/ui/ghost/ghosts';
@@ -49,24 +54,55 @@ function CardGhost({
   );
 }
 
+/** A note's icon and words: one bar per line */
+function NoteGhost({ width }: Readonly<{ width: string }>) {
+  return (
+    <div className={GROUP_NOTE_CLASS}>
+      <span className={cn(BAR, 'size-3.5 shrink-0')} />
+      <span className={cn(BAR, 'h-3.5 max-w-full', width)} />
+    </div>
+  );
+}
+
+/** The extension's note: two lines below `sm`, as the line draws it */
+function ExtensionNoteGhost() {
+  const line = (width: string) => (
+    <span className="flex h-5 items-center">
+      <span className={cn(BAR, 'h-3.5', width)} />
+    </span>
+  );
+  return (
+    <div className={EXTENSION_NOTE_CLASS}>
+      <span className={EXTENSION_NOTE_ICON}>
+        <span className={cn(BAR, 'size-3.5')} />
+      </span>
+      <span className={cn(EXTENSION_NOTE_TEXT, 'sm:hidden')}>
+        {line('w-28')}
+        {line('w-40')}
+      </span>
+      <span className={cn(BAR, 'h-3.5 w-56 max-w-full max-sm:hidden')} />
+    </div>
+  );
+}
+
 /** A group's heading: the dot and title, the note on the right */
 function GroupHeadGhost({
-  noteWidth,
+  note,
   titleWidth,
-}: Readonly<{ noteWidth: string; titleWidth: string }>) {
+}: Readonly<{ note: ReactNode; titleWidth: string }>) {
   return (
     <div className="flex min-h-6 items-center justify-between gap-x-4 gap-y-1 max-md:flex-col max-md:items-start">
       <span className="flex items-center gap-3">
         <span className={cn('size-2 shrink-0 rounded-full', GHOST_FILL)} />
         <span className={cn(BAR, 'h-4', titleWidth)} />
       </span>
-      <div className={GROUP_NOTE_CLASS}>
-        <span className={cn(BAR, 'size-3.5 shrink-0')} />
-        <span className={cn(BAR, 'h-3.5 max-w-full', noteWidth)} />
-      </div>
+      {note}
     </div>
   );
 }
+
+const EXTENSION_NOTE_GHOST = <ExtensionNoteGhost />;
+const PLEX_NOTE_GHOST = <NoteGhost width="w-28" />;
 
 /** The Media server group (Plex) before it streams in */
 export function PlexGroupGhost({
@@ -75,7 +111,7 @@ export function PlexGroupGhost({
   const groupClass = cn(PLEX_GROUP, pulse && PULSE);
   return (
     <div aria-hidden={pulse || undefined} className={groupClass}>
-      <GroupHeadGhost noteWidth="w-28" titleWidth="w-28" />
+      <GroupHeadGhost note={PLEX_NOTE_GHOST} titleWidth="w-28" />
       <CardGhost titleWidth="w-20" />
     </div>
   );
@@ -93,7 +129,7 @@ export default function HistoryGhost({
   return (
     <div aria-hidden={pulse || undefined} className={ghostClass}>
       <div className="flex flex-col gap-4">
-        <GroupHeadGhost noteWidth="w-56" titleWidth="w-36" />
+        <GroupHeadGhost note={EXTENSION_NOTE_GHOST} titleWidth="w-36" />
         <div className="flex flex-col gap-4">
           {HISTORY_SLOT_INDICES.map((key) => (
             <CardGhost className={historySlotClass(key)} key={key} />

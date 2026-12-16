@@ -1,9 +1,10 @@
 import 'server-only';
 
-import type {
-  AppProfileCalendar,
-  Calendar,
-  ReturnConfidence,
+import {
+  type AppProfileCalendar,
+  type Calendar,
+  type ReturnConfidence,
+  seasonCode,
 } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
 import type { ViewerContext } from '@/auth/viewerContext';
@@ -20,7 +21,7 @@ import { requireAppProfile } from './profileUser';
 function mapNoDateItem(
   item: Calendar['noDateYet']['renewed'][number],
 ): AppProfileCalendar['noDateYet']['renewed'][number] {
-  const code = `S${String(item.nextSeason).padStart(2, '0')}`;
+  const code = seasonCode(item.nextSeason);
   const est = item.estimate
     ? estimateLine(item.nextSeason, item.estimate)
     : null;

@@ -16,10 +16,10 @@ import { bingeRowFact } from '@/lib/profile/upNextWait';
 
 import { factsOf } from './homeTile';
 
-export type ContinueItemAnswer = NonNullable<
+type ContinueItemAnswer = NonNullable<
   AppHomeMe['continueWatching']
 >['items'][number];
-export type ThisWeekItemAnswer = AppHomeMe['thisWeek'][number];
+type ThisWeekItemAnswer = AppHomeMe['thisWeek'][number];
 
 /** The card's facts line as the web's card words it, each with how it's drawn */
 export const upNextFactsOf = (

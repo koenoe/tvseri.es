@@ -1,16 +1,19 @@
 import 'server-only';
 
-import type {
-  AppProfileOverview,
-  AppSetup,
-  Circle,
-  Ledger,
-  LibraryIds,
-  ListItemWithFacts,
-  Overview,
-  TasteMatchResponse,
-  TvSeries,
-  WatchedItem,
+import {
+  type AppProfileOverview,
+  type AppSetup,
+  type Circle,
+  episodeCode,
+  type Ledger,
+  type LibraryIds,
+  type ListItemWithFacts,
+  type Overview,
+  seasonCode,
+  type TasteMatchResponse,
+  type TasteSplitGenre,
+  type TvSeries,
+  type WatchedItem,
 } from '@tvseri.es/schemas';
 import {
   firstEpisodeOf,
@@ -63,9 +66,12 @@ import {
 } from '@/lib/profile/matchCopy';
 import { RELATION_LABEL, relationOf } from '@/lib/profile/relation';
 import { runChips, runPlan, runwayView } from '@/lib/profile/runway';
-import { theirRow, yourRow } from '@/lib/profile/splitCopy';
+import { type SplitRow, theirRow, yourRow } from '@/lib/profile/splitCopy';
 import { stackWatched } from '@/lib/profile/stackWatched';
-import { seasonsLabel as deckSeasonsLabel } from '@/lib/profile/startCards';
+import {
+  seasonsLabel as deckSeasonsLabel,
+  type StartCard,
+} from '@/lib/profile/startCards';
 import { nothingAhead } from '@/lib/profile/tickets';
 import { loadSeasonForWrite } from '@/lib/series/forWrite';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
@@ -98,6 +104,37 @@ const shelfTotal = (total: number | null, shown: number): number =>
 type OwnerOverview = NonNullable<AppProfileOverview['owner']>;
 /** One of the owner's lanes as drawn (null is its failed block) */
 type OwnerLane<K extends keyof OwnerOverview> = NonNullable<OwnerOverview[K]>;
+
+/** A Pick one card borrowed from the circle or trending: not on the watchlist */
+const borrowedCardOf = (
+  card: StartCard,
+  backdropColor: string | null | undefined,
+): OwnerOverview['pickOne']['cards'][number] => ({
+  backdropColor: knownColorOrEmpty(backdropColor),
+  metaLine: [card.seasons, card.status].filter(Boolean).join(' · '),
+  networkLogo: card.provider?.logo ?? null,
+  networkName: card.provider?.name ?? null,
+  onWatchlist: false,
+  poster: card.poster,
+  seriesId: card.id,
+  slug: card.slug,
+  title: card.title,
+});
+
+type SplitItem = NonNullable<
+  AppProfileOverview['visitor']
+>['tasteSplit']['items'][number];
+
+/** One genre of the taste split, theirs or yours (`theirRow`, `yourRow`) */
+const splitItemOf = (side: TasteSplitGenre, row: SplitRow): SplitItem => ({
+  genreName: row.genre,
+  genreSlug: row.href.replace(/^\/genre\//, ''),
+  ownerLabel: row.sides[0].name,
+  theirCount: side.ownerCount,
+  theirFraction: row.sides[0].share,
+  yourCount: side.viewerCount,
+  yourFraction: row.sides[1].share,
+});
 
 async function buildYearSoFarBlock(
   userId: string,
@@ -520,7 +557,10 @@ async function buildOwnerOverview(
         cancelled: false,
         code:
           item.code ??
-          `S${String(item.season).padStart(2, '0')}E${String(item.episode ?? 1).padStart(2, '0')}`,
+          episodeCode({
+            episodeNumber: item.episode ?? 1,
+            seasonNumber: item.season,
+          }),
         episode: item.episode ?? 1,
         footnote: null,
         kind: 'episode' as const,
@@ -539,7 +579,7 @@ async function buildOwnerOverview(
       airDate: '',
       backdropColor: '',
       cancelled: item.cancelled === true,
-      code: `S${String(item.season).padStart(2, '0')}`,
+      code: seasonCode(item.season),
       episode: 1,
       footnote: rt ? `${countText} · ${rt}` : countText,
       kind: 'season-complete' as const,
@@ -721,17 +761,9 @@ async function buildOwnerOverview(
       const byId = new Map(circleDeckRaw.map((e) => [e.card.id, e.series]));
       pickOne = {
         badge: 'Finished by people you follow',
-        cards: borrowedCircle.map((c) => ({
-          backdropColor: knownColorOrEmpty(byId.get(c.id)?.backdropColor),
-          metaLine: [c.seasons, c.status].filter(Boolean).join(' · '),
-          networkLogo: c.provider?.logo ?? null,
-          networkName: c.provider?.name ?? null,
-          onWatchlist: false,
-          poster: c.poster,
-          seriesId: c.id,
-          slug: c.slug,
-          title: c.title,
-        })),
+        cards: borrowedCircle.map((card) =>
+          borrowedCardOf(card, byId.get(card.id)?.backdropColor),
+        ),
         source: 'circle',
         watchlistCount: watchlistWithPoster.length,
       };
@@ -746,20 +778,9 @@ async function buildOwnerOverview(
       ).slice(0, 8);
       pickOne = {
         badge: borrowedTrending.length > 0 ? 'Popular this week' : null,
-        cards: borrowedTrending.map((show) => {
-          const card = cardOfSeries(show);
-          return {
-            backdropColor: knownColorOrEmpty(show.backdropColor),
-            metaLine: [card.seasons, card.status].filter(Boolean).join(' · '),
-            networkLogo: card.provider?.logo ?? null,
-            networkName: card.provider?.name ?? null,
-            onWatchlist: false,
-            poster: card.poster,
-            seriesId: card.id,
-            slug: card.slug,
-            title: card.title,
-          };
-        }),
+        cards: borrowedTrending.map((show) =>
+          borrowedCardOf(cardOfSeries(show), show.backdropColor),
+        ),
         source: borrowedTrending.length > 0 ? 'trending' : 'empty',
         watchlistCount: watchlistWithPoster.length,
       };
@@ -978,33 +999,17 @@ async function buildVisitorOverview(
     }));
 
   // Taste split
-  const splitItems = [];
+  const splitItems: Array<SplitItem> = [];
   if (matchRaw?.split.theirs) {
     const row = theirRow(matchRaw.split.theirs, ownerUsername);
     if (row) {
-      splitItems.push({
-        genreName: row.genre,
-        genreSlug: row.href.replace(/^\/genre\//, ''),
-        ownerLabel: row.sides[0].name,
-        theirCount: matchRaw.split.theirs.ownerCount,
-        theirFraction: row.sides[0].share,
-        yourCount: matchRaw.split.theirs.viewerCount,
-        yourFraction: row.sides[1].share,
-      });
+      splitItems.push(splitItemOf(matchRaw.split.theirs, row));
     }
   }
   if (matchRaw?.split.yours) {
     const row = yourRow(matchRaw.split.yours, ownerUsername);
     if (row) {
-      splitItems.push({
-        genreName: row.genre,
-        genreSlug: row.href.replace(/^\/genre\//, ''),
-        ownerLabel: row.sides[0].name,
-        theirCount: matchRaw.split.yours.ownerCount,
-        theirFraction: row.sides[0].share,
-        yourCount: matchRaw.split.yours.viewerCount,
-        yourFraction: row.sides[1].share,
-      });
+      splitItems.push(splitItemOf(matchRaw.split.yours, row));
     }
   }
 

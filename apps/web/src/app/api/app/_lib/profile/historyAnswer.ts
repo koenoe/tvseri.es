@@ -3,7 +3,7 @@ import 'server-only';
 import type { AppProfileHistory, WatchSource } from '@tvseri.es/schemas';
 import { formatRuntime } from '@tvseri.es/utils';
 import type { ViewerContext } from '@/auth/viewerContext';
-import { isUnavailable } from '@/lib/cache/unavailable';
+import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { isNewToViewer } from '@/lib/marking/librarySets';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
 import { parseFrom } from '@/lib/profile/cameFrom';
@@ -30,6 +30,42 @@ import { optionalProfileRead, requireAppProfile } from './profileUser';
 /** A row's or a line's tag: a mark made here too, in a mixed run (`runTags`) */
 const toRecordSource = (tag: Readonly<{ source: WatchSource }> | null) =>
   tag ? recordSourceLookOf(tag.source) : null;
+
+type HistoryStart = Awaited<ReturnType<typeof loadHistoryStart>>;
+
+/**
+ * What the year index gives every page alike: the jump menu (This week,
+ * then each year's months), the undated count and the all-time total (for
+ * when the source list didn't give one)
+ */
+function countedOf(
+  week: HistoryStart['week'],
+  years: Exclude<HistoryStart['years'], Unavailable>,
+  index: ReturnType<typeof monthIndex>,
+) {
+  const jump: AppProfileHistory['jump'] = {
+    thisWeek:
+      week && !isUnavailable(week)
+        ? { count: week.episodes, latestLabel: week.last }
+        : null,
+    years: index.map((y) => ({
+      count: y.episodes,
+      months: y.months.map((m) => ({
+        count: m.episodes,
+        key: m.key,
+        label: m.title,
+        runtimeText: '',
+        shortLabel: m.label,
+      })),
+      year: y.year,
+    })),
+  };
+  return {
+    jump,
+    total: years.years.reduce((sum, y) => sum + y.episodes, 0) + years.undated,
+    undated: years.undated,
+  };
+}
 
 /** `GET /api/app/u/[username]/history` */
 export async function answerProfileHistory(
@@ -84,31 +120,10 @@ export async function answerProfileHistory(
       if (!isUnavailable(start.years)) {
         const index = monthIndex(start.years.years);
         newerMonthBlock = computeNewerMonth(within, index);
-        undatedCount = start.years.undated;
-        episodesCount =
-          episodesCount ||
-          start.years.years.reduce((sum, y) => sum + y.episodes, 0) +
-            start.years.undated;
-        jumpData = {
-          thisWeek:
-            start.week && !isUnavailable(start.week)
-              ? {
-                  count: start.week.episodes,
-                  latestLabel: start.week.last,
-                }
-              : null,
-          years: index.map((y) => ({
-            count: y.episodes,
-            months: y.months.map((m) => ({
-              count: m.episodes,
-              key: m.key,
-              label: m.title,
-              runtimeText: '',
-              shortLabel: m.label,
-            })),
-            year: y.year,
-          })),
-        };
+        const counted = countedOf(start.week, start.years, index);
+        jumpData = counted.jump;
+        undatedCount = counted.undated;
+        episodesCount ||= counted.total;
       }
     }
   } else if (cursor) {
@@ -127,31 +142,10 @@ export async function answerProfileHistory(
     timeZone = start.timeZone;
     if (!isUnavailable(start.years)) {
       const index = monthIndex(start.years.years);
-      undatedCount = start.years.undated;
-      episodesCount =
-        episodesCount ||
-        start.years.years.reduce((sum, y) => sum + y.episodes, 0) +
-          start.years.undated;
-      jumpData = {
-        thisWeek:
-          start.week && !isUnavailable(start.week)
-            ? {
-                count: start.week.episodes,
-                latestLabel: start.week.last,
-              }
-            : null,
-        years: index.map((y) => ({
-          count: y.episodes,
-          months: y.months.map((m) => ({
-            count: m.episodes,
-            key: m.key,
-            label: m.title,
-            runtimeText: '',
-            shortLabel: m.label,
-          })),
-          year: y.year,
-        })),
-      };
+      const counted = countedOf(start.week, start.years, index);
+      jumpData = counted.jump;
+      undatedCount = counted.undated;
+      episodesCount ||= counted.total;
     }
   } else {
     const start = await loadHistoryStart(
@@ -172,31 +166,10 @@ export async function answerProfileHistory(
       if (month && opened) {
         newerMonthBlock = computeNewerMonth(opened, index);
       }
-      undatedCount = start.years.undated;
-      episodesCount =
-        episodesCount ||
-        start.years.years.reduce((sum, y) => sum + y.episodes, 0) +
-          start.years.undated;
-      jumpData = {
-        thisWeek:
-          start.week && !isUnavailable(start.week)
-            ? {
-                count: start.week.episodes,
-                latestLabel: start.week.last,
-              }
-            : null,
-        years: index.map((y) => ({
-          count: y.episodes,
-          months: y.months.map((m) => ({
-            count: m.episodes,
-            key: m.key,
-            label: m.title,
-            runtimeText: '',
-            shortLabel: m.label,
-          })),
-          year: y.year,
-        })),
-      };
+      const counted = countedOf(start.week, start.years, index);
+      jumpData = counted.jump;
+      undatedCount = counted.undated;
+      episodesCount ||= counted.total;
     }
   }
 

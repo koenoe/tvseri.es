@@ -325,8 +325,10 @@ function toyParts(toy: Toy, signedIn: boolean): ToyParts | null {
   }
 }
 
-/** Today's toy as the app draws it; null when the web draws nothing */
-/** `signedIn`: the toy of a viewer's own plan (`/home/me`) */
+/**
+ * Today's toy as the app draws it; null when the web draws nothing.
+ * `signedIn`: the toy of a viewer's own plan (`/home/me`)
+ */
 export function appToy(toy: Toy, signedIn: boolean): AppHomeToy | null {
   const parts = toyParts(toy, signedIn);
   return parts

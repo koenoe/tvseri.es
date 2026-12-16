@@ -15,7 +15,6 @@ import {
 } from '@tvseri.es/schemas';
 import { knownColorOrEmpty } from '@tvseri.es/utils';
 import * as v from 'valibot';
-import { isAccountGone } from '@/auth/me';
 import type { ViewerContext } from '@/auth/viewerContext';
 import { isNoProfile } from '@/lib/actions/noProfile';
 import { ApiError, apiFetch } from '@/lib/api/client';
@@ -56,6 +55,29 @@ function toCounts(summary: LibrarySummary['counts']) {
     watchlist: summary.watchlist,
   };
 }
+
+type Suggestion = NonNullable<
+  AppProfileLibrary['empty']
+>['suggestions'][number];
+
+/** An empty shelf's suggestion: on none of the owner's lists yet */
+const suggestionOf = (
+  series: Readonly<{
+    id: number;
+    posterImage: string;
+    slug: string;
+    title: string;
+  }>,
+  backdropColor: string,
+): Suggestion => ({
+  backdropColor,
+  inFavourites: false,
+  onWatchlist: false,
+  poster: series.posterImage,
+  seriesId: series.id,
+  slug: series.slug,
+  title: series.title,
+});
 
 /** `GET /api/app/u/[username]/library` */
 export async function answerProfileLibrary(
@@ -117,12 +139,6 @@ export async function answerProfileLibrary(
       { before, cursor },
     );
   } catch (error) {
-    if (
-      isAccountGone(error) ||
-      (error instanceof ApiError && error.status === 401)
-    ) {
-      throw error;
-    }
     if (isShelfNotFound(error)) {
       throw new AppNotFound();
     }
@@ -193,21 +209,16 @@ export async function answerProfileLibrary(
     parsedQuery.q || parsedQuery.filter || parsedQuery.with,
   );
   if (page.total === 0) {
-    if (isFiltered) {
+    if (isFiltered || !isOwner) {
       empty = {
         body: '',
         suggestions: [],
         suggestionsKind: null,
-        title: parsedQuery.q
-          ? `Nothing in ${shelfCopy.label} starts with “${parsedQuery.q}”.`
-          : 'Nothing here with this filter.',
-      };
-    } else if (!isOwner) {
-      empty = {
-        body: '',
-        suggestions: [],
-        suggestionsKind: null,
-        title: visitorEmptyTitle(shelf, user.username),
+        title: isFiltered
+          ? parsedQuery.q
+            ? `Nothing in ${shelfCopy.label} starts with “${parsedQuery.q}”.`
+            : 'Nothing here with this filter.'
+          : visitorEmptyTitle(shelf, user.username),
       };
     } else {
       const ownerEmpty =
@@ -232,15 +243,7 @@ export async function answerProfileLibrary(
         suggestions = trending
           .filter((s: TvSeries) => !known.has(s.id) && s.posterImage)
           .slice(0, 10)
-          .map((s) => ({
-            backdropColor: knownColorOrEmpty(s.backdropColor),
-            inFavourites: false,
-            onWatchlist: false,
-            poster: s.posterImage,
-            seriesId: s.id,
-            slug: s.slug,
-            title: s.title,
-          }));
+          .map((s) => suggestionOf(s, knownColorOrEmpty(s.backdropColor)));
       } else if (shelf === 'favourites') {
         const finished = await optionalProfileRead(
           apiFetch<Readonly<{ items: ReadonlyArray<ListItemWithFacts> }>>(
@@ -253,27 +256,15 @@ export async function answerProfileLibrary(
           ),
         );
         suggestionsKind = 'favourites';
-        suggestions = (finished?.items ?? []).slice(0, 10).map((s) => ({
-          backdropColor: '',
-          inFavourites: false,
-          onWatchlist: false,
-          poster: s.posterImage,
-          seriesId: s.id,
-          slug: s.slug,
-          title: s.title,
-        }));
+        suggestions = (finished?.items ?? [])
+          .slice(0, 10)
+          .map((s) => suggestionOf(s, ''));
       } else if (shelf === 'finished') {
         const trending = (await readTrendingOrNull()) ?? [];
         suggestionsKind = 'seen';
-        suggestions = trending.slice(0, 8).map((s) => ({
-          backdropColor: knownColorOrEmpty(s.backdropColor),
-          inFavourites: false,
-          onWatchlist: false,
-          poster: s.posterImage,
-          seriesId: s.id,
-          slug: s.slug,
-          title: s.title,
-        }));
+        suggestions = trending
+          .slice(0, 8)
+          .map((s) => suggestionOf(s, knownColorOrEmpty(s.backdropColor)));
       } else if (shelf === 'watching') {
         const overview = await optionalProfileRead(
           apiFetch<Overview>('/me/overview', { accessToken: token }),

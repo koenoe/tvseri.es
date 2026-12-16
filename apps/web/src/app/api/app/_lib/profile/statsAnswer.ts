@@ -94,6 +94,19 @@ import { identityOf } from './profileUser';
  */
 const artOf = (id: number) => getSeriesArt(id).catch(() => UNAVAILABLE);
 
+const WEEKS_IN_YEAR = 53;
+
+/** A year's episodes per week, week 0 to 52; a week out of range is dropped */
+function weekCountsOf(weekly: ReadonlyArray<StatsWeeklyItem>): number[] {
+  const counts = new Array<number>(WEEKS_IN_YEAR).fill(0);
+  for (const item of weekly) {
+    if (item.week >= 0 && item.week < WEEKS_IN_YEAR) {
+      counts[item.week] = item.episodes;
+    }
+  }
+  return counts;
+}
+
 /**
  * The genre landing's slug (`sci-fi-fantasy`, as `GENRES` in
  * @tvseri.es/constants names them). Not `toSlug`: slugify spells `&` as
@@ -255,30 +268,18 @@ export async function answerProfileStats(
   );
 
   const yearsSummary: AppProfileStats['years'] = sortedYears.map(
-    (entry, idx) => {
-      const wks = new Array<number>(53).fill(0);
-      for (const item of weeklyByYear[idx] ?? []) {
-        if (item.week >= 0 && item.week < 53) {
-          wks[item.week] = item.episodes;
-        }
-      }
-      return {
-        episodeCount: entry.episodes,
-        weeklyCounts: wks,
-        year: entry.year,
-      };
-    },
+    (entry, idx) => ({
+      episodeCount: entry.episodes,
+      weeklyCounts: weekCountsOf(weeklyByYear[idx] ?? []),
+      year: entry.year,
+    }),
   );
+  // Weekly counts for the chart
+  const weeklyCounts = weekCountsOf(weekly);
   if (!yearsSummary.some((y) => y.year === year)) {
-    const wks = new Array<number>(53).fill(0);
-    for (const item of weekly) {
-      if (item.week >= 0 && item.week < 53) {
-        wks[item.week] = item.episodes;
-      }
-    }
     yearsSummary.unshift({
       episodeCount: summary.current.episodeCount,
-      weeklyCounts: wks,
+      weeklyCounts,
       year,
     });
   }
@@ -287,13 +288,6 @@ export async function answerProfileStats(
     sortedYears.find((y) => y.episodes > 0 && y.year !== year)?.year ?? null;
   const isEmpty = summary.current.episodeCount === 0;
 
-  // Weekly counts for the chart
-  const weeklyCounts = new Array<number>(53).fill(0);
-  for (const item of weekly) {
-    if (item.week >= 0 && item.week < 53) {
-      weeklyCounts[item.week] = item.episodes;
-    }
-  }
   const maxWeekVal = Math.max(0, ...weeklyCounts);
   const peakWeekIndex =
     maxWeekVal > 0 ? weeklyCounts.indexOf(maxWeekVal) : null;

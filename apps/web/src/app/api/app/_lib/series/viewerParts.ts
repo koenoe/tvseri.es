@@ -11,7 +11,6 @@ import type {
 } from '@tvseri.es/schemas';
 import { isSnoozed, isStopped } from '@tvseri.es/utils';
 
-import { isAccountGone } from '@/auth/me';
 import type { ViewerContext } from '@/auth/viewerContext';
 import {
   bigKey,
@@ -20,7 +19,6 @@ import {
   waitKey,
 } from '@/components/remote/keys';
 import type { RemoteEpisode } from '@/components/remote/types';
-import { ApiError } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { sharedSeries } from '@/lib/circle/levels';
 import { estimateNote } from '@/lib/format/returnEstimate';
@@ -43,7 +41,23 @@ import {
 } from '@/lib/series/progress/progressLine';
 import { toShowSummary } from '@/lib/series/showSummary';
 import { circleFor } from '@/lib/series/viewerCircle';
+import type { Where } from '@/lib/watchProviders/pickWhere';
+import { optionalProfileRead } from '../profile/profileUser';
 import { viewerViewOf } from './viewerView';
+
+/** The meta row's service (`RatingAndProvider`): a visitor's or the viewer's own */
+export function providerOf(
+  where: Where | null | undefined,
+): AppSeriesMe['provider'] {
+  return where
+    ? {
+        kind: where.kind,
+        label: where.text,
+        logo: where.logo,
+        name: where.name,
+      }
+    : null;
+}
 
 type Facts = Readonly<{
   binge: AiringBinge | null;
@@ -223,9 +237,9 @@ function toAppSeriesMe(
   series: SeriesDetails,
   view: SeriesBase,
   facts: Facts,
-  circle: SeriesCircle | null = null,
-  episodes: ReadonlyArray<RemoteEpisode> = [],
-  provider: AppSeriesMe['provider'] = null,
+  circle: SeriesCircle | null,
+  episodes: ReadonlyArray<RemoteEpisode>,
+  provider: AppSeriesMe['provider'],
   now = Date.now(),
 ): AppSeriesMe {
   const show = toShowSummary(series, facts.binge);
@@ -285,15 +299,7 @@ export async function answerSeriesMe(
     view,
     seriesFactsOf(series),
     circleFor(viewer, series.id),
-    viewer.user().catch((error: unknown) => {
-      if (
-        isAccountGone(error) ||
-        (error instanceof ApiError && error.status === 401)
-      ) {
-        throw error;
-      }
-      return null;
-    }),
+    optionalProfileRead(viewer.user()),
   ]);
   const region = user?.country || fallbackRegion;
   const services = user?.watchProviders ?? [];
@@ -313,14 +319,12 @@ export async function answerSeriesMe(
       title: episode.title || `Episode ${episode.episodeNumber}`,
     }));
   }
-  const where = whereResult?.where;
-  const provider: AppSeriesMe['provider'] = where
-    ? {
-        kind: where.kind,
-        label: where.text,
-        logo: where.logo,
-        name: where.name,
-      }
-    : null;
-  return toAppSeriesMe(series, marks, facts, circle, episodes, provider);
+  return toAppSeriesMe(
+    series,
+    marks,
+    facts,
+    circle,
+    episodes,
+    providerOf(whereResult?.where),
+  );
 }

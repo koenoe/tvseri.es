@@ -37,7 +37,7 @@ import { toShowSummary } from '@/lib/series/showSummary';
 import { degradedIf } from '../appRoute';
 import { landingLink } from '../discover/landingLink';
 import { factsOf } from '../home/homeTile';
-import { seriesFactsOf } from './viewerParts';
+import { providerOf, seriesFactsOf } from './viewerParts';
 
 /**
  * The hero's meta line (`HeroMeta`): the year, the aired seasons, the
@@ -211,20 +211,6 @@ function contentRatingOf(
     : null;
 }
 
-function providerOf(
-  found: RatingAndWhere | Unavailable,
-): AppSeries['provider'] {
-  const where = isUnavailable(found) ? null : found.where;
-  return where
-    ? {
-        kind: where.kind,
-        label: where.text,
-        logo: where.logo,
-        name: where.name,
-      }
-    : null;
-}
-
 /**
  * The series page for everyone in a region (the age rating's and the
  * service's), from the page's own cached reads, all at once. A part that
@@ -278,7 +264,9 @@ export async function toAppSeries(
       : null,
     progress: progressOf(series, view, facts),
     prompt: promptOf(series),
-    provider: providerOf(ratingAndWhere),
+    provider: isUnavailable(ratingAndWhere)
+      ? null
+      : providerOf(ratingAndWhere.where),
     recommendations: isUnavailable(recommendations)
       ? []
       : recommendations.map(({ color, id, poster, title }) => ({

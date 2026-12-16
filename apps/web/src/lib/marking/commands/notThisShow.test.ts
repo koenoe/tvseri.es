@@ -83,4 +83,30 @@ describe('Not this show: the unmark toast of what a sync wrote (HS States 4)', (
       title: 'Netflix has no title to remember for this series',
     });
   });
+
+  it('a dropped connection says so, as every other mark does', async () => {
+    const t = synced();
+    t.actions.rememberNotThisShow.mockImplementationOnce(() =>
+      Promise.reject(new TypeError('Failed to fetch')),
+    );
+    t.commands.toggleEpisode(SERIES, { episodeNumber: 1, seasonNumber: 3 });
+    await flush();
+    t.toasts.at(-1)?.secondaryAction?.onClick();
+    await flush();
+    expect(t.toasts.at(-1)).toMatchObject({ tone: 'error' });
+  });
+
+  it('Undo that fails to forget says so too', async () => {
+    const t = synced();
+    t.actions.forgetNotThisShow.mockImplementationOnce(() =>
+      Promise.reject(new TypeError('Failed to fetch')),
+    );
+    t.commands.toggleEpisode(SERIES, { episodeNumber: 1, seasonNumber: 3 });
+    await flush();
+    t.toasts.at(-1)?.secondaryAction?.onClick();
+    await flush();
+    t.toasts.at(-1)?.action?.onClick();
+    await flush();
+    expect(t.toasts.at(-1)).toMatchObject({ tone: 'error' });
+  });
 });

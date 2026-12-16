@@ -1,4 +1,5 @@
 import { type EpisodeRef, serviceOfSource } from '@tvseri.es/schemas';
+import { settled } from '@/lib/actions/settled';
 import { sourceName } from '@/lib/watchSource/look';
 
 import { noTitleToRememberMessage, notThisShowMessage } from '../copy';
@@ -30,7 +31,9 @@ export const notThisShowOffer =
     }
     const name = sourceName(`${service}-sync`);
     const remember = async () => {
-      const result = await actions.rememberNotThisShow({ seriesId, service });
+      const result = await settled(() =>
+        actions.rememberNotThisShow({ seriesId, service }),
+      );
       if (!result.ok) {
         if (result.error === 'not-found') {
           deps.toast({ title: noTitleToRememberMessage(name) });
@@ -46,13 +49,13 @@ export const notThisShowOffer =
       }
       const forget = () => {
         for (const item of items) {
-          void actions
-            .forgetNotThisShow({ seriesId, service, title: item.title })
-            .then((answer) => {
-              if (!answer.ok) {
-                failureToast(answer);
-              }
-            });
+          void settled(() =>
+            actions.forgetNotThisShow({ seriesId, service, title: item.title }),
+          ).then((answer) => {
+            if (!answer.ok) {
+              failureToast(answer);
+            }
+          });
         }
       };
       deps.toast({

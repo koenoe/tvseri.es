@@ -463,34 +463,40 @@ const open = async (
     );
     return fail(run, sync, 'failed', 'open');
   }
-  const opened = await reader.open(
-    secret.plaintext,
-    connection.profileId,
-    planOf(
-      sync,
-      connection.lastSyncedAt,
-      Date.now(),
-      // Only a night of candidates asks about them
-      sync.full === false ? await getWatchingTitles(run.userId) : [],
-    ),
-  );
-  if (!opened.ok) {
-    const kept =
-      opened.secret === undefined ||
-      opened.secret === secret.plaintext ||
-      (await keepSecret(run, sync, secret, opened.secret));
+  // Whatever throws from here, the data key goes with it
+  try {
+    const opened = await reader.open(
+      secret.plaintext,
+      connection.profileId,
+      planOf(
+        sync,
+        connection.lastSyncedAt,
+        Date.now(),
+        // Only a night of candidates asks about them
+        sync.full === false ? await getWatchingTitles(run.userId) : [],
+      ),
+    );
+    if (!opened.ok) {
+      const kept =
+        opened.secret === undefined ||
+        opened.secret === secret.plaintext ||
+        (await keepSecret(run, sync, secret, opened.secret));
+      secret.close();
+      return kept ? onReadFailure(run, sync, opened, 'open') : 'stale';
+    }
+    const { session } = opened;
+    if (
+      session.secret !== secret.plaintext &&
+      !(await keepSecret(run, sync, secret, session.secret))
+    ) {
+      secret.close();
+      return 'stale';
+    }
+    return { secret, session };
+  } catch (error) {
     secret.close();
-    return kept ? onReadFailure(run, sync, opened, 'open') : 'stale';
+    throw error;
   }
-  const { session } = opened;
-  if (
-    session.secret !== secret.plaintext &&
-    !(await keepSecret(run, sync, secret, session.secret))
-  ) {
-    secret.close();
-    return 'stale';
-  }
-  return { secret, session };
 };
 
 /**

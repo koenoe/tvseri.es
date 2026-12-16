@@ -28,10 +28,10 @@ public struct AppConfig: Decodable, Sendable, Equatable {
         /// "Welcome didn’t load.": over its Retry.
         public var failed: String
         /// The steps in order, the ones this build draws: the dots its
-        /// skeleton shows while it loads. Empty until the server says.
+        /// skeleton shows while it loads.
         public var steps: [SetupPart]
 
-        public init(failed: String, steps: [SetupPart] = []) {
+        public init(failed: String, steps: [SetupPart]) {
             self.failed = failed
             self.steps = steps
         }
@@ -79,9 +79,13 @@ public struct AppConfig: Decodable, Sendable, Equatable {
 
     /// Kept in the app on purpose: the welcome's failed line is shown when
     /// the config itself couldn't load (offline), so it can't come from it.
-    /// The server's words (`config/default.json`), word for word; no steps,
-    /// so a skeleton without the server's draws no dots it would guess.
-    public static let bundledWelcome = WelcomeWords(failed: "Welcome didn\u{2019}t load.")
+    /// The server's words and steps (`config/default.json`), word for word
+    /// (`theBundledConfigIsTheServersDefault`), until the stored or fresh
+    /// config says otherwise.
+    public static let bundledWelcome = WelcomeWords(
+        failed: "Welcome didn\u{2019}t load.",
+        steps: [.services, .watching, .watched, .username, .history]
+    )
 
     /// The server's defaults (`APP_CONFIG_DEFAULTS`), word for word: the
     /// contract's `config/default.json` is checked against them.

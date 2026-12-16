@@ -1,3 +1,4 @@
+import { SETUP_PARTS } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { historySettled, setupAnswer } from './setup';
@@ -31,6 +32,7 @@ describe('setupAnswer', () => {
     });
     expect(setup).toMatchObject({
       action: 'Add series',
+      body: 'Mark where you’re up to in the series you’re watching. Their next episodes show on Home and in Up next.',
       count: '2 of 5',
       doneCount: 2,
       heading: 'Say what you’re watching',
@@ -39,10 +41,12 @@ describe('setupAnswer', () => {
       title: 'Finish setting up',
       total: 5,
     });
+    // plain progress: the done ones first, then the one it asks now, then
+    // the rest, whichever parts were done (owner, 16 Dec)
     expect(setup?.bars).toEqual([
       { done: true, part: 'services' },
-      { done: false, part: 'watching' },
       { done: true, part: 'watched' },
+      { done: false, part: 'watching' },
       { done: false, part: 'username' },
       { done: false, part: 'history' },
     ]);
@@ -84,5 +88,40 @@ describe('historySettled', () => {
         welcomeSeen: true,
       }),
     ).toBe(true);
+  });
+
+  it('words every step’s button as what it does, never its heading again', () => {
+    for (const part of SETUP_PARTS) {
+      const setup = setupAnswer({
+        doneCount: 0,
+        hidden: false,
+        parts: {
+          ...NONE,
+          ...Object.fromEntries(
+            SETUP_PARTS.slice(0, SETUP_PARTS.indexOf(part)).map((done) => [
+              done,
+              true,
+            ]),
+          ),
+        },
+        welcomeSeen: true,
+      });
+      expect(setup?.next).toBe(part);
+      expect(setup?.action).not.toBe(setup?.heading);
+    }
+  });
+
+  it('says what the watched step does in plain words', () => {
+    const setup = setupAnswer({
+      doneCount: 2,
+      hidden: false,
+      parts: { ...NONE, services: true, watching: true },
+      welcomeSeen: true,
+    });
+    expect(setup).toMatchObject({
+      action: 'Add finished series',
+      body: 'Tap the series you’ve seen. They go on your Finished or Up to date shelf.',
+      heading: 'Mark what you’ve seen',
+    });
   });
 });

@@ -232,27 +232,27 @@ export const SETUP_COPY = {
   steps: {
     history: {
       action: 'Connect a service',
-      body: 'Connect a service and every episode you’ve watched there comes in, with its date, and keeps coming in.',
+      body: 'Connect a service and every episode you’ve watched there comes in with its date, then each new one as you watch.',
       heading: 'Bring in your watch history',
     },
     services: {
       action: 'Pick services',
-      body: 'Choose where you watch so availability and recommendations start from yours.',
+      body: 'Pick the services you use. Every series page then says whether it’s on one of yours.',
       heading: 'Where do you watch?',
     },
     username: {
       action: 'Keep or change it',
-      body: 'Keep your generated handle or pick your own short address at tvseri.es/u/you.',
+      body: 'Your profile’s address is tvseri.es/u/ and your username. Keep the one you were given or pick your own.',
       heading: 'Choose your username',
     },
     watched: {
       action: 'Add finished series',
-      body: 'Tap series you’ve already finished so your library is organised and recommendations stay fresh.',
+      body: 'Tap the series you’ve seen. They go on your Finished or Up to date shelf.',
       heading: 'Mark what you’ve seen',
     },
     watching: {
       action: 'Add series',
-      body: 'Mark where you’re up to in the series on your screen. Your next episodes appear on Home and Up next.',
+      body: 'Mark where you’re up to in the series you’re watching. Their next episodes show on Home and in Up next.',
       heading: 'Say what you’re watching',
     },
   } satisfies Readonly<

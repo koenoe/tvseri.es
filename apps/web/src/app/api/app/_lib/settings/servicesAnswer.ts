@@ -7,8 +7,8 @@ import type {
   WatchProvider,
 } from '@tvseri.es/schemas';
 import {
-  connectionServiceOf,
   countryInSentence,
+  pickedServiceOf,
   regionName,
 } from '@tvseri.es/utils';
 import { listCountries } from '@/lib/countries';
@@ -19,7 +19,7 @@ import { streamingServices } from '@/lib/watchProviders/streamingServices';
 
 /** Field by field: the contract only ever grows by choice */
 export const toService = (provider: WatchProvider): AppSettingsService => ({
-  connection: connectionServiceOf(provider),
+  connection: pickedServiceOf(provider),
   id: provider.id,
   logo: provider.logo,
   name: provider.name,

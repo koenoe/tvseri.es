@@ -31,8 +31,10 @@ export const AppRegionInputSchema = v.strictObject({
 /** A streaming service, as Settings lists and saves it */
 export const AppSettingsServiceSchema = v.strictObject({
   /**
-   * The service it syncs as (`connectionServiceOf`), whatever its TMDB id:
-   * one picked under any id takes the others off the region's list
+   * The connectable service it is the same pick as (`pickedServiceOf`),
+   * whatever its TMDB id: one picked under any id takes the others off the
+   * region's list. Never set for a plan of one (Netflix with Ads), which is
+   * its own pick
    */
   connection: v.nullable(v.string()),
   id: v.number(),

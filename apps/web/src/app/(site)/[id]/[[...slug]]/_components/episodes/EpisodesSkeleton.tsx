@@ -176,6 +176,7 @@ export default function EpisodesSkeleton() {
       aria-busy="true"
       aria-label="Loading episodes"
       data-placeholder="episodes"
+      role="status"
     >
       <SeasonHeaderSkeleton />
       <WallSkeleton />

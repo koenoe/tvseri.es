@@ -40,7 +40,12 @@ const LATER = <LaterShell />;
  */
 export default function WelcomeSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading" className={ROOT_CLASS}>
+    <div
+      aria-busy="true"
+      aria-label="Loading"
+      className={ROOT_CLASS}
+      role="status"
+    >
       <TopBar indicator={INDICATOR} later={LATER} />
       <div className={WELCOME_STAGE}>
         <IntroGhost className={ON_STEP.intro} />

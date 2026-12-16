@@ -166,6 +166,15 @@ struct ToastOverlay: View {
     /// The foot of this overlay in the window, to clear a pinned bar from.
     @State private var hostBottom: CGFloat = 0
 
+    /// Open wide, how far past its side margin the toast starts: just right
+    /// of the fold, whatever the margin. A wider margin (the welcome's 96)
+    /// isn't added on top, or the right pane's toast wraps its words.
+    private var foldClearance: CGFloat {
+        guard kitWide else { return 0 }
+        let foldEnd = Spacing.page + (leadingPane ?? 0) + Spacing.foldGap
+        return max(0, foldEnd - (horizontalPadding ?? Spacing.page))
+    }
+
     /// How far a pinned bar reaches up from this overlay's foot.
     private var barClearance: CGFloat {
         guard let top = center.pinnedBarTop else { return 0 }
@@ -209,7 +218,7 @@ struct ToastOverlay: View {
                                 }
                             }
                     )
-                    .padding(.leading, kitWide ? (leadingPane ?? 0) + Spacing.foldGap : 0)
+                    .padding(.leading, foldClearance)
                     // Open wide, flush with the pane's trailing margin, where the page's actions end
                     .frame(maxWidth: .infinity, alignment: kitWide ? .trailing : .center)
                     .padding(.horizontal, horizontalPadding ?? Spacing.page)

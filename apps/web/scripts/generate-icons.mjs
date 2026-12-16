@@ -59,9 +59,9 @@ const COMMENTS = {
   library:
     'Books on a shelf, one leaning: the Library tab (the iOS app\'s books.vertical); the TV stays "a series"',
   'list-order': 'A numbered list: an order the member set',
-  phone: 'A phone held upright: the iPhone app',
   pending:
     "The pending ring spins inside its own drawing, so the svg's transform\nstays free for an icon swap's scale (`IconSwap`)",
+  phone: 'A phone held upright: the iPhone app',
   rule: 'A line picked by a rule ("Our curated list, in order"): three lines, shortening',
   ruler: "A measure (Genre's widths follow the number of series)",
   stop: "Stopped (the Remote's Q, the Stopped shelf and its tiles): a square in a\ncircle; filled, the square is solid (Q latched)",

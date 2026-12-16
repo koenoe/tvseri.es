@@ -18,8 +18,8 @@ extension WindowSuites {
             var cardStyle: ClosedCardStyle { ClosedCardStyle(sizing: .fit) }
         }
 
-        private func host(_ presenter: OverlayPresenter<Target>) -> some View {
-            Color.black.duoOverlays(presenter) { target in
+        private func host(_ presenter: OverlayPresenter<Target>, toast: ToastCenter? = nil, fittedWidth: CGFloat? = nil) -> some View {
+            Color.black.duoOverlays(presenter, toast: toast) { target in
                 Text(target.rawValue)
             } cardHeader: { _ in
                 EmptyView()
@@ -28,7 +28,7 @@ extension WindowSuites {
             } cardFill: { _, _ in
                 Color.gray
             } panels: { target in
-                WideModalOverlay(item: target, onClose: { presenter.close() }) { target in
+                WideModalOverlay(item: target, fittedWidth: fittedWidth, onClose: { presenter.close() }) { target in
                     Text(target.rawValue)
                 } background: { _ in
                     Color.gray
@@ -52,6 +52,29 @@ extension WindowSuites {
             await SnapshotWindow.frames(until: { presenter.cardTarget == .second }, limit: 360)
             #expect(presenter.cardTarget == .second)
             #expect(!presenter.isDismissing)
+        }
+
+        /// Open wide a modal card, fitted (the no-scene Sign in's, 400 pt)
+        /// or full width, never shares the screen with the host's toast: the
+        /// host leaves a modal's toast to the modal (`coversToast`), so the
+        /// card can't cover one, and the toast comes back as the card goes.
+        @Test(arguments: [400, nil] as [CGFloat?])
+        func aModalCardNeverSitsOverTheHostsToast(fittedWidth: CGFloat?) async throws {
+            let presenter = OverlayPresenter<Target>()
+            let toast = ToastCenter()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let window = try SnapshotWindow.show(host(presenter, toast: toast, fittedWidth: fittedWidth), in: SnapshotWindow.wide)
+            defer { window.isHidden = true }
+            toast.show("Saved", isError: false)
+            #expect(await SnapshotWindow.frames(until: { (SnapshotFrames.mounted["toast"] ?? 0) > 0 }, limit: 240), "the toast never showed")
+
+            presenter.open(.first)
+            #expect(await SnapshotWindow.frames(until: { (SnapshotFrames.mounted["overlay-surface"] ?? 0) > 0 }, limit: 360), "the card never came")
+            #expect(await SnapshotWindow.frames(until: { (SnapshotFrames.mounted["toast"] ?? 0) == 0 }, limit: 60), "the toast stayed under or over the card")
+
+            presenter.close()
+            #expect(await SnapshotWindow.frames(until: { (SnapshotFrames.mounted["toast"] ?? 0) > 0 }, limit: 360), "the toast didn't come back once the card went")
         }
 
         @Test(arguments: [false, true])

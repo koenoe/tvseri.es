@@ -26,9 +26,9 @@ struct SignInSheet: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-            // The bar's real height, not `FittedSheet.barHeight`: held tall
-            // its bar is 74, and the 66 estimate left the last way 8 short
-            // (as `RemoteSheet` measures its keys).
+            // The content and the bar as the scroll view lays them out (as
+            // `RemoteSheet` measures its keys); `FittedSheet.barEstimate` is
+            // only the bar before it.
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 (geometry.contentSize.height + geometry.contentInsets.top).rounded(.up)
             } action: { _, next in
@@ -49,7 +49,7 @@ struct SignInSheet: View {
     /// Before the measure, the default text size's height (`estimate`).
     private var detents: Set<PresentationDetent> {
         if measuredHeight > 0 { return [.height(measuredHeight)] }
-        return [FittedSheet.detent(content: Self.estimate(overlay, ways: model.config.signIn.otherWays.count))]
+        return [FittedSheet.detent(content: Self.estimate(overlay, ways: model.config.signIn.otherWays.count), bar: FittedSheet.barEstimate)]
     }
 
     /// The content's height at the default text size: Apple's 44 pt button

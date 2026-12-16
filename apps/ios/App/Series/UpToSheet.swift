@@ -15,6 +15,7 @@ struct UpToSheet: View {
 
     @Environment(\.pose) private var pose
     @State private var measuredHeight: CGFloat = 0
+    @State private var bar = FittedSheet.barEstimate
 
     var body: some View {
         NavigationStack {
@@ -32,6 +33,7 @@ struct UpToSheet: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
+            .measuresSheetBar($bar)
             .navigationTitle("Which episode did you watch last?")
             .toolbarTitleDisplayMode(.inline)
             .sheetChrome()
@@ -49,7 +51,7 @@ struct UpToSheet: View {
 
     private var detents: Set<PresentationDetent> {
         if measuredHeight > 0 {
-            return [FittedSheet.detent(content: measuredHeight), .large]
+            return [FittedSheet.detent(content: measuredHeight, bar: bar), .large]
         }
         return [.medium, .large]
     }

@@ -1,7 +1,7 @@
 import { ConnectionServiceSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
-import { apiFetch } from '@/lib/api/client';
+import { disconnectService } from '@/lib/connections/writes';
 
 import { appError, appRoute } from '../../../_lib/appRoute';
 
@@ -18,11 +18,7 @@ export const DELETE = appRoute(
     if (!v.is(ConnectionServiceSchema, service)) {
       return appError('NotFound', 404);
     }
-    await apiFetch('/me/connections/:service', {
-      accessToken: viewer.accessToken,
-      method: 'DELETE',
-      params: { service },
-    });
+    await disconnectService(viewer, service, false);
     return new Response(null, { status: 204 });
   },
 );

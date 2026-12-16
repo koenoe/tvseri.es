@@ -158,6 +158,10 @@ export const ConnectionSyncRequestSchema = v.object({
   ),
 });
 
+export type ConnectionSyncRequest = v.InferOutput<
+  typeof ConnectionSyncRequestSchema
+>;
+
 /**
  * `POST /me/connections/link-code`: a code links only this service. `sync`
  * (a manual service's Sync now): the link it makes also runs the sync, with

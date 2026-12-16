@@ -73,11 +73,14 @@ describe('POST /api/app/me/connections/:service/sync', () => {
     await expectContract('connections-sync', 'queued', body);
   });
 
-  it('passes Everything on as no day, and a later Sync now as no scope', async () => {
+  it('passes Everything on as no day, and a later Sync now with no body, as the web’s', async () => {
     const posted = answerSync(QUEUED);
     await syncNow('netflix', { since: null });
     await syncNow('netflix', {});
-    expect(posted.map(({ body }) => body)).toEqual([{ since: null }, {}]);
+    expect(posted.map(({ body }) => body)).toEqual([
+      { since: null },
+      undefined,
+    ]);
   });
 
   it('answers a sync already running as what was asked for', async () => {

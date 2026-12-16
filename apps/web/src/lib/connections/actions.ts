@@ -2,33 +2,35 @@
 
 import {
   type ConnectionDisconnected,
-  ConnectionDisconnectedSchema,
   ConnectionServiceSchema,
   ConnectionSyncRequestSchema,
   UpdateWebhookSettingsSchema,
-  UserSchema,
-  type WatchProvider,
 } from '@tvseri.es/schemas';
-import { CONNECTION_PROVIDERS, pickedServiceOf } from '@tvseri.es/utils';
 import { refresh, revalidatePath } from 'next/cache';
 import * as v from 'valibot';
 
 import { getViewer } from '@/auth/viewer';
+import { cookieViewer } from '@/auth/viewerContext';
 import { apiFailure } from '@/lib/actions/apiFailure';
 import { type ActionResult, actionError, okResult } from '@/lib/actions/result';
-import { ApiError, apiFetch } from '@/lib/api/client';
-import getBaseUrl from '@/lib/getBaseUrl';
-import { updateWatchProviders } from '@/lib/watchProviders/actions';
 
-import { webhookUrl } from './webhookUrl';
+import {
+  createPlexUrlFor,
+  disconnectPlexFor,
+  disconnectService,
+  keepServiceFor,
+  plexUrlFor,
+  requestSync,
+  updatePlexFor,
+} from './writes';
 
 /**
- * The app cards' writes. Each acts on the signed-in viewer's own link: the
- * only identity is the session's access token, so a signed-out caller gets
+ * The app cards' writes from the web: each checks its input, then the
+ * session, then calls the core the native app's routes call too
+ * (`writes.ts`). Each acts on the signed-in viewer's own link: the only
+ * identity is the session's access token, so a signed-out caller gets
  * `unauthenticated` without an API call.
  */
-
-const PROVIDER = { type: 'plex' } as const;
 
 /** A place in the member's list (0-based) */
 const PlaceSchema = v.pipe(v.number(), v.integer(), v.minValue(0));
@@ -43,11 +45,7 @@ export async function createPlexUrl(): Promise<ActionResult> {
     return actionError('unauthenticated');
   }
   try {
-    await apiFetch('/webhook/type/:type', {
-      accessToken: viewer.accessToken,
-      method: 'POST',
-      params: PROVIDER,
-    });
+    await createPlexUrlFor(viewer);
   } catch (error) {
     return apiFailure('plex', error, STATUSES);
   }
@@ -69,12 +67,7 @@ export async function updatePlex(input: unknown): Promise<ActionResult> {
     return actionError('unauthenticated');
   }
   try {
-    await apiFetch('/webhook/type/:type', {
-      accessToken: viewer.accessToken,
-      body: parsed.output,
-      method: 'PATCH',
-      params: PROVIDER,
-    });
+    await updatePlexFor(viewer, parsed.output);
   } catch (error) {
     return apiFailure('plex', error, STATUSES);
   }
@@ -89,11 +82,7 @@ export async function disconnectPlex(): Promise<ActionResult> {
     return actionError('unauthenticated');
   }
   try {
-    await apiFetch('/webhook/type/:type', {
-      accessToken: viewer.accessToken,
-      method: 'DELETE',
-      params: PROVIDER,
-    });
+    await disconnectPlexFor(viewer);
   } catch (error) {
     return apiFailure('plex', error, STATUSES);
   }
@@ -115,14 +104,8 @@ export async function revealPlexUrl(): Promise<
     return actionError('unauthenticated');
   }
   try {
-    const { token } = await apiFetch<Readonly<{ token: string | null }>>(
-      '/webhook/type/:type',
-      { accessToken: viewer.accessToken, params: PROVIDER },
-    );
-    if (!token) {
-      return actionError('not-found');
-    }
-    return okResult({ url: webhookUrl(getBaseUrl(), 'plex', token) });
+    const url = await plexUrlFor(viewer);
+    return url === null ? actionError('not-found') : okResult({ url });
   } catch (error) {
     return apiFailure('plex', error, STATUSES);
   }
@@ -130,9 +113,9 @@ export async function revealPlexUrl(): Promise<
 
 /**
  * Sync now. Who may is the API's call (`canSyncNow`), so its 403 is
- * `invalid` here. A sync already running (409) is what was asked for, so
- * the refreshed card shows it instead of an error. `scope` is the first
- * sync's How far back; without it the run reads as it would by itself.
+ * `invalid` here. A sync already running is what was asked for, so the
+ * refreshed card shows it instead of an error. `scope` is the first sync's
+ * How far back; without it the run reads as it would by itself.
  */
 export async function syncConnection(
   input: unknown,
@@ -151,16 +134,9 @@ export async function syncConnection(
     return actionError('unauthenticated');
   }
   try {
-    await apiFetch('/me/connections/:service/sync', {
-      accessToken: viewer.accessToken,
-      ...(body?.success && { body: body.output }),
-      method: 'POST',
-      params: { service: service.output },
-    });
+    await requestSync(viewer, service.output, body?.output);
   } catch (error) {
-    if (!(error instanceof ApiError && error.status === 409)) {
-      return apiFailure(service.output, error, { 403: 'invalid' });
-    }
+    return apiFailure(service.output, error, { 403: 'invalid' });
   }
   refresh();
   return okResult(undefined);
@@ -180,22 +156,9 @@ export async function disconnectConnection(
   if (!viewer) {
     return actionError('unauthenticated');
   }
-  const request = {
-    accessToken: viewer.accessToken,
-    method: 'DELETE',
-    params: { service: service.output },
-  } as const;
-  let removedAt: number | null = null;
+  let disconnected: ConnectionDisconnected;
   try {
-    if (alsoRemove) {
-      ({ removedAt } = await apiFetch('/me/connections/:service', {
-        ...request,
-        query: { remove: 'services' },
-        schema: ConnectionDisconnectedSchema,
-      }));
-    } else {
-      await apiFetch('/me/connections/:service', request);
-    }
+    disconnected = await disconnectService(viewer, service.output, alsoRemove);
   } catch (error) {
     return apiFailure(service.output, error, STATUSES);
   }
@@ -206,14 +169,12 @@ export async function disconnectConnection(
   } else {
     refresh();
   }
-  return okResult({ removedAt });
+  return okResult(disconnected);
 }
 
 /**
- * Undo of "Also remove … from Your services": the service back in the
- * member's list at the place it left (or the end, if the list got shorter
- * since), never twice. A plan of it picked beside it (Netflix with Ads) is
- * another pick, so it never stands in for the service
+ * Undo of "Also remove … from Your services": the service back in its
+ * place in the member's list (`keepServiceFor`)
  */
 export async function keepInServices(
   input: unknown,
@@ -224,27 +185,17 @@ export async function keepInServices(
   if (!service.success || !place.success) {
     return actionError('invalid');
   }
-  const viewer = await getViewer();
-  if (!viewer) {
+  const ctx = await cookieViewer();
+  if (!ctx) {
     return actionError('unauthenticated');
   }
-  let list: ReadonlyArray<WatchProvider>;
-  try {
-    ({ watchProviders: list = [] } = await apiFetch('/me', {
-      accessToken: viewer.accessToken,
-      schema: UserSchema,
-    }));
-  } catch (error) {
-    return apiFailure('settings', error);
+  const kept = await keepServiceFor(ctx, service.output, place.output);
+  if (!kept.ok) {
+    return kept;
   }
-  if (list.some((provider) => pickedServiceOf(provider) === service.output)) {
-    return okResult(undefined);
+  if (kept.data.saved) {
+    // As a save of Your services: Settings re-renders
+    revalidatePath('/settings', 'layout');
   }
-  // Ids alone: the API names each service
-  const back = list.map(({ id }) => ({ id }));
-  back.splice(Math.min(place.output, back.length), 0, {
-    id: CONNECTION_PROVIDERS[service.output].id,
-  });
-  const saved = await updateWatchProviders({ watchProviders: back });
-  return saved.ok ? okResult(undefined) : saved;
+  return okResult(undefined);
 }

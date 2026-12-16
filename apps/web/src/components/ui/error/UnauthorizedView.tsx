@@ -1,4 +1,3 @@
-import { SIGN_IN_SCENE } from '@tvseri.es/constants';
 import type { ReactNode } from 'react';
 
 import ButtonLink from '@/components/ui/button/ButtonLink';
@@ -108,9 +107,9 @@ export default function UnauthorizedView(props: Props) {
       <ErrorState
         actions={actions}
         body={<ProfileBody statsYear={statsYear} username={username} />}
-        code={SIGN_IN_SCENE.code}
+        code="S04E01"
         header={header}
-        kicker={SIGN_IN_SCENE.kicker}
+        kicker="Sign in needed"
         reserveCredit
         still={still}
         title={title}
@@ -128,9 +127,9 @@ export default function UnauthorizedView(props: Props) {
     <ErrorState
       actions={actions}
       body={props.body}
-      code={SIGN_IN_SCENE.code}
+      code="S04E01"
       header={props.header}
-      kicker={SIGN_IN_SCENE.kicker}
+      kicker="Sign in needed"
       reserveCredit
       still={props.still}
       title={props.title}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SIGN_IN_STILLS } from '@/components/ui/error/signInStills';
@@ -14,8 +14,15 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/lib/marking/hooks', () => ({ useRecheckViewer: () => undefined }));
 
+/** The scenes load after hydration: waits for one to land */
 const creditOnPage = () =>
-  SIGN_IN_STILLS.find((still) => screen.queryByText(still.credit))?.id;
+  waitFor(() => {
+    const id = SIGN_IN_STILLS.find((still) =>
+      screen.queryByText(still.credit),
+    )?.id;
+    expect(id).toBeDefined();
+    return id;
+  });
 
 describe('UnauthorizedForPath', () => {
   beforeEach(() => {
@@ -38,27 +45,27 @@ describe('UnauthorizedForPath', () => {
     ).toBeTruthy();
   });
 
-  it('draws one of the sign-in scenes', () => {
+  it('draws one of the sign-in scenes', async () => {
     render(<UnauthorizedForPath />);
-    expect(creditOnPage()).toBe(SIGN_IN_STILLS[0]?.id);
+    expect(await creditOnPage()).toBe(SIGN_IN_STILLS[0]?.id);
   });
 
   // The same draw from `Math.random` must still give another scene
-  it('never draws the same scene twice in a row', () => {
+  it('never draws the same scene twice in a row', async () => {
     render(<UnauthorizedForPath />);
-    const first = creditOnPage();
+    const first = await creditOnPage();
     cleanup();
 
     pathname = '/welcome';
     render(<UnauthorizedForPath />);
-    const second = creditOnPage();
+    const second = await creditOnPage();
 
     expect(first).toBeDefined();
     expect(second).toBeDefined();
     expect(second).not.toBe(first);
   });
 
-  it('still draws a scene where the tab’s storage is blocked', () => {
+  it('still draws a scene where the tab’s storage is blocked', async () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked');
     });
@@ -66,10 +73,10 @@ describe('UnauthorizedForPath', () => {
       throw new Error('blocked');
     });
     render(<UnauthorizedForPath />);
-    expect(creditOnPage()).toBeDefined();
+    expect(await creditOnPage()).toBeDefined();
   });
 
-  it('on a profile, rotates the scene behind the profile’s words', () => {
+  it('on a profile, rotates the scene behind the profile’s words', async () => {
     pathname = '/u/maria';
     vi.stubGlobal(
       'fetch',
@@ -82,7 +89,7 @@ describe('UnauthorizedForPath', () => {
         name: 'Sign in to see @maria’s profile.',
       }),
     ).toBeTruthy();
-    expect(creditOnPage()).toBeDefined();
+    expect(await creditOnPage()).toBeDefined();
     vi.unstubAllGlobals();
   });
 });

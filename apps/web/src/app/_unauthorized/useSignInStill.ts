@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 
-import { SIGN_IN_STILLS } from '@/components/ui/error/signInStills';
 import type { ErrorStill, PendingStill } from '@/components/ui/error/stills';
 import nextScene from '@/lib/signIn/nextScene';
 
@@ -9,8 +8,6 @@ const LAST_SCENE_KEY = 'tvseries:sign-in-scene';
 
 /** Until a scene is drawn: the most neutral of the scenes' own grounds */
 const PENDING: PendingStill = { ground: '#161618' };
-
-const IDS = SIGN_IN_STILLS.map((still) => still.id);
 
 function readLast(): string | null {
   try {
@@ -28,24 +25,39 @@ function writeLast(id: string): void {
   }
 }
 
-function drawStill(): ErrorStill | undefined {
-  const id = nextScene(IDS, readLast(), Math.random);
+function drawStill(stills: ReadonlyArray<ErrorStill>): ErrorStill | undefined {
+  const ids = stills.map((still) => still.id);
+  const id = nextScene(ids, readLast(), Math.random);
   if (id) {
     writeLast(id);
   }
-  return SIGN_IN_STILLS.find((still) => still.id === id);
+  return stills.find((still) => still.id === id);
 }
 
 /**
  * One rotating sign-in scene per visit (per mount), never the one this tab
  * drew last. Drawn after hydration: the server can't know the tab's last
- * scene, and the page stays static. Until then, the ground alone, so the
- * still fades in once rather than swapping.
+ * scene, and the page stays static. The scenes load only then, so they
+ * weigh nothing on the pages that never show a 401 (its boundary is in
+ * every page's first load). Until then, the ground alone, so the still
+ * fades in once rather than swapping.
  */
 export default function useSignInStill(): ErrorStill | PendingStill {
   const [still, setStill] = useState<ErrorStill>();
   useEffect(() => {
-    setStill(drawStill());
+    let live = true;
+    import('@/components/ui/error/signInStills')
+      .then(({ SIGN_IN_STILLS }) => {
+        if (live) {
+          setStill(drawStill(SIGN_IN_STILLS));
+        }
+      })
+      .catch(() => {
+        // the chunk didn't load: the ground stays, the words and buttons work
+      });
+    return () => {
+      live = false;
+    };
   }, []);
   return still ?? PENDING;
 }

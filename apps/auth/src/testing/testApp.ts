@@ -105,6 +105,8 @@ export function createTestApp(
     string,
     { createdAt: string; id: string; name?: string }
   >();
+  // Users whose deletion was asked for (the API's `deletionRequestedAt`)
+  const deleting = new Set<string>();
   const appleClaims = new Map<string, string>();
   const appleTokens: KeptAppleToken[] = [];
   const site = options.site ?? 'https://www.example.com';
@@ -188,6 +190,7 @@ export function createTestApp(
   const issuerOrigin = new URL(options.issuer ?? 'http://localhost');
 
   const app = createApp({
+    accountDeleting: async (userId) => deleting.has(userId),
     allow: options.allow ?? allowLocal,
     apple,
     codeTtl: CODE_TTL,
@@ -256,6 +259,14 @@ export function createTestApp(
     });
   };
 
+  /** Asks for an account's deletion, as Settings does */
+  const requestDeletion = (email: string) => {
+    const user = users.get(email.trim().toLowerCase());
+    if (user) {
+      deleting.add(user.id);
+    }
+  };
+
   return {
     addPasskey,
     app,
@@ -264,6 +275,7 @@ export function createTestApp(
     lastCode,
     mail,
     passkeys,
+    requestDeletion,
     storage,
     users,
   };

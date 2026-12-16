@@ -62,6 +62,12 @@ const PASSKEY_COPY = {
 } as const;
 
 export const NOTICE_COPY: Readonly<Record<AuthNotice, NoteCopy>> = {
+  account_deleting: {
+    body: 'It takes up to half an hour. Sign in again after that to start a new account.',
+    icon: WarnIcon,
+    title: 'This account is being deleted.',
+    tone: 'warn',
+  },
   apple_cancelled: {
     body: 'Try again, or get a code by email.',
     icon: InfoIcon,

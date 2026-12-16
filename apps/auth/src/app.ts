@@ -5,6 +5,7 @@ import type { OidcProvider } from '@openauthjs/openauth/provider/oidc';
 import type { Provider } from '@openauthjs/openauth/provider/provider';
 import type { StorageAdapter } from '@openauthjs/openauth/storage/storage';
 import {
+  ACCOUNT_DELETING_DESCRIPTION,
   APPLE_REFUSED_DESCRIPTION,
   GOOGLE_UNVERIFIED_DESCRIPTION,
 } from '@tvseri.es/constants';
@@ -77,6 +78,13 @@ type Allow = (
 ) => Promise<boolean>;
 
 export type AppConfig = Readonly<{
+  /**
+   * The account's deletion was asked for (the API's `deletionRequestedAt`).
+   * Until the API's queue has deleted it, its address, Apple ID and
+   * passkeys still find it; a session for it would be dropped by every
+   * client at once, so no way in signs it in.
+   */
+  accountDeleting: (userId: string) => Promise<boolean>;
   allow: Allow;
   findOrCreateUser: (
     input: Readonly<{ country: string | null; email: string; name?: string }>,
@@ -268,7 +276,19 @@ export function createApp(config: AppConfig) {
         },
       );
     }
-    const tokens: unknown = await (await signIn(done)).json();
+    let signedIn: Response;
+    try {
+      signedIn = await signIn(done);
+    } catch (error) {
+      if (!(error instanceof OauthError)) {
+        throw error;
+      }
+      return Response.json(
+        { error: error.error, error_description: error.description },
+        { headers: NO_STORE, status: 400 },
+      );
+    }
+    const tokens: unknown = await signedIn.json();
     return Response.json(
       {
         ...(typeof tokens === 'object' && tokens),
@@ -343,8 +363,11 @@ export function createApp(config: AppConfig) {
       // The subject stays the hash of `{ id, role }` (`authSubject`), where
       // account deletion finds the refresh rows; the sign-in time rides
       // beside it and a refresh copies it
-      const signIn = async (user: SignedIn) =>
-        ctx.subject(
+      const signIn = async (user: SignedIn) => {
+        if (await config.accountDeleting(user.id)) {
+          throw new OauthError('access_denied', ACCOUNT_DELETING_DESCRIPTION);
+        }
+        return ctx.subject(
           'user',
           {
             id: user.id,
@@ -353,6 +376,7 @@ export function createApp(config: AppConfig) {
           },
           { subject: await authSubject(user.id, user.role) },
         );
+      };
 
       if (value.provider === APPLE_NATIVE) {
         return answerApp(await appleAppUser(value, country), signIn);

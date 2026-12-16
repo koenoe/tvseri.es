@@ -86,6 +86,40 @@ describe('start page', () => {
 });
 
 describe('email code flow', () => {
+  // Deleting an account takes about half an hour (the API's queue); until
+  // the account is gone its address still finds it. A session for it would
+  // be dropped by the site at once, signed out without a word (16 Dec).
+  it('refuses an account being deleted, and the start page says so', async () => {
+    const { b, lastCode, requestDeletion } = await startSignIn();
+    await requestCode(b);
+    await b.post('/code/authorize', {
+      action: 'verify',
+      code: lastCode('ana@example.com') ?? '',
+    });
+    requestDeletion('ana@example.com');
+
+    await b.get(authorizeUrl(ORIGIN));
+    await requestCode(b);
+    const refused = await b.post('/code/authorize', {
+      action: 'verify',
+      code: lastCode('ana@example.com') ?? '',
+    });
+
+    expect(refused.status).toBe(302);
+    const location = new URL(refused.headers.get('location') ?? '');
+    expect(location.pathname).toBe('/api/auth/callback');
+    expect(location.searchParams.get('code')).toBeNull();
+    expect(location.searchParams.get('error')).toBe('access_denied');
+    expect(location.searchParams.get('error_description')).toBe(
+      'This account is being deleted',
+    );
+
+    const notice = await (
+      await startSignIn({ notice: 'account_deleting' })
+    ).res.text();
+    expect(notice).toContain('This account is being deleted.');
+  });
+
   it('request → code page → wrong code → resend → right code → the site callback', async () => {
     const { b, lastCode, mail } = await startSignIn();
 

@@ -160,6 +160,12 @@ describe('GET /api/auth/callback', () => {
       'Sign in with Apple could not finish',
       'apple_refused',
     ],
+    [
+      'the account is being deleted',
+      'access_denied',
+      'This account is being deleted',
+      'account_deleting',
+    ],
   ])(
     'restarts the login with a notice when %s, keeping the return path',
     async (_case, error, description, notice) => {

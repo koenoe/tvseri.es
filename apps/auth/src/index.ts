@@ -27,7 +27,7 @@ import {
 import { CODE_TTL } from './lib/codeLifetime';
 import { claimApple, findAppleClaim, keepAppleToken } from './lib/db/apple';
 import { passkeyAccounts } from './lib/db/passkeys';
-import { createUser, findUser } from './lib/db/user';
+import { createUser, findUser, isDeletionRequested } from './lib/db/user';
 import { createPasskeySignIn } from './lib/passkeys/signIn';
 import { createRefreshProperties } from './lib/refresh';
 import { createReviewCode } from './lib/reviewCode';
@@ -106,6 +106,7 @@ const appleSignIn = (): AppConfig['apple'] => {
 };
 
 const app = createApp({
+  accountDeleting: isDeletionRequested,
   allow: allowClient,
   apple: appleSignIn(),
   codeTtl: CODE_TTL,

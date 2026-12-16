@@ -115,6 +115,23 @@ export const findUser = async (
   return queryUser('gsi2', usernameKey(input.username));
 };
 
+/**
+ * The user asked to delete their account: the API stamps
+ * `deletionRequestedAt` at once, and its queue deletes the account about
+ * half an hour later (a strong read, as the API's `isLiveUser`)
+ */
+export const isDeletionRequested = async (userId: string): Promise<boolean> => {
+  const { Item } = await client.send(
+    new GetItemCommand({
+      ConsistentRead: true,
+      Key: marshall({ pk: userKey(userId) }),
+      ProjectionExpression: 'deletionRequestedAt',
+      TableName: Resource.AuthUsers.name,
+    }),
+  );
+  return Item?.deletionRequestedAt !== undefined;
+};
+
 const MAX_USERNAME_TRIES = 5;
 
 // A new user's generated handle (`handleClaimKey`) and email (`emailKey`)

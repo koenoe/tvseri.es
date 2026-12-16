@@ -4,6 +4,7 @@
  * for each and ignores anything else, so the URL can't put text on the page.
  */
 const AUTH_NOTICES = [
+  'account_deleting',
   'apple_cancelled',
   'apple_refused',
   'google_cancelled',
@@ -30,6 +31,12 @@ export const GOOGLE_UNVERIFIED_DESCRIPTION =
 export const APPLE_REFUSED_DESCRIPTION = 'Sign in with Apple could not finish';
 
 /**
+ * The issuer's `access_denied` description for an account whose deletion
+ * was asked for: its address finds it until the API's deletion is done
+ */
+export const ACCOUNT_DELETING_DESCRIPTION = 'This account is being deleted';
+
+/**
  * Apple's own error when the person cancels at Apple: it reaches the
  * client's callback as it is
  */
@@ -52,6 +59,9 @@ export const authNoticeFor = (
   }
   if (description === GOOGLE_UNVERIFIED_DESCRIPTION) {
     return 'google_unverified';
+  }
+  if (description === ACCOUNT_DELETING_DESCRIPTION) {
+    return 'account_deleting';
   }
   return description === APPLE_REFUSED_DESCRIPTION
     ? 'apple_refused'

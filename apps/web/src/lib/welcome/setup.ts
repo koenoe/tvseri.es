@@ -23,6 +23,19 @@ type SetupAnswerOptions = Readonly<{
 export const historySettled = (status: SetupStatus): boolean =>
   status.hidden || status.parts.history;
 
+/**
+ * The card's pills as plain progress: the done parts first, then the one it
+ * asks now, then the rest, so a part done out of order never sits after the
+ * cyan one (the heading names the step)
+ */
+const progressBars = (status: SetupStatus): AppSetup['bars'] => {
+  const bars = SETUP_PARTS.map((part) => ({ done: status.parts[part], part }));
+  return [
+    ...bars.filter((bar) => bar.done),
+    ...bars.filter((bar) => !bar.done),
+  ];
+};
+
 /** The first open part of setup (or `services` as fallback). */
 export function nextSetupPart(status: SetupStatus): SetupPart {
   return SETUP_PARTS.find((part) => !status.parts[part]) ?? SETUP_PARTS[0];
@@ -47,7 +60,7 @@ export function setupAnswer(
   const values = { done: status.doneCount, total };
   return {
     action: stepCopy.action,
-    bars: SETUP_PARTS.map((part) => ({ done: status.parts[part], part })),
+    bars: progressBars(status),
     body: stepCopy.body,
     count: fill(SETUP_COPY.count, values),
     doneCount: status.doneCount,

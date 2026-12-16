@@ -46,14 +46,14 @@ describe('SetupRow', () => {
     ).toBe('/welcome?step=watched');
   });
 
-  it('draws five progress pills: done, next, and open', () => {
+  it('draws five pills as plain progress, whichever parts were done', () => {
     const row = draw(['services', 'username']);
     const bars = row.querySelectorAll('[data-bar]');
     expect([...bars].map((bar) => bar.getAttribute('data-bar'))).toEqual([
       'done',
+      'done',
       'next',
       'open',
-      'done',
       'open',
     ]);
   });

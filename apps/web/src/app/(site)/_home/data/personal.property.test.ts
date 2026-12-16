@@ -132,7 +132,7 @@ describe('getSetup (properties, home-32)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
-  it('draws the row unless the API hides it, its bars the parts as they came', async () => {
+  it('draws the row unless the API hides it, its bars plain progress: every done part, then the open ones', async () => {
     await fc.assert(
       fc.asyncProperty(aStatus, async (status) => {
         answer(status);
@@ -141,13 +141,11 @@ describe('getSetup (properties, home-32)', () => {
           expect(setup).toBeNull();
           return;
         }
-        expect(setup?.bars.map((bar) => bar.done)).toEqual([
-          status.parts.services,
-          status.parts.watching,
-          status.parts.watched,
-          status.parts.username,
-          status.parts.history,
-        ]);
+        const done = Object.values(status.parts).filter(Boolean).length;
+        expect(setup?.bars.map((bar) => bar.done)).toEqual(
+          Array.from({ length: 5 }, (_, index) => index < done),
+        );
+        expect(new Set(setup?.bars.map((bar) => bar.part)).size).toBe(5);
         expect(setup?.count).toBe(`${status.doneCount} of 5`);
       }),
       RUNS,

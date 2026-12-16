@@ -62,6 +62,7 @@ describe('PUT /api/app/me/region', () => {
       });
       const body = await res.json();
       expect(body.region).toEqual({
+        chosen: true,
         code: 'NL',
         inSentence: 'the Netherlands',
         line: 'Chosen by you · decides which services and release dates you see',

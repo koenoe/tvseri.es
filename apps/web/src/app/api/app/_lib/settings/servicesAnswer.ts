@@ -5,7 +5,7 @@ import { countryInSentence, regionName } from '@tvseri.es/utils';
 import { listCountries } from '@/lib/countries';
 import { phoneRegion, resolveRegionFromParam } from '@/lib/geo';
 import { currentService, toService } from '@/lib/watchProviders/appService';
-import { regionLine } from '@/lib/watchProviders/region';
+import { regionLine, regionSource } from '@/lib/watchProviders/region';
 import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import { streamingServices } from '@/lib/watchProviders/streamingServices';
 
@@ -35,14 +35,16 @@ export async function servicesAnswer(
 ): Promise<AppSettingsServices> {
   const code = resolveRegionFromParam(user, regionParam);
   const name = regionName(code);
+  const detected = phoneRegion(regionParam);
   const providers = streamingServices(await loadRegionProviders(code));
   return {
     countries: countries(),
     providers: providers.map(toService),
     region: {
+      chosen: regionSource(code, detected) === 'chosen',
       code,
       inSentence: countryInSentence(name),
-      line: regionLine(code, phoneRegion(regionParam)),
+      line: regionLine(code, detected),
       name,
     },
     selected: (user.watchProviders ?? []).map((saved) =>

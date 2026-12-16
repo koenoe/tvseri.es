@@ -17,6 +17,9 @@ public struct SettingsServices: Codable, Sendable, Equatable {
     }
 
     public struct Region: Codable, Sendable, Equatable {
+        /// The member chose it; false when it was detected (the welcome's
+        /// "from your account" or "from your device's language").
+        public var chosen: Bool
         public var code: String
         /// "the United Kingdom": the name as a sentence needs it.
         public var inSentence: String
@@ -24,7 +27,8 @@ public struct SettingsServices: Codable, Sendable, Equatable {
         public var line: String
         public var name: String
 
-        public init(code: String, inSentence: String, line: String, name: String) {
+        public init(chosen: Bool, code: String, inSentence: String, line: String, name: String) {
+            self.chosen = chosen
             self.code = code
             self.inSentence = inSentence
             self.line = line

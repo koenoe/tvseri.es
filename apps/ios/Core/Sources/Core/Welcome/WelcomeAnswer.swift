@@ -25,7 +25,8 @@ extension SeriesHistory {
 
     /// An answer as the existing marking path writes it, by the series'
     /// marks now: nil when it changes nothing. Every mark is undated ("I
-    /// don't remember"). Just started marks the first aired episode alone
+    /// don't remember") and its toast names no date, as the welcome offers
+    /// none (the web's `omitWhen`). Just started marks the first aired episode alone
     /// (the one write that puts a series on Watching); a season stop marks
     /// up to that season's last aired episode, all of it for the last aired
     /// season; Remove unmarks the regular episodes, or takes a series with
@@ -34,16 +35,16 @@ extension SeriesHistory {
         switch answer {
         case .started:
             guard let first = airedRegular.first else { return nil }
-            return upToPress(target: first, when: .unknown)
+            return upToPress(target: first, when: .unknown, omitWhen: true)
         case let .upTo(ref):
-            return upToPress(target: ref, when: .unknown)
+            return upToPress(target: ref, when: .unknown, omitWhen: true)
         case .seenAll:
             return seenAll
         case let .season(number):
             guard let last = airedRegular.last(where: { $0.seasonNumber == number }),
                   number < (seasonsToOffer.last ?? 0)
             else { return seenAll }
-            return upToPress(target: last, when: .unknown)
+            return upToPress(target: last, when: .unknown, omitWhen: true)
         case .remove:
             if regularSeasons.contains(where: { $0.episodes.contains(where: \.isWatched) }) {
                 return MarkPlan(commands: [.unmarkScope(seasonNumber: nil)])

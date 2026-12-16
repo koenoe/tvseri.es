@@ -189,8 +189,9 @@ type Pressed = Readonly<{
  * The toast the web's own press shows (`markToast`): Seen it names the
  * series, Mark next the code alone, "Mark the N before too" counts them
  * (with the command's own when), I'm up to… the later episodes it
- * unmarks, a picker answer its words and the scope it named. Null when the press doesn't fit the command: the
- * command's own wording stands.
+ * unmarks (without the date words from a press that offers none:
+ * `omitWhen`), a picker answer its words and the scope it named. Null when
+ * the press doesn't fit the command: the command's own wording stands.
  */
 function pressTitle(
   { refs, via, what, written }: Pressed,
@@ -200,11 +201,13 @@ function pressTitle(
     named: string,
     choice: WhenChoice | null,
     unmarked?: ReadonlyArray<EpisodeRef>,
+    omitWhen?: boolean,
   ) =>
     choice &&
     markedToastTitle({
       choice,
       now,
+      omitWhen,
       refs,
       skipped: prior.skipped,
       timeZone,
@@ -230,6 +233,7 @@ function pressTitle(
         upToWhat(via.upTo),
         viaChoice(via.when, written),
         upToPlan(prior, via.upTo).unmark,
+        via.omitWhen,
       );
     case 'markEpisodes':
       // the whole series wins over a season: the wider scope it named

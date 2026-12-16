@@ -23,7 +23,6 @@ struct WelcomeServicesStep: View {
     @FocusState private var filterFocused: Bool
     @State private var orderedIDs: [Int] = []
     @State private var orderedRegion: String = ""
-    @State private var regionChosen = false
     @State private var droppedServices: [String] = []
     @State private var pendingSwitchSelected: [StreamingService] = []
     @State private var retryingFailed = false
@@ -113,8 +112,7 @@ struct WelcomeServicesStep: View {
                 }
 
                 // Quiet inline region line matching prototype `.regionLine` + `.tlink`.
-                let fromAccount = regionChosen || page.region.line.hasPrefix("Chosen by you")
-                let origin = fromAccount ? welcome.region.fromAccount : welcome.region.fromDevice
+                let origin = page.region.chosen ? welcome.region.fromAccount : welcome.region.fromDevice
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
                     Text(verbatim: CountryFlag.emoji(page.region.code))
                         .font(.system(size: 14))
@@ -155,7 +153,6 @@ struct WelcomeServicesStep: View {
                     CountryPicker(countries: page.countries, selected: page.region.code) { code in
                         withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) { pickingRegion = false }
                         if code != page.region.code {
-                            regionChosen = true
                             droppedServices = []
                             pendingSwitchSelected = page.selected
                         }

@@ -539,10 +539,7 @@ extension WelcomeSession {
             }
             return nil
         }
-        var result = await page.press(plan)
-        if let toast = result.toast {
-            result.toast = Self.welcomeToast(toast)
-        }
+        let result = await page.press(plan)
         switch result.outcome {
         case .saved, .savedUnread:
             Task { [weak self] in
@@ -565,14 +562,6 @@ extension WelcomeSession {
             answered.removeAll { $0 == id }
             answeredIn[id] = nil
         }
-    }
-
-    /// Welcome offers no watch-date picker, so drop the "· I don't remember
-    /// when" suffix from undated mark toasts ("Marked up to S02E08").
-    public static func welcomeToast(_ message: String) -> String {
-        message
-            .replacing(" · I don’t remember when", with: "")
-            .replacing(" · I don't remember when", with: "")
     }
 
     /// Puts back what an answer wrote (the toast's Undo) optimistically on the

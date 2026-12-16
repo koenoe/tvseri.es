@@ -43,6 +43,18 @@ struct WelcomeAnswerTests {
         #expect(plan.commands == [.markEpisodes([.init(ref: Self.ref(1, 1), when: .unknown)])])
     }
 
+    /// The welcome offers no date, so its toast names none: the press asks
+    /// the server to leave the date words out (the web's `omitWhen`).
+    @Test func anUpToAnswerAsksForAToastWithoutADate() throws {
+        let plan = try #require(Self.history().welcomePlan(.upTo(Self.ref(2, 2)), watchlisted: false))
+        #expect(plan.inputs.first?.via == .markUpTo(Self.ref(2, 2), when: .unknown, omitWhen: true))
+        let posted = try JSONSerialization.jsonObject(with: JSONEncoder().encode(plan.inputs.first?.via)) as? [String: Any]
+        #expect(posted?["omitWhen"] as? Bool == true)
+        // the series page's own press keeps its date words
+        let page = try JSONSerialization.jsonObject(with: JSONEncoder().encode(MarkVia.markUpTo(Self.ref(2, 2), when: .now))) as? [String: Any]
+        #expect(page?["omitWhen"] == nil)
+    }
+
     @Test func imUpToMarksItAndEverythingBeforeItUndated() throws {
         let plan = try #require(Self.history().welcomePlan(.upTo(Self.ref(2, 2)), watchlisted: false))
         #expect(plan.commands == [.markEpisodes([1, 2, 3].map { .init(ref: Self.ref(1, $0), when: .unknown) } + [1, 2].map { .init(ref: Self.ref(2, $0), when: .unknown) })])

@@ -73,7 +73,7 @@ extension SettingsServices {
         return SettingsServices(
             countries: [],
             providers: services,
-            region: Region(code: "GB", inSentence: "the United Kingdom", line: "Detected from your location · decides which services and release dates you see", name: "United Kingdom"),
+            region: Region(chosen: false, code: "GB", inSentence: "the United Kingdom", line: "Detected from your location · decides which services and release dates you see", name: "United Kingdom"),
             selected: Array(services.prefix(3))
         )
     }()

@@ -69,7 +69,7 @@ struct ServicesEditorTests {
                 .init(code: "US", name: "United States"),
             ],
             providers: catalogue,
-            region: .init(code: region, inSentence: region, line: "", name: region == "GB" ? "United Kingdom" : region),
+            region: .init(chosen: false, code: region, inSentence: region, line: "", name: region == "GB" ? "United Kingdom" : region),
             selected: selected
         )
     }

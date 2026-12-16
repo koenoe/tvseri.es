@@ -358,12 +358,14 @@ public enum MarkVia: Sendable, Equatable, Encodable {
     /// "Mark the N before too": "Marked The 3 before · Just now".
     case beforeToo
     /// I'm up to…: "Marked up to S03E05 · Yesterday · unmarked …".
-    case markUpTo(Episode.Ref, when: When)
+    /// `omitWhen` from a press that offers no date (the welcome): the
+    /// server leaves the date words out ("Marked up to S03E05").
+    case markUpTo(Episode.Ref, when: When, omitWhen: Bool = false)
     /// A picker answer, naming a season or the whole series when the press did.
     case markEpisodes(when: When, seasonNumber: Int? = nil, wholeSeries: Bool = false)
 
     private enum CodingKeys: String, CodingKey {
-        case press, upTo, when, seasonNumber, wholeSeries
+        case press, upTo, when, omitWhen, seasonNumber, wholeSeries
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -375,10 +377,11 @@ public enum MarkVia: Sendable, Equatable, Encodable {
             try c.encode("markNext", forKey: .press)
         case .beforeToo:
             try c.encode("beforeToo", forKey: .press)
-        case let .markUpTo(ref, when):
+        case let .markUpTo(ref, when, omitWhen):
             try c.encode("markUpTo", forKey: .press)
             try c.encode(ref, forKey: .upTo)
             try c.encode(when, forKey: .when)
+            if omitWhen { try c.encode(true, forKey: .omitWhen) }
         case let .markEpisodes(when, seasonNumber, wholeSeries):
             try c.encode("markEpisodes", forKey: .press)
             try c.encode(when, forKey: .when)

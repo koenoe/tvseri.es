@@ -171,12 +171,6 @@ struct WelcomeSessionTests {
         #expect(session.searchState(.watching) == .idle)
     }
 
-    @Test func welcomeToastDropsRememberWhenSuffix() {
-        #expect(WelcomeSession.welcomeToast("Marked up to S02E08 · I don’t remember when") == "Marked up to S02E08")
-        #expect(WelcomeSession.welcomeToast("Marked up to S02E08 · I don't remember when") == "Marked up to S02E08")
-        #expect(WelcomeSession.welcomeToast("Marked Percy Jackson as seen") == "Marked Percy Jackson as seen")
-    }
-
     @Test func paintLandsDirectlyOnFinishSettingUpStepFromCache() async throws {
         let welcome = try Contract.data("app/welcome/new-member.json")
         let watching = try Self.page("watching", 1)

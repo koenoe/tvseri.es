@@ -534,6 +534,34 @@ describe('POST /api/app/series/:id/marks', () => {
       ]);
     });
 
+    it('I’m up to… from a press with no date (the welcome): no date words', async () => {
+      await mark({
+        episodes: [7, 8].map((episodeNumber) => ({
+          episodeNumber,
+          seasonNumber: 3,
+          when: { kind: 'now' as const },
+        })),
+        kind: 'mark-episodes',
+      });
+
+      const result = await mark({
+        episodes: [
+          { episodeNumber: 5, seasonNumber: 3, when: { kind: 'unknown' } },
+        ],
+        kind: 'mark-episodes',
+        via: {
+          omitWhen: true,
+          press: 'markUpTo',
+          upTo: { episodeNumber: 5, seasonNumber: 3 },
+          when: 'unknown',
+        },
+      });
+
+      expect(result.toast).toEqual({
+        title: 'Marked up to S03E05 · unmarked S03E07–S03E08',
+      });
+    });
+
     it('I’m up to… with nothing to mark: its unmark alone says the press', async () => {
       const result = await mark({
         episodes: [

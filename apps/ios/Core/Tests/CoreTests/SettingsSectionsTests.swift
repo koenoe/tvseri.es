@@ -40,6 +40,10 @@ struct SettingsSectionsTests {
 
         #expect(services.region.name == "United Kingdom")
         #expect(services.region.inSentence == "the United Kingdom")
+        // detected where the phone is; a picked country is the member's choice
+        #expect(services.region.chosen == false)
+        let changed = try decode(SettingsServices.self, "app/settings-services/region-changed.json")
+        #expect(changed.region.chosen == true)
         #expect(services.selected.map(\.name) == ["Netflix", "BBC iPlayer", "Apple TV+", "Prime Video", "Disney+", "ITVX"])
         #expect(services.selected.first?.connection == "netflix")
         #expect(services.countries.count > 240)

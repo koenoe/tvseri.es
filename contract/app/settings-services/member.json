@@ -1114,6 +1114,7 @@
     }
   ],
   "region": {
+    "chosen": false,
     "code": "GB",
     "inSentence": "the United Kingdom",
     "line": "Detected from your location · decides which services and release dates you see",

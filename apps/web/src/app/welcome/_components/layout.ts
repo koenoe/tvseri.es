@@ -71,6 +71,46 @@ export const WELCOME_POSTER_GRID =
   'grid grid-cols-2 gap-x-3 gap-y-5 min-[380px]:grid-cols-3 md:grid-cols-4 md:gap-x-5 md:gap-y-7 lg:grid-cols-6';
 
 /**
+ * Per width (2, 3, 4 and 6 columns), the tracks for a set of 1, 2… tiles
+ * that doesn't fill the row: that many tracks, each one column of the full
+ * grid wide (its width less the column gaps, over the columns), so a tile
+ * keeps its size. Literal strings, so Tailwind finds them.
+ */
+const SHORT_ROW_TRACKS: ReadonlyArray<ReadonlyArray<string>> = [
+  ['grid-cols-[calc((100%-var(--spacing)*3)/2)]'],
+  [
+    'min-[380px]:grid-cols-[calc((100%-var(--spacing)*6)/3)]',
+    'min-[380px]:grid-cols-[repeat(2,calc((100%-var(--spacing)*6)/3))]',
+  ],
+  [
+    'md:grid-cols-[calc((100%-var(--spacing)*15)/4)]',
+    'md:grid-cols-[repeat(2,calc((100%-var(--spacing)*15)/4))]',
+    'md:grid-cols-[repeat(3,calc((100%-var(--spacing)*15)/4))]',
+  ],
+  [
+    'lg:grid-cols-[calc((100%-var(--spacing)*25)/6)]',
+    'lg:grid-cols-[repeat(2,calc((100%-var(--spacing)*25)/6))]',
+    'lg:grid-cols-[repeat(3,calc((100%-var(--spacing)*25)/6))]',
+    'lg:grid-cols-[repeat(4,calc((100%-var(--spacing)*25)/6))]',
+    'lg:grid-cols-[repeat(5,calc((100%-var(--spacing)*25)/6))]',
+  ],
+];
+
+/**
+ * The poster grid for a set of `count` tiles. Where the whole set is
+ * shorter than a row, the row is centred under the centred head; a full
+ * first row, and the last row of a longer set, stay as the grid lays them.
+ */
+export function welcomePosterGrid(count: number): string {
+  const short = SHORT_ROW_TRACKS.map((tracks) => tracks[count - 1]).filter(
+    (tracks): tracks is string => tracks !== undefined,
+  );
+  return short.length === 0
+    ? WELCOME_POSTER_GRID
+    : cn(WELCOME_POSTER_GRID, short, 'justify-center');
+}
+
+/**
  * The bottom action bar's box, for the bar (`fixed`) and its skeleton
  * (`absolute` in the stage): Back and the primary on the right, the quiet
  * action (`withQuiet`) on the left

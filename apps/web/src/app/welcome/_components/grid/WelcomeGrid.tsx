@@ -15,7 +15,7 @@ import { type WelcomeStanding, welcomeStanding } from '@/lib/welcome/standing';
 import type { Grid } from '../../_lib/useSuggestions';
 import { useViewportFit } from '../../_lib/useViewportFit';
 import type { SearchState } from '../../_lib/useWelcomeSearch';
-import { WELCOME_POSTER_GRID } from '../layout';
+import { WELCOME_POSTER_GRID, welcomePosterGrid } from '../layout';
 import {
   POSTER_SLOT_INDICES,
   posterSlotClass,
@@ -201,6 +201,7 @@ export default function WelcomeGrid({
           ? WELCOME_COPY.search.result
           : fill(WELCOME_COPY.search.results, { n: search.items.length })
         : null;
+    const resultsGrid = welcomePosterGrid(items.length);
     return (
       <div className="flex flex-col gap-4">
         {countLabel ? (
@@ -211,7 +212,7 @@ export default function WelcomeGrid({
             {countLabel}
           </p>
         ) : null}
-        <div className={WELCOME_POSTER_GRID}>
+        <div className={resultsGrid}>
           {items.map((tile, index) => {
             const tileState = states.get(tile.seriesId) ?? tile.state;
             const standing = standingOf(tile, tileState);
@@ -249,10 +250,15 @@ export default function WelcomeGrid({
   }
 
   const loadingMore = grid.status === 'more';
+  // The appended ghosts share the grid, so they count: a short set's few
+  // tracks would stack them under it
+  const suggestionsGrid = welcomePosterGrid(
+    visibleSuggestions.length + (loadingMore ? APPEND_GHOST_KEYS.length : 0),
+  );
 
   return (
     <div className="flex flex-col gap-10">
-      <div className={WELCOME_POSTER_GRID}>
+      <div className={suggestionsGrid}>
         {visibleSuggestions.map((tile, index) => {
           const tileState = states.get(tile.seriesId) ?? tile.state;
           const standing = standingOf(tile, tileState);

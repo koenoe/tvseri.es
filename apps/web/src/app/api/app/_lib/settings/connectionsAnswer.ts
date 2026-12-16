@@ -13,14 +13,13 @@ import {
   type LinkCode,
 } from '@tvseri.es/schemas';
 import { CONNECTION_PROVIDERS, generateTmdbImageUrl } from '@tvseri.es/utils';
-
+import { appNeedingYou } from '@/lib/connections/appNeedingYou';
+import { serviceCardPill } from '@/lib/connections/cardPill';
 import {
   connectedAppsSummary,
   connectedAppsText,
   type ServiceStatuses,
-} from '@/app/(site)/settings/_lib/connectedAppsLine';
-import { appNeedingYou } from '@/app/(site)/settings/connected-apps/_lib/appNeedingYou';
-import { serviceCardPill } from '@/lib/connections/cardPill';
+} from '@/lib/connections/connectedAppsLine';
 import { serviceOrder } from '@/lib/connections/serviceOrder';
 import {
   serviceStateFrom,

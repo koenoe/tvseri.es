@@ -1,7 +1,7 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { appAsked, appNeedingYou } from './appNeedingYou';
+import { appAsked, appNeedingYou } from '@/lib/connections/appNeedingYou';
 
 type Facts = Pick<ConnectionStatus, 'connected' | 'lastSyncedAt' | 'status'>;
 

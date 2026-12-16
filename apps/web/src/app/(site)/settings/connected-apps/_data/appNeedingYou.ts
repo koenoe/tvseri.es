@@ -1,9 +1,9 @@
 import 'server-only';
 
+import { appAsked, appNeedingYou } from '@/lib/connections/appNeedingYou';
 import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
 import type { AppBrand } from '@/lib/connections/services';
 import { getSettingsViewer } from '../../_data/session';
-import { appAsked, appNeedingYou } from '../_lib/appNeedingYou';
 
 /**
  * The card to open, from the statuses the cards read anyway (one request

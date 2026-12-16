@@ -3,12 +3,12 @@ import {
   isManualSync,
   type WebhookStatus,
 } from '@tvseri.es/schemas';
+import type { ServiceStatuses } from '@/lib/connections/connectedAppsLine';
 import { STATUS_TEXT } from '@/lib/connections/plexCopy';
 import { type PlexState, plexStateOf } from '@/lib/connections/plexState';
 import { serviceStateFrom } from '@/lib/connections/serviceState';
 import { connectedService } from '@/lib/connections/services';
 import { syncStopped } from '@/lib/connections/syncState';
-import type { ServiceStatuses } from './connectedAppsLine';
 
 /**
  * How a sync line reads: `problem` in the warning red (the cards' warning

@@ -11,6 +11,11 @@ import {
 } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import {
+  connectedAppsSummary,
+  connectedAppsText,
+  plexWord,
+} from '@/lib/connections/connectedAppsLine';
 import { loadPlexStatus } from '@/lib/connections/loadPlex';
 import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
 import { plexStateOf } from '@/lib/connections/plexState';
@@ -18,11 +23,6 @@ import { SHOWS_WATCHED_LABEL } from '@/lib/profile/counts';
 import { memberSince } from '@/lib/profile/memberSince';
 import { loadSettingsCounts } from '@/lib/profile/settingsCounts';
 import { getSettingsSessionOrNull, getSettingsViewer } from '../_data/session';
-import {
-  connectedAppsSummary,
-  connectedAppsText,
-  plexWord,
-} from '../_lib/connectedAppsLine';
 
 async function Handle() {
   const session = await getSettingsSessionOrNull();

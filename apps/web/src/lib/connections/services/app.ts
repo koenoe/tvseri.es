@@ -38,7 +38,7 @@ export type AppService = Readonly<{
  * and the link is made when the member presses Done, on the profile they
  * picked (`profiles`), as the extension's Continue
  */
-export const appCopy = (
+const appCopy = (
   name: string,
   {
     last,

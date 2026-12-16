@@ -5,7 +5,7 @@ import {
   connectableAppsLine,
   connectedAppsSummary,
   connectedAppsText,
-} from './connectedAppsLine';
+} from '@/lib/connections/connectedAppsLine';
 
 const plex = (over: Partial<WebhookStatus> = {}) =>
   ({

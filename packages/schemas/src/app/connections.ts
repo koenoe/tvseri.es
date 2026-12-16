@@ -16,7 +16,7 @@ import {
 const ColourSchema = v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/i));
 
 /** A closed card's pill: only what its status line doesn't say */
-export const AppConnectionPillSchema = v.strictObject({
+const AppConnectionPillSchema = v.strictObject({
   /** `connected`: the brand's fill; `warning`: the member should look */
   tone: v.picklist(['connected', 'warning']),
   word: v.string(),

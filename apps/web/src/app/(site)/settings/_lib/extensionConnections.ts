@@ -3,7 +3,7 @@ import {
   type ConnectionService,
 } from '@tvseri.es/schemas';
 
-import type { ServiceStatuses } from './connectedAppsLine';
+import type { ServiceStatuses } from '@/lib/connections/connectedAppsLine';
 import { rowSyncFacts } from './rowSync';
 
 /**

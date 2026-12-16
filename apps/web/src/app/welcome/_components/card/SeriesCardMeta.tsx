@@ -10,13 +10,13 @@ import {
 } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import AgeBadge from '@/components/ui/rating/AgeBadge';
 import { RatedBadge } from '@/components/ui/rating/ImdbBadge';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import ServiceIcon, {
   type ServiceIconLayout,
 } from '@/components/ui/service/ServiceIcon';
 import cn from '@/lib/cn';
-import { ratedLabel } from '@/lib/format/rating';
 import type { WelcomeCard } from '@/lib/welcome/card';
 
 const META_ROW = 'h-7 w-full gap-3 md:gap-4';
@@ -45,7 +45,6 @@ export default function SeriesCardMeta({
     card && card.seasons > 0
       ? `${card.seasons} ${card.seasons === 1 ? 'season' : 'seasons'}`
       : null;
-  const ratedTitle = card?.ageRating ? ratedLabel(card.ageRating) : undefined;
   const bar = cn('block rounded-4', GHOST_FILL);
   return (
     <div className="flex w-full flex-col items-start gap-4 md:gap-5">
@@ -105,17 +104,7 @@ export default function SeriesCardMeta({
             </MetaItem>
             {card.ageRating || card.service ? (
               <span className={RATING_PROVIDER}>
-                {card.ageRating ? (
-                  // the row's white/60, not dimmed again (`opacity-60` made it
-                  // 36% white, under 4.5:1 on any ground); the edge as it was
-                  <span
-                    className="flex h-7 min-w-7 items-center justify-center rounded-6 border border-white/36 px-1.5 text-caption"
-                    title={ratedTitle}
-                  >
-                    <span className="sr-only">Rated </span>
-                    {card.ageRating}
-                  </span>
-                ) : null}
+                {card.ageRating ? <AgeBadge rating={card.ageRating} /> : null}
                 {card.service ? (
                   <ServiceIcon
                     alt={card.service.name}

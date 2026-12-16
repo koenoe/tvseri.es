@@ -1,10 +1,10 @@
 import { PULSE } from '@/components/ui/ghost/ghosts';
+import AgeBadge from '@/components/ui/rating/AgeBadge';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import ServiceIcon, {
   type ServiceIconLayout,
 } from '@/components/ui/service/ServiceIcon';
 import cn from '@/lib/cn';
-import { ratedLabel } from '@/lib/format/rating';
 import { loadRatingAndWhere } from '@/lib/series/pageLoaders';
 
 import { orFallback } from '../../_data/orFallback';
@@ -32,18 +32,9 @@ export default async function RatingAndProvider({
   const { rating, where } = found;
   const layout =
     where?.kind === 'rent' || where?.kind === 'buy' ? DIMMED : OWNED;
-  const ratedTitle = rating ? ratedLabel(rating) : undefined;
   return (
     <span className={RATING_PROVIDER} data-slot="rating-provider">
-      {rating ? (
-        <span
-          className="flex size-7 min-w-7 w-auto items-center justify-center rounded-6 border border-white/60 px-1.5 text-[12px] leading-5 opacity-60"
-          title={ratedTitle}
-        >
-          <span className="sr-only">Rated </span>
-          {rating}
-        </span>
-      ) : null}
+      {rating ? <AgeBadge rating={rating} /> : null}
       {where ? (
         <ServiceIcon
           alt={where.text}

@@ -12,7 +12,6 @@ struct PasskeysSettingsView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
-    @Environment(\.webAuthenticationSession) private var webSession
     @State private var isAdding = false
     @State private var renaming: Passkey?
     @State private var isRenaming = false
@@ -126,7 +125,7 @@ struct PasskeysSettingsView: View {
     /// auth server's sheet over this page, a fresh private session, then the
     /// add again (`AppModel.signInAgain`).
     private func signInAgainThenAdd() async {
-        switch await model.signInAgain(with: webSession) {
+        switch await model.signInAgain() {
         case .signedInAgain:
             add()
         case let .failed(error):

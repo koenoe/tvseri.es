@@ -10,7 +10,6 @@ import SwiftUI
 /// prompt lists every way itself (`SignInWays`).
 struct OtherWaysLine: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.webAuthenticationSession) private var session
     @Environment(\.signInActions) private var signInActions
     @Environment(\.kitWide) private var kitWide
     @State private var popover = false
@@ -22,7 +21,7 @@ struct OtherWaysLine: View {
             EmptyView()
         case let .one(way):
             line(way.label, symbol: "chevron.right", hint: way.kind == .web ? Text(.opensOnTheWebsite) : nil) {
-                Task { await model.signIn(way, with: session) }
+                Task { await model.signIn(way) }
             }
         case let .list(ways):
             line(config.others, symbol: "chevron.down", hint: Text(.opensAList)) {

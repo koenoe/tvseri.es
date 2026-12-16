@@ -308,7 +308,7 @@
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your history, watchlist, favourites, profile and any services you’ve linked on tvseri.es are deleted for good. Export your history on tvseri.es first if you want a copy."
+            "value": "Your history, watchlist, favourites, profile and linked services are deleted for good."
           }
         }
       }
@@ -320,7 +320,7 @@
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your history (%@), watchlist, favourites, profile and any services you’ve linked on tvseri.es are deleted for good. Export your history on tvseri.es first if you want a copy."
+            "value": "Your history (%@), watchlist, favourites, profile and linked services are deleted for good."
           }
         }
       }

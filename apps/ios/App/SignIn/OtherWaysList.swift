@@ -12,7 +12,6 @@ struct OtherWaysList: View {
     let onDone: () -> Void
 
     @Environment(AppModel.self) private var model
-    @Environment(\.webAuthenticationSession) private var session
 
     var body: some View {
         VStack(alignment: .leading, spacing: MenuRow.spacing) {
@@ -21,7 +20,7 @@ struct OtherWaysList: View {
                     // The overlay stays under the browser sheet until it
                     // ends: a sheet still leaving would refuse it.
                     Task {
-                        await model.signIn(way, with: session)
+                        await model.signIn(way)
                         onDone()
                     }
                 } label: {

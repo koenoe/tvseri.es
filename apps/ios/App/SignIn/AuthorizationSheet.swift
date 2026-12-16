@@ -56,15 +56,6 @@ extension AuthorizationSheet: ASAuthorizationControllerDelegate {
 
 extension AuthorizationSheet: ASAuthorizationControllerPresentationContextProviding {
     nonisolated func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-        MainActor.assumeIsolated {
-            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            if let key = scenes.flatMap(\.windows).first(where: \.isKeyWindow) {
-                return key
-            }
-            guard let scene = scenes.first else {
-                preconditionFailure("The authorization sheet asked with no window scene")
-            }
-            return ASPresentationAnchor(windowScene: scene)
-        }
+        MainActor.assumeIsolated { WindowAnchor.keyWindow() }
     }
 }

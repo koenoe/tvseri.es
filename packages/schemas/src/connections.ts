@@ -339,9 +339,13 @@ const ConnectionSummarySyncSchema = v.object({
 export const ConnectionSummarySchema = v.object({
   lastSyncedAt: v.nullable(v.number()),
   profileName: v.nullable(v.string()),
+  /** Before the first sync on a connection linked again: where the last one reached */
+  resumeFrom: v.optional(v.nullable(v.number())),
   service: ConnectionServiceSchema,
   status: v.picklist(CONNECTION_STATUSES),
   sync: v.nullable(ConnectionSummarySyncSchema),
+  /** The history's length, where the service says it */
+  total: v.optional(v.nullable(v.number())),
   unresolvedCount: v.number(),
 });
 export type ConnectionSummary = v.InferOutput<typeof ConnectionSummarySchema>;

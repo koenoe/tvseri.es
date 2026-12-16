@@ -20,6 +20,7 @@
       },
       "profile": null,
       "reconnect": "Disney+ signed this connection out. Connect again through the extension.",
+      "scope": null,
       "signIn": null,
       "state": "signed-out",
       "status": {
@@ -27,7 +28,14 @@
         "strong": false,
         "text": "Signed out · reconnect"
       },
-      "steps": []
+      "steps": [],
+      "sync": {
+        "counts": [],
+        "lead": "No sync has run yet.",
+        "running": null,
+        "title": "Sync"
+      },
+      "syncNow": null
     },
     {
       "colours": {
@@ -46,6 +54,7 @@
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "scope": null,
       "signIn": {
         "cookieDomain": "netflix.com",
         "sessionCookie": "NetflixId",
@@ -68,7 +77,9 @@
         "Press Connect, then sign in to Netflix in the page that opens.",
         "Switch to the profile whose history you want here, then press Done.",
         "Your watched episodes sync from Netflix and show up here."
-      ]
+      ],
+      "sync": null,
+      "syncNow": null
     },
     {
       "colours": {
@@ -87,6 +98,7 @@
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "scope": null,
       "signIn": {
         "cookieDomain": "tv.apple.com",
         "sessionCookie": "media-user-token",
@@ -109,7 +121,9 @@
         "Press Connect, then sign in to Apple TV+ in the page that opens.",
         "Press Done once you’re signed in.",
         "The first sync brings in your Apple TV+ viewing with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
-      ]
+      ],
+      "sync": null,
+      "syncNow": null
     },
     {
       "colours": {
@@ -128,6 +142,7 @@
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "scope": null,
       "signIn": {
         "cookieDomain": "www.paramountplus.com",
         "sessionCookie": "CBS_COM",
@@ -150,7 +165,9 @@
         "Press Connect, then sign in to Paramount+ in the page that opens.",
         "Switch to the profile whose history you want here, then press Done.",
         "The first sync takes a few minutes longer while it looks through Paramount+. After that, your watched episodes sync each night and show up here."
-      ]
+      ],
+      "sync": null,
+      "syncNow": null
     },
     {
       "colours": {
@@ -169,6 +186,7 @@
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "scope": null,
       "signIn": {
         "cookieDomain": "primevideo.com",
         "sessionCookie": "session-token",
@@ -191,7 +209,9 @@
         "Press Connect, then sign in to Prime Video in the page that opens.",
         "Switch to the profile whose history you want here, then press Done.",
         "Your watched episodes sync from Prime Video and show up here."
-      ]
+      ],
+      "sync": null,
+      "syncNow": null
     },
     {
       "colours": {
@@ -210,6 +230,7 @@
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "scope": null,
       "signIn": {
         "cookieDomain": "api.hbomax.com",
         "sessionCookie": "st",
@@ -232,7 +253,9 @@
         "Press Connect, then sign in to HBO Max in the page that opens.",
         "Switch to the profile whose history you want here, then press Done.",
         "The first sync takes a few minutes longer while it looks through HBO Max. After that, new episodes sync each night and show up here. A series you start and finish in one go can take up to a week to appear."
-      ]
+      ],
+      "sync": null,
+      "syncNow": null
     },
     {
       "colours": {
@@ -251,6 +274,7 @@
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "scope": null,
       "signIn": {
         "cookieDomain": "bbc.co.uk",
         "sessionCookie": "ckns_id",
@@ -273,7 +297,9 @@
         "Press Connect, then sign in to BBC iPlayer in the page that opens.",
         "Press Done once you’re signed in.",
         "The first sync brings in your iPlayer history with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
-      ]
+      ],
+      "sync": null,
+      "syncNow": null
     }
   ],
   "lede": "Your streaming services mark episodes watched here.",

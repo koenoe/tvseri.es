@@ -514,6 +514,8 @@ const SummaryServiceRowSchema = v.object({
   profileName: v.optional(v.nullable(v.string()), null),
   service: ConnectionServiceSchema,
   status: v.picklist(CONNECTION_STATUSES),
+  syncedThrough: v.optional(v.nullable(v.number()), null),
+  total: v.optional(v.nullable(v.number()), null),
 });
 
 const UNRESOLVED_COUNT_PREFIX = 'UNRESOLVEDCOUNT#';
@@ -530,7 +532,8 @@ export const listConnectionSummaries = async (
   const pk = connectionsPk(userId);
   const [rows, countRows] = await Promise.all([
     queryAll<Record<string, unknown>>({
-      ExpressionAttributeNames: { '#status': 'status' },
+      // `total` is a DynamoDB reserved word
+      ExpressionAttributeNames: { '#status': 'status', '#total': 'total' },
       ExpressionAttributeValues: marshall({
         ':from': SERVICE_PREFIX,
         ':pk': pk,
@@ -538,7 +541,7 @@ export const listConnectionSummaries = async (
       }),
       KeyConditionExpression: 'pk = :pk AND sk BETWEEN :from AND :to',
       ProjectionExpression:
-        'sk, service, #status, lastSyncedAt, profileName, sync',
+        'sk, service, #status, lastSyncedAt, profileName, sync, syncedThrough, #total',
       TableName: table(),
     }),
     queryAll<{ sk?: unknown; open?: unknown }>({
@@ -591,6 +594,9 @@ export const listConnectionSummaries = async (
       {
         lastSyncedAt: row.lastSyncedAt,
         profileName: row.profileName,
+        // As the card's status: only before the first sync on a link made again
+        resumeFrom:
+          row.lastSyncedAt === null && !sync ? row.syncedThrough : null,
         service,
         status: row.status,
         sync: sync
@@ -600,6 +606,7 @@ export const listConnectionSummaries = async (
               stalled: isSyncStalled(sync),
             }
           : null,
+        total: row.total,
         unresolvedCount: counts.get(service) ?? 0,
       },
     ];

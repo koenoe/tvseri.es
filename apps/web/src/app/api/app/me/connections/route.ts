@@ -24,5 +24,5 @@ export const GET = appRoute(async (viewer): Promise<AppConnectedApps> => {
   ]);
   // No member found is no services, as Home's and the overview's answers
   // take it; a deleted account already threw AccountGone
-  return connectionsAnswer(user?.watchProviders ?? [], connections);
+  return connectionsAnswer(user?.watchProviders ?? [], connections, user?.role);
 });

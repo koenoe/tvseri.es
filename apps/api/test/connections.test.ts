@@ -1510,5 +1510,37 @@ describe('GET /me/connections', () => {
       },
       unresolvedCount: 0,
     });
+    expect(body.connections[0]).toMatchObject({ resumeFrom: null, total: 100 });
+  });
+
+  it('says where the last sync reached on a link made again, until its first sync', async () => {
+    const now = Date.now();
+    db.seed('Connections', [
+      {
+        createdAt: now - 10_000,
+        lastSyncedAt: null,
+        pk: `USER#${USER_ID}`,
+        profileId: 'p1',
+        profileName: 'Alex',
+        secret: 'SEALED',
+        service: 'netflix',
+        sk: 'SERVICE#netflix',
+        status: 'ok',
+        syncedThrough: now - 86_400_000,
+        total: null,
+        userAgent: null,
+        userId: USER_ID,
+        via: 'app',
+      },
+    ]);
+
+    const response = await request('/me/connections', { as: USER_ID });
+    const body = (await response.json()) as {
+      connections: ReadonlyArray<Record<string, unknown>>;
+    };
+    expect(body.connections[0]).toMatchObject({
+      resumeFrom: now - 86_400_000,
+      total: null,
+    });
   });
 });

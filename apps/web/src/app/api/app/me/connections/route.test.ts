@@ -132,6 +132,90 @@ describe('GET /api/app/me/connections', () => {
     await expectContract('connections', 'linked', body);
   });
 
+  it('asks how far back while the first sync is still to start, with Sync now', async () => {
+    answerLinks([netflix({ lastSyncedAt: null, sync: null })]);
+    const body = await (await read()).json();
+    const [card] = body.cards;
+    expect(card).toMatchObject({
+      state: 'wait',
+      sync: { lead: 'No sync has run yet.', running: null, title: 'Sync' },
+      syncNow: 'Sync now',
+    });
+    // The page's own table: the app finds each day on the phone's calendar
+    expect(card.scope).toMatchObject({
+      choices: [
+        { back: { count: 7, kind: 'days' }, id: '1w', label: '1 week ago' },
+        { back: { count: 1, kind: 'months' }, id: '1m' },
+        { back: { count: 3, kind: 'months' }, id: '3m' },
+        { back: { kind: 'start-of-year' }, id: 'year' },
+      ],
+      first: { count: 3, kind: 'months' },
+      lines: { since: 'From {day} to today.' },
+      resumeFrom: null,
+      words: {
+        everything: 'Everything',
+        since: 'Since',
+        title: 'How far back',
+      },
+    });
+    await expectContract('connections', 'first-sync', body);
+  });
+
+  it('after linking again, leads with where the last sync reached', async () => {
+    const reached = Date.UTC(2026, 10, 2, 21, 30);
+    answerLinks([
+      netflix({ lastSyncedAt: null, resumeFrom: reached, sync: null }),
+    ]);
+    const { scope } = (await (await read()).json()).cards[0];
+    expect(scope.first).toEqual({ kind: 'last-sync' });
+    expect(scope.choices[0]).toEqual({
+      back: { kind: 'last-sync' },
+      id: 'last',
+      label: 'Last sync',
+    });
+    expect(scope.resumeFrom).toBe(reached);
+  });
+
+  it('shows a first sync under way with its counts, and asks no more', async () => {
+    const requestedAt = LAST_SYNC + 60_000;
+    answerLinks([
+      netflix({
+        lastSyncedAt: null,
+        sync: {
+          error: null,
+          films: 0,
+          finishedAt: null,
+          nightly: false,
+          notThisShow: 0,
+          requestedAt,
+          skipped: 3,
+          stalled: false,
+          state: 'running',
+          unresolved: 0,
+          unresolvedOverflow: 0,
+          written: 12,
+        },
+      }),
+    ]);
+    const body = await (await read()).json();
+    const [card] = body.cards;
+    expect(card.scope).toBeNull();
+    expect(card.sync.running).toBe(requestedAt);
+    expect(card.sync.counts[0]).toEqual({
+      count: 12,
+      key: 'written',
+      words: 'new episodes',
+    });
+    await expectContract('connections', 'syncing', body);
+  });
+
+  it('offers no Sync now once the first sync ran: the nightly takes it from there', async () => {
+    answerLinks([netflix()]);
+    const [card] = (await (await read()).json()).cards;
+    expect(card.syncNow).toBeNull();
+    expect(card.scope).toBeNull();
+  });
+
   it('opens a link the service signed out, first, asking to connect again', async () => {
     answerLinks([netflix({ status: 'signed-out' })]);
     const body = await (await read()).json();

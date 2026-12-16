@@ -9,6 +9,7 @@ import {
   type ConnectionLinkReply,
   type ConnectionService,
   type ConnectionSummary,
+  canSyncNow,
 } from '@tvseri.es/schemas';
 import { CONNECTION_PROVIDERS, generateTmdbImageUrl } from '@tvseri.es/utils';
 import { appNeedingYou } from '@/lib/connections/appNeedingYou';
@@ -23,9 +24,11 @@ import {
   serviceStateFrom,
   serviceStatusText,
 } from '@/lib/connections/serviceState';
+import { syncLine } from '@/lib/connections/serviceSync';
 import { connectedService } from '@/lib/connections/services';
 import { appService } from '@/lib/connections/services/app';
-import { syncStopped } from '@/lib/connections/syncState';
+import { SINCE_LINES, sinceDefinitions } from '@/lib/connections/syncScope';
+import { isSyncing, syncStopped } from '@/lib/connections/syncState';
 import { linkFailureText } from '@/lib/extension/extension';
 
 /**
@@ -47,6 +50,41 @@ const WORDS: AppConnectedApps['words'] = {
   done: 'Done',
   more: 'More you can connect',
   unreachable: 'Couldn’t reach tvseri.es. Check your connection and try again.',
+};
+
+const SYNC_TITLE = 'Sync';
+const SYNC_NOW = 'Sync now';
+
+/**
+ * How far back (`ServiceScopeRow`, `SinceDialog`), for a first sync still
+ * to start: the page's own table, with the words around it
+ */
+const scopeOf = (
+  name: string,
+  summary: ConnectionSummary,
+  everything: string | undefined,
+): NonNullable<AppConnectionCard['scope']> => {
+  const resumeFrom = summary.resumeFrom ?? null;
+  const { choices, first } = sinceDefinitions(resumeFrom);
+  return {
+    choices: choices.map(({ back, key, label }) => ({ back, id: key, label })),
+    everything: everything ?? null,
+    first,
+    lines: SINCE_LINES,
+    resumeFrom,
+    total: summary.total ?? null,
+    words: {
+      change: 'Sync since {day}, change day',
+      everything: 'Everything',
+      picker: {
+        from: 'From',
+        message: `Your ${name} history from this day on.`,
+        title: 'Sync since',
+      },
+      since: 'Since',
+      title: 'How far back',
+    },
+  };
 };
 
 /** A linked service's facts, from its summary; none when it isn't linked */
@@ -74,6 +112,7 @@ const stateOf = (facts: Facts | null): AppConnectionCard['state'] => {
 const cardOf = (
   id: ConnectionService,
   summary: ConnectionSummary | undefined,
+  role: string | undefined,
 ): AppConnectionCard => {
   const service = connectedService(id);
   const { app, colours } = appService(id);
@@ -89,6 +128,26 @@ const cardOf = (
   // the extension made shows as any other, with Disconnect
   const extensionOnly = signIn === null;
   const unavailable = extensionOnly && state === 'none';
+  // The web's `serviceCardPlan`: the API says who may (`canSyncNow`); a
+  // service the app can't sign in to syncs through the extension, and a
+  // link signed out has Connect again instead
+  const syncNow =
+    summary !== undefined &&
+    !extensionOnly &&
+    state !== 'signed-out' &&
+    canSyncNow(role, summary.lastSyncedAt, id);
+  // Only a first sync not yet started asks how far back
+  const asks =
+    syncNow && summary.lastSyncedAt === null && summary.sync === null;
+  const sync = summary?.sync ?? null;
+  const line = summary
+    ? syncLine(
+        service,
+        sync,
+        state === 'signed-out',
+        summary.unresolvedCount + (sync?.unresolvedOverflow ?? 0),
+      )
+    : null;
   return {
     colours,
     // Only where the app can sign in: no sign-in, no Connect
@@ -115,6 +174,9 @@ const cardOf = (
         : extensionOnly
           ? service.copy.syncFailed['signed-out']
           : app.reconnect,
+    scope: asks
+      ? scopeOf(service.name, summary, service.copy.everything)
+      : null,
     // While there's a Connect to press
     signIn: state === 'none' || state === 'signed-out' ? signIn : null,
     state,
@@ -125,6 +187,17 @@ const cardOf = (
       text: serviceStatusText(service, state, profileName, stopped),
     },
     steps: state === 'none' && !extensionOnly ? [...app.steps] : [],
+    sync: line && {
+      counts: line.counts.map(({ count, key, words }) => ({
+        count,
+        key,
+        words,
+      })),
+      lead: line.lead,
+      running: sync && isSyncing(sync) ? sync.requestedAt : null,
+      title: SYNC_TITLE,
+    },
+    syncNow: syncNow ? SYNC_NOW : null,
   };
 };
 
@@ -133,6 +206,8 @@ export function connectionsAnswer(
   /** The member's services (Your services), in their order */
   providers: ReadonlyArray<Readonly<{ id: number; name: string }>>,
   summaries: ReadonlyArray<ConnectionSummary>,
+  /** The viewer's role: who may Sync now is `canSyncNow`'s call */
+  role?: string,
 ): AppConnectedApps {
   const linked = new Map(summaries.map((one) => [one.service, one]));
   const statuses: ServiceStatuses = Object.fromEntries(
@@ -142,7 +217,7 @@ export function connectionsAnswer(
   const opens = appNeedingYou(statuses);
   const summary = connectedAppsSummary(null, statuses);
   return {
-    cards: order.map((id) => cardOf(id, linked.get(id))),
+    cards: order.map((id) => cardOf(id, linked.get(id), role)),
     lede: LEDE,
     more,
     opens: opens === '' || opens === 'plex' ? null : opens,

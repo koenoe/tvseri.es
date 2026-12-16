@@ -47,6 +47,7 @@ const label = ({ file }: Case) => path.relative(CONTRACT_DIR, file);
 const NO_OLD_BUILDS: ReadonlySet<string> = new Set([
   'connections',
   'connections-link',
+  'connections-sync',
 ]);
 
 const current = casesIn('app');

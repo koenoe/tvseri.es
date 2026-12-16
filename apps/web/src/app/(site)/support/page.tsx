@@ -33,8 +33,7 @@ export default function SupportPage() {
     >
       <ProseSection icon={inboxGlyph} id="contact" title="Get in touch">
         <p>
-          Email <a href={MAIL}>{SUPPORT_EMAIL}</a>. We reply within two working
-          days.
+          Email <a href={MAIL}>{SUPPORT_EMAIL}</a>. We reply as soon as we can.
         </p>
       </ProseSection>
 

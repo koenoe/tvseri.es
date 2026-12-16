@@ -49,6 +49,7 @@
   },
   "switches": {},
   "welcome": {
-    "failed": "Welcome didn’t load."
+    "failed": "Welcome didn’t load.",
+    "steps": ["services", "watching", "watched", "username", "rate", "history"]
   }
 }

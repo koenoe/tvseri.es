@@ -59,6 +59,8 @@ nonisolated enum DemoWelcomeData {
         "moreFailed": "More suggestions didn’t load.",
         "offline": "Search needs a connection",
         "offlineBody": "You’re offline. The suggestions still work; search comes back with the connection.",
+        "result": "1 result",
+        "results": "{n} results",
         "retry": "Try again",
         "searching": "Searching…",
         "suggestionsFailed": "The suggestions didn’t load."
@@ -72,9 +74,7 @@ nonisolated enum DemoWelcomeData {
       "setup": null,
       "states": {
         "upTo": "Up to {code}",
-        "upToDate": "Up to date",
-        "upToSeason": "Up to S{n}",
-        "watching": "Watching"
+        "upToSeason": "Up to S{n}"
       },
       "steps": [
         "services",
@@ -112,13 +112,14 @@ nonisolated enum DemoWelcomeData {
       },
       "watched": {
         "allOfIt": "All of it",
-        "body": "Tap every series you’ve seen all of. Pick a season for the ones you stopped.",
+        "body": "Pick every series you’ve seen all of, and a season for the ones you stopped.",
         "countsOnWatching": "{label} · Watching",
         "onWatching": "Watching · {label}",
         "pickSeason": "Pick a season",
         "season": "Season {n}",
         "question": "How far did you get?",
         "seasonNote": "Marks every episode up to the end of that season as seen.",
+        "seasons": "{title}: seen up to a season",
         "tabs": [
           {
             "label": "Top rated",

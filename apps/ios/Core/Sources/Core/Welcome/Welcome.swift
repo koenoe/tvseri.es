@@ -79,19 +79,22 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var moreFailed: String
         public var offline: String
         public var offlineBody: String
+        /// "1 result": one search result.
+        public var result: String
+        /// "{n} results": any other count.
+        public var results: String
         public var retry: String
         public var searching: String
         public var suggestionsFailed: String
     }
 
-    /// A tile's state worded, for the app's own optimistic states.
+    /// A tile's state worded, for the app's own optimistic states: the
+    /// answers a press can leave (every other state comes worded in its tile).
     public struct States: Decodable, Sendable, Equatable {
         /// "Up to {code}" (S02E05)
         public var upTo: String
-        public var upToDate: String
         /// "Up to S{n}": a season stop.
         public var upToSeason: String
-        public var watching: String
     }
 
     public struct Intro: Decodable, Sendable, Equatable {
@@ -155,12 +158,14 @@ public struct Welcome: Decodable, Sendable, Equatable {
         /// "Season {n}": a season's button in the card.
         public var season: String
         public var seasonNote: String
+        /// "{title}: seen up to a season": a tile's season button, for VoiceOver.
+        public var seasons: String
         public var tabs: [Tab]
         /// "Up to season {n}"
         public var upToSeason: String
 
         private enum CodingKeys: String, CodingKey {
-            case title, body, allOfIt, countsOnWatching, onWatching, pickSeason, question, season, seasonNote, tabs, upToSeason
+            case title, body, allOfIt, countsOnWatching, onWatching, pickSeason, question, season, seasonNote, seasons, tabs, upToSeason
         }
 
         public init(from decoder: any Decoder) throws {
@@ -174,6 +179,7 @@ public struct Welcome: Decodable, Sendable, Equatable {
             question = try c.decode(String.self, forKey: .question)
             season = try c.decode(String.self, forKey: .season)
             seasonNote = try c.decode(String.self, forKey: .seasonNote)
+            seasons = try c.decode(String.self, forKey: .seasons)
             // A list this build can't ask for is left out of the tabs.
             tabs = try c.decode([Tab].self, forKey: .tabs).filter { $0.list != .unknown }
             upToSeason = try c.decode(String.self, forKey: .upToSeason)

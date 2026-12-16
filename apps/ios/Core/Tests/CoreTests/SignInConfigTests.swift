@@ -22,7 +22,8 @@ struct SignInConfigTests {
         #expect(config.signIn.others == "Other ways to sign in")
         #expect(config.signIn.ways.map(\.id) == ["apple", "passkey", "google", "code"])
         #expect(config.signIn.ways.last?.detail == "We email you a code")
-        #expect(config.welcome == AppConfig.bundledWelcome)
+        #expect(config.welcome.failed == AppConfig.bundledWelcome.failed)
+        #expect(config.welcome.steps == [.services, .watching, .watched, .username, .history])
     }
 
     /// An older server's config has no welcome words: the bundled ones.
@@ -50,6 +51,8 @@ struct SignInConfigTests {
         #expect(config.signIn.otherWays.map(\.id) == ["passkey", "google", "microsoft", "code"])
         #expect(config.signIn.otherWays.first { $0.id == "microsoft" }?.provider == "microsoft")
         #expect(config.signIn.ways.first { $0.id == "passkey" }?.kind == .passkey)
+        // A step this build doesn't draw draws no dot.
+        #expect(config.welcome.steps == [.services, .watching, .watched, .username, .history])
     }
 
     @Test func oneOtherWayIsOpenedByTheLineItself() throws {

@@ -1,5 +1,7 @@
 import * as v from 'valibot';
 
+import { SetupPartSchema } from '../user';
+
 /** The native clients `/api/app/*` serves (`x-client-platform`) */
 export const AppPlatformSchema = v.picklist(['ios']);
 
@@ -177,10 +179,12 @@ export const AppConfigAnswerSchema = v.strictObject({
     ...signInEntries,
     ways: v.array(v.strictObject(signInWayEntries)),
   }),
-  /** Words the app needs when the welcome's own answer can't be read */
+  /** What the app needs of the welcome before (or without) its own answer */
   welcome: v.strictObject({
     /** "Welcome didn’t load.": over its Retry */
     failed: v.string(),
+    /** The steps in order: the dots its skeleton draws while it loads */
+    steps: v.array(SetupPartSchema),
   }),
 });
 

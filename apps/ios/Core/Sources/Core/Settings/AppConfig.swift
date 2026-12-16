@@ -23,13 +23,28 @@ public struct AppConfig: Decodable, Sendable, Equatable {
         }
     }
 
-    /// Words the app needs when the welcome's own answer can't be read.
+    /// What the app needs of the welcome before (or without) its own answer.
     public struct WelcomeWords: Decodable, Sendable, Equatable {
         /// "Welcome didn’t load.": over its Retry.
         public var failed: String
+        /// The steps in order, the ones this build draws: the dots its
+        /// skeleton shows while it loads. Empty until the server says.
+        public var steps: [SetupPart]
 
-        public init(failed: String) {
+        public init(failed: String, steps: [SetupPart] = []) {
             self.failed = failed
+            self.steps = steps
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case failed, steps
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            failed = try c.decode(String.self, forKey: .failed)
+            // A step a later server adds is left out, as the welcome's own.
+            steps = try c.decode([SetupPart].self, forKey: .steps).filter { $0 != .unknown }
         }
     }
 
@@ -64,7 +79,8 @@ public struct AppConfig: Decodable, Sendable, Equatable {
 
     /// Kept in the app on purpose: the welcome's failed line is shown when
     /// the config itself couldn't load (offline), so it can't come from it.
-    /// The server's words (`config/default.json`), word for word.
+    /// The server's words (`config/default.json`), word for word; no steps,
+    /// so a skeleton without the server's draws no dots it would guess.
     public static let bundledWelcome = WelcomeWords(failed: "Welcome didn\u{2019}t load.")
 
     /// The server's defaults (`APP_CONFIG_DEFAULTS`), word for word: the

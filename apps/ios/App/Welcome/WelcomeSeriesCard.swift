@@ -43,7 +43,7 @@ struct WelcomeSeriesCard: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dismiss) private var dismiss
     @Environment(\.closedCardDrag) private var closedCardDrag
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.welcomeCardSwapStill) private var swapStill
     @State private var page: SeriesPage?
     @State private var pickingUpTo = false
     @State private var selectedSeason = 1
@@ -190,6 +190,7 @@ struct WelcomeSeriesCard: View {
         .padding(.bottom, Spacing.s8)
         .contentShape(.rect)
         .closedCardHeaderDrag(closedCardDrag)
+        .recordsSnapshotFrame("welcome-card-header")
     }
 
     private var backdropLayer: some View {
@@ -212,22 +213,28 @@ struct WelcomeSeriesCard: View {
 
     // MARK: Swappable Card Stage
 
-    /// When "I'm up to…" opens, the rich block (logo, facts, synopsis, answer
-    /// pills) folds away and the compact Back header + glass episode picker
-    /// takes its place with a smooth rise/crossfade (`fmswap` in the design).
+    /// The card's two pages: the series (logo, facts, synopsis, answers)
+    /// and, from "I'm up to…" (or Watched's season pick), the Back line over
+    /// the glass picker. One is drawn at a time (`PageSwapStage`): the
+    /// series leaves, then the picker rises in as the card takes its height,
+    /// so no two pages of text are ever drawn over each other.
     private var cardStage: some View {
-        ZStack(alignment: .bottomLeading) {
-            if pickingUpTo {
-                upToStage
-                    .id("picker")
-                    .transition(swapTransition)
-            } else {
+        let still = swapStill.map { PageSwap.Still(from: CardPage.series, progress: $0) }
+        let page: CardPage = still != nil || pickingUpTo ? .picker : .series
+        return PageSwapStage(page: page, still: still) { shown in
+            switch shown {
+            case .series:
                 richStage
-                    .id("rich")
-                    .transition(swapTransition)
+                    .recordsSnapshotFrame("welcome-card-series")
+            case .picker:
+                upToStage
+                    .recordsSnapshotFrame("welcome-card-picker")
             }
         }
-        .animation(swapAnimation, value: pickingUpTo)
+    }
+
+    private enum CardPage: Hashable {
+        case series, picker
     }
 
     private var richStage: some View {
@@ -246,6 +253,7 @@ struct WelcomeSeriesCard: View {
                     lines: isRegular ? 2 : 1
                 )
                 .accessibilityAddTraits(.isHeader)
+                .recordsSnapshotFrame("welcome-card-logo")
             } else {
                 Ghost(shape: RoundedRectangle(cornerRadius: 8))
                     .frame(width: compact ? 200 : 260, height: titleBox.height)
@@ -273,7 +281,7 @@ struct WelcomeSeriesCard: View {
     private var upToStage: some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
             Button {
-                withAnimation(swapAnimation) { pickingUpTo = false }
+                pickingUpTo = false
             } label: {
                 HStack(spacing: Spacing.s6) {
                     GlyphIcon(glyph: .chevronLeft16, size: 14)
@@ -361,20 +369,6 @@ struct WelcomeSeriesCard: View {
         .overlay {
             shape.strokeBorder(.white.opacity(0.14), lineWidth: 1)
         }
-    }
-
-    private var swapAnimation: Animation? {
-        reduceMotion ? nil : .snappy(duration: 0.28)
-    }
-
-    private var swapTransition: AnyTransition {
-        if reduceMotion {
-            return .opacity
-        }
-        return .asymmetric(
-            insertion: .opacity.combined(with: .offset(y: 12)),
-            removal: .opacity.combined(with: .offset(y: -8))
-        )
     }
 
     // MARK: Metadata
@@ -483,7 +477,7 @@ struct WelcomeSeriesCard: View {
                     }
                     if seasons.count > UpToSeasonSelector.compactLimit {
                         answerButton(welcome.watched.pickSeason, glyph: .season13, primary: false) {
-                            withAnimation(swapAnimation) { pickingUpTo = true }
+                            pickingUpTo = true
                         }
                     } else {
                         ForEach(stopSeasons, id: \.self) { season in
@@ -524,7 +518,7 @@ struct WelcomeSeriesCard: View {
 
     private var upToAnswerButton: some View {
         Button {
-            withAnimation(swapAnimation) { pickingUpTo = true }
+            pickingUpTo = true
         } label: {
             CapsuleLabel(verbatim: welcome.watching.answers.upTo, glyph: .season13, size: .md)
                 .fixedSize(horizontal: true, vertical: false)
@@ -568,4 +562,10 @@ struct WelcomeSeriesCard: View {
             dismiss()
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Window tests: the series card's swap to its picker, held at this
+    /// progress (`PageSwap.Still`); nil, the card swaps live.
+    @Entry var welcomeCardSwapStill: Double?
 }

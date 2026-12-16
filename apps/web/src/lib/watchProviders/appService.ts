@@ -1,5 +1,5 @@
 import type { AppSettingsService, WatchProvider } from '@tvseri.es/schemas';
-import { connectionServiceOf } from '@tvseri.es/utils';
+import { pickedServiceOf } from '@tvseri.es/utils';
 
 import { serviceName } from './serviceName';
 
@@ -10,7 +10,7 @@ import { serviceName } from './serviceName';
  * ever grows by choice
  */
 export const toService = (provider: WatchProvider): AppSettingsService => ({
-  connection: connectionServiceOf(provider),
+  connection: pickedServiceOf(provider),
   id: provider.id,
   logo: provider.logo,
   name: serviceName(provider),

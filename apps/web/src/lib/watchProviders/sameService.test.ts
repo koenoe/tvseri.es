@@ -16,6 +16,10 @@ const PRIME_NL = provider(119, 'Prime Video');
 const VIDEOLAND_A = provider(72, 'Videoland');
 const VIDEOLAND_B = provider(1234, 'videoland');
 const NETFLIX = provider(8, 'Netflix');
+// a plan of Netflix, its own pick (owner, 16 Dec): it syncs as Netflix, but
+// picking one never picks the other
+const NETFLIX_ADS = provider(1796, 'Netflix Standard with Ads');
+const NETFLIX_BASIC_ADS = provider(9999, 'Netflix basic with Ads');
 const BBC = provider(38, 'BBC iPlayer');
 
 describe('holdsService: a list holds a provider as the same service', () => {
@@ -32,12 +36,28 @@ describe('holdsService: a list holds a provider as the same service', () => {
   it('under the same name and another id', () => {
     expect(holdsService([VIDEOLAND_A])(VIDEOLAND_B)).toBe(true);
   });
+
+  it('never as another plan of it: Netflix and Netflix with Ads are two picks', () => {
+    expect(holdsService([NETFLIX])(NETFLIX_ADS)).toBe(false);
+    expect(holdsService([NETFLIX_ADS])(NETFLIX)).toBe(false);
+    expect(holdsService([NETFLIX])(NETFLIX_BASIC_ADS)).toBe(false);
+    expect(holdsService([NETFLIX_BASIC_ADS])(NETFLIX_ADS)).toBe(false);
+  });
 });
 
 describe('heldIds: the region’s tiles the picks press', () => {
   it('presses a tile picked under another region’s id', () => {
     expect(heldIds([PRIME_UK, BBC], [NETFLIX, PRIME_NL])).toEqual(
       new Set([PRIME_NL.id]),
+    );
+  });
+
+  it('presses Netflix alone when Netflix is picked, and the plan with Ads alone when it is', () => {
+    expect(heldIds([NETFLIX], [NETFLIX, NETFLIX_ADS])).toEqual(
+      new Set([NETFLIX.id]),
+    );
+    expect(heldIds([NETFLIX_ADS], [NETFLIX, NETFLIX_ADS])).toEqual(
+      new Set([NETFLIX_ADS.id]),
     );
   });
 

@@ -74,6 +74,18 @@ export const connectionServiceOf = (
 };
 
 /**
+ * The service a provider is the same pick as, in any region: the
+ * connectable service it is (Prime Video under 9 and 119), but never a plan
+ * of one (Netflix with Ads syncs as Netflix, yet is its own pick: owner,
+ * 16 Dec). Plans of other services (an "Amazon Channel", a "Basic" tier)
+ * have no connectable service, so they never merge either.
+ */
+export const pickedServiceOf = (provider: Named): ConnectionService | null =>
+  provider.id === 1796 || NETFLIX_WITH_ADS.test(provider.name.trim())
+    ? null
+    : connectionServiceOf(provider);
+
+/**
  * TMDB's Plex (538): Plex's free catalogue, not the member's media server.
  * The server's scrobbles don't mean the member watches there, so it is no
  * `ConnectionService` (never pinned): a row only links to the Plex card.

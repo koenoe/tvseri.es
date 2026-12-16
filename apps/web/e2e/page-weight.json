@@ -31,14 +31,14 @@
     "rsc /u/marathonwatcher-2026/history as marathonwatcher-2026": 33904
   },
   "firstLoadJs": {
-    "/": 397460,
+    "/": 395242,
     "/_not-found": 269767,
     "/[id]/[[...slug]]": 401117,
     "/country": 363583,
     "/country/[slug]": 363583,
     "/decade": 363583,
     "/decade/[slug]": 368148,
-    "/dev/home": 397460,
+    "/dev/home": 395242,
     "/dev/style-guide": 393003,
     "/discover": 341928,
     "/duration/[slug]": 363583,

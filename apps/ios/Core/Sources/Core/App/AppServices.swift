@@ -72,13 +72,21 @@ public final class AppServices: Sendable {
         hook.set { [weak self] in await self?.endSession() }
     }
 
-    /// Whether a pair is stored: the launch's first screen. A Keychain that
-    /// can't be read yet (before the first unlock) keeps the session.
-    public var hasSession: Bool {
+    /// What the Keychain holds of a session.
+    public enum StoredSession: Sendable, Equatable {
+        case stored
+        case empty
+        /// It couldn't be read (before the first unlock, or another
+        /// Keychain failure): no verdict, so nothing is deleted.
+        case unreadable
+    }
+
+    /// The pair in the Keychain, read now: the launch's first screen.
+    public var storedSession: StoredSession {
         do {
-            return try tokens.read() != nil
+            return try tokens.read() == nil ? .empty : .stored
         } catch {
-            return true
+            return .unreadable
         }
     }
 

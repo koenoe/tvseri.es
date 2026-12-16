@@ -174,11 +174,6 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                     .padding(.leading, Spacing.s8)
                     .padding(.trailing, trailingPadding)
                     .padding(.bottom, Spacing.s8)
-                    // Past the bar's safe area when its room is known
-                    // (the shell's measure), or when there's no bar to
-                    // clear: the card is then the window's width less its
-                    // 8 pt margins.
-                    .modifier(HorizontalSafeAreaBypass(enabled: trailingBarInset != nil || !drawsSideBar))
                     .environment(\.colorScheme, isLight ? .light : .dark)
                     .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: expanded)
                     .accessibilityAddTraits(.isModal)
@@ -195,7 +190,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
         // Inside a tab where the tab bar floats at the foot (an upright
         // iPhone other than the Duo) the bar draws over the tab's content,
         // so the card stays above it instead.
-        .ignoresSafeArea(.container, edges: keepsClearOfFootBar ? [] : .bottom)
+        .ignoresSafeArea(.container, edges: ignoredEdges)
         .allowsHitTesting(item != nil)
         .onChange(of: item) { _, next in
             if next != nil {
@@ -297,6 +292,20 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                 .frame(height: maxHeight)
             }
         }
+    }
+
+    /// The foot (above), and the sides when the bar's room is known (the
+    /// shell's measure) or there's no bar to clear: the card is then the
+    /// window's width less its margins. On this always-mounted layer, not
+    /// the card, so the card is measured at the width it's drawn at: on the
+    /// card, its fitted height was measured a bar's width narrow, and the
+    /// wider content left the welcome's card 22 short of its foot (16 Dec).
+    private var ignoredEdges: Edge.Set {
+        var edges: Edge.Set = keepsClearOfFootBar ? [] : .bottom
+        if trailingBarInset != nil || !drawsSideBar {
+            edges.formUnion(.horizontal)
+        }
+        return edges
     }
 
     private var keepsClearOfFootBar: Bool {

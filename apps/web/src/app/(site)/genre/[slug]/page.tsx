@@ -1,8 +1,6 @@
-import { genreLine } from '@tvseri.es/constants';
+import { genreLine, genreName } from '@tvseri.es/constants';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-
-import { genreNameBySlug } from '@/lib/discover/genreNames';
 import { NOT_FOUND_METADATA } from '../../_discover/landing/notFoundMetadata';
 import { everyLanding } from '../../_discover/landing/staticParams';
 import GenreLanding, { GenreLandingShell } from '../_components/GenreLanding';
@@ -14,7 +12,7 @@ export async function generateMetadata({
   params,
 }: PageProps<'/genre/[slug]'>): Promise<Metadata> {
   const { slug } = await params;
-  const name = genreNameBySlug(slug);
+  const name = genreName(slug);
   return name
     ? { description: genreLine(slug), title: `${name} series` }
     : NOT_FOUND_METADATA;

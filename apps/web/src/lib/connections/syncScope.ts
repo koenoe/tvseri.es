@@ -1,3 +1,4 @@
+import { formatGrouped } from '@tvseri.es/utils';
 import { startOfDay, startOfYear, subMonths, subWeeks } from 'date-fns';
 import {
   DAY_MONTH_PATTERN,
@@ -72,14 +73,6 @@ export const formatSinceButton = (day: number, now: number) =>
       : DAY_MONTH_YEAR_PATTERN,
   );
 
-// Made on first use: building it loads its locale data, which every page
-// that imports this module would pay on load
-let count: Intl.NumberFormat | undefined;
-const formatCount = (value: number) => {
-  count ??= new Intl.NumberFormat('en-GB');
-  return count.format(value);
-};
-
 /**
  * The How far back row's line: what the choice reads. `everything`: the
  * service's own words for Everything, when its history isn't one list
@@ -96,7 +89,7 @@ export const sinceLine = (
     }
     return total === null
       ? 'Your whole history, in one go.'
-      : `All ${formatCount(total)} episodes in its history, in one go.`;
+      : `All ${formatGrouped(total)} episodes in its history, in one go.`;
   }
   return resumeFrom !== null && scope.since === dayOf(resumeFrom)
     ? 'Carries on from your last sync. Pick an earlier day to read further back.'

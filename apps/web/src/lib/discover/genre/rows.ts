@@ -3,7 +3,6 @@ import 'server-only';
 import { allOf, type LandingFilter, landingFilter } from '@tvseri.es/constants';
 import { formatISO, subMonths } from 'date-fns';
 import { cacheLife, cacheTag } from 'next/cache';
-
 import { tags } from '@/lib/cache/tags';
 import {
   allAvailable,
@@ -29,9 +28,9 @@ import {
 import type { RowLoader } from '../landing/planRow';
 import type { RankedShow } from '../landing/types';
 import { toRowShow } from '../landing/types';
+import { BEST_COUNT } from './bestTitle';
 
 const TRENDING = 5;
-const BEST = 50;
 const BEST_VOTES = 1000;
 
 const isoDate = (date: Date) => formatISO(date, { representation: 'date' });
@@ -64,9 +63,6 @@ async function getNewInGenre(
     }),
   );
   cacheLifeFor('medium', shows);
-  if (isUnavailable(shows)) {
-    return shows;
-  }
   return shows;
 }
 
@@ -103,7 +99,7 @@ export async function getBestInGenre(
   const shows = pages
     .flatMap((page) => page.items)
     .filter((show) => !seen.has(show.id) && seen.add(show.id))
-    .slice(0, BEST);
+    .slice(0, BEST_COUNT);
   const summaries =
     shows.length > 0
       ? await getShowSummaries(summaryIds(shows.map((show) => show.id)))

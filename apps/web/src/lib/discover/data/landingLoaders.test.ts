@@ -1,3 +1,4 @@
+import { genreName } from '@tvseri.es/constants';
 import { cacheLife } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,9 +18,7 @@ const { getWhereToStart } = await import('./whereToStart');
 const { getDiscoverShows } = await import('./discover');
 const { getLandingFacts } = await import('./facts');
 const { getIndexChips } = await import('../lists/lists');
-const { genreNameById, genreNameBySlug } = await import(
-  '@/lib/discover/genreNames'
-);
+const { genreNameById } = await import('@/lib/discover/genreNames');
 const { getLandingColour } = await import('./leadColour');
 
 beforeEach(() => {
@@ -178,17 +177,17 @@ describe('getWhereToStart backups', () => {
 
 describe('genre names', () => {
   it('names genres by slug and by TMDB id', () => {
-    expect(genreNameBySlug('crime')).toBe('Crime');
-    expect(genreNameBySlug('sci-fi-fantasy')).toBe('Sci-Fi & Fantasy');
-    expect(genreNameBySlug('nope')).toBeUndefined();
+    expect(genreName('crime')).toBe('Crime');
+    expect(genreName('sci-fi-fantasy')).toBe('Sci-Fi & Fantasy');
+    expect(genreName('nope')).toBeUndefined();
     expect(genreNameById(10765)).toBe('Sci-Fi & Fantasy');
     expect(genreNameById(1)).toBeUndefined();
   });
 
   it('names the genres TMDB only has as a keyword by slug, never by id', () => {
-    expect(genreNameBySlug('horror')).toBe('Horror');
-    expect(genreNameBySlug('thriller')).toBe('Thriller');
-    expect(genreNameBySlug('romance')).toBe('Romance');
+    expect(genreName('horror')).toBe('Horror');
+    expect(genreName('thriller')).toBe('Thriller');
+    expect(genreName('romance')).toBe('Romance');
     // 9840 is Romance's keyword, not a TMDB genre id
     expect(genreNameById(9840)).toBeUndefined();
   });

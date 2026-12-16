@@ -48,9 +48,6 @@ async function getNewFrom(code: string): Promise<DiscoverShows | Unavailable> {
     }),
   );
   cacheLifeFor('medium', found);
-  if (isUnavailable(found)) {
-    return found;
-  }
   return found;
 }
 

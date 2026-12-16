@@ -8,7 +8,6 @@ import { apiFetch } from '@/lib/api/client';
 import { tags } from '@/lib/cache/tags';
 import {
   cacheLifeFor,
-  isUnavailable,
   tryApi,
   type Unavailable,
 } from '@/lib/cache/unavailable';
@@ -32,8 +31,5 @@ export async function getLandingFacts(
     }),
   );
   cacheLifeFor('medium', facts);
-  if (isUnavailable(facts)) {
-    return facts;
-  }
   return facts;
 }

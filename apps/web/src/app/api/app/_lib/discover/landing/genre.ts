@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { genreLine } from '@tvseri.es/constants';
+import { genreLine, genreName } from '@tvseri.es/constants';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { getLandingFacts } from '@/lib/discover/data/facts';
 import { formatShows, keywordLabel } from '@/lib/discover/format';
@@ -18,7 +18,6 @@ import {
   genreRows,
   getBestInGenre,
 } from '@/lib/discover/genre/rows';
-import { genreNameBySlug } from '@/lib/discover/genreNames';
 import { GLOW } from '@/lib/discover/landingLook';
 
 import { AppNotFound } from '../../appRoute';
@@ -41,7 +40,7 @@ import type { LandingParts } from './types';
  * where the page calls `notFound()`: no such genre, or no facts for it.
  */
 export async function genreLanding(slug: string): Promise<LandingParts> {
-  const name = genreNameBySlug(slug);
+  const name = genreName(slug);
   if (!name) {
     throw new AppNotFound();
   }

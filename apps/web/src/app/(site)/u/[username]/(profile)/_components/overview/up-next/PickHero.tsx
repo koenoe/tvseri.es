@@ -1,3 +1,5 @@
+import { plural } from '@tvseri.es/utils';
+
 import { completeGlyph } from '@/components/ui/icon/glyphs';
 import UpNextBar from '@/components/up-next/UpNextBar';
 import UpNextCaption from '@/components/up-next/UpNextCaption';
@@ -10,7 +12,7 @@ import type { HeroPick } from './loadUpNext';
 const PILL = { glyph: completeGlyph, text: 'Nothing in progress' };
 
 export default function PickHero({ pick }: Readonly<{ pick: HeroPick }>) {
-  const episodes = `${pick.episodes} episodes`;
+  const episodes = plural(pick.episodes, 'episode');
   const facts = <UpNextFacts facts={pick.facts} />;
   const href = showPath(pick.seriesId, pick.slug);
   const bar = (

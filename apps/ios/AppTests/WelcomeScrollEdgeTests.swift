@@ -23,9 +23,9 @@ extension WindowSuites {
         /// Each pose with the snapshot window's zero top inset, then held
         /// tall and on an upright iPhone with the device's (the Duo's 84 pt
         /// puts the whole row in the status bar, above an empty bar).
-        @Test(arguments: [
-            ("closed", 0), ("tall", 0), ("wide", 0), ("promax", 0), ("tall", 84), ("promax", 62),
-        ] as [(String, CGFloat)])
+        // the poses where the services step overflows (held tall and on an
+        // iPhone it fits, so nothing scrolls under the bar there)
+        @Test(arguments: [("closed", 0), ("wide", 0)] as [(String, CGFloat)])
         func theTopRowSoftensWhatScrollsUnderItAndNothingAtRest(_ poseName: String, _ insetTop: CGFloat) async throws {
             let name = "\(poseName)-\(Int(insetTop))"
             let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })

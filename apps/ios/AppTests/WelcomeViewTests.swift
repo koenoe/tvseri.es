@@ -130,7 +130,7 @@ extension WindowSuites {
                 .init(connection: "appletv", id: 350, logo: "https://image.tmdb.org/t/p/w92/mcbz1LgtErU9p4UdbZ0rG6RTWHX.jpg", name: "Apple TV+"),
                 .init(connection: "prime", id: 9, logo: "https://image.tmdb.org/t/p/w92/pvske1MyAoymrs5bguRfVqYiM9a.jpg", name: "Prime Video"),
                 .init(connection: "disney", id: 337, logo: "https://image.tmdb.org/t/p/w92/97yvRBw1GzX7fXprcF80er19ot.jpg", name: "Disney+"),
-                .init(id: 41, logo: "https://image.tmdb.org/t/p/w92/itvx.jpg", name: "ITVX"),
+                .init(connection: "paramount", id: 531, logo: "https://image.tmdb.org/t/p/w92/h5DcR0J2EESLitnhR8xLG1QymTE.jpg", name: "Paramount+"),
             ],
             .history: [
                 .init(connection: "netflix", id: 8, logo: "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", name: "Netflix"),
@@ -216,6 +216,9 @@ extension WindowSuites {
                 }
 
                 if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"], !named.isEmpty {
+                    // the logos come over the network: give them a moment
+                    try? await Task.sleep(for: .seconds(3))
+                    await SnapshotWindow.frames(10)
                     SnapshotPNG.write(
                         SnapshotWindow.draw(window),
                         to: URL(filePath: folder).appending(path: "welcome-setup-row-\(next.rawValue)-\(poseName).png")

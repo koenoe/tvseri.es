@@ -32,6 +32,9 @@ import { fail, isRecord, isResponse, ok, requireViewer } from './show/http.ts';
  * settings viewer is one of.
  */
 
+/** The services each viewer linked in this run (the native app's Connect) */
+const linked = new Map<string, Set<ConnectionService>>();
+
 /** Not this show, per `<viewer id>:<service>`, newest first */
 const remembered = new Map<string, ReadonlyArray<NotThisShow>>();
 
@@ -223,8 +226,63 @@ export const routes: readonly StubRoute[] = [
     path: '/webhook/type/:type/status',
   },
   {
-    handle: me(() => ok({ connections: [] })),
+    handle: me((_, viewer) =>
+      ok({
+        connections: [...(linked.get(viewer.id) ?? [])].map((service) => ({
+          lastSyncedAt: null,
+          profileName: 'Robin',
+          service,
+          status: 'ok',
+          sync: null,
+          unresolvedCount: 0,
+        })),
+      }),
+    ),
     path: '/me/connections',
+  },
+  // The native app's Connect: a code, then the session it read at Done
+  // (any jar with a cookie links, as Robin's profile); Disconnect forgets it
+  {
+    handle: me(() =>
+      ok({ code: '4829', expiresAt: Date.now() + 5 * 60_000 }, 201),
+    ),
+    method: 'POST',
+    path: '/me/connections/link-code',
+  },
+  {
+    handle: me(() => ok(null, 204)),
+    method: 'DELETE',
+    path: '/me/connections/link-code',
+  },
+  {
+    handle: (request) => {
+      const service = request.params.service;
+      const body = isRecord(request.body) ? request.body : {};
+      const viewer = typeof body.userId === 'string' ? body.userId : null;
+      if (!isConnectionService(service) || !viewer) {
+        return undefined;
+      }
+      if (!Array.isArray(body.cookies) || body.cookies.length === 0) {
+        return ok({ ok: false, reason: 'signed-out' }, 422);
+      }
+      linked.set(viewer, new Set([...(linked.get(viewer) ?? []), service]));
+      return ok({ ok: true, profile: 'Robin' }, 201);
+    },
+    method: 'POST',
+    path: '/connections/:service/link',
+  },
+  {
+    handle: (request) => {
+      const service = request.params.service;
+      return isConnectionService(service)
+        ? me((_, viewer) => {
+            linked.get(viewer.id)?.delete(service);
+            return ok(null, 204);
+          })(request)
+        : undefined;
+    },
+    method: 'DELETE',
+    path: '/me/connections/:service',
   },
   {
     // Every service card's status: never linked in the e2e world

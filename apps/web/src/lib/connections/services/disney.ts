@@ -1,6 +1,6 @@
 import { APP_TILES } from '@/components/brand/appTiles';
 import { BRAND_TINT } from '@/lib/connections/brand';
-import { profileCopy } from './copy';
+import { appCopy, profileCopy } from './copy';
 import type { ConnectedService } from './types';
 
 const TILE = APP_TILES.disney;
@@ -14,6 +14,15 @@ const COPY = profileCopy(
 
 export const DISNEY_PLUS: ConnectedService = {
   ...TILE,
+  app: appCopy(TILE.name, {
+    last: 'Disney+ syncs when you press Sync now here, and the sync starts straight away. The first one takes a few minutes longer while it looks through Disney+.',
+    profiles: true,
+  }),
+  colours: {
+    brand: '#0ca7b7',
+    ground: '#131722',
+    pill: { fill: '#088092', ink: '#ffffff' },
+  },
   copy: {
     ...COPY,
     syncFailed: {

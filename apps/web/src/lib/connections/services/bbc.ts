@@ -1,12 +1,24 @@
 import { APP_TILES } from '@/components/brand/appTiles';
 import { BRAND_TINT } from '@/lib/connections/brand';
-import { standardCopy } from './copy';
+import { appCopy, standardCopy } from './copy';
 import type { ConnectedService } from './types';
 
+/** The steps' last line, on the web and in the app */
+const LAST_STEP =
+  'The first sync brings in your iPlayer history with the dates you watched. After that it syncs each night, and the episodes you finish show up here.';
 const TILE = APP_TILES.bbc;
 
 export const BBC_IPLAYER: ConnectedService = {
   ...TILE,
+  app: appCopy(TILE.name, {
+    last: LAST_STEP,
+    profiles: false,
+  }),
+  colours: {
+    brand: '#ff4c98',
+    ground: '#24161d',
+    pill: { fill: '#ff4c98', ink: '#1f0612' },
+  },
   copy: {
     ...standardCopy(TILE.name),
     profileTitle: null,
@@ -18,7 +30,7 @@ export const BBC_IPLAYER: ConnectedService = {
     steps: [
       'Add the tvseri.es extension to Chrome on a computer where you’re signed in to BBC iPlayer.',
       'Press Connect and confirm in the extension.',
-      'The first sync brings in your iPlayer history with the dates you watched. After that it syncs each night, and the episodes you finish show up here.',
+      LAST_STEP,
     ],
     syncRunning: 'Syncing your BBC iPlayer viewing now…',
   },

@@ -70,6 +70,46 @@ export const appRequest = (
     method,
   });
 
+/**
+ * The API's answer at these paths from now on in this test (a route the stub
+ * has no fixture for: a link, a sync); every other read is still the stub's.
+ * `answer` gets the request as the API sees it.
+ */
+export function answerApiReads(
+  paths: ReadonlyArray<string | RegExp>,
+  answer: (
+    request: Readonly<{
+      body: unknown;
+      method: string;
+      pathname: string;
+      query: URLSearchParams;
+    }>,
+  ) => Response,
+): void {
+  const stub = vi.mocked(fetch).getMockImplementation();
+  const answered = (pathname: string) =>
+    paths.some((path) =>
+      typeof path === 'string' ? pathname === path : path.test(pathname),
+    );
+  vi.mocked(fetch).mockImplementation((input, init) => {
+    const url = new URL(String(input));
+    if (!answered(url.pathname)) {
+      return stub?.(input, init) ?? Promise.reject(new Error('no stub'));
+    }
+    return Promise.resolve(
+      answer({
+        body:
+          typeof init?.body === 'string'
+            ? (JSON.parse(init.body) as unknown)
+            : undefined,
+        method: init?.method ?? 'GET',
+        pathname: url.pathname,
+        query: url.searchParams,
+      }),
+    );
+  });
+}
+
 /** A route's context as Next passes it: its params, as a promise */
 export const paramsOf = <P extends Record<string, string>>(params: P) => ({
   params: Promise.resolve(params),

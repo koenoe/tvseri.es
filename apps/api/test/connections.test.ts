@@ -402,6 +402,44 @@ describe('POST /connections/netflix/link', () => {
     );
   });
 
+  it('stores where a link came from: the extension unless the app says so', async () => {
+    for (const via of [undefined, 'app'] as const) {
+      const { code } = await mintLinkCode(USER_ID, 'netflix');
+      browseOk();
+      activityOk();
+      const response = await request('/connections/netflix/link', {
+        body: {
+          code,
+          cookies: [NETFLIX_ID],
+          ...(via && { userId: USER_ID, via }),
+        },
+        method: 'POST',
+      });
+      expect(response.status).toBe(201);
+      expect((await getConnection(USER_ID, 'netflix'))?.via).toBe(
+        via ?? 'extension',
+      );
+    }
+  });
+
+  // The app's link names its viewer: a code someone else minted (read off
+  // their screen) never links to them from another account's app
+  it('refuses a code minted by someone other than the viewer it names, and leaves it unspent', async () => {
+    const { code } = await mintLinkCode(USER_ID, 'netflix');
+    const response = await request('/connections/netflix/link', {
+      body: { code, cookies: [NETFLIX_ID], userId: 'someone-else', via: 'app' },
+      method: 'POST',
+    });
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toEqual({
+      ok: false,
+      reason: 'bad-code',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await getConnection(USER_ID, 'netflix')).toBeNull();
+    expect(await consumeLinkCode(code, 'netflix', USER_ID)).not.toBeNull();
+  });
+
   // Owner rule 16 Dec: connected means Finish setting up is hidden for good
   it('keeps Finish setting up closed after the service is disconnected', async () => {
     const { code } = await mintLinkCode(USER_ID, 'netflix');

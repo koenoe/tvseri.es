@@ -46,3 +46,31 @@ export const profileCopy = (name: string, site: string, lastStep: string) => {
     syncRunning: `Syncing your ${name} history now…`,
   } satisfies Partial<Copy>;
 };
+
+/**
+ * The app's card, in its own name: its Connect opens the sign-in itself,
+ * and the link is made when the member presses Done, on the profile they
+ * picked (`profiles`), as the extension's Continue
+ */
+export const appCopy = (
+  name: string,
+  {
+    last,
+    profiles,
+  }: Readonly<{
+    /** What happens after: the web's last step, where it names no extension */
+    last: string;
+    profiles: boolean;
+  }>,
+): ConnectedService['app'] => ({
+  reconnect: profiles
+    ? `${name} signed this connection out, so your history has stopped syncing. Press Connect again, sign in and switch to your profile, then press Done.`
+    : `${name} signed this connection out, so your viewing has stopped syncing. Press Connect again, sign in, then press Done.`,
+  steps: [
+    `Press Connect, then sign in to ${name} in the page that opens.`,
+    profiles
+      ? 'Switch to the profile whose history you want here, then press Done.'
+      : 'Press Done once you’re signed in.',
+    last,
+  ],
+});

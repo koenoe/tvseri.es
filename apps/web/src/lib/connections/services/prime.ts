@@ -1,18 +1,26 @@
 import { APP_TILES } from '@/components/brand/appTiles';
 import { BRAND_TINT } from '@/lib/connections/brand';
-import { profileCopy } from './copy';
+import { appCopy, profileCopy } from './copy';
 import type { ConnectedService } from './types';
 
+/** The steps' last line, on the web and in the app */
+const LAST_STEP =
+  'Your watched episodes sync from Prime Video and show up here.';
 const TILE = APP_TILES.prime;
 const SITE = 'primevideo.com';
-const COPY = profileCopy(
-  TILE.name,
-  SITE,
-  'Your watched episodes sync from Prime Video and show up here.',
-);
+const COPY = profileCopy(TILE.name, SITE, LAST_STEP);
 
 export const PRIME_VIDEO: ConnectedService = {
   ...TILE,
+  app: appCopy(TILE.name, {
+    last: LAST_STEP,
+    profiles: true,
+  }),
+  colours: {
+    brand: '#00a8e1',
+    ground: '#141d22',
+    pill: { fill: '#00a8e1', ink: '#00141c' },
+  },
   copy: {
     ...COPY,
     syncFailed: {

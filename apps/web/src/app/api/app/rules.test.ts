@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { isFirstSignIn } from '@/auth/firstSignIn';
+import { formatMoment } from '@/lib/connections/relativeTime';
 import { countdownOf } from '@/lib/format/countdown';
 import { formatWhen } from '@/lib/format/when';
 import { memberSince } from '@/lib/profile/memberSince';
@@ -66,6 +67,38 @@ describe('contract/rules/relative-date', () => {
         capital,
         expected: formatWhen(when, now, { capital }),
         now,
+      })),
+    );
+  });
+
+  it('formatMoment: a status line’s moment with its clock, in the viewer’s zone', async () => {
+    // The day the clocks go back in London (01:00 UTC), and around it
+    const now = at('2026-10-25T12:00:00Z');
+    const table: ReadonlyArray<readonly [number, number, string]> = [
+      [at('2026-10-25T08:05:00Z'), now, 'Europe/London'],
+      // Still British Summer Time, so today there
+      [at('2026-10-25T00:30:00Z'), now, 'Europe/London'],
+      [at('2026-10-24T23:30:00Z'), now, 'Europe/London'],
+      [at('2026-10-24T23:30:00Z'), now, 'America/New_York'],
+      [at('2026-10-24T10:00:00Z'), now, 'Europe/London'],
+      [at('2026-10-21T10:00:00Z'), now, 'Europe/London'],
+      [at('2026-09-06T21:05:00Z'), now, 'Europe/London'],
+      [at('2026-09-06T21:05:00Z'), now, 'Asia/Kolkata'],
+      [at('2025-01-08T20:00:00Z'), now, 'UTC'],
+      [
+        at('2026-10-26T11:00:00Z'),
+        at('2026-10-26T23:59:30Z'),
+        'Pacific/Kiritimati',
+      ],
+    ];
+    await expectRule(
+      'formatMoment',
+      '"today at 21:14", "yesterday at 22:40", "Wed at 21:05", "Nov 8 at 21:05", "Jan 8, 2025 at 21:05": a status line\'s moment (Connected apps\' last sync). The day is the viewer\'s (zone, IANA), the clock 24-hour. at and now are epoch ms.',
+      table.map(([when, now, zone]) => ({
+        at: when,
+        expected: formatMoment(when, now, 'at', zone),
+        now,
+        zone,
       })),
     );
   });

@@ -45,7 +45,16 @@ const forwarded = <T extends v.ObjectEntries>(entries: T) =>
     address: v.optional(v.pipe(v.string(), v.minLength(1), v.maxLength(64))),
   });
 
-const LinkForwardSchema = forwarded(ConnectionLinkRequestSchema.entries);
+/**
+ * The web's app route adds who is linking: the viewer its token names, and
+ * that the link came from the app. Only the web (with the API key) sends
+ * these; the extension's public forward passes its schema's fields alone.
+ */
+const LinkForwardSchema = forwarded({
+  ...ConnectionLinkRequestSchema.entries,
+  userId: v.optional(v.pipe(v.string(), v.minLength(1))),
+  via: v.optional(v.picklist(['app', 'extension']), 'extension'),
+});
 const CheckForwardSchema = forwarded(ConnectionLinkCheckRequestSchema.entries);
 
 /**
@@ -124,9 +133,17 @@ app.post(
       failed,
       storage,
       userAgent = null,
+      userId: viewer,
+      via,
     } = c.req.valid('json');
-    // Peeked, not spent: a failed read leaves the code for another try
-    const owner = await ownerOf(address, () => peekLinkCode(code, service));
+    // Peeked, not spent: a failed read leaves the code for another try. A
+    // code someone else minted reads as any wrong one to a named viewer
+    const owner = await ownerOf(address, async () => {
+      const found = await peekLinkCode(code, service);
+      return found && (viewer === undefined || found.userId === viewer)
+        ? found
+        : null;
+    });
     if (!owner.ok) {
       return refuseCode(c, owner.reason);
     }
@@ -210,7 +227,7 @@ app.post(
         latestWatchedAt: read.latest?.watchedAt ?? null,
         status: 'ok',
         total: read.total,
-        via: 'extension',
+        via,
       });
       // If it syncs, it's one of the viewer's services: Where to watch
       // should know it. It stays while connected (a save keeps it);

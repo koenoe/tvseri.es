@@ -8,6 +8,16 @@ struct ConnectionSincePicker: View {
     let selected: Date
     let now: Date
     let onPick: (Date) -> Void
+    /// The month's day, handed on at its start when the member picks one
+    @State private var day: Date
+
+    init(scope: SinceScope, selected: Date, now: Date, onPick: @escaping (Date) -> Void) {
+        self.scope = scope
+        self.selected = selected
+        self.now = now
+        self.onPick = onPick
+        _day = State(initialValue: selected)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -36,7 +46,7 @@ struct ConnectionSincePicker: View {
                     .accessibilityAddTraits(quick.day == selected ? .isSelected : [])
                 }
             }
-            DatePicker(selection: day, in: ...now, displayedComponents: .date) {
+            DatePicker(selection: $day, in: ...now, displayedComponents: .date) {
                 Text(verbatim: scope.words.picker.title)
             }
             .datePickerStyle(.graphical)
@@ -45,13 +55,7 @@ struct ConnectionSincePicker: View {
         .padding(Spacing.s16)
         .frame(width: 340)
         .environment(\.colorScheme, .dark)
-    }
-
-    /// The month's pick, taken at its day's start
-    private var day: Binding<Date> {
-        Binding {
-            selected
-        } set: { picked in
+        .onChange(of: day) { _, picked in
             onPick(Calendar.current.startOfDay(for: picked))
         }
     }

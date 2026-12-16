@@ -63,10 +63,9 @@ struct ConnectionSyncRow: View {
             if !row.counts.isEmpty {
                 FlowLayout(spacing: 0, lineSpacing: Spacing.s2) {
                     ForEach(Array(row.counts.enumerated()), id: \.element.key) { index, count in
+                        // The separator trails its count, so a wrapped
+                        // line never starts with one
                         HStack(spacing: 0) {
-                            if index > 0 {
-                                Text(verbatim: " · ")
-                            }
                             if let number = count.count {
                                 Text(verbatim: SyncScope.grouped(number))
                                     .monospacedDigit()
@@ -74,6 +73,9 @@ struct ConnectionSyncRow: View {
                                 Text(verbatim: " ")
                             }
                             Text(verbatim: count.words)
+                            if index < row.counts.count - 1 {
+                                Text(verbatim: " · ")
+                            }
                         }
                     }
                 }

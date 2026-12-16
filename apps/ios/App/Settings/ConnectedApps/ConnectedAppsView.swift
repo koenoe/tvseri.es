@@ -36,14 +36,22 @@ struct ConnectedAppsView: View {
         var id: String { card.id }
     }
 
+    /// The earliest run under way, when one is
+    private var running: Double? {
+        data.connectedApps?.cards.compactMap(\.sync?.running).min()
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
             SettingsPageHeader(title: String(localized: .connectedApps), lede: data.connectedApps?.lede)
             content
         }
         .task { await data.loadConnectedApps(model) }
-        .connectionSyncPoll(running: data.connectedApps?.cards.compactMap(\.sync?.running).min()) {
+        .connectionSyncPoll(running: running) {
             await data.loadConnectedApps(model, joining: false)
+        }
+        .onChange(of: running == nil) { wasNil, isNil in
+            if !wasNil, isNil { model.connectionRunEnded() }
         }
         // Each answer's pick, the kept one's then the fresh one's, until
         // the member picks

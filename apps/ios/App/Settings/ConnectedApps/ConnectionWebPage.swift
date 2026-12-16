@@ -153,7 +153,8 @@ extension ConnectionCookie {
     init(_ cookie: HTTPCookie) {
         self.init(
             domain: cookie.domain,
-            expiresDate: cookie.expiresDate.map { ($0.timeIntervalSince1970 * 1000).rounded() },
+            // Seconds, as the server's own jar keeps them
+            expiresDate: cookie.expiresDate.map { $0.timeIntervalSince1970.rounded(.down) },
             httpOnly: cookie.isHTTPOnly,
             name: cookie.name,
             path: cookie.path,

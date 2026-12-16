@@ -74,6 +74,24 @@ extension WindowSuites {
             }
         }
 
+        /// "Sync since" as the popover draws it, today picked (the month's
+        /// selected day must read against its tint)
+        @Test func theDayPickerReadsWithTodayPicked() async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(Self.contract("connections/first-sync.json").utf8))
+            let scope = try #require(page.cards.first?.scope)
+            let today = Calendar.current.startOfDay(for: .now)
+            let picker = ConnectionSincePicker(scope: scope, selected: today, now: .now) { _ in }
+                .background(Color(.ground))
+            let window = try SnapshotWindow.show(picker, in: pose)
+            defer { window.isHidden = true }
+            _ = await SnapshotWindow.settle()
+            #expect(AccessibilityTree.first(in: window, where: { $0 == scope.words.picker.title }) != nil)
+            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "settings-connected-apps-since-picker-closed.png"))
+            }
+        }
+
         /// A run under way: its counts on the Sync row, no How far back
         @Test func aRunUnderWayShowsItsCountsAndAsksNoMore() async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
@@ -205,6 +223,33 @@ extension WindowSuites {
 /// page's question is answered exactly once.
 @MainActor
 struct ConnectionWebPageTests {
+    /// What the link sends for the jar's real cookies, against
+    /// `ConnectionCookieSchema`: its eight keys, a session cookie's expiry
+    /// null, another's in whole seconds (the server jar's unit), SameSite
+    /// lower case or null
+    @Test func theLinkSendsTheJarsCookiesInTheSchemasShape() throws {
+        let session = try #require(HTTPCookie(properties: [
+            .domain: ".netflix.com", .path: "/", .name: "NetflixId", .value: "v%3D3",
+            .secure: "TRUE", .sameSitePolicy: HTTPCookieStringPolicy.sameSiteLax,
+        ]))
+        let lasting = try #require(HTTPCookie(properties: [
+            .domain: "www.netflix.com", .path: "/browse", .name: "nfvdid", .value: "abc",
+            .expires: Date(timeIntervalSince1970: 1_800_000_000.75),
+        ]))
+        let data = try JSONEncoder().encode([ConnectionCookie(session), ConnectionCookie(lasting)])
+        let sent = try #require(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        let keys: Set = ["domain", "expiresDate", "httpOnly", "name", "path", "sameSite", "secure", "value"]
+        #expect(sent.allSatisfy { Set($0.keys) == keys })
+        #expect(sent[0]["expiresDate"] is NSNull)
+        #expect(sent[0]["sameSite"] as? String == "lax")
+        #expect(sent[0]["secure"] as? Bool == true)
+        #expect(sent[0]["httpOnly"] as? Bool == false)
+        #expect(sent[0]["domain"] as? String == ".netflix.com")
+        #expect(sent[1]["expiresDate"] as? Int == 1_800_000_000)
+        #expect(sent[1]["sameSite"] is NSNull)
+        #expect(sent[1]["path"] as? String == "/browse")
+    }
+
     @Test func theSignInsStoreLivesInMemoryAndAddsNoneToTheDisk() async throws {
         let web = ConnectionWebPage(signIn: try WindowSuites.ConnectedAppsSettingsTests.blankSignIn())
         #expect(!web.store.isPersistent)

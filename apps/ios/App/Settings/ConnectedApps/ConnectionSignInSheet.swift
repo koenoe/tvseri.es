@@ -14,9 +14,9 @@ struct ConnectionSignInSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.legibilityWeight) private var legibility
     @State private var signIn: ConnectionSignIn
-    /// Made at Connect's tap, before the cover moves: WebKit's start of a
-    /// fresh in-memory session holds the main thread about 100 ms, which
-    /// the press absorbs and the slide-in would not
+    /// Made at Connect's tap. Attaching it starts WebKit's web process
+    /// for a fresh in-memory session, which holds the main thread about
+    /// 100 ms while the cover comes up (`signInBudget`).
     let web: ConnectionWebPage
 
     init(service: String, signIn: ConnectionCard.SignIn, web: ConnectionWebPage, done: String, unreachable: String, onEnd: @escaping (ConnectionSignIn.Outcome) -> Void) {

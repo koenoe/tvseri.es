@@ -63,7 +63,13 @@ extension AppModel {
             await handle(error)
             throw .api(error)
         }
-        services.screens.remove(ConnectedApps.connectedApps)
+        connectionsChanged()
+    }
+
+    /// A run seen to end on Connected apps: what it marked watched moves
+    /// Home's Continue watching and sync note, so Home reads them again.
+    public func connectionRunEnded() {
+        homeViewer.scheduleReloadAfterWrite(model: self)
     }
 
     /// A link or a disconnect: the kept page is stale, and Home's Get

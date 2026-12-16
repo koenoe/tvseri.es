@@ -1,5 +1,5 @@
 import type { StatsProviderItem } from '@tvseri.es/schemas';
-import { plural } from '@tvseri.es/utils';
+import { pickedServiceOf, plural } from '@tvseri.es/utils';
 import { fitNames, withMore } from '@/lib/text/fitNames';
 import { isStore } from '@/lib/watchProviders/streamingServices';
 
@@ -69,6 +69,30 @@ export type Services = Readonly<{
 
 const normal = (name: string) => name.trim().toLowerCase();
 
+/**
+ * A used provider is this listed service: the same TMDB id, or the same
+ * connectable service under another id or name (Prime Video is 9 and 119;
+ * "Apple TV+" became "Apple TV"), else the same name. A store is never the
+ * service of its name (the Apple TV Store was "Apple TV" too).
+ */
+const isListed = (provider: ProviderInput, service: ListedService) => {
+  if (isStore(provider) !== isStore(service)) {
+    return false;
+  }
+  if (provider.id === service.id) {
+    return true;
+  }
+  const picked = pickedServiceOf(service);
+  const usedAs = pickedServiceOf({
+    id: provider.id ?? -1,
+    name: provider.name,
+  });
+  if (picked !== null && picked === usedAs) {
+    return true;
+  }
+  return normal(provider.name) === normal(service.name);
+};
+
 /** The desktop column the line sits in (230px) */
 const SERIES_LINE_PX = 230;
 
@@ -103,19 +127,17 @@ export function buildServices(
   listed: ReadonlyArray<ListedService>,
   year: number,
 ): Services {
-  const listedNames = new Set(listed.map((service) => normal(service.name)));
   const sorted = providers
     .filter((provider) => provider.count > 0)
     .slice()
     .sort((a, b) => b.count - a.count);
   const top = sorted[0]?.count ?? 0;
   const used = sorted.map((provider): UsedService => {
-    const name = normal(provider.name);
     // Plex by name too: a stats answer cached before `synced` lacks it
     const status: ServiceStatus =
-      provider.synced || name === 'plex'
+      provider.synced || normal(provider.name) === 'plex'
         ? 'synced'
-        : listedNames.has(name)
+        : listed.some((service) => isListed(provider, service))
           ? 'listed'
           : 'unlisted';
     return {
@@ -130,12 +152,14 @@ export function buildServices(
       status,
     };
   });
-  const usedNames = new Set(sorted.map((provider) => normal(provider.name)));
   const unused = listed
-    .filter((service) => !usedNames.has(normal(service.name)))
+    .filter(
+      (service) => !sorted.some((provider) => isListed(provider, service)),
+    )
     .map(
       (service): UnusedService => ({
-        key: service.name,
+        // the list's id: a used store can carry the same name
+        key: `listed-${service.id}`,
         line: `Nothing logged in ${year}`,
         logo: service.logo || null,
         name: service.name,

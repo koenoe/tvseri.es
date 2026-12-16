@@ -41,10 +41,11 @@ describe('buildServices', () => {
     series: [],
     ...extra,
   });
+  // TMDB's ids: the list holds real providers
   const listed = [
-    { id: 1, logo: 'netflix.png', name: 'Netflix' },
-    { id: 2, logo: 'paramount.png', name: 'Paramount+' },
-    { id: 3, logo: 'sky.png', name: 'Sky Go' },
+    { id: 8, logo: 'netflix.png', name: 'Netflix' },
+    { id: 531, logo: 'paramount.png', name: 'Paramount+' },
+    { id: 29, logo: 'sky.png', name: 'Sky Go' },
   ];
   const result = buildServices(
     [
@@ -94,6 +95,36 @@ describe('buildServices', () => {
     ).toBe('listed');
   });
 
+  it('never takes the Apple TV Store for the listed Apple TV service', () => {
+    const apple = [{ id: 350, logo: 'apple.png', name: 'Apple TV' }];
+    const built = buildServices(
+      [provider('Apple TV', 2, { id: 2 })],
+      apple,
+      2025,
+    );
+    expect(built.used[0]?.status).toBe('unlisted');
+    expect(built.unused.map((row) => row.name)).toEqual(['Apple TV']);
+    expect(
+      new Set([...built.used, ...built.unused].map((row) => row.key)).size,
+    ).toBe(2);
+  });
+
+  it('matches a listed service by its id or its service, whatever TMDB calls it', () => {
+    const built = buildServices(
+      [
+        provider('Apple TV', 5, { id: 350 }),
+        provider('Amazon Prime Video', 3, { id: 9 }),
+      ],
+      [
+        { id: 350, logo: 'apple.png', name: 'Apple TV+' },
+        { id: 119, logo: 'prime.png', name: 'Prime Video' },
+      ],
+      2025,
+    );
+    expect(built.used.map((row) => row.status)).toEqual(['listed', 'listed']);
+    expect(built.unused).toEqual([]);
+  });
+
   it('writes the line: series, or bought for a store', () => {
     expect(result.used.map((row) => row.line)).toEqual([
       'Billions and 32 more',
@@ -127,13 +158,13 @@ describe('buildServices', () => {
   it('keeps listed services that were not used, dimmed, in listed order', () => {
     expect(result.unused).toEqual([
       {
-        key: 'Paramount+',
+        key: 'listed-531',
         line: 'Nothing logged in 2025',
         logo: 'paramount.png',
         name: 'Paramount+',
       },
       {
-        key: 'Sky Go',
+        key: 'listed-29',
         line: 'Nothing logged in 2025',
         logo: 'sky.png',
         name: 'Sky Go',

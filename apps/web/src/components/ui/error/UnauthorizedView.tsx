@@ -1,17 +1,27 @@
+import { SIGN_IN_SCENE } from '@tvseri.es/constants';
 import type { ReactNode } from 'react';
+
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import { statsGlyph } from '@/components/ui/icon/glyphs';
 import statsPath from '@/lib/routing/statsPath';
 
 import ErrorState from './ErrorState';
-import { PROFILE_STILL } from './forbiddenStill';
 import HomeButton from './HomeButton';
 import LoginButton from './LoginButton';
-import { SIGN_IN_STILL } from './signInStill';
+import type { ErrorStill, PendingStill } from './stills';
 
-type Props = Readonly<{ header?: ReactNode }> &
+type Props = Readonly<{
+  header?: ReactNode;
+  /** One of the rotating sign-in scenes, or its ground until one is picked. */
+  still: ErrorStill | PendingStill;
+}> &
   (
-    | Readonly<{ variant: 'default' }>
+    | Readonly<{
+        /** What signing in opens on this page (`signInNeededFor`). */
+        body: string;
+        title: string;
+        variant: 'page';
+      }>
     | Readonly<{
         /** The profile's owner (from the URL). */
         username: string;
@@ -60,17 +70,18 @@ function ProfileBody({
 }
 
 /**
- * The 401: Sign in comes straight back here. On someone's profile
+ * The 401: Sign in comes straight back here. The words name the page; a
+ * rotating sign-in scene paints the rest. On someone's profile
  * (signed out), the way out is their public stats page, when it has
  * something to show: no dead ends (a new user's stats, an unknown handle).
  *
  * @example
- * <UnauthorizedView variant="default" />
- * <UnauthorizedView variant="profile" username="maria" statsYear={2026} />
+ * <UnauthorizedView variant="page" title="…" body="…" still={still} />
+ * <UnauthorizedView variant="profile" username="maria" statsYear={2026} still={still} />
  */
 export default function UnauthorizedView(props: Props) {
   if (props.variant === 'profile') {
-    const { header, statsYear, username } = props;
+    const { header, statsYear, still, username } = props;
     const checking = statsYear === undefined;
     const hiddenWhileChecking = checking || undefined;
     const statsLink =
@@ -97,10 +108,11 @@ export default function UnauthorizedView(props: Props) {
       <ErrorState
         actions={actions}
         body={<ProfileBody statsYear={statsYear} username={username} />}
-        code="S04E01"
+        code={SIGN_IN_SCENE.code}
         header={header}
-        kicker="Sign in needed"
-        still={PROFILE_STILL}
+        kicker={SIGN_IN_SCENE.kicker}
+        reserveCredit
+        still={still}
         title={title}
       />
     );
@@ -115,12 +127,13 @@ export default function UnauthorizedView(props: Props) {
   return (
     <ErrorState
       actions={actions}
-      body="Your settings live in your account. Sign in with Apple, Google or an email code, and you’re straight back here."
-      code="S04E01"
+      body={props.body}
+      code={SIGN_IN_SCENE.code}
       header={props.header}
-      kicker="Sign in needed"
-      still={SIGN_IN_STILL}
-      title="Sign in, so we know your name."
+      kicker={SIGN_IN_SCENE.kicker}
+      reserveCredit
+      still={props.still}
+      title={props.title}
     />
   );
 }

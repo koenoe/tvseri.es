@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 import Badge from '@/components/ui/button/Badge';
+import cn from '@/lib/cn';
 
 import ErrorScene from './ErrorScene';
 import ErrorTitle from './ErrorTitle';
@@ -34,6 +35,13 @@ type Props = Readonly<{
   header?: ReactNode;
   /** The overline beside the code: “Page not found”. */
   kicker: string;
+  /**
+   * The 401's scene is picked after hydration, under words already on
+   * screen: on phones the credit keeps the room of the longest one (a
+   * two-line quote and its caption), so the bottom-anchored words above it
+   * never move when it lands.
+   */
+  reserveCredit?: boolean;
   /** Between the body and the actions (the 404's search field). */
   search?: ReactNode;
   /** The still, or the test card when offline. */
@@ -54,6 +62,7 @@ export default function ErrorState({
   footnote,
   header,
   kicker,
+  reserveCredit = false,
   search,
   still,
   title,
@@ -91,15 +100,29 @@ export default function ErrorState({
             <div className="mt-8 max-w-full md:mt-12">{discovery}</div>
           ) : null}
         </div>
-        {'credit' in still ? <StillCredit still={still} /> : null}
+        {'credit' in still ? (
+          <StillCredit reserve={reserveCredit} still={still} />
+        ) : reserveCredit ? (
+          <div aria-hidden className={CREDIT_ROOM} />
+        ) : null}
       </main>
     </div>
   );
 }
 
-function StillCredit({ still }: Readonly<{ still: ErrorStill }>) {
+/** Two `text-body-sm` lines (24px) and a `text-caption` one (20px) */
+const CREDIT_ROOM = 'mt-6 min-h-17 md:hidden';
+
+function StillCredit({
+  reserve,
+  still,
+}: Readonly<{ reserve: boolean; still: ErrorStill }>) {
+  const classes = cn(
+    'mt-6 flex flex-col md:absolute md:right-gutter md:bottom-16 md:mt-0 md:max-w-90 md:items-end md:text-right',
+    reserve && 'max-md:min-h-17',
+  );
   return (
-    <figure className="mt-6 flex flex-col md:absolute md:right-gutter md:bottom-16 md:mt-0 md:max-w-90 md:items-end md:text-right">
+    <figure className={classes}>
       {still.quote ? (
         <span className="text-body-sm text-white/80">{still.quote}</span>
       ) : null}

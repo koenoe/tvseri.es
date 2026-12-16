@@ -143,6 +143,8 @@ const MODULES = {
   'lib/series/progress/progressMap': () =>
     import('@/lib/series/progress/progressMap'),
   'lib/series/showSummary': () => import('@/lib/series/showSummary'),
+  'lib/signIn/nextScene': () => import('@/lib/signIn/nextScene'),
+  'lib/signIn/signInNeeded': () => import('@/lib/signIn/signInNeeded'),
   'lib/stats/everydayModel': () => import('@/lib/stats/everydayModel'),
   'lib/stats/finishedModel': () => import('@/lib/stats/finishedModel'),
   'lib/stats/firstlastModel': () => import('@/lib/stats/firstlastModel'),

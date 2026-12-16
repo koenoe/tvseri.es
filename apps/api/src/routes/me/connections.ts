@@ -17,6 +17,7 @@ import {
   NotThisShowForgetQuerySchema,
   type NotThisShowList,
   NotThisShowRequestSchema,
+  syncTag,
   syncTagPrefix,
   UnresolvedKeySchema,
 } from '@tvseri.es/schemas';
@@ -26,7 +27,6 @@ import * as v from 'valibot';
 import { readShow } from '@/lib/catalogue';
 import { READERS } from '@/lib/connections/readers';
 import { queueSync, scopeOf } from '@/lib/connections/request';
-import { syncTag } from '@/lib/connections/sync';
 import {
   deleteConnection,
   getConnection,

@@ -10,7 +10,7 @@ import {
   type ConnectionService,
   type ConnectionSyncError,
   type ImportBatch,
-  syncTagPrefix,
+  syncTag,
 } from '@tvseri.es/schemas';
 import { chunk, sleep } from '@tvseri.es/utils';
 import { type OpenedSecret, openSecret } from '@tvseri.es/utils/sealedSecret';
@@ -137,10 +137,6 @@ const isOutcome = (value: object | string): value is SyncOutcome | 'continue' =>
   typeof value === 'string' || 'later' in value;
 /** The import's batch cap (`ImportBatchSchema`) */
 const WRITE_BATCH = 100;
-
-/** The import id a sync's watched writes carry: a chain's (`StoredSync.chainId`), or a review pick's own */
-export const syncTag = (service: ConnectionService, id: string) =>
-  `${syncTagPrefix(service)}${id}`;
 
 const apiCatalog: Catalog = {
   getSeason: seasonForMark,

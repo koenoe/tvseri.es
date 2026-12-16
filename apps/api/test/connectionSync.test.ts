@@ -6,7 +6,7 @@ import { KMSClient } from '@aws-sdk/client-kms';
 import { SQSClient } from '@aws-sdk/client-sqs';
 import { NETFLIX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import { MATCHER_VERSION } from '@tvseri.es/import';
-import type { ConnectionCookie } from '@tvseri.es/schemas';
+import { type ConnectionCookie, syncTag } from '@tvseri.es/schemas';
 import { fakeKms } from '@tvseri.es/utils/fakeKms';
 import { decryptSecret, encryptSecret } from '@tvseri.es/utils/sealedSecret';
 import type { Context, SQSEvent } from 'aws-lambda';
@@ -23,7 +23,7 @@ import {
   type ConnectionSyncMessage,
   queueSync,
 } from '@/lib/connections/request';
-import { runSync as deliver, syncTag } from '@/lib/connections/sync';
+import { runSync as deliver } from '@/lib/connections/sync';
 import {
   deleteConnection,
   getConnection,

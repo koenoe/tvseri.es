@@ -26,3 +26,7 @@ export const ConnectionServiceSchema = v.picklist(CONNECTION_SERVICES);
  */
 export const syncTagPrefix = (service: ConnectionService) =>
   `${service}-sync:` as const;
+
+/** The import id a sync's watched writes carry: a chain's (`StoredSync.chainId`), or a review pick's own */
+export const syncTag = (service: ConnectionService, id: string) =>
+  `${syncTagPrefix(service)}${id}`;

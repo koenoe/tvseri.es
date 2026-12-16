@@ -19,11 +19,9 @@ import * as v from 'valibot';
 import { readShow } from '@/lib/catalogue';
 import { isLiveUser } from '@/lib/db/user';
 import { eachRecordInTime } from '@/lib/sqs';
-import { findByExternalId, searchTvSeries } from '@/lib/tmdb/discover';
+import { findEpisodeByExternalId, searchTvSeries } from '@/lib/tmdb/discover';
 import { fetchTvSeriesEpisode } from '@/lib/tmdb/seasons';
 import { recordMarks } from '@/lib/watchLog';
-
-type EpisodeWithTvSeriesId = Episode & { tvSeriesId: number };
 
 /**
  * The ids TMDB can find an episode by. Plex's `tmdb://` Guid is the
@@ -94,13 +92,10 @@ const processScrobble = async (record: SQSRecord) => {
         continue;
       }
 
-      const result = await findByExternalId({
+      const externalEpisode = await findEpisodeByExternalId({
         externalId: id,
         externalSource: source,
       });
-      const externalEpisode = result?.episodes[0] as
-        | EpisodeWithTvSeriesId
-        | undefined;
 
       if (externalEpisode) {
         episode = externalEpisode;

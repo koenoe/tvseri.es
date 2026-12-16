@@ -108,7 +108,8 @@ export async function searchTvSeries(
     .map((series) => normalizeTvSeries(series));
 }
 
-export async function findByExternalId({
+/** The episode an external id (IMDb, TVDB) names, with its series' TMDB id */
+export async function findEpisodeByExternalId({
   externalId,
   externalSource,
 }: Readonly<{
@@ -119,29 +120,8 @@ export async function findByExternalId({
     `/3/find/${encodeURIComponent(externalId)}`,
     { query: { external_source: externalSource } },
   );
-
-  const tvSeries = (response?.tv_results ?? []).map((series) =>
-    normalizeTvSeries(series),
-  );
-  const episodes = (response?.tv_episode_results ?? []).map((episode) => ({
-    ...normalizeTvSeriesEpisode(episode),
-    tvSeriesId: episode.show_id,
-  }));
-  const seasons = (response?.tv_season_results ?? []).map((season) => {
-    return {
-      airDate: season.air_date ? new Date(season.air_date).toISOString() : '',
-      description: season.overview ?? '',
-      episodes: [],
-      id: season.id,
-      numberOfEpisodes: episodes.length,
-      seasonNumber: season.season_number,
-      title: season.name as string,
-    };
-  });
-
-  return {
-    episodes,
-    seasons,
-    tvSeries,
-  };
+  const episode = response?.tv_episode_results?.[0];
+  return episode
+    ? { ...normalizeTvSeriesEpisode(episode), tvSeriesId: episode.show_id }
+    : undefined;
 }

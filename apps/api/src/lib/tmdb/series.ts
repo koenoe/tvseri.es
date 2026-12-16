@@ -154,10 +154,9 @@ export async function fetchTvSeriesCredits(
     };
   }
 
-  const cast =
-    credits.cast
-      .filter((item) => !!item.profile_path)
-      .sort((a, b) => a.order - b.order) ?? [];
+  const cast = credits.cast
+    .filter((item) => !!item.profile_path)
+    .sort((a, b) => a.order - b.order);
 
   return {
     cast: normalizePersons(cast),

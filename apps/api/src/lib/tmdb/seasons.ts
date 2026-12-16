@@ -73,8 +73,9 @@ const toSeason = (response: TmdbTvSeriesSeason): Season => {
     normalizeTvSeriesEpisode(episode),
   );
   const numberOfEpisodes = episodes.length;
-  const numberOfAiredEpisodes =
-    episodes.filter((episode) => episode.hasAired).length ?? numberOfEpisodes;
+  const numberOfAiredEpisodes = episodes.filter(
+    (episode) => episode.hasAired,
+  ).length;
 
   let airDate = '';
   if (response.air_date) {

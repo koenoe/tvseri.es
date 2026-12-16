@@ -83,7 +83,7 @@ export default function StepBody({
       );
     case 'history':
       return HistoryStep === null ? (
-        <HistoryStepGhost />
+        <HistoryStepGhost pulse />
       ) : (
         <HistoryStep
           connections={view.connections}

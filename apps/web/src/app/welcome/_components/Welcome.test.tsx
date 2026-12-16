@@ -195,6 +195,7 @@ const setSearch = (query: string) => {
 };
 
 const heading = (name: string) => screen.getByRole('heading', { name });
+const findHeading = (name: string) => screen.findByRole('heading', { name });
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const storedHint = () => {
   const raw = localStorage.getItem(SETUP_HINT_KEY);
@@ -322,7 +323,8 @@ describe('Welcome flow', () => {
     renderWelcome();
     fireEvent.click(button(WELCOME_COPY.actions.continue));
     await waitFor(() => expect(keepUsername).toHaveBeenCalledTimes(1));
-    expect(heading(WELCOME_COPY.history.title)).toBeTruthy();
+    // Its own chunk: in once the import resolves
+    expect(await findHeading(WELCOME_COPY.history.title)).toBeTruthy();
   });
 
   it('rolls a username taken mid-save back, with the toast that says so', async () => {
@@ -356,7 +358,8 @@ describe('Welcome flow', () => {
       name: 'Nina',
       username: 'quiet-reader',
     });
-    expect(heading(WELCOME_COPY.history.title)).toBeTruthy();
+    // Its own chunk: in once the import resolves
+    expect(await findHeading(WELCOME_COPY.history.title)).toBeTruthy();
 
     await act(async () => {
       answer({ error: 'taken', ok: false });

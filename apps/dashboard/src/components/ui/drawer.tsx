@@ -18,7 +18,8 @@ Drawer.displayName = 'Drawer';
 
 const DrawerPortal = DrawerPrimitive.Portal;
 
-const DrawerClose = DrawerPrimitive.Close;
+// Annotated: its inferred type names vaul's own @radix-ui/react-dialog
+const DrawerClose: typeof DrawerPrimitive.Close = DrawerPrimitive.Close;
 
 function DrawerOverlayComponent({
   className,

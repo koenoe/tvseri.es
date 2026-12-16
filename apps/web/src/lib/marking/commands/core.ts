@@ -202,15 +202,15 @@ export function createCore(deps: MarkingDeps) {
         ...codesOp('unskip', refused),
       ];
       ids.forEach((id, index) => {
-        store
-          .getState()
-          .settle(
-            seriesId,
-            id,
-            index === ids.length - 1 ? corrections : [],
-            result.at,
-            { replace: asSaved },
-          );
+        store.getState().settle(
+          seriesId,
+          id,
+          index === ids.length - 1 ? corrections : [],
+          result.at,
+          // The server's answer replaces the marks only: the wait or stop
+          // ending they added is ours and stays
+          { replace: asSaved && index < ops.length },
+        );
       });
       updateLibrary(seriesId);
       return true;

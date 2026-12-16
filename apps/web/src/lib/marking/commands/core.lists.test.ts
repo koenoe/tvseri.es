@@ -200,6 +200,16 @@ describe('watching a stopped show ends the stop at once', () => {
     expect(stopped(seen)).toBe(false);
   });
 
+  // A scope mark settles on what the server saved (`asSaved`), which once
+  // dropped the Keep it added too: the stop came back after the save (16 Dec)
+  it('a whole-season mark still ends it once the save lands', async () => {
+    const t = await stoppedHere();
+    t.commands.toggleScope(SERIES, 1);
+    await flush();
+    expect(stopped(t)).toBe(false);
+    expect(t.view().prefs?.paused).toBe('keep');
+  });
+
   it('a failed save stops it again', async () => {
     const t = await stoppedHere();
     t.actions.markEpisodes.mockImplementationOnce(failed);

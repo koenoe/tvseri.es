@@ -87,6 +87,58 @@ extension WindowSuites {
             try save(window, "no-scene-\(pose.name)")
         }
 
+        /// Held tall and on an iPhone the no-scene prompt rises once at its
+        /// final height: every height the presented sheet shows on screen
+        /// (its presentation layer, so a detent changed mid-rise shows as
+        /// the animation the eye sees), from its first frame, is its settled
+        /// one within a point (16 Dec: it rose 33 pt too tall, then shrank).
+        /// Held tall through the shell; on an iPhone (its window is the
+        /// closed pose's, where the shell shows the card) the sheet itself.
+        @Test(arguments: ["tall", "iphone"])
+        func theNoScenePromptRisesAtItsFinalHeight(_ poseName: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            // Held tall is the Duo's: another iPhone's simulator never shows
+            // the shell held tall (its window is the closed pose's).
+            let model = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"]
+            if pose.name == "tall", let model, model != Self.duoModel { return }
+            let window: UIWindow
+            if pose.name == "tall" {
+                let (shell, overlays) = try await show(pose, tab: .home)
+                window = shell
+                await SnapshotWindow.frames(20)
+                overlays.open(.signIn(.signIn))
+            } else {
+                let root = Color.black
+                    .sheet(isPresented: .constant(true)) { SignInSheet(overlay: .signIn) {} }
+                    .environment(DemoServices.model(.signedOut))
+                let insets = UIEdgeInsets(top: Self.tops[pose.name] ?? 0, left: 0, bottom: 0, right: 0)
+                window = try SnapshotWindow.show(root, in: pose, systemInsets: insets)
+            }
+            defer { window.isHidden = true }
+            let shown = await SnapshotWindow.frames(until: { Self.shownSheetHeight(in: window) != nil }, limit: 600)
+            try #require(shown, "\(pose.name): the sheet never showed")
+            var heights: [CGFloat] = []
+            await SnapshotWindow.frames(untilStill: {
+                let height = Self.shownSheetHeight(in: window) ?? 0
+                heights.append(height)
+                return height
+            }, quiet: 60)
+            let first = try #require(heights.first), last = try #require(heights.last)
+            print("SIGNIN-RISE \(pose.name): first \(first), final \(last), every height \(Set(heights.map { ($0 * 2).rounded() / 2 }).sorted())")
+            #expect(abs(first - last) <= 1, "\(pose.name): the sheet rose \(first) tall and settled at \(last)")
+            #expect(heights.allSatisfy { abs($0 - last) <= 1 }, "\(pose.name): the sheet showed \(Set(heights).sorted()) on its way to \(last)")
+        }
+
+        /// The iPhone Duo simulator's model.
+        private static let duoModel = "iPhone19,4"
+
+        /// The presented sheet's height on screen, in-flight animation
+        /// included, once it's in the window.
+        private static func shownSheetHeight(in window: UIWindow) -> CGFloat? {
+            guard let view = presented(in: window)?.viewIfLoaded, view.window != nil else { return nil }
+            return (view.layer.presentation() ?? view.layer).bounds.height
+        }
+
         /// A mark asked for while signed out (a series page's Favourite)
         /// opens that same fitted prompt, open wide (Bug 1's pose) and closed.
         @Test(arguments: ["wide", "closed"])

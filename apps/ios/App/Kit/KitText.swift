@@ -40,6 +40,17 @@ extension KitFont {
         return UIFontMetrics(forTextStyle: spec.textStyle.uiKit).scaledValue(for: lineHeight ?? spec.lineHeight, compatibleWith: traits)
     }
 
+    /// One line's box as a `Text` in `kitFont` lays it out on a screen of
+    /// `displayScale`: the face's own line rounded up to the pixel grid, as
+    /// `Text` sizes itself, plus the leading `kitFont` adds. For a height
+    /// worked out before the text has laid out (`MenuRow.height`).
+    func laidOutLineBox(wide: Bool, weight: Font.Weight? = nil, typeSize: DynamicTypeSize, displayScale: CGFloat) -> CGFloat {
+        let spec = spec(wide: wide)
+        let face = Self.uiFont(face: spec.face, size: spec.size, weight: weight ?? spec.weight, textStyle: spec.textStyle, typeSize: typeSize, legibility: nil).lineHeight
+        let scale = max(1, displayScale)
+        return lineBox(wide: wide, typeSize: typeSize) - face + (face * scale).rounded(.up) / scale
+    }
+
     /// Builds a real variable-axis `UIFont` for Inter (`wght` + `opsz`) or the
     /// static Plus Jakarta Sans display face, scaled for Dynamic Type. Driving
     /// `kCTFontVariationAttribute` directly ensures SwiftUI never drops custom

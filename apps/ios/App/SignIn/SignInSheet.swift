@@ -13,6 +13,8 @@ struct SignInSheet: View {
     let onClose: () -> Void
 
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.displayScale) private var displayScale
     /// The content plus the bar over it, as the sheet lays them out.
     @State private var measuredHeight: CGFloat = 0
 
@@ -27,12 +29,13 @@ struct SignInSheet: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             // The content and the bar as the scroll view lays them out (as
-            // `RemoteSheet` measures its keys); `FittedSheet.barEstimate` is
-            // only the bar before it.
+            // `RemoteSheet` measures its keys), once the bar is in: the passes
+            // before it lay the rows out at no width (1,439 pt tall on the
+            // Duo), then without the bar, and each was a detent (16 Dec).
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                (geometry.contentSize.height + geometry.contentInsets.top).rounded(.up)
+                geometry.contentInsets.top > 0 ? (geometry.contentSize.height + geometry.contentInsets.top).rounded(.up) : 0
             } action: { _, next in
-                if measuredHeight.movedPastAPoint(to: next) { measuredHeight = next }
+                if next > 0, measuredHeight.movedPastAPoint(to: next) { measuredHeight = next }
             }
             .navigationTitle(Text(verbatim: SignInOverlayBody.title(of: overlay, in: model.config.signIn)))
             .toolbarTitleDisplayMode(.inline)
@@ -46,18 +49,25 @@ struct SignInSheet: View {
         .duoSheetPlacement()
     }
 
-    /// Before the measure, the default text size's height (`estimate`).
+    /// Before the measure, the content as its rows lay it out (`estimate`)
+    /// under the Duo's bar: the measure lands after the sheet has started to
+    /// rise, so an estimate off by a point is a jump on the way up (16 Dec:
+    /// every way counted as two lines, 33 pt too tall).
     private var detents: Set<PresentationDetent> {
         if measuredHeight > 0 { return [.height(measuredHeight)] }
-        return [FittedSheet.detent(content: Self.estimate(overlay, ways: model.config.signIn.otherWays.count), bar: FittedSheet.barEstimate)]
+        return [FittedSheet.detent(content: Self.estimate(overlay, config: model.config.signIn, typeSize: typeSize, displayScale: displayScale), bar: FittedSheet.barEstimate)]
     }
 
-    /// The content's height at the default text size: Apple's 44 pt button
-    /// and 12 under it for the prompt, each way's row with its line (72) and
-    /// the rows' 6 apart, inside the body's 12 above and 24 below.
-    static func estimate(_ overlay: SignInOverlay, ways: Int) -> CGFloat {
-        let apple: CGFloat = overlay == .signIn ? 44 + Spacing.s12 : 0
-        let rows = CGFloat(ways) * 72 + CGFloat(max(0, ways - 1)) * MenuRow.spacing
-        return Spacing.s12 + apple + rows + Spacing.s24
+    /// The content's height at `typeSize` on a screen of `displayScale`,
+    /// every name on one line: Apple's button and 12 under it where the
+    /// prompt offers it, each way's row (two lines where it has a detail)
+    /// `MenuRow.spacing` apart, inside the body's 12 above and 24 below,
+    /// rounded up as the measure is.
+    static func estimate(_ overlay: SignInOverlay, config: SignInConfig, typeSize: DynamicTypeSize, displayScale: CGFloat) -> CGFloat {
+        let ways = config.otherWays
+        let apple: CGFloat = overlay == .signIn && config.offersApple ? CapsuleSize.md.scaledHeight(at: typeSize) + Spacing.s12 : 0
+        let rows = ways.reduce(0) { $0 + MenuRow.height(withLine: $1.detail != nil, typeSize: typeSize, displayScale: displayScale) }
+        let gaps = CGFloat(max(0, ways.count - 1)) * MenuRow.spacing
+        return (Spacing.s12 + apple + rows + gaps + Spacing.s24).rounded(.up)
     }
 }

@@ -252,7 +252,7 @@ export const SETUP_COPY = {
     },
     watched: {
       action: 'Add finished series',
-      body: 'Tap the series you’ve seen. They go on your Finished or Up to date shelf.',
+      body: 'Pick the series you’ve seen. They go on your Finished or Up to date shelf.',
       heading: 'Mark what you’ve seen',
     },
     watching: {

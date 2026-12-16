@@ -66,7 +66,7 @@ export default function SeriesCard({
   );
   const seriesId = current?.seriesId ?? null;
   const card = useSeriesCard(seriesId);
-  const { failed, retry, view } = useSeriesSeed(seriesId);
+  const { failed, retry, view } = useSeriesSeed(seriesId, tile !== null);
   const [pickingUpToFor, setPickingUpToFor] = useState<number | null>(null);
   const stage = useStageFocus<HTMLDivElement>();
 
@@ -88,8 +88,13 @@ export default function SeriesCard({
   const chooseEpisode = (ref: EpisodeRef) => choose({ kind: 'upTo', ref });
   const chooseSeason = (seasonNumber: number) =>
     choose({ kind: 'season', seasonNumber });
-  const openUpTo = (event: MouseEvent<HTMLElement>) =>
+  const openUpTo = (event: MouseEvent<HTMLElement>) => {
+    // the picker reads the seed: one that failed is tried again
+    if (failed) {
+      retry();
+    }
     stage.swap(event.currentTarget, () => setPickingUpToFor(seriesId));
+  };
   const backFromUpTo = (event: MouseEvent<HTMLElement>) =>
     stage.swap(event.currentTarget, () => setPickingUpToFor(null));
 

@@ -6,7 +6,7 @@ import type { Grid } from '../../_lib/useSuggestions';
 import type { SearchState } from '../../_lib/useWelcomeSearch';
 import { welcomeGridLine } from '../layout';
 
-export type GridLine = Readonly<{
+type GridLine = Readonly<{
   /** Centred over a short set (`welcomeGridLine`) */
   align?: string;
   /** Drawn over the grid; read only otherwise */

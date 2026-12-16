@@ -15,9 +15,7 @@ enum FrameRecorder {
         Task { @MainActor in
             for index in 0..<100 {
                 try? await Task.sleep(for: .milliseconds(400))
-                guard let window = UIApplication.shared.connectedScenes
-                    .compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first
-                else { continue }
+                guard let window = UIApplication.shared.activeKeyWindow else { continue }
                 let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
                     window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
                 }

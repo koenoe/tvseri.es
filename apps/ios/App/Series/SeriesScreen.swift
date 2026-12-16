@@ -16,7 +16,6 @@ struct SeriesScreen: View {
     @Environment(\.seriesBackdropHint) private var backdropHint
     @State private var page: SeriesPage?
     @State private var remoteTrigger = 0
-    @Namespace private var placeholderEpisodes
 
     var body: some View {
         let region = Locale.appRegion

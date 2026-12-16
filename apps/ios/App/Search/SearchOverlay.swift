@@ -157,7 +157,7 @@ struct SearchOverlay: View {
     }
 
     private func didOpen() {
-        if let insets = KeyboardFrame.keyWindow?.safeAreaInsets {
+        if let insets = UIApplication.shared.activeKeyWindow?.safeAreaInsets {
             fallbackWindowInsets = EdgeInsets(
                 top: insets.top,
                 leading: insets.left,
@@ -170,7 +170,7 @@ struct SearchOverlay: View {
         guard search.shouldFocusOnOpen else { return }
         // Back reopens Search as the stack pops: the card shows at once, the
         // keyboard waits for the pop to end.
-        StackTransition.afterCurrent(in: KeyboardFrame.keyWindow) {
+        StackTransition.afterCurrent(in: UIApplication.shared.activeKeyWindow) {
             if search.isOpen { fieldFocused = true }
         }
     }

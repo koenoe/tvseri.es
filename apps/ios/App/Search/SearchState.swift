@@ -10,7 +10,6 @@ import SwiftUI
 @Observable
 @MainActor
 final class SearchState {
-    typealias RecentSeries = SearchRecentSeries
     static var maxQueryLength: Int { SearchSession.maxQueryLength }
 
     let session: SearchSession

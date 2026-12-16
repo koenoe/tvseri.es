@@ -22,13 +22,6 @@ nonisolated final class DemoOutages: Sendable {
         case visitorBlocks
         /// Every overview read: 503 (the profile's identity rides on it).
         case overview
-        /// The App API's own null parts (`contract/app/profile-overview/`
-        /// `visitor-follow-failed`, `visitor-counts-failed`, `owner-outage`):
-        /// the follow state unknown, the counts unread, every owner lane,
-        /// Favourites and Recently watched unread.
-        case followUnknown
-        case countsUnknown
-        case ownerLanes
         /// The welcome's own answer (`GET /api/app/welcome`): 503 until
         /// `heal()`, so its failed screen and Try again can be reached.
         case welcome
@@ -109,34 +102,12 @@ nonisolated final class DemoOutages: Sendable {
         let parts = url.path().split(separator: "/").map(String.init)
         guard parts.count >= 5, parts[2] == "u" else { return body }
         switch parts[4] {
-        case "overview" where !outages.isDisjoint(with: [.visitorBlocks, .followUnknown, .countsUnknown, .ownerLanes]):
+        case "overview" where outages.contains(.visitorBlocks):
             return Self.patched(body) { answer in
-                if outages.contains(.visitorBlocks) {
-                    answer["yearSoFar"] = NSNull()
-                    if var visitor = answer["visitor"] as? [String: Any] {
-                        visitor["match"] = NSNull()
-                        answer["visitor"] = visitor
-                    }
-                }
-                if var identity = answer["identity"] as? [String: Any] {
-                    if outages.contains(.followUnknown), identity["isOwner"] as? Bool == false {
-                        identity["following"] = NSNull()
-                    }
-                    if outages.contains(.countsUnknown) {
-                        identity["countsFailed"] = true
-                        for count in ["episodesCount", "finishedCount", "followersCount", "followingCount"] {
-                            identity[count] = 0
-                        }
-                    }
-                    answer["identity"] = identity
-                }
-                if outages.contains(.ownerLanes), var owner = answer["owner"] as? [String: Any] {
-                    for lane in ["upNext", "almostDone", "outNow", "catchingUp", "comingUp", "paused", "seasonLedger", "circle"] {
-                        owner[lane] = NSNull()
-                    }
-                    answer["owner"] = owner
-                    answer["favourites"] = NSNull()
-                    answer["recentlyWatched"] = NSNull()
+                answer["yearSoFar"] = NSNull()
+                if var visitor = answer["visitor"] as? [String: Any] {
+                    visitor["match"] = NSNull()
+                    answer["visitor"] = visitor
                 }
             }
         case "history" where outages.contains(.nextPage):

@@ -23,12 +23,6 @@ enum RemoteKey: Hashable {
         }
     }
 
-    /// In a menu an item that opens an editor ends in an ellipsis (HIG
-    /// Menus): "Edit watch history…".
-    var menuTitle: LocalizedStringResource {
-        self == .history ? .editWatchHistoryMenu : title
-    }
-
     /// The web's line icon (`SmallKeys.tsx` ICONS; the big key's eye).
     var glyph: Glyph {
         switch self {

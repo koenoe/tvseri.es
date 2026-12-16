@@ -421,18 +421,6 @@
         }
       }
     },
-    "editWatchHistoryMenu": {
-      "comment": "The Remote's Edit watch history key as a context menu item: the ellipsis says it opens the editor (HIG Menus).",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit watch history…"
-          }
-        }
-      }
-    },
     "episodeAddDate": {
       "comment": "The episode sheet's record row: opens the date panel (signed out: sign in).",
       "extractionState": "manual",
@@ -573,18 +561,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filter services"
-          }
-        }
-      }
-    },
-    "heroWatchedSeries": {
-      "comment": "Settings hero: the member's watched series, counted.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ watched series"
           }
         }
       }

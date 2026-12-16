@@ -1,3 +1,4 @@
+#if DEMO
 import Foundation
 
 /// `GET /api/app/me/series-states` for the demo: the contract's
@@ -25,3 +26,4 @@ nonisolated enum DemoSeriesStates {
         return (try? JSONSerialization.data(withJSONObject: ["states": states])) ?? Data(#"{"states":[]}"#.utf8)
     }
 }
+#endif

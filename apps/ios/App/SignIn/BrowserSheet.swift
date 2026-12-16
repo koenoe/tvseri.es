@@ -94,11 +94,10 @@ final class WindowAnchor: NSObject, ASWebAuthenticationPresentationContextProvid
 
     @MainActor
     static func keyWindow() -> ASPresentationAnchor {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        if let key = scenes.flatMap(\.windows).first(where: \.isKeyWindow) {
+        if let key = UIApplication.shared.activeKeyWindow {
             return key
         }
-        guard let scene = scenes.first else {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
             preconditionFailure("A sign-in sheet asked with no window scene")
         }
         return ASPresentationAnchor(windowScene: scene)

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { CONNECTION_SERVICES } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
+import { appService } from './app';
 import { connectedService } from './index';
 
 const THEME = readFileSync(
@@ -29,7 +30,8 @@ const colourOf = (kind: 'bg' | 'text', classes: string): string | undefined => {
 // The native app draws a card from `colours`; the web from its classes
 describe('a service’s colours as values', () => {
   it.each(CONNECTION_SERVICES)('match %s’s classes', (id) => {
-    const { colours, pill, surface } = connectedService(id);
+    const { pill, surface } = connectedService(id);
+    const { colours } = appService(id);
     const brand = /--card-brand:var\(--color-([a-z-]+)\)/.exec(surface)?.[1];
     expect(brand && token(brand)).toBe(colours.brand);
     expect(surface).toContain(`[--card-ground:${colours.ground}]`);

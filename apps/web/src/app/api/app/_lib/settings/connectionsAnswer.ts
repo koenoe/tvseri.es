@@ -27,6 +27,7 @@ import {
   serviceStatusText,
 } from '@/lib/connections/serviceState';
 import { connectedService } from '@/lib/connections/services';
+import { appService } from '@/lib/connections/services/app';
 import { syncStopped } from '@/lib/connections/syncState';
 import { linkFailureText } from '@/lib/extension/extension';
 
@@ -81,6 +82,7 @@ const cardOf = (
   summary: ConnectionSummary | undefined,
 ): AppConnectionCard => {
   const service = connectedService(id);
+  const { app, colours } = appService(id);
   const facts = factsOf(summary);
   const state = stateOf(facts);
   const stopped = syncStopped(facts?.sync ?? null);
@@ -88,7 +90,7 @@ const cardOf = (
   const profileName = summary?.profileName ?? null;
   const { profileTitle } = service.copy;
   return {
-    colours: service.colours,
+    colours,
     connect:
       state === 'none'
         ? 'Connect'
@@ -105,7 +107,7 @@ const cardOf = (
       profileTitle && profileName
         ? { name: profileName, title: profileTitle }
         : null,
-    reconnect: state === 'signed-out' ? service.app.reconnect : null,
+    reconnect: state === 'signed-out' ? app.reconnect : null,
     state,
     status: {
       // `on`'s words end where the last sync's moment goes
@@ -113,7 +115,7 @@ const cardOf = (
       strong: state === 'on' && !stopped,
       text: serviceStatusText(service, state, profileName, stopped),
     },
-    steps: state === 'none' ? [...service.app.steps] : [],
+    steps: state === 'none' ? [...app.steps] : [],
   };
 };
 

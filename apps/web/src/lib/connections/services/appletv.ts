@@ -1,24 +1,12 @@
 import { APP_TILES } from '@/components/brand/appTiles';
 import { PALE_TINT } from '@/lib/connections/brand';
-import { appCopy, standardCopy } from './copy';
+import { standardCopy } from './copy';
 import type { ConnectedService } from './types';
 
-/** The steps' last line, on the web and in the app */
-const LAST_STEP =
-  'The first sync brings in your Apple TV+ viewing with the dates you watched. After that it syncs each night, and the episodes you finish show up here.';
 const TILE = APP_TILES.appletv;
 
 export const APPLE_TV: ConnectedService = {
   ...TILE,
-  app: appCopy(TILE.name, {
-    last: LAST_STEP,
-    profiles: false,
-  }),
-  colours: {
-    brand: '#b0b0b8',
-    ground: '#18181a',
-    pill: { fill: '#b0b0b8', ink: '#000000' },
-  },
   copy: {
     ...standardCopy(TILE.name),
     // Apple keeps a short recent list; older plays come from each show's
@@ -33,7 +21,7 @@ export const APPLE_TV: ConnectedService = {
     steps: [
       'Add the tvseri.es extension to Chrome on a computer where you’re signed in to tv.apple.com with your own Apple ID.',
       'Press Connect and confirm in the extension.',
-      LAST_STEP,
+      'The first sync brings in your Apple TV+ viewing with the dates you watched. After that it syncs each night, and the episodes you finish show up here.',
     ],
     syncRunning: 'Syncing your Apple TV+ viewing now…',
   },

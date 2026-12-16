@@ -88,6 +88,7 @@ function WelcomeStage(view: WelcomeView) {
         disabled={isUsername && username.blocked}
         label={label}
         last={last}
+        offline={welcome.actions.offline}
         onBack={back}
         primary={isUsername ? SUBMIT_USERNAME : forward}
         quiet={quiet}
@@ -104,7 +105,6 @@ function WelcomeStage(view: WelcomeView) {
         bar={bar}
         direction={direction}
         isIntro={step === 'intro'}
-        offline={welcome.actions.offline}
         pageKey={step}
         topBar={topBar}
       >

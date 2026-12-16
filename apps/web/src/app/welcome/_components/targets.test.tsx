@@ -17,10 +17,10 @@ vi.mock('../_lib/TilesContext', () => ({
   usePreloadCard: () => () => Promise.resolve(null),
 }));
 
+import ActionBar from './ActionBar';
 import WelcomeTile from './grid/WelcomeTile';
 import StepIndicator from './StepIndicator';
 import { LaterButton } from './TopBar';
-import WelcomeFrame from './WelcomeFrame';
 
 afterEach(cleanup);
 
@@ -123,24 +123,20 @@ describe('the offline banner', () => {
 
   afterEach(() => setOnline(true));
 
-  it('overlays the step in one status region that stays mounted', () => {
+  it('sits in the action bar, one status region that stays mounted and takes no room while online', () => {
     render(
-      <WelcomeFrame
-        art={null}
-        bar={null}
-        direction={1}
-        isIntro={false}
+      <ActionBar
+        label="Continue"
         offline="You’re offline."
-        pageKey="watching"
-        topBar={null}
-      >
-        <p>Step</p>
-      </WelcomeFrame>,
+        onBack={vi.fn()}
+        primary={vi.fn()}
+      />,
     );
     const status = screen.getByRole('status');
     expect(status.textContent).toBe('');
-    // over the step, out of its flow
-    expect(classesOf(status)).toContain('absolute');
+    // empty, it is out of the bar's flow: no gap above the buttons
+    expect(classesOf(status)).toContain('empty:absolute');
+    expect(status.closest('[data-slot="welcome-foot"]')).not.toBeNull();
 
     setOnline(false);
     expect(screen.getByRole('status')).toBe(status);

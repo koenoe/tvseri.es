@@ -4,38 +4,10 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { toPageColor } from '@/components/background/pageColor';
 import PageSlide from '@/components/motion/PageSlide';
-import useOnline from '@/components/ui/error/useOnline';
-import { historyGlyph } from '@/components/ui/icon/glyphs';
-import Icon from '@/components/ui/icon/Icon';
 
 import type { Art } from './Ground';
 import Ground from './Ground';
 import { WELCOME_STAGE } from './layout';
-
-/**
- * Offline: the welcome says so once, over the top of the step (an overlay,
- * so going offline never pushes the step down). The status region stays
- * mounted and only its words change, so screen readers announce them.
- */
-function OfflineBanner({ text }: Readonly<{ text: string | null }>) {
-  return (
-    <div
-      className="pointer-events-none absolute inset-x-0 top-16 z-10 flex justify-center px-gutter md:top-20"
-      role="status"
-    >
-      {text ? (
-        <div className="inline-flex max-w-[min(560px,100%)] items-center gap-2 rounded-14 bg-ground-deep/90 px-3.5 py-2 text-caption text-white/80 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] backdrop-blur-md sm:rounded-full">
-          <Icon
-            className="shrink-0 text-white/60"
-            glyph={historyGlyph}
-            size={14}
-          />
-          <span>{text}</span>
-        </div>
-      ) : null}
-    </div>
-  );
-}
 
 type Props = Readonly<{
   art: Art | null;
@@ -44,9 +16,8 @@ type Props = Readonly<{
   children: ReactNode;
   /** 1 forward, -1 back */
   direction: number;
-  /** The opening: the sharp backdrop, no offline line */
+  /** The opening: the sharp backdrop */
   isIntro: boolean;
-  offline: string;
   pageKey: string;
   topBar: ReactNode;
 }>;
@@ -61,12 +32,9 @@ export default function WelcomeFrame({
   children,
   direction,
   isIntro,
-  offline,
   pageKey,
   topBar,
 }: Props) {
-  const online = useOnline();
-  const offlineText = !isIntro && !online ? offline : null;
   const pageStyle = {
     '--color-page': toPageColor(art?.color ?? undefined),
   } as CSSProperties;
@@ -83,7 +51,6 @@ export default function WelcomeFrame({
       {topBar}
       <div className={WELCOME_STAGE}>
         <div className="relative flex h-full flex-col overflow-hidden">
-          <OfflineBanner text={offlineText} />
           <div className="min-h-0 flex-1 overflow-hidden">
             <PageSlide
               className="h-full"

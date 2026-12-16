@@ -10,12 +10,12 @@ import Icon from '@/components/ui/icon/Icon';
 import { clearToastOverPageBar } from '@/components/ui/toast/clearToast';
 import cn from '@/lib/cn';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
-
 import {
   ACTION_BAR_BUTTONS,
   ACTION_BAR_PRIMARY,
   actionBarClass,
 } from './layout';
+import OfflineLine from './OfflineLine';
 
 /** `-ml-1.5` takes back its padding: the check lines up with the logo's edge */
 const QUIET_CLASS =
@@ -34,12 +34,14 @@ export type PrimaryAction = (() => void) | Readonly<{ form: string }>;
 /**
  * The welcome's bottom bar, rendered once outside the sliding page: Back on
  * glass beside the step's primary at one place on every step, and an
- * optional quiet action on the left. The toast sits above it.
+ * optional quiet action on the left; above them while offline, the
+ * offline line (`OfflineLine`). The toast sits above it all.
  */
 export default function ActionBar({
   disabled = false,
   label,
   last = false,
+  offline,
   onBack,
   primary,
   quiet = null,
@@ -47,13 +49,16 @@ export default function ActionBar({
   disabled?: boolean;
   label: string;
   last?: boolean;
+  /** The offline line's words */
+  offline: string;
   onBack: (() => void) | null;
   primary: PrimaryAction;
   quiet?: QuietAction | null;
 }>) {
   const blocked = disabled || undefined;
   const trailing = last ? undefined : arrowRightGlyph;
-  const barClass = actionBarClass('fixed', quiet !== null);
+  // the offline line takes a row of its own from md
+  const barClass = cn(actionBarClass('fixed', quiet !== null), 'md:flex-wrap');
   const buttonsClass = cn('pointer-events-auto', ACTION_BAR_BUTTONS);
   const primaryClass = cn(ACTION_BAR_PRIMARY, 'shadow-tile-deep');
   // A form's own submit checks it can go: the button only says it can't
@@ -66,6 +71,7 @@ export default function ActionBar({
       data-slot="welcome-foot"
       ref={clearToastOverPageBar}
     >
+      <OfflineLine text={offline} />
       {quiet ? (
         <button
           className={QUIET_CLASS}

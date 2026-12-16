@@ -116,9 +116,24 @@ extension WindowSuites {
                 let (window, _) = try await Self.show(in: pose, still: progress)
                 defer { Self.hide(window) }
 
-                #expect(await SnapshotWindow.frames(until: { Self.mounted(expected) && SnapshotFrames.frames[expected] != nil }, limit: 600), "\(label): \(expected) never showed")
+                let isSeries = expected == Self.pages[0]
+                #expect(
+                    await SnapshotWindow.frames(until: {
+                        Self.mounted(expected) && SnapshotFrames.frames[expected] != nil
+                            && (!isSeries || SnapshotFrames.frames["welcome-card-logo"] != nil)
+                    }, limit: 600),
+                    "\(label): \(expected) (and its logo) never showed"
+                )
                 await SnapshotWindow.settle()
                 try await Task.sleep(for: .milliseconds(400))
+
+                // Written first, so a still that fails is still there to see.
+                if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
+                    SnapshotPNG.write(
+                        SnapshotWindow.draw(window),
+                        to: URL(filePath: folder).appending(path: "welcome-card-swap-\(poseName)-\(percent).png")
+                    )
+                }
 
                 let drawn = Self.pages.filter { Self.mounted($0) }
                 #expect(drawn == [expected], "\(label): drew \(drawn)")
@@ -127,17 +142,11 @@ extension WindowSuites {
                 let header = try #require(Self.headerBottom(in: window), "\(label): no header")
                 let surface = try #require(Self.surface(in: window), "\(label): no card surface")
                 #expect(page.minY >= header - 0.5, "\(label): the page's top \(page.minY) is under the header (\(header))")
-                if expected == Self.pages[0], let logo = SnapshotFrames.frames["welcome-card-logo"] {
+                if isSeries {
+                    let logo = try #require(SnapshotFrames.frames["welcome-card-logo"], "\(label): no logo")
                     #expect(logo.minY >= header - 0.5, "\(label): the logo's top \(logo.minY) is cut by the header (\(header))")
                 }
                 #expect(page.maxY <= surface.maxY + 0.5, "\(label): the page's foot \(page.maxY) runs past the card's (\(surface.maxY))")
-
-                if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                    SnapshotPNG.write(
-                        SnapshotWindow.draw(window),
-                        to: URL(filePath: folder).appending(path: "welcome-card-swap-\(poseName)-\(percent).png")
-                    )
-                }
             }
         }
 

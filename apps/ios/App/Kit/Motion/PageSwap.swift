@@ -85,9 +85,12 @@ struct PageSwapStage<Page: Hashable, Content: View>: View {
         let settled = still == nil ? mounted == page : frame?.showsTarget == true
 
         content(drawn)
-            .id(drawn)
             // The page itself never fades in or out by a transition: its
-            // opacity below is the swap's.
+            // opacity below is the swap's. Set on both sides of the
+            // identity, so the page replaced inside the resize's animation
+            // goes at once whichever one governs it.
+            .transition(.identity)
+            .id(drawn)
             .transition(.identity)
             // One layer fades, so nothing inside shows through another.
             .compositingGroup()

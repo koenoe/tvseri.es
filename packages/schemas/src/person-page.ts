@@ -1,12 +1,11 @@
 import * as v from 'valibot';
 
+import { readonlyArray } from './readonly';
+
 /**
  * Each answer is a schema (unknown keys stripped) that the API's route tests
  * parse; the types are their outputs.
  */
-
-const list = <TItem extends v.GenericSchema>(item: TItem) =>
-  v.pipe(v.array(item), v.readonly());
 
 const PersonLinkTypeSchema = v.picklist([
   'imdb',
@@ -29,7 +28,7 @@ export type PersonLink = Readonly<v.InferOutput<typeof PersonLinkSchema>>;
 
 /** `GET /person/:id/external-ids`: the Socials row, in a fixed order */
 export const PersonLinksSchema = v.object({
-  links: list(PersonLinkSchema),
+  links: readonlyArray(PersonLinkSchema),
 });
 
 export type PersonLinks = Readonly<v.InferOutput<typeof PersonLinksSchema>>;
@@ -42,14 +41,14 @@ const PersonShowUpcomingSchema = v.object({
 
 /** One show of a person, cast and crew credits merged */
 const PersonShowSchema = v.object({
-  characters: list(v.string()),
+  characters: readonlyArray(v.string()),
   /**
    * Episodes per crew job ("Directed 2 episodes"), one entry per distinct
    * job in the order they first appear: the most TMDB gives for that job on
    * the show, 0 when missing. Only set when the show has crew credits.
    */
   crewJobs: v.optional(
-    list(v.object({ episodeCount: v.number(), job: v.string() })),
+    readonlyArray(v.object({ episodeCount: v.number(), job: v.string() })),
   ),
   /** Episodes he is credited in (the most of his credits for the show) */
   episodeCount: v.number(),
@@ -62,7 +61,7 @@ const PersonShowSchema = v.object({
   isGuest: v.boolean(),
   /** A character marked "(voice)": the Voice filter */
   isVoice: v.boolean(),
-  jobs: list(v.string()),
+  jobs: readonlyArray(v.string()),
   name: v.string(),
   /** TMDB's popularity, Known for's tie-break */
   popularity: v.optional(v.number()),
@@ -99,11 +98,11 @@ export type PersonShowCounts = Readonly<
 export const PersonShowsSchema = v.object({
   counts: PersonShowCountsSchema,
   /** "As himself": talk shows, award shows, documentaries; newest first */
-  self: list(PersonShowSchema),
+  self: readonlyArray(PersonShowSchema),
   /** Newest first, undated last */
-  shows: list(PersonShowSchema),
+  shows: readonlyArray(PersonShowSchema),
   /** Upcoming group: dated (soonest first), then in development */
-  upcoming: list(PersonShowSchema),
+  upcoming: readonlyArray(PersonShowSchema),
 });
 
 export type PersonShows = Readonly<v.InferOutput<typeof PersonShowsSchema>>;
@@ -131,7 +130,7 @@ const PersonCareerRowSchema = v.object({
    * year without a season is a break in the bar. Absent when TMDB has no
    * seasons (draw one continuous bar).
    */
-  years: v.optional(list(v.number())),
+  years: v.optional(readonlyArray(v.number())),
 });
 
 export type PersonCareerRow = Readonly<
@@ -163,11 +162,11 @@ export const PersonCareerSchema = v.object({
     count: v.number(),
     firstYear: v.optional(v.number()),
     lastYear: v.optional(v.number()),
-    ticks: list(PersonCareerGuestTickSchema),
+    ticks: readonlyArray(PersonCareerGuestTickSchema),
   }),
   /** Series (not guest roles), oldest start first */
-  rows: list(PersonCareerRowSchema),
-  upcoming: list(PersonCareerUpcomingSchema),
+  rows: readonlyArray(PersonCareerRowSchema),
+  upcoming: readonlyArray(PersonCareerUpcomingSchema),
 });
 
 export type PersonCareer = Readonly<v.InferOutput<typeof PersonCareerSchema>>;
@@ -184,7 +183,7 @@ const PersonCollaboratorSchema = v.object({
   name: v.string(),
   /** "Actor", or the job they share most ("Director", "Writer") */
   role: v.string(),
-  showIds: list(v.number()),
+  showIds: readonlyArray(v.number()),
   slug: v.string(),
 });
 
@@ -194,7 +193,7 @@ export type PersonCollaborator = Readonly<
 
 /** `GET /person/:id/collaborators`, most shows first */
 export const PersonCollaboratorsSchema = v.object({
-  collaborators: list(PersonCollaboratorSchema),
+  collaborators: readonlyArray(PersonCollaboratorSchema),
 });
 
 export type PersonCollaborators = Readonly<
@@ -229,9 +228,9 @@ const PersonChildSchema = v.object({
 export type PersonChild = Readonly<v.InferOutput<typeof PersonChildSchema>>;
 
 const PersonFamilySchema = v.object({
-  children: list(PersonChildSchema),
+  children: readonlyArray(PersonChildSchema),
   /** Oldest marriage first */
-  spouses: list(PersonSpouseSchema),
+  spouses: readonlyArray(PersonSpouseSchema),
 });
 
 export type PersonFamily = Readonly<v.InferOutput<typeof PersonFamilySchema>>;
@@ -261,9 +260,9 @@ export type PersonAwardGroup = Readonly<
 
 const PersonAwardsSchema = v.object({
   /** Most wins first */
-  groups: list(PersonAwardGroupSchema),
+  groups: readonlyArray(PersonAwardGroupSchema),
   /** Every award, wins first then newest: the "All nominations" page */
-  items: list(PersonAwardSchema),
+  items: readonlyArray(PersonAwardSchema),
   /** Nominations that did not become a win */
   nominations: v.number(),
   /** wins + nominations: "All 87 nominations" */
@@ -311,7 +310,7 @@ export const PersonWatchedSchema = v.object({
   /** Sum of `episodesWatched` */
   episodes: v.number(),
   /** Most episodes first */
-  items: list(PersonWatchedItemSchema),
+  items: readonlyArray(PersonWatchedItemSchema),
   /** Of his shows (merged credits, upcoming included, no "Self") the viewer watched at least one episode of */
   shows: v.number(),
   /** His shows: `counts.all` of `/person/:id/shows` */
@@ -348,7 +347,7 @@ export type PersonKnownForItem = Readonly<
  * ranked by the API (`rankKnownFor`), most reach first
  */
 export const PersonKnownForSchema = v.object({
-  items: list(PersonKnownForItemSchema),
+  items: readonlyArray(PersonKnownForItemSchema),
 });
 
 export type PersonKnownFor = Readonly<

@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 
+import type { TasteLevel } from './circle-people';
 import type { ListItem } from './list';
 import { readonlyArray, readonlyObject } from './readonly';
 import { WatchSourceSchema } from './watch-source';
@@ -67,14 +68,6 @@ const WaitingForSchema = readonlyObject({
 });
 
 export type WaitingFor = v.InferOutput<typeof WaitingForSchema>;
-
-export type TasteLevel =
-  | 'very-low'
-  | 'low'
-  | 'medium'
-  | 'high'
-  | 'very-high'
-  | 'super';
 
 /** A show named in the match card or the New to you picks */
 export type TasteShow = Readonly<{

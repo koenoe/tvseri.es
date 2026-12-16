@@ -1,14 +1,12 @@
 import * as v from 'valibot';
 
-import { PasskeyNameSchema } from '../passkeys';
+import { Base64UrlSchema, PasskeyNameSchema } from '../passkeys';
 
 /**
  * Settings' Passkeys in the app, over the same API calls as the web's.
  * Strict, like every app answer: fields are only ever added. Times are
  * instants: the app words them ("Added 3 Dec", "Last used yesterday").
  */
-
-const Base64UrlSchema = v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]+$/));
 
 const AppPasskeySchema = v.strictObject({
   /** ISO instant */

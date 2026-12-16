@@ -7,7 +7,7 @@
 import * as v from 'valibot';
 
 import type { LibraryOn } from './library-page';
-import type { SharedShow, TasteLevel } from './profile-page';
+import type { SharedShow } from './profile-page';
 
 /** What someone is watching now: their Up next's first series (`watchingNowOf`) */
 export const WatchingNowSchema = v.object({
@@ -26,7 +26,9 @@ export const TASTE_LEVELS = [
   'high',
   'very-high',
   'super',
-] as const satisfies ReadonlyArray<TasteLevel>;
+] as const;
+
+export type TasteLevel = (typeof TASTE_LEVELS)[number];
 
 const SHARED_RELATIONS = [
   'both-favourite',

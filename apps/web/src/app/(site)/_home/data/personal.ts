@@ -149,9 +149,14 @@ export async function getContinueWatching(
  */
 export const getSetup = (
   session: ViewerSession,
+  region: string,
   connections?: SetupFacts['connections'],
 ): Promise<AppSetup | null | undefined> =>
-  viewerSetup(session.accessToken, { connections, user: session.user });
+  viewerSetup(session.accessToken, {
+    connections,
+    region,
+    user: session.user,
+  });
 
 /** Because you watched X: the API's picks, planned on the page in `rows.ts` */
 export const readBecauseYouWatched = (accessToken: string, day: string) =>

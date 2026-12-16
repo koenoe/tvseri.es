@@ -16,6 +16,7 @@ import {
 } from '@/lib/db/list/keys';
 import { queryAll } from '@/lib/db/query';
 import { type CalendarInput, getAllWatchedForTvSeries } from '@/lib/db/watched';
+import { watchingNowChanged } from '@/lib/db/watchingNow';
 import { createLimiter } from '@/utils/limit';
 
 /**
@@ -141,12 +142,17 @@ export const writeRollup = async (
     ExpressionAttributeValues: marshall({ ':asOf': asOf }),
     TableName: Resource.Lists.name,
   };
-  return writeIf(
+  const written = await writeIf(
     new PutItemCommand({
       ...guard,
       Item: marshall(toRecord(userId, seriesId, items, asOf)),
     }),
   );
+  // What they are watching now is worked out from the summaries too
+  if (written) {
+    await watchingNowChanged(userId);
+  }
+  return written;
 };
 
 /** Whether every show of the user has a summary (the nightly job built them) */
@@ -219,9 +225,15 @@ export const readAllRollups = async (
  * answers []. A show missing from the answer has no usable summary
  * (overflow, or incomplete).
  */
+type ReadOptions = Readonly<{
+  /** Read the summaries consistently (an answer stored right after a write) */
+  consistent?: boolean;
+}>;
+
 const readRollups = async (
   userId: string,
   seriesIds: ReadonlyArray<number>,
+  { consistent = false }: ReadOptions = {},
 ): Promise<ReadonlyMap<number, ShowItems>> => {
   const ids = [...new Set(seriesIds)];
   if (ids.length === 0) {
@@ -233,6 +245,7 @@ const readRollups = async (
       [ROLLUP_META_SK, ...ids.map((id) => `${ROLLUP_SHOW_PREFIX}${id}`)].map(
         (sk) => marshall(keyOf(userId, sk)),
       ),
+      consistent ? { ConsistentRead: true } : {},
     )
   ).map((raw) => unmarshall(raw) as Record<string, unknown> & { sk: string });
   const complete = isComplete(
@@ -339,8 +352,9 @@ export const buildRollups = async (
 export const readShowItems = async (
   userId: string,
   seriesIds: ReadonlyArray<number>,
+  options: ReadOptions = {},
 ): Promise<ReadonlyMap<number, ShowItems>> => {
-  const fromRollups = await readRollups(userId, seriesIds).catch(
+  const fromRollups = await readRollups(userId, seriesIds, options).catch(
     () => new Map<number, ShowItems>(),
   );
   const missing = [...new Set(seriesIds)].filter((id) => !fromRollups.has(id));

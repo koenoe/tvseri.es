@@ -1,6 +1,6 @@
 import { CirclePeopleSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { getSeriesFacts } from '@/lib/seriesFacts';
 
@@ -179,23 +179,51 @@ describe('GET /me/circle/people', () => {
     expect(people.following.some((row) => row.username === 'p000')).toBe(false);
   });
 
-  it('reads one library and one Up next per person (measured)', async () => {
+  it('reads one library per person and what they watch as stored (measured)', async () => {
     setup();
     for (const name of ['close', 'few', 'fan']) {
       await seedRollups(id(name));
     }
-    // A first view stores the series' facts (shared by every member)
+    // A first view stores the series' facts and what each person watches
     await request('/me/circle/people', { as: ME });
     const { report } = await measureReads(() =>
       request('/me/circle/people', { as: ME }),
     );
     console.info('circle reads per view', JSON.stringify(report));
-    // 2 follow Queries + my library (2) + 5 people × (library 2 + In
-    // progress 1); one users BatchGet each list, and for the 3 people with
-    // series in progress one of prefs, summaries and facts each
-    expect(report.commands.QueryCommand).toBe(2 + 2 + 5 * 3);
-    expect(report.commands.BatchGetItemCommand).toBe(2 + 3 * 3);
+    // 2 follow Queries + my library (2) + 5 people × library (2); one users
+    // BatchGet each list and one of what the 5 are watching
+    expect(report.commands.QueryCommand).toBe(2 + 2 + 5 * 2);
+    expect(report.commands.BatchGetItemCommand).toBe(2 + 1);
     expect(report.rru.Watched ?? 0).toBe(0);
+  });
+
+  it('works out what someone watches again on a new UTC day (measured)', async () => {
+    vi.useFakeTimers({
+      now: Date.parse('2026-11-12T23:00:00Z'),
+      toFake: ['Date'],
+    });
+    try {
+      setup();
+      for (const name of ['close', 'few', 'fan']) {
+        await seedRollups(id(name));
+      }
+      await request('/me/circle/people', { as: ME });
+      vi.setSystemTime(Date.parse('2026-11-13T00:30:00Z'));
+      const { report } = await measureReads(() =>
+        request('/me/circle/people', { as: ME }),
+      );
+      // as above, and each person's In progress (a consistent Query of the
+      // table) and, for the 3 with series in progress, one BatchGet each of
+      // prefs, summaries and facts; the answers stored again for the day
+      expect(report.commands.QueryCommand).toBe(2 + 2 + 5 * 3);
+      expect(report.commands.BatchGetItemCommand).toBe(2 + 1 + 3 * 3);
+      const again = await measureReads(() =>
+        request('/me/circle/people', { as: ME }),
+      );
+      expect(again.report.commands.BatchGetItemCommand).toBe(2 + 1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('8 follows and 2 followers with 300-show libraries (measured)', async () => {

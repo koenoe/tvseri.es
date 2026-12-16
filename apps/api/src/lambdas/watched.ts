@@ -15,6 +15,7 @@ import { changedOnlyDisplay } from '@/lib/db/watched';
 import { resyncShow } from '@/lib/listSync';
 import { applyWatchedCounterDeltas } from '@/lib/profileCounters';
 import { countsInStats, invalidateAllTimeStats } from '@/lib/stats';
+import { refreshWatchingNow } from '@/lib/watchingNow';
 
 type SeriesGroup = Readonly<{
   userId: string;
@@ -74,6 +75,8 @@ const markUsersActive = async (userIds: ReadonlySet<string>) => {
  * - Records are grouped per user+series and each group is synced once, from
  *   the show's current watched items (marking a 100-episode series watched
  *   gives one Query, one watchlist read and 2 list writes, not 300 writes).
+ * - Then what each member is watching now is worked out and stored
+ *   (`refreshWatchingNow`), once per member.
  * - List syncs and clearing a user's all-time stats (their years list) are
  *   idempotent, so a retried or bisected batch gives the same result. The
  *   year sections are not cleared: they follow the stats profile (fresh a
@@ -191,6 +194,14 @@ export const handler = async (event: DynamoDBStreamEvent) => {
       .map(syncSeries),
     markUsersActive(new Set([...activeUserIds].filter(isLive))),
   ]);
+  // What each member is watching now, once per member, after their shows
+  // were placed: the follow lists and Circle read it stored
+  const now = Date.now();
+  await Promise.all(
+    [...new Set([...groups.values()].map(({ userId }) => userId))]
+      .filter(isLive)
+      .map((userId) => refreshWatchingNow(userId, now)),
+  );
   const toInvalidate = [...allTimeToInvalidate].filter(isLive);
   if (toInvalidate.length > 0) {
     await invalidateAllTimeStats(toInvalidate);

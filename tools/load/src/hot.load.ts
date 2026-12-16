@@ -21,6 +21,7 @@ import {
   resetHttp,
   setUpstreamConditions,
 } from '../../../apps/api/test/fakeHttp';
+import { seedFollow } from '../../../apps/api/test/follows';
 import { seedLibrary, seedWatched } from '../../../apps/api/test/library';
 import { seedUser } from '../../../apps/api/test/seed';
 import { createFleet } from './fleet';
@@ -37,6 +38,10 @@ const WATCHED: ReadonlyArray<readonly [number, number]> = [
   [1, 1],
   [1, 2],
 ];
+/** The people the viewer follows (a full follow-list page), each watching `IN_PROGRESS` */
+const FOLLOWED = 24;
+const followedId = (index: number) =>
+  `01JLOADHOTFOLLOWED${String(index).padStart(8, '0')}`;
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
@@ -68,26 +73,48 @@ const calls = (date: string, week: string): ReadonlyArray<Call> => {
       '/me/overview',
       `/me/person/${castOf(1)[0]}/watched`,
     ].map((path) => ({ as: USER, kind: 'me', path })),
+    ...watchingCalls(),
   ];
 };
 
-/** The viewer as the watched stream leaves them: items and per-show summaries */
-const seedViewer = async () => {
-  seedUser({ country: 'US', id: USER });
-  seedLibrary(USER, { IN_PROGRESS, WATCHLIST: [7, 8, 9] });
+const watchingCalls = (): ReadonlyArray<Call> => [
+  { as: USER, kind: 'circle', path: '/me/circle/people' },
+  {
+    as: USER,
+    kind: 'following',
+    path: `/user/${USER}/following?include=watching&limit=24`,
+  },
+];
+
+/** A member as the watched stream leaves them: items and per-show summaries */
+const seedMember = async (userId: string, offset: number) => {
+  seedLibrary(userId, { IN_PROGRESS, WATCHLIST: [7, 8, 9] });
   const { writeRollup } = await import('@/lib/rollups');
   for (const seriesId of IN_PROGRESS) {
-    seedWatched(USER, seriesId, WATCHED);
+    seedWatched(userId, seriesId, WATCHED);
     await writeRollup(
-      USER,
+      userId,
       seriesId,
       WATCHED.map(([seasonNumber, episodeNumber], index) => ({
         episodeNumber,
         seasonNumber,
-        watchedAt: Date.parse('2026-11-10T20:00:00Z') + index * 1000,
+        watchedAt:
+          Date.parse('2026-11-10T20:00:00Z') + offset * 60_000 + index * 1000,
       })),
       START,
     );
+  }
+};
+
+/** The viewer, and the people they follow (each one's Up next differs) */
+const seedViewer = async () => {
+  seedUser({ country: 'US', id: USER });
+  await seedMember(USER, 0);
+  for (let index = 0; index < FOLLOWED; index++) {
+    const id = followedId(index);
+    seedUser({ id, username: `followed${index}` });
+    await seedMember(id, index + 1);
+    seedFollow(USER, id, START - (index + 1) * 60_000);
   }
 };
 
@@ -139,6 +166,29 @@ const runHot = async () => {
     return fleet.handle(call.path, { headers, method: 'GET' });
   };
 
+  /** One request's DynamoDB commands and upstream calls */
+  const measureOne = async (call: Call) => {
+    const dynamoBefore = dynamoCommands;
+    const upstreamBefore = upstreamCalls;
+    await request(call);
+    return {
+      dynamo: dynamoCommands - dynamoBefore,
+      upstream: upstreamCalls - upstreamBefore,
+    };
+  };
+  type Once = Awaited<ReturnType<typeof measureOne>>;
+  const watching = new Map<string, Record<string, Once>>();
+  const recordWatching = async (moment: string) => {
+    for (const call of watchingCalls()) {
+      const byMoment = watching.get(call.kind) ?? {};
+      byMoment[moment] = await measureOne(call);
+      watching.set(call.kind, byMoment);
+    }
+  };
+
+  // What someone is watching, first: on empty caches (no facts stored)
+  await recordWatching('firstView');
+
   // Two passes fill the Cache table and the instance's memory caches
   for (let pass = 0; pass < 2; pass++) {
     for (const call of list) await request(call);
@@ -181,6 +231,19 @@ const runHot = async () => {
     roundsByKind.set(kind, Math.max(roundsByKind.get(kind) ?? 0, rounds));
   }
 
+  holdAnswers = false;
+  // A new UTC day, for each view first: what was worked out the day before
+  // is read again (Circle and the follow list share people, so each gets a
+  // day of its own)
+  const firstDay = Math.ceil((Date.now() + 1) / 86_400_000) * 86_400_000;
+  for (const [index, call] of watchingCalls().entries()) {
+    vi.setSystemTime(firstDay + index * 86_400_000 + 60_000);
+    const byMoment = watching.get(call.kind) ?? {};
+    byMoment.nextDayFirst = await measureOne(call);
+    byMoment.nextDaySecond = await measureOne(call);
+    watching.set(call.kind, byMoment);
+  }
+
   const report = {
     commit: process.env.LOAD_LABEL ?? 'unlabelled',
     dynamoPerRequest: mean(all.map((sample) => sample.dynamo)),
@@ -218,6 +281,7 @@ const runHot = async () => {
     requestsPerSecond: Math.round(all.length / elapsed),
     scenario: 'hot',
     upstreamPerRequest: mean(all.map((sample) => sample.upstream)),
+    watching: Object.fromEntries(watching),
   };
   writeReport(report);
   vi.useRealTimers();

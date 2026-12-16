@@ -13,6 +13,8 @@ import { describe, expect, it } from 'vitest';
 const MODULES = {
   'components/remote/keys': () => import('@/components/remote/keys'),
   'lib/account/usernameHint': () => import('@/lib/account/usernameHint'),
+  'lib/connections/connectOrder': () =>
+    import('@/lib/connections/connectOrder'),
   'lib/connections/copy': () => import('@/lib/connections/copy'),
   'lib/connections/serviceOrder': () =>
     import('@/lib/connections/serviceOrder'),
@@ -158,6 +160,8 @@ const MODULES = {
   'lib/stats/worldDots': () => import('@/lib/stats/worldDots'),
   'lib/viewer/profileRole': () => import('@/lib/viewer/profileRole'),
   'lib/viewer/setupHintKey': () => import('@/lib/viewer/setupHintKey'),
+  'lib/watchProviders/appService': () =>
+    import('@/lib/watchProviders/appService'),
   'lib/watchProviders/dropped': () => import('@/lib/watchProviders/dropped'),
   'lib/watchProviders/pickWhere': () =>
     import('@/lib/watchProviders/pickWhere'),

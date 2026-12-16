@@ -22,6 +22,7 @@ import { countQuery } from '../count';
 import { decodeCursor, encodeCursor } from '../cursor';
 import { prefsKey, readPrefIds, toSeriesPrefs } from '../prefs';
 import { queryAll, queryPages } from '../query';
+import { watchingNowChanged, watchingNowChangedItem } from '../watchingNow';
 import {
   isCustomList,
   LIST_PREFIX,
@@ -266,6 +267,9 @@ const toListItemRecord = (input: AddToListInput) => {
   });
 };
 
+/** What someone is watching now is worked out from In progress (`lib/watchingNow`) */
+const WATCHING_FROM = 'IN_PROGRESS';
+
 export const addToList = async (input: AddToListInput) => {
   await client.send(
     new PutItemCommand({
@@ -273,6 +277,9 @@ export const addToList = async (input: AddToListInput) => {
       TableName: Resource.Lists.name,
     }),
   );
+  if (input.listId === WATCHING_FROM) {
+    await watchingNowChanged(input.userId);
+  }
 };
 
 export const removeFromList = async (
@@ -291,6 +298,9 @@ export const removeFromList = async (
   });
 
   await client.send(command);
+  if (input.listId === WATCHING_FROM) {
+    await watchingNowChanged(input.userId);
+  }
 };
 
 /**
@@ -341,6 +351,11 @@ export const moveListItems = async (
       sk: listItemSk(listId, input.id),
     });
   const put = input.put;
+  const writesWatchingFrom = [
+    put?.listId,
+    ...input.remove.flatMap(({ listId, read }) => (read ? [listId] : [])),
+    ...(input.alsoRemove ?? []),
+  ].includes(WATCHING_FROM);
   // Only a failed condition means the lists changed; a conflict or
   // throttling throws, so the caller retries rather than skips
   const refused = await transactIf(
@@ -389,6 +404,7 @@ export const moveListItems = async (
         ...(input.alsoRemove ?? []).map((listId) => ({
           Delete: { Key: keyOf(listId), TableName },
         })),
+        ...(writesWatchingFrom ? [watchingNowChangedItem(input.userId)] : []),
       ],
     }),
   );
@@ -703,4 +719,29 @@ export const getListEntries = async (
     }
   }
   return entries;
+};
+
+/**
+ * A default list's ids, newest first as gsi2 orders them, read from the
+ * table itself so the read is consistent: for an answer stored right after a
+ * write (`lib/watchingNow`), which a lagging index could miss
+ */
+export const getListIdsByRecency = async (
+  userId: string,
+  listId: string,
+): Promise<number[]> => {
+  const items = await queryAll<Readonly<{ createdAt?: number; id: number }>>({
+    ConsistentRead: true,
+    ExpressionAttributeNames: { '#createdAt': 'createdAt', '#id': 'id' },
+    ExpressionAttributeValues: marshall({
+      ':pk': userPk(userId),
+      ':prefix': listItemPrefix(listId),
+    }),
+    KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
+    ProjectionExpression: '#id, #createdAt',
+    TableName: Resource.Lists.name,
+  });
+  return items
+    .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+    .map((item) => item.id);
 };

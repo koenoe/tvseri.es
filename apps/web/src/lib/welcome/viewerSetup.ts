@@ -14,7 +14,10 @@ import { resolveSetupAnswer } from './setupPreview';
  * connected services (`GET /me/connections`). null or left out: not known.
  */
 export type SetupFacts = Readonly<{
-  user: Pick<User, 'createdAt' | 'username' | 'welcomeDismissedAt'>;
+  user: Pick<
+    User,
+    'createdAt' | 'username' | 'watchProviders' | 'welcomeDismissedAt'
+  >;
   connections?: ReadonlyArray<unknown> | null;
 }>;
 
@@ -44,14 +47,19 @@ export const setupKnownClosed = ({ connections, user }: SetupFacts): boolean =>
  */
 export async function viewerSetup(
   accessToken: string,
-  facts: SetupFacts,
+  /** `region`: where the member's services are listed (`resolveRegion`), for the art's services */
+  facts: SetupFacts & Readonly<{ region: string }>,
 ): Promise<AppSetup | null | undefined> {
   if (setupKnownClosed(facts)) {
     return null;
   }
   try {
     const status = await readSetup(accessToken);
-    return await resolveSetupAnswer(status, facts.user.username);
+    return await resolveSetupAnswer(status, {
+      handle: facts.user.username,
+      picked: facts.user.watchProviders ?? [],
+      region: facts.region,
+    });
   } catch (error) {
     if (error instanceof ApiError) {
       return undefined;

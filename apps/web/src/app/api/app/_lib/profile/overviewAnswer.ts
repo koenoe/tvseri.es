@@ -325,6 +325,7 @@ export async function answerProfileOverview(
     ownerBlock = await buildOwnerOverview(
       viewer,
       user.username,
+      region,
       overviewRaw,
       now,
       today,
@@ -352,6 +353,7 @@ export async function answerProfileOverview(
 async function buildOwnerOverview(
   viewer: ViewerContext,
   username: string,
+  region: string,
   overview: Overview | null,
   now: number,
   today: string,
@@ -365,7 +367,13 @@ async function buildOwnerOverview(
           accessToken: token,
           schema: SetupStatusSchema,
         }),
-      ).then((status) => resolveSetupAnswer(status, username)),
+      ).then(async (status) =>
+        resolveSetupAnswer(status, {
+          handle: username,
+          picked: (await viewer.user())?.watchProviders ?? [],
+          region,
+        }),
+      ),
       optionalProfileRead(
         apiFetch<Circle>('/me/circle', { accessToken: token }),
       ),

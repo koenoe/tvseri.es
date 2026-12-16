@@ -2,6 +2,7 @@ import { cookieViewer } from '@/auth/viewerContext';
 import SetupHint from '@/components/setup/SetupHint';
 import SetupRow from '@/components/setup/SetupRow';
 import SetupRowGhost from '@/components/setup/SetupRowGhost';
+import { resolveRegion } from '@/lib/geo';
 import profilePath from '@/lib/routing/profilePath';
 import { setupHintOf } from '@/lib/welcome/setupHint';
 import { viewerSetup } from '@/lib/welcome/viewerSetup';
@@ -27,7 +28,10 @@ export default async function OwnerSetup({
   if (!user) {
     return null;
   }
-  const setup = await viewerSetup(profile.accessToken, { user });
+  const setup = await viewerSetup(profile.accessToken, {
+    region: await resolveRegion(user),
+    user,
+  });
   // not known (the read failed): nothing drawn, the hint left as it was
   if (setup === undefined) {
     return null;

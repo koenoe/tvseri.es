@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { DAY, day, ep, facts, NOW, range, state, watched } from './fixtures';
-import { buildUpNext, watchingNowOf } from './upNext';
+import { buildUpNext, watchingNowHoldsUntil, watchingNowOf } from './upNext';
 
 describe('Up next', () => {
   it('is the first unwatched episode after the last watched one', () => {
@@ -213,5 +213,40 @@ describe('what someone is watching now', () => {
     expect(watchingNowOf([series(1, 3), snoozed])?.seriesId).toBe(1);
     expect(watchingNowOf([snoozed])).toBeNull();
     expect(watchingNowOf([])).toBeNull();
+  });
+});
+
+describe('how long what someone is watching now holds', () => {
+  const at = Date.parse('2026-11-12T15:30:00Z');
+  const midnight = Date.parse('2026-11-13T00:00:00Z');
+  const snooze = (snoozedUntil: number) => ({
+    paused: 'snooze' as const,
+    snoozedUntil,
+  });
+
+  it('holds until the next UTC midnight, when air dates move on', () => {
+    expect(watchingNowHoldsUntil([], at)).toBe(midnight);
+    expect(watchingNowHoldsUntil([], midnight)).toBe(midnight + DAY);
+  });
+
+  it('holds only until a snooze ends that day', () => {
+    const ends = Date.parse('2026-11-12T18:00:00Z');
+    expect(
+      watchingNowHoldsUntil([snooze(midnight + DAY), snooze(ends)], at),
+    ).toBe(ends);
+  });
+
+  it('passes over snoozes that ended and answers that are no snooze', () => {
+    expect(
+      watchingNowHoldsUntil(
+        [
+          snooze(at - 1),
+          snooze(at),
+          { paused: 'stop', snoozedUntil: at + 1 },
+          { paused: null, snoozedUntil: null },
+        ],
+        at,
+      ),
+    ).toBe(midnight);
   });
 });

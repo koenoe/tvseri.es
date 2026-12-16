@@ -299,6 +299,14 @@ describe('per-show summaries', () => {
     ).toEqual([]);
   });
 
+  it('a nightly run for an account with nothing left leaves no row at all (a redelivery after delete account’s sweep)', async () => {
+    seedUser();
+
+    await runNightly();
+
+    expect(db.dump('Lists')).toEqual([]);
+  });
+
   it('stores ls for the last regular watch’s source, recovers it on read, and heals legacy rollups without ls', async () => {
     seedUser();
     setupShows();

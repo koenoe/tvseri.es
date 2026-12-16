@@ -59,7 +59,8 @@ const homeSetup = cache(async () => {
     return null;
   }
   const session = { accessToken: ctx.accessToken, user };
-  return { session, setup: await getSetup(session, connections) };
+  const region = await resolveRegion(user);
+  return { session, setup: await getSetup(session, region, connections) };
 });
 
 /**

@@ -2,6 +2,7 @@ import { marshall } from '@aws-sdk/util-dynamodb';
 import type { DynamoDBRecord, DynamoDBStreamEvent } from 'aws-lambda';
 
 import { handler } from '@/lambdas/watched';
+import { WATCHING_NOW_SK } from '@/lib/db/list/keys';
 import { db } from './db';
 
 type Item = Record<string, unknown>;
@@ -67,12 +68,17 @@ export const withStream = async (change: () => Promise<unknown>) => {
   return records;
 };
 
-/** The user's list items in the Lists table (not the watch calendar's) */
+/**
+ * The user's list items in the Lists table (not the watch calendar's, nor
+ * what they are watching now)
+ */
 export const listItems = (userId: string) =>
   db
     .dump('Lists')
     .filter(
       (item) =>
-        item.pk === `USER#${userId}` && !String(item.sk).startsWith('AGG#'),
+        item.pk === `USER#${userId}` &&
+        !String(item.sk).startsWith('AGG#') &&
+        item.sk !== WATCHING_NOW_SK,
     )
     .sort((a, b) => String(a.sk).localeCompare(String(b.sk)));

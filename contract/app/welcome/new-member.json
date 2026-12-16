@@ -64,7 +64,7 @@
     "title": "Which services do you use?"
   },
   "setup": {
-    "action": "Pick your services",
+    "action": "Pick services",
     "bars": [
       {
         "done": false,
@@ -99,7 +99,7 @@
       }
     },
     "handle": "nina",
-    "heading": "Pick your streaming services",
+    "heading": "Where do you watch?",
     "line": "Your services next · 0 of 5 done",
     "next": "services",
     "posters": [],
@@ -107,7 +107,8 @@
       "address": "tvseri.es/u/",
       "available": "Available · yours immediately",
       "code": "S02E05",
-      "you": "you"
+      "you": "you",
+      "services": []
     },
     "title": "Finish setting up",
     "total": 5

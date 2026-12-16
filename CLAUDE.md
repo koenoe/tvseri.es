@@ -102,13 +102,15 @@ Upstreams: TMDB (series data, watch providers via JustWatch), OMDb (IMDb ratings
 
 `src/lambdas/` holds the non-HTTP handlers:
 
-- DynamoDB stream subscribers: `watched` (lists and per-series summaries) and `follow`.
+- DynamoDB stream subscribers: `watched` (lists, per-series summaries and what the member is watching now) and `follow`.
 - The Plex scrobble.
 - The streaming-service history sync, `connectionSync`: one resumable loop for every connected service, each read through its reader in `src/lib/connections/readers.ts`. The first sync is the member's own Sync now, from the day they choose ("How far back"); after it, `connectionSyncNightly` queues one a night that reads on from the last. It's the only function that may decrypt stored sessions.
 - Queues for metrics, account deletion and import undo; dominant-colour extraction.
 - Daily crons: watched-status validation and summary repair, metrics aggregation, the nightly connection sync.
 
 Each series in a member's Library sits on one shelf: Watching, Up to date, Watchlist, Stopped or Finished (`LIBRARY_SHELVES` in `packages/schemas/src/library-page.ts`, beside Favourites and All series). Snoozed and waiting-to-binge series stay on Watching, filtered by Status. `src/lib/listSync` decides the shelf; the `watched` stream and the daily watched-status job run it.
+
+What a member is watching now, as others see it (Circle, the follow lists), is Up next's first series (`watchingNowOf`), stored per member (`src/lib/watchingNow.ts`): every write to In progress, prefs or summaries marks it out of date, the `watched` stream and the daily job work it out again, and it holds until UTC midnight or a snooze's end. A new writer of those inputs goes through `lib/db/list`, `lib/db/prefs` or `lib/rollups`, never straight to the table.
 
 Every watched write stores where it came from (`source`, `WatchSource` in `packages/schemas/src/watch-source.ts`); older items get theirs from `watchSourceOf`, and History's `?from=` filter, the per-source counters and the members' views (`routes/user/watchedView.ts`, never `importId`) all follow it. A sync skips a match the viewer marked "Not this show" (`lib/db/connections/notThisShow.ts`).
 

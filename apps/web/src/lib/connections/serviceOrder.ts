@@ -1,12 +1,8 @@
-import {
-  CONNECTION_SERVICES,
-  type ConnectionService,
-  type ConnectionStatus,
-  isManualSync,
-} from '@tvseri.es/schemas';
+import type { ConnectionService, ConnectionStatus } from '@tvseri.es/schemas';
 import { connectionServiceOf } from '@tvseri.es/utils';
 
 import { serviceCardPill } from './cardPill';
+import { connectOrder } from './connectOrder';
 import { serviceStateFrom } from './serviceState';
 
 type Facts = Pick<
@@ -34,8 +30,8 @@ const rankOf = (status: Facts | null | undefined, yours: boolean): number => {
 
 /**
  * The cards' order, Settings' Connected apps and the welcome's alike: by
- * rank, and within one in the member's order (Your services), then the
- * page's fixed order. `more`: where "More you can connect" starts, the
+ * rank, and within one in the connect order (`connectOrder`: the member's
+ * order, then the fixed one). `more`: where "More you can connect" starts, the
  * length when nothing is under it. `manual: false` leaves out the services
  * that sync only by hand (the welcome never offers them).
  */
@@ -46,20 +42,13 @@ export function serviceOrder(
   { manual = true }: Readonly<{ manual?: boolean }> = {},
 ): Readonly<{ more: number; order: ReadonlyArray<ConnectionService> }> {
   const yours = list.flatMap((provider) => connectionServiceOf(provider) ?? []);
-  const place = (service: ConnectionService) => {
-    const at = yours.indexOf(service);
-    return at === -1 ? yours.length + CONNECTION_SERVICES.indexOf(service) : at;
-  };
-  const offered = manual
-    ? CONNECTION_SERVICES
-    : CONNECTION_SERVICES.filter((service) => !isManualSync(service));
-  const ranked = offered
+  // a stable sort: within a rank, the connect order
+  const ranked = connectOrder(list, { manual })
     .map((service) => ({
-      place: place(service),
       rank: rankOf(statuses[service], yours.includes(service)),
       service,
     }))
-    .sort((a, b) => a.rank - b.rank || a.place - b.place);
+    .sort((a, b) => a.rank - b.rank);
   const more = ranked.findIndex(({ rank }) => rank === MORE);
   return {
     more: more === -1 ? ranked.length : more,

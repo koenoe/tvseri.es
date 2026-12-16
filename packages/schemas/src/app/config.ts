@@ -181,7 +181,7 @@ export const AppConfigAnswerSchema = v.strictObject({
   }),
   /** What the app needs of the welcome before (or without) its own answer */
   welcome: v.strictObject({
-    /** "Welcome didn’t load.": the failed screen's heading */
+    /** "Welcome didn’t load": the failed screen's heading */
     failed: v.string(),
     /** "Check your connection and try again.": the line under it */
     failedBody: v.string(),

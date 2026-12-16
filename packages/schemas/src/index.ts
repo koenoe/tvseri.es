@@ -73,6 +73,7 @@ export * from './series-facts';
 export * from './series-prefs';
 export * from './series-states';
 export * from './series-summary';
+export * from './spotlightLine';
 export * from './stats';
 export * from './stats-segments';
 export * from './stats-zone';

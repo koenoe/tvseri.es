@@ -45,7 +45,7 @@
     ]
   },
   "welcome": {
-    "failed": "Welcome didn’t load.",
+    "failed": "Welcome didn’t load",
     "failedBody": "Check your connection and try again.",
     "later": "Set up later",
     "steps": [

@@ -25,8 +25,8 @@ export const WELCOME_COPY = {
     /** The indicator's label: `{n}` the step, `{total}` the steps */
     step: 'Step {n} of {total}',
   },
-  /** The app's line when the welcome itself can't be read (`GET /config`) */
-  failed: 'Welcome didn’t load.',
+  /** The app: the heading when its welcome can't be read (`GET /config`) */
+  failed: 'Welcome didn’t load',
   /** The app: the line under it */
   failedBody: 'Check your connection and try again.',
   grid: {

@@ -113,7 +113,7 @@ describe('AppConfigAnswerSchema', () => {
       settings: APP_CONFIG_DEFAULTS.settings,
       signIn: APP_CONFIG_DEFAULTS.signIn,
       welcome: {
-        failed: 'Welcome didn’t load.',
+        failed: 'Welcome didn’t load',
         failedBody: 'Check your connection and try again.',
         later: 'Set up later',
         steps: ['services', 'watching', 'watched', 'username', 'history'],

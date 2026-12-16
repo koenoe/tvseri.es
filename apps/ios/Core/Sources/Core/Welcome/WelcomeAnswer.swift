@@ -1,10 +1,10 @@
 import Foundation
 
 /// What a welcome card answers for one series: the watching step's ("I'm
-/// up to…" with the episode tapped, Just started, Seen it all, Remove, or
-/// Watchlist for a series not out yet) and the watched step's season stops
-/// (Up to season n; the last aired season is all of it). The web's
-/// `WelcomeAnswer` (`lib/welcome/answers.ts`).
+/// up to…" with the episode tapped, Just started, Remove, or Watchlist for
+/// a series not out yet) and the watched step's (All of it as `seenAll`, a
+/// tile's tap too, and the season stops: Up to season n; the last aired
+/// season is all of it). The web's `WelcomeAnswer` (`lib/welcome/answers.ts`).
 public enum WelcomeAnswer: Sendable, Equatable {
     case started
     case upTo(Episode.Ref)

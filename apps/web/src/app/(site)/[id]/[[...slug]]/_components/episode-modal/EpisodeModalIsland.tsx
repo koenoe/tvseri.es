@@ -7,10 +7,11 @@ import { useLoader } from '@/lib/lazy/useLoader';
 import useOpenedOnce from '@/lib/lazy/useOpenedOnce';
 import whenIdle from '@/lib/lazy/whenIdle';
 import { isKnownEpisode } from '@/lib/series/episodes/episodeSteps';
+import { toNumberParam } from '@/lib/series/numberParam';
 import { prefetchEpisode } from '@/lib/series/useEpisodeData';
 import { requestSeason } from '@/lib/series/useSeasonEpisodes';
 import { useShow } from '../../_lib/ShowProvider';
-import { closeEpisode, toNumberParam } from '../../_lib/urlState';
+import { closeEpisode } from '../../_lib/urlState';
 import useShowQuery from '../../_lib/useShowQuery';
 import { episodeModal, preloadEpisodeModal } from './episodeModalChunk';
 

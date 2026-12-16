@@ -5,12 +5,12 @@ import {
   TextLine,
 } from '@/components/ui/ghost/ghosts';
 import { routeGlyph, shuffleGlyph } from '@/components/ui/icon/glyphs';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
 import { ANOTHER_PATH_LABEL } from '@/lib/home/connectedByCopy';
 import { TOY_TITLE } from '@/lib/home/homeCopy';
 import { MomentFrame } from '../../feature/Moment';
-import { PAGE_COLUMN } from '../../frame';
 import { CHAIN, LINK_BOX } from './Chain';
 import {
   CONNECTED_CARD,

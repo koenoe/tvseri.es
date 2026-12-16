@@ -7,10 +7,10 @@ import CrossFade from '@/components/motion/CrossFade';
 import { TEXT_ARRIVAL_VARIANTS } from '@/components/motion/textArrival';
 import Button from '@/components/ui/button/Button';
 import { shuffleGlyph } from '@/components/ui/icon/glyphs';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import { TOY_TITLE } from '@/lib/home/homeCopy';
 import { ANOTHER_PAIR_LABEL, versusAnnouncement } from '@/lib/home/versusCopy';
 import type { Side } from '@/lib/home/versusRows';
-import { PAGE_COLUMN } from '../../frame';
 import useWarmSet from '../useWarmSet';
 import { nextChoice } from './deck';
 import {

@@ -5,10 +5,10 @@ import {
   TextLine,
 } from '@/components/ui/ghost/ghosts';
 import { shuffleGlyph } from '@/components/ui/icon/glyphs';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import cn from '@/lib/cn';
 import { ANOTHER_PAIR_LABEL, VERSUS_HINT } from '@/lib/home/versusCopy';
 import { ROW_LABELS } from '@/lib/home/versusRows';
-import { PAGE_COLUMN } from '../../frame';
 import {
   VERSUS_CARD,
   VERSUS_MIDDLE,

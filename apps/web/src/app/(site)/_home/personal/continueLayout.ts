@@ -2,9 +2,9 @@ import type {
   LaneRowGhostLayout,
   LaneRowLayout,
 } from '@/components/lane-row/laneRowLayout';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import { SEGMENT_CLASS, SEGMENT_OFF } from '@/components/ui/progress/Segments';
 import cn from '@/lib/cn';
-import { PAGE_COLUMN } from '../frame';
 
 /**
  * Continue watching's layout, shared by the loaded section

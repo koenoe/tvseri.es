@@ -1,6 +1,6 @@
 import type { Feature } from '@tvseri.es/schemas';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import { deckCopy } from '@/lib/home/didYouKnowFacts';
-import { PAGE_COLUMN } from '../../frame';
 import { MomentFrame } from '../Moment';
 import FactDeck from './FactDeck';
 import FactSlide from './FactSlide';

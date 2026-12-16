@@ -1,6 +1,6 @@
 import type { Feature } from '@tvseri.es/schemas';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import { bingeChoices } from '@/lib/home/bingeChoices';
-import { PAGE_COLUMN } from '../../frame';
 import { MomentFrame } from '../Moment';
 import BingeCalculator from './BingeCalculator';
 

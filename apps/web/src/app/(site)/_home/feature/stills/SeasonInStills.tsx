@@ -6,6 +6,7 @@ import {
   arrowRightGlyph,
   variantFilmStripGlyph,
 } from '@/components/ui/icon/glyphs';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import { FEATURE_TITLE, openLabel } from '@/lib/home/homeCopy';
 import {
@@ -14,7 +15,6 @@ import {
   seasonStills,
 } from '@/lib/home/stillsCopy';
 import showPath from '@/lib/routing/showPath';
-import { PAGE_COLUMN } from '../../frame';
 import { MomentFrame } from '../Moment';
 import {
   STILLS_CARD,

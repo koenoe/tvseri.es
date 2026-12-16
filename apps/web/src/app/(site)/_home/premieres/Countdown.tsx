@@ -6,13 +6,13 @@ import {
   buttonStyles,
 } from '@/components/ui/button/buttonStyles';
 import { arrowRightGlyph, calendarGlyph } from '@/components/ui/icon/glyphs';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import TileLink from '@/components/ui/tile/TileLink';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import { COUNTDOWN_TITLE, openLabel } from '@/lib/home/homeCopy';
 import { countdownChip } from '@/lib/home/premiereFormat';
 import showPath from '@/lib/routing/showPath';
 import { MomentFrame } from '../feature/Moment';
-import { PAGE_COLUMN } from '../frame';
 import CountdownBody from './CountdownBody';
 import CountdownSwitch, { type CountdownSlide } from './CountdownSwitch';
 import { COUNTDOWN_LABEL } from './countdownLayout';

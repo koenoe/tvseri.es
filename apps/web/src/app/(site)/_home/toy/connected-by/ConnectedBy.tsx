@@ -1,12 +1,12 @@
 import type { ConnectedPath } from '@tvseri.es/schemas';
 
 import { routeGlyph } from '@/components/ui/icon/glyphs';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import { pathTitle } from '@/lib/home/connectedByCopy';
 import { TOY_TITLE } from '@/lib/home/homeCopy';
 import { endOf, startOf } from '@/lib/home/viewerPaths';
 import { MomentFrame } from '../../feature/Moment';
-import { PAGE_COLUMN } from '../../frame';
 import Chain from './Chain';
 import { CONNECTED_CARD, PATH_LABEL } from './layout';
 import PathSwitcher from './PathSwitcher';

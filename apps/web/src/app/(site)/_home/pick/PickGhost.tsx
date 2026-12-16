@@ -7,8 +7,8 @@ import {
   PULSE,
   TextLine,
 } from '@/components/ui/ghost/ghosts';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import cn from '@/lib/cn';
-import { PAGE_COLUMN } from '../frame';
 import { restPose } from './deck';
 import {
   DECK_BOX,

@@ -1,8 +1,8 @@
 'use client';
 
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import { HOME_TITLE } from '@/lib/home/homeCopy';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
-import { PAGE_COLUMN } from '../frame';
 import { DECK_FRAME, PICK_BODY, PICK_PANEL } from './layout';
 import PickDeck, { type PickCardItem } from './PickDeck';
 import PickResult from './PickResult';

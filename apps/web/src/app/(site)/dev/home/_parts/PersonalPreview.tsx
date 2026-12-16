@@ -1,4 +1,5 @@
 import SetupRow from '@/components/setup/SetupRow';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import { setupAnswer } from '@/lib/welcome/setup';
 import {
   BECAUSE_YOU_WATCHED,
@@ -8,7 +9,6 @@ import {
   SETUP_PARTLY,
   upNext,
 } from '../../../../../../e2e/fixtures/home/personal.ts';
-import { PAGE_COLUMN } from '../../../_home/frame';
 import BecauseYouWatchedRow from '../../../_home/personal/BecauseYouWatchedRow';
 import ContinueWatching from '../../../_home/personal/ContinueWatching';
 import MoreGenreRow from '../../../_home/personal/MoreGenreRow';

@@ -2,6 +2,7 @@ import type { ToyKind } from '@tvseri.es/utils';
 import type { ReactNode } from 'react';
 import SetupRowGhost from '@/components/setup/SetupRowGhost';
 import PageDotsGhost from '@/components/ui/dots/PageDotsGhost';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import { GHOST_LOOK, type GhostCaption } from '@/components/ui/row/RowGhosts';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import {
@@ -14,7 +15,6 @@ import ArchiveGhost from './feature/archive/ArchiveGhost';
 import BingeGhost from './feature/binge/BingeGhost';
 import DidYouKnowGhost from './feature/didYouKnow/DidYouKnowGhost';
 import StillsGhost from './feature/stills/StillsGhost';
-import { PAGE_COLUMN } from './frame';
 import ContinueGhost from './personal/ContinueGhost';
 import { ThisWeekEmptyGhost } from './personal/SetupEmpty';
 import ThisWeekGhost from './personal/ThisWeekGhost';

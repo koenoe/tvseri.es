@@ -1,5 +1,6 @@
 import { Ghost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { domeGlyph } from '@/components/ui/icon/glyphs';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import CaptionGhost from '@/components/ui/tile/caption/CaptionGhost';
 import { CAPTION_META_TYPE } from '@/components/ui/tile/caption/captionStyles';
@@ -8,7 +9,6 @@ import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
 import { HOME_TITLE } from '@/lib/home/homeCopy';
 import { MomentFrame } from '../../feature/Moment';
-import { PAGE_COLUMN } from '../../frame';
 import {
   Arrow,
   IF_YOU_LIKED_CARD,

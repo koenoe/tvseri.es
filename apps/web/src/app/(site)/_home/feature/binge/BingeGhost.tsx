@@ -9,6 +9,7 @@ import {
   refreshGlyph,
   variantHourglassGlyph,
 } from '@/components/ui/icon/glyphs';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
 import {
@@ -30,7 +31,6 @@ import {
   perNightLabel,
 } from '@/lib/home/bingePlan';
 import { FEATURE_TITLE } from '@/lib/home/homeCopy';
-import { PAGE_COLUMN } from '../../frame';
 import { MomentFrame } from '../Moment';
 import {
   BINGE_OPTION,

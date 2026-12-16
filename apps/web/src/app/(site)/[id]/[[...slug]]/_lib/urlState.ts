@@ -122,5 +122,3 @@ export function selectSeason(seasonNumber: number) {
     query.set('season', String(seasonNumber));
   });
 }
-
-export { toNumberParam } from '@/lib/series/numberParam';

@@ -3,11 +3,11 @@ import { cache } from 'react';
 import { cookieViewer } from '@/auth/viewerContext';
 import SetupHint from '@/components/setup/SetupHint';
 import SetupRow from '@/components/setup/SetupRow';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import { resolveRegion } from '@/lib/geo';
 import { getHomeConnections } from '@/lib/home/homeConnections';
 import { planSyncNote } from '@/lib/home/syncNote';
 import { setupHintOf } from '@/lib/welcome/setupHint';
-
 import {
   getContinueWatching,
   getSetup,
@@ -16,7 +16,6 @@ import {
   withSummaries,
 } from './data/personal';
 import { getViewerRows } from './data/viewer';
-import { PAGE_COLUMN } from './frame';
 import BecauseYouWatchedRow from './personal/BecauseYouWatchedRow';
 import ContinueWatching from './personal/ContinueWatching';
 import HomeHint from './personal/HomeHint';

@@ -1,6 +1,7 @@
 import PageDotsGhost from '@/components/ui/dots/PageDotsGhost';
 import { ButtonGhost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { arrowRightGlyph, calendarGlyph } from '@/components/ui/icon/glyphs';
+import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
@@ -8,7 +9,6 @@ import cn from '@/lib/cn';
 import { COUNTDOWN_TITLE } from '@/lib/home/homeCopy';
 import { MomentFrame } from '../feature/Moment';
 import OverlineRow from '../feature/OverlineRow';
-import { PAGE_COLUMN } from '../frame';
 import {
   COUNTDOWN_BODY,
   COUNTDOWN_CARD,

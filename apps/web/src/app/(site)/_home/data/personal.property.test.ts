@@ -136,7 +136,7 @@ describe('getSetup (properties, home-32)', () => {
     await fc.assert(
       fc.asyncProperty(aStatus, async (status) => {
         answer(status);
-        const setup = await getSetup(session);
+        const setup = await getSetup(session, 'GB');
         if (status.hidden) {
           expect(setup).toBeNull();
           return;
@@ -158,7 +158,7 @@ describe('getSetup (properties, home-32)', () => {
     await fc.assert(
       fc.asyncProperty(aBrokenStatus, async (broken) => {
         answer(broken);
-        await expect(getSetup(session)).resolves.toBeUndefined();
+        await expect(getSetup(session, 'GB')).resolves.toBeUndefined();
       }),
       RUNS,
     );

@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 
 import { EASE_OUT, SHEET_EASE } from '@/components/motion/ease';
 
+import { clampLeft, type Size } from '../popover/place';
 import type { PanelMotion } from './dialogMotion';
 
 /**
@@ -13,21 +14,15 @@ export const AT_POINT =
   'sm:mt-(--at-top) sm:ml-(--at-left) sm:self-start sm:justify-self-start';
 
 export type Point = Readonly<{ left: number; top: number }>;
-type Size = Readonly<{ height: number; width: number }>;
-
-const MARGIN = 16;
-
 /** `point` moved just enough to keep a `box` 16px inside the viewport */
 export function clampToViewport(
   point: Point,
   box: Size,
   viewport: Size,
 ): Point {
-  const clamp = (value: number, max: number) =>
-    Math.max(MARGIN, Math.min(value, max));
   return {
-    left: clamp(point.left, viewport.width - MARGIN - box.width),
-    top: clamp(point.top, viewport.height - MARGIN - box.height),
+    left: clampLeft(point.left, box.width, viewport.width),
+    top: clampLeft(point.top, box.height, viewport.height),
   };
 }
 

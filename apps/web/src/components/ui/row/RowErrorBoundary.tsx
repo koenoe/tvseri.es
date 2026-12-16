@@ -33,7 +33,8 @@ function RetryableRowError({
   ...props
 }: Props & Readonly<{ retry: () => void }>) {
   // `retry()` refetches the page's RSC payload in a transition; the row
-  // shows "Loading…" until that settles, then the row or the error again.
+  // keeps its error card with Try again pending until that settles, then
+  // shows the row or the error again.
   const [retrying, startRetry] = useTransition();
   const onRetry = useCallback(() => startRetry(retry), [retry]);
   if (placeholder) {

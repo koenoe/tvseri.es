@@ -40,8 +40,9 @@ export function useMenu({
     }
     menu.current?.querySelector<HTMLElement>(focus)?.focus();
     const outside = (event: PointerEvent) => {
-      const target = event.target as Node;
+      const target = event.target;
       if (
+        target instanceof Node &&
         !menu.current?.contains(target) &&
         !trigger.current?.contains(target)
       ) {

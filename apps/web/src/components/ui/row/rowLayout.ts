@@ -103,13 +103,7 @@ export const ROW_SLOTS_RAIL = 'pt-[var(--row-rail-pt,24px)] pb-6';
  * - `--tile-shadow` (the soft drop shadow), `--tile-focus-offset` (4px): the
  *   poster tile.
  */
-export type RowLook =
-  | 'home'
-  | 'hub'
-  | 'hubOpen'
-  | 'hubPoster'
-  | 'hubRanked'
-  | 'landing';
+export type RowLook = 'home' | 'hub' | 'hubRanked' | 'landing';
 
 const THICK_ARROWS = '[--row-arrow-stroke:2]';
 
@@ -118,15 +112,10 @@ export const HUB_HEAD = 'md:[--row-head-h:44px] md:[--row-head-gap:14px]';
 // The track's 6px below the cards
 const HUB_LINE = `${THICK_ARROWS} [--row-arrow-ink:#fff] ${HUB_HEAD} md:pb-1.5`;
 
-const HUB_POSTERS = `${TILE_SHADOW_DEEP} [--tile-radius:10px] @max-[639px]:[--row-tile:132px]`;
-
 export const ROW_LOOKS: Readonly<Record<RowLook, string>> = {
   home: THICK_ARROWS,
   /** a hub section: 24 + the track's 4px from the header to the cards */
   hub: `${HUB_LINE} md:[--row-rail-pt:28px]`,
-  /** a hub tile's row opened in place: 16 + 4 */
-  hubOpen: `${HUB_LINE} md:[--row-rail-pt:20px] ${HUB_POSTERS}`,
-  hubPoster: `${HUB_LINE} md:[--row-rail-pt:28px] ${HUB_POSTERS}`,
   /**
    * The tile sizes its own (`ranked`); a phone's tile 157 wide (a 113px
    * poster), about 2.3 across with the next cut at the edge (Discover's board)

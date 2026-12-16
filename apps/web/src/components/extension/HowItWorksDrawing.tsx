@@ -1,9 +1,20 @@
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import cn from '@/lib/cn';
 
 import styles from './drawing.module.css';
 import { ACROSS, DOWN } from './drawingLayout';
+import {
+  ACROSS_LAYOUT,
+  type Arrow as ArrowData,
+  DOWN_LAYOUT,
+  type DrawingNode,
+  type Icon,
+  type Layout,
+  type Pill as PillData,
+  type Step,
+  type Zone as ZoneData,
+} from './howItWorksData';
 import WatchHistoryLogos from './WatchHistoryLogos';
 
 /** The drawing's name for assistive tech */
@@ -12,6 +23,284 @@ const LABEL =
 
 const ACROSS_DRAWING = cn(ACROSS, 'h-auto', styles.build);
 const DOWN_DRAWING = cn(DOWN, 'h-auto', styles.build, styles.phone);
+
+const MUTED = 'rgba(255,255,255,.62)';
+const SOFT = 'rgba(255,255,255,.8)';
+const CYAN = '#00ffff';
+
+/** 24-unit line icons, drawn at 14 units in each node's corner */
+const ICONS: Readonly<Record<Icon, ReactNode>> = {
+  api: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+    </>
+  ),
+  browser: (
+    <>
+      <rect height="11" rx="2" width="16" x="4" y="5" />
+      <path d="M2 19h20" />
+    </>
+  ),
+  database: (
+    <>
+      <ellipse cx="12" cy="5" rx="8" ry="3" />
+      <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+    </>
+  ),
+  history: (
+    <>
+      <rect height="13" rx="3" width="19" x="2.5" y="8" />
+      <path d="M7.5 3.5l4 4 5-5" />
+    </>
+  ),
+  key: (
+    <>
+      <circle cx="8" cy="15" r="4" />
+      <path d="M10.8 12.2 20 3M17 6l3 3M14 9l2 2" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect height="10" rx="2" width="14" x="5" y="11" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </>
+  ),
+};
+
+const stepClass = (step: Step) => styles[`s${step}`];
+
+/** Lines of text 16 units apart, from `y` */
+const rows = (lines: readonly string[], y: number) =>
+  lines.map((text, index) => ({ text, y: y + index * 16 }));
+
+function Zone({ zone }: Readonly<{ zone: ZoneData }>) {
+  const textX = zone.x + 14;
+  const labelY = zone.y + 22;
+  const subY = zone.y + 37;
+  return (
+    <>
+      <rect
+        fill="rgba(255,255,255,.025)"
+        height={zone.height}
+        rx="16"
+        stroke="rgba(255,255,255,.16)"
+        strokeDasharray="5 5"
+        width={zone.width}
+        x={zone.x}
+        y={zone.y}
+      />
+      <text
+        fill={MUTED}
+        fontSize="10.5"
+        fontWeight="600"
+        letterSpacing=".08em"
+        x={textX}
+        y={labelY}
+      >
+        {zone.label}
+      </text>
+      {zone.sub ? (
+        <text fill={MUTED} fontSize="10.5" x={textX} y={subY}>
+          {zone.sub}
+        </text>
+      ) : null}
+    </>
+  );
+}
+
+/** An arrowhead, building in with its arrow */
+function Marker({ arrow, id }: Readonly<{ arrow: ArrowData; id: string }>) {
+  const className = cn(styles.fade, stepClass(arrow.step));
+  const fill = arrow.cyan ? CYAN : MUTED;
+  return (
+    <marker
+      id={id}
+      markerHeight="7"
+      markerWidth="7"
+      orient="auto-start-reverse"
+      refX="9"
+      refY="5"
+      viewBox="0 0 10 10"
+    >
+      <path className={className} d="M0 0L10 5L0 10z" fill={fill} />
+    </marker>
+  );
+}
+
+function Arrow({ arrow, id }: Readonly<{ arrow: ArrowData; id: string }>) {
+  const className = cn(styles.line, stepClass(arrow.step));
+  const markerEnd = `url(#${id})`;
+  const stroke = arrow.cyan ? CYAN : MUTED;
+  return (
+    <path
+      className={className}
+      d={arrow.d}
+      fill="none"
+      markerEnd={markerEnd}
+      pathLength={1}
+      stroke={stroke}
+      strokeWidth="1.5"
+    />
+  );
+}
+
+function Box({ node }: Readonly<{ node: DrawingNode }>) {
+  const { accent, x, y } = node;
+  const className = cn(styles.node, stepClass(node.step));
+  const height = 42 + node.lines.length * 16;
+  const iconTransform = `translate(${x + 14} ${y + 13}) scale(0.5833)`;
+  const titleX = x + 34;
+  const titleY = y + 25;
+  const textX = x + 14;
+  const lines = rows(node.lines, y + 43);
+  return (
+    <g className={className}>
+      <rect
+        fill={accent ? 'rgba(0,255,255,.07)' : 'var(--node-fill)'}
+        height={height}
+        rx="12"
+        stroke={accent ? CYAN : 'rgba(255,255,255,.2)'}
+        strokeWidth={accent ? '1.5' : '1'}
+        width={node.width}
+        x={x}
+        y={y}
+      />
+      <g
+        fill="none"
+        stroke={accent ? CYAN : SOFT}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2"
+        transform={iconTransform}
+      >
+        {ICONS[node.icon]}
+      </g>
+      <text fill="#fff" fontSize="12.5" fontWeight="600" x={titleX} y={titleY}>
+        {node.title}
+      </text>
+      {lines.map((line) => (
+        <text fill={MUTED} fontSize="11" key={line.text} x={textX} y={line.y}>
+          {line.text}
+        </text>
+      ))}
+    </g>
+  );
+}
+
+/** The watch history on the service: no icon, logos in place of lines */
+function Service({ service }: Readonly<{ service: Layout['service'] }>) {
+  const { x, y } = service;
+  const className = cn(styles.node, stepClass(5));
+  const textX = x + 14;
+  const titleY = y + 25;
+  const lineY = y + 43;
+  const logosY = y + 54;
+  return (
+    <g className={className}>
+      {/* Two balanced rows of three logos */}
+      <rect
+        fill="var(--node-fill)"
+        height="114"
+        rx="12"
+        stroke="rgba(255,255,255,.2)"
+        strokeWidth="1"
+        width={service.width}
+        x={x}
+        y={y}
+      />
+      <text fill="#fff" fontSize="12.5" fontWeight="600" x={textX} y={titleY}>
+        Watch history
+      </text>
+      <text fill={MUTED} fontSize="11" x={textX} y={lineY}>
+        on the service
+      </text>
+      <WatchHistoryLogos x={textX} y={logosY} />
+    </g>
+  );
+}
+
+function Pill({ pill }: Readonly<{ pill: PillData }>) {
+  const className = cn(styles.fade, stepClass(pill.step));
+  const height = 4 + pill.lines.length * 16;
+  // The drawing writes a pill's y with one decimal, its text's too
+  const y = pill.y.toFixed(1);
+  const lines = rows(pill.lines, pill.y + 14);
+  const fill = pill.cyan ? CYAN : SOFT;
+  return (
+    <g className={className}>
+      <rect
+        fill="var(--pill-fill)"
+        height={height}
+        rx="10"
+        width={pill.width}
+        x={pill.x}
+        y={y}
+      />
+      {lines.map((line) => {
+        const lineY = line.y.toFixed(1);
+        return (
+          <text
+            fill={fill}
+            fontSize="11"
+            fontWeight="500"
+            key={line.text}
+            textAnchor="middle"
+            x={pill.cx}
+            y={lineY}
+          >
+            {line.text}
+          </text>
+        );
+      })}
+    </g>
+  );
+}
+
+function Drawing({
+  className,
+  ids,
+  late,
+  layout,
+}: Readonly<{
+  className: string;
+  ids: string;
+  late: '' | undefined;
+  layout: Layout;
+}>) {
+  const arrows = layout.arrows.map((arrow, index) => ({
+    arrow,
+    id: `${ids}${layout.markers}${index}`,
+  }));
+  return (
+    <svg
+      aria-label={LABEL}
+      className={className}
+      data-late={late}
+      role="img"
+      viewBox={layout.viewBox}
+    >
+      <defs>
+        {arrows.map(({ arrow, id }) => (
+          <Marker arrow={arrow} id={id} key={id} />
+        ))}
+      </defs>
+      {layout.zones.map((zone) => (
+        <Zone key={zone.label} zone={zone} />
+      ))}
+      {arrows.map(({ arrow, id }) => (
+        <Arrow arrow={arrow} id={id} key={id} />
+      ))}
+      {layout.nodes.map((node) => (
+        <Box key={node.title} node={node} />
+      ))}
+      <Service service={layout.service} />
+      {layout.pills.map((pill) => (
+        <Pill key={pill.lines.join()} pill={pill} />
+      ))}
+    </svg>
+  );
+}
 
 /**
  * Drawn twice, not scaled: across on a computer, top to bottom on a tablet
@@ -27,1289 +316,18 @@ export default function HowItWorksDrawing({
   const ids = useId().replace(/[^\w-]/g, '');
   return (
     <>
-      <svg
-        aria-label={LABEL}
+      <Drawing
         className={ACROSS_DRAWING}
-        data-late={lateMark}
-        role="img"
-        viewBox="0 0 1020 420"
-      >
-        <defs>
-          <marker
-            id={`${ids}pdm0`}
-            markerHeight="7"
-            markerWidth="7"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
-            viewBox="0 0 10 10"
-          >
-            <path
-              className={cn(styles.fade, styles.s1)}
-              d="M0 0L10 5L0 10z"
-              fill="rgba(255,255,255,.62)"
-            />
-          </marker>
-          <marker
-            id={`${ids}pdm1`}
-            markerHeight="7"
-            markerWidth="7"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
-            viewBox="0 0 10 10"
-          >
-            <path
-              className={cn(styles.fade, styles.s2)}
-              d="M0 0L10 5L0 10z"
-              fill="rgba(255,255,255,.62)"
-            />
-          </marker>
-          <marker
-            id={`${ids}pdm2`}
-            markerHeight="7"
-            markerWidth="7"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
-            viewBox="0 0 10 10"
-          >
-            <path
-              className={cn(styles.fade, styles.s3)}
-              d="M0 0L10 5L0 10z"
-              fill="rgba(255,255,255,.62)"
-            />
-          </marker>
-          <marker
-            id={`${ids}pdm3`}
-            markerHeight="7"
-            markerWidth="7"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
-            viewBox="0 0 10 10"
-          >
-            <path
-              className={cn(styles.fade, styles.s4)}
-              d="M0 0L10 5L0 10z"
-              fill="rgba(255,255,255,.62)"
-            />
-          </marker>
-          <marker
-            id={`${ids}pdm4`}
-            markerHeight="7"
-            markerWidth="7"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
-            viewBox="0 0 10 10"
-          >
-            <path
-              className={cn(styles.fade, styles.s4)}
-              d="M0 0L10 5L0 10z"
-              fill="#00ffff"
-            />
-          </marker>
-          <marker
-            id={`${ids}pdm5`}
-            markerHeight="7"
-            markerWidth="7"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
-            viewBox="0 0 10 10"
-          >
-            <path
-              className={cn(styles.fade, styles.s5)}
-              d="M0 0L10 5L0 10z"
-              fill="#00ffff"
-            />
-          </marker>
-          <marker
-            id={`${ids}pdm6`}
-            markerHeight="7"
-            markerWidth="7"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
-            viewBox="0 0 10 10"
-          >
-            <path
-              className={cn(styles.fade, styles.s6)}
-              d="M0 0L10 5L0 10z"
-              fill="rgba(255,255,255,.62)"
-            />
-          </marker>
-          <marker
-            id={`${ids}pdm7`}
-            markerHeight="7"
-            markerWidth="7"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
-            viewBox="0 0 10 10"
-          >
-            <path
-              className={cn(styles.fade, styles.s6)}
-              d="M0 0L10 5L0 10z"
-              fill="rgba(255,255,255,.62)"
-            />
-          </marker>
-        </defs>
-        <rect
-          fill="rgba(255,255,255,.025)"
-          height="404"
-          rx="16"
-          stroke="rgba(255,255,255,.16)"
-          strokeDasharray="5 5"
-          width="152"
-          x="8"
-          y="8"
-        />
-        <text
-          fill="rgba(255,255,255,.62)"
-          fontSize="10.5"
-          fontWeight="600"
-          letterSpacing=".08em"
-          x="22"
-          y="30"
-        >
-          YOUR BROWSER
-        </text>
-        <rect
-          fill="rgba(255,255,255,.025)"
-          height="404"
-          rx="16"
-          stroke="rgba(255,255,255,.16)"
-          strokeDasharray="5 5"
-          width="630"
-          x="180"
-          y="8"
-        />
-        <text
-          fill="rgba(255,255,255,.62)"
-          fontSize="10.5"
-          fontWeight="600"
-          letterSpacing=".08em"
-          x="194"
-          y="30"
-        >
-          TVSERI.ES · AWS
-        </text>
-        <text fill="rgba(255,255,255,.62)" fontSize="10.5" x="194" y="45">
-          eu-west-2 (London)
-        </text>
-        <rect
-          fill="rgba(255,255,255,.025)"
-          height="404"
-          rx="16"
-          stroke="rgba(255,255,255,.16)"
-          strokeDasharray="5 5"
-          width="182"
-          x="830"
-          y="8"
-        />
-        <text
-          fill="rgba(255,255,255,.62)"
-          fontSize="10.5"
-          fontWeight="600"
-          letterSpacing=".08em"
-          x="844"
-          y="30"
-        >
-          THE SERVICE
-        </text>
-        <path
-          className={cn(styles.line, styles.s1)}
-          d="M146 190 L242 190"
-          fill="none"
-          markerEnd={`url(#${ids}pdm0)`}
-          pathLength={1}
-          stroke="rgba(255,255,255,.62)"
-          strokeWidth="1.5"
-        />
-        <path
-          className={cn(styles.line, styles.s2)}
-          d="M390 172 L450 96"
-          fill="none"
-          markerEnd={`url(#${ids}pdm1)`}
-          pathLength={1}
-          stroke="rgba(255,255,255,.62)"
-          strokeWidth="1.5"
-        />
-        <path
-          className={cn(styles.line, styles.s3)}
-          d="M390 208 L450 208"
-          fill="none"
-          markerEnd={`url(#${ids}pdm2)`}
-          pathLength={1}
-          stroke="rgba(255,255,255,.62)"
-          strokeWidth="1.5"
-        />
-        <path
-          className={cn(styles.line, styles.s4)}
-          d="M622 214 L714 214 L714 314"
-          fill="none"
-          markerEnd={`url(#${ids}pdm3)`}
-          pathLength={1}
-          stroke="rgba(255,255,255,.62)"
-          strokeWidth="1.5"
-        />
-        <path
-          className={cn(styles.line, styles.s4)}
-          d="M770 314 L770 74 L624 74"
-          fill="none"
-          markerEnd={`url(#${ids}pdm4)`}
-          pathLength={1}
-          stroke="#00ffff"
-          strokeWidth="1.5"
-        />
-        <path
-          className={cn(styles.line, styles.s5)}
-          d="M792 340 L882 340"
-          fill="none"
-          markerEnd={`url(#${ids}pdm5)`}
-          pathLength={1}
-          stroke="#00ffff"
-          strokeWidth="1.5"
-        />
-        <path
-          className={cn(styles.line, styles.s6)}
-          d="M884 368 L794 368"
-          fill="none"
-          markerEnd={`url(#${ids}pdm6)`}
-          pathLength={1}
-          stroke="rgba(255,255,255,.62)"
-          strokeWidth="1.5"
-        />
-        <path
-          className={cn(styles.line, styles.s6)}
-          d="M636 350 L392 350"
-          fill="none"
-          markerEnd={`url(#${ids}pdm7)`}
-          pathLength={1}
-          stroke="rgba(255,255,255,.62)"
-          strokeWidth="1.5"
-        />
-        <g className={cn(styles.node, styles.s0)}>
-          <rect
-            fill="var(--node-fill)"
-            height="74"
-            rx="12"
-            stroke="rgba(255,255,255,.2)"
-            strokeWidth="1"
-            width="130"
-            x="16"
-            y="156"
-          />
-          <g
-            fill="none"
-            stroke="rgba(255,255,255,.8)"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            transform="translate(30 169) scale(0.5833)"
-          >
-            <rect height="11" rx="2" width="16" x="4" y="5" />
-            <path d="M2 19h20" />
-          </g>
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="50" y="181">
-            Your browser
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="30" y="199">
-            + extension
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="30" y="215">
-            on Connect
-          </text>
-        </g>
-        <g className={cn(styles.node, styles.s1)}>
-          <rect
-            fill="var(--node-fill)"
-            height="74"
-            rx="12"
-            stroke="rgba(255,255,255,.2)"
-            strokeWidth="1"
-            width="146"
-            x="244"
-            y="156"
-          />
-          <g
-            fill="none"
-            stroke="rgba(255,255,255,.8)"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            transform="translate(258 169) scale(0.5833)"
-          >
-            <circle cx="12" cy="12" r="9" />
-            <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
-          </g>
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="278" y="181">
-            tvseri.es API
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="258" y="199">
-            checks it works
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="258" y="215">
-            encrypts it
-          </text>
-        </g>
-        <g className={cn(styles.node, styles.s2)}>
-          <rect
-            fill="var(--node-fill)"
-            height="74"
-            rx="12"
-            stroke="rgba(255,255,255,.2)"
-            strokeWidth="1"
-            width="170"
-            x="452"
-            y="40"
-          />
-          <g
-            fill="none"
-            stroke="rgba(255,255,255,.8)"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            transform="translate(466 53) scale(0.5833)"
-          >
-            <circle cx="8" cy="15" r="4" />
-            <path d="M10.8 12.2 20 3M17 6l3 3M14 9l2 2" />
-          </g>
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="486" y="65">
-            AWS KMS
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="466" y="83">
-            envelope encryption
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="466" y="99">
-            tied to you + the service
-          </text>
-        </g>
-        <g className={cn(styles.node, styles.s3)}>
-          <rect
-            fill="var(--node-fill)"
-            height="90"
-            rx="12"
-            stroke="rgba(255,255,255,.2)"
-            strokeWidth="1"
-            width="170"
-            x="452"
-            y="172"
-          />
-          <g
-            fill="none"
-            stroke="rgba(255,255,255,.8)"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            transform="translate(466 185) scale(0.5833)"
-          >
-            <ellipse cx="12" cy="5" rx="8" ry="3" />
-            <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
-          </g>
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="486" y="197">
-            Database
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="466" y="215">
-            encrypted at rest
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="466" y="231">
-            AES-256-GCM ciphertext
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="466" y="247">
-            + wrapped data key
-          </text>
-        </g>
-        <g className={cn(styles.node, styles.s4)}>
-          <rect
-            fill="rgba(0,255,255,.07)"
-            height="74"
-            rx="12"
-            stroke="#00ffff"
-            strokeWidth="1.5"
-            width="156"
-            x="636"
-            y="316"
-          />
-          <g
-            fill="none"
-            stroke="#00ffff"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            transform="translate(650 329) scale(0.5833)"
-          >
-            <rect height="10" rx="2" width="14" x="5" y="11" />
-            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-          </g>
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="670" y="341">
-            Sync job
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="650" y="359">
-            nightly or Sync now
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="650" y="375">
-            only it can decrypt
-          </text>
-        </g>
-        <g className={cn(styles.node, styles.s6)}>
-          <rect
-            fill="var(--node-fill)"
-            height="74"
-            rx="12"
-            stroke="rgba(255,255,255,.2)"
-            strokeWidth="1"
-            width="146"
-            x="244"
-            y="316"
-          />
-          <g
-            fill="none"
-            stroke="rgba(255,255,255,.8)"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            transform="translate(258 329) scale(0.5833)"
-          >
-            <rect height="13" rx="3" width="19" x="2.5" y="8" />
-            <path d="M7.5 3.5l4 4 5-5" />
-          </g>
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="278" y="341">
-            Your history
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="258" y="359">
-            on tvseri.es
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="258" y="375">
-            tagged by service
-          </text>
-        </g>
-        <g className={cn(styles.node, styles.s5)}>
-          {/* Two balanced rows of three logos */}
-          <rect
-            fill="var(--node-fill)"
-            height="114"
-            rx="12"
-            stroke="rgba(255,255,255,.2)"
-            strokeWidth="1"
-            width="116"
-            x="884"
-            y="280"
-          />
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="898" y="305">
-            Watch history
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="898" y="323">
-            on the service
-          </text>
-          <WatchHistoryLogos x={898} y={334} />
-        </g>
-        <g className={cn(styles.fade, styles.s1)}>
-          <rect
-            fill="var(--pill-fill)"
-            height="36"
-            rx="10"
-            width="87.4"
-            x="151.3"
-            y="172.0"
-          />
-          <text
-            fill="rgba(255,255,255,.8)"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="195"
-            y="186.0"
-          >
-            HTTPS (TLS)
-          </text>
-          <text
-            fill="rgba(255,255,255,.8)"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="195"
-            y="202.0"
-          >
-            one-time code
-          </text>
-        </g>
-        <g className={cn(styles.fade, styles.s2)}>
-          <rect
-            fill="var(--pill-fill)"
-            height="20"
-            rx="10"
-            width="84.0"
-            x="377.0"
-            y="124.0"
-          />
-          <text
-            fill="rgba(255,255,255,.8)"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="419"
-            y="138.0"
-          >
-            new data key
-          </text>
-        </g>
-        <g className={cn(styles.fade, styles.s3)}>
-          <rect
-            fill="var(--pill-fill)"
-            height="20"
-            rx="10"
-            width="58.0"
-            x="390.0"
-            y="198.0"
-          />
-          <text
-            fill="rgba(255,255,255,.8)"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="419"
-            y="212.0"
-          >
-            stores it
-          </text>
-        </g>
-        <g className={cn(styles.fade, styles.s4)}>
-          <rect
-            fill="var(--pill-fill)"
-            height="36"
-            rx="10"
-            width="86"
-            x="671"
-            y="250.0"
-          />
-          <text
-            fill="rgba(255,255,255,.8)"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="714"
-            y="264.0"
-          >
-            after Connect
-          </text>
-          <text
-            fill="rgba(255,255,255,.8)"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="714"
-            y="280.0"
-          >
-            then again
-          </text>
-        </g>
-        <g className={cn(styles.fade, styles.s4)}>
-          <rect
-            fill="var(--pill-fill)"
-            height="36"
-            rx="10"
-            width="81.6"
-            x="729.2"
-            y="152.0"
-          />
-          <text
-            fill="#00ffff"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="770"
-            y="166.0"
-          >
-            decrypt
-          </text>
-          <text
-            fill="#00ffff"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="770"
-            y="182.0"
-          >
-            only here
-          </text>
-        </g>
-        <g className={cn(styles.fade, styles.s5)}>
-          <rect
-            fill="var(--pill-fill)"
-            height="20"
-            rx="10"
-            width="41.0"
-            x="816.5"
-            y="330.0"
-          />
-          <text
-            fill="#00ffff"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="837"
-            y="344.0"
-          >
-            reads
-          </text>
-        </g>
-        <g className={cn(styles.fade, styles.s6)}>
-          <rect
-            fill="var(--pill-fill)"
-            height="20"
-            rx="10"
-            width="58.4"
-            x="809.8"
-            y="358.0"
-          />
-          <text
-            fill="rgba(255,255,255,.8)"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="839"
-            y="372.0"
-          >
-            episodes
-          </text>
-        </g>
-        <g className={cn(styles.fade, styles.s6)}>
-          <rect
-            fill="var(--pill-fill)"
-            height="20"
-            rx="10"
-            width="139.6"
-            x="443.2"
-            y="340.0"
-          />
-          <text
-            fill="rgba(255,255,255,.8)"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="513"
-            y="354.0"
-          >
-            marks episodes watched
-          </text>
-        </g>
-      </svg>
-      <svg
-        aria-label={LABEL}
+        ids={ids}
+        late={lateMark}
+        layout={ACROSS_LAYOUT}
+      />
+      <Drawing
         className={DOWN_DRAWING}
-        data-late={lateMark}
-        role="img"
-        viewBox="0 0 358 926"
-      >
-        <defs>
-          <marker
-            id={`${ids}ppm0`}
-            markerHeight="7"
-            markerWidth="7"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
-            viewBox="0 0 10 10"
-          >
-            <path
-              className={cn(styles.fade, styles.s1)}
-              d="M0 0L10 5L0 10z"
-              fill="rgba(255,255,255,.62)"
-            />
-          </marker>
-          <marker
-            id={`${ids}ppm1`}
-            markerHeight="7"
-            markerWidth="7"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
-            viewBox="0 0 10 10"
-          >
-            <path
-              className={cn(styles.fade, styles.s3)}
-              d="M0 0L10 5L0 10z"
-              fill="rgba(255,255,255,.62)"
-            />
-          </marker>
-          <marker
-            id={`${ids}ppm2`}
-            markerHeight="7"
-            markerWidth="7"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
-            viewBox="0 0 10 10"
-          >
-            <path
-              className={cn(styles.fade, styles.s2)}
-              d="M0 0L10 5L0 10z"
-              fill="rgba(255,255,255,.62)"
-            />
-          </marker>
-          <marker
-            id={`${ids}ppm3`}
-            markerHeight="7"
-            markerWidth="7"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
-            viewBox="0 0 10 10"
-          >
-            <path
-              className={cn(styles.fade, styles.s4)}
-              d="M0 0L10 5L0 10z"
-              fill="rgba(255,255,255,.62)"
-            />
-          </marker>
-          <marker
-            id={`${ids}ppm4`}
-            markerHeight="7"
-            markerWidth="7"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
-            viewBox="0 0 10 10"
-          >
-            <path
-              className={cn(styles.fade, styles.s4)}
-              d="M0 0L10 5L0 10z"
-              fill="#00ffff"
-            />
-          </marker>
-          <marker
-            id={`${ids}ppm5`}
-            markerHeight="7"
-            markerWidth="7"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
-            viewBox="0 0 10 10"
-          >
-            <path
-              className={cn(styles.fade, styles.s6)}
-              d="M0 0L10 5L0 10z"
-              fill="rgba(255,255,255,.62)"
-            />
-          </marker>
-          <marker
-            id={`${ids}ppm6`}
-            markerHeight="7"
-            markerWidth="7"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
-            viewBox="0 0 10 10"
-          >
-            <path
-              className={cn(styles.fade, styles.s5)}
-              d="M0 0L10 5L0 10z"
-              fill="#00ffff"
-            />
-          </marker>
-        </defs>
-        <rect
-          fill="rgba(255,255,255,.025)"
-          height="114"
-          rx="16"
-          stroke="rgba(255,255,255,.16)"
-          strokeDasharray="5 5"
-          width="350"
-          x="4"
-          y="4"
-        />
-        <text
-          fill="rgba(255,255,255,.62)"
-          fontSize="10.5"
-          fontWeight="600"
-          letterSpacing=".08em"
-          x="18"
-          y="26"
-        >
-          YOUR BROWSER
-        </text>
-        <rect
-          fill="rgba(255,255,255,.025)"
-          height="556"
-          rx="16"
-          stroke="rgba(255,255,255,.16)"
-          strokeDasharray="5 5"
-          width="350"
-          x="4"
-          y="150"
-        />
-        <text
-          fill="rgba(255,255,255,.62)"
-          fontSize="10.5"
-          fontWeight="600"
-          letterSpacing=".08em"
-          x="18"
-          y="172"
-        >
-          TVSERI.ES · AWS
-        </text>
-        <text fill="rgba(255,255,255,.62)" fontSize="10.5" x="18" y="187">
-          eu-west-2 (London)
-        </text>
-        <rect
-          fill="rgba(255,255,255,.025)"
-          height="184"
-          rx="16"
-          stroke="rgba(255,255,255,.16)"
-          strokeDasharray="5 5"
-          width="350"
-          x="4"
-          y="738"
-        />
-        <text
-          fill="rgba(255,255,255,.62)"
-          fontSize="10.5"
-          fontWeight="600"
-          letterSpacing=".08em"
-          x="18"
-          y="760"
-        >
-          THE SERVICE
-        </text>
-        <path
-          className={cn(styles.line, styles.s1)}
-          d="M179 96 L179 188"
-          fill="none"
-          markerEnd={`url(#${ids}ppm0)`}
-          pathLength={1}
-          stroke="rgba(255,255,255,.62)"
-          strokeWidth="1.5"
-        />
-        <path
-          className={cn(styles.line, styles.s3)}
-          d="M140 266 L100 302"
-          fill="none"
-          markerEnd={`url(#${ids}ppm1)`}
-          pathLength={1}
-          stroke="rgba(255,255,255,.62)"
-          strokeWidth="1.5"
-        />
-        <path
-          className={cn(styles.line, styles.s2)}
-          d="M220 266 L262 302"
-          fill="none"
-          markerEnd={`url(#${ids}ppm2)`}
-          pathLength={1}
-          stroke="rgba(255,255,255,.62)"
-          strokeWidth="1.5"
-        />
-        <path
-          className={cn(styles.line, styles.s4)}
-          d="M60 404 L60 508 L94 508"
-          fill="none"
-          markerEnd={`url(#${ids}ppm3)`}
-          pathLength={1}
-          stroke="rgba(255,255,255,.62)"
-          strokeWidth="1.5"
-        />
-        <path
-          className={cn(styles.line, styles.s4)}
-          d="M264 508 L300 508 L300 396"
-          fill="none"
-          markerEnd={`url(#${ids}ppm4)`}
-          pathLength={1}
-          stroke="#00ffff"
-          strokeWidth="1.5"
-        />
-        <path
-          className={cn(styles.line, styles.s6)}
-          d="M120 550 L120 616"
-          fill="none"
-          markerEnd={`url(#${ids}ppm5)`}
-          pathLength={1}
-          stroke="rgba(255,255,255,.62)"
-          strokeWidth="1.5"
-        />
-        <path
-          className={cn(styles.line, styles.s5)}
-          d="M240 550 L240 774"
-          fill="none"
-          markerEnd={`url(#${ids}ppm6)`}
-          pathLength={1}
-          stroke="#00ffff"
-          strokeWidth="1.5"
-        />
-        <g className={cn(styles.node, styles.s0)}>
-          <rect
-            fill="var(--node-fill)"
-            height="58"
-            rx="12"
-            stroke="rgba(255,255,255,.2)"
-            strokeWidth="1"
-            width="166"
-            x="96"
-            y="36"
-          />
-          <g
-            fill="none"
-            stroke="rgba(255,255,255,.8)"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            transform="translate(110 49) scale(0.5833)"
-          >
-            <rect height="11" rx="2" width="16" x="4" y="5" />
-            <path d="M2 19h20" />
-          </g>
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="130" y="61">
-            Your browser
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="110" y="79">
-            + extension
-          </text>
-        </g>
-        <g className={cn(styles.node, styles.s1)}>
-          <rect
-            fill="var(--node-fill)"
-            height="74"
-            rx="12"
-            stroke="rgba(255,255,255,.2)"
-            strokeWidth="1"
-            width="166"
-            x="96"
-            y="190"
-          />
-          <g
-            fill="none"
-            stroke="rgba(255,255,255,.8)"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            transform="translate(110 203) scale(0.5833)"
-          >
-            <circle cx="12" cy="12" r="9" />
-            <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
-          </g>
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="130" y="215">
-            tvseri.es API
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="110" y="233">
-            checks it works
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="110" y="249">
-            encrypts it
-          </text>
-        </g>
-        <g className={cn(styles.node, styles.s2)}>
-          <rect
-            fill="var(--node-fill)"
-            height="90"
-            rx="12"
-            stroke="rgba(255,255,255,.2)"
-            strokeWidth="1"
-            width="165"
-            x="183"
-            y="304"
-          />
-          <g
-            fill="none"
-            stroke="rgba(255,255,255,.8)"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            transform="translate(197 317) scale(0.5833)"
-          >
-            <circle cx="8" cy="15" r="4" />
-            <path d="M10.8 12.2 20 3M17 6l3 3M14 9l2 2" />
-          </g>
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="217" y="329">
-            AWS KMS
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="197" y="347">
-            envelope encryption
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="197" y="363">
-            tied to you
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="197" y="379">
-            + the service
-          </text>
-        </g>
-        <g className={cn(styles.node, styles.s3)}>
-          <rect
-            fill="var(--node-fill)"
-            height="90"
-            rx="12"
-            stroke="rgba(255,255,255,.2)"
-            strokeWidth="1"
-            width="165"
-            x="10"
-            y="304"
-          />
-          <g
-            fill="none"
-            stroke="rgba(255,255,255,.8)"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            transform="translate(24 317) scale(0.5833)"
-          >
-            <ellipse cx="12" cy="5" rx="8" ry="3" />
-            <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
-          </g>
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="44" y="329">
-            Database
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="24" y="347">
-            encrypted at rest
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="24" y="363">
-            AES-256-GCM
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="24" y="379">
-            + wrapped data key
-          </text>
-        </g>
-        <g className={cn(styles.node, styles.s4)}>
-          <rect
-            fill="rgba(0,255,255,.07)"
-            height="74"
-            rx="12"
-            stroke="#00ffff"
-            strokeWidth="1.5"
-            width="166"
-            x="96"
-            y="474"
-          />
-          <g
-            fill="none"
-            stroke="#00ffff"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            transform="translate(110 487) scale(0.5833)"
-          >
-            <rect height="10" rx="2" width="14" x="5" y="11" />
-            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-          </g>
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="130" y="499">
-            Sync job
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="110" y="517">
-            nightly or Sync now
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="110" y="533">
-            only it can decrypt
-          </text>
-        </g>
-        <g className={cn(styles.node, styles.s6)}>
-          <rect
-            fill="var(--node-fill)"
-            height="58"
-            rx="12"
-            stroke="rgba(255,255,255,.2)"
-            strokeWidth="1"
-            width="165"
-            x="10"
-            y="618"
-          />
-          <g
-            fill="none"
-            stroke="rgba(255,255,255,.8)"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            transform="translate(24 631) scale(0.5833)"
-          >
-            <rect height="13" rx="3" width="19" x="2.5" y="8" />
-            <path d="M7.5 3.5l4 4 5-5" />
-          </g>
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="44" y="643">
-            Your history
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="24" y="661">
-            on tvseri.es
-          </text>
-        </g>
-        <g className={cn(styles.node, styles.s5)}>
-          {/* Two balanced rows of three logos */}
-          <rect
-            fill="var(--node-fill)"
-            height="114"
-            rx="12"
-            stroke="rgba(255,255,255,.2)"
-            strokeWidth="1"
-            width="165"
-            x="183"
-            y="776"
-          />
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="197" y="801">
-            Watch history
-          </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="197" y="819">
-            on the service
-          </text>
-          <WatchHistoryLogos x={197} y={830} />
-        </g>
-        <g className={cn(styles.fade, styles.s1)}>
-          <rect
-            fill="var(--pill-fill)"
-            height="36"
-            rx="10"
-            width="87.4"
-            x="135.3"
-            y="116.0"
-          />
-          <text
-            fill="rgba(255,255,255,.8)"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="179"
-            y="130.0"
-          >
-            HTTPS (TLS)
-          </text>
-          <text
-            fill="rgba(255,255,255,.8)"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="179"
-            y="146.0"
-          >
-            one-time code
-          </text>
-        </g>
-        <g className={cn(styles.fade, styles.s3)}>
-          <rect
-            fill="var(--pill-fill)"
-            height="20"
-            rx="10"
-            width="58.0"
-            x="91.0"
-            y="270.0"
-          />
-          <text
-            fill="rgba(255,255,255,.8)"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="120"
-            y="284.0"
-          >
-            stores it
-          </text>
-        </g>
-        <g className={cn(styles.fade, styles.s2)}>
-          <rect
-            fill="var(--pill-fill)"
-            height="20"
-            rx="10"
-            width="84.0"
-            x="206.0"
-            y="270.0"
-          />
-          <text
-            fill="rgba(255,255,255,.8)"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="248"
-            y="284.0"
-          >
-            new data key
-          </text>
-        </g>
-        <g className={cn(styles.fade, styles.s4)}>
-          <rect
-            fill="var(--pill-fill)"
-            height="36"
-            rx="10"
-            width="86"
-            x="17"
-            y="432.0"
-          />
-          <text
-            fill="rgba(255,255,255,.8)"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="60"
-            y="446.0"
-          >
-            after Connect
-          </text>
-          <text
-            fill="rgba(255,255,255,.8)"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="60"
-            y="462.0"
-          >
-            then again
-          </text>
-        </g>
-        <g className={cn(styles.fade, styles.s4)}>
-          <rect
-            fill="var(--pill-fill)"
-            height="20"
-            rx="10"
-            width="75.8"
-            x="262.1"
-            y="444.0"
-          />
-          <text
-            fill="#00ffff"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="300"
-            y="458.0"
-          >
-            decrypt
-          </text>
-        </g>
-        <g className={cn(styles.fade, styles.s6)}>
-          <rect
-            fill="var(--pill-fill)"
-            height="20"
-            rx="10"
-            width="87.4"
-            x="76.3"
-            y="570.0"
-          />
-          <text
-            fill="rgba(255,255,255,.8)"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="120"
-            y="584.0"
-          >
-            marks watched
-          </text>
-        </g>
-        <g className={cn(styles.fade, styles.s5)}>
-          <rect
-            fill="var(--pill-fill)"
-            height="20"
-            rx="10"
-            width="87.4"
-            x="196.3"
-            y="712.0"
-          />
-          <text
-            fill="#00ffff"
-            fontSize="11"
-            fontWeight="500"
-            textAnchor="middle"
-            x="240"
-            y="726.0"
-          >
-            reads history
-          </text>
-        </g>
-      </svg>
+        ids={ids}
+        late={lateMark}
+        layout={DOWN_LAYOUT}
+      />
     </>
   );
 }

@@ -43,7 +43,10 @@ describe('GET /api/app/config', () => {
       signIn: APP_CONFIG_DEFAULTS.signIn,
       welcome: {
         failed: 'Welcome didn’t load.',
+        failedBody: 'Check your connection and try again.',
+        later: 'Set up later',
         steps: ['services', 'watching', 'watched', 'username', 'history'],
+        tryAgain: 'Try again',
       },
     });
     await expectContract('config', 'default', body);
@@ -103,7 +106,10 @@ describe('GET /api/app/config', () => {
       signIn: APP_CONFIG_DEFAULTS.signIn,
       welcome: {
         failed: 'Welcome didn’t load.',
+        failedBody: 'Check your connection and try again.',
+        later: 'Set up later',
         steps: ['services', 'watching', 'watched', 'username', 'history'],
+        tryAgain: 'Try again',
       },
     });
     expect(body).not.toHaveProperty('builds');

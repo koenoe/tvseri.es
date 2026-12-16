@@ -181,10 +181,16 @@ export const AppConfigAnswerSchema = v.strictObject({
   }),
   /** What the app needs of the welcome before (or without) its own answer */
   welcome: v.strictObject({
-    /** "Welcome didn’t load.": over its Retry */
+    /** "Welcome didn’t load.": the failed screen's heading */
     failed: v.string(),
+    /** "Check your connection and try again.": the line under it */
+    failedBody: v.string(),
+    /** "Set up later": the failed screen's way out, as on the steps */
+    later: v.string(),
     /** The steps in order: the dots its skeleton draws while it loads */
     steps: v.array(SetupPartSchema),
+    /** "Try again": the failed screen's primary button */
+    tryAgain: v.string(),
   }),
 });
 

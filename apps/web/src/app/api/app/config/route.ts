@@ -35,7 +35,13 @@ export const GET = publicAppRoute(
           label,
         })),
       },
-      welcome: { failed: WELCOME_COPY.failed, steps: [...SETUP_PARTS] },
+      welcome: {
+        failed: WELCOME_COPY.failed,
+        failedBody: WELCOME_COPY.failedBody,
+        later: WELCOME_COPY.actions.later,
+        steps: [...SETUP_PARTS],
+        tryAgain: WELCOME_COPY.tryAgain,
+      },
     };
   },
 );

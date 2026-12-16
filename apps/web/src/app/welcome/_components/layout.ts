@@ -37,8 +37,13 @@ export const SCROLL_MASK = cn(
   QUIET_FOOT,
 );
 
+/**
+ * On a short window (a laptop or tablet under 760px tall) the head sits
+ * closer to the bar and the card, so the services card's one row still ends
+ * above Skip.
+ */
 const COLUMN =
-  'relative mx-auto flex w-full flex-col items-stretch gap-8 px-gutter pt-24 md:gap-11 md:pt-28';
+  'relative mx-auto flex w-full flex-col items-stretch gap-8 px-gutter pt-24 md:gap-11 md:pt-28 md:[@media(max-height:760px)]:gap-8 md:[@media(max-height:760px)]:pt-22';
 
 /** Room under the last row for the pinned bottom pills and fade */
 const FOOT_ROOM =

@@ -317,17 +317,18 @@ export const routes: readonly StubRoute[] = [
       withViewer(request, (viewer) => ok(calendarFor(viewer))),
     path: '/me/calendar',
   },
-  // kit's home (Continue watching e2e): the other personal rows are empty
+  // Home's other personal rows: the API answers them for every member, so
+  // a 404 would draw a failed row; the stub runs no picks, so they're empty
   {
     handle: (request) =>
-      viewerOf(request) === 'kit' ? ok({ items: [], source: null }) : undefined,
+      withViewer(request, () => ok({ items: [], source: null })),
     path: '/me/home/because-you-watched',
   },
   {
     handle: (request) =>
-      viewerOf(request) === 'kit'
-        ? ok({ genre: null, items: [], share: { matching: 0, sampled: 0 } })
-        : undefined,
+      withViewer(request, () =>
+        ok({ genre: null, items: [], share: { matching: 0, sampled: 0 } }),
+      ),
     path: '/me/home/more-genre',
   },
   {

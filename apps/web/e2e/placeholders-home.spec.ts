@@ -5,10 +5,21 @@ import {
 } from '../src/lib/viewer/htmlHints';
 import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
-import { expectParity, parityTable, TOLERANCE } from './helpers/parity';
+import {
+  expectParity,
+  parityTable,
+  readShifts,
+  SHIFT_OBSERVER,
+  TOLERANCE,
+} from './helpers/parity';
 import { namedViewports } from './helpers/placeholders';
 import { routeTrendingLogos } from './helpers/png';
-import { setLibraryHint, signInAs, stubFault } from './helpers/session';
+import {
+  releaseHeld,
+  setLibraryHint,
+  signInAs,
+  stubFault,
+} from './helpers/session';
 import { measureParity } from './helpers/shellParity';
 import { expect, type Page, test } from './helpers/test';
 
@@ -87,7 +98,6 @@ for (const viewport of VIEWPORTS) {
       await setLibraryHint(context, 'nina', [136315]);
       await routeTrendingLogos(context);
       await page.goto('/');
-      await expect(page.locator('[data-slot="setup"]')).toBeVisible();
       // open, at nina's next step (`persistSetupHint`'s count and step)
       await expect
         .poll(async () => (await storedHint(page, SETUP_HINT_KEY))?.n)
@@ -100,6 +110,54 @@ for (const viewport of VIEWPORTS) {
       });
       console.log(parityTable(parity, 'home finish setting up'));
       expectParity(parity, { names: ['setup'] });
+    });
+
+    // A member's first Home on a browser without the setup hint (after the
+    // welcome shipped, most members): the card's space wasn't held, so it
+    // pushed the page down once. Every other hint is the member's own, from
+    // an earlier visit, so only the setup hint is missing; the card's read is
+    // held until the rest of the page is in, so its arrival is measured alone.
+    test('Finish setting up, a member without the setup hint: nothing moves, the next visit holds it', async ({
+      page,
+      context,
+    }) => {
+      await signInAs(context, 'nina');
+      await setLibraryHint(context, 'nina', [136315]);
+      await routeTrendingLogos(context);
+      const setupStep = async () =>
+        (await storedHint(page, SETUP_HINT_KEY))?.n ?? null;
+      await page.goto('/');
+      await expect.poll(setupStep).toBe('services');
+      await expect.poll(() => drawnSlot(page)).not.toBeNull();
+      await expect.poll(() => storedHint(page, WEEK_HINT_KEY)).not.toBeNull();
+      await page.evaluate(
+        (key) => localStorage.removeItem(key),
+        SETUP_HINT_KEY,
+      );
+
+      await stubFault('nina', { held: true, mode: 'slow', path: '/me/setup' });
+      await page.addInitScript(SHIFT_OBSERVER);
+      await page.goto('/', { waitUntil: 'commit' });
+      await expect(page.locator('[data-placeholder="top-picks"]')).toHaveCount(
+        0,
+      );
+      await expect(page.locator('[data-placeholder="continue"]')).toBeHidden();
+      const before = await topOf(page);
+      await page.evaluate(() => {
+        (window as unknown as { __shifts: unknown[] }).__shifts = [];
+      });
+      await releaseHeld('nina');
+      // the card is in (its hint written again), held back for this view
+      await expect.poll(setupStep).toBe('services');
+      await expect(page.locator('[data-slot="setup"]')).toBeHidden();
+      const { cls, shifts } = await readShifts(page);
+      expect(shifts).toEqual([]);
+      expect(cls).toBe(0);
+      expect(await topOf(page)).toBe(before);
+
+      // the next visit knows: the card shows in the space held for it
+      await page.goto('/');
+      await expect(page.locator('[data-slot="setup"]')).toBeVisible();
     });
 
     // Continue watching's 454px were held for a member whose Up next is

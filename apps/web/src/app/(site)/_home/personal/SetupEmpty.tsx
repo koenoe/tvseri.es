@@ -1,6 +1,7 @@
 import type { AppSetup } from '@tvseri.es/schemas';
 import type { ReactNode } from 'react';
 
+import { SETUP_HELD_BACK } from '@/components/setup/setupLayout';
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import EmptyState from '@/components/ui/empty/EmptyState';
 import { ButtonFace, PULSE } from '@/components/ui/ghost/ghosts';
@@ -83,9 +84,11 @@ function WeekFrame({
 export function ThisWeekEmpty({ empty }: Readonly<{ empty: Empty }>) {
   const action = linkTo(empty);
   return (
-    <WeekFrame>
-      <Line action={action} empty={empty} glyph={calendarGlyph} />
-    </WeekFrame>
+    <div className={SETUP_HELD_BACK}>
+      <WeekFrame>
+        <Line action={action} empty={empty} glyph={calendarGlyph} />
+      </WeekFrame>
+    </div>
   );
 }
 

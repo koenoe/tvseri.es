@@ -13,6 +13,7 @@ import {
   SETUP_CARD,
   SETUP_COPY_WRAP,
   SETUP_EYEBROW,
+  SETUP_HELD_BACK,
   SETUP_LEFT,
   SETUP_SLOT,
   SETUP_STAGE,
@@ -46,7 +47,7 @@ export default function SetupRow({
     done: setup.doneCount,
     total: setup.total,
   });
-  const sectionClass = cn('@container', className);
+  const sectionClass = cn('@container', SETUP_HELD_BACK, className);
 
   return (
     <section

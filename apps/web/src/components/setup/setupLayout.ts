@@ -31,6 +31,14 @@ export const SETUP_BAR = 'block h-[3.5px] w-[22px] rounded-full';
 /** The row as a `data-slot`/`data-placeholder` name (`e2e` parity) */
 export const SETUP_SLOT = 'setup';
 
+/**
+ * Finish setting up and the empty states that lead into it aren't drawn on a
+ * member's first visit here, when no hint said setup was open
+ * (`data-setup-unknown`, `htmlHints.ts`): their space wasn't held, and
+ * appearing would push the page down. They show from the next visit.
+ */
+export const SETUP_HELD_BACK = '[html[data-setup-unknown]_&]:hidden';
+
 export const setupBar = (done: boolean, isNext: boolean) =>
   cn(
     SETUP_BAR,

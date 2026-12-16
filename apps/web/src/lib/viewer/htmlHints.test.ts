@@ -267,6 +267,7 @@ describe('Your circle hint', () => {
     expect(run('/', { circle: circleHint() }).attributes).toEqual({
       'data-home': 'member',
       'data-home-slot': 'continue',
+      'data-setup-unknown': '',
     });
   });
 });
@@ -379,7 +380,12 @@ describe('stats year hint', () => {
 
 describe('Home hint', () => {
   /** A member's Home: Continue watching's placeholder in the slot */
-  const MEMBER = { 'data-home': 'member', 'data-home-slot': 'continue' };
+  /** A member's Home: Continue watching; no setup hint here yet */
+  const MEMBER = {
+    'data-home': 'member',
+    'data-home-slot': 'continue',
+    'data-setup-unknown': '',
+  };
 
   /** A new viewer's Home: Finish setting up over an empty Continue watching */
   const NEW = {
@@ -431,7 +437,11 @@ describe('Continue watching slot hint', () => {
   it('holds what the slot drew on this viewer’s last visit, whatever the library says', () => {
     // a member whose Up next was empty: nothing held
     expect(run('/', { slot: slot('none'), stored: hint() }).attributes).toEqual(
-      { 'data-home': 'member', 'data-home-slot': 'none' },
+      {
+        'data-home': 'member',
+        'data-home-slot': 'none',
+        'data-setup-unknown': '',
+      },
     );
     expect(
       run('/', { slot: slot('continue'), stored: hint({ ids: [] }) })
@@ -490,6 +500,7 @@ describe('Continue watching slot hint', () => {
       'data-home': 'member',
       'data-home-slot': 'continue',
       'data-home-sync': '',
+      'data-setup-unknown': '',
     });
     expect(
       run('/', { slot: slot('none', 'kit', { y: 1 }), stored: hint() })
@@ -498,6 +509,7 @@ describe('Continue watching slot hint', () => {
       'data-home': 'member',
       'data-home-slot': 'none',
       'data-home-sync': '',
+      'data-setup-unknown': '',
     });
     expect(
       run('/', { slot: slot('continue', 'rae', { y: 1 }), stored: hint() })
@@ -568,12 +580,55 @@ describe('Finish setting up hint', () => {
   it('never for a visitor', () => {
     expect(run('/', { cookie: '', setup: open() }).attributes).toEqual({});
   });
+
+  // A member's first Home or overview on this browser: no hint says whether
+  // the card is open, and holding the wrong space moves the page either way
+  it('holds the card back for this page view when no hint says (a member, storage that reads)', () => {
+    for (const setup of [null, open('rae'), open('kit', 0)]) {
+      expect(
+        run('/', { setup, stored: hint() }).attributes['data-setup-unknown'],
+      ).toBe('');
+      expect(run('/u/kit', { setup }).attributes['data-setup-unknown']).toBe(
+        '',
+      );
+    }
+  });
+
+  it('knows it with a hint, open or closed, and for a new viewer', () => {
+    for (const setup of [open(), closed]) {
+      for (const path of ['/', '/u/kit']) {
+        expect(
+          run(path, { setup, stored: hint() }).attributes['data-setup-unknown'],
+        ).toBe(undefined);
+      }
+    }
+    expect(
+      run('/', { stored: hint({ ids: [] }) }).attributes['data-setup-unknown'],
+    ).toBe(undefined);
+    expect(
+      run('/', { newAccount: true }).attributes['data-setup-unknown'],
+    ).toBe(undefined);
+  });
+
+  it('never without storage (no hint would ever come), for a visitor, or off Home and profiles', () => {
+    expect(run('/', { noStorage: true }).attributes['data-setup-unknown']).toBe(
+      undefined,
+    );
+    expect(run('/', { cookie: '' }).attributes).toEqual({});
+    for (const path of ['/136315', '/discover', '/settings/connected-apps']) {
+      expect(run(path).attributes['data-setup-unknown']).toBe(undefined);
+    }
+  });
 });
 
 describe('This week for you hint', () => {
   const week = (count: number, u = 'kit') =>
     JSON.stringify({ n: count, u, v: WEEK_HINT_VERSION });
-  const member = { 'data-home': 'member', 'data-home-slot': 'continue' };
+  const member = {
+    'data-home': 'member',
+    'data-home-slot': 'continue',
+    'data-setup-unknown': '',
+  };
 
   it('says none when this viewer’s last known week was empty', () => {
     expect(run('/', { week: week(0) }).attributes).toEqual({

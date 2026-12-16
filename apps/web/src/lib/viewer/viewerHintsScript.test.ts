@@ -53,7 +53,7 @@ afterEach(() => {
 });
 
 describe('the pre-paint script (inlined in every document)', () => {
-  it('stays small: 4,633 bytes minified (SWC, as a production build)', async () => {
+  it('stays small: 4,716 bytes minified (SWC, as a production build)', async () => {
     const swc = await import('next/dist/build/swc');
     await swc.loadBindings();
     const { code } = await swc.minify(viewerHintsScript, {
@@ -86,7 +86,7 @@ describe('the pre-paint script (inlined in every document)', () => {
     // attribute and its clearing) 195. The welcome's step
     // (`data-welcome-step`) is its own page's script (`welcomeStep.ts`), not
     // every document's.
-    expect(code.length).toBeLessThanOrEqual(4640);
+    expect(code.length).toBeLessThanOrEqual(4720);
     // self-contained: no import of a module the embedded source would need
     // (`!important` in its CSS is fine)
     expect(viewerHintsScript).not.toMatch(/\bimport\b|__vite_ssr_import/);

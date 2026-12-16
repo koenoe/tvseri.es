@@ -7,13 +7,21 @@ import {
   expectSameBox,
   type Parity,
   parityTable,
+  readShifts,
+  SHIFT_OBSERVER,
 } from './helpers/parity';
 import {
   measureNoScriptParity,
   VIEWPORTS,
   type ViewportName,
 } from './helpers/placeholders';
-import { type StubViewer, setUpNextHint, signInAs } from './helpers/session';
+import {
+  releaseHeld,
+  type StubViewer,
+  setUpNextHint,
+  signInAs,
+  stubFault,
+} from './helpers/session';
 import { type Browser, expect, test } from './helpers/test';
 
 // Shell mechanism: JavaScript off (`helpers/placeholders.ts`): the fallback depends on viewer hints a pre-paint script sets, so it is read raw.
@@ -142,8 +150,8 @@ async function setupHints(
   const context = await browser.newContext({ viewport: VIEWPORTS[viewport] });
   await signInAs(context, viewer);
   const page = await context.newPage();
+  // the first visit here holds the card back (no hint yet), but stores it
   await page.goto(`/u/${viewer}`);
-  await expect(page.locator('[data-slot="setup"]')).toBeVisible();
   let step = '';
   let stored = '';
   await expect
@@ -407,3 +415,45 @@ for (const viewport of SIZES) {
     });
   });
 }
+
+// A member's first overview on a browser without the setup hint: the card
+// wasn't held, so it pushed Up next and the blocks down once. Her other
+// hints come from an earlier visit; only the setup hint is missing.
+test.describe('the owner’s overview without the setup hint', () => {
+  test.use({ viewport: VIEWPORTS.desktop });
+
+  test('nothing moves; the next visit holds the card', async ({
+    context,
+    page,
+  }) => {
+    await signInAs(context, 'nina');
+    const setupStep = () =>
+      page.evaluate((key) => {
+        const raw = localStorage.getItem(key);
+        return raw ? (JSON.parse(raw) as { n?: string }).n : null;
+      }, SETUP_HINT_KEY);
+    await page.goto('/u/nina');
+    await expect.poll(setupStep).toBe('services');
+    await page.evaluate((key) => localStorage.removeItem(key), SETUP_HINT_KEY);
+
+    // the card's read held until the rest is in: its arrival measured alone
+    await stubFault('nina', { held: true, mode: 'slow', path: '/me/setup' });
+    await page.addInitScript(SHIFT_OBSERVER);
+    await page.goto('/u/nina', { waitUntil: 'commit' });
+    await expect(
+      page.locator('[data-placeholder]:visible:not([data-placeholder=setup])'),
+    ).toHaveCount(0);
+    await page.evaluate(() => {
+      (window as unknown as { __shifts: unknown[] }).__shifts = [];
+    });
+    await releaseHeld('nina');
+    await expect.poll(setupStep).toBe('services');
+    await expect(page.locator('[data-slot="setup"]')).toBeHidden();
+    const { cls, shifts } = await readShifts(page);
+    expect(shifts).toEqual([]);
+    expect(cls).toBe(0);
+
+    await page.goto('/u/nina');
+    await expect(page.locator('[data-slot="setup"]')).toBeVisible();
+  });
+});

@@ -33,6 +33,13 @@ import type { profileRole } from './profileRole';
  *   profile (the step sets its body's lines), and Home's empty states.
  *   Without a hint, on Home, as the library says (`new`: open, at
  *   `services`).
+ * - `data-setup-unknown` on Home and the overview, for a signed-in member
+ *   with no setup hint here (their first visit on this browser), when
+ *   storage reads: the card (and This week's empty state that leads into
+ *   the welcome, `SETUP_HELD_BACK`) is held back for this page view, as the
+ *   prompt is (`data-show-prompt="unknown"`). Held open, a closed setup
+ *   would leave a gap that closes; held closed, an open one would push the
+ *   page down. The page writes the hint; the next visit knows.
  * - `data-home-sync` on Home, for a signed-in viewer: present when
  *   Continue watching's slot had a sync note on their last visit (`SLOT_HINT_KEY`
  *   carries `y: 1`), so its ghost reserves the note on desktop before the
@@ -234,6 +241,7 @@ export function applyHtmlHints({
       'plex',
       'shelves',
       'setup',
+      'setup-unknown',
       'up-next',
     ]) {
       root.removeAttribute(`data-${name}`);
@@ -297,8 +305,15 @@ export function applyHtmlHints({
     // next step (the card's body runs to three lines on a phone for some)
     const setup = home || /^\/u\//.test(path) ? read(keys.setup, user) : null;
     const setupStep = setup?.n || 'services';
+    // Home or an overview (the card's places) with no hint to say whether
+    // it's open: the card is held back for this page view, as either guess
+    // would move the page; its hint is written for the next. Without
+    // storage no hint ever comes, so the card shows.
+    const setupUnknown = () =>
+      storage && !setup && root.setAttribute('data-setup-unknown', '');
     if (!home && !show) {
       setup?.c && root.setAttribute('data-setup', setupStep);
+      overview && setupUnknown();
       return;
     }
     // Home without storage or a hint: a member, as when there is none yet
@@ -312,6 +327,7 @@ export function applyHtmlHints({
       root.setAttribute('data-home', fresh ? 'new' : 'member');
       // a new viewer's setup is open until a hint here says otherwise
       (setup ? setup.c : fresh) && root.setAttribute('data-setup', setupStep);
+      fresh || setupUnknown();
       // the slot as it was drawn last here, else as the library says
       const slotHint = read(keys.slot, user);
       const slot = slotHint?.s;

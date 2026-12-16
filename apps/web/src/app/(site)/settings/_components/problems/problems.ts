@@ -1,12 +1,7 @@
+import type { EpisodeOption, SeriesCandidate } from '@tvseri.es/schemas';
 import { episodeCode } from '@tvseri.es/schemas';
 import { plural, toSlug } from '@tvseri.es/utils';
-
-import type {
-  EpisodeOption,
-  ImportProblem,
-  ImportProblemKind,
-  SeriesCandidate,
-} from '@/lib/import/contract';
+import type { ImportProblem, ImportProblemKind } from '@/lib/import/contract';
 
 const normalise = (title: string) => title.trim().toLowerCase();
 

@@ -11,8 +11,8 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import OwnerVisitor from '@/components/ui/viewer/OwnerVisitor';
 import cn from '@/lib/cn';
-
-import { SHELVES, sortLabel, sortsOf } from '@/lib/library/shelves';
+import { sortLabel, sortsOf } from '@/lib/library/shelfCopy';
+import { SHELVES } from '@/lib/library/shelves';
 import { FIRST_PAGE } from './gridStyles';
 import TileGhosts from './TileGhosts';
 import { CHIP, FIELD, PILL } from './toolbarStyles';

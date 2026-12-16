@@ -1,10 +1,6 @@
 import { SETUP_PARTS, type SetupPart } from '@tvseri.es/schemas';
-
-import {
-  SETUP_HINT_KEY,
-  SLOT_HINT_KEY,
-  WEEK_HINT_KEY,
-} from '../src/lib/viewer/htmlHints';
+import { SETUP_HINT_KEY } from '@/lib/viewer/setupHintKey';
+import { SLOT_HINT_KEY, WEEK_HINT_KEY } from '../src/lib/viewer/htmlHints';
 import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
 import {

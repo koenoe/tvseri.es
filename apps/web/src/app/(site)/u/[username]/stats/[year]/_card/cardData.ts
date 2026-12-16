@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { StatsShowRow } from '@tvseri.es/schemas';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import { getStatsClock } from '@/lib/stats/clock';
 import { getStatsPageYears } from '@/lib/stats/getYears';
 import {
@@ -10,7 +11,6 @@ import {
   getStatsUser,
   getSummary,
   getWeekly,
-  isUnavailable,
 } from '@/lib/stats/loaders';
 
 import { buildCardModel, byHours, type CardModel } from './cardModel';

@@ -25,6 +25,7 @@ import TitleArt, {
   TitleArtShade,
 } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
 import { libraryPath } from '@/lib/routing/profilePath';
 import {
@@ -33,12 +34,7 @@ import {
   finishedFacts,
   finishedTile,
 } from '@/lib/stats/finishedModel';
-import {
-  getFinished,
-  getSeriesArt,
-  isUnavailable,
-  type SeriesArt,
-} from '@/lib/stats/loaders';
+import { getFinished, getSeriesArt, type SeriesArt } from '@/lib/stats/loaders';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
 

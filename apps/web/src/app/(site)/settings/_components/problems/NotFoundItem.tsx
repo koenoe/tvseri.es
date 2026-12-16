@@ -1,16 +1,15 @@
 'use client';
 
+import type { EpisodeOption } from '@tvseri.es/schemas';
 import { shortCode } from '@tvseri.es/schemas';
 import { AnimatePresence } from 'motion/react';
 import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-
 import FoldPresence from '@/components/motion/FoldPresence';
 import SwapIn from '@/components/motion/SwapIn';
 import Button from '@/components/ui/button/Button';
 import { refreshGlyph, searchGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-import type { EpisodeOption } from '@/lib/import/contract';
 import type { SearchShow } from '@/lib/search/searchView';
 import FixDone, { FixStatus } from './FixDone';
 import type { Fix } from './fix';

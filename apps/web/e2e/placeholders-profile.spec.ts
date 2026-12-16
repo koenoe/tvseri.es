@@ -1,7 +1,7 @@
 import type { BrowserContext } from '@playwright/test';
 import { SETUP_PARTS, type SetupPart } from '@tvseri.es/schemas';
 
-import { SETUP_HINT_KEY } from '../src/lib/viewer/htmlHints';
+import { SETUP_HINT_KEY } from '@/lib/viewer/setupHintKey';
 import {
   type Box,
   expectParity,

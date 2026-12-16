@@ -1,7 +1,7 @@
 'use client';
 
+import type { SeriesCandidate } from '@tvseri.es/schemas';
 import { formatGrouped, plural } from '@tvseri.es/utils';
-import type { SeriesCandidate } from '@/lib/import/contract';
 import type { Fix } from '../../_components/problems/fix';
 import { AmbiguousProblems } from '../../_components/problems/KindGroups';
 import {

@@ -6,8 +6,8 @@ import {
 import { STATUS_TEXT } from '@/lib/connections/plexCopy';
 import { type PlexState, plexStateOf } from '@/lib/connections/plexState';
 import { serviceStateFrom } from '@/lib/connections/serviceState';
-import { syncStopped } from '@/lib/connections/serviceSync';
 import { connectedService } from '@/lib/connections/services';
+import { syncStopped } from '@/lib/connections/syncState';
 import type { ServiceStatuses } from './connectedAppsLine';
 
 /**

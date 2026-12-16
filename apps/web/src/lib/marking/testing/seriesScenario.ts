@@ -1,3 +1,4 @@
+import type { EpisodeCode } from '@tvseri.es/schemas';
 import {
   episodeCode,
   type SeriesFacts,
@@ -5,15 +6,8 @@ import {
 } from '@tvseri.es/schemas';
 import { airedEpisodesAt, airingSeasonOf, isOver } from '@tvseri.es/utils';
 import fc from 'fast-check';
-
 import { nextEpisode } from '../progress';
-import type {
-  EpisodeCode,
-  MarkingOp,
-  SeasonInfo,
-  SeriesBase,
-  WatchRecord,
-} from '../types';
+import type { MarkingOp, SeasonInfo, SeriesBase, WatchRecord } from '../types';
 
 /*
  * One series as both sides of marking-51 see it (`prediction.property.test.ts`):

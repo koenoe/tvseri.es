@@ -1,8 +1,7 @@
+import type { ImportRow } from '@tvseri.es/schemas';
 import { isImportOpen, type LastImport } from '@tvseri.es/schemas';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-
-import type { ImportRow } from '@/lib/import/contract';
 import { importedEpisodes } from '@/lib/import/lastImport';
 import type { ColumnMapping } from './columns';
 import {

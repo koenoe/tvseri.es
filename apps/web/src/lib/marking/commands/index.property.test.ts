@@ -5,9 +5,9 @@ vi.mock('next/navigation', () => ({
     error instanceof Error && error.name === 'UnrecognizedActionError',
 }));
 
+import type { EpisodeCode } from '@tvseri.es/schemas';
 import fc from 'fast-check';
 import { viewerTimeZone } from '@/lib/format/viewerZone';
-
 import { airedRegularEpisodes, codeOf } from '../progress';
 import { createMarkingStore } from '../store';
 import { NOW, seasons as seasonsArb } from '../testing/arbitraries';
@@ -20,7 +20,7 @@ import {
   seedOf,
 } from '../testing/markingServer';
 import type { ToastInput } from '../toasts';
-import type { EpisodeCode, SeasonInfo, SeriesBase } from '../types';
+import type { SeasonInfo, SeriesBase } from '../types';
 import type { WhenChoice } from '../when';
 import { createMarkingCommands } from './index';
 

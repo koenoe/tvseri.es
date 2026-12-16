@@ -1,12 +1,11 @@
+import type { EpisodeCode } from '@tvseri.es/schemas';
 import {
   type EpisodeRef,
   MAX_EPISODES_PER_MARK_ACTION,
 } from '@tvseri.es/schemas';
 import { chunk } from '@tvseri.es/utils';
-
 import type { ActionResult } from '@/lib/actions/result';
 import { settled } from '@/lib/actions/settled';
-
 import type * as Actions from './actions';
 import type * as NotThisShowActions from './notThisShowActions';
 import { prefsPatchOf } from './prefsPatch';
@@ -14,7 +13,7 @@ import { codeOf, parseCode } from './progress';
 import { restoreOf } from './restore';
 import type { ProgressItem } from './server/api';
 import { recordsFrom } from './state';
-import type { EpisodeCode, MarkingOp } from './types';
+import type { MarkingOp } from './types';
 
 /**
  * The request side of the marking commands: the server calls that make the

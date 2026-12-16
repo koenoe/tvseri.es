@@ -1,3 +1,4 @@
+import type { EpisodeCode } from '@tvseri.es/schemas';
 import {
   CONNECTION_SERVICES,
   episodeCode,
@@ -7,14 +8,7 @@ import {
   WATCH_SOURCES,
 } from '@tvseri.es/schemas';
 import fc from 'fast-check';
-
-import type {
-  EpisodeCode,
-  SeasonInfo,
-  SeriesBase,
-  SeriesSeed,
-  WatchRecord,
-} from '../types';
+import type { SeasonInfo, SeriesBase, SeriesSeed, WatchRecord } from '../types';
 
 /** A fixed "now" for generated dates (30 Nov 2026, 21:00 UTC) */
 export const NOW = Date.UTC(2026, 10, 30, 21);

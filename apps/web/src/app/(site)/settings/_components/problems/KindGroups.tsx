@@ -1,10 +1,10 @@
 'use client';
 
+import type { SeriesCandidate } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
 import { AnimatePresence } from 'motion/react';
 import type { ReactNode } from 'react';
 import LeavingItem from '@/components/motion/LeavingItem';
-import type { SeriesCandidate } from '@/lib/import/contract';
 import AmbiguousItem from './AmbiguousItem';
 import type { Fix } from './fix';
 import NotFoundItem, { type NotFoundHandlers } from './NotFoundItem';

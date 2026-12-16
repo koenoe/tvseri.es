@@ -1,4 +1,4 @@
-import type { SeriesCandidate } from '@/lib/import/contract';
+import type { SeriesCandidate } from '@tvseri.es/schemas';
 import type { SearchShow } from '@/lib/search/searchView';
 
 import type { NotFoundHandlers } from '../../_components/problems/NotFoundItem';

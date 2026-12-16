@@ -1,14 +1,10 @@
 'use client';
 
+import type { ImportRow } from '@tvseri.es/schemas';
 import { useRouter } from 'next/navigation';
 import { useEffect, useReducer, useRef, useState, useTransition } from 'react';
-
 import { showToast } from '@/components/ui/toast/showToast';
-import type {
-  ImportedShow,
-  ImportProblem,
-  ImportRow,
-} from '@/lib/import/contract';
+import type { ImportedShow, ImportProblem } from '@/lib/import/contract';
 import type { Fix } from '../../_components/problems/fix';
 import { startImport } from './actions';
 import { type ColumnMapping, detectSource } from './columns';

@@ -1,8 +1,9 @@
 import { Ghost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import SectionHead from '@/components/ui/section/SectionHead';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
 import { getStatsClock } from '@/lib/stats/clock';
-import { getFinished, getShows, isUnavailable } from '@/lib/stats/loaders';
+import { getFinished, getShows } from '@/lib/stats/loaders';
 import {
   buildTimeline,
   endReference,

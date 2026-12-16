@@ -2,7 +2,7 @@ import { Ghost, TextLine } from '@/components/ui/ghost/ghosts';
 import { bingeGlyph, eyeGlyph, moonGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
-
+import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
 import {
   busiestDayText,
@@ -11,7 +11,7 @@ import {
   STEP_FILLS,
   streakText,
 } from '@/lib/stats/everydayModel';
-import { getDaily, isUnavailable } from '@/lib/stats/loaders';
+import { getDaily } from '@/lib/stats/loaders';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
 import Lane, { LaneGhost } from '../ui/Lane';

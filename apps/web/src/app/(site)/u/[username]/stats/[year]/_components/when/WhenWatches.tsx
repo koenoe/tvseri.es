@@ -2,8 +2,9 @@ import { Ghost, TextLine } from '@/components/ui/ghost/ghosts';
 import { moonGlyph, sunGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
-import { getWhen, isUnavailable } from '@/lib/stats/loaders';
+import { getWhen } from '@/lib/stats/loaders';
 import {
   bulkNote,
   daytimeText,

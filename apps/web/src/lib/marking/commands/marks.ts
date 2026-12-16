@@ -1,5 +1,4 @@
-import type { EpisodeRef, MarkWhen } from '@tvseri.es/schemas';
-
+import type { EpisodeCode, EpisodeRef, MarkWhen } from '@tvseri.es/schemas';
 import { markCalls, sequence } from '../chain';
 import {
   beforeTooLabel,
@@ -12,7 +11,7 @@ import {
 import { codeOf, isWatched, openBefore } from '../progress';
 import { recordOf } from '../state';
 import { markToast, runToast, type ToastInput } from '../toasts';
-import type { EpisodeCode, MarkingOp, SeriesBase, WatchRecord } from '../types';
+import type { MarkingOp, SeriesBase, WatchRecord } from '../types';
 import { toMarkWhen, type WhenChoice } from '../when';
 import { type Core, SETTLED, settledOf } from './core';
 import type { UndoToasts } from './undo';

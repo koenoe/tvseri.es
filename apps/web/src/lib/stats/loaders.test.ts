@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { ApiError } from '@/lib/api/client';
 
 import { acrossCacheBoundary } from '@/lib/cache/testing/cacheBoundary';
+import { isUnavailable } from '@/lib/cache/unavailable';
 
 const { apiFetch, cacheLife, cacheTag } = vi.hoisted(() => ({
   apiFetch: vi.fn(),
@@ -22,13 +23,8 @@ vi.mock('@/lib/series/loaders', async (importOriginal) => {
   return { ...loaders, loadSeries: acrossCacheBoundary(loaders.loadSeries) };
 });
 
-const {
-  getProfileCounts,
-  getSeriesArt,
-  getStatsUser,
-  getSummary,
-  isUnavailable,
-} = await import('./loaders');
+const { getProfileCounts, getSeriesArt, getStatsUser, getSummary } =
+  await import('./loaders');
 
 const user = {
   createdAt: '2024-11-08T10:00:00.000Z',

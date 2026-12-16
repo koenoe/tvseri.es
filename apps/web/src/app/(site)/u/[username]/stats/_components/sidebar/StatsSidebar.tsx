@@ -15,9 +15,10 @@ import {
 import IdentityLinesGhost from '@/components/ui/identity/IdentityLinesGhost';
 import WatchesOn from '@/components/ui/identity/WatchesOn';
 import SectionHead from '@/components/ui/section/SectionHead';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import type { ProfileCounts } from '@/lib/profile/counts';
 import profilePath from '@/lib/routing/profilePath';
-import { isUnavailable, type StatsUser } from '@/lib/stats/loaders';
+import type { StatsUser } from '@/lib/stats/loaders';
 import StatsUnavailable from '../StatsUnavailable';
 import { loadStatsHead, type StatsHeadParams } from './head';
 import YearsList from './YearsList';

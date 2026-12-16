@@ -1,8 +1,7 @@
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import { formatDuration, plural } from '@tvseri.es/utils';
-
 import { codeRange, shortCodeRange } from '@/lib/marking/copy';
 import { isWatchedChip, type SheetChip } from '@/lib/marking/history/chips';
-import type { EpisodeRef } from '@/lib/marking/types';
 
 /**
  * The chips' paint model: a drag paints a consecutive run within one season and the mode pill

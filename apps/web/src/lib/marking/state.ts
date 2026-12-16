@@ -1,3 +1,4 @@
+import type { EpisodeCode } from '@tvseri.es/schemas';
 import {
   episodeCode,
   type LibraryIds,
@@ -6,14 +7,7 @@ import {
   watchSourceOf,
 } from '@tvseri.es/schemas';
 import { placementOf, withParkedWatchlist } from './progress';
-
-import type {
-  EpisodeCode,
-  MarkingOp,
-  SeriesBase,
-  SeriesSeed,
-  WatchRecord,
-} from './types';
+import type { MarkingOp, SeriesBase, SeriesSeed, WatchRecord } from './types';
 
 /**
  * The store's records for watched items as the API returns them (a seed, a

@@ -1,8 +1,8 @@
 'use client';
 
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import { episodeCode } from '@tvseri.es/schemas';
 import { useCallback, useRef } from 'react';
-
 import {
   chipStyles,
   textLinkStyles,
@@ -10,7 +10,6 @@ import {
 import { beforeWhat } from '@/lib/marking/copy';
 import { useSeriesView } from '@/lib/marking/hooks';
 import { openBefore } from '@/lib/marking/progress';
-import type { EpisodeRef } from '@/lib/marking/types';
 import useMarking from '@/lib/marking/useMarking';
 
 import { useShow } from '../../_lib/ShowProvider';

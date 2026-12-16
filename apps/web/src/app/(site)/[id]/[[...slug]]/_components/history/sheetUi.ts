@@ -1,9 +1,8 @@
 'use client';
 
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import { createContext, use } from 'react';
 import { createStore, type StoreApi, useStore } from 'zustand';
-
-import type { EpisodeRef } from '@/lib/marking/types';
 
 import type { Run, SheetMode } from './paint';
 import { readSheetMode } from './sheetMode';

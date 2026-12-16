@@ -2,8 +2,6 @@ import { type ListState, listStateOf, showProgress } from '@tvseri.es/utils';
 
 import type { PlacementSeries } from './writes';
 
-export type { ListState };
-
 /**
  * Which list a show belongs in for a user, by the shared progress rule
  * (`showProgress`): Finished once at least one regular episode is watched

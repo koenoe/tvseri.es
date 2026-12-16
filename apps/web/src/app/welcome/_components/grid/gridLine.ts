@@ -1,8 +1,6 @@
 import type { AppWelcome } from '@tvseri.es/schemas';
-
+import type { Grid } from '@/app/welcome/_lib/gridPages';
 import { fill } from '@/lib/welcome/copy';
-
-import type { Grid } from '../../_lib/useSuggestions';
 import type { SearchState } from '../../_lib/useWelcomeSearch';
 
 type GridLine = Readonly<{

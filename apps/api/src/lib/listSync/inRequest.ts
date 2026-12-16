@@ -1,3 +1,4 @@
+import type { ListState } from '@tvseri.es/utils';
 import { getListEntries, type ReadEntry } from '@/lib/db/list';
 import { runWithDeadline } from '@/lib/deadline';
 import { logWarn } from '@/utils/logWarn';
@@ -5,7 +6,6 @@ import { within } from '@/utils/within';
 import { type ReadPlacement, readPlacementOf } from './apply';
 import { placementForMark } from './io';
 import { type PlaceInput, placeShow, resyncShow } from './resync';
-import type { ListState } from './state';
 import { PLACED_LISTS, type PlacementSeries } from './writes';
 
 /** How long a mark request waits on its own list sync at most */

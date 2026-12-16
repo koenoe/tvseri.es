@@ -1,8 +1,7 @@
+import type { ListState } from '@tvseri.es/utils';
 import { lastWatchOf } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-
-import type { ListState } from './state';
 import { type ListWrites, listPlaceOf, listWrites, type Plan } from './writes';
 
 fc.configureGlobal({ numRuns: 300, seed: 20261130 });

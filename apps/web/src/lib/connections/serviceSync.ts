@@ -1,14 +1,11 @@
 import type { ConnectionStatus, ConnectionSyncError } from '@tvseri.es/schemas';
 import { formatGrouped } from '@tvseri.es/utils';
 
-import { isSyncing, syncStopped } from '@/lib/connections/syncState';
 import type { ConnectedService } from './services/types';
 
 /** Pure, so the copy is tested without rendering the card. */
 
 type Sync = ConnectionStatus['sync'];
-
-export { isSyncing, syncStopped };
 
 /**
  * The wait before the next status poll, `elapsed` ms after the sync was

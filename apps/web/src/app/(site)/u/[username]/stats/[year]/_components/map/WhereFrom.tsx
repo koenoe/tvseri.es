@@ -1,6 +1,7 @@
 import { Ghost, TextLine } from '@/components/ui/ghost/ghosts';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
-import { getCountries, isUnavailable } from '@/lib/stats/loaders';
+import { getCountries } from '@/lib/stats/loaders';
 import { MAP_SIZE, rankCountries } from '@/lib/stats/mapModel';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';

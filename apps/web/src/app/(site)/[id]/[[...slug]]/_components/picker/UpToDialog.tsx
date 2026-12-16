@@ -1,5 +1,6 @@
 'use client';
 
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import { format } from 'date-fns';
 import { useCallback, useMemo, useState } from 'react';
 import { UpToChips, UpToKinds, UpToTabs } from '@/components/marking/UpToParts';
@@ -14,7 +15,7 @@ import {
 import { seasonChips, tally } from '@/lib/marking/history/chips';
 import { useNextEpisode } from '@/lib/marking/hooks';
 import { upToPlan } from '@/lib/marking/progress';
-import type { EpisodeRef, SeriesBase } from '@/lib/marking/types';
+import type { SeriesBase } from '@/lib/marking/types';
 import { type UpToKind, upToGo, upToHint } from '@/lib/marking/upTo';
 import useMarking from '@/lib/marking/useMarking';
 import useSeasonEpisodes from '@/lib/series/useSeasonEpisodes';

@@ -1,16 +1,15 @@
+import type { ImportRow } from '@tvseri.es/schemas';
 import {
   ImportIdSchema,
   PositiveIdSchema,
   WatchedAtSchema,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
-
 import {
   IMPORT_MAX_ROWS_PER_REQUEST,
   IMPORT_MAX_SERVICE_LENGTH,
   IMPORT_MAX_TEXT_LENGTH,
   type ImportProblem,
-  type ImportRow,
 } from './contract';
 
 /** A refused row's cells are sent back for display only: this much of each */

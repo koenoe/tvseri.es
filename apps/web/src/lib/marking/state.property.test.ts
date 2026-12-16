@@ -1,8 +1,7 @@
-import type { LibraryIds, LibraryList } from '@tvseri.es/schemas';
+import type { EpisodeCode, LibraryIds, LibraryList } from '@tvseri.es/schemas';
 import { listStateOf, showProgress } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-
 import { isStarted } from './progress';
 import {
   applyOp,
@@ -20,7 +19,7 @@ import {
   record,
   watchedAt,
 } from './testing/arbitraries';
-import type { EpisodeCode, MarkingOp, SeriesBase } from './types';
+import type { MarkingOp, SeriesBase } from './types';
 
 fc.configureGlobal({ numRuns: 300, seed: 20261130 });
 

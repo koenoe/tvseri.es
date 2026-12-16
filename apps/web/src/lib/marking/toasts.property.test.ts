@@ -1,8 +1,8 @@
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-
 import { createMergeRun } from './toasts';
-import type { EpisodeRef, SeriesBase } from './types';
+import type { SeriesBase } from './types';
 
 fc.configureGlobal({ numRuns: 300, seed: 20261130 });
 

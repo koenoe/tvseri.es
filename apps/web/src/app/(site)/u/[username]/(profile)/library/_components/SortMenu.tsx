@@ -15,8 +15,7 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import { MENU_ITEM, MENU_PANEL, useMenu } from '@/components/ui/menu/useMenu';
 import cn from '@/lib/cn';
-
-import { sortLabel, sortsOf } from '@/lib/library/shelves';
+import { sortLabel, sortsOf } from '@/lib/library/shelfCopy';
 import { PILL } from './toolbarStyles';
 
 /**

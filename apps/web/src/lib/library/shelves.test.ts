@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-
-import { visitorEmptyTitle } from './shelfEmpty';
 import {
-  SHELVES,
   seenOnlyLine,
   sortLabel,
   visitorDescription,
-} from './shelves';
+  visitorEmptyTitle,
+} from '@/lib/library/shelfCopy';
+import { SHELVES } from './shelves';
 
 describe('shelf copy', () => {
   it('names each recent sort by its shelf', () => {

@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Suspense, ViewTransition } from 'react';
-
+import { isUnavailable } from '@/lib/cache/unavailable';
 import statsPath from '@/lib/routing/statsPath';
-import { getStatsUser, isUnavailable } from '@/lib/stats/loaders';
+import { getStatsUser } from '@/lib/stats/loaders';
 import { parseStatsYear } from '@/lib/stats/statsYear';
 import StatsBody, { StatsBodySkeleton } from './_components/StatsBody';
 

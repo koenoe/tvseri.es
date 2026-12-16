@@ -1,7 +1,7 @@
+import type { ImportRow } from '@tvseri.es/schemas';
 import {
   IMPORT_MAX_SERVICE_LENGTH,
   IMPORT_MAX_TEXT_LENGTH,
-  type ImportRow,
 } from '@/lib/import/contract';
 import type { ColumnMapping } from './columns';
 import {

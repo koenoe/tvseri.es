@@ -1,8 +1,8 @@
+import type { EpisodeCode, EpisodeRef } from '@tvseri.es/schemas';
 import { episodeCode, parseEpisodeCode } from '@tvseri.es/schemas';
 import { hasAiredAt } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-
 import { liveControlState, NEW_TO_YOU } from './controlState';
 import {
   airedInSeason,
@@ -21,7 +21,7 @@ import {
 } from './progress';
 import { applyOp } from './state';
 import { NOW, progressBase } from './testing/arbitraries';
-import type { EpisodeCode, EpisodeRef, SeriesBase } from './types';
+import type { SeriesBase } from './types';
 
 fc.configureGlobal({ numRuns: 300, seed: 20261130 });
 

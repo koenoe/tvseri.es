@@ -1,3 +1,4 @@
+import type { ImportRow } from '@tvseri.es/schemas';
 import {
   type CheckEvent,
   type ErrorEvent,
@@ -5,7 +6,6 @@ import {
   IMPORT_ENDPOINT,
   IMPORT_MAX_ROWS_PER_REQUEST,
   type ImportEvent,
-  type ImportRow,
 } from '@/lib/import/contract';
 import { readNdjson } from '@/lib/import/ndjson';
 

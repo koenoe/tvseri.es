@@ -4,11 +4,8 @@ import {
 } from '@/lib/search/recentsKeys';
 
 import type { HintKey } from './hintStorage';
-import { SETUP_HINT, SETUP_HINT_KEY, SETUP_HINT_VERSION } from './setupHintKey';
-
-export { SETUP_HINT_KEY, SETUP_HINT_VERSION };
-
 import type { profileRole } from './profileRole';
+import { SETUP_HINT, SETUP_HINT_KEY } from './setupHintKey';
 
 /**
  * Hints for placeholders that depend on the viewer or on the date, set on

@@ -10,11 +10,11 @@ import type {
   ImportBatch,
   ImportBatchResult,
   ImportCheckResult,
+  ImportRow,
   MatchProblem,
   WatchProvider,
 } from '@tvseri.es/schemas';
 import { chunk, createLimiter } from '@tvseri.es/utils';
-
 import { ApiError, apiFetch } from '@/lib/api/client';
 import { loadSeasonForWrite, loadSeriesForWrite } from '@/lib/series/forWrite';
 import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
@@ -25,7 +25,6 @@ import {
   type ImportEvent,
   type ImportedShow,
   type ImportProblem,
-  type ImportRow,
 } from './contract';
 import { searchSeries } from './loaders';
 import { matchProvider } from './providers';

@@ -1,8 +1,8 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
+import { syncStopped } from '@/lib/connections/syncState';
 import { isLive } from './appState';
 import type { PlexState } from './plexState';
 import type { ServiceState } from './serviceState';
-import { syncStopped } from './serviceSync';
 
 /**
  * A closed card's pill: only what its status line doesn't say. Connected

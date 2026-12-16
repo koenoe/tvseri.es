@@ -2,7 +2,8 @@ import type { LibraryShelf } from '@tvseri.es/schemas';
 import type { ReactNode } from 'react';
 
 import OwnerVisitor from '@/components/ui/viewer/OwnerVisitor';
-import { SHELVES, seenOnlyLine } from '@/lib/library/shelves';
+import { seenOnlyLine } from '@/lib/library/shelfCopy';
+import { SHELVES } from '@/lib/library/shelves';
 import type { SearchParams } from '@/lib/profile/shelfQuery';
 import Hole from '../../_components/blocks/Hole';
 import { SUBPAGE_TITLE_ID } from '../../_components/subpage/SubpageHeader';

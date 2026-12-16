@@ -4,7 +4,7 @@ import type { ListItemWithFacts } from '@tvseri.es/schemas';
 
 import { apiFetch } from '@/lib/api/client';
 import { statusLabel } from '@/lib/format/status';
-import { borrowable, withoutShows } from '@/lib/profile/borrowable';
+import { borrowable } from '@/lib/profile/borrowable';
 import { cardOfSeries } from '@/lib/profile/cardOfSeries';
 import { type StartCard, seasonsLabel } from '@/lib/profile/startCards';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
@@ -118,5 +118,3 @@ export async function loadStartDeck(profile: Profile): Promise<StartDeck> {
   }
   return { cards: borrowed(await loadTrendingCards()), source: 'trending' };
 }
-
-export { borrowable, withoutShows };

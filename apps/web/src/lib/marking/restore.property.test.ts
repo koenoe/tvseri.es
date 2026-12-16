@@ -18,11 +18,12 @@ vi.mock('next/navigation', () => ({
   unstable_isUnrecognizedActionError: () => false,
 }));
 
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import { callsFor, type MarkingActions, markCalls } from './chain';
 import { chunk, toBatchItems } from './server/batch';
 import { recordsFrom } from './state';
 import { codeIn, NOW, seasons, storedItem } from './testing/arbitraries';
-import type { EpisodeRef, MarkingOp, WatchRecord } from './types';
+import type { MarkingOp, WatchRecord } from './types';
 
 fc.configureGlobal({ numRuns: 150, seed: 20261130 });
 

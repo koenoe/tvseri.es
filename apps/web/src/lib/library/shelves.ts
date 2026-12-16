@@ -19,13 +19,7 @@ import {
 } from '@/components/ui/icon/glyphs';
 import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
 
-import {
-  SHELVES_COPY,
-  seenOnlyLine,
-  sortLabel,
-  sortsOf,
-  visitorDescription,
-} from './shelfCopy';
+import { SHELVES_COPY } from './shelfCopy';
 
 type Action = Readonly<{
   glyph: Glyph | ToggleGlyph;
@@ -98,8 +92,6 @@ export const SHELVES: Readonly<Record<LibraryShelf, ShelfMeta>> = {
   watching: shelfMeta('watching'),
   watchlist: shelfMeta('watchlist'),
 };
-
-export { seenOnlyLine, sortLabel, sortsOf, visitorDescription };
 
 /** Watching's Status rows (`WatchingStatus`): All, then each filter */
 export const WATCHING_STATUS: Readonly<

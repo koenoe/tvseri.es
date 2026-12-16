@@ -5,7 +5,7 @@ import {
   LEGACY_RECENTS_KEY,
   VIEWER_RECENTS_KEY,
 } from '@/lib/search/recentsKeys';
-
+import { SETUP_HINT_KEY, SETUP_HINT_VERSION } from '@/lib/viewer/setupHintKey';
 import {
   applyHtmlHints,
   CIRCLE_HINT_KEY,
@@ -17,8 +17,6 @@ import {
   PLEX_HINT_VERSION,
   PROMPT_HINT_KEY,
   PROMPT_HINT_VERSION,
-  SETUP_HINT_KEY,
-  SETUP_HINT_VERSION,
   SHELVES_HINT_KEY,
   SLOT_HINT_KEY,
   SLOT_HINT_VERSION,

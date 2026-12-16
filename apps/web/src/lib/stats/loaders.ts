@@ -41,8 +41,6 @@ import { loadSeries } from '@/lib/series/loaders';
 
 export type Loaded<T> = T | Unavailable;
 
-export { isUnavailable };
-
 export type StatsUser = Readonly<{
   id: string;
   username: string;

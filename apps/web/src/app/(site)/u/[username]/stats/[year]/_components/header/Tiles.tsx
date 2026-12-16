@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
 import {
   buildTiles,
@@ -19,11 +20,7 @@ import {
   type TileIcon,
   type TileModel,
 } from '@/lib/stats/headerModel';
-import {
-  getFavoritesCount,
-  getSummary,
-  isUnavailable,
-} from '@/lib/stats/loaders';
+import { getFavoritesCount, getSummary } from '@/lib/stats/loaders';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
 

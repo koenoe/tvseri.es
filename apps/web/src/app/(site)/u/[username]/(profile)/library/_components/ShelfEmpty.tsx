@@ -3,12 +3,8 @@ import type { ReactNode } from 'react';
 import EmptyState from '@/components/ui/empty/EmptyState';
 import SectionHead from '@/components/ui/section/SectionHead';
 import { isUnavailable } from '@/lib/cache/unavailable';
-import { hasStartedSeries } from '@/lib/library/shelfCopy';
-import {
-  OWNER_EMPTY as OWNER,
-  visitorEmptyTitle,
-  watchlistEmpty,
-} from '@/lib/library/shelfEmpty';
+import { hasStartedSeries, visitorEmptyTitle } from '@/lib/library/shelfCopy';
+import { OWNER_EMPTY as OWNER, watchlistEmpty } from '@/lib/library/shelfEmpty';
 import { SHELVES } from '@/lib/library/shelves';
 import { type LibraryRead, loadShelfPage } from '@/lib/profile/shelfPage';
 import { loadPicks } from '../../_components/overview/up-next/loadUpNext';

@@ -1,3 +1,4 @@
+import type { EpisodeCode, EpisodeRef } from '@tvseri.es/schemas';
 import {
   compareEpisodes,
   type Episode,
@@ -16,10 +17,7 @@ import {
   seasonCounts,
   showProgress,
 } from '@tvseri.es/utils';
-
 import type {
-  EpisodeCode,
-  EpisodeRef,
   EpisodeState,
   SeasonInfo,
   SeriesBase,

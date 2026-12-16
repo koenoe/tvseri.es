@@ -1,9 +1,10 @@
 import { type ReactNode, ViewTransition } from 'react';
 import DataDownView from '@/components/ui/error/DataDownView';
 import GuardedSection from '@/components/ui/row/GuardedSection';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import { getStatsClock } from '@/lib/stats/clock';
 import type { StatsUser } from '@/lib/stats/loaders';
-import { getSummary, isUnavailable } from '@/lib/stats/loaders';
+import { getSummary } from '@/lib/stats/loaders';
 import { GLANCE_ON_SWITCH } from '../../_lib/yearSwitch';
 import EmptyYear from './EmptyYear';
 import Tiles, { TilesSkeleton } from './header/Tiles';

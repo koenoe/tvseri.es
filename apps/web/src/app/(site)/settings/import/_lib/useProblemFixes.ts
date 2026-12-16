@@ -1,10 +1,9 @@
-import { plural } from '@tvseri.es/utils';
-
 import type {
   EpisodeOption,
   ImportRow,
   SeriesCandidate,
-} from '@/lib/import/contract';
+} from '@tvseri.es/schemas';
+import { plural } from '@tvseri.es/utils';
 import type { SearchShow } from '@/lib/search/searchView';
 import type { PickedFix } from '../../_components/problems/fix';
 import type { NotFoundHandlers } from '../../_components/problems/NotFoundItem';

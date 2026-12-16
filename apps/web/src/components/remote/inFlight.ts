@@ -1,6 +1,5 @@
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import { useSyncExternalStore } from 'react';
-
-import type { EpisodeRef } from './types';
 
 type Mark = Readonly<{
   episode: EpisodeRef | 'next';

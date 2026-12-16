@@ -1,9 +1,6 @@
 import type { EpisodeRef } from '@tvseri.es/schemas';
 
 import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
-import type { ListStatus } from '@/lib/marking/types';
-
-export type { EpisodeRef, ListStatus };
 
 export type MarkingList = 'favorites' | 'watchlist';
 

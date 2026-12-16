@@ -1,10 +1,9 @@
 'use client';
 
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import { useMemo } from 'react';
-
 import useSeasonEpisodes from '@/lib/series/useSeasonEpisodes';
-
-import type { EpisodeRef, RemoteEpisode } from './types';
+import type { RemoteEpisode } from './types';
 
 const names = (episodes: ReadonlyArray<RemoteEpisode>, ref: EpisodeRef) =>
   episodes.some(

@@ -1,8 +1,7 @@
-import type { Episode, Season, TvSeries } from '@tvseri.es/schemas';
+import type { Episode, ImportRow, Season, TvSeries } from '@tvseri.es/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
 import { apiFetch } from '@/lib/api/client';
-import type { CheckEvent, ImportRow } from '@/lib/import/contract';
+import type { CheckEvent } from '@/lib/import/contract';
 import { runImport } from '@/lib/import/importRun';
 import { searchSeries } from '@/lib/import/loaders';
 import { toNdjsonLine } from '@/lib/import/ndjson';

@@ -4,10 +4,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   applyHtmlHints,
   HINT_KEYS,
-  SETUP_HINT_KEY,
   VIEWER_HINT_KEYS,
 } from '@/lib/viewer/htmlHints';
 import { profileRole } from '@/lib/viewer/profileRole';
+import { SETUP_HINT_KEY } from '@/lib/viewer/setupHintKey';
 
 import { persistSetupHint } from './setupHint';
 

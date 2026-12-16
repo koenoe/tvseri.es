@@ -4,10 +4,8 @@ import type { WelcomeList } from '@tvseri.es/schemas';
 import { useCallback, useEffect } from 'react';
 import { useStore } from 'zustand';
 
-import { type Grid, LOADING_GRID } from './gridPages';
+import { LOADING_GRID } from './gridPages';
 import { useGridPages } from './TilesContext';
-
-export type { Grid };
 
 /**
  * One list of a step's grid, from `<TilesProvider>`'s grid store: read once

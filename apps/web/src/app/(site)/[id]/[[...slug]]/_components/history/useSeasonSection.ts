@@ -1,5 +1,6 @@
 'use client';
 
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import { type MouseEvent, useCallback, useMemo, useState } from 'react';
 import { viewerTimeZone } from '@/lib/format/viewerZone';
 import { episodeLabel } from '@/lib/marking/copy';
@@ -16,7 +17,6 @@ import {
 } from '@/lib/marking/MarkingProvider';
 import { episodeKey, pressMark, scopeKey } from '@/lib/marking/pressGate';
 import { codeOf, openBefore } from '@/lib/marking/progress';
-import type { EpisodeRef } from '@/lib/marking/types';
 import useMarking from '@/lib/marking/useMarking';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import type { ShowSeason } from '@/lib/series/showSummary';

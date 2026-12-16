@@ -9,9 +9,9 @@ import type { Glyph } from '@/components/ui/icon/types';
 import ServiceIcon, {
   type ServiceIconLayout,
 } from '@/components/ui/service/ServiceIcon';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
-
-import { getProviders, isUnavailable } from '@/lib/stats/loaders';
+import { getProviders } from '@/lib/stats/loaders';
 import {
   buildServices,
   type ServiceStatus,

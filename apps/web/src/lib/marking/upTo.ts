@@ -1,9 +1,8 @@
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import { episodeCode } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
-
 import { codeRange } from '@/lib/marking/copy';
 import type { UpToPlan } from '@/lib/marking/progress';
-import type { EpisodeRef } from '@/lib/marking/types';
 
 /** "I'm up to…": the live hint and the primary button for a plan (`upToPlan`). */
 export type UpToKind = 'now' | 'release' | 'unknown';

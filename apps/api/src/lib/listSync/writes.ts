@@ -1,7 +1,6 @@
 import type { Season, TvSeries } from '@tvseri.es/schemas';
+import type { ListState } from '@tvseri.es/utils';
 import { caughtUpState, lastWatchOf } from '@tvseri.es/utils';
-
-import type { ListState } from './state';
 
 /**
  * What placing a show needs of it: its list item's fields, its aired count,

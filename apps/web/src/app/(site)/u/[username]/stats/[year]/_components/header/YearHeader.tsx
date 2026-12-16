@@ -1,6 +1,7 @@
 import type { StatsYears } from '@tvseri.es/schemas';
 import { TextLine } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import { getStatsClock } from '@/lib/stats/clock';
 import { getStatsPageYears } from '@/lib/stats/getYears';
 import { longestStreakYet, streakBracket } from '@/lib/stats/headerModel';
@@ -10,7 +11,6 @@ import {
   getProviders,
   getSummary,
   getWeekly,
-  isUnavailable,
 } from '@/lib/stats/loaders';
 import { type SentencePart, yearSentence } from '@/lib/stats/sentence';
 import StatsUnavailable from '../../../_components/StatsUnavailable';

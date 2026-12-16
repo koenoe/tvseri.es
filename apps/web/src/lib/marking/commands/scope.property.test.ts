@@ -5,8 +5,8 @@ vi.mock('next/navigation', () => ({
     error instanceof Error && error.name === 'UnrecognizedActionError',
 }));
 
+import type { EpisodeCode } from '@tvseri.es/schemas';
 import fc from 'fast-check';
-
 import {
   airedInSeason,
   airedRegularEpisodes,
@@ -22,7 +22,6 @@ import {
   seededShow,
   seedOf,
 } from '../testing/markingServer';
-import type { EpisodeCode } from '../types';
 
 fc.configureGlobal({ numRuns: 100, seed: 20261130 });
 

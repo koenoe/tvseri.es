@@ -1,7 +1,8 @@
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import { type SheetChip, seasonChips } from '@/lib/marking/history/chips';
 import { codeOf, nextEpisode } from '@/lib/marking/progress';
 import type { MarkingStore } from '@/lib/marking/store';
-import type { EpisodeRef, SeriesBase, WatchRecord } from '@/lib/marking/types';
+import type { SeriesBase, WatchRecord } from '@/lib/marking/types';
 
 /** One season's chips and, in the same order, their watched records. */
 export type SeasonMarks = Readonly<{

@@ -1,9 +1,10 @@
+import type { EpisodeCode, EpisodeRef } from '@tvseri.es/schemas';
 import {
   airedRegularEpisodes,
   codeOf,
   episodeTotalOf,
 } from '@/lib/marking/progress';
-import type { EpisodeCode, EpisodeRef, SeriesMarks } from '@/lib/marking/types';
+import type { SeriesMarks } from '@/lib/marking/types';
 
 /**
  * Episodes → runs (same-state neighbours joined) → runs placed at the bar's

@@ -13,7 +13,6 @@ import { syncConnection } from '@/lib/connections/actions';
 import { MD_BUTTON } from '@/lib/connections/appButtons';
 import { appErrorText } from '@/lib/connections/appState';
 import {
-  isSyncing,
   type SyncLine,
   syncLine,
   syncResultLine,
@@ -22,6 +21,7 @@ import {
   defaultSince,
   type SyncScopeChoice,
 } from '@/lib/connections/syncScope';
+import { isSyncing } from '@/lib/connections/syncState';
 import LocalMoment from './LocalMoment';
 import { useManualSync } from './ManualSyncContext';
 import FlashTarget from './motion/NeedsYouFlash';

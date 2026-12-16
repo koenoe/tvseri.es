@@ -1,10 +1,8 @@
 'use client';
 
 import type { AppWelcome, AppWelcomeTile } from '@tvseri.es/schemas';
-
+import type { Grid } from '@/app/welcome/_lib/gridPages';
 import Button from '@/components/ui/button/Button';
-
-import type { Grid } from '../../_lib/useSuggestions';
 import { welcomePosterGrid } from '../layout';
 import GridMessage from './GridMessage';
 import { PosterGhostGrid, PosterGhostTiles } from './PosterGhost';

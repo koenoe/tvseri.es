@@ -1,3 +1,4 @@
+import type { ListState } from '@tvseri.es/utils';
 import {
   getSeriesWatchSummary,
   type SeriesWatchSummary,
@@ -5,7 +6,6 @@ import {
 import { writeRollup } from '@/lib/rollups';
 import { applyPlan, applyPlanIfUnchanged, type ReadPlacement } from './apply';
 import { planSeriesLists, readSkips } from './io';
-import type { ListState } from './state';
 import type { PlacementSeries } from './writes';
 
 export type PlaceInput = Readonly<{

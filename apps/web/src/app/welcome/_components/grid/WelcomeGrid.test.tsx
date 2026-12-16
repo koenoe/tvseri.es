@@ -3,10 +3,8 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import type { AppWelcomeTile } from '@tvseri.es/schemas';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
+import type { Grid } from '@/app/welcome/_lib/gridPages';
 import { welcomeAnswer } from '@/lib/welcome/answer';
-
-import type { Grid } from '../../_lib/useSuggestions';
 import type { SearchState } from '../../_lib/useWelcomeSearch';
 
 vi.mock('next/image', () => ({

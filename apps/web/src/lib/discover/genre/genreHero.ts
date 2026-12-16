@@ -1,6 +1,6 @@
+import { isCappedCount } from '@tvseri.es/constants';
 import type { GenreLandingFacts } from '@tvseri.es/schemas';
-
-import { formatCappedCount, isCappedCount } from '@/lib/formatCount';
+import { formatCappedCount } from '@/lib/formatCount';
 import { joinAnd } from '@/lib/text/fitNames';
 
 import { formatPercent } from '../format';

@@ -1,3 +1,4 @@
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import { episodeCode, type LibraryIds } from '@tvseri.es/schemas';
 import fc from 'fast-check';
 import { vi } from 'vitest';
@@ -12,7 +13,7 @@ import {
 } from '../progress';
 import { createMarkingStore } from '../store';
 import type { ToastInput } from '../toasts';
-import type { EpisodeRef, SeasonInfo, SeriesBase, SeriesSeed } from '../types';
+import type { SeasonInfo, SeriesBase, SeriesSeed } from '../types';
 import { NOW, seasons as seasonsArb } from './arbitraries';
 
 /**

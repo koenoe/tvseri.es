@@ -1,5 +1,5 @@
 import { type SplitEntry, splitEntry } from '@tvseri.es/import';
-import type { ImportCell } from '@/lib/import/contract';
+import type { ImportCell } from '@tvseri.es/schemas';
 import type { ColumnMapping } from './columns';
 
 const toCell = (value: unknown): ImportCell =>

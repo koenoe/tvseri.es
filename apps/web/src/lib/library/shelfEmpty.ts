@@ -9,11 +9,7 @@ import {
   stopGlyph,
 } from '@/components/ui/icon/glyphs';
 import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
-import {
-  OWNER_EMPTY_COPY,
-  visitorEmptyTitle,
-  watchlistEmptyCopy,
-} from './shelfCopy';
+import { OWNER_EMPTY_COPY, watchlistEmptyCopy } from './shelfCopy';
 
 export type ShelfEmptyCopy = Readonly<{
   glyph: Glyph | ToggleGlyph;
@@ -51,5 +47,3 @@ export const watchlistEmpty = (underway: boolean): ShelfEmptyCopy => ({
   ...watchlistEmptyCopy(underway),
   glyph: EMPTY_GLYPH.watchlist,
 });
-
-export { visitorEmptyTitle };

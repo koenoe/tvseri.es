@@ -1,8 +1,8 @@
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import { shortCode } from '@tvseri.es/schemas';
 import { episodeNumbersOf, firstEpisodeOf, isDone } from '@tvseri.es/utils';
-
 import { episodeState, parseCode } from '@/lib/marking/progress';
-import type { EpisodeRef, SeriesBase } from '@/lib/marking/types';
+import type { SeriesBase } from '@/lib/marking/types';
 
 /**
  * The episode chip states: not watched (''), watched (`w`),

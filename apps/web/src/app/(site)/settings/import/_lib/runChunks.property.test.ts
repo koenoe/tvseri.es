@@ -1,7 +1,7 @@
+import type { ImportRow } from '@tvseri.es/schemas';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-
-import type { ImportProblem, ImportRow } from '@/lib/import/contract';
+import type { ImportProblem } from '@/lib/import/contract';
 import type { ColumnMapping } from './columns';
 import {
   answeredRows,

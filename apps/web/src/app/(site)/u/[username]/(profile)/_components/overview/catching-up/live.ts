@@ -1,3 +1,4 @@
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import {
   type CatchingUpItem,
   episodeCode,
@@ -8,10 +9,9 @@ import {
   catchingUpRunOf,
   episodeMinutes,
 } from '@tvseri.es/utils';
-
 import { placementOf, progressOf } from '@/lib/marking/progress';
 import { withServerSeason } from '@/lib/marking/serverSeason';
-import type { EpisodeRef, SeriesBase } from '@/lib/marking/types';
+import type { SeriesBase } from '@/lib/marking/types';
 import { type UpNextProof, withProvenSeason } from '@/lib/marking/upNext';
 
 import { minutesLeftWithout } from '@/lib/profile/runway';

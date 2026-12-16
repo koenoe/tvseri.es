@@ -1,7 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { getViewer } from '@/auth/viewer';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import { getStatsClock } from '@/lib/stats/clock';
-import { getStatsUser, isUnavailable } from '@/lib/stats/loaders';
+import { getStatsUser } from '@/lib/stats/loaders';
 import {
   CARD_CONTENT_TYPE,
   cardYearMessage,

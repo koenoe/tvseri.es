@@ -1,11 +1,10 @@
 import 'server-only';
 
+import { isUnavailable } from '@/lib/cache/unavailable';
 import type { ProfileCounts } from '@/lib/profile/counts';
-
 import {
   getProfileCounts,
   getStatsUser,
-  isUnavailable,
   type Loaded,
   type StatsUser,
 } from '@/lib/stats/loaders';

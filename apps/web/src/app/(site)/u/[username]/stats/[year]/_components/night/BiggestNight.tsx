@@ -22,15 +22,14 @@ import TitleArt, {
   TitleArtShade,
 } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
 import { episodeRun } from '@/lib/marking/copy';
 import showPath from '@/lib/routing/showPath';
-
 import {
   getSeriesArt,
   getShows,
   getWhen,
-  isUnavailable,
   type SeriesArt,
 } from '@/lib/stats/loaders';
 import {

@@ -1,7 +1,7 @@
 import { Ghost, TextLine } from '@/components/ui/ghost/ghosts';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
-
-import { getGenres, isUnavailable } from '@/lib/stats/loaders';
+import { getGenres } from '@/lib/stats/loaders';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
 import Lane, { LaneGhost } from '../ui/Lane';

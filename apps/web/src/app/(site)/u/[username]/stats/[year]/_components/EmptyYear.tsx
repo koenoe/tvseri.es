@@ -2,10 +2,9 @@ import Link from 'next/link';
 import { chevronRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { HEAD_LINK } from '@/components/ui/link/headLink';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import statsPath from '@/lib/routing/statsPath';
 import { getStatsPageYears } from '@/lib/stats/getYears';
-
-import { isUnavailable } from '@/lib/stats/loaders';
 import type { SectionProps } from './types';
 
 /**

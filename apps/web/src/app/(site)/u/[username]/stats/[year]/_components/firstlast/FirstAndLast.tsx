@@ -19,9 +19,10 @@ import TitleArt, {
   TitleArtShade,
 } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
 import { type SpotlightCard, spotlightCard } from '@/lib/stats/firstlastModel';
-import { getSpotlight, isUnavailable } from '@/lib/stats/loaders';
+import { getSpotlight } from '@/lib/stats/loaders';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
 

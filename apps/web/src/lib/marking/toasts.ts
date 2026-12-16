@@ -1,3 +1,4 @@
+import type { EpisodeCode } from '@tvseri.es/schemas';
 import { compareEpisodes, type EpisodeRef } from '@tvseri.es/schemas';
 import type { ActionError } from '@/lib/actions/result';
 import { OUTDATED_MESSAGE } from '@/lib/actions/saveFailed';
@@ -8,7 +9,7 @@ import {
   runMessage,
   USE_RELEASE_DATES,
 } from './copy';
-import type { EpisodeCode, SeriesBase } from './types';
+import type { SeriesBase } from './types';
 import type { WhenChoice } from './when';
 
 /** The toast side of the marking commands: what each toast says and offers. */

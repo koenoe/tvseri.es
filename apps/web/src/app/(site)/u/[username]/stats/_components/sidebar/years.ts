@@ -1,8 +1,9 @@
 import 'server-only';
 
+import { isUnavailable } from '@/lib/cache/unavailable';
 import { getStatsClock } from '@/lib/stats/clock';
 import { getStatsPageYears } from '@/lib/stats/getYears';
-import { getWeekly, isUnavailable, type Loaded } from '@/lib/stats/loaders';
+import { getWeekly, type Loaded } from '@/lib/stats/loaders';
 import { yearLabel } from '@/lib/stats/statsYear';
 import { WEEKS } from '@/lib/stats/weeks';
 

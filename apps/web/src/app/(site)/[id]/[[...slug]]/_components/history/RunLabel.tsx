@@ -1,7 +1,7 @@
 'use client';
 
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import type { SheetChip } from '@/lib/marking/history/chips';
-import type { EpisodeRef } from '@/lib/marking/types';
 import { runPreview } from './paint';
 import { useSheetUi } from './sheetUi';
 

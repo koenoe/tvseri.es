@@ -1,6 +1,11 @@
 'use client';
 
-import type { AiringBinge, StoppedAt, WaitSeason } from '@tvseri.es/schemas';
+import type {
+  AiringBinge,
+  EpisodeRef,
+  StoppedAt,
+  WaitSeason,
+} from '@tvseri.es/schemas';
 import { isSnoozed } from '@tvseri.es/utils';
 import { createContext, type ReactNode, use, useMemo } from 'react';
 import {
@@ -13,9 +18,9 @@ import { caughtUpOf } from '@/lib/marking/progress';
 import { isStoppedHere, placeToStop } from '@/lib/marking/stop';
 import type { MarkingStore } from '@/lib/marking/store';
 import { useListToggle } from '@/lib/marking/toggles';
+import type { ListStatus } from '@/lib/marking/types';
 import useMarking from '@/lib/marking/useMarking';
-
-import type { EpisodeRef, ListStatus, MarkingList } from './types';
+import type { MarkingList } from './types';
 
 /**
  * The Remote's seam to the marking core (`lib/marking`). The core owns

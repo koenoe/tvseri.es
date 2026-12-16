@@ -1,3 +1,4 @@
+import type { EpisodeCode, EpisodeRef } from '@tvseri.es/schemas';
 import {
   type BulkLibraryOp,
   compareEpisodes,
@@ -5,9 +6,7 @@ import {
   shortCode,
 } from '@tvseri.es/schemas';
 import { formatMonthDay } from '@/lib/format/calendarDay';
-
 import { codeOf } from './progress';
-import type { EpisodeCode, EpisodeRef } from './types';
 import { type WhenChoice, whenLabel } from './when';
 
 /** The marking toast vocabulary: one line, "Marked Season 2 · Just now". */

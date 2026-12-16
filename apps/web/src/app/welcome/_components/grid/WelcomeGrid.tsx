@@ -2,11 +2,9 @@
 
 import type { AppWelcome, WelcomeList } from '@tvseri.es/schemas';
 import { useEffect } from 'react';
-
+import type { Grid } from '@/app/welcome/_lib/gridPages';
 import cn from '@/lib/cn';
 import { welcomeTileWords } from '@/lib/welcome/standing';
-
-import type { Grid } from '../../_lib/useSuggestions';
 import { useViewportFit } from '../../_lib/useViewportFit';
 import type { SearchState } from '../../_lib/useWelcomeSearch';
 import { posterTargetCount } from '../viewportFit';

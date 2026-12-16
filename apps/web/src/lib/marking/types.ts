@@ -1,13 +1,10 @@
 import type {
   EpisodeCode,
-  EpisodeRef,
   PausedChoice,
   StoppedAt,
   WaitSeason,
   WatchSource,
 } from '@tvseri.es/schemas';
-
-export type { EpisodeCode, EpisodeRef };
 
 /** One watched episode as the store keeps it (the API's progress view). */
 export type WatchRecord = Readonly<{

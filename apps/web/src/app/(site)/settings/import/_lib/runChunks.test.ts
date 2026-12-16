@@ -1,6 +1,6 @@
+import type { ImportRow } from '@tvseri.es/schemas';
 import { describe, expect, it, vi } from 'vitest';
-
-import type { ImportEvent, ImportRow } from '@/lib/import/contract';
+import type { ImportEvent } from '@/lib/import/contract';
 import { planChunks, runChunks } from './runChunks';
 
 const rows = (count: number): ImportRow[] =>

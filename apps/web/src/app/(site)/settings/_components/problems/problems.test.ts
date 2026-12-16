@@ -1,6 +1,6 @@
+import type { SeriesCandidate } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
-
-import type { ImportProblem, SeriesCandidate } from '@/lib/import/contract';
+import type { ImportProblem } from '@/lib/import/contract';
 import { problemGroups, rowLabel, unmatchedLines } from './problems';
 
 const candidate = (

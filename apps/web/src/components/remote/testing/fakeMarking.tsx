@@ -1,5 +1,6 @@
 'use client';
 
+import type { EpisodeRef } from '@tvseri.es/schemas';
 import {
   type AiringBinge,
   episodeCode,
@@ -15,10 +16,10 @@ import {
   snoozedMessage,
   stoppedMessage,
 } from '@/lib/marking/copy';
+import type { ListStatus } from '@/lib/marking/types';
 import { waitToast } from '@/lib/series/bingeCopy';
-
 import type { RemoteMarking, UseRemoteMarking } from '../marking';
-import type { EpisodeRef, ListStatus, MarkingList } from '../types';
+import type { MarkingList } from '../types';
 
 type FakeConfig = Readonly<{
   /** Milliseconds each request takes. */

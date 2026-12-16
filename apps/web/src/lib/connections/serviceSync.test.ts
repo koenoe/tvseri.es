@@ -1,12 +1,7 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
-import {
-  isSyncing,
-  pollDelay,
-  syncLine,
-  syncResultLine,
-  syncStopped,
-} from './serviceSync';
+import { isSyncing, syncStopped } from '@/lib/connections/syncState';
+import { pollDelay, syncLine, syncResultLine } from './serviceSync';
 import { BBC_IPLAYER } from './services/bbc';
 import { DISNEY_PLUS } from './services/disney';
 import { NETFLIX } from './services/netflix';

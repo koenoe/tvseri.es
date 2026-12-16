@@ -1,11 +1,8 @@
 import type {
   EpisodeOption,
-  ImportCell,
   ImportRow,
   SeriesCandidate,
 } from '@tvseri.es/schemas';
-
-export type { EpisodeOption, ImportCell, ImportRow, SeriesCandidate };
 
 /**
  * The import's wire contract: what the browser sends to the

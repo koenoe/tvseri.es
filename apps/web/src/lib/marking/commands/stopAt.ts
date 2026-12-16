@@ -1,10 +1,10 @@
+import type { EpisodeCode } from '@tvseri.es/schemas';
 import { type EpisodeRef, episodeCode } from '@tvseri.es/schemas';
 import { isStopped } from '@tvseri.es/utils';
-
 import { stoppedMessage } from '../copy';
 import { codeOf, stopPlan } from '../progress';
 import { codesOp, recordOf } from '../state';
-import type { EpisodeCode, MarkingOp, WatchRecord } from '../types';
+import type { MarkingOp, WatchRecord } from '../types';
 import type { Core } from './core';
 import type { UndoToasts } from './undo';
 

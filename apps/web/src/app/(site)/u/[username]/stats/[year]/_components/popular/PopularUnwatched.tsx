@@ -8,13 +8,10 @@ import PosterCaption from '@/components/ui/tile/caption/PosterCaption';
 import PosterLink, {
   type PosterLinkLook,
 } from '@/components/ui/tile/PosterLink';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
 import showPath from '@/lib/routing/showPath';
-import {
-  getPopular,
-  getWatchedSeries,
-  isUnavailable,
-} from '@/lib/stats/loaders';
+import { getPopular, getWatchedSeries } from '@/lib/stats/loaders';
 import {
   POPULAR_SLOTS,
   popularMeta,

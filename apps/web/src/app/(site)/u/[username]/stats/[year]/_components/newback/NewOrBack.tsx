@@ -9,9 +9,9 @@ import {
 import type { Glyph } from '@/components/ui/icon/types';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
-
-import { getNewOrBack, isUnavailable } from '@/lib/stats/loaders';
+import { getNewOrBack } from '@/lib/stats/loaders';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
 import Lane, { LaneGhost } from '../ui/Lane';

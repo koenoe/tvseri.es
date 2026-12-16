@@ -1,3 +1,4 @@
+import type { EpisodeCode } from '@tvseri.es/schemas';
 import {
   type AppSeriesMarkInput,
   compareEpisodes,
@@ -6,18 +7,12 @@ import {
   MAX_EPISODES_PER_MARK_ACTION,
 } from '@tvseri.es/schemas';
 import { chunk, isStopped } from '@tvseri.es/utils';
-
 import { prefsPatchOf } from '@/lib/marking/prefsPatch';
 import { parseCode } from '@/lib/marking/progress';
 import { restoreOf } from '@/lib/marking/restore';
 import { restoreOps } from '@/lib/marking/state';
 import { stopRestoredBy, stopUndoneBy } from '@/lib/marking/stop';
-import type {
-  EpisodeCode,
-  MarkingOp,
-  MarkingPrefs,
-  SeriesBase,
-} from '@/lib/marking/types';
+import type { MarkingOp, MarkingPrefs, SeriesBase } from '@/lib/marking/types';
 import { waitRestoredBy } from '@/lib/marking/wait';
 
 /**

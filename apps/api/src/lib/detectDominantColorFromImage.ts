@@ -1,8 +1,6 @@
 import { PAGE_COLOR_VERSION } from '@tvseri.es/constants';
 import { isHexColor, TMDB_IMAGE_PATH_REGEX } from '@tvseri.es/schemas';
-import { generateTmdbImageUrl } from '@tvseri.es/utils';
-
-import { createLimiter } from '@/utils/limit';
+import { createLimiter, generateTmdbImageUrl } from '@tvseri.es/utils';
 
 import { getCacheItems, setCacheItem } from './db/cache';
 import { groundColor } from './groundColor';

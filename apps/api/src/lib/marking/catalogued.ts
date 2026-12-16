@@ -5,7 +5,7 @@ import {
   type TvSeries,
   type WatchProvider,
 } from '@tvseri.es/schemas';
-
+import { createLimiter } from '@tvseri.es/utils';
 import {
   providersForWrite,
   showsForWrite,
@@ -13,7 +13,6 @@ import {
 } from '@/lib/catalogue';
 import type { StoredEpisode, StoredSeries } from '@/lib/db/watched';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
-import { createLimiter } from '@/utils/limit';
 import { seasonNumbersOf, seasonsForMark } from './catalog';
 
 /** A watched episode as a caller names it: the show by id, the episode by number */

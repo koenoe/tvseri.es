@@ -1,13 +1,11 @@
 import { PLEX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import type { TvSeries, WatchProvider } from '@tvseri.es/schemas';
-import { CONNECTION_PROVIDERS } from '@tvseri.es/utils';
-
+import { CONNECTION_PROVIDERS, createLimiter } from '@tvseri.es/utils';
 import { readThroughStale } from '@/lib/db/cache/readThroughStale';
 import { tmdbFetch } from '@/lib/tmdb/client';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { UpstreamUnavailableError } from '@/lib/upstream/errors';
 import { toWatchProvider } from '@/lib/watchProviders';
-import { createLimiter } from '@/utils/limit';
 import { MARK_COPY, readShow } from './stored';
 
 /** A write names a show TMDB doesn't know: nothing of it is stored */

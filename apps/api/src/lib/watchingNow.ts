@@ -1,6 +1,9 @@
 import type { WatchingNow } from '@tvseri.es/schemas';
-import { watchingNowHoldsUntil, watchingNowOf } from '@tvseri.es/utils';
-
+import {
+  createLimiter,
+  watchingNowHoldsUntil,
+  watchingNowOf,
+} from '@tvseri.es/utils';
 import { getListIdsByRecency } from '@/lib/db/list';
 import { getSeriesPrefsMany } from '@/lib/db/prefs';
 import {
@@ -13,7 +16,6 @@ import { analyzeTracked } from '@/lib/overview';
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts } from '@/lib/seriesFacts';
 import { withTmdbCap } from '@/lib/upstream/requestCap';
-import { createLimiter } from '@/utils/limit';
 import { logWarn } from '@/utils/logWarn';
 
 /**

@@ -5,7 +5,7 @@ import type {
   LibraryIds,
   User,
 } from '@tvseri.es/schemas';
-
+import { createLimiter } from '@tvseri.es/utils';
 import { getFollowing } from '@/lib/db/follow';
 import { getTasteIds } from '@/lib/db/list';
 import { getSeriesFacts } from '@/lib/seriesFacts';
@@ -15,7 +15,6 @@ import {
   getGenreNames,
   getRecentLibraryIds,
 } from '@/lib/tasteSplit';
-import { createLimiter } from '@/utils/limit';
 
 /** People read (most recently followed first): two Queries each (`getTasteIds`) */
 const CIRCLE_PEOPLE = 20;

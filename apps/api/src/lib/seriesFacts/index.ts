@@ -3,8 +3,12 @@ import type {
   SeriesRuntimes,
   TmdbTvSeries,
 } from '@tvseri.es/schemas';
-import { countedSeasonsAt, minutesFor, toSlug } from '@tvseri.es/utils';
-
+import {
+  countedSeasonsAt,
+  createLimiter,
+  minutesFor,
+  toSlug,
+} from '@tvseri.es/utils';
 import { getCacheEntries, setCacheItems } from '@/lib/db/cache';
 import { loadMissingAndStale } from '@/lib/db/cache/loadMissingAndStale';
 import { claim } from '@/lib/db/cache/singleFlight';
@@ -15,7 +19,6 @@ import {
   type StoredRuntimes,
 } from '@/lib/seriesRuntimes';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
-import { createLimiter } from '@/utils/limit';
 import { logWarn } from '@/utils/logWarn';
 import { regularSeasonsOf, toEpisode } from './seasons';
 

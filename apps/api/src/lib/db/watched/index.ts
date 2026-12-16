@@ -20,9 +20,9 @@ import {
   buildLogoImageUrl,
   buildPosterImageUrl,
   buildStillImageUrl,
+  createLimiter,
 } from '@tvseri.es/utils';
 import { Resource } from 'sst';
-import { createLimiter } from '@/utils/limit';
 import { batchWrite } from '../batch';
 import client from '../client';
 import { countQuery } from '../count';

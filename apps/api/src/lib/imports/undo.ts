@@ -1,11 +1,10 @@
 import { DeleteItemCommand, UpdateItemCommand } from '@aws-sdk/client-dynamodb';
 import { marshall } from '@aws-sdk/util-dynamodb';
-import { userKey } from '@tvseri.es/utils';
+import { createLimiter, userKey } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 import { writeIf } from '@/lib/db/conditional';
 import { queryPages } from '@/lib/db/query';
 import { WATCHED_SK_PREFIX, watchedPk } from '@/lib/db/watched/keys';
-import { createLimiter } from '@/utils/limit';
 
 import { restoreUnskipped } from './unskipped';
 

@@ -1,10 +1,9 @@
 import { PutItemCommand } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import { WatchSourceSchema, watchSourceOf } from '@tvseri.es/schemas';
-import { lastWatchOf } from '@tvseri.es/utils';
+import { createLimiter, lastWatchOf } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 import * as v from 'valibot';
-
 import { batchGet } from '@/lib/db/batch';
 import client from '@/lib/db/client';
 import { writeIf } from '@/lib/db/conditional';
@@ -17,7 +16,6 @@ import {
 import { queryAll } from '@/lib/db/query';
 import { type CalendarInput, getAllWatchedForTvSeries } from '@/lib/db/watched';
 import { watchingNowChanged } from '@/lib/db/watchingNow';
-import { createLimiter } from '@/utils/limit';
 
 /**
  * Per-show summaries ("rollups"): one item per (user, show) in the

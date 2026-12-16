@@ -4,11 +4,10 @@ import {
   landingFilter,
 } from '@tvseri.es/constants';
 import type { LandingCounts, LandingFacts } from '@tvseri.es/schemas';
-
+import { createLimiter } from '@tvseri.es/utils';
 import { readThrough } from '@/lib/db/cache/readThrough';
 import { fetchDiscoverCount } from '@/lib/tmdb/discover';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
-import { createLimiter } from '@/utils/limit';
 
 import { countryFacts } from './country';
 import { genreFacts } from './genre';

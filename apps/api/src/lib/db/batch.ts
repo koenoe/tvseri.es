@@ -6,10 +6,7 @@ import {
   type KeysAndAttributes,
   type WriteRequest,
 } from '@aws-sdk/client-dynamodb';
-
-import { chunk, sleep } from '@tvseri.es/utils';
-
-import { createLimiter } from '@/utils/limit';
+import { chunk, createLimiter, sleep } from '@tvseri.es/utils';
 
 import client from './client';
 

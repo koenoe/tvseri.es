@@ -1,6 +1,6 @@
+import { createLimiter } from '@tvseri.es/utils';
 import { refreshWaitMs } from '@/lib/deadline';
 import { atLowPriority, TMDB_CONCURRENCY } from '@/lib/upstream/budget';
-import { createLimiter } from '@/utils/limit';
 import { within } from '@/utils/within';
 
 type Options<K, V> = Readonly<{

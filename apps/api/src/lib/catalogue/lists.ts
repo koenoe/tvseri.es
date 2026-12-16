@@ -1,4 +1,5 @@
 import type { TvSeries } from '@tvseri.es/schemas';
+import { createLimiter } from '@tvseri.es/utils';
 import { getShows } from '@/lib/catalogue/show';
 import { readThrough } from '@/lib/db/cache/readThrough';
 import {
@@ -12,7 +13,6 @@ import {
   pickCreatorOf,
 } from '@/lib/tmdb/helpers';
 import { fetchRawPersonTvCredits } from '@/lib/tmdb/person';
-import { createLimiter } from '@/utils/limit';
 import { logWarn } from '@/utils/logWarn';
 
 const CREATED_SHOWS_TTL = 7 * 24 * 60 * 60;

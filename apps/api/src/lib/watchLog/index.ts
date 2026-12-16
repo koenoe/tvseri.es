@@ -10,8 +10,7 @@ import {
   type WatchSource,
   watchSourceOf,
 } from '@tvseri.es/schemas';
-import { hasAiredAt } from '@tvseri.es/utils';
-
+import { createLimiter, hasAiredAt } from '@tvseri.es/utils';
 import { readShow } from '@/lib/catalogue';
 import {
   afterWatching,
@@ -35,7 +34,6 @@ import { syncListsForMark } from '@/lib/listSync';
 import { seasonForMark } from '@/lib/marking/catalog';
 import { catalogued } from '@/lib/marking/catalogued';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
-import { createLimiter } from '@/utils/limit';
 
 import {
   NoSeasonsError,

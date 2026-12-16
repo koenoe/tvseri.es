@@ -7,6 +7,7 @@ import type {
 import {
   analyzeShow,
   buildUpNext,
+  createLimiter,
   isStopped,
   lastWatchOf,
   type ShowState,
@@ -16,12 +17,10 @@ import {
   stoppedAtOf,
   viewerStateSeriesOf,
 } from '@tvseri.es/utils';
-
 import { EMPTY_PREFS } from '@/lib/db/prefs';
 import { getSeriesWatchSummary } from '@/lib/db/watched';
 import { readLibrary } from '@/lib/library';
 import { peekSeriesFacts } from '@/lib/seriesFacts';
-import { createLimiter } from '@/utils/limit';
 
 /** Shows read at once after a batch write (one Query each) */
 const SUMMARY_CONCURRENCY = 10;

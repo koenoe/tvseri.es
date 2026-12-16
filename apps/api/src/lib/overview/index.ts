@@ -8,7 +8,6 @@ import type {
   UpNextItem,
   WaitingFor,
 } from '@tvseri.es/schemas';
-
 import {
   allOutDayOf,
   analyzeShow,
@@ -20,6 +19,7 @@ import {
   buildOutNow,
   buildPaused,
   buildUpNext,
+  createLimiter,
   datedLater,
   isStale,
   isStopped,
@@ -30,7 +30,6 @@ import {
   type WatchedEpisode,
   waitingForLater,
 } from '@tvseri.es/utils';
-
 import { bingeDayFor, bingeKey, readBingeDays } from '@/lib/bingeDay';
 import { EMPTY_PREFS, getAllSeriesPrefs } from '@/lib/db/prefs';
 import {
@@ -52,7 +51,6 @@ import { getSeriesRuntimes } from '@/lib/seriesRuntimes';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { withTmdbCap } from '@/lib/upstream/requestCap';
 import { readWaitingFor } from '@/lib/waitingFor';
-import { createLimiter } from '@/utils/limit';
 import { orLeaveOut } from '@/utils/orLeaveOut';
 
 // Enrichment per request: titles of the first Up next tiles, and release,

@@ -2,6 +2,7 @@ import { CIRCLE_SNAPSHOT_TTL } from '@tvseri.es/constants';
 import type { TasteLevel } from '@tvseri.es/schemas';
 import {
   circleStateOf,
+  createLimiter,
   type LibraryEntry,
   shelvesOf,
   toLibraryIds,
@@ -12,7 +13,6 @@ import { readStored, readThroughStale } from '@/lib/db/cache/readThroughStale';
 import { getFollowing } from '@/lib/db/follow';
 import { readLibrary } from '@/lib/library';
 import { byClosestMatch, computeTaste } from '@/lib/tasteMatch';
-import { createLimiter } from '@/utils/limit';
 import { logWarn } from '@/utils/logWarn';
 
 /**

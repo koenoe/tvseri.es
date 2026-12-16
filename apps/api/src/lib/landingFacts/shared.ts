@@ -6,12 +6,12 @@ import {
   themeBySlug,
 } from '@tvseri.es/constants';
 import type { LandingGenreShare, LandingThemeChip } from '@tvseri.es/schemas';
-
+import { createLimiter } from '@tvseri.es/utils';
 import { fetchDiscoverCount, fetchDiscoverTvSeries } from '@/lib/tmdb/discover';
 import { fetchGenresForTvSeries } from '@/lib/tmdb/reference';
 import { fetchTvSeriesKeywords } from '@/lib/tmdb/series';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
-import { createLimiter, mapSettled } from '@/utils/limit';
+import { mapSettled } from '@/utils/limit';
 
 /** A tab or chip needs this many shows to be worth showing */
 export const MIN_SHOWS = 12;

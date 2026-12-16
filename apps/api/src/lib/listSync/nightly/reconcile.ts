@@ -1,7 +1,7 @@
+import { createLimiter } from '@tvseri.es/utils';
 import { getAllListItems, getListPlacements } from '@/lib/db/list';
 import { getSeriesPrefsChangedSince, getSeriesPrefsMany } from '@/lib/db/prefs';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
-import { createLimiter } from '@/utils/limit';
 import { applyPlanIfUnchanged, readPlacementOf } from '../apply';
 import type { ChangeBudget } from '../budget';
 import { planSeriesLists } from '../io';

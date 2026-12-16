@@ -2,11 +2,33 @@ import { createLimiter } from '@tvseri.es/utils';
 
 import { logWarn } from './logWarn';
 
-export { createLimiter };
-
 // Above this share of rejected items, mapSettled throws instead of returning a
 // degraded (and cacheable) list
 const MAX_FAILURE_RATIO = 0.1;
+
+/** Runs `fn` over the items, `concurrency` at a time; nullish results dropped, order kept */
+const settle = async <T, R>(
+  items: ReadonlyArray<T>,
+  fn: (item: T) => Promise<R | null | undefined>,
+  concurrency: number,
+) => {
+  const limit = createLimiter(concurrency);
+  const results = await Promise.allSettled(
+    items.map((item) => limit(() => fn(item))),
+  );
+  const values: R[] = [];
+  let failed = 0;
+  let firstReason: unknown;
+  for (const result of results) {
+    if (result.status === 'rejected') {
+      failed++;
+      firstReason ??= result.reason;
+    } else if (result.value != null) {
+      values.push(result.value);
+    }
+  }
+  return { failed, firstReason, values };
+};
 
 /**
  * Nullish results (e.g. a 404) are dropped, keeping the order of the rest. An
@@ -19,38 +41,15 @@ export const mapSettled = async <T, R>(
   fn: (item: T) => Promise<R | null | undefined>,
   concurrency = 8,
 ): Promise<R[]> => {
-  const limit = createLimiter(concurrency);
-  const results = await Promise.allSettled(
-    items.map((item) => limit(() => fn(item))),
-  );
-
-  const values: R[] = [];
-  let rejectedCount = 0;
-  let firstReason: unknown;
-
-  for (const result of results) {
-    if (result.status === 'rejected') {
-      rejectedCount++;
-      firstReason ??= result.reason;
-    } else if (result.value != null) {
-      values.push(result.value);
-    }
+  const { failed, firstReason, values } = await settle(items, fn, concurrency);
+  if (failed > items.length * MAX_FAILURE_RATIO) {
+    throw new Error(`mapSettled: ${failed}/${items.length} items failed`, {
+      cause: firstReason,
+    });
   }
-
-  if (rejectedCount > items.length * MAX_FAILURE_RATIO) {
-    throw new Error(
-      `mapSettled: ${rejectedCount}/${items.length} items failed`,
-      { cause: firstReason },
-    );
+  if (failed > 0) {
+    logWarn(`mapSettled: ${failed}/${items.length} items failed`, firstReason);
   }
-
-  if (rejectedCount > 0) {
-    logWarn(
-      `mapSettled: ${rejectedCount}/${items.length} items failed`,
-      firstReason,
-    );
-  }
-
   return values;
 };
 
@@ -63,23 +62,7 @@ export const mapSettledPartial = async <T, R>(
   items: ReadonlyArray<T>,
   fn: (item: T) => Promise<R | null | undefined>,
 ): Promise<Readonly<{ failed: number; values: R[] }>> => {
-  const limit = createLimiter(8);
-  const results = await Promise.allSettled(
-    items.map((item) => limit(() => fn(item))),
-  );
-
-  const values: R[] = [];
-  let failed = 0;
-  let firstReason: unknown;
-  for (const result of results) {
-    if (result.status === 'rejected') {
-      failed++;
-      firstReason ??= result.reason;
-    } else if (result.value != null) {
-      values.push(result.value);
-    }
-  }
-
+  const { failed, firstReason, values } = await settle(items, fn, 8);
   if (failed > 0) {
     logWarn(
       `mapSettledPartial: ${failed}/${items.length} items failed`,

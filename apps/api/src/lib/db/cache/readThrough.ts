@@ -1,10 +1,11 @@
+import { createLimiter } from '@tvseri.es/utils';
 import {
   getCacheEntries,
   getCacheEntry,
   setCacheItem,
   setCacheItems,
 } from '@/lib/db/cache';
-import { createLimiter, mapSettled } from '@/utils/limit';
+import { mapSettled } from '@/utils/limit';
 import { logWarn } from '@/utils/logWarn';
 
 /**

@@ -1,9 +1,8 @@
 import { UpdateItemCommand } from '@aws-sdk/client-dynamodb';
 import { marshall } from '@aws-sdk/util-dynamodb';
 import type { TvSeries, WatchProvider } from '@tvseri.es/schemas';
-import { buildLogoImageUrl } from '@tvseri.es/utils';
+import { buildLogoImageUrl, createLimiter } from '@tvseri.es/utils';
 import { Resource } from 'sst';
-
 import { providersForWrite, readShow } from '@/lib/catalogue';
 import { writeIf } from '@/lib/db/conditional';
 import { LIST_PREFIX, PARKED_WATCHLIST_PREFIX } from '@/lib/db/list/keys';
@@ -11,7 +10,6 @@ import { scanPages } from '@/lib/db/scan';
 import { catalogued } from '@/lib/marking/catalogued';
 import { withProviderColors } from '@/lib/providerColors';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
-import { createLimiter } from '@/utils/limit';
 
 /**
  * The one-off repair of rows stored before the API took what a row shows

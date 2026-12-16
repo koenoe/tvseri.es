@@ -11,10 +11,9 @@ import {
   type NotThisShow,
   NotThisShowSchema,
 } from '@tvseri.es/schemas';
+import { createLimiter } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 import * as v from 'valibot';
-
-import { createLimiter } from '@/utils/limit';
 
 import client from '../client';
 import { queryAll } from '../query';

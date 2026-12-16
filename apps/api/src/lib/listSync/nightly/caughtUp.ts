@@ -1,10 +1,10 @@
 import type { SeriesFacts, SeriesPrefs } from '@tvseri.es/schemas';
+import { createLimiter } from '@tvseri.es/utils';
 import { readShow } from '@/lib/catalogue';
 import { getAllListItems } from '@/lib/db/list';
 import { getSeriesPrefsMany } from '@/lib/db/prefs';
 import { peekSeriesFacts } from '@/lib/seriesFacts';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
-import { createLimiter } from '@/utils/limit';
 import { applyPlanIfUnchanged, NONE_READ } from '../apply';
 import type { ChangeBudget } from '../budget';
 import { planSeriesLists } from '../io';

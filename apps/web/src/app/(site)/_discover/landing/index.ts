@@ -15,7 +15,7 @@
  * // KindHero: the crumb, the title from the slug and the data blocks
  * <LandingHero labelledBy="kind-title" aside={<Suspense fallback={<SpotlightSkeleton />}><KindTile /></Suspense>}>
  *   <KindCrumb />
- *   <LandingTitle id="kind-title">{titleFromSlug}</LandingTitle>
+ *   <LandingTitle id="kind-title" name={titleFromSlug}>{titleFromSlug}</LandingTitle>
  *   <Suspense fallback={<LandingHeroDetailsSkeleton facts={4} />}>
  *     <KindHeroDetails slug={slug} />       // its skeleton again for `Unavailable`
  *   </Suspense>

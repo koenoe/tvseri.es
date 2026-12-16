@@ -23,13 +23,6 @@ import {
 import { within } from './within';
 
 /**
- * A signed-in viewer's Home, planned per request (never in a `use cache`
- * scope): the same shared reads as the signed-out page, their library (one
- * read, `/me/library-ids`) and their own rows in their places. Every read is
- * started once here and shared by every section (`cache`, and `apiFetch`
- * dedupes the GETs the rows themselves make: Continue watching's).
- */
-/**
  * How long the shared rows wait for the library and Continue watching's
  * shows before they draw without them (unfiltered, nothing claimed), and
  * the toy slot for If you liked before it draws the toy: far under the
@@ -38,6 +31,13 @@ import { within } from './within';
  */
 const PLAN_WAIT_MS = 3000;
 
+/**
+ * A signed-in viewer's Home, planned per request (never in a `use cache`
+ * scope): the same shared reads as the signed-out page, their library (one
+ * read, `/me/library-ids`) and their own rows in their places. Every read is
+ * started once here and shared by every section (`cache`, and `apiFetch`
+ * dedupes the GETs the rows themselves make: Continue watching's).
+ */
 const viewerRows = cache(
   (accessToken: string, day: string, region: string): HomeRows => {
     const shared = homeSources(day);

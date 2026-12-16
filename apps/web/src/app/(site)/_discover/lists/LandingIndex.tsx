@@ -22,7 +22,7 @@ import {
 } from '../landing';
 
 type Props = Readonly<{
-  /** the list, or its place while it loads (`LandingIndexChips` in a Suspense) */
+  /** the list (`LandingIndexChips`), rendered without a Suspense of its own (`IndexPage`) */
   children: ReactNode;
   end: Readonly<{ title: string; line: string }>;
   meta: ReactNode;

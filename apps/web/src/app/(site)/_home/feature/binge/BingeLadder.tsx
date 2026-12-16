@@ -38,7 +38,6 @@ export function LadderWell({
   );
 }
 
-/** "9 seasons, 186 episodes" */
 const percent = (share: number) => `${(share * 100).toFixed(2)}%`;
 
 /** A tick or line the narrower axis below xl leaves out */

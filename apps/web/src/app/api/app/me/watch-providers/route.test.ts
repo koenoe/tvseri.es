@@ -221,10 +221,11 @@ describe('GET /api/app/me/watch-providers', () => {
       line: 'Detected from your location · decides which services and release dates you see',
       name: 'United Kingdom',
     });
+    // by the names the web shows (`serviceName`), so both apps agree
     expect(body.selected.map((s: { name: string }) => s.name)).toEqual([
       'Netflix',
       'BBC iPlayer',
-      'Apple TV',
+      'Apple TV+',
       'Prime Video',
       'Disney+',
       'ITVX',

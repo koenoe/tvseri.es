@@ -322,6 +322,8 @@ export const AppWelcomeSchema = v.strictObject({
     datesLater: v.string(),
     /** "Not out yet: {premiere}. It goes on your calendar." */
     notOut: v.string(),
+    /** A series that belongs to Watched, shown on Watching: "Watched · {label}" */
+    onWatched: v.string(),
     question: v.string(),
     upTo: v.strictObject({
       ...AppHeadSchema.entries,

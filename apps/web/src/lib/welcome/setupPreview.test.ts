@@ -135,16 +135,16 @@ describe('resolveSetupAnswer', () => {
 });
 
 describe('resolveSetupAnswer: the services the card’s art shows', () => {
-  it('shows the region’s most popular six, in the picker’s order (stores left out), none ticked', async () => {
+  it('shows the region’s most popular six, in the picker’s order (stores left out) and by its names, none ticked', async () => {
     loadRegionProviders.mockResolvedValue(GB);
     const answer = await resolveSetupAnswer(baseStatus(), NINA);
     expect(loadRegionProviders).toHaveBeenCalledWith('GB');
     expect(answer?.preview.services).toEqual([
       tile(8, 'Netflix', false, 'netflix'),
       tile(38, 'BBC iPlayer', false, 'bbc'),
-      tile(350, 'Apple TV', false, 'appletv'),
-      tile(9, 'Amazon Prime Video', false, 'prime'),
-      tile(337, 'Disney Plus', false, 'disney'),
+      tile(350, 'Apple TV+', false, 'appletv'),
+      tile(9, 'Prime Video', false, 'prime'),
+      tile(337, 'Disney+', false, 'disney'),
       tile(41, 'ITVX'),
     ]);
   });
@@ -160,7 +160,7 @@ describe('resolveSetupAnswer: the services the card’s art shows', () => {
       ],
     });
     expect(answer?.preview.services).toEqual([
-      tile(350, 'Apple TV', true, 'appletv'),
+      tile(350, 'Apple TV+', true, 'appletv'),
       tile(41, 'ITVX', true),
     ]);
   });
@@ -196,7 +196,7 @@ describe('resolveSetupAnswer: the services the card’s art shows', () => {
         connection: 'prime',
         id: 9,
         logo: 'https://image.tmdb.org/t/p/w92/pvske1MyAoymrs5bguRfVqYiM9a.jpg',
-        name: 'Amazon Prime Video',
+        name: 'Prime Video',
         picked: false,
       },
       {

@@ -70,7 +70,7 @@ describe('PUT /api/app/me/region', () => {
       // the region's own list; the member's services stay as they were
       expect(body.providers.map((p: { name: string }) => p.name)).toEqual([
         'Netflix',
-        'Apple TV',
+        'Apple TV+',
         'Prime Video',
         'Disney+',
         'Paramount+',

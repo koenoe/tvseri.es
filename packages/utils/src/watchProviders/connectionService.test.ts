@@ -5,6 +5,7 @@ import {
   CONNECTION_PROVIDERS,
   connectionServiceOf,
   isPlexProvider,
+  pickedServiceOf,
   sameService,
 } from './connectionService';
 
@@ -82,5 +83,27 @@ describe('sameService', () => {
       sameService({ id: 1, name: 'Netflix' }, { id: 2, name: 'NETFLIX' }),
     ).toBe(true);
     expect(sameService({ id: 1, name: 'a' }, { id: 2, name: 'b' })).toBe(false);
+  });
+});
+
+describe('pickedServiceOf: the same pick in any region, never another plan', () => {
+  it('is the connectable service under any region’s id', () => {
+    expect(pickedServiceOf({ id: 119, name: 'Prime Video' })).toBe('prime');
+    expect(pickedServiceOf({ id: 8, name: 'Netflix' })).toBe('netflix');
+  });
+
+  it('is nothing for Netflix with Ads, under any id or old name', () => {
+    expect(
+      pickedServiceOf({ id: 1796, name: 'Netflix Standard with Ads' }),
+    ).toBeNull();
+    expect(
+      pickedServiceOf({ id: 9999, name: 'Netflix basic with Ads' }),
+    ).toBeNull();
+  });
+
+  it('is nothing for a channel or tier inside another service', () => {
+    expect(
+      pickedServiceOf({ id: 2303, name: 'Paramount+ Amazon Channel' }),
+    ).toBeNull();
   });
 });

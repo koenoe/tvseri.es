@@ -1032,7 +1032,7 @@
       "connection": "appletv",
       "id": 350,
       "logo": "https://assets.test/img/st_prov_appletv.png",
-      "name": "Apple TV"
+      "name": "Apple TV+"
     },
     {
       "connection": "prime",
@@ -1076,7 +1076,7 @@
       "connection": "appletv",
       "id": 350,
       "logo": "https://assets.test/img/st_prov_appletv.png",
-      "name": "Apple TV"
+      "name": "Apple TV+"
     },
     {
       "connection": "prime",

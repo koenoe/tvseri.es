@@ -7,10 +7,13 @@ import SwiftUI
 struct WelcomeCoverBackground: View {
     let backdrop: String
     let colorHex: String
+    /// The opening is on screen with its art: the intro's backdrop shows.
     let showsIntro: Bool
-    let isOpening: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The intro backdrop's snapshot frame.
+    static let introFrameName = "welcome-intro-backdrop"
 
     var body: some View {
         let ink = colorHex.isEmpty ? Color(.ground) : Color(ink: colorHex)
@@ -19,11 +22,19 @@ struct WelcomeCoverBackground: View {
             ink
                 .animation(ease, value: colorHex)
             WelcomeGround(backdrop: backdrop)
-            if showsIntro {
-                WelcomeIntroBackdrop(backdrop: backdrop, ground: ink)
-                    .opacity(isOpening ? 1 : 0)
-                    .animation(ease, value: isOpening)
+            // Unmounted once it has faded out, so the full-bleed hero isn't
+            // composited under the steps for the rest of the run; Back to the
+            // opening fades it in again. Its own layer keeps it above the
+            // ground while it leaves, and keeps the fade's timing off the
+            // ground's.
+            ZStack {
+                if showsIntro {
+                    WelcomeIntroBackdrop(backdrop: backdrop, ground: ink)
+                        .recordsSnapshotFrame(Self.introFrameName)
+                        .transition(.opacity)
+                }
             }
+            .animation(ease, value: showsIntro)
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)

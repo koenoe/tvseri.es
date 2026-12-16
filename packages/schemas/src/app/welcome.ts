@@ -313,11 +313,6 @@ export const AppWelcomeSchema = v.strictObject({
     countsOnWatching: v.string(),
     /** A series picked on Watching, shown held on Watched: "Watching · {label}" */
     onWatching: v.string(),
-    /**
-     * "Part of it…": a one-season series' choice beside All of it, opening
-     * the episode picker (an episode marked lands on Watching)
-     */
-    partOf: v.string(),
     /** "Pick a season": when the seasons don't fit as buttons */
     pickSeason: v.string(),
     /** The season card: "How far did you get?" */
@@ -327,9 +322,16 @@ export const AppWelcomeSchema = v.strictObject({
     seasonNote: v.string(),
     /** "{title}: seen up to a season": a tile's season button, for assistive tech */
     seasons: v.string(),
+    /** Under the stop answers: where a partial watch picked here lands */
+    stopNote: v.string(),
+    /**
+     * "Stopped after {label}": a stop's button ("S4") and its tile ("S4",
+     * or the episode code, "S01E05")
+     */
+    stoppedAfter: v.string(),
+    /** "Stopped part way…": a one-season series' choice, opening the episode picker */
+    stoppedPartWay: v.string(),
     tabs: v.array(AppWelcomeTabSchema),
-    /** "Up to season {n}" */
-    upToSeason: v.string(),
   }),
   watching: v.strictObject({
     ...AppHeadSchema.entries,

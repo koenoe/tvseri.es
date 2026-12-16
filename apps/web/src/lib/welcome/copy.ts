@@ -158,8 +158,6 @@ export const WELCOME_COPY = {
     countsOnWatching: '{label} · Watching',
     /** A series picked in the step before, held: "Watching · Up to S02E05" */
     onWatching: 'Watching · {label}',
-    /** A one-season series' second choice: opens the episode picker */
-    partOf: 'Part of it…',
     /** The card's button when the seasons don't fit as buttons */
     pickSeason: 'Pick a season',
     question: 'How far did you get?',
@@ -168,13 +166,22 @@ export const WELCOME_COPY = {
     seasonNote: 'Marks every episode up to the end of that season as seen.',
     /** The layers button on a tile, for assistive tech */
     seasons: '{title}: seen up to a season',
+    /**
+     * Under the stop answers: a partial watch picked here is history, so it
+     * lands on Stopped; one still being watched belongs to the step before
+     */
+    stopNote:
+      'Goes on your Stopped shelf. Still watching? Add it in the step before.',
+    /** A stop, on its button and its tile: "Stopped after S4", "Stopped after S01E05" */
+    stoppedAfter: 'Stopped after {label}',
+    /** A one-season series' second choice: opens the episode picker */
+    stoppedPartWay: 'Stopped part way…',
     tabs: {
       'on-your-services': 'On your services',
       'top-rated': 'Top rated',
       trending: 'Trending',
     },
     title: 'What have you watched?',
-    upToSeason: 'Up to season {n}',
   },
   watching: {
     answers: {

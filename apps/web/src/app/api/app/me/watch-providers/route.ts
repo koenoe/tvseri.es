@@ -30,7 +30,7 @@ export const GET = appRoute(
 
 /**
  * `PUT /api/app/me/watch-providers`: save selected streaming services for the
- * signed-in member (Overview's Get started step 1 and Settings), named
+ * signed-in member (the welcome and Settings), named
  * from the region the phone sends as `?region=` when no country is saved.
  * The save replaces the whole set, so it is all or nothing: a region list
  * that can't be read, or a picked id it can't name, is a 502 and nothing is
@@ -51,7 +51,7 @@ export const PUT = appRoute(
 
     const user = await viewer.user();
     // The region and the list the reads listed the services from
-    // (`servicesAnswer`, Get started), so a listed service can be saved
+    // (`servicesAnswer`), so a listed service can be saved
     const regionProviders = await loadRegionProviders(
       resolveRegionFromParam(user, req.nextUrl.searchParams.get('region')),
     );

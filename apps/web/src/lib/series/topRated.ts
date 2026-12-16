@@ -19,7 +19,7 @@ const readTopRatedShows = (): Promise<ReadonlyArray<TvSeries> | Unavailable> =>
   tryApi(() => apiFetch<ReadonlyArray<TvSeries>>('/collection/top-rated'));
 
 /**
- * All-time favourites, cached for Get started's "Already seen" grid and
+ * All-time favourites, cached for the welcome's top-rated list and
  * day-zero Library ("Seen any of these?"): 24 well-known shows on `short`
  * (matching the API's 12 h list refresh), tagged `home`; an outage is kept
  * only for the outage life (`unavailable`).

@@ -40,7 +40,7 @@ const keptTitle = (provider: WatchProvider) =>
  * first. Quick taps each send the list with all of them; the tiles settle on
  * the latest list the server took (`createSaveLedger`), so a failed save next
  * to a later successful one shows what the server has. `undo: false` leaves out
- * the "Added Netflix" toast (Get started, where the chip itself says it); a
+ * the "Added Netflix" toast (the welcome, where the tile itself says it); a
  * failed save always says so. A reorder saves without a toast: the tile is
  * where it was dropped, and dragging back undoes it.
  */

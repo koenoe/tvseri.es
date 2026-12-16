@@ -99,8 +99,7 @@ export const LIST_SIZES = {
   /**
    * Home's daily pick deck rotates through the whole list; Discover's
    * numbered All-time favourites draws its first 20 with a poster (4 spare
-   * for shows without one); Get started's Already seen draws 8 from the same
-   * 24
+   * for shows without one)
    */
   topRated: 24,
   /**

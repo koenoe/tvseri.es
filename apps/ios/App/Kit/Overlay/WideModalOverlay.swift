@@ -7,7 +7,7 @@ import SwiftUI
 struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View {
     let item: Item?
     /// A short task's card (the no-scene Sign in): this wide, as tall as
-    /// its content, centred in the window, instead of the full-width card.
+    /// its content, centred on the window, instead of the full-width card.
     var fittedWidth: CGFloat?
     var cornerRadius: CGFloat = 34
     var leadingBarInset: CGFloat = 0
@@ -59,7 +59,11 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
                         )
                 }
             }
-            .modifier(HorizontalSafeAreaBypass(enabled: leadingBarInset > 0 || trailingBarInset > 0))
+            // A fitted card centres on the window, as an alert does: its
+            // room spans the window, past the bars' insets (centred in what
+            // they left, it sat 75 pt left of centre open wide).
+            .frame(maxWidth: fittedWidth == nil ? nil : .infinity)
+            .modifier(HorizontalSafeAreaBypass(enabled: fittedWidth != nil || leadingBarInset > 0 || trailingBarInset > 0))
             .zIndex(1)
         }
         .ignoresSafeArea(.container, edges: .bottom)

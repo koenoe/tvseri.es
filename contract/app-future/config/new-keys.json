@@ -50,6 +50,9 @@
   "switches": {},
   "welcome": {
     "failed": "Welcome didn’t load.",
-    "steps": ["services", "watching", "watched", "username", "rate", "history"]
+    "failedBody": "Check your connection and try again.",
+    "later": "Set up later",
+    "steps": ["services", "watching", "watched", "username", "rate", "history"],
+    "tryAgain": "Try again"
   }
 }

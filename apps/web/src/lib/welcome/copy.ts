@@ -27,6 +27,8 @@ export const WELCOME_COPY = {
   },
   /** The app's line when the welcome itself can't be read (`GET /config`) */
   failed: 'Welcome didn’t load.',
+  /** The app: the line under it */
+  failedBody: 'Check your connection and try again.',
   grid: {
     end: 'That’s all we suggest here. Search for anything else.',
     noResults: 'No series called “{q}”',
@@ -134,6 +136,8 @@ export const WELCOME_COPY = {
     mine: 'Today’s top on your services',
     region: 'Today’s top series',
   },
+  /** The app: its primary button, where Continue sits */
+  tryAgain: 'Try again',
   username: {
     /** Before the field: the profile's address */
     address: 'tvseri.es/u/',

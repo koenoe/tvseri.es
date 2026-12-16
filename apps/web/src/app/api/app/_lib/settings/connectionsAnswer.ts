@@ -4,13 +4,11 @@ import {
   type AppConnectedApps,
   type AppConnectionCard,
   type AppConnectionLinkReply,
-  type AppLinkCode,
   CONNECTION_SERVICES,
   CONNECTION_SIGN_IN,
   type ConnectionLinkReply,
   type ConnectionService,
   type ConnectionSummary,
-  type LinkCode,
 } from '@tvseri.es/schemas';
 import { CONNECTION_PROVIDERS, generateTmdbImageUrl } from '@tvseri.es/utils';
 import { appNeedingYou } from '@/lib/connections/appNeedingYou';
@@ -39,10 +37,6 @@ import { linkFailureText } from '@/lib/extension/extension';
 
 const LEDE = 'Your streaming services mark episodes watched here.';
 
-/** A request that got no answer, the sign-in's and the page's alike */
-const UNREACHABLE =
-  'Couldn’t reach tvseri.es. Check your connection and try again.';
-
 const WORDS: AppConnectedApps['words'] = {
   disconnect: {
     confirm: 'Disconnect',
@@ -50,8 +44,9 @@ const WORDS: AppConnectedApps['words'] = {
     message:
       'Your synced episodes stay. The sync stops until you connect again.',
   },
+  done: 'Done',
   more: 'More you can connect',
-  unreachable: UNREACHABLE,
+  unreachable: 'Couldn’t reach tvseri.es. Check your connection and try again.',
 };
 
 /** A linked service's facts, from its summary; none when it isn't linked */
@@ -88,25 +83,40 @@ const cardOf = (
   const pill = serviceCardPill(state, facts?.sync ?? null);
   const profileName = summary?.profileName ?? null;
   const { profileTitle } = service.copy;
+  const signIn = appSignIn(id);
+  // Disney+: the app can't sign in to it. Its card says the extension
+  // connects it, as the web's in a browser without the extension; a link
+  // the extension made shows as any other, with Disconnect
+  const extensionOnly = signIn === null;
+  const unavailable = extensionOnly && state === 'none';
   return {
     colours,
+    // Only where the app can sign in: no sign-in, no Connect
     connect:
-      state === 'none'
-        ? 'Connect'
-        : state === 'signed-out'
-          ? 'Connect again'
-          : null,
+      signIn === null
+        ? null
+        : state === 'none'
+          ? 'Connect'
+          : state === 'signed-out'
+            ? 'Connect again'
+            : null,
     id,
     logo: generateTmdbImageUrl(CONNECTION_PROVIDERS[id].logoPath, 'w154'),
     name: service.name,
-    // `unavailable` is a browser's alone: the app connects every service
-    pill:
-      pill && pill.tone !== 'unavailable' ? { ...pill, tone: pill.tone } : null,
+    note: unavailable ? service.copy.unavailable : null,
+    pill: unavailable ? serviceCardPill('unavailable', null) : pill,
     profile:
       profileTitle && profileName
         ? { name: profileName, title: profileTitle }
         : null,
-    reconnect: state === 'signed-out' ? app.reconnect : null,
+    reconnect:
+      state !== 'signed-out'
+        ? null
+        : extensionOnly
+          ? service.copy.syncFailed['signed-out']
+          : app.reconnect,
+    // While there's a Connect to press
+    signIn: state === 'none' || state === 'signed-out' ? signIn : null,
     state,
     status: {
       // `on`'s words end where the last sync's moment goes
@@ -114,7 +124,7 @@ const cardOf = (
       strong: state === 'on' && !stopped,
       text: serviceStatusText(service, state, profileName, stopped),
     },
-    steps: state === 'none' ? [...app.steps] : [],
+    steps: state === 'none' && !extensionOnly ? [...app.steps] : [],
   };
 };
 
@@ -151,11 +161,11 @@ const SIGN_IN_USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15';
 
 /** What the app's sign-in for a service needs: its page, its session's cookie, its browser and its words */
-export type AppSignIn = AppLinkCode['signIn'];
+type AppSignIn = NonNullable<AppConnectionCard['signIn']>;
 
 /**
  * A service's sign-in in the app; null for one it can't read yet (a
- * storage sign-in, Disney+), which no route mints a code for or links
+ * storage sign-in, Disney+), which the app neither connects nor links
  */
 export function appSignIn(service: ConnectionService): AppSignIn | null {
   const { cookieDomain, sessionCookie, url } = CONNECTION_SIGN_IN[service];
@@ -169,7 +179,6 @@ export function appSignIn(service: ConnectionService): AppSignIn | null {
     url,
     userAgent: SIGN_IN_USER_AGENT,
     words: {
-      done: 'Done',
       hint:
         copy.profileTitle !== null
           ? `Sign in to ${name} and switch to your profile, then press Done.`
@@ -177,21 +186,11 @@ export function appSignIn(service: ConnectionService): AppSignIn | null {
       linking: `Connecting ${name}…`,
       notSignedIn: `You’re not signed in to ${name} yet. Sign in, then press Done.`,
       title: `Connect ${name}`,
-      unreachable: UNREACHABLE,
     },
   };
 }
 
-/** A minted code with the sign-in it is for */
-export const linkCodeAnswer = (
-  { code, expiresAt }: LinkCode,
-  signIn: AppSignIn,
-): AppLinkCode => ({ code, expiresAt, signIn });
-
 type Refusal = Extract<ConnectionLinkReply, Readonly<{ ok: false }>>['reason'];
-
-/** A code that can't link again: Try again mints a new one */
-const SPENT: ReadonlySet<Refusal> = new Set(['bad-code']);
 
 /**
  * A link refused, in the app's words: the extension popup's where they name
@@ -204,10 +203,8 @@ export function linkRefusal(
   const { name } = connectedService(service);
   const { site } = CONNECTION_SIGN_IN[service];
   const notice =
-    reason === 'bad-code'
-      ? 'That took too long. Press Done to try again.'
-      : reason === 'signed-out'
-        ? `${name} didn’t accept this sign-in. Finish signing in on ${site}, then press Done.`
-        : linkFailureText({ name, site })[reason];
-  return { notice, ok: false, profile: null, spent: SPENT.has(reason) };
+    reason === 'signed-out'
+      ? `${name} didn’t accept this sign-in. Finish signing in on ${site}, then press Done.`
+      : linkFailureText({ name, site })[reason];
+  return { notice, ok: false, profile: null };
 }

@@ -172,6 +172,9 @@ const ROUTES: Readonly<Record<string, Target>> = {
   // The consent screen's check: public, beside the link it comes before
   [`POST /connections/${SERVICE}/link/check`]: 'catalogue',
   // Reads the catalogue only for a show synced before titles were kept
+  // The app's link, by the member's token: a write of their own, though
+  // it waits on the service's test read like the extension's
+  [`POST /me/connections/${SERVICE}/link`]: 'write',
   [`POST /me/connections/${SERVICE}/not-this-show`]: 'write',
   [`POST /me/connections/${SERVICE}/sync`]: 'write',
   [`POST /me/connections/${SERVICE}/unresolved/dismiss`]: 'write',

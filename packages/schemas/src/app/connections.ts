@@ -17,9 +17,38 @@ const ColourSchema = v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/i));
 
 /** A closed card's pill: only what its status line doesn't say */
 const AppConnectionPillSchema = v.strictObject({
-  /** `connected`: the brand's fill; `warning`: the member should look */
-  tone: v.picklist(['connected', 'warning']),
+  /**
+   * `connected`: the brand's fill; `warning`: the member should look;
+   * `unavailable`: the app can't connect it (Disney+: the extension does)
+   */
+  tone: v.picklist(['connected', 'unavailable', 'warning']),
   word: v.string(),
+});
+
+/**
+ * What the app's sign-in for a service needs (`CONNECTION_SIGN_IN`): the
+ * page to open, how the web view presents itself there, where the session
+ * is read once the member presses Done, and the sign-in's words
+ */
+const AppConnectionSignInSchema = v.strictObject({
+  /** The session's cookies sit on this domain or a subdomain of it */
+  cookieDomain: v.string(),
+  /** The cookie whose presence means signed in */
+  sessionCookie: v.string(),
+  /** The page the member signs in on */
+  url: v.string(),
+  /** The web view's user agent there: the sync reads as the same browser */
+  userAgent: v.string(),
+  words: v.strictObject({
+    /** Over the page while the member signs in */
+    hint: v.string(),
+    /** While the link is made */
+    linking: v.string(),
+    /** Done pressed with no session in the page */
+    notSignedIn: v.string(),
+    /** The sign-in's title: "Connect Netflix" */
+    title: v.string(),
+  }),
 });
 
 /** A service's card (`ServicePanel` on the web) */
@@ -36,11 +65,15 @@ export const AppConnectionCardSchema = v.strictObject({
   /** TMDB's logo, as Settings' services carry it */
   logo: v.string(),
   name: v.string(),
+  /** In place of the steps: why the app can't connect it (the extension does) */
+  note: v.nullable(v.string()),
   pill: v.nullable(AppConnectionPillSchema),
   /** The profile the sync reads, where the service has them */
   profile: v.nullable(v.strictObject({ name: v.string(), title: v.string() })),
   /** Above the connected body once the service signed the session out */
   reconnect: v.nullable(v.string()),
+  /** Connect's sign-in in the app; null for a service the app can't sign in to */
+  signIn: v.nullable(AppConnectionSignInSchema),
   /** What the card shows: not connected, live, waiting for its first sync, or signed out by the service */
   state: v.picklist(['none', 'on', 'signed-out', 'wait']),
   /** The status line under the name */
@@ -72,9 +105,11 @@ export const AppConnectedAppsSchema = v.strictObject({
       label: v.string(),
       message: v.string(),
     }),
+    /** Done in the sign-in, which hands the session over */
+    done: v.string(),
     /** The heading over the services the member doesn't have */
     more: v.string(),
-    /** A Connect or a Disconnect whose request got no answer */
+    /** A Connect, a link or a Disconnect whose request got no answer */
     unreachable: v.string(),
   }),
 });
@@ -82,61 +117,11 @@ export const AppConnectedAppsSchema = v.strictObject({
 export type AppConnectedApps = v.InferOutput<typeof AppConnectedAppsSchema>;
 export type AppConnectionCard = v.InferOutput<typeof AppConnectionCardSchema>;
 
-const LinkCodeValueSchema = v.pipe(v.string(), v.regex(/^\d{4}$/));
-
-/** `POST /api/app/me/connections/link-code`'s body */
-export const AppLinkCodeInputSchema = v.strictObject({
-  service: ConnectionServiceSchema,
-});
-
-/**
- * Its answer: a code for the service, never shown, and what the app needs
- * to hand a session over with it (`CONNECTION_SIGN_IN`): the page to open,
- * how the web view presents itself there, where the session is read once
- * the member presses Done, and the sign-in's words.
- */
-export const AppLinkCodeSchema = v.strictObject({
-  code: LinkCodeValueSchema,
-  expiresAt: v.number(),
-  signIn: v.strictObject({
-    /** The session's cookies sit on this domain or a subdomain of it */
-    cookieDomain: v.string(),
-    /** The cookie whose presence means signed in */
-    sessionCookie: v.string(),
-    /** The page the member signs in on */
-    url: v.string(),
-    /** The web view's user agent there: the sync reads as the same browser */
-    userAgent: v.string(),
-    words: v.strictObject({
-      /** Done, which hands the session over */
-      done: v.string(),
-      /** Under the page while the member signs in */
-      hint: v.string(),
-      /** While the link is made */
-      linking: v.string(),
-      /** Done pressed with no session in the page */
-      notSignedIn: v.string(),
-      /** The sheet's title: "Connect Netflix" */
-      title: v.string(),
-      /** The link's request got no answer */
-      unreachable: v.string(),
-    }),
-  }),
-});
-
-export type AppLinkCode = v.InferOutput<typeof AppLinkCodeSchema>;
-
-/** `DELETE /api/app/me/connections/link-code`: the code the app still holds, cancelled */
-export const AppLinkCodeCancelSchema = v.strictObject({
-  code: LinkCodeValueSchema,
-});
-
 /**
  * `POST /api/app/me/connections/:service/link`: the session the app read
- * from its web view at Done, with the code it minted
+ * from its web view at Done; the member's token says whose it is
  */
 export const AppConnectionLinkInputSchema = v.strictObject({
-  code: LinkCodeValueSchema,
   cookies: v.array(ConnectionCookieSchema),
   storage: v.optional(ConnectionStorageSchema),
 });
@@ -147,8 +132,6 @@ export const AppConnectionLinkReplySchema = v.strictObject({
   ok: v.boolean(),
   /** The profile the session was on, where the service has them */
   profile: v.nullable(v.string()),
-  /** A code that can't link again: the app mints a new one before Try again */
-  spent: v.boolean(),
 });
 
 export type AppConnectionLinkReply = v.InferOutput<

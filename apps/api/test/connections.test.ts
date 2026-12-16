@@ -10,7 +10,7 @@ import { ACCESS_TOKEN, fakeDisney } from './fakeDisney';
 import { fakeHbo, hboJar } from './fakeHbo';
 import { fakeParamount, paramountJar } from './fakeParamount';
 import { request } from './request';
-import { seedUser, USER_ID } from './seed';
+import { OTHER_USER_ID, seedUser, USER_ID } from './seed';
 
 // A link read paces its next request like a person (1.5 to 4 s): in real
 // time here, against the link's real 11 s budget, as the sync tests don't
@@ -402,42 +402,16 @@ describe('POST /connections/netflix/link', () => {
     );
   });
 
-  it('stores where a link came from: the extension unless the app says so', async () => {
-    for (const via of [undefined, 'app'] as const) {
-      const { code } = await mintLinkCode(USER_ID, 'netflix');
-      browseOk();
-      activityOk();
-      const response = await request('/connections/netflix/link', {
-        body: {
-          code,
-          cookies: [NETFLIX_ID],
-          ...(via && { userId: USER_ID, via }),
-        },
-        method: 'POST',
-      });
-      expect(response.status).toBe(201);
-      expect((await getConnection(USER_ID, 'netflix'))?.via).toBe(
-        via ?? 'extension',
-      );
-    }
-  });
-
-  // The app's link names its viewer: a code someone else minted (read off
-  // their screen) never links to them from another account's app
-  it('refuses a code minted by someone other than the viewer it names, and leaves it unspent', async () => {
+  it('stores a code’s link as the extension’s', async () => {
     const { code } = await mintLinkCode(USER_ID, 'netflix');
+    browseOk();
+    activityOk();
     const response = await request('/connections/netflix/link', {
-      body: { code, cookies: [NETFLIX_ID], userId: 'someone-else', via: 'app' },
+      body: { code, cookies: [NETFLIX_ID] },
       method: 'POST',
     });
-    expect(response.status).toBe(404);
-    await expect(response.json()).resolves.toEqual({
-      ok: false,
-      reason: 'bad-code',
-    });
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(await getConnection(USER_ID, 'netflix')).toBeNull();
-    expect(await consumeLinkCode(code, 'netflix', USER_ID)).not.toBeNull();
+    expect(response.status).toBe(201);
+    expect((await getConnection(USER_ID, 'netflix'))?.via).toBe('extension');
   });
 
   // Owner rule 16 Dec: connected means Finish setting up is hidden for good
@@ -772,6 +746,85 @@ describe('POST /connections/netflix/link', () => {
     const lines = warn.mock.calls.map((call) => call.join(' '));
     expect(lines).toContain('[LINK] netflix: the test read failed (changed)');
     expect(lines.join(' ')).not.toContain(NETFLIX_ID.value);
+  });
+});
+
+// The app is signed in to tvseri.es, so it needs no code: the member's own
+// token says whose link it is, and the same one proving read decides
+describe('POST /me/connections/netflix/link (the app, by the member’s token)', () => {
+  const userAgent =
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15';
+  const link = (as: string | undefined, cookies = [NETFLIX_ID]) =>
+    request('/me/connections/netflix/link', {
+      as,
+      body: { cookies, userAgent },
+      method: 'POST',
+    });
+
+  it('test-reads, then stores the session encrypted for the token’s member alone, as the app’s', async () => {
+    seedUser({ id: OTHER_USER_ID });
+    browseOk();
+    activityOk();
+
+    const response = await link(USER_ID);
+
+    expect(response.status).toBe(201);
+    await expect(response.json()).resolves.toEqual({
+      ok: true,
+      profile: 'Alex',
+    });
+    const stored = await getConnection(USER_ID, 'netflix');
+    expect(stored).toMatchObject({ userAgent, via: 'app' });
+    expect(stored?.secret).not.toContain('session-value');
+    expect(encrypted).toHaveLength(1);
+    expect(await getConnection(OTHER_USER_ID, 'netflix')).toBeNull();
+  });
+
+  it('refuses a request without a valid token, reading nothing and storing nothing', async () => {
+    const anonymous = await link(undefined);
+    const forged = await request('/me/connections/netflix/link', {
+      body: { cookies: [NETFLIX_ID], userAgent },
+      headers: { Authorization: 'Bearer not-a-token' },
+      method: 'POST',
+    });
+
+    expect(anonymous.status).toBe(401);
+    expect(forged.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await getConnection(USER_ID, 'netflix')).toBeNull();
+  });
+
+  it('says signed-out for a jar without the session, storing nothing', async () => {
+    const response = await link(USER_ID, [
+      { ...NETFLIX_ID, name: 'OptanonConsent' },
+    ]);
+
+    expect(response.status).toBe(422);
+    await expect(response.json()).resolves.toEqual({
+      ok: false,
+      reason: 'signed-out',
+    });
+    expect(await getConnection(USER_ID, 'netflix')).toBeNull();
+  });
+
+  it('stops a member after 10 failed links in the hour; a link that works never counts, and others are not held back', async () => {
+    seedUser({ id: OTHER_USER_ID });
+    browseOk();
+    activityOk();
+    expect((await link(USER_ID)).status).toBe(201);
+    const signedOut = [{ ...NETFLIX_ID, name: 'OptanonConsent' }];
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      expect((await link(USER_ID, signedOut)).status).toBe(422);
+    }
+
+    const limited = await link(USER_ID);
+
+    expect(limited.status).toBe(429);
+    await expect(limited.json()).resolves.toEqual({
+      ok: false,
+      reason: 'rate-limited',
+    });
+    expect((await link(OTHER_USER_ID, signedOut)).status).toBe(422);
   });
 });
 

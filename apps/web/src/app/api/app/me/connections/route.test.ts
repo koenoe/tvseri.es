@@ -70,7 +70,45 @@ describe('GET /api/app/me/connections', () => {
     expect(card.steps.at(1)).toBe(
       'Switch to the profile whose history you want here, then press Done.',
     );
+    // Connect's sign-in rides on the card: no code, as the app is signed in
+    expect(card.signIn).toMatchObject({
+      cookieDomain: 'netflix.com',
+      sessionCookie: 'NetflixId',
+      userAgent: expect.stringMatching(/Macintosh/),
+      words: { title: 'Connect Netflix' },
+    });
+    expect(body.words.done).toBe('Done');
     await expectContract('connections', 'none', body);
+  });
+
+  it('says the extension connects Disney+, with no Connect and no sign-in, as the web without it', async () => {
+    answerLinks([]);
+    const body = await (await read()).json();
+    const card = body.cards.find(({ id }: { id: string }) => id === 'disney');
+    expect(card).toMatchObject({
+      connect: null,
+      note: 'Disney+ connects through the tvseri.es extension for Chrome on a computer.',
+      pill: { tone: 'unavailable', word: 'Unavailable' },
+      signIn: null,
+      state: 'none',
+      steps: [],
+    });
+  });
+
+  it('shows a Disney+ link the extension made as any other, with Disconnect and no Connect again', async () => {
+    answerLinks([
+      netflix({ profileName: null, service: 'disney', status: 'signed-out' }),
+    ]);
+    const body = await (await read()).json();
+    const card = body.cards.find(({ id }: { id: string }) => id === 'disney');
+    expect(card).toMatchObject({
+      connect: null,
+      note: null,
+      signIn: null,
+      state: 'signed-out',
+    });
+    expect(card.reconnect).toContain('through the extension');
+    await expectContract('connections', 'disney-extension', body);
   });
 
   it('shows a live link with its profile, the last sync’s moment and the brand’s pill', async () => {

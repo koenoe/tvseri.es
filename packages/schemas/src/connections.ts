@@ -133,6 +133,15 @@ export const ConnectionLinkRequestSchema = v.object({
 });
 
 /**
+ * `POST /me/connections/:service/link`: the app's link, by the member's own
+ * token, so with no code; the session as the extension sends it
+ */
+export const ConnectionMemberLinkRequestSchema = v.omit(
+  ConnectionLinkRequestSchema,
+  ['code', 'failed'],
+);
+
+/**
  * Sync now's body. `since` counts only for a connection's first sync: the
  * chosen day's start (epoch ms), or null for the whole history. No body:
  * the run reads as it would by itself.

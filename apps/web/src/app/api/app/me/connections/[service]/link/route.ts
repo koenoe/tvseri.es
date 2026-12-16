@@ -7,10 +7,6 @@ import {
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
-import {
-  clientAddress,
-  codeRefusal,
-} from '@/app/api/connections/[service]/link/linkForward';
 import { ApiError, apiFetch } from '@/lib/api/client';
 
 import { appError, appRoute } from '../../../../_lib/appRoute';
@@ -30,12 +26,12 @@ type Context = Readonly<{ params: Promise<{ service: string }> }>;
 
 /**
  * `POST /api/app/me/connections/:service/link`: the session the app read
- * from its web view when the member pressed Done, with the code it minted.
- * The extension's API route: one real read through the service's reader
- * proves the session before anything is stored. The code must be this
- * viewer's, and the link is stored as the app's. Only the service's own
- * cookies go on; the sync reads as the web view the session came from. A
- * refusal is the link's verdict, worded for the app.
+ * from its web view when the member pressed Done, linked by the viewer's
+ * own token (`POST /me/connections/:service/link`): no code, as the app is
+ * signed in. The same proving read as the extension's link decides before
+ * anything is stored. Only the service's own cookies go on; the sync reads
+ * as the web view the session came from. A refusal is the link's verdict,
+ * worded for the app.
  */
 export const POST = appRoute(
   async (
@@ -56,16 +52,14 @@ export const POST = appRoute(
     if (!input.success || !signIn) {
       return appError('InvalidRequest', 400);
     }
-    const { code, cookies } = input.output;
+    const { cookies, storage } = input.output;
     try {
-      const reply = await apiFetch('/connections/:service/link', {
+      const reply = await apiFetch('/me/connections/:service/link', {
+        accessToken: viewer.accessToken,
         body: {
-          address: clientAddress(req),
-          code,
           cookies: cookies.filter((cookie) => isSignInCookie(service, cookie)),
+          ...(storage && { storage }),
           userAgent: signIn.userAgent,
-          userId: viewer.id,
-          via: 'app',
         },
         method: 'POST',
         params: { service },
@@ -73,11 +67,11 @@ export const POST = appRoute(
         timeoutMs: LINK_TIMEOUT_MS,
       });
       return reply.ok
-        ? { notice: null, ok: true, profile: reply.profile, spent: true }
+        ? { notice: null, ok: true, profile: reply.profile }
         : linkRefusal(service, reply.reason);
     } catch (error) {
-      // A 422 carries the API's own reason; a 404 or 400 is the code's, a
-      // 429 the limit's. Anything else is a failed request
+      // A 422 carries the API's own reason, a 429 the member's limit.
+      // Anything else is a failed request (an ended session among them)
       if (error instanceof ApiError && error.status === 422) {
         const reply = v.safeParse(ConnectionLinkReplySchema, error.body);
         return linkRefusal(
@@ -87,11 +81,10 @@ export const POST = appRoute(
             : 'test-read-failed',
         );
       }
-      const { reason } = codeRefusal(error);
-      if (reason === 'unavailable') {
-        throw error;
+      if (error instanceof ApiError && error.status === 429) {
+        return linkRefusal(service, 'rate-limited');
       }
-      return linkRefusal(service, reason);
+      throw error;
     }
   },
 );

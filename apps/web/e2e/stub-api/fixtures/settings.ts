@@ -240,36 +240,29 @@ export const routes: readonly StubRoute[] = [
     ),
     path: '/me/connections',
   },
-  // The native app's Connect: a code, then the session it read at Done
-  // (any jar with a cookie links, as Robin's profile); Disconnect forgets it
-  {
-    handle: me(() =>
-      ok({ code: '4829', expiresAt: Date.now() + 5 * 60_000 }, 201),
-    ),
-    method: 'POST',
-    path: '/me/connections/link-code',
-  },
-  {
-    handle: me(() => ok(null, 204)),
-    method: 'DELETE',
-    path: '/me/connections/link-code',
-  },
+  // The native app's Connect: the session it read at Done, by the
+  // member's token (any jar with a cookie links, as Robin's profile);
+  // Disconnect forgets it
   {
     handle: (request) => {
       const service = request.params.service;
-      const body = isRecord(request.body) ? request.body : {};
-      const viewer = typeof body.userId === 'string' ? body.userId : null;
-      if (!isConnectionService(service) || !viewer) {
+      if (!isConnectionService(service)) {
         return undefined;
       }
-      if (!Array.isArray(body.cookies) || body.cookies.length === 0) {
-        return ok({ ok: false, reason: 'signed-out' }, 422);
-      }
-      linked.set(viewer, new Set([...(linked.get(viewer) ?? []), service]));
-      return ok({ ok: true, profile: 'Robin' }, 201);
+      return me((_, viewer) => {
+        const body = isRecord(request.body) ? request.body : {};
+        if (!Array.isArray(body.cookies) || body.cookies.length === 0) {
+          return ok({ ok: false, reason: 'signed-out' }, 422);
+        }
+        linked.set(
+          viewer.id,
+          new Set([...(linked.get(viewer.id) ?? []), service]),
+        );
+        return ok({ ok: true, profile: 'Robin' }, 201);
+      })(request);
     },
     method: 'POST',
-    path: '/connections/:service/link',
+    path: '/me/connections/:service/link',
   },
   {
     handle: (request) => {

@@ -4,6 +4,7 @@ import {
   type ConnectionDisconnected,
   ConnectionDismissAllQuerySchema,
   ConnectionDismissRequestSchema,
+  ConnectionMemberLinkRequestSchema,
   ConnectionResolveRequestSchema,
   type ConnectionStatus,
   type ConnectionSummaryList,
@@ -25,6 +26,7 @@ import { Hono } from 'hono';
 import * as v from 'valibot';
 
 import { readShow } from '@/lib/catalogue';
+import { linkSession } from '@/lib/connections/link';
 import { READERS } from '@/lib/connections/readers';
 import { queueSync, scopeOf } from '@/lib/connections/request';
 import {
@@ -32,6 +34,7 @@ import {
   getConnection,
   listConnectionSummaries,
 } from '@/lib/db/connections';
+import { reserveMemberLinkAttempt } from '@/lib/db/connections/linkAttempts';
 import { mintLinkCode, revokeLinkCode } from '@/lib/db/connections/linkCode';
 import {
   forgetNotThisShow,
@@ -121,6 +124,48 @@ app.delete(
 );
 
 const SERVICE = `/${SERVICE_PARAM}`;
+
+/**
+ * The app's link: the session its web view holds once the member pressed
+ * Done, linked to the member the token names. No code, as the app is
+ * signed in; the same one proving read as the extension's code link
+ * (`linkSession`). A body the schema refuses may still carry a session:
+ * its 400 says nothing of it.
+ */
+app.post(
+  `${SERVICE}/link`,
+  serviceParam,
+  vValidator('json', ConnectionMemberLinkRequestSchema, (result, c) =>
+    result.success ? undefined : c.json({ message: 'Invalid link' }, 400),
+  ),
+  async (c) => {
+    const { user } = c.get('auth');
+    const { service } = c.req.valid('param');
+    const { cookies, storage, userAgent = null } = c.req.valid('json');
+    const attempt = await reserveMemberLinkAttempt(user.id);
+    if (!attempt) {
+      return c.json({ ok: false, reason: 'rate-limited' } as const, 429);
+    }
+    const linked = await linkSession({
+      cookies,
+      service,
+      // Nothing to spend: the token was the proof
+      spend: async () => true,
+      storage,
+      // A manual-sync service's Sync now asks through the extension's code
+      syncAsked: null,
+      userAgent,
+      userId: user.id,
+      via: 'app',
+    });
+    if (!linked.ok) {
+      return c.json(linked, 422);
+    }
+    // Only failed reads count
+    await attempt.release();
+    return c.json({ ok: true, profile: linked.profile } as const, 201);
+  },
+);
 
 const NO_MARKS = { recent: [], week: [] } as const;
 

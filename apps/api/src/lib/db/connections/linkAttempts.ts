@@ -27,6 +27,13 @@ const MAX_FAILURES_PER_HOUR = 100;
 /** One address: room for a viewer's typos, not for a guessing run */
 const MAX_ADDRESS_FAILURES_PER_HOUR = 10;
 
+/**
+ * One member linking with their own token (the app): the same room as an
+ * address, for failed reads, as a member has no code to guess. Not counted
+ * against everyone's limit, which guards the codes
+ */
+const MAX_MEMBER_FAILURES_PER_HOUR = MAX_ADDRESS_FAILURES_PER_HOUR;
+
 const table = () => Resource.Connections.name;
 
 const windowOf = (now: number) => Math.floor(now / WINDOW_MS);
@@ -99,18 +106,14 @@ export type LinkAttempt = Readonly<{
   release: () => Promise<unknown>;
 }>;
 
-/**
- * Null when a limit is reached: nothing is reserved then, and no code may be
- * tried. The same keys are released, so an hour turning meanwhile can't
- * push a new hour's counter below zero.
- */
-export const reserveLinkAttempt = async (
-  address: string | null,
-  now = Date.now(),
+/** Each counter in turn; one at its cap gives back those taken before it */
+const reserve = async (
+  counters: ReadonlyArray<Counter>,
+  now: number,
 ): Promise<LinkAttempt | null> => {
   const ttl = Math.floor(((windowOf(now) + 2) * WINDOW_MS) / 1000);
   const reserved: Counter[] = [];
-  for (const counter of countersOf(address, now)) {
+  for (const counter of counters) {
     if (!(await reserveOne(counter, ttl))) {
       await releaseAll(reserved);
       return null;
@@ -119,3 +122,34 @@ export const reserveLinkAttempt = async (
   }
   return { release: () => releaseAll(reserved) };
 };
+
+/**
+ * Null when a limit is reached: nothing is reserved then, and no code may be
+ * tried. The same keys are released, so an hour turning meanwhile can't
+ * push a new hour's counter below zero.
+ */
+export const reserveLinkAttempt = (
+  address: string | null,
+  now = Date.now(),
+): Promise<LinkAttempt | null> => reserve(countersOf(address, now), now);
+
+/**
+ * A member's own link (`POST /me/connections/:service/link`), keyed by the
+ * member: a link that works gives its slot back, so only failed reads count
+ */
+export const reserveMemberLinkAttempt = (
+  userId: string,
+  now = Date.now(),
+): Promise<LinkAttempt | null> =>
+  reserve(
+    [
+      {
+        key: {
+          pk: `LINKFAIL#USER#${userId}#${windowOf(now)}`,
+          sk: 'LINKFAIL',
+        },
+        max: MAX_MEMBER_FAILURES_PER_HOUR,
+      },
+    ],
+    now,
+  );

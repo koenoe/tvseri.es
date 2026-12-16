@@ -34,7 +34,7 @@ const createCodeLimiter = () =>
  * goes along in the body; none without the header, so no bucket is shared
  * by everyone.
  */
-export const clientAddress = (req: Request): string | undefined =>
+const clientAddress = (req: Request): string | undefined =>
   req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || undefined;
 
 type CodeRefusal = Readonly<{

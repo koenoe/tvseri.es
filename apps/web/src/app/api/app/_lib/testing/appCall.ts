@@ -80,6 +80,8 @@ export function answerApiReads(
   answer: (
     request: Readonly<{
       body: unknown;
+      /** The request's headers, as the API sees them */
+      headers: Headers;
       method: string;
       pathname: string;
       query: URLSearchParams;
@@ -102,6 +104,7 @@ export function answerApiReads(
           typeof init?.body === 'string'
             ? (JSON.parse(init.body) as unknown)
             : undefined,
+        headers: new Headers(init?.headers),
         method: init?.method ?? 'GET',
         pathname: url.pathname,
         query: url.searchParams,

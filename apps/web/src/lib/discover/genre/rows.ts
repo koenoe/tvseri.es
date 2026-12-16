@@ -29,9 +29,9 @@ import type { RowLoader } from '../landing/planRow';
 import type { RankedShow } from '../landing/types';
 import { toRowShow } from '../landing/types';
 import { BEST_COUNT } from './bestTitle';
+import { GENRE_BEST_VOTES, GENRE_NEW_MONTHS } from './genreCopy';
 
 const TRENDING = 5;
-const BEST_VOTES = 1000;
 
 const isoDate = (date: Date) => formatISO(date, { representation: 'date' });
 
@@ -58,7 +58,7 @@ async function getNewInGenre(
   const shows = await getDiscoverShows(
     discoverQueryString({
       ...genreFilter(slug),
-      'first_air_date.gte': isoDate(subMonths(today, 12)),
+      'first_air_date.gte': isoDate(subMonths(today, GENRE_NEW_MONTHS)),
       'first_air_date.lte': isoDate(today),
     }),
   );
@@ -68,7 +68,7 @@ async function getNewInGenre(
 
 /** Its first page also picks the landing's lead show */
 export const bestInGenreQuery = (slug: string) =>
-  discoverQueryString({ ...bestRated(BEST_VOTES), ...genreFilter(slug) });
+  discoverQueryString({ ...bestRated(GENRE_BEST_VOTES), ...genreFilter(slug) });
 
 /** With year and network for the list (`/series/summaries`). */
 export async function getBestInGenre(

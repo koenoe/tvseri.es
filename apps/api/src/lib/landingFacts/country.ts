@@ -1,10 +1,11 @@
-import { type LandingFilter, NETWORKS } from '@tvseri.es/constants';
+import {
+  type LandingFilter,
+  MADE_FOR_MIN_NETWORKS,
+  NETWORKS,
+} from '@tvseri.es/constants';
 import type { CountryLandingFacts } from '@tvseri.es/schemas';
 
 import { byCountThenId, type Counter, MAX_CHIPS, MIN_SHOWS } from './shared';
-
-/** The switch shows when at least this many networks qualify */
-const MIN_NETWORKS = 3;
 
 /**
  * "Made for": which of the landing networks (see `NETWORKS`) most shows of the
@@ -40,7 +41,7 @@ export const countryFacts = async ({
 
   return {
     count: total,
-    madeFor: qualified.length >= MIN_NETWORKS ? qualified : [],
+    madeFor: qualified.length >= MADE_FOR_MIN_NETWORKS ? qualified : [],
     slug,
     type: 'country',
   };

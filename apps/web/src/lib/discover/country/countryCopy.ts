@@ -1,8 +1,11 @@
 import type { CountryNames } from '../countryNames';
 
+/** "New from": first aired in this many years */
+export const COUNTRY_NEW_YEARS = 3;
+
 /** A country landing's words, for the web's landing and the app's answer */
 export const COUNTRY_COPY = {
-  freshSubtitle: 'First aired in the last 3 years',
+  freshSubtitle: `First aired in the last ${COUNTRY_NEW_YEARS} years`,
   madeFor: 'Made for',
   madeForSwitch: 'Broadcaster',
   /** Where to start words the weekend pick its own way here */

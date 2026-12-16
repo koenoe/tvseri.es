@@ -1,32 +1,19 @@
 import { APP_TILES } from '@/components/brand/appTiles';
 import { BRAND_TINT } from '@/lib/connections/brand';
-import { profileChanged, standardCopy } from './copy';
+import { profileCopy } from './copy';
 import type { ConnectedService } from './types';
 
 const TILE = APP_TILES.paramount;
 const SITE = 'paramountplus.com';
-const COPY = standardCopy(TILE.name);
+const COPY = profileCopy(
+  TILE.name,
+  SITE,
+  'The first sync takes a few minutes longer while it looks through Paramount+. After that, your watched episodes sync each night and show up here.',
+);
 
 export const PARAMOUNT_PLUS: ConnectedService = {
   ...TILE,
-  copy: {
-    ...COPY,
-    profileTitle: 'Paramount+ profile',
-    reconnect:
-      'Paramount+ signed this browser out, so your history has stopped syncing. On paramountplus.com, sign in and switch to your profile, then connect again.',
-    // The profile comes first, as the link takes whichever is active
-    steps: [
-      'Add the tvseri.es extension to Chrome on a computer where you’re signed in to Paramount+.',
-      'On paramountplus.com, switch to the profile whose history you want here.',
-      'Press Connect and confirm in the extension.',
-      'The first sync takes a few minutes longer while it looks through Paramount+. After that, your watched episodes sync each night and show up here.',
-    ],
-    syncFailed: {
-      ...COPY.syncFailed,
-      'profile-changed': profileChanged(TILE.name, SITE),
-    },
-    syncRunning: 'Syncing your Paramount+ history now…',
-  },
+  copy: COPY,
   dot: 'rounded-full bg-paramount',
   hairline: 'border-paramount/18',
   id: 'paramount',

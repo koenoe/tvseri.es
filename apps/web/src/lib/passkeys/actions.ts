@@ -1,13 +1,12 @@
 'use server';
 
-import type { Passkeys } from '@tvseri.es/schemas';
+import type { PasskeyCreationOptions, Passkeys } from '@tvseri.es/schemas';
 import { passkeyDeviceName } from '@tvseri.es/utils/passkeys';
 import { headers } from 'next/headers';
 
 import { cookieViewer } from '@/auth/viewerContext';
 import {
   finishPasskeyAddFor,
-  type PasskeyCreation,
   type PasskeyError,
   removePasskeyFor,
   renamePasskeyFor,
@@ -16,8 +15,7 @@ import {
 import { type ActionResult, actionError } from '@/lib/actions/result';
 
 /**
- * Settings' passkeys (and the offer after sign-up), as the cookie's
- * adapters over `lib/account/passkeys`: each checks the session, then its
+ * Settings' passkeys, as the cookie's adapters over `lib/account/passkeys`: each checks the session, then its
  * input there. Every change answers the whole list.
  */
 
@@ -27,7 +25,7 @@ const isId = (id: unknown): id is string =>
   typeof id === 'string' && id.length > 0;
 
 /** An add's first step: the options `startRegistration` takes */
-export async function startPasskeyAdd(): Answer<PasskeyCreation> {
+export async function startPasskeyAdd(): Answer<PasskeyCreationOptions> {
   const ctx = await cookieViewer();
   return ctx ? startPasskeyAddFor(ctx) : actionError('unauthenticated');
 }

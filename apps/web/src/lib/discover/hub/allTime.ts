@@ -9,7 +9,7 @@ import type { TvSeries } from '@tvseri.es/schemas';
 const ALL_TIME_COUNT = 20;
 
 /** A ranked poster: only what the numbered tile draws */
-export type RankedShow = Readonly<{
+export type NumberedPoster = Readonly<{
   id: number;
   poster: string;
   rank: number;
@@ -24,7 +24,7 @@ export type RankedShow = Readonly<{
  */
 export function rankedShows(
   list: ReadonlyArray<TvSeries>,
-): ReadonlyArray<RankedShow> {
+): ReadonlyArray<NumberedPoster> {
   const seen = new Set<number>();
   const shows = list
     .filter(

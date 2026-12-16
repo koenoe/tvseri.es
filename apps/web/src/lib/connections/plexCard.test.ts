@@ -26,11 +26,11 @@ const CONNECTED: WebhookStatus = {
 };
 
 describe('plexCardPlan', () => {
-  it('tells the panel a URL exists, never the token', () => {
+  it('never hands the token to the panel', () => {
     // A status that (wrongly) carried the token still doesn't hand it on
     const leaky = { ...CONNECTED, token: TOKEN } as WebhookStatus;
     const plan = plexCardPlan(leaky);
-    expect(plan.panel.hasUrl).toBe(true);
+    expect(plan.panel.connected).toBe(true);
     expect(JSON.stringify(plan)).not.toContain(TOKEN);
   });
 
@@ -62,7 +62,6 @@ describe('plexCardPlan', () => {
       panel: {
         account: null,
         connected: false,
-        hasUrl: false,
         lastReceivedAt: null,
         onlyAccountId: null,
         paused: false,

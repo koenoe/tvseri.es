@@ -137,7 +137,6 @@ const PLEX_IDLE: WelcomeConnections = {
   plex: {
     account: null,
     connected: false,
-    hasUrl: false,
     lastReceivedAt: null,
     onlyAccountId: null,
     paused: false,

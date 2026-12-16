@@ -21,6 +21,28 @@ export const standardCopy = (name: string) =>
     unavailable: `${name} connects through the tvseri.es extension for Chrome on a computer.`,
   }) satisfies Partial<Copy>;
 
-/** `profile-changed`, for a service whose sync keeps to the linked profile */
-export const profileChanged = (name: string, site: string) =>
-  `${name} is on a different profile than the one you connected, so the sync stopped rather than mix in someone else’s viewing. Switch back to it on ${site}, or connect again from the profile you want.`;
+/**
+ * What a service whose sync keeps to the linked profile says alike, on top
+ * of `standardCopy`. The profile comes first in the steps: the link takes
+ * whichever profile is open on the site when you connect. Its last step is
+ * its own.
+ */
+export const profileCopy = (name: string, site: string, lastStep: string) => {
+  const standard = standardCopy(name);
+  return {
+    ...standard,
+    profileTitle: `${name} profile`,
+    reconnect: `${name} signed this browser out, so your history has stopped syncing. On ${site}, sign in and switch to your profile, then connect again.`,
+    steps: [
+      `Add the tvseri.es extension to Chrome on a computer where you’re signed in to ${name}.`,
+      `On ${site}, switch to the profile whose history you want here.`,
+      'Press Connect and confirm in the extension.',
+      lastStep,
+    ],
+    syncFailed: {
+      ...standard.syncFailed,
+      'profile-changed': `${name} is on a different profile than the one you connected, so the sync stopped rather than mix in someone else’s viewing. Switch back to it on ${site}, or connect again from the profile you want.`,
+    },
+    syncRunning: `Syncing your ${name} history now…`,
+  } satisfies Partial<Copy>;
+};

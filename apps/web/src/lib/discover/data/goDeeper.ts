@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { GoDeeper } from '@tvseri.es/schemas';
+import { todayUtc } from '@tvseri.es/utils';
 import { cacheTag } from 'next/cache';
 
 import { apiFetch } from '@/lib/api/client';
@@ -36,8 +37,6 @@ export type GoDeeperView = Readonly<{
   cards: ReadonlyArray<GoDeeperCardView>;
 }>;
 
-const today = () => new Date().toISOString().slice(0, 10);
-
 /**
  * The UTC day is read inside the cached scope (never at the top of a page): it
  * is the day the entry was generated, so the prerendered hub can lag a day
@@ -48,7 +47,7 @@ export async function getGoDeeper(): Promise<GoDeeperView | Unavailable> {
   'use cache';
   cacheTag(tags.goDeeper);
 
-  const date = today();
+  const date = todayUtc();
   const response = await tryApi(() =>
     apiFetch<GoDeeper>('/discover/go-deeper', { query: { date } }),
   );

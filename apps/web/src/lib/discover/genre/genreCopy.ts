@@ -1,12 +1,19 @@
+import { formatGrouped } from '@tvseri.es/utils';
+
 /**
  * A genre landing's section words, for the web's landing and the app's
  * answer alike. The ranked list's title is `bestTitle` (its count is the
  * list's).
  */
 
+/** The best list's floor of TMDB votes */
+export const GENRE_BEST_VOTES = 1000;
+/** "New in": first aired in this many months */
+export const GENRE_NEW_MONTHS = 12;
+
 export const GENRE_COPY = {
-  bestSubtitle: 'Highest rated on TMDB, 1,000+ votes',
-  freshSubtitle: 'First aired in the last 12 months',
+  bestSubtitle: `Highest rated on TMDB, ${formatGrouped(GENRE_BEST_VOTES)}+ votes`,
+  freshSubtitle: `First aired in the last ${GENRE_NEW_MONTHS} months`,
   trendingSubtitle: 'This week on TMDB',
 } as const;
 

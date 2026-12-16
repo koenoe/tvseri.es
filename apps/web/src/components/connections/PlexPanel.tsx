@@ -52,7 +52,6 @@ const WAIT_LINES = plexSteps(true);
 export default function PlexPanel({
   account,
   connected,
-  hasUrl,
   lastReceivedAt,
   onlyAccountId,
   paused,
@@ -122,16 +121,14 @@ export default function PlexPanel({
                   </FoldPresence>
                 ) : null}
               </AnimatePresence>
-              {hasUrl ? (
-                <UrlField
-                  connected={isLive}
-                  onCopy={url.copy}
-                  onToggle={url.toggle}
-                  pending={url.pending}
-                  prefix={prefix}
-                  url={url.shown}
-                />
-              ) : null}
+              <UrlField
+                connected={isLive}
+                onCopy={url.copy}
+                onToggle={url.toggle}
+                pending={url.pending}
+                prefix={prefix}
+                url={url.shown}
+              />
               <AnimatePresence initial={false}>
                 {look === 'wait' || look === 'broken' ? (
                   <FoldPresence className={PART_FOLD} key="steps">

@@ -52,9 +52,6 @@ const ADD_REFUSALS = {
   ],
 } as const;
 
-/** The API's creation options, as the browser's `create()` takes them */
-export type PasskeyCreation = PasskeyCreationOptions;
-
 /** `GET /me/passkeys`: a read, so a failure throws (the hole's error) */
 export const readPasskeysFor = (ctx: Token): Promise<Passkeys> =>
   apiFetch('/me/passkeys', {
@@ -65,7 +62,7 @@ export const readPasskeysFor = (ctx: Token): Promise<Passkeys> =>
 /** `POST /me/passkeys/options`: an add's start, its challenge good for five minutes */
 export async function startPasskeyAddFor(
   ctx: Token,
-): Promise<ActionResult<PasskeyCreation, PasskeyError>> {
+): Promise<ActionResult<PasskeyCreationOptions, PasskeyError>> {
   try {
     return okResult(
       await apiFetch('/me/passkeys/options', {

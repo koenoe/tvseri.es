@@ -472,3 +472,9 @@ export const NETWORKS: ReadonlyArray<NetworkEntry> = [
     slug: 'globoplay',
   },
 ];
+
+/**
+ * A country landing's "Made for" switch needs this many qualifying networks:
+ * the API sends none below it, and the web draws "Best from" instead
+ */
+export const MADE_FOR_MIN_NETWORKS = 3;

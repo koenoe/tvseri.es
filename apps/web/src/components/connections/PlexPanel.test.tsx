@@ -43,7 +43,6 @@ const panel = (connected: boolean, lastReceivedAt: number | null = null) => (
   <PlexPanel
     account={null}
     connected={connected}
-    hasUrl={connected}
     lastReceivedAt={lastReceivedAt}
     onlyAccountId={null}
     paused={false}

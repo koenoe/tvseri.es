@@ -31,11 +31,11 @@ import {
   UNAVAILABLE_REASON,
   useViewerUnavailable,
 } from '../../_lib/viewerUnavailable';
+import { wantImages } from '../admin/adminStore';
 import {
   openAdminImages,
   tmdbImagesUrl,
   useAdminImagesKey,
-  wantImages,
 } from '../admin/openAdminImages';
 
 type Props = Readonly<{

@@ -1,7 +1,5 @@
 import { requestTray, useAdminState } from './adminStore';
 
-export { wantImages } from './adminStore';
-
 /**
  * Opens the admin image tray for a show: the Remote's Admin row
  * ("Hero images", I) calls it. The tray itself is only loaded for admins.

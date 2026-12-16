@@ -88,6 +88,7 @@ export function welcomeAnswer({
       popular: copy.region.popular,
     },
     search: {
+      clear: copy.search.clear,
       error: copy.search.error,
       errorBody: copy.search.errorBody,
       moreFailed: copy.search.moreFailed,

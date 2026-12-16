@@ -79,6 +79,7 @@ export default function WatchingStep({ onArt, welcome }: Props) {
             title={welcome.watching.title}
           />
           <WelcomeSearch
+            clearLabel={welcome.search.clear}
             label={welcome.grid.search}
             onChange={setQuery}
             query={query}

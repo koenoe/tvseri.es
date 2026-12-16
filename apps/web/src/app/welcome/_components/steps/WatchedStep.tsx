@@ -100,6 +100,7 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
           <StepHead body={welcome.watched.body} title={welcome.watched.title} />
           <div className="flex flex-col items-stretch gap-5">
             <WelcomeSearch
+              clearLabel={welcome.search.clear}
               label={welcome.grid.search}
               onChange={setQuery}
               query={query}

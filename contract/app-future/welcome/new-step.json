@@ -52,6 +52,7 @@
     "popular": "Popular where you are"
   },
   "search": {
+    "clear": "Clear search",
     "error": "Search isn’t working right now",
     "errorBody": "Nothing you picked is lost. Try again in a moment.",
     "moreFailed": "More suggestions didn’t load.",

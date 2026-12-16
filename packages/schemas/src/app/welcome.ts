@@ -245,6 +245,8 @@ export const AppWelcomeSchema = v.strictObject({
   }),
   /** A grid's search and loading, as it goes */
   search: v.strictObject({
+    /** The search field's clear button, for assistive tech */
+    clear: v.string(),
     error: v.string(),
     errorBody: v.string(),
     /** Show more failed */

@@ -28,13 +28,20 @@ const setupOf = (userId: string): SetupStatus | null => {
   const marks = userState(userId);
   const states = marks
     ? [...new Set([...marks.watched.keys(), ...marks.watchlist.keys()])].map(
-        (id) => stateOf(marks, id).state,
+        (id) => stateOf(marks, id),
       )
     : [];
   return setupStatusOf(user, {
     connected: Boolean(settings.plex),
-    // every state but `new` is the shelf of the same name
-    shelves: states.filter((state) => state !== 'new'),
+    // every state but `new` is the shelf of the same name, a stop In
+    // progress the Stopped shelf (the Library's Watching leaves it out)
+    shelves: states.flatMap((state) =>
+      state.state === 'new'
+        ? []
+        : state.state === 'watching' && state.stopped
+          ? ['stopped' as const]
+          : [state.state],
+    ),
   });
 };
 

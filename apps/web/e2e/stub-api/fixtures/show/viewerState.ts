@@ -46,7 +46,7 @@ export function stateOf(state: UserState, id: number): SeriesViewerState {
   const progress = progressIn(state, show);
   const list = listStateOf(progress);
   const { next } = lastAndNext(show);
-  return seriesViewerState({
+  const viewer = seriesViewerState({
     finished: list === 'watched',
     inProgress: list === 'in_progress',
     // the API parks a started show's watchlist entry, and no read counts it
@@ -64,6 +64,10 @@ export function stateOf(state: UserState, id: number): SeriesViewerState {
     // rule says which by `over`
     upToDate: false,
   });
+  // a stop still In progress, as the API says it (`getSeriesStates`)
+  return viewer.state === 'watching' && isStopped(seriesPrefs(state, id))
+    ? { ...viewer, stopped: true }
+    : viewer;
 }
 
 const factsEpisode = (episode: StubEpisode | undefined) =>

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { readAnswer, readOverview } from './answer';
 import { fakeShow } from './fixtures/tmdb';
-import { markEpisode } from './markEpisode';
+import { markEpisode, unmarkEpisode } from './markEpisode';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 
@@ -85,6 +85,31 @@ describe('the welcome’s stop: marks, then the stop', () => {
       ...overview.almostDone.items,
     ].map((item) => item.seriesId);
     expect(ids).not.toContain(SHOW);
+  });
+
+  // Undo as the write core sends it: the marks off, then the answer before
+  // (none), which places a listed series again: this one is on no list
+  it('Undo leaves a new series on no shelf and no setup part', async () => {
+    setup();
+    await stopAfterS01E02();
+    for (const episode of [1, 2]) {
+      await unmarkEpisode({ episode, show: SHOW });
+    }
+    await request(`/me/series/${SHOW}/prefs`, {
+      as: USER_ID,
+      body: { paused: null },
+      method: 'PATCH',
+    });
+    const status = await request('/me/setup', { as: USER_ID });
+    expect(await status.json()).toMatchObject({
+      parts: { watched: false, watching: false },
+    });
+    const ids = (await (
+      await request('/me/library-ids', { as: USER_ID })
+    ).json()) as Record<string, ReadonlyArray<number>>;
+    for (const list of ['inProgress', 'stopped', 'watched', 'watchlist']) {
+      expect(ids[list], list).not.toContain(SHOW);
+    }
   });
 
   it('is ended by a later mark of the viewer’s own', async () => {

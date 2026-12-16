@@ -9,8 +9,8 @@
       "seriesId": 225171,
       "slug": "pluribus",
       "state": {
-        "kind": "stopped",
-        "label": "Stopped"
+        "kind": "rewatching",
+        "label": "Rewatching"
       },
       "subline": null,
       "title": "Pluribus"

@@ -28,7 +28,8 @@
         "onWatchlist": false,
         "seasonTotal": 10,
         "seasonWatched": 3,
-        "state": "watching"
+        "state": "watching",
+        "stopped": true
       },
       "stop": {
         "at": {

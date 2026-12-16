@@ -93,6 +93,34 @@ describe('stopAt: Stopped after…, one write the server sequences', () => {
     expect(isStoppedHere(t.store.getState(), SERIES)).toBe(true);
   });
 
+  // Undo of a stop over a stop puts the old place back, and asks the API
+  // to place it again from the marks it put back
+  it('Undo of a stop over another stop stops it where it was', async () => {
+    const seed = seedOf(SEASONS);
+    const t = harness({
+      ...seed,
+      status: {
+        ...seed.status!,
+        prefs: {
+          ...seed.status!.prefs,
+          paused: 'stop',
+          stoppedAt: { at: 1, code: 'S01E01' },
+        },
+      },
+      watched: [{ episodeNumber: 1, seasonNumber: 1, watchedAt: 1000 }],
+    });
+    t.commands.stopAt(SERIES, { episodeNumber: 3, seasonNumber: 2 }, 'Show');
+    await settle();
+    t.toasts.at(-1)?.action?.onClick();
+    await settle();
+    const view = t.store.getState().series[SERIES]!.view;
+    expect(sorted(t.server.watched.keys())).toEqual(['S01E01']);
+    expect(isStoppedHere(t.store.getState(), SERIES)).toBe(true);
+    expect(view.prefs?.stoppedAt).toEqual({ at: 1, code: 'S01E01' });
+    expect(t.server.prefs.paused).toBe('stop');
+    expect(t.calls.at(-1)).toBe('updateSeriesPrefs');
+  });
+
   // The API ends a stop on a new watch of a regular episode
   it('is ended by a later mark of the viewer’s own', async () => {
     const t = harness(seedOf(SEASONS));

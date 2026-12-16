@@ -107,6 +107,12 @@ export const CountryCodeSchema = v.pipe(
 );
 
 export const UserSchema = v.object({
+  /**
+   * When the member first connected an app, a streaming service sync or
+   * Plex (epoch ms): Finish setting up's history part is done and the card
+   * hidden for good, a disconnect too. Stamped once by the server
+   */
+  appConnectedAt: v.optional(v.number()),
   country: v.optional(v.string()),
   createdAt: v.string(),
   email: v.optional(v.pipe(v.string(), v.email())),

@@ -402,6 +402,28 @@ describe('POST /connections/netflix/link', () => {
     );
   });
 
+  // Owner rule 16 Dec: connected means Finish setting up is hidden for good
+  it('keeps Finish setting up closed after the service is disconnected', async () => {
+    const { code } = await mintLinkCode(USER_ID, 'netflix');
+    browseOk();
+    activityOk();
+    const linked = await request('/connections/netflix/link', {
+      body: { code, cookies: [NETFLIX_ID] },
+      method: 'POST',
+    });
+    expect(linked.status).toBe(201);
+    const disconnected = await request('/me/connections/netflix', {
+      as: USER_ID,
+      method: 'DELETE',
+    });
+    expect(disconnected.status).toBe(204);
+    const setup = await request('/me/setup', { as: USER_ID });
+    await expect(setup.json()).resolves.toMatchObject({
+      hidden: true,
+      parts: { history: true },
+    });
+  });
+
   const servicesOf = () =>
     (
       db.dump('Users').find((item) => item.id === USER_ID)?.watchProviders as

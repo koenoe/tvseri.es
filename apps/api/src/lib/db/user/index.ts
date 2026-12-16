@@ -79,6 +79,7 @@ export const findUser = async (
 
   const user = unmarshall(item) as UserRecord;
   const {
+    appConnectedAt,
     country,
     deletionRequestedAt,
     id,
@@ -102,6 +103,7 @@ export const findUser = async (
   } = user;
 
   return {
+    appConnectedAt,
     country,
     createdAt,
     deletionRequestedAt,
@@ -402,8 +404,9 @@ export const updateUser = async (
   };
 };
 
-/** The welcome's stamps, by what the member did */
+/** The welcome's and Finish setting up's stamps, by what the member did */
 const WELCOME_STAMPS = {
+  appConnected: 'appConnectedAt',
   dismissed: 'welcomeDismissedAt',
   seen: 'welcomeSeenAt',
   usernameChosen: 'usernameChosenAt',
@@ -426,7 +429,12 @@ export type WelcomeStamps = Readonly<v.InferOutput<typeof WelcomeStampsSchema>>;
  */
 export const stampWelcome = async (
   userId: string,
-  done: Readonly<{ dismissed?: true; seen?: true; usernameChosen?: true }>,
+  done: Readonly<{
+    appConnected?: true;
+    dismissed?: true;
+    seen?: true;
+    usernameChosen?: true;
+  }>,
   now: number,
 ): Promise<WelcomeStamps | null> => {
   const fields = (Object.keys(WELCOME_STAMPS) as Array<keyof typeof done>)
@@ -456,5 +464,19 @@ export const stampWelcome = async (
       return null;
     }
     throw error;
+  }
+};
+
+/**
+ * Finish setting up's history part, done for good (owner rule 16 Dec 2026):
+ * stamped when the member connects an app (a sync or Plex), and when they
+ * disconnect one they connected before the stamp existed. No write once
+ * the member read with the request has it.
+ */
+export const stampAppConnected = async (
+  user: Readonly<{ appConnectedAt?: number; id: string }>,
+): Promise<void> => {
+  if (user.appConnectedAt === undefined) {
+    await stampWelcome(user.id, { appConnected: true }, Date.now());
   }
 };

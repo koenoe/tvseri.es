@@ -173,6 +173,40 @@ describe('Setup status', () => {
     });
   });
 
+  // Owner rule 16 Dec: connected means hidden for good, a disconnect too
+  it('stays hidden with its history done once the first app is stamped', async () => {
+    newUser({ appConnectedAt: NOW - DAY });
+    expect(await status()).toMatchObject({
+      hidden: true,
+      parts: { history: true },
+    });
+  });
+
+  // A member who connected before the stamp existed gets it on the way out
+  it('stays hidden after disconnecting a service connected before the stamp', async () => {
+    newUser();
+    await connect('prime');
+    const response = await request('/me/connections/prime', {
+      as: USER_ID,
+      method: 'DELETE',
+    });
+    expect(response.status).toBe(204);
+    expect(await status()).toMatchObject({
+      hidden: true,
+      parts: { history: true },
+    });
+  });
+
+  it('stays open after a disconnect that removed nothing', async () => {
+    newUser();
+    await request('/me/connections/prime', { as: USER_ID, method: 'DELETE' });
+    await request('/webhook/type/plex', { as: USER_ID, method: 'DELETE' });
+    expect(await status()).toMatchObject({
+      hidden: false,
+      parts: { history: false },
+    });
+  });
+
   it('hides for good once dismissed', async () => {
     newUser();
     const response = await welcome({ dismissed: true });
@@ -201,6 +235,11 @@ describe('Setup status', () => {
     it('nothing past the session once dismissed', async () => {
       newUser({ welcomeDismissedAt: NOW - DAY });
       await connect('netflix');
+      expect(await readsOf()).toEqual(reads(0));
+    });
+
+    it('nothing past the session once an app was connected', async () => {
+      newUser({ appConnectedAt: NOW - DAY });
       expect(await readsOf()).toEqual(reads(0));
     });
 

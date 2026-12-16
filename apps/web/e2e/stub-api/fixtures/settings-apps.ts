@@ -18,6 +18,14 @@ const isPlex = (params: Readonly<Record<string, string>>) =>
 
 const newToken = (): string => randomBytes(12).toString('hex');
 
+/** As the API: the first connection closes Finish setting up for good */
+const stampAppConnected = (state: SettingsViewer['state']) => {
+  state.user = {
+    ...state.user,
+    appConnectedAt: state.user.appConnectedAt ?? Date.now(),
+  };
+};
+
 const status = (viewer: SettingsViewer) => {
   const plex = viewer.state.plex;
   return plex
@@ -112,6 +120,7 @@ export const routes: readonly StubRoute[] = [
             recent: [],
             token: newToken(),
           };
+      stampAppConnected(state);
       return ok({ token: state.plex.token }, 201);
     }),
     method: 'POST',
@@ -158,6 +167,9 @@ export const routes: readonly StubRoute[] = [
     handle: me(({ params }, viewer) => {
       if (!isPlex(params)) {
         return fail(404, 'Not found');
+      }
+      if (viewer.state.plex) {
+        stampAppConnected(viewer.state);
       }
       viewer.state.plex = null;
       return ok({ message: 'OK' });

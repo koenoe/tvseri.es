@@ -419,6 +419,22 @@ describe('Plex status, pause, whose plays count, disconnect', () => {
     expect(again.status).toBe(200);
   });
 
+  // Owner rule 16 Dec: connected means Finish setting up is hidden for good
+  it('keeps Finish setting up closed after Plex is disconnected', async () => {
+    seedUser();
+    const created = await request('/webhook/type/plex', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    expect(created.status).toBe(201);
+    await request('/webhook/type/plex', { as: USER_ID, method: 'DELETE' });
+    const setup = await request('/me/setup', { as: USER_ID });
+    await expect(setup.json()).resolves.toMatchObject({
+      hidden: true,
+      parts: { history: true },
+    });
+  });
+
   it("never touches another user's token", async () => {
     seedUser();
     seedUser({ id: OTHER_USER_ID, username: 'other' });

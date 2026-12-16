@@ -23,6 +23,7 @@ type SetupUser = Readonly<
     Partial<
       Pick<
         User,
+        | 'appConnectedAt'
         | 'usernameChosenAt'
         | 'watchProviders'
         | 'welcomeDismissedAt'
@@ -43,7 +44,7 @@ const hasChosenUsername = (user: SetupUser): boolean =>
 
 /** What the caller read about the member; false for what it didn't read */
 export type SetupFacts = Readonly<{
-  /** A connected streaming service or Plex: an import doesn't count */
+  /** A streaming service or Plex connected now: an import doesn't count */
   connected: boolean;
   /** The shelves that hold a series; the watching and watched parts follow `shelfPart` */
   shelves: Iterable<LibraryShelf>;
@@ -53,16 +54,19 @@ export type SetupFacts = Readonly<{
  * Finish setting up, the one rule for the API and its stub (owner decision
  * 15 Dec 2026): shown to every member without a connected app, whatever the
  * account's age, until they connect one (a sync or Plex) or Skip & finish
- * (`welcomeDismissedAt`, for good). A hidden status is drawn nowhere, so a
- * caller may leave out the reads it would take.
+ * (`welcomeDismissedAt`). Both are for good: the first connection is stamped
+ * (`appConnectedAt`), so a disconnect doesn't bring the card back (owner
+ * rule 16 Dec 2026). A hidden status is drawn nowhere, so a caller may leave
+ * out the reads it would take.
  */
 export const setupStatusOf = (
   user: SetupUser,
   facts: SetupFacts,
 ): SetupStatus => {
+  const connected = facts.connected || user.appConnectedAt !== undefined;
   const filled = new Set([...facts.shelves].map(shelfPart));
   const parts = {
-    history: facts.connected,
+    history: connected,
     services: (user.watchProviders?.length ?? 0) > 0,
     username: hasChosenUsername(user),
     watched: filled.has('watched'),
@@ -70,7 +74,7 @@ export const setupStatusOf = (
   };
   return {
     doneCount: SETUP_PARTS.filter((part) => parts[part]).length,
-    hidden: facts.connected || user.welcomeDismissedAt !== undefined,
+    hidden: connected || user.welcomeDismissedAt !== undefined,
     parts,
     welcomeSeen: user.welcomeSeenAt !== undefined,
   };

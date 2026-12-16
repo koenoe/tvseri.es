@@ -1,9 +1,8 @@
 {
   "compilerOptions": {
-    "module": "ESNext", // or "NodeNext"
-    "moduleResolution": "Bundler", // or "NodeNext"
-    "noEmit": true,
-    "noUncheckedIndexedAccess": true
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true
   },
   "exclude": ["node_modules"],
   "extends": "@tvseri.es/typescript-config/base.json",

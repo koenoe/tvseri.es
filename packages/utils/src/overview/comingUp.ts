@@ -9,7 +9,7 @@ import { episodeKindOf, seasonBounds } from '../series/episodeKind';
 import { isStopped } from '../series/stopped';
 import { movedFrom } from '../series/wait';
 import { daysBetweenUtc, todayUtc } from '../time/utc';
-import { identity, WINDOW_DAYS } from './shared';
+import { identity, inWindow, WINDOW_DAYS } from './shared';
 import type { ShowState } from './showState';
 
 /** A finished show back within Coming up's window: a ticket, not a Later row */
@@ -81,9 +81,6 @@ const heldDateOf = (
   waiting: NonNullable<ShowState['waiting']>,
 ) => (state.binge ? state.binge.date : waiting.until);
 
-/** A binge day within Coming up's window: a ticket, not a Later row */
-const inWindow = (daysToGo: number) => daysToGo >= 0 && daysToGo <= WINDOW_DAYS;
-
 /**
  * A held season's one ticket: its binge day within the 30 days ("All 10
  * out", Waiting), with where TMDB moved it from since the wait was chosen.
@@ -144,7 +141,7 @@ export const buildComingUp = (
     }
     if (!next?.airDate) continue;
     const daysToGo = daysBetweenUtc(todayUtc(now), next.airDate);
-    if (daysToGo < 0 || daysToGo > WINDOW_DAYS) continue;
+    if (!inWindow(daysToGo)) continue;
     seen.add(state.facts.id);
 
     const kind = episodeKindOf(next, state.facts.seasons);

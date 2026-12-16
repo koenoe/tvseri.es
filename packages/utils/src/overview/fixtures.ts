@@ -1,11 +1,12 @@
 import type { SeriesFacts } from '@tvseri.es/schemas';
 
+import { DAY_MS } from '../time/utc';
 import { analyzeShow, type ShowInput } from './showState';
 
 export const NOW = Date.parse('2026-11-12T12:00:00Z');
-export const DAY = 86_400_000;
+export const DAY = DAY_MS;
 export const day = (offset: number) =>
-  new Date(NOW + offset * 86_400_000).toISOString().slice(0, 10);
+  new Date(NOW + offset * DAY_MS).toISOString().slice(0, 10);
 
 export const ep = (season: number, episode: number, airDate: string) => ({
   airDate,
@@ -47,7 +48,7 @@ export const facts = (overrides: Partial<SeriesFacts> = {}): SeriesFacts => ({
 
 export const watched = (
   list: ReadonlyArray<readonly [number, number]>,
-  watchedAt = NOW - 86_400_000,
+  watchedAt = NOW - DAY_MS,
 ) =>
   list.map(([seasonNumber, episodeNumber]) => ({
     episodeNumber,

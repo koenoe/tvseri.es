@@ -1,7 +1,5 @@
 import * as v from 'valibot';
 
-export type JellyfinMetadata = unknown;
-
 const whole = v.pipe(v.number(), v.integer(), v.minValue(0));
 
 /**
@@ -29,9 +27,8 @@ export const PlexMetadataSchema = v.object({
 
 export type PlexMetadata = v.InferOutput<typeof PlexMetadataSchema>;
 
-export type ScrobbleMetadata =
-  | { plex: PlexMetadata; jellyfin?: never }
-  | { plex?: never; jellyfin: JellyfinMetadata };
+/** What a scrobble queues, by media server (Plex is the only one) */
+export type ScrobbleMetadata = { plex: PlexMetadata };
 
 export type ScrobbleEvent = Readonly<{
   userId: string;

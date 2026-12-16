@@ -54,8 +54,6 @@ export type ShowState = Readonly<{
   progress: ShowProgress;
   /** Aired, not watched, not skipped; in order */
   unwatched: ReadonlyArray<EpisodeRef>;
-  /** Aired regular episodes watched, per season */
-  watchedPerSeason: ReadonlyMap<number, number>;
   /** The next episode to watch (`showProgress`'s `nextUp`): null exactly when nothing aired is open */
   nextUp: EpisodeRef | null;
   /**
@@ -100,6 +98,7 @@ export const analyzeShow = (input: ShowInput, now: number): ShowState => {
       watched: regular.map((item) => episodeCode(item)),
     },
     now,
+    aired,
   );
   // What you haven't seen comes first; watched and skipped are both marks.
   const unwatched = progress.open.map((ref) => ({
@@ -115,10 +114,6 @@ export const analyzeShow = (input: ShowInput, now: number): ShowState => {
       }
     : null;
 
-  const watchedPerSeason = new Map(
-    progress.seasons.map((season) => [season.seasonNumber, season.watched]),
-  );
-
   const next = facts.nextEpisodeToAir;
   const last = facts.lastEpisodeToAir;
   const latestSource = next && hasAiredAt(next.airDate, now) ? next : last;
@@ -131,7 +126,7 @@ export const analyzeShow = (input: ShowInput, now: number): ShowState => {
       ? latestSource
       : null;
 
-  const allOut = allOutSeasonsAt(facts, now);
+  const allOut = allOutSeasonsAt(facts, now, aired);
 
   const wait = prefs.waitSeason ?? null;
   const waiting = waitingSeason(wait, {
@@ -176,7 +171,6 @@ export const analyzeShow = (input: ShowInput, now: number): ShowState => {
           }
         : null,
     waiting,
-    watchedPerSeason,
   };
 };
 

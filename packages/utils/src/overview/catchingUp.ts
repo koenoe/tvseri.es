@@ -6,6 +6,7 @@ import { completeSeason } from './outNow';
 import {
   byRecent,
   identity,
+  inWindow,
   isSetAside,
   minutesOf,
   minutesOfOne,
@@ -17,7 +18,7 @@ const runwayOf = (state: ShowState, now: number): PremiereRunway | null => {
   const next = state.facts.nextEpisodeToAir;
   if (next?.airDate && isSeasonPremiere(next, state.facts.seasons)) {
     const daysToGo = daysBetweenUtc(todayUtc(now), next.airDate);
-    if (daysToGo >= 0 && daysToGo <= WINDOW_DAYS) {
+    if (inWindow(daysToGo)) {
       return {
         date: next.airDate,
         daysToGo,

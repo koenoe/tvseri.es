@@ -36,7 +36,7 @@ export type PausedChoice = v.InferOutput<typeof PausedChoiceSchema>;
  * import or sync can't move it; kept after the stop ends, so read it only
  * while `isStopped`.
  */
-const StoppedAtSchema = readonlyObject({
+export const StoppedAtSchema = readonlyObject({
   /** epoch ms */
   at: v.number(),
   code: EpisodeCodeSchema,

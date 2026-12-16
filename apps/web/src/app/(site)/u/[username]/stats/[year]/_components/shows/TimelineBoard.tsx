@@ -25,7 +25,7 @@ import Legend from './Legend';
 import { MonthAxis, MonthGrid } from './MonthAxis';
 import QuarterScroller from './QuarterScroller';
 import SortSwitch from './SortSwitch';
-import TimelineRowView from './TimelineRowView';
+import TimelineRowView, { ROWS_STYLE } from './TimelineRowView';
 
 function MoreLink({
   className,
@@ -175,6 +175,7 @@ export default function TimelineBoard({
           <div
             className="group/tl relative flex flex-col"
             id="year-in-shows-rows"
+            style={ROWS_STYLE}
           >
             <MonthGrid year={year} />
             <ArmedMaxMotion armed={armed}>

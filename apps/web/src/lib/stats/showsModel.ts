@@ -19,6 +19,9 @@ import { formatYearHours } from './format';
 
 /** Rows listed before "All 71 series" (the top 20 by hours) */
 export const TOP_ROWS = 20;
+
+/** A desktop row's height (`--tl-row`), which the placeholder counts in */
+export const DESKTOP_ROW_PX = 30;
 /** The phone shows the first 16 of those */
 export const PHONE_ROWS = 16;
 /**

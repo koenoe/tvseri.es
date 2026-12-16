@@ -6,6 +6,7 @@ import { getStatsClock } from '@/lib/stats/clock';
 import { getFinished, getShows } from '@/lib/stats/loaders';
 import {
   buildTimeline,
+  DESKTOP_ROW_PX,
   endReference,
   openingQuarter,
   PHONE_ROWS,
@@ -54,9 +55,16 @@ export default async function YearInShows({ state, user, year }: SectionProps) {
 const TIMELINE_ROWS = Array.from({ length: TOP_ROWS }, (_, n) => n);
 const PHONE_GHOST_ROWS = TIMELINE_ROWS.slice(0, PHONE_ROWS);
 
-/** Desktop: the lane's height with its 20 rows, month header, legend and footer */
+/**
+ * Desktop: the board's 18px top, the month axis (20 + 10), its top rows, the
+ * legend (14 + 20 + 2), the footer (16 + the 24px link) and the 14px bottom.
+ */
+const TIMELINE_GHOST_STYLE = {
+  height:
+    18 + (20 + 10) + TOP_ROWS * DESKTOP_ROW_PX + (14 + 20 + 2) + (16 + 24) + 14,
+};
 const TIMELINE_GHOST = cn(
-  'hidden h-[738px] flex-col gap-2 overflow-hidden rounded-16 bg-black/22 p-[18px] md:flex',
+  'hidden flex-col gap-2 overflow-hidden rounded-16 bg-black/22 p-[18px] md:flex',
   PULSE,
 );
 
@@ -107,7 +115,7 @@ export function YearInShowsSkeleton() {
         title="The year in series"
       />
       <div className="h-[38px] md:hidden" />
-      <div className={TIMELINE_GHOST}>
+      <div className={TIMELINE_GHOST} style={TIMELINE_GHOST_STYLE}>
         <TextLine className="text-caption" width="w-full" />
         {TIMELINE_ROWS.map((row) => (
           <span className="flex h-5 shrink-0 items-center gap-4" key={row}>

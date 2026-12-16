@@ -8,6 +8,7 @@ import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 
 import {
+  DESKTOP_ROW_PX,
   NOMINAL_WEEKS,
   type TimelineRow,
   weekCss,
@@ -112,6 +113,11 @@ function Track({ row }: Readonly<{ row: TimelineRow }>) {
   );
 }
 
+/** Sets `--tl-row` for the rows below it */
+export const ROWS_STYLE = {
+  '--tl-row': `${DESKTOP_ROW_PX}px`,
+} as CSSProperties;
+
 /**
  * Hovering dims the other rows (CSS, `group/tl`); reordering animates the
  * position only. Not `memo`: Motion takes its layout snapshot when the row
@@ -123,7 +129,7 @@ export default function TimelineRowView({
 }: Readonly<{ phoneHidden: boolean; row: TimelineRow }>) {
   const className = cn(
     'flex flex-col gap-0.5 py-[7px]',
-    'md:grid md:h-[30px] md:grid-cols-[170px_minmax(0,1fr)_56px] md:items-center md:gap-x-4 md:gap-y-[5px] md:rounded-8 md:px-2.5 md:py-0',
+    'md:grid md:h-(--tl-row) md:grid-cols-[170px_minmax(0,1fr)_56px] md:items-center md:gap-x-4 md:gap-y-[5px] md:rounded-8 md:px-2.5 md:py-0',
     'transition-[opacity,background-color] duration-150 ease-out md:group-hover/tl:opacity-(--row-fade) md:hover:bg-white/5 md:hover:opacity-100',
     phoneHidden && 'max-md:hidden',
   );

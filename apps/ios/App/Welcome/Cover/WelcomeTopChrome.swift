@@ -6,11 +6,11 @@ import SwiftUI
 /// step dots on a step, `Later` everywhere but the last step. It stands in
 /// from a camera that reaches it, wherever the system reports one.
 ///
-/// On a step the row is the cover's top `safeAreaBar`, so the step's scroll
-/// fades under it with the same soft edge as under the foot: the system draws
-/// a bar's edge only behind what the bar holds, and an empty bar beside a
-/// floating row drew none (owner, 16 Dec). The opening reserves no room, so
-/// its `Later` floats over the full-bleed art.
+/// On a step the row is the cover's top `safeAreaBar` itself, as the foot's
+/// controls are the bottom one's, so the step's scroll fades under it with
+/// the same soft edge. A bar holding only an empty spacer, with the row
+/// floating over it, showed no edge on the device (owner, 16 Dec). The
+/// opening reserves no room, so its `Later` floats over the full-bleed art.
 struct WelcomeTopChrome: View {
     /// Where the row sits: over the cover on the opening, in the top bar on
     /// a step. Both put it on the same line in the window.
@@ -64,6 +64,7 @@ struct WelcomeTopChrome: View {
         }
     }
 
+    @ViewBuilder
     private var row: some View {
         let insets = clearance.insets(base: baseInset)
         ZStack {

@@ -1,13 +1,13 @@
 'use client';
 
 import { type KeyboardEvent, useId, useRef } from 'react';
+import NumberedSteps, {
+  type NumberedStepsLayout,
+} from '@/components/connections/NumberedSteps';
 import SwapIn from '@/components/motion/SwapIn';
 import ChoiceButton from '@/components/ui/button/ChoiceButton';
 import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import cn from '@/lib/cn';
-import NumberedSteps, {
-  type NumberedStepsLayout,
-} from '../../_components/NumberedSteps';
 import { HELP, HELP_TABS } from '../_lib/copy';
 import type { HelpTab } from '../_lib/importState';
 import { SEGMENT_BASE, SEGMENTED } from './styles';

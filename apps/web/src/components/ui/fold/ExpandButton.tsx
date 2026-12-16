@@ -18,6 +18,7 @@ type Props = Omit<
     layout: ExpandLayout;
     label: string;
     open: boolean;
+    openLabel?: string;
   }>;
 
 /**
@@ -29,12 +30,18 @@ export default function ExpandButton({
   label,
   layout,
   open,
+  openLabel,
   ...rest
 }: Props) {
   const classes = cn(layout.button, className);
   return (
     <button aria-expanded={open} className={classes} type="button" {...rest}>
-      <FoldLabel label={label} open={open} size={layout.chevron} />
+      <FoldLabel
+        label={label}
+        open={open}
+        openLabel={openLabel}
+        size={layout.chevron}
+      />
     </button>
   );
 }

@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ServiceProvider } from './ServiceContext';
+import { ServiceProvider } from '@/components/connections/ServiceContext';
 import ServiceNotThisShow from './ServiceNotThisShow';
 
 const { forgetNotThisShow, showToast } = vi.hoisted(() => ({

@@ -94,3 +94,22 @@ describe('toggleAction', () => {
     });
   });
 });
+
+describe('the same service under another region’s id', () => {
+  const primeUk = provider(9, 'Amazon Prime Video');
+  const primeNl = provider(119, 'Prime Video');
+
+  it('toggles off: the stored entry goes, never a second one', () => {
+    const state = [netflix, primeUk];
+    const action = toggleAction(state, primeNl);
+    expect(action.type).toBe('remove');
+    expect(servicesReducer(state, action)).toEqual([netflix]);
+  });
+
+  it('is not added twice', () => {
+    const state = [primeUk];
+    expect(servicesReducer(state, { provider: primeNl, type: 'add' })).toBe(
+      state,
+    );
+  });
+});

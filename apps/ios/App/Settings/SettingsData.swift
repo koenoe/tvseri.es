@@ -88,3 +88,6 @@ final class SettingsData {
         }
     }
 }
+
+/// Core's `ServicesEditor` reads and writes the page it holds.
+extension SettingsData: ServicesPageHolding {}

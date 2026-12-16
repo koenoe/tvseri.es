@@ -1,19 +1,18 @@
 import type { LibraryIds, TvSeries } from '@tvseri.es/schemas';
 
-/** Posters in Already seen: eight, a row on desktop */
+/** Posters offered: the Library's day-0 grid draws a row of them */
 const SHOWS = 8;
 
 export type SeenShow = Pick<TvSeries, 'id' | 'posterImage' | 'title'>;
 
 /**
- * The shows to offer: none the viewer has in a list, none another day-one
- * block shows (`taken`); without the library, none at all. Trimmed to what
- * a tile draws: they cross to the client, never whole shows.
+ * The shows to offer as seen: none the viewer has in a list; without the
+ * library, none at all. Trimmed to what a tile draws: they cross to the
+ * client, never whole shows.
  */
 export function unseenShows(
   shows: ReadonlyArray<SeenShow>,
   library: LibraryIds | null,
-  taken: ReadonlySet<number> = new Set(),
 ): ReadonlyArray<SeenShow> {
   if (!library) {
     return [];
@@ -23,7 +22,6 @@ export function unseenShows(
     ...library.inProgress,
     ...library.watched,
     ...library.watchlist,
-    ...taken,
   ]);
   return shows
     .filter((show) => !known.has(show.id))

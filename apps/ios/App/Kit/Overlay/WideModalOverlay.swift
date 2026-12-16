@@ -17,9 +17,12 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
     @ViewBuilder let background: (Item) -> Background
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.drawsSideBar) private var drawsSideBar
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        // With no bar beside it the card spans the window, less its margins.
+        let bypassesBars = fittedWidth != nil || leadingBarInset > 0 || trailingBarInset > 0 || !drawsSideBar
 
         ZStack {
             if item != nil {
@@ -63,7 +66,7 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
             // room spans the window, past the bars' insets (centred in what
             // they left, it sat 75 pt left of centre open wide).
             .frame(maxWidth: fittedWidth == nil ? nil : .infinity)
-            .modifier(HorizontalSafeAreaBypass(enabled: fittedWidth != nil || leadingBarInset > 0 || trailingBarInset > 0))
+            .modifier(HorizontalSafeAreaBypass(enabled: bypassesBars))
             .zIndex(1)
         }
         .ignoresSafeArea(.container, edges: .bottom)

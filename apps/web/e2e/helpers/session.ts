@@ -114,10 +114,11 @@ async function postOutage(
 
 /**
  * Any fault for this test's reads (`fixtures/__outage.ts`): `path` matches
- * one path exactly (`/me`), `includes` any path containing it; `slow`
- * answers as usual after `delayMs`, `answer` answers `body` (after `delayMs`
- * when set, or once `releaseHeld` is called when `held`); `times` limits it
- * to the first N matching reads.
+ * one path exactly (`/me`), `includes` any path containing it, and `query`
+ * narrows either to reads with those query values; `slow` answers as usual
+ * after `delayMs`, `answer` answers `body` (after `delayMs` when set); both
+ * wait for `releaseHeld` when `held`; `times` limits it to the first N
+ * matching reads.
  */
 export async function stubFault(
   viewer: StubViewer,
@@ -128,6 +129,7 @@ export async function stubFault(
     includes?: string;
     mode: '500' | 'hang' | 'slow' | 'answer';
     path?: string;
+    query?: Readonly<Record<string, string>>;
     times?: number;
   }>,
 ): Promise<void> {

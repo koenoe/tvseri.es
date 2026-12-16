@@ -16,8 +16,8 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog/Dialog';
 
-import InputShell, { INPUT_CLASS } from '../../_components/InputShell';
-import { DANGER_FILLED_BUTTON } from '../../_lib/appButtons';
+import InputShell, { INPUT_CLASS } from '@/components/ui/field/InputShell';
+import { DANGER_FILLED_BUTTON } from '@/lib/connections/appButtons';
 import { deleteDialogText, deleteErrorText } from '../_lib/deleteCopy';
 import { deleteAccount } from '../actions';
 

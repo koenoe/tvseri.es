@@ -3,11 +3,8 @@ import { act, render, renderHook } from '@testing-library/react';
 import { Activity, type FocusEvent, type PointerEvent } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import useLinkIntent, {
-  claimIntent,
-  HOVER_INTENT_MS,
-  resetIntents,
-} from './useLinkIntent';
+import { HOVER_INTENT_MS } from './useHoverIntent';
+import useLinkIntent, { claimIntent, resetIntents } from './useLinkIntent';
 
 const stubMotion = (reduce: boolean) =>
   vi.stubGlobal(

@@ -1,20 +1,21 @@
 import type { ToyKind } from '@tvseri.es/utils';
 import type { ReactNode } from 'react';
+import SetupRowGhost from '@/components/setup/SetupRowGhost';
 import PageDotsGhost from '@/components/ui/dots/PageDotsGhost';
 import { GHOST_LOOK, type GhostCaption } from '@/components/ui/row/RowGhosts';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
 import cn from '@/lib/cn';
-
 import type { FeatureSlotKind } from '@/lib/home/loaders';
 import ArchiveGhost from './feature/archive/ArchiveGhost';
 import BingeGhost from './feature/binge/BingeGhost';
 import DidYouKnowGhost from './feature/didYouKnow/DidYouKnowGhost';
 import StillsGhost from './feature/stills/StillsGhost';
+import { PAGE_COLUMN } from './frame';
 import ContinueGhost, {
   SyncNoteStandaloneGhost,
 } from './personal/ContinueGhost';
-import GetStartedGhost from './personal/GetStartedGhost';
+import { ThisWeekEmptyGhost } from './personal/SetupEmpty';
 import ThisWeekGhost from './personal/ThisWeekGhost';
 import PickGhost from './pick/PickGhost';
 import CountdownGhost from './premieres/CountdownGhost';
@@ -163,26 +164,30 @@ export const PickSkeleton = PickGhost;
 /**
  * Continue watching's failed state takes the space its placeholder held
  * (`RowError`'s slots box: the placeholder's panel less the error's own
- * header and the row's rail padding, 24px; Get started's for a new viewer), so a failure moves
- * nothing below it (`e2e/home-continue.spec.ts` measures it)
+ * header and the row's rail padding, 24px), so a failure moves nothing below
+ * it (`e2e/home-continue.spec.ts` measures it)
  */
 export const CONTINUE_RESERVE =
   'min-h-[590px] md:min-h-[822px] lg:min-h-[420px]';
 
 /**
- * What it drew on the viewer's last visit here (`data-home-slot`,
- * `htmlHints.ts`; else as their library says), shown before the first paint:
- * Continue watching, Get started, or nothing (an empty Up next, and everyone
- * signed out).
+ * Finish setting up's place before it streams in: held while it was open on
+ * the viewer's last visit here (`data-setup`, `SetupRowGhost`), else nothing
+ */
+export const SetupSkeleton = () => <SetupRowGhost className={PAGE_COLUMN} />;
+
+/**
+ * What the slot drew on the viewer's last visit here (`htmlHints.ts`; else as
+ * their library says), shown before the first paint: Continue watching, or
+ * nothing (an empty Up next, and everyone signed out), with the sync note
+ * alone when it drew one. Each is its own block in the page's column, as the
+ * slot draws them.
  */
 export function ContinueSkeleton() {
   return (
     <>
       <div className="hidden [html[data-home-slot=continue]_&]:block">
         <ContinueGhost />
-      </div>
-      <div className="hidden [html[data-home-slot=get-started]_&]:block">
-        <GetStartedGhost />
       </div>
       <div className="hidden [html[data-home-slot=none][data-home-sync]_&]:md:block">
         <SyncNoteStandaloneGhost />
@@ -233,15 +238,28 @@ const THIS_WEEK_HELD = cn(
 );
 
 /**
+ * While setup is open, an empty week draws its empty state: held when the
+ * week was empty last time, or for a new viewer before any week is known
+ */
+const THIS_WEEK_EMPTY_HELD =
+  'hidden [html[data-setup][data-home-week=none]_&]:block [html[data-setup][data-home=new]:not([data-home-week])_&]:block';
+
+/**
  * Held for a signed-in viewer who isn't new (as their rows above) and whose
- * last known week had tickets, nothing for everyone else
+ * last known week had tickets; its empty state while setup is open; nothing
+ * for everyone else
  */
 export function ThisWeekSkeleton() {
   const signedIn = { [SIGNED_IN_ONLY]: '' };
   return (
-    <div {...signedIn} className={THIS_WEEK_HELD}>
-      <ThisWeekGhost />
-    </div>
+    <>
+      <div {...signedIn} className={THIS_WEEK_HELD}>
+        <ThisWeekGhost />
+      </div>
+      <div className={THIS_WEEK_EMPTY_HELD}>
+        <ThisWeekEmptyGhost />
+      </div>
+    </>
   );
 }
 

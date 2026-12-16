@@ -1,7 +1,4 @@
-import {
-  RatedBadge,
-  UnratedBadge,
-} from '@/app/(site)/[id]/[[...slug]]/_components/hero/ImdbRating';
+import { RatedBadge, UnratedBadge } from '@/components/ui/rating/ImdbBadge';
 
 import Section from './Section';
 import { OnStill, Specimen, State } from './Specimen';

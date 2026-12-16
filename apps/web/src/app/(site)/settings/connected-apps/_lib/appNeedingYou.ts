@@ -3,9 +3,9 @@ import {
   type ConnectionService,
   type ConnectionStatus,
 } from '@tvseri.es/schemas';
+import { serviceStateFrom } from '@/lib/connections/serviceState';
+import type { AppBrand } from '@/lib/connections/services';
 import { syncStopped } from '@/lib/connections/syncState';
-import { serviceStateFrom } from '../../_lib/serviceState';
-import type { AppBrand } from '../../_lib/services';
 
 type Facts = Pick<ConnectionStatus, 'connected' | 'lastSyncedAt' | 'status'> &
   Partial<Pick<ConnectionStatus, 'sync'>>;

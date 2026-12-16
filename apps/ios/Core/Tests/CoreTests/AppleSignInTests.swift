@@ -171,7 +171,7 @@ struct AppleSignInTests {
         #expect(!model.isSigningIn)
     }
 
-    /// The account made by this sign-in is welcomed, as after the browser's.
+    /// The account made by this sign-in opens the welcome, as after the browser's.
     @Test func theSignInThatMadeTheAccountWelcomes() async throws {
         let h = Harness()
         var member = try JSONSerialization.jsonObject(with: Contract.data("app/me/member.json")) as! [String: Any]
@@ -182,6 +182,6 @@ struct AppleSignInTests {
 
         await model.signInNatively(through: apple())
 
-        #expect(model.takeWelcome())
+        #expect(model.welcomeDue)
     }
 }

@@ -5,15 +5,15 @@ import { serviceName } from './serviceName';
 
 /**
  * A service as the app's answers name it: by the name the web shows
- * (`serviceName`: "Prime Video", not TMDB's "Amazon Prime Video"), a plan
- * by its own ("Netflix Standard with Ads"). Field by field: the contract
- * only ever grows by choice
+ * (`serviceName`: "Prime Video", not TMDB's "Amazon Prime Video"; a plan
+ * by its own, "Netflix Standard with Ads"), so a service reads the same in
+ * both apps. Field by field: the contract only ever grows by choice
  */
 export const toService = (provider: WatchProvider): AppSettingsService => ({
   connection: pickedServiceOf(provider),
   id: provider.id,
   logo: provider.logo,
-  name: serviceName(provider, 'own'),
+  name: serviceName(provider),
 });
 
 /**

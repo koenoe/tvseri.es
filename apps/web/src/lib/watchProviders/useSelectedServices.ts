@@ -12,6 +12,7 @@ import {
 import { showToast } from '@/components/ui/toast/showToast';
 import { SAVE_FAILED } from '@/lib/actions/saveFailed';
 import { updateWatchProviders } from './actions';
+import { holdsService } from './sameService';
 import { createSaveLedger } from './saveLedger';
 import { serviceName } from './serviceName';
 import {
@@ -39,7 +40,7 @@ const keptTitle = (provider: WatchProvider) =>
  * first. Quick taps each send the list with all of them; the tiles settle on
  * the latest list the server took (`createSaveLedger`), so a failed save next
  * to a later successful one shows what the server has. `undo: false` leaves out
- * the "Added Netflix" toast (Get started, where the chip itself says it); a
+ * the "Added Netflix" toast (the welcome, where the tile itself says it); a
  * failed save always says so. A reorder saves without a toast: the tile is
  * where it was dropped, and dragging back undoes it.
  */
@@ -87,7 +88,8 @@ export function useSelectedServices(
           showToast({ title: SAVE_FAILED, tone: 'error' });
         } else if (
           action.type === 'remove' &&
-          kept?.some((p) => p.id === action.provider.id)
+          kept &&
+          holdsService(kept)(action.provider)
         ) {
           showToast({ title: keptTitle(action.provider) });
         } else if (waits && seq === latest.current) {
@@ -121,5 +123,5 @@ export function useSelectedServices(
     [apply, ledger],
   );
 
-  return { reorder, selected, toggle };
+  return { committed, reorder, selected, toggle };
 }

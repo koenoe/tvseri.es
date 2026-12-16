@@ -9,7 +9,7 @@ import { img } from './shows.ts';
  * profiles you can visit. All invented, emails at example.com.
  *
  * - `alex`: the owner's page: every block filled.
- * - `nina`: a brand-new account: Get started, every block empty.
+ * - `nina`: a brand-new account: Finish setting up, every block empty.
  * - `juno`: someone alex follows, with a Super match.
  * - `wren`, `ivo`, `noor`: alex's circle.
  * - `tamsin`, `oskar`, `bea`, `leo`, `rumi`: one card each for the other
@@ -179,7 +179,7 @@ export const PEOPLE = {
     [PROVIDERS.disney],
     'admin',
   ),
-  // Day 0 with only "Seen it" marks (Get started): two finished shows, every
+  // Day 0 with only undated "Seen it" marks (the welcome): two finished shows, every
   // episode undated, so no year has a dated episode (Stats is an empty year)
   seenit: person(
     'seenit',

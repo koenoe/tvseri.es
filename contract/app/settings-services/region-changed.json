@@ -97,10 +97,6 @@
       "name": "Benin"
     },
     {
-      "code": "DY",
-      "name": "Benin"
-    },
-    {
       "code": "BM",
       "name": "Bermuda"
     },
@@ -146,10 +142,6 @@
     },
     {
       "code": "BF",
-      "name": "Burkina Faso"
-    },
-    {
-      "code": "HV",
       "name": "Burkina Faso"
     },
     {
@@ -957,10 +949,6 @@
       "name": "United Kingdom"
     },
     {
-      "code": "UK",
-      "name": "United Kingdom"
-    },
-    {
       "code": "US",
       "name": "United States"
     },
@@ -973,10 +961,6 @@
       "name": "Uzbekistan"
     },
     {
-      "code": "NH",
-      "name": "Vanuatu"
-    },
-    {
       "code": "VU",
       "name": "Vanuatu"
     },
@@ -987,10 +971,6 @@
     {
       "code": "VE",
       "name": "Venezuela"
-    },
-    {
-      "code": "VD",
-      "name": "Vietnam"
     },
     {
       "code": "VN",
@@ -1011,10 +991,6 @@
     {
       "code": "ZM",
       "name": "Zambia"
-    },
-    {
-      "code": "RH",
-      "name": "Zimbabwe"
     },
     {
       "code": "ZW",

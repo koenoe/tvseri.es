@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import EmptyState from '@/components/ui/empty/EmptyState';
 import {
   Ghost,
   ghostCircle,
@@ -16,7 +17,6 @@ import { loadCircle } from '../../_data/circle';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
 import { isDayZero } from '../../_lib/dayZero';
-import EmptyState from '../blocks/EmptyState';
 import FindPeople from './circle/FindPeople';
 import { loadPicks } from './circle/loadCircle';
 import PickCard, { PICK_WORDS_INSET } from './circle/PickCard';

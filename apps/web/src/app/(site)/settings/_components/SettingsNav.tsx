@@ -1,11 +1,13 @@
 import { Suspense } from 'react';
 import SignOutForm from '@/components/auth/SignOutForm';
+import LineSkeleton, {
+  FailedLine,
+} from '@/components/connections/LineSkeleton';
 import { BELOW_FLOATING_HEADER_LG } from '@/components/header/belowFloatingHeader';
 import { logOutGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { getSettingsSessionOrNull } from '../_data/session';
 import { SETTINGS_SECTIONS } from '../_lib/sections';
-import LineSkeleton, { FailedLine } from './LineSkeleton';
 import NavList from './NavList';
 import NavRow from './NavRow';
 import NavStateLine from './NavStateLines';

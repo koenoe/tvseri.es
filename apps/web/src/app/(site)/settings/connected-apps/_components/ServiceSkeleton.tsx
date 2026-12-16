@@ -1,8 +1,9 @@
 import { type ConnectionService, isManualSync } from '@tvseri.es/schemas';
-
-import { connectedService } from '../../_lib/services';
-import AppHeaderGhost, { APP_CARD_GHOST_CLASS } from './AppHeaderGhost';
-import { MANUAL_SYNC_PILL } from './ManualSyncPill';
+import AppHeaderGhost, {
+  APP_CARD_GHOST_CLASS,
+} from '@/components/connections/AppHeaderGhost';
+import { MANUAL_SYNC_PILL } from '@/components/connections/ManualSyncPill';
+import { connectedService } from '@/lib/connections/services';
 
 /**
  * The header only, since the card starts closed. The status line is a ghost,

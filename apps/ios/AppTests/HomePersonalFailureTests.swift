@@ -12,8 +12,16 @@ extension WindowSuites {
     /// (STATE-GAPS row 40).
     @MainActor
     struct HomePersonalFailureTests {
-        @Test func theWholeReadFailingFailsEachRowInItsSlot() async throws {
-            let model = DemoServices.model(.signedIn, failures: ["GET /api/app/home/me": 503])
+        /// This week's failed card is headed by the last heading an answer
+        /// brought (the slot hint): the app has no words of its own for it,
+        /// so before any there is no This week card.
+        @Test(arguments: [true, false])
+        func theWholeReadFailingFailsEachRowInItsSlot(seenHeading: Bool) async throws {
+            let suite = "home-whole-failed-\(seenHeading)"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            defaults.removePersistentDomain(forName: suite)
+            HomeSlotHint(thisWeekCount: 2, thisWeekHead: seenHeading ? .sample : nil).save(to: defaults)
+            let model = AppModel(services: DemoServices.services(.signedIn, failures: ["GET /api/app/home/me": 503]), defaults: defaults)
             await model.refresh()
             AccessibilityTree.enable()
             let window = try SnapshotWindow.show(HomeRoot().environment(model), in: SnapshotWindow.tall)
@@ -21,7 +29,8 @@ extension WindowSuites {
 
             let continueFailed = { AccessibilityTree.first(in: window) { $0.contains("Continue watching didn’t load.") } }
             #expect(await SnapshotWindow.frames(until: { continueFailed() != nil }, limit: 300), "Continue watching's failed row")
-            #expect(AccessibilityTree.first(in: window) { $0.contains("This week for you didn’t load.") } != nil, "This week's failed row")
+            let weekFailed = AccessibilityTree.first(in: window) { $0.contains("\(HomeMe.ThisWeekHead.sample.title) didn’t load.") }
+            #expect((weekFailed != nil) == seenHeading, "This week's failed row only under a heading the server gave")
             #expect(AccessibilityTree.first(in: window) { $0.contains("Personal rows") } == nil, "one card for every row")
         }
     }

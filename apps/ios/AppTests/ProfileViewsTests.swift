@@ -34,9 +34,8 @@ extension WindowSuites {
             _ = try decoder.decode(UsernameCheck.self, from: DemoSettingsData.usernameCheck(URL(string: "https://www.tvseri.es/api/app/me/username-check?username=avery")!))
             _ = try decoder.decode(ProfileBulkResult.self, from: Data(DemoProfileData.bulkResult.utf8))
 
-            let steps = try #require(dayZero.owner?.getStarted?.steps)
-            #expect(steps.contains { $0.kind == .history })
-            #expect(steps.filter { $0.kind != .history }.count == 2)
+            let setup = try #require(dayZero.owner?.setup)
+            #expect(setup.bars.map(\.part) == [.services, .watching, .watched, .username, .history])
         }
 
         @Test func profileSectionsRenderAcrossClosedAndWidePoses() async throws {

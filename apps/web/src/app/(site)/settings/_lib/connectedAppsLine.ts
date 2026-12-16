@@ -4,9 +4,9 @@ import {
   type ConnectionStatus,
   type WebhookStatus,
 } from '@tvseri.es/schemas';
+import { type PlexState, plexStateOf } from '@/lib/connections/plexState';
+import { connectedService } from '@/lib/connections/services';
 import { syncStopped } from '@/lib/connections/syncState';
-import { type PlexState, plexStateOf } from './plexState';
-import { connectedService } from './services';
 
 const PLEX_WORD: Readonly<Record<Exclude<PlexState, 'none'>, string>> = {
   broken: 'not working',

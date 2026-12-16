@@ -335,6 +335,21 @@ public final class HomeViewer {
         await pendingWriteReload?.value
     }
 
+    /// Hides Finish setting up immediately after dismissal and clears its
+    /// launch hint so Home never flashes a setup ghost on next launch.
+    public func clearSetup() {
+        answered = nil
+        if var current = answer, current.setup != nil {
+            current.setup = nil
+            update(\.answer, to: current)
+        }
+        if slotHint.hasSetup || slotHint.setupNext != nil {
+            slotHint.hasSetup = false
+            slotHint.setupNext = nil
+            slotHint.save(to: defaults)
+        }
+    }
+
     public func reset() {
         sessionGeneration &+= 1
         loadSequence &+= 1
@@ -385,8 +400,6 @@ public final class HomeViewer {
         // failed card holds that space, and the next launch's ghost too.
         let topSlot: HomeSlotHint.TopSlot = if me.continueWatchingFailed {
             slotHint.topSlot
-        } else if me.getStarted != nil {
-            .getStarted
         } else if me.continueWatching != nil {
             .continueWatching
         } else {
@@ -396,11 +409,14 @@ public final class HomeViewer {
         let suppressed = baseWatched.union(baseInProgress).union(baseStarted).union(promptAnsweredIds).sorted()
         let nextHint = HomeSlotHint(
             topSlot: topSlot,
+            hasSetup: me.setup != nil,
+            setupNext: me.setup?.next,
             continueCount: me.continueWatchingFailed ? slotHint.continueCount : min(me.continueWatching?.items.count ?? 0, 4),
             hasSyncNote: me.syncNote != nil,
             // 4 stands for "4 and more" (the web's `data-home-week="4+"`): a
             // phone's ghost then holds the "N more" pill's place.
             thisWeekCount: me.thisWeekFailed ? slotHint.thisWeekCount : min(me.thisWeek.count, 4),
+            thisWeekHead: me.thisWeekHead ?? slotHint.thisWeekHead,
             hasBecauseYouWatched: me.becauseYouWatched != nil,
             hasMoreGenre: me.moreGenre != nil,
             hasIfYouLiked: me.ifYouLiked != nil,

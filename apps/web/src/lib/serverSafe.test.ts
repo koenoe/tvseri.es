@@ -15,6 +15,9 @@ const MODULES = {
   'lib/account/usernameHint': () => import('@/lib/account/usernameHint'),
   'lib/connections/connectOrder': () =>
     import('@/lib/connections/connectOrder'),
+  'lib/connections/copy': () => import('@/lib/connections/copy'),
+  'lib/connections/serviceOrder': () =>
+    import('@/lib/connections/serviceOrder'),
   'lib/connections/syncState': () => import('@/lib/connections/syncState'),
   'lib/countries': () => import('@/lib/countries'),
   'lib/discover/country/dotMap/grid': () =>
@@ -63,7 +66,6 @@ const MODULES = {
   'lib/home/connectedByCopy': () => import('@/lib/home/connectedByCopy'),
   'lib/home/didYouKnowFacts': () => import('@/lib/home/didYouKnowFacts'),
   'lib/home/genres': () => import('@/lib/home/genres'),
-  'lib/home/getStartedCopy': () => import('@/lib/home/getStartedCopy'),
   'lib/home/homeCopy': () => import('@/lib/home/homeCopy'),
   'lib/home/ifYouLikedCopy': () => import('@/lib/home/ifYouLikedCopy'),
   'lib/home/laneCount': () => import('@/lib/home/laneCount'),
@@ -157,14 +159,19 @@ const MODULES = {
   'lib/stats/whenModel': () => import('@/lib/stats/whenModel'),
   'lib/stats/worldDots': () => import('@/lib/stats/worldDots'),
   'lib/viewer/profileRole': () => import('@/lib/viewer/profileRole'),
+  'lib/viewer/setupHintKey': () => import('@/lib/viewer/setupHintKey'),
   'lib/watchProviders/appService': () =>
     import('@/lib/watchProviders/appService'),
+  'lib/watchProviders/dropped': () => import('@/lib/watchProviders/dropped'),
   'lib/watchProviders/pickWhere': () =>
     import('@/lib/watchProviders/pickWhere'),
   'lib/watchProviders/region': () => import('@/lib/watchProviders/region'),
   'lib/welcome/answer': () => import('@/lib/welcome/answer'),
   'lib/welcome/answers': () => import('@/lib/welcome/answers'),
+  'lib/welcome/card': () => import('@/lib/welcome/card'),
   'lib/welcome/copy': () => import('@/lib/welcome/copy'),
+  'lib/welcome/flow': () => import('@/lib/welcome/flow'),
+  'lib/welcome/link': () => import('@/lib/welcome/link'),
   'lib/welcome/merge': () => import('@/lib/welcome/merge'),
   'lib/welcome/rank': () => import('@/lib/welcome/rank'),
   'lib/welcome/setup': () => import('@/lib/welcome/setup'),
@@ -172,6 +179,7 @@ const MODULES = {
   'lib/welcome/state': () => import('@/lib/welcome/state'),
   'lib/welcome/suggestionsQuery': () =>
     import('@/lib/welcome/suggestionsQuery'),
+  'lib/welcome/words': () => import('@/lib/welcome/words'),
 } as const;
 
 const SRC = path.resolve(import.meta.dirname, '..');

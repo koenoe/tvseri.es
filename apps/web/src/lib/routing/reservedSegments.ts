@@ -29,6 +29,8 @@ export const RESERVED_SEGMENTS = [
   'sign-in',
   'theme',
   'u',
+  // the welcome after sign-up
+  'welcome',
 ] as const;
 
 const reserved = RESERVED_SEGMENTS.join('|');
@@ -77,6 +79,7 @@ const OWN_SUBPATHS: Readonly<Record<string, ReadonlyArray<string> | 'slug'>> = {
   ],
   'sign-in': ['error'],
   theme: 'slug',
+  welcome: [],
 };
 
 export const RESERVED_SUBPATH_NOT_FOUND_REWRITES = Object.entries(

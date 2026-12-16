@@ -18,7 +18,9 @@ beforeAll(async () => {
 
 const ALEX = VIEWERS.alex.id;
 // The stub decodes the token without verifying it (`properties.id`)
-const token = `Bearer x.${Buffer.from(JSON.stringify({ properties: { id: ALEX } })).toString('base64url')}.x`;
+const bearer = (id: string) =>
+  `Bearer x.${Buffer.from(JSON.stringify({ properties: { id } })).toString('base64url')}.x`;
+const token = bearer(ALEX);
 
 const call = async <T>(method: string, path: string, body?: unknown) => {
   const reply = await answer(routes, {
@@ -112,5 +114,41 @@ describe("the stub's viewer routes", () => {
       name: 'Forged',
     });
     expect(saved?.status ?? 200).toBe(200);
+  });
+
+  // the API answers Home's personal rows for every member (empty without a
+  // favourite, a finished show or a watchlist): a 404 here put a failed row
+  // and the dev overlay's issue on any stub viewer's Home
+  it.each(Object.keys(VIEWERS) as Array<keyof typeof VIEWERS>)(
+    "answer Home's personal rows for %s, as the API does for every member",
+    async (name) => {
+      const read = (path: string) =>
+        answer(routes, {
+          body: undefined,
+          headers: { authorization: bearer(VIEWERS[name].id) },
+          method: 'GET',
+          path,
+          query: new URLSearchParams(),
+        });
+      const because = await read('/me/home/because-you-watched');
+      expect(because?.status ?? 200).toBe(200);
+      expect(because?.body).toMatchObject({ items: expect.any(Array) });
+      const genre = await read('/me/home/more-genre');
+      expect(genre?.status ?? 200).toBe(200);
+      expect(genre?.body).toMatchObject({ items: expect.any(Array) });
+    },
+  );
+
+  it("leave Home's own member her populated personal rows", async () => {
+    const reply = await answer(routes, {
+      body: undefined,
+      headers: { authorization: bearer('stub-user-nina') },
+      method: 'GET',
+      path: '/me/home/because-you-watched',
+      query: new URLSearchParams(),
+    });
+    expect(
+      (reply?.body as { items: unknown[] } | undefined)?.items.length,
+    ).toBeGreaterThan(0);
   });
 });

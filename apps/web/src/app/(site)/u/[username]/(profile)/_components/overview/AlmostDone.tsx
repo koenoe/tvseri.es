@@ -1,4 +1,5 @@
 import LaneRowGhost from '@/components/lane-row/LaneRowGhost';
+import EmptyState from '@/components/ui/empty/EmptyState';
 import { Ghost, ghostCircle, TextLine } from '@/components/ui/ghost/ghosts';
 import { flagGlyph } from '@/components/ui/icon/glyphs';
 import { libraryPath } from '@/lib/routing/profilePath';
@@ -6,7 +7,6 @@ import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
 import { isDayZero } from '../../_lib/dayZero';
 import { upNextProofFor } from '../../_lib/upNextProof';
-import EmptyState from '../blocks/EmptyState';
 import HeadLink from '../blocks/HeadLink';
 import LaneGhost, {
   GhostRows,

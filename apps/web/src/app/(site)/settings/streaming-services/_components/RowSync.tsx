@@ -9,6 +9,7 @@ import {
   connectionServiceOf,
   countryInSentence,
   isPlexProvider,
+  pickedServiceOf,
   regionName,
 } from '@tvseri.es/utils';
 import Link from 'next/link';
@@ -20,7 +21,8 @@ import {
   use,
   useMemo,
 } from 'react';
-
+import AppStatus from '@/components/connections/AppStatus';
+import LocalMoment from '@/components/connections/LocalMoment';
 import CrossFade from '@/components/motion/CrossFade';
 import { SWAP_ARRIVE } from '@/components/motion/swap';
 import ButtonLink from '@/components/ui/button/ButtonLink';
@@ -34,12 +36,10 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
+import { SM_BUTTON } from '@/lib/connections/appButtons';
+import type { StatusDot } from '@/lib/connections/appState';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
 import useExtension from '@/lib/extension/useExtension';
-import AppStatus from '../../_components/AppStatus';
-import LocalMoment from '../../_components/LocalMoment';
-import { SM_BUTTON } from '../../_lib/appButtons';
-import type { StatusDot } from '../../_lib/appState';
 import {
   type RowSyncFacts,
   type RowSyncKey,
@@ -47,9 +47,13 @@ import {
   rowSyncLine,
 } from '../../_lib/rowSync';
 
-/** What a row links to in Connected apps: its service, or the media server for TMDB's Plex */
+/**
+ * What a row links to in Connected apps: its service, or the media server for
+ * TMDB's Plex. A plan of a service (Netflix with Ads) is its own pick: a
+ * plain row, as the API lets a save remove it while the service syncs
+ */
 export const rowSyncKeyOf = (provider: WatchProvider): RowSyncKey | null => {
-  const service = connectionServiceOf(provider);
+  const service = pickedServiceOf(provider);
   if (service) {
     return service;
   }
@@ -95,6 +99,8 @@ export function RowSyncProvider({
   region: string;
 }>) {
   const value = useMemo<RowSync>(() => {
+    // Which sync account the region lists: Where to watch shows Netflix
+    // under its plan with ads too
     const listed = new Set(providers.map(connectionServiceOf));
     return {
       browser,

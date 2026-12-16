@@ -214,18 +214,32 @@ async function loadContentRating(
 }
 
 /**
+ * The meta row's age rating and the services that stream the series in a
+ * region, both read at once. Throws when either read fails.
+ */
+export async function loadRatingAndStream(
+  id: number,
+  region: string,
+): Promise<
+  Readonly<{ rating: string | null; stream: ReadonlyArray<WatchProvider> }>
+> {
+  const [rating, stream] = await Promise.all([
+    loadContentRating(id, region),
+    loadWatchProviders(id, region),
+  ]);
+  return { rating, stream };
+}
+
+/**
  * The meta row's age rating and its one place to watch (`pickWhere`: the
- * viewer's own service first, else the first that streams it) in a region,
- * both read at once. Throws when either read fails.
+ * viewer's own service first, else the first that streams it) in a region.
+ * Throws when either read fails.
  */
 export async function loadRatingAndWhere(
   id: number,
   region: string,
   services: ReadonlyArray<Pick<WatchProvider, 'id' | 'name'>>,
 ): Promise<Readonly<{ rating: string | null; where: Where | null }>> {
-  const [rating, stream] = await Promise.all([
-    loadContentRating(id, region),
-    loadWatchProviders(id, region),
-  ]);
+  const { rating, stream } = await loadRatingAndStream(id, region);
   return { rating, where: pickWhere({ stream }, services) };
 }

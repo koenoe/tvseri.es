@@ -3,37 +3,21 @@
 import type { WatchProvider } from '@tvseri.es/schemas';
 import { regionName } from '@tvseri.es/utils';
 import { AnimatePresence } from 'motion/react';
-import {
-  type ChangeEvent,
-  useCallback,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import FoldPresence from '@/components/motion/FoldPresence';
+import PopularCard from '@/components/services/PopularCard';
+import { useRegionPicker } from '@/components/services/useRegionPicker';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
-import { createLoader } from '@/lib/lazy/createLoader';
-import { useLoader } from '@/lib/lazy/useLoader';
+import { useSavedRegion } from '@/lib/region/useSavedRegion';
+import { popularLabel, restOf } from '@/lib/watchProviders/popular';
 import { hasMismatch, regionLine } from '@/lib/watchProviders/region';
 import { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
 import type { RowSyncFacts } from '../../_lib/rowSync';
-import { popularLabel, restOf } from '../_lib/popular';
-import { useRegion } from '../_lib/useRegion';
-import ComboboxSkeleton from './ComboboxSkeleton';
 import MismatchLine from './MismatchLine';
-import PopularCard from './PopularCard';
 import RegionCard from './RegionCard';
 import { RowSyncProvider } from './RowSync';
 import ServicesShelf from './ServicesShelf';
-
-// The list loads the first time it opens (or when the pointer reaches
-// Change); its flags load as their rows are drawn. A plain loader, not
-// `next/dynamic`: a chunk that failed to load is tried again on the next open.
-const combobox = createLoader(() =>
-  import('./CountryCombobox').then((module) => module.default),
-);
 
 /**
  * The strip and the country list sit 8px under the region card. Each folds
@@ -66,43 +50,26 @@ export default function ServicesEditor({
   /** Each service that can sync: where it stands, streamed after the list */
   syncFacts: Promise<RowSyncFacts>;
 }>) {
-  const { choose, region } = useRegion(initialRegion);
+  const { choose, region } = useSavedRegion(initialRegion);
   const { reorder, selected, toggle } = useSelectedServices(initialSelected);
-  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
-  const changeButton = useRef<HTMLButtonElement>(null);
-  const comboboxId = useId();
-  // a failed chunk keeps the skeleton; the next open loads it again
-  const [CountryCombobox] = useLoader(combobox, open);
+  const onPick = useCallback((code: string) => choose(code, true), [choose]);
+  const picker = useRegionPicker(region, onPick);
 
   const rest = useMemo(
     () => restOf({ providers, query, selected, showAll }),
     [providers, query, selected, showAll],
   );
 
-  const toggleOpen = useCallback(() => setOpen((value) => !value), []);
-  const close = useCallback(() => {
-    setOpen(false);
-    changeButton.current?.focus();
-  }, []);
-  const onPick = useCallback(
-    (code: string) => {
-      choose(code, true);
-      close();
-    },
-    [choose, close],
-  );
   // The strip and its button leave: focus goes to the card it belongs to
+  const { button } = picker;
   const onUseDetected = useCallback(() => {
     if (detected) {
       choose(detected, true);
-      changeButton.current?.focus();
+      button.current?.focus();
     }
-  }, [choose, detected]);
-  const onQuery = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    setQuery(event.target.value);
-  }, []);
+  }, [button, choose, detected]);
   const toggleAll = useCallback(() => setShowAll((value) => !value), []);
 
   const name = regionName(region);
@@ -114,31 +81,17 @@ export default function ServicesEditor({
   const detectedPlace = mismatch
     ? { code: mismatch, name: regionName(mismatch) }
     : null;
-  // Only while the list is there to point at (not its skeleton)
-  const controls = open && CountryCombobox ? comboboxId : undefined;
-  // The skeleton hands over to the list in place, at once (no fade): both
-  // are 348px
-  const picker = CountryCombobox ? (
-    <CountryCombobox
-      id={comboboxId}
-      onClose={close}
-      onPick={onPick}
-      selected={region}
-    />
-  ) : (
-    <ComboboxSkeleton />
-  );
   return (
     <>
       <RegionCard
-        buttonRef={changeButton}
+        buttonRef={button}
         code={region}
-        controls={controls}
+        controls={picker.controls}
         line={regionLineText}
         name={name}
-        onPreload={combobox.preload}
-        onToggle={toggleOpen}
-        open={open}
+        onPreload={picker.preload}
+        onToggle={picker.toggle}
+        open={picker.open}
       />
       <AnimatePresence initial={false}>
         {detectedPlace ? (
@@ -152,9 +105,9 @@ export default function ServicesEditor({
             </div>
           </FoldPresence>
         ) : null}
-        {open ? (
+        {picker.open ? (
           <FoldPresence className={UNDER_CARD_FOLD} key="picker">
-            <div className={UNDER_CARD_GAP}>{picker}</div>
+            <div className={UNDER_CARD_GAP}>{picker.list}</div>
           </FoldPresence>
         ) : null}
       </AnimatePresence>
@@ -173,7 +126,7 @@ export default function ServicesEditor({
       </RowSyncProvider>
       <PopularCard
         label={popular}
-        onQuery={onQuery}
+        onQuery={setQuery}
         onToggle={toggle}
         onToggleAll={toggleAll}
         query={query}

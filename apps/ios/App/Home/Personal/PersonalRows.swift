@@ -6,6 +6,7 @@ import SwiftUI
 /// **More {genre}**, and the signed-in **If you liked X** Toy card.
 struct ThisWeekSection: View {
     let items: [HomeMe.ThisWeekItem]
+    let head: HomeMe.ThisWeekHead
     var onOpenCalendar: () -> Void = {}
 
     @Environment(\.pose) private var pose
@@ -17,8 +18,8 @@ struct ThisWeekSection: View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.headGap) {
                 SectionHeader(
-                    verbatim: "This week for you",
-                    subtitle: "From the series you follow",
+                    verbatim: head.title,
+                    subtitle: head.subtitle,
                     subtitleGlyph: .calendar13
                 ) {
                     calendarButton
@@ -60,6 +61,7 @@ struct ThisWeekSection: View {
 /// unblinking Calendar pill ghost, neutral `ScheduleTicketGhost` rows.
 struct ThisWeekGhost: View {
     let count: Int
+    let head: HomeMe.ThisWeekHead
 
     @Environment(\.pose) private var pose
 
@@ -68,8 +70,8 @@ struct ThisWeekGhost: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.headGap) {
             SectionHeader(
-                verbatim: "This week for you",
-                subtitle: "From the series you follow",
+                verbatim: head.title,
+                subtitle: head.subtitle,
                 subtitleGlyph: .calendar13
             ) {
                 HeaderLinkGhost(title: "Calendar")

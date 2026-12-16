@@ -1,11 +1,9 @@
 import { headers } from 'next/headers';
-
+import ExtensionStatusLine from '@/components/connections/ExtensionStatusLine';
 import {
   browserFactsFrom,
   browserSupport,
 } from '@/lib/extension/browserSupport';
-
-import ExtensionStatusLine from './ExtensionStatusLine';
 
 /**
  * Whether this browser can run it at all is the server's call from the

@@ -9,7 +9,7 @@ vi.mock('@/components/up-next/loadUpNextArt', () => ({
   loadUpNextArt: vi.fn(async () => null),
 }));
 
-const { continueShowIds, getContinueWatching, getGetStarted, readAsViewer } =
+const { continueShowIds, getContinueWatching, getSetup, readAsViewer } =
   await import('./personal');
 
 const RUNS = { numRuns: 100, seed: 20261130 } as const;
@@ -91,41 +91,39 @@ describe('readAsViewer (properties, home-28)', () => {
   });
 });
 
-describe('getGetStarted (properties, home-32)', () => {
+describe('getSetup (properties, home-32)', () => {
   const session = {
     accessToken: 'token',
     user: { createdAt: new Date().toISOString(), id: 'user-1' },
-  } as Parameters<typeof getGetStarted>[0];
+  } as Parameters<typeof getSetup>[0];
 
-  const aStatus = fc.record({
-    doneAt: fc.option(fc.nat(), { nil: null }),
-    doneCount: fc.integer({ max: 3, min: 0 }),
-    hidden: fc.boolean(),
-    steps: fc.record({
-      alreadySeen: fc.boolean(),
-      history: fc.boolean(),
-      services: fc.boolean(),
-    }),
+  const aParts = fc.record({
+    history: fc.boolean(),
+    services: fc.boolean(),
+    username: fc.boolean(),
+    watched: fc.boolean(),
+    watching: fc.boolean(),
   });
+  const aStatus = fc
+    .tuple(aParts, fc.boolean(), fc.boolean())
+    .map(([parts, hidden, welcomeSeen]) => ({
+      doneCount: Object.values(parts).filter(Boolean).length,
+      hidden,
+      parts,
+      welcomeSeen,
+    }));
 
   /** A status with one field gone or of the wrong kind */
   const aBrokenStatus = fc
     .tuple(
       aStatus,
-      fc.constantFrom(
-        'doneAt',
-        'doneCount',
-        'hidden',
-        'steps',
-        'steps.history',
-      ),
+      fc.constantFrom('doneCount', 'hidden', 'parts', 'parts.watching'),
       fc.constantFrom(undefined, 'yes', [], 7),
     )
     .filter(([, field, wrong]) => !(field === 'doneCount' && wrong === 7))
-    .filter(([, field, wrong]) => !(field === 'doneAt' && wrong === 7))
     .map(([status, field, wrong]) => {
-      if (field === 'steps.history') {
-        return { ...status, steps: { ...status.steps, history: wrong } };
+      if (field === 'parts.watching') {
+        return { ...status, parts: { ...status.parts, watching: wrong } };
       }
       return { ...status, [field]: wrong };
     });
@@ -134,27 +132,31 @@ describe('getGetStarted (properties, home-32)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
-  it('draws a status as it came, or nothing once it is done', async () => {
+  it('draws the row unless the API hides it, its bars plain progress: every done part, then the open ones', async () => {
     await fc.assert(
       fc.asyncProperty(aStatus, async (status) => {
         answer(status);
-        const done = status.hidden || status.doneCount >= 3;
-        await expect(getGetStarted(session)).resolves.toEqual(
-          done ? null : status,
+        const setup = await getSetup(session, 'GB');
+        if (status.hidden) {
+          expect(setup).toBeNull();
+          return;
+        }
+        const done = Object.values(status.parts).filter(Boolean).length;
+        expect(setup?.bars.map((bar) => bar.done)).toEqual(
+          Array.from({ length: 5 }, (_, index) => index < done),
         );
+        expect(new Set(setup?.bars.map((bar) => bar.part)).size).toBe(5);
+        expect(setup?.count).toBe(`${status.doneCount} of 5`);
       }),
       RUNS,
     );
   });
 
-  it('an answer of the wrong shape is a failed read, never a half-drawn block', async () => {
+  it('an answer of the wrong shape is not known, never a half-drawn row', async () => {
     await fc.assert(
       fc.asyncProperty(aBrokenStatus, async (broken) => {
         answer(broken);
-        await expect(getGetStarted(session)).rejects.toMatchObject({
-          code: 'ApiInvalidResponse',
-          name: 'ApiError',
-        });
+        await expect(getSetup(session, 'GB')).resolves.toBeUndefined();
       }),
       RUNS,
     );

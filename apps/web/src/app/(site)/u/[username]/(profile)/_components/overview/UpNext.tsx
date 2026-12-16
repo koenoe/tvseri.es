@@ -1,3 +1,4 @@
+import EmptyState from '@/components/ui/empty/EmptyState';
 import { ghostCircle, PULSE } from '@/components/ui/ghost/ghosts';
 import { playGlyph } from '@/components/ui/icon/glyphs';
 import Dot from '@/components/ui/lane/Dot';
@@ -11,15 +12,16 @@ import { loadSeriesOrNull } from '@/lib/series/loaders';
 import { loadViewerLibrary } from '../../_data/library';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
-import EmptyState from '../blocks/EmptyState';
 import LiveOwnerHero from './up-next/LiveOwnerHero';
 import { type HeroPick, loadPicks } from './up-next/loadUpNext';
 import PickHero from './up-next/PickHero';
 import PickSwitcher from './up-next/PickSwitcher';
 import PickUnavailable from './up-next/PickUnavailable';
 import UpNextHint from './up-next/UpNextHint';
-import { UP_NEXT_HEADING } from './up-next/upNextHeading';
 import VisitorHero from './up-next/VisitorHero';
+
+/** The section's heading id */
+const UP_NEXT_HEADING = 'up-next';
 
 /** The owner's hero and the show that takes its place when it is caught up */
 const OWNER_ITEMS = 2;
@@ -168,3 +170,6 @@ export function UpNextSkeleton({ visitor }: Readonly<{ visitor: boolean }>) {
     </div>
   );
 }
+
+/** The owner's Up next before it streams in */
+export const OwnerUpNextSkeleton = () => <UpNextSkeleton visitor={false} />;

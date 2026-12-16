@@ -33,4 +33,14 @@ describe('RouteHints', () => {
     // no library hint on this browser for kit: hidden for the page view
     expect(root.getAttribute('data-show-prompt')).toBe('unknown');
   });
+
+  it('sets the welcome’s step on a client navigation there', () => {
+    const { rerender } = render(<RouteHints />);
+    window.history.replaceState(null, '', '/welcome?step=watched');
+    pathname = '/welcome';
+    rerender(<RouteHints />);
+    expect(root.getAttribute('data-welcome-step')).toBe('watched');
+    root.removeAttribute('data-welcome-step');
+    window.history.replaceState(null, '', '/');
+  });
 });

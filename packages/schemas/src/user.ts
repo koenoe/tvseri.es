@@ -118,8 +118,6 @@ export const UserSchema = v.object({
   email: v.optional(v.pipe(v.string(), v.email())),
   followerCount: v.optional(v.number()),
   followingCount: v.optional(v.number()),
-  /** When all Get started steps were first done (epoch ms) */
-  getStartedDoneAt: v.optional(v.number()),
   id: v.string(),
   lastImport: v.optional(LastImportSchema),
   name: v.optional(v.string()),
@@ -191,29 +189,6 @@ export type Role = v.InferOutput<typeof RoleSchema>;
 export type User = v.InferOutput<typeof UserSchema>;
 export type UpdateWatchProvidersForUser = v.InferOutput<
   typeof UpdateWatchProvidersForUserSchema
->;
-
-/** `GET /me/get-started`: the card's three steps; the web checks the answer's shape before it draws it */
-export const GetStartedStatusSchema = v.object({
-  /** When all three were first done (epoch ms) */
-  doneAt: v.nullable(v.number()),
-  doneCount: v.number(),
-  /** Gone: 3 days after done, or 30 days after sign-up */
-  hidden: v.boolean(),
-  steps: v.object({
-    /** At least one show in Finished or Up to date (e.g. marked "Already seen") */
-    alreadySeen: v.boolean(),
-    /** An import (not undone) or Plex connected */
-    history: v.boolean(),
-    /** At least one streaming service picked */
-    services: v.boolean(),
-  }),
-});
-
-export type GetStartedStatus = Readonly<
-  Omit<v.InferOutput<typeof GetStartedStatusSchema>, 'steps'> & {
-    steps: Readonly<v.InferOutput<typeof GetStartedStatusSchema>['steps']>;
-  }
 >;
 
 /**

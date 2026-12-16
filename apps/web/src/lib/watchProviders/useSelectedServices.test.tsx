@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSelectedServices } from './useSelectedServices';
 
 /**
- * Get started and Settings save services through this one hook: a save that
+ * The welcome and Settings save services through this one hook: a save that
  * fails after a later one succeeded must not hide what the server has.
  */
 

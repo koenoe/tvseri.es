@@ -1,17 +1,34 @@
+import type { BrowserContext } from '@playwright/test';
+import { SETUP_PARTS, type SetupPart } from '@tvseri.es/schemas';
+
+import { SETUP_HINT_KEY } from '../src/lib/viewer/htmlHints';
 import {
   type Box,
   expectParity,
   expectSameBox,
   type Parity,
   parityTable,
+  readShifts,
+  SHIFT_OBSERVER,
 } from './helpers/parity';
 import {
   measureNoScriptParity,
   VIEWPORTS,
   type ViewportName,
 } from './helpers/placeholders';
-import { setUpNextHint, signInAs, stubFault } from './helpers/session';
-import { answerTmdbImages, expect, test } from './helpers/test';
+import {
+  releaseHeld,
+  type StubViewer,
+  setUpNextHint,
+  signInAs,
+  stubFault,
+} from './helpers/session';
+import {
+  SETUP_ART_STEPS,
+  setupAt,
+  setupParityNames,
+} from './helpers/setupSteps';
+import { type Browser, expect, test } from './helpers/test';
 
 // Shell mechanism: JavaScript off (`helpers/placeholders.ts`): the fallback depends on viewer hints a pre-paint script sets, so it is read raw.
 
@@ -25,6 +42,7 @@ import { answerTmdbImages, expect, test } from './helpers/test';
 const OWNER_BLOCKS = [
   'profile-identity',
   'profile-blocks',
+  'setup',
   'up-next',
   'almost-done',
   'season-ledger',
@@ -119,6 +137,53 @@ function belowTheSidebar(parity: Parity, viewport: ViewportName): Parity {
   };
 }
 
+/**
+ * What the pre-paint script sets for an owner whose Finish setting up is
+ * open: their profile, drawn once with JavaScript on, stores the hint
+ * (`persistSetupHint`), and its next step names the placeholder's body lines
+ * (`data-setup`, `htmlHints.ts`). The no-script shell can't run the script.
+ */
+async function setupHints(
+  browser: Browser,
+  viewer: StubViewer,
+  viewport: ViewportName,
+): Promise<
+  Readonly<{
+    hints: Readonly<Record<string, string>>;
+    prepare: (context: BrowserContext) => Promise<void>;
+  }>
+> {
+  const context = await browser.newContext({ viewport: VIEWPORTS[viewport] });
+  await signInAs(context, viewer);
+  const page = await context.newPage();
+  // the first visit here holds the card back (no hint yet), but stores it
+  await page.goto(`/u/${viewer}`);
+  let step = '';
+  let stored = '';
+  await expect
+    .poll(async () => {
+      stored = await page.evaluate(
+        (key) => window.localStorage.getItem(key) ?? '',
+        SETUP_HINT_KEY,
+      );
+      const hint = stored ? JSON.parse(stored) : null;
+      step = hint?.c ? String(hint.n) : '';
+      return step;
+    })
+    .not.toBe('');
+  await context.close();
+  return {
+    hints: { 'data-setup': step },
+    // the live page is a returning visit: the script reads the stored hint
+    prepare: async (live) => {
+      await live.addInitScript(
+        ([key, value]) => window.localStorage.setItem(key, value),
+        [SETUP_HINT_KEY, stored] as const,
+      );
+    },
+  };
+}
+
 for (const viewport of SIZES) {
   test.describe(`profile placeholders at ${VIEWPORTS[viewport].width}px`, () => {
     // The placeholders are the capped lanes of an established library
@@ -129,8 +194,11 @@ for (const viewport of SIZES) {
     // blocks are compared after its difference. Between md and xl a block's
     // height steps with the width its rows wrap at; the placeholders are the
     // lanes' own rows, so they wrap with them at every width.
+    // marathonwatcher has no service connected, so Finish setting up sits
+    // above Up next in its own hole, held as the script holds it
     test('your own overview, a busy library', async ({ browser }) => {
       const measured = await measureNoScriptParity(browser, {
+        ...(await setupHints(browser, 'marathonwatcher-2026', viewport)),
         names: onScreen(OWNER_BLOCKS, viewport, 'owner'),
         path: '/u/marathonwatcher-2026',
         viewer: 'marathonwatcher-2026',
@@ -138,6 +206,36 @@ for (const viewport of SIZES) {
       });
       expectParity(belowTheSidebar(measured, viewport), { maxShift: 0.02 });
     });
+
+    // A new member's card (nina), at each step on a phone, where its words
+    // wrap most (the heading and body are the next step's), and at 1440,
+    // where its art shows, the services grid and Watched's poster fan; her
+    // empty Up next is its own spec's
+    const setupSteps: ReadonlyArray<SetupPart> =
+      viewport === 'phone' ? SETUP_PARTS : SETUP_ART_STEPS;
+    for (const step of setupSteps) {
+      test(`Finish setting up at ${step} on your own overview holds its place`, async ({
+        browser,
+      }) => {
+        await setupAt('nina', step);
+        const held = await setupHints(browser, 'nina', viewport);
+        // the card the page drew, and so the ghost's words, are this step's
+        expect(held.hints['data-setup']).toBe(step);
+        const names = setupParityNames(step, viewport !== 'phone');
+        const measured = await measureNoScriptParity(browser, {
+          ...held,
+          names,
+          path: '/u/nina',
+          viewer: 'nina',
+          viewport,
+        });
+        console.log(parityTable(measured, `/u/nina setup ${step} ${viewport}`));
+        expectParity(belowTheSidebar(measured, viewport), {
+          ignoreShift: true,
+          names,
+        });
+      });
+    }
 
     // 6 Dec 2026: Watching's filter row arrived under a ghost without one
     // and moved the grid down. Its Status pill sits on the title row, shorter
@@ -335,82 +433,44 @@ for (const viewport of SIZES) {
   });
 }
 
-/**
- * Get started's failure is the profile's centred card over the block's ghost
- * (each "didn't load" look fits its context), so a failure keeps the
- * block's size. nina is a new user; her watchlist read fails, which the
- * block reads for the shows Pick one borrowed, to make it throw
- * (a failed or broken Get started read only hides the block). Both the live
- * card and its ghost draw the eight "Already seen" posters, so every step
- * and the block match. At 390 (69a75a3fc: on a phone
- * the ghost's service chips wrapped unlike the real ones and its head
- * overflowed the column).
- */
-for (const viewport of ['phone'] as const) {
-  test(`Get started fails into its own ghost at ${VIEWPORTS[viewport].width}px`, async ({
-    browser,
+// A member's first overview on a browser without the setup hint: the card
+// wasn't held, so it pushed Up next and the blocks down once. Her other
+// hints come from an earlier visit; only the setup hint is missing.
+test.describe('the owner’s overview without the setup hint', () => {
+  test.use({ viewport: VIEWPORTS.desktop });
+
+  test('nothing moves; the next visit holds the card', async ({
+    context,
+    page,
   }) => {
-    const measure = async (attribute: 'data-placeholder' | 'data-slot') => {
-      const context = await browser.newContext({
-        viewport: VIEWPORTS[viewport],
-      });
-      await answerTmdbImages(context);
-      await signInAs(context, 'nina');
-      const page = await context.newPage();
-      await page.goto('/u/nina');
-      const section = page.locator(`[${attribute}="get-started"]`);
-      // a failed block's ghost only holds the space: hidden under the card
-      if (attribute === 'data-placeholder') {
-        await expect(section).toBeAttached();
-      } else {
-        await expect(section).toBeVisible();
-      }
-      if (attribute === 'data-placeholder') {
-        await expect(
-          page
-            .getByRole('alert')
-            .filter({ hasText: 'Get started didn’t load.' }),
-        ).toBeVisible();
-      }
-      const boxes = await page.evaluate((name) => {
-        const block = document.querySelector(`[${name}="get-started"]`);
-        const top = block?.getBoundingClientRect().top ?? 0;
-        const box = (selector: string) => {
-          const element = document.querySelector(selector);
-          const rect = element?.getBoundingClientRect();
-          return rect ? { height: rect.height, y: rect.top - top } : null;
-        };
-        return {
-          grid: box(`[${name}="get-started-step-2"] .grid`),
-          section: box(`[${name}="get-started"]`),
-          step1: box(`[${name}="get-started-step-1"]`),
-          step2: box(`[${name}="get-started-step-2"]`),
-          step3: box(`[${name}="get-started-step-3"]`),
-        };
-      }, attribute);
-      await context.close();
-      return boxes;
-    };
-    const loaded = await measure('data-slot');
-    await stubFault('nina', { includes: '/list/watchlist', mode: '500' });
-    const ghost = await measure('data-placeholder');
-    const posters = ghost.grid?.height ?? 0;
-    expect(posters).toBeGreaterThan(0);
-    expect(loaded.grid?.height ?? 0).toBeGreaterThan(0);
-    expect(
-      Math.abs((ghost.step1?.y ?? 0) - (loaded.step1?.y ?? 0)),
-    ).toBeLessThanOrEqual(2);
-    expect(
-      Math.abs((ghost.step1?.height ?? 0) - (loaded.step1?.height ?? 0)),
-    ).toBeLessThanOrEqual(2);
-    expect(
-      Math.abs((ghost.step2?.height ?? 0) - (loaded.step2?.height ?? 0)),
-    ).toBeLessThanOrEqual(2);
-    expect(
-      Math.abs((ghost.step3?.height ?? 0) - (loaded.step3?.height ?? 0)),
-    ).toBeLessThanOrEqual(2);
-    expect(
-      Math.abs((ghost.section?.height ?? 0) - (loaded.section?.height ?? 0)),
-    ).toBeLessThanOrEqual(2);
+    await signInAs(context, 'nina');
+    const setupStep = () =>
+      page.evaluate((key) => {
+        const raw = localStorage.getItem(key);
+        return raw ? (JSON.parse(raw) as { n?: string }).n : null;
+      }, SETUP_HINT_KEY);
+    await page.goto('/u/nina');
+    await expect.poll(setupStep).toBe('services');
+    await page.evaluate((key) => localStorage.removeItem(key), SETUP_HINT_KEY);
+
+    // the card's read held until the rest is in: its arrival measured alone
+    await stubFault('nina', { held: true, mode: 'slow', path: '/me/setup' });
+    await page.addInitScript(SHIFT_OBSERVER);
+    await page.goto('/u/nina', { waitUntil: 'commit' });
+    await expect(
+      page.locator('[data-placeholder]:visible:not([data-placeholder=setup])'),
+    ).toHaveCount(0);
+    await page.evaluate(() => {
+      (window as unknown as { __shifts: unknown[] }).__shifts = [];
+    });
+    await releaseHeld('nina');
+    await expect.poll(setupStep).toBe('services');
+    await expect(page.locator('[data-slot="setup"]')).toBeHidden();
+    const { cls, shifts } = await readShifts(page);
+    expect(shifts).toEqual([]);
+    expect(cls).toBe(0);
+
+    await page.goto('/u/nina');
+    await expect(page.locator('[data-slot="setup"]')).toBeVisible();
   });
-}
+});

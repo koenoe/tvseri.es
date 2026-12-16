@@ -1,8 +1,7 @@
 import ButtonLink from '@/components/ui/button/ButtonLink';
+import EmptyState from '@/components/ui/empty/EmptyState';
 import { arrowRightGlyph, historyGlyph } from '@/components/ui/icon/glyphs';
 import { HISTORY_APPS_IN_PROSE } from '@/lib/watchSource/inProse';
-
-import EmptyState from '../../_components/blocks/EmptyState';
 
 export default function HistoryDayZero({
   owner,

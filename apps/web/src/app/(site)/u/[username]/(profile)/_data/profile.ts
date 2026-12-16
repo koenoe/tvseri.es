@@ -1,10 +1,9 @@
 import 'server-only';
 
-import type { User } from '@tvseri.es/schemas';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound, permanentRedirect, unauthorized } from 'next/navigation';
-import { cookieViewer, cookieViewerWithProfile } from '@/auth/viewerContext';
+import { cookieViewer } from '@/auth/viewerContext';
 import { getRegionFromHeaders } from '@/lib/geo';
 import {
   loadProfileUser,
@@ -21,8 +20,7 @@ import { looksLikeOwnProfile } from './ownerHint';
  * Who is looking at whose profile. The viewer is the verified token's id
  * and the token itself (`cookieViewer`), so no `GET /me` sits in front of a
  * visitor's profile read. The owner's own profile is their account
- * (`resolveProfileUser`, `viewer.user()`): one `GET /me`, shared per request
- * with the owner's blocks that draw their country (`loadOwnAccount`).
+ * (`resolveProfileUser`, `viewer.user()`): one `GET /me`.
  */
 export type Profile = Readonly<{
   user: ProfileUser;
@@ -87,16 +85,6 @@ export async function getProfile(
     viewer: found.isOwner ? 'owner' : 'visitor',
     viewerId: viewer.id,
   };
-}
-
-/**
- * The owner's own account (their country and services: the profile read
- * has only their id), for a block drawn on their own profile; null signed
- * out or when it can't be read
- */
-export async function loadOwnAccount(): Promise<User | null> {
-  const viewer = await cookieViewerWithProfile();
-  return viewer ? viewer.user() : null;
 }
 
 /**

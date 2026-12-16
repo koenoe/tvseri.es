@@ -182,8 +182,9 @@ extension SeriesHistory {
 
     /// "I'm up to…"'s Save: the up-to plan for `target` from this one
     /// history (the one the form drew): the mark first, the unmark only
-    /// once it saved. Nil when there is nothing to change.
-    public func upToPress(target: Episode.Ref?, when: UpToWhen) -> MarkPlan? {
+    /// once it saved. Nil when there is nothing to change. `omitWhen`: the
+    /// press offers no date (the welcome), so its toast names none.
+    public func upToPress(target: Episode.Ref?, when: UpToWhen, omitWhen: Bool = false) -> MarkPlan? {
         let plan = upToPlan(target: target)
         guard let target, !plan.isEmpty else { return nil }
         var commands: [SeriesMarkCommand] = []
@@ -195,7 +196,7 @@ extension SeriesHistory {
         }
         // The server words the whole press from the mark ("Marked up to
         // S03E05 · Just now · unmarked …"); an unmark alone says so itself.
-        return MarkPlan(commands: commands, via: plan.mark.isEmpty ? nil : .markUpTo(target, when: when.choice))
+        return MarkPlan(commands: commands, via: plan.mark.isEmpty ? nil : .markUpTo(target, when: when.choice, omitWhen: omitWhen))
     }
 
     /// Computes the "I'm up to…" plan for `target`.

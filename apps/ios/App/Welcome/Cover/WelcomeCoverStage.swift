@@ -1,0 +1,142 @@
+import Core
+import SwiftUI
+
+/// The cover's stage: the step on screen between its two bars (the top row
+/// and the foot, each a `safeAreaBar`, so the step scrolls under both with
+/// the system's soft edge) over the cover's ground, and the moves between
+/// steps: Start, Back, Continue and the swipe.
+struct WelcomeCoverStage: View {
+    let run: WelcomeRun
+    /// The art the ground follows.
+    let art: WelcomeArt
+    let isOffline: Bool
+    let onArt: (WelcomeArt) -> Void
+    let onClose: () -> Void
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var stepDirection = WelcomeStepDirection()
+    @State private var hasNavigated = false
+
+    private var session: WelcomeSession { run.session }
+
+    var body: some View {
+        ZStack {
+            stepContent
+        }
+        .animation(hasNavigated ? stepAnimation : nil, value: session.flow.index)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(.rect)
+        .welcomeStepSwipe(run: run, onBack: goBack, onForward: advanceOrClose)
+        .safeAreaBar(edge: .top, spacing: 0) {
+            if WelcomeCoverTopBar.shows(run) {
+                WelcomeCoverTopBar(run: run, isOffline: isOffline, onBack: goBack, onLater: onClose)
+            }
+        }
+        .safeAreaBar(edge: .bottom, spacing: 0) {
+            if !session.flow.isOpening, let welcome = session.welcome {
+                WelcomeBottomBar(welcome: welcome, run: run, onPrimary: primary, onFinished: onClose)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            } else if run.phase == .failed {
+                // Try again where Continue sits: the start step's skeleton
+                // foot, its primary live and its other ghosts unseen.
+                WelcomeSkeletonFoot(leading: WelcomeSkeletonFoot.Leading(run.startPart), retry: (model.config.welcome.tryAgain, retry))
+            }
+        }
+        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        .overlay(alignment: .top) { openingChrome }
+        .background {
+            WelcomeCoverBackground(
+                backdrop: art.backdrop,
+                colorHex: art.color ?? "",
+                // A failed load stands on the steps' ground.
+                showsIntro: run.onOpening && run.phase != .failed
+            )
+        }
+        // No implicit animation on the opening: Start and Back animate in
+        // `move`, and an answer that lands on a step (the flow's steps
+        // arriving) swaps its skeleton in place, never springing the foot
+        // and the row in over it.
+        .containerBackground(.clear, for: .navigation)
+    }
+
+    @ViewBuilder
+    private var stepContent: some View {
+        switch run.phase {
+        case .loaded:
+            if let welcome = session.welcome {
+                WelcomeStepContent(welcome: welcome, run: run, onStart: start, onAdvance: advanceOrClose, onFocusArt: onArt)
+                    .id(session.flow.index ?? -1)
+                    .transition(hasNavigated ? stepTransition : .identity)
+            }
+        case .failed:
+            WelcomeLoadFailed()
+        case .loading:
+            WelcomeLoadingSkeleton(startPart: run.startPart)
+        }
+    }
+
+    /// The opening's `Later`, floating over the full-bleed art: the opening
+    /// has no bar, so nothing reserves room above it. Loading or failed, the
+    /// config's word on the same line.
+    @ViewBuilder
+    private var openingChrome: some View {
+        if run.onOpening {
+            WelcomeTopChrome(
+                step: nil,
+                laterLabel: session.welcome?.actions.later ?? model.config.welcome.later,
+                showsLater: true,
+                placement: .floating,
+                onBack: {},
+                onLater: onClose
+            )
+            .transition(.opacity)
+        }
+    }
+
+    // MARK: Moving between steps
+
+    /// A critically damped spring, so a swipe that reverses mid-slide picks
+    /// the steps up where they are; Reduce Motion crossfades.
+    private var stepAnimation: Animation {
+        reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.32, bounce: 0)
+    }
+
+    private var stepTransition: AnyTransition {
+        reduceMotion ? .opacity : AnyTransition(WelcomeStepSlideTransition(direction: stepDirection, distance: 28))
+    }
+
+    /// Reads the welcome again: the first load's skeleton until it lands.
+    private func retry() {
+        Task { await session.load(model: model) }
+    }
+
+    private func start() {
+        move(1) { _ = session.flow.advance() }
+    }
+
+    private func primary() {
+        if session.flow.part == .username {
+            run.usernameAction.triggerSubmit()
+        } else {
+            advanceOrClose()
+        }
+    }
+
+    private func goBack() {
+        move(-1) { session.flow.back() }
+    }
+
+    private func advanceOrClose() {
+        move(1) {
+            if !session.flow.advance() { onClose() }
+        }
+    }
+
+    /// A step change in `sign`'s direction, sliding from then on.
+    private func move(_ sign: CGFloat, _ change: () -> Void) {
+        hasNavigated = true
+        stepDirection.sign = sign
+        withAnimation(stepAnimation, change)
+    }
+}

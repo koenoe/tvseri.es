@@ -4,6 +4,10 @@ import {
 } from '@/lib/search/recentsKeys';
 
 import type { HintKey } from './hintStorage';
+import { SETUP_HINT, SETUP_HINT_KEY, SETUP_HINT_VERSION } from './setupHintKey';
+
+export { SETUP_HINT_KEY, SETUP_HINT_VERSION };
+
 import type { profileRole } from './profileRole';
 
 /**
@@ -17,20 +21,29 @@ import type { profileRole } from './profileRole';
  *   library hint on this browser is empty (or, before there is one, this
  *   sign-in created the account: `newAccount`), else `member`. A new
  *   viewer's signed-in rows hold no space.
- * - `data-home-slot="continue|get-started|none"` on Home, for a signed-in
- *   viewer: what Continue watching's slot drew on their last visit here
+ * - `data-home-slot="continue|none"` on Home, for a signed-in viewer: what
+ *   Continue watching's slot drew on their last visit here
  *   (`persistHomeHint`), so its placeholder is that one: Continue watching
- *   (454px), Get started (232px) or nothing (an empty Up next). The server
- *   picks by the account's age and the Up next, which the library alone
- *   doesn't tell. Without a hint, as the library says (`new`: Get started).
+ *   (454px) or nothing (an empty Up next; Finish setting up takes the stage
+ *   while open, `data-setup`). Without a hint, as the library says (`new`:
+ *   nothing).
+ * - `data-setup="<next step>"` on Home and profiles, for a signed-in viewer
+ *   whose Finish setting up was open when Home or their profile last drew
+ *   it here (`persistSetupHint`): the row's placeholder on Home and the
+ *   profile (the step sets its body's lines), and Home's empty states.
+ *   Without a hint, on Home, as the library says (`new`: open, at
+ *   `services`).
+ * - `data-setup-unknown` on Home and the overview, for a signed-in member
+ *   with no setup hint here (their first visit on this browser), when
+ *   storage reads: the card (and This week's empty state that leads into
+ *   the welcome, `SETUP_HELD_BACK`) is held back for this page view, as the
+ *   prompt is (`data-show-prompt="unknown"`). Held open, a closed setup
+ *   would leave a gap that closes; held closed, an open one would push the
+ *   page down. The page writes the hint; the next visit knows.
  * - `data-home-sync` on Home, for a signed-in viewer: present when
  *   Continue watching's slot had a sync note on their last visit (`SLOT_HINT_KEY`
  *   carries `y: 1`), so its ghost reserves the note on desktop before the
  *   stream lands.
- * - `data-home-passkey` on Home, for a signed-in viewer: present when Get
- *   started had the passkey offer under it on their last visit
- *   (`SLOT_HINT_KEY` carries `p: 1`), so its ghost and the offer's
- *   server box hold the offer's space.
  * - `data-home-lane="1|2"` on Home, for a signed-in viewer: how many In
  *   progress rows Continue watching drew on their last visit here (`l` in
  *   `SLOT_HINT_KEY`), only when fewer than three. Its placeholder draws
@@ -142,6 +155,7 @@ export const VIEWER_HINT_KEYS: ReadonlyArray<string> = [
   SLOT_HINT_KEY,
   CIRCLE_HINT_KEY,
   SHELVES_HINT_KEY,
+  SETUP_HINT_KEY,
   UP_NEXT_HINT_KEY,
   VIEWER_RECENTS_KEY,
   LEGACY_RECENTS_KEY,
@@ -153,6 +167,7 @@ export type HintKeys = Readonly<
     | 'library'
     | 'plex'
     | 'prompt'
+    | 'setup'
     | 'shelves'
     | 'slot'
     | 'upNext'
@@ -166,6 +181,7 @@ export const HINT_KEYS: HintKeys = {
   library: [LIBRARY_HINT_KEY, LIBRARY_HINT_VERSION],
   plex: [PLEX_HINT_KEY, PLEX_HINT_VERSION],
   prompt: [PROMPT_HINT_KEY, PROMPT_HINT_VERSION],
+  setup: SETUP_HINT,
   shelves: [SHELVES_HINT_KEY, SHELVES_HINT_VERSION],
   slot: [SLOT_HINT_KEY, SLOT_HINT_VERSION],
   upNext: [UP_NEXT_HINT_KEY, UP_NEXT_HINT_VERSION],
@@ -216,7 +232,6 @@ export function applyHtmlHints({
       'home',
       'home-slot',
       'home-sync',
-      'home-passkey',
       'home-lane',
       'home-week',
       'show-prompt',
@@ -225,6 +240,8 @@ export function applyHtmlHints({
       'stats-share',
       'plex',
       'shelves',
+      'setup',
+      'setup-unknown',
       'up-next',
     ]) {
       root.removeAttribute(`data-${name}`);
@@ -284,7 +301,19 @@ export function applyHtmlHints({
       root.setAttribute('data-up-next', 'empty');
     }
     const home = path === '/';
+    // Finish setting up, open when Home or the profile last drew it here; its
+    // next step (the card's body runs to three lines on a phone for some)
+    const setup = home || /^\/u\//.test(path) ? read(keys.setup, user) : null;
+    const setupStep = setup?.n || 'services';
+    // Home or an overview (the card's places) with no hint to say whether
+    // it's open: the card is held back for this page view, as either guess
+    // would move the page; its hint is written for the next. Without
+    // storage no hint ever comes, so the card shows.
+    const setupUnknown = () =>
+      storage && !setup && root.setAttribute('data-setup-unknown', '');
     if (!home && !show) {
+      setup?.c && root.setAttribute('data-setup', setupStep);
+      overview && setupUnknown();
       return;
     }
     // Home without storage or a hint: a member, as when there is none yet
@@ -296,22 +325,22 @@ export function applyHtmlHints({
         ? Array.isArray(library.ids) && !library.ids.length
         : newAccount;
       root.setAttribute('data-home', fresh ? 'new' : 'member');
+      // a new viewer's setup is open until a hint here says otherwise
+      (setup ? setup.c : fresh) && root.setAttribute('data-setup', setupStep);
+      fresh || setupUnknown();
       // the slot as it was drawn last here, else as the library says
       const slotHint = read(keys.slot, user);
       const slot = slotHint?.s;
       root.setAttribute(
         'data-home-slot',
-        ['continue', 'get-started', 'none'].indexOf(slot) > -1
+        ['continue', 'none'].indexOf(slot) > -1
           ? slot
           : fresh
-            ? 'get-started'
+            ? 'none'
             : 'continue',
       );
       if (slotHint?.y) {
         root.setAttribute('data-home-sync', '');
-      }
-      if (slotHint?.p) {
-        root.setAttribute('data-home-passkey', '');
       }
       // the In progress rows it drew, when fewer than three
       if (slotHint?.l === 1 || slotHint?.l === 2) {

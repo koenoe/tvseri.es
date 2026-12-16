@@ -13,9 +13,11 @@ import type { ProfileSegment } from '@/lib/routing/profilePath';
 
 /**
  * The open tab's fill is its `::before`, so it can glide to the next tab
- * without moving the words.
+ * without moving the words. In a row under 41rem (the profile's column at
+ * 1024, beside the sidebar) the pills tighten, so all six names fit instead
+ * of Stats going under the edge.
  */
-export const TAB = `${FILL_BEFORE} flex shrink-0 items-center justify-center whitespace-nowrap font-medium transition-colors md:gap-2 md:rounded-8 md:pr-4 md:pl-3.5 md:py-1.5 md:text-body-sm max-md:h-[50px] max-md:rounded-10`;
+export const TAB = `${FILL_BEFORE} flex shrink-0 items-center justify-center whitespace-nowrap font-medium transition-colors md:gap-2 md:rounded-8 md:pr-4 md:pl-3.5 md:py-1.5 md:text-body-sm md:@max-[41rem]:gap-1.5 md:@max-[41rem]:pr-2.5 md:@max-[41rem]:pl-2 max-md:h-[50px] max-md:rounded-10`;
 
 /**
  * The phone's tab parts by state. The open tab takes the room the others

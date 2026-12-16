@@ -81,6 +81,7 @@ beforeEach(() => {
 afterEach(() => {
   setCookie(`${COOKIE}=; path=/; max-age=0`);
   setCookie(`${LEFTOVER_ADMIN}=; path=/; max-age=0`);
+  window.localStorage.clear();
   document.documentElement.style.overflow = '';
 });
 
@@ -190,6 +191,14 @@ describe('the menu', () => {
     const home = within(menu).getByRole('link', { name: 'Home' });
     expect(home.textContent).toBe('Home');
     expect(home.className).toContain('lowercase');
+  });
+
+  it('links the header username directly to the profile with no cyan dot or popover', () => {
+    signIn('avery');
+    renderMenu();
+    const link = screen.getByRole('link', { name: 'avery' });
+    expect(link.getAttribute('href')).toBe('/u/avery');
+    expect(screen.queryByTestId('setup-dot')).toBeNull();
   });
 
   it('has the blur fallback on its glass', async () => {

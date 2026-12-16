@@ -1,8 +1,3 @@
-import { FLAT } from '@/components/ui/ghost/ghosts';
-import { GHOST_FILL, GHOST_FILL_OVER } from '@/components/ui/row/RowGhosts';
-import cn from '@/lib/cn';
-import { GHOST_PANEL } from '../../_components/ghostPanel';
-import InputShell from '../../_components/InputShell';
 import {
   POPULAR_CARD_CLASS,
   POPULAR_FILTER_CLASS,
@@ -10,14 +5,19 @@ import {
   POPULAR_HEAD_CLASS,
   POPULAR_MORE_CLASS,
   POPULAR_TITLE_CLASS,
-} from './PopularCard';
+} from '@/components/services/popularStyles';
+import { TILE_LOOK } from '@/components/services/ServiceTile';
+import InputShell from '@/components/ui/field/InputShell';
+import { FLAT } from '@/components/ui/ghost/ghosts';
+import { GHOST_FILL, GHOST_FILL_OVER } from '@/components/ui/row/RowGhosts';
+import cn from '@/lib/cn';
+import { GHOST_PANEL } from '../../_components/ghostPanel';
 import {
   REGION_CARD_CLASS,
   REGION_CHANGE_CLASS,
   REGION_LINE_CLASS,
   REGION_TEXT_CLASS,
 } from './RegionCard';
-import { TILE_LOOK } from './ServiceTile';
 import {
   SHELF_CARD_CLASS,
   SHELF_HEAD_CLASS,

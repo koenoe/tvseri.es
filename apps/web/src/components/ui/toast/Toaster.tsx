@@ -28,7 +28,7 @@ import { getToastHost } from './toastHost';
 const VIEWPORT_OFFSET = '24px';
 const OFFSET = {
   bottom: `max(calc(${VIEWPORT_OFFSET} + var(--toast-lift, 0px)), var(--toast-clear, 0px), var(--toast-sheet, 0px), var(--toast-footer, 0px))`,
-  right: `calc(${VIEWPORT_OFFSET} + var(--scroll-lock-gap, 0px))`,
+  right: `max(calc(${VIEWPORT_OFFSET} + var(--scroll-lock-gap, 0px)), calc(var(--toast-right, 0px) + var(--scroll-lock-gap, 0px)))`,
 } as const;
 const MOBILE_OFFSET = {
   bottom:

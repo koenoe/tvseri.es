@@ -177,7 +177,7 @@ nonisolated enum DemoProfileData {
             }
           ]
         },
-        "getStarted": null,
+        "setup": null,
         "outNow": {
           "items": [
             {
@@ -434,91 +434,7 @@ nonisolated enum DemoProfileData {
         "catchingUp": { "items": [] },
         "circle": { "followingCount": 0, "picks": [] },
         "comingUp": { "later": [], "nothingAhead": true, "tickets": [] },
-        "getStarted": {
-          "doneCount": 0,
-          "regionServices": [
-            { "id": 8, "logo": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", "name": "Netflix", "selected": false },
-            { "id": 350, "logo": "https://image.tmdb.org/t/p/w92/6uhKBfmtzFqOcLousHwZuzcrScK.jpg", "name": "Apple TV", "selected": true }
-          ],
-          "seenSuggestions": [
-            {
-              "backdropColor": "#1c2223",
-              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
-              "seriesId": 95396,
-              "slug": "severance",
-              "title": "Severance"
-            },
-            {
-              "backdropColor": "#282818",
-              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
-              "seriesId": 136315,
-              "slug": "the-bear",
-              "title": "The Bear"
-            },
-            {
-              "backdropColor": "#1c2223",
-              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
-              "seriesId": 70523,
-              "slug": "dark",
-              "title": "Dark"
-            },
-            {
-              "backdropColor": "#282818",
-              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
-              "seriesId": 87108,
-              "slug": "chernobyl",
-              "title": "Chernobyl"
-            },
-            {
-              "backdropColor": "#084868",
-              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70kTz0OmjjZe7zHvIDrq2iKW7PJ.jpg",
-              "seriesId": 79744,
-              "slug": "the-rookie",
-              "title": "The Rookie"
-            },
-            {
-              "backdropColor": "#603b20",
-              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/6M74FnsJEB2cl6w5tUMKgxvmUSm.jpg",
-              "seriesId": 130853,
-              "slug": "bad-monkey",
-              "title": "Bad Monkey"
-            },
-            {
-              "backdropColor": "#1c2223",
-              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/70AhJpOqU2oKyQF2paJA764CSje.jpg",
-              "seriesId": 303630,
-              "slug": "cupertino",
-              "title": "Cupertino"
-            },
-            {
-              "backdropColor": "#084868",
-              "poster": "https://image.tmdb.org/t/p/w300_and_h450_bestv2/jgfHT7oLJtBDlRABiTTEp2AEret.jpg",
-              "seriesId": 273247,
-              "slug": "the-lowdown",
-              "title": "The Lowdown"
-            }
-          ],
-          "steps": [
-            {
-              "body": "Netflix, Prime Video, Apple TV… so home shows what you can actually watch.",
-              "done": false,
-              "kind": "services",
-              "title": "Your services"
-            },
-            {
-              "body": "Mark a few; they get the Watched label and shape the rows below.",
-              "done": false,
-              "kind": "alreadySeen",
-              "title": "Series you’ve seen"
-            },
-            {
-              "body": "Connect Netflix, Prime Video, Disney+, HBO Max, Paramount+, Apple TV+, iPlayer or Plex.",
-              "done": false,
-              "kind": "history",
-              "title": "Your history"
-            }
-          ]
-        },
+        "setup": {"action": "Pick your services", "bars": [{"done": false, "part": "services"}, {"done": false, "part": "watching"}, {"done": false, "part": "watched"}, {"done": false, "part": "username"}, {"done": false, "part": "history"}], "body": "Choose where you watch so availability and recommendations start from yours.", "count": "0 of 5", "doneCount": 0, "empty": {"thisWeek": {"action": "Add series you follow", "body": "Follow a series and its next episodes and premieres land on your calendar.", "part": "watching", "title": "Nothing coming up yet"}}, "handle": "nina", "heading": "Pick your streaming services", "line": "Your services next · 0 of 5 done", "next": "services", "posters": [], "preview": {"address": "tvseri.es/u/", "available": "Available · yours immediately", "code": "S02E05", "services": [], "you": "you"}, "title": "Finish setting up", "total": 5},
         "outNow": { "items": [], "nextComingUpText": null },
         "paused": { "items": [] },
         "pickOne": {

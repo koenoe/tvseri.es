@@ -13,4 +13,13 @@ public enum LoadError: Error, Sendable, Equatable {
     /// The session ended under it: a write asks to sign in (the web's
     /// `unauthenticated`), never "Couldn't save".
     public var endedSession: Bool { self == .api(.signedOut) }
+
+    /// The device had no working network connection when the request ran.
+    public var isOffline: Bool {
+        guard case let .api(.transport(code)) = self else { return false }
+        return code == .notConnectedToInternet
+            || code == .networkConnectionLost
+            || code == .dataNotAllowed
+            || code == .internationalRoamingOff
+    }
 }

@@ -1,5 +1,6 @@
 import { watchRequests } from './helpers/network';
 import {
+  releaseHeld,
   setLibraryHint,
   signInAs,
   stubApiAs,
@@ -17,6 +18,11 @@ import { expect, type Page, test } from './helpers/test';
  */
 
 const OVERVIEW = '/me/overview';
+/**
+ * Continue watching's read alone: This week reads `/me/overview` too, and a
+ * `times: 1` rule on the path would go to whichever read comes first
+ */
+const UP_NEXT = { includes: OVERVIEW, query: { view: 'up-next' } } as const;
 
 /** A full server render of Home under load (a refresh, a reload) */
 const PAGE_LOAD = 15_000;
@@ -54,22 +60,21 @@ test.describe('at 1440', () => {
   test('a late answer: the pulsing placeholder, then the row; a failure keeps the space and heals on the next visit', async ({
     page,
   }) => {
-    await stubFault('kit', {
-      delayMs: 2500,
-      includes: OVERVIEW,
-      mode: 'slow',
-      times: 1,
-    });
+    // held until the placeholder is measured: a fixed delay ran out first
+    // under load, and the row's height was measured as the held space
+    await stubFault('kit', { ...UP_NEXT, held: true, mode: 'slow', times: 1 });
     // not the load event: it comes after the stream, with the row
     await page.goto('/', { waitUntil: 'commit' });
     await expect(placeholder(page)).toBeVisible();
     await expect(placeholder(page).locator('.animate-ghost')).toHaveCount(1);
     const held = await below(page);
+    await expect(placeholder(page)).toBeVisible();
+    await releaseHeld('kit');
     // (the loaded row's height follows kit's lane; placeholders-home.spec.ts
     // checks the placeholder against a typical row)
     await expect(row(page)).toBeVisible();
 
-    await stubFault('kit', { includes: OVERVIEW, mode: '500', times: 1 });
+    await stubFault('kit', { ...UP_NEXT, mode: '500', times: 1 });
     await page.reload();
     await expect(failed(page)).toBeVisible();
     await expect(row(page)).toHaveCount(0);
@@ -82,7 +87,7 @@ test.describe('at 1440', () => {
   });
 
   test('Try again brings the row back after a failure', async ({ page }) => {
-    await stubFault('kit', { includes: OVERVIEW, mode: '500', times: 1 });
+    await stubFault('kit', { ...UP_NEXT, mode: '500', times: 1 });
     const fetches = watchRequests(page);
     await page.goto('/');
     await expect(failed(page)).toBeVisible();
@@ -273,15 +278,11 @@ test.describe('at 1440', () => {
       '[data-placeholder="sync-note"]',
     );
 
-    await stubFault('kit', {
-      delayMs: 2500,
-      includes: OVERVIEW,
-      mode: 'slow',
-      times: 1,
-    });
+    await stubFault('kit', { ...UP_NEXT, held: true, mode: 'slow', times: 1 });
     await page.goto('/', { waitUntil: 'commit' });
     await expect(placeholder(page)).toBeVisible();
     await expect(syncGhost).toBeHidden();
+    await releaseHeld('kit');
     await expect(row(page)).toBeVisible();
 
     const now = Date.now();
@@ -325,9 +326,10 @@ test.describe('at 1440', () => {
       )
       .toContain('"y":1');
 
+    // after the release nothing is held again: a delay this time
     await stubFault('kit', {
+      ...UP_NEXT,
       delayMs: 2500,
-      includes: OVERVIEW,
       mode: 'slow',
       times: 1,
     });

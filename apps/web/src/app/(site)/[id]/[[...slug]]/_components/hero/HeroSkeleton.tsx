@@ -1,8 +1,8 @@
 import { CLAMP_GAP, READ_MORE_ROW } from '@/components/ui/fold/clampLayout';
 import { PULSE } from '@/components/ui/ghost/ghosts';
+import { ImdbRatingSkeleton } from '@/components/ui/rating/ImdbBadge';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
-
 import { ActionButtonsSkeleton } from '../actions/ActionButtons';
 import { CIRCLE_BOXES } from '../circle/circleBoxes';
 import YourCircleGhost from '../circle/YourCircleGhost';
@@ -23,7 +23,6 @@ import {
   HERO_SPACER,
   HERO_TITLE_GROUP,
 } from './heroLayout';
-import { ImdbRatingSkeleton } from './ImdbRating';
 
 const BAR = cn('rounded-4', GHOST_FILL);
 const YEAR_BAR = `h-3.5 w-14 ${BAR}`;

@@ -1,0 +1,81 @@
+import Core
+import SwiftUI
+
+/// The web's `UpToTabs`: a dark `bg-black/25` strip of seasons with 6 pt
+/// progress dots, one scrolling row, shared by the series page's `UpToSheet`
+/// and the welcome's `WelcomeUpToPanel`.
+struct UpToSeasonSelector: View {
+    static let compactLimit = 5
+
+    let seasons: [SeriesHistory.SeasonGroup]
+    let activeNumber: Int
+    /// Keeps the active season in view (centred as it opens and on each
+    /// pick) and the row still when it fits. Off by default, as the series
+    /// page's row; the welcome's panel turns it on.
+    var followsActive = false
+    /// A season's words: the welcome's come from the server (`watched.season`);
+    /// the series page's sheet words its own in the app, as the rest of it.
+    var label: (Int) -> String = { "Season \($0)" }
+    let onSelect: (Int) -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: Spacing.s4) {
+                    ForEach(seasons) { season in
+                        let selected = season.seasonNumber == activeNumber
+                        Button {
+                            withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+                                onSelect(season.seasonNumber)
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(dotColor(for: season))
+                                    .frame(width: 6, height: 6)
+                                Text(verbatim: label(season.seasonNumber))
+                                    .kitFont(.bodySm, weight: .medium)
+                                    .foregroundStyle(selected ? .white : .white.opacity(0.6))
+                            }
+                            .padding(.horizontal, Spacing.s12)
+                            .frame(minHeight: 30)
+                            .background(selected ? .white.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 7))
+                            .padding(.vertical, Spacing.s6 + 1)
+                            .contentShape(.rect)
+                            .padding(.vertical, -(Spacing.s6 + 1))
+                        }
+                        .buttonStyle(.plain)
+                        .id(season.seasonNumber)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }
+                .padding(Spacing.s4)
+                .background(.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 10))
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(followsActive ? .basedOnSize : .automatic)
+            .onAppear {
+                guard followsActive else { return }
+                proxy.scrollTo(activeNumber, anchor: .center)
+            }
+            .onChange(of: activeNumber) { _, next in
+                guard followsActive else { return }
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+                    proxy.scrollTo(next, anchor: .center)
+                }
+            }
+        }
+    }
+
+    private func dotColor(for season: SeriesHistory.SeasonGroup) -> Color {
+        if season.allAiredWatched {
+            return .white
+        }
+        if season.watchedCount > 0 {
+            return .white.opacity(0.6)
+        }
+        return .white.opacity(0.25)
+    }
+}

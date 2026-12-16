@@ -18,7 +18,7 @@ struct LenientDecodingTests {
 
     @Test func homeMeKeepsTheAnswerWhenAnOptionalRowIsUnreadable() throws {
         var me = try fixture("app/home-me/member.json")
-        me["getStarted"] = "a shape a later server sent"
+        me["setup"] = "a shape a later server sent"
         me["becauseYouWatched"] = ["items": 3]
         me["thisWeek"] = 42
         me["spotlightLines"] = [1, 2]
@@ -27,7 +27,7 @@ struct LenientDecodingTests {
 
         let decoded = try decode(HomeMe.self, me)
 
-        #expect(decoded.getStarted == nil)
+        #expect(decoded.setup == nil)
         #expect(decoded.becauseYouWatched == nil)
         #expect(decoded.thisWeek.isEmpty)
         #expect(decoded.spotlightLines.isEmpty)

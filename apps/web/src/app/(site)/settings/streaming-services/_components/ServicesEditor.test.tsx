@@ -68,7 +68,7 @@ describe('ServicesEditor', () => {
   // The country list arrives through a lazy import; loaded once up front so a
   // busy machine's first import can't outlast findByRole's wait
   beforeAll(async () => {
-    await import('./CountryCombobox');
+    await import('@/components/services/CountryCombobox');
   });
 
   it('Change points only at a country list that is there', async () => {
@@ -180,6 +180,36 @@ describe('ServicesEditor', () => {
       expect(
         screen.queryByRole('button', { name: 'Remove Netflix' }),
       ).toBeNull();
+    });
+
+    it('keeps Netflix with Ads its own row: its own name, removable, no Netflix sync line', async () => {
+      const NETFLIX_ADS = tmdb(1796, 'Netflix Standard with Ads');
+      await act(async () => {
+        render(
+          <ServicesEditor
+            browser="supported"
+            detected={null}
+            initialRegion="GB"
+            initialSelected={[NETFLIX, NETFLIX_ADS]}
+            providers={[NETFLIX, NETFLIX_ADS]}
+            syncFacts={Promise.resolve({
+              netflix: { linked: true, tone: 'syncing', words: 'Syncing' },
+            } as const)}
+          />,
+        );
+      });
+      await screen.findByText('Syncing');
+      expect(screen.getAllByText('Syncing')).toHaveLength(1);
+      expect(
+        screen.getAllByRole('link', {
+          name: 'Manage Netflix in Connected apps',
+        }),
+      ).toHaveLength(1);
+      expect(
+        screen.getByRole('button', {
+          name: 'Remove Netflix Standard with Ads',
+        }),
+      ).toBeDefined();
     });
 
     it('calls a connectable service by its app’s name', async () => {

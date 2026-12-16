@@ -117,7 +117,7 @@ export function menuModel({
     label,
   });
 
-  const account: MenuItem[] = [
+  const account: ReadonlyArray<MenuItem> = [
     {
       current: within(pathname, '/settings'),
       href: '/settings',
@@ -125,13 +125,13 @@ export function menuModel({
       kind: 'link',
       label: 'Settings',
     },
+    {
+      current: false,
+      id: 'signOut',
+      kind: 'signOut',
+      label: 'Sign out',
+    },
   ];
-  account.push({
-    current: false,
-    id: 'signOut',
-    kind: 'signOut',
-    label: 'Sign out',
-  });
 
   return {
     account,

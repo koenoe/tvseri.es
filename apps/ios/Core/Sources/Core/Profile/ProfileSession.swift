@@ -444,7 +444,7 @@ public final class ProfileSession {
         }
     }
 
-    // MARK: - Watch Providers (Owner Get Started)
+    // MARK: - Watch Providers (the owner's welcome and Settings)
 
     @discardableResult
     public func saveWatchProviders(_ providerIDs: [Int], model: AppModel) async -> Bool {

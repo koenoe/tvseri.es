@@ -37,6 +37,7 @@ struct ShellView: View {
     /// window was black under Search and after it closed (owner, 12 Dec, on
     /// the Duo closed; `SearchCloseKeepsPageTests`).
     @State private var searchTabTaps = 0
+    @State private var welcomePresentation: WelcomeRun?
 
     init(
         initialTab: AppTab = .home,
@@ -143,11 +144,15 @@ struct ShellView: View {
                 openSearch(with: query)
             })
             .environment(\.openSettings, OpenSettingsAction { openSettings(at: $0) })
+            .environment(\.openWelcome, OpenWelcomeAction(owner: ObjectIdentifier(overlays)) { openWelcome(at: $0) })
             // Settings' view types resolved before its first open.
             .background {
                 SettingsWarmup()
                 SearchTabInterceptor(onSearchTap: toggleSearch)
             }
+        }
+        .fullScreenCover(item: $welcomePresentation) { run in
+            WelcomeCover(run: run, onClose: closeWelcome)
         }
         .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabInsets.trailing) { overlay in
             switch overlay {
@@ -221,27 +226,16 @@ struct ShellView: View {
             if phase != .signedIn {
                 shellToast.dropNext()
                 overlays.close()
+                welcomePresentation = nil
                 library.popToRoot()
                 signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
             }
         }
-        // The sign-in that made the account: the web's Welcome toast, once.
-        .onChange(of: model.welcomePending) { _, pending in
-            guard pending, model.takeWelcome() else { return }
-            shellToast.show(
-                "Welcome",
-                isError: false,
-                undoLabel: "Pick a username",
-                undo: { openSettings(at: .profile) }
-            )
-            // Then, once per account, the quiet passkey offer: a toast after
-            // Welcome's, never a wall (`AppModel.takePasskeyOffer`).
-            Task {
-                guard await model.takePasskeyOffer() else { return }
-                shellToast.showNext(String(localized: .passkeyOffer), undoLabel: String(localized: .addPasskey)) {
-                    openSettings(at: .passkeys)
-                }
-            }
+        // The sign-in that made the account: the full-screen Welcome once
+        // (`AppModel.welcomeDue`). Closing it queues the quiet passkey offer.
+        .onChange(of: model.welcomeDue, initial: true) { _, due in
+            guard due, welcomePresentation == nil else { return }
+            openWelcome(at: nil)
         }
         .onChange(of: homePath.count) { _, depth in
             search.handleStackChange(tab: .home, depth: depth, model: model)
@@ -411,6 +405,29 @@ struct ShellView: View {
     /// Settings from its list, or at `section` (Edit profile's Profile).
     private func openSettings(at section: SettingsSection?) {
         ShellOverlays.openSettings(at: section, navigation: &settingsNavigation, search: search, overlays: overlays, reduceMotion: reduceMotion)
+    }
+
+    /// The Welcome cover, from its opening or at one of Finish setting up's steps.
+    private func openWelcome(at part: SetupPart?) {
+        search.close()
+        overlays.close()
+        welcomePresentation = WelcomeRun(at: part, model: model)
+    }
+
+    private func closeWelcome() {
+        welcomePresentation = nil
+        model.profileStore.notifyLibraryChanged()
+        Task {
+            async let home: Void = model.homeViewer.load(model: model, force: true)
+            async let overview: Void = model.ownerProfile.loadOverview(model: model, force: true, joining: false)
+            _ = await (home, overview)
+        }
+        Task {
+            guard await model.takePasskeyOffer() else { return }
+            shellToast.showNext(String(localized: .passkeyOffer), undoLabel: String(localized: .addPasskey)) {
+                openSettings(at: .passkeys)
+            }
+        }
     }
 
     private func toggleSearch() {

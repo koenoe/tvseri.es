@@ -39,6 +39,7 @@ nonisolated enum DemoSettingsData {
             countries: countries,
             providers: providers,
             region: .init(
+                chosen: chosen,
                 code: code,
                 inSentence: inSentence,
                 line: "\(chosen ? "Chosen by you" : "Detected from your location") · decides which services and release dates you see",

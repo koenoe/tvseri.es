@@ -27,7 +27,6 @@ import {
 } from '@/lib/db/user';
 import { keptOnSave } from '@/lib/db/user/linkedServices';
 import { deleteWebhookToken } from '@/lib/db/webhooks';
-import { getGetStartedStatus } from '@/lib/getStarted';
 import { getOverview } from '@/lib/overview';
 import { withProviderColors } from '@/lib/providerColors';
 import { readStartedIds } from '@/lib/rollups';
@@ -136,12 +135,6 @@ app.get('/circle-ids', async (c) => {
   const { user } = c.get('auth');
   const { ids } = await readCircleSnapshot(user.id);
   return c.json({ ids });
-});
-
-// The Get started card's steps; stamps getStartedDoneAt once all done
-app.get('/get-started', async (c) => {
-  const { user } = c.get('auth');
-  return c.json(await getGetStartedStatus(user, Date.now()));
 });
 
 // Finish setting up: the five parts and whether the welcome was shown

@@ -5,15 +5,14 @@ import { useWebAuthnSupport } from '@/components/passkeys/useWebAuthnSupport';
 import Button from '@/components/ui/button/Button';
 import { plusGlyph } from '@/components/ui/icon/glyphs';
 import type { PasskeyError } from '@/lib/account/passkeys';
+import { MD_BUTTON } from '@/lib/connections/appButtons';
 import {
   PASSKEY_ADD,
   PASSKEY_ADD_LINE,
   PASSKEY_LIMIT_LINE,
   PASSKEY_UNSUPPORTED_LINE,
 } from '@/lib/passkeys/passkeyCopy';
-
 import { DataRow } from '../../_components/DataCard';
-import { MD_BUTTON } from '../../_lib/appButtons';
 
 type Props = Readonly<{
   canAdd: boolean;

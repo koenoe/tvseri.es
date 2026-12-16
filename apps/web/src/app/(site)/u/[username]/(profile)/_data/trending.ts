@@ -18,7 +18,7 @@ export async function loadTrending(): Promise<ReadonlyArray<TvSeries> | null> {
 }
 
 /**
- * All-time favourites, which Get started's "Already seen" and day-zero
+ * All-time favourites, which the welcome's Watched step and day-zero
  * Library's "Seen any of these?" draw from: 24 well-known series that don't
  * get exhausted by Up next and Pick one borrowing from `trending` (12).
  */

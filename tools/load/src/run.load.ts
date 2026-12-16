@@ -59,10 +59,10 @@ const PREFILL_SHOWS = env('LOAD_PREFILL_SHOWS', 300);
 const INSTANCES = env('LOAD_INSTANCES', 10);
 const TMDB_LIMIT = env('LOAD_TMDB_LIMIT', 40);
 const USERS = 40;
-// `hot` is hot.load.ts's
+// `hot` is hot.load.ts's, `signup` signup.load.ts's
 const SCENARIOS = (process.env.LOAD_SCENARIO ?? 'warm,expiry,outage')
   .split(',')
-  .filter((scenario) => scenario !== 'hot');
+  .filter((scenario) => scenario !== 'hot' && scenario !== 'signup');
 
 const TMDB = 'api.themoviedb.org';
 const DAY_MS = 86_400_000;

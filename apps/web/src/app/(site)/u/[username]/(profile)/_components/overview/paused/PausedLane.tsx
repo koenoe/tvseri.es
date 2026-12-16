@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import SwapIn from '@/components/motion/SwapIn';
+import EmptyState from '@/components/ui/empty/EmptyState';
 import { pauseCircleGlyph } from '@/components/ui/icon/glyphs';
 import { HEAD_LINK } from '@/components/ui/link/headLink';
 import cn from '@/lib/cn';
 import { useSeriesViews, useSetAsideShows } from '@/lib/marking/hooks';
 import CappedRows from '../../blocks/CappedRows';
-import EmptyState from '../../blocks/EmptyState';
 import Lane, { LANE_BODY } from '../../blocks/Lane';
 import { LANE_CAPS } from '../../blocks/laneCaps';
 import { focusLaneHeading } from '../../blocks/rowFocus';

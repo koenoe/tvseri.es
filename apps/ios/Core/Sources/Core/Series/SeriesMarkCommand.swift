@@ -251,6 +251,10 @@ public enum SeriesMarkCommand: Sendable, Equatable, Codable {
     case markNext
     case setInList(list: ListKind, value: Bool)
     case prefs(PrefsPatch)
+    /// Watched's stop (the welcome): every aired regular episode up to
+    /// `upTo` marked undated, every one after unmarked, then Stopped, in
+    /// one write the server orders (`stop-at`).
+    case stopAt(Episode.Ref)
 
     enum CodingKeys: String, CodingKey {
         case episodes
@@ -258,6 +262,7 @@ public enum SeriesMarkCommand: Sendable, Equatable, Codable {
         case list
         case patch
         case seasonNumber
+        case upTo
         case value
         case when
     }
@@ -282,6 +287,8 @@ public enum SeriesMarkCommand: Sendable, Equatable, Codable {
             self = .setInList(list: try c.decode(ListKind.self, forKey: .list), value: try c.decode(Bool.self, forKey: .value))
         case "prefs":
             self = .prefs(try c.decode(PrefsPatch.self, forKey: .patch))
+        case "stop-at":
+            self = .stopAt(try c.decode(Episode.Ref.self, forKey: .upTo))
         case let kind:
             throw DecodingError.dataCorruptedError(forKey: .kind, in: c, debugDescription: "unknown command \(kind)")
         }
@@ -312,6 +319,9 @@ public enum SeriesMarkCommand: Sendable, Equatable, Codable {
         case let .prefs(patch):
             try c.encode("prefs", forKey: .kind)
             try c.encode(patch, forKey: .patch)
+        case let .stopAt(ref):
+            try c.encode("stop-at", forKey: .kind)
+            try c.encode(ref, forKey: .upTo)
         }
     }
 
@@ -321,7 +331,7 @@ public enum SeriesMarkCommand: Sendable, Equatable, Codable {
         case let .markEpisodes(items): items.map(\.ref)
         case let .unmarkEpisodes(refs): refs
         case let .prefs(patch): ((patch.skip ?? []) + (patch.unskip ?? [])).compactMap(Episode.Ref.init(code:))
-        case .markScope, .unmarkScope, .markNext, .setInList: []
+        case .markScope, .unmarkScope, .markNext, .setInList, .stopAt: []
         }
     }
 
@@ -333,10 +343,19 @@ public enum SeriesMarkCommand: Sendable, Equatable, Codable {
         }
     }
 
+    /// Puts the series on Stopped: the stop pref, or Watched's stop.
+    public var stops: Bool {
+        switch self {
+        case .stopAt: true
+        case let .prefs(patch): patch.paused == .some("stop")
+        default: false
+        }
+    }
+
     /// A whole-series or whole-season press: one runs at a time on a page.
     public var isScope: Bool {
         switch self {
-        case .markScope, .unmarkScope: true
+        case .markScope, .unmarkScope, .stopAt: true
         default: false
         }
     }
@@ -358,12 +377,14 @@ public enum MarkVia: Sendable, Equatable, Encodable {
     /// "Mark the N before too": "Marked The 3 before · Just now".
     case beforeToo
     /// I'm up to…: "Marked up to S03E05 · Yesterday · unmarked …".
-    case markUpTo(Episode.Ref, when: When)
+    /// `omitWhen` from a press that offers no date (the welcome): the
+    /// server leaves the date words out ("Marked up to S03E05").
+    case markUpTo(Episode.Ref, when: When, omitWhen: Bool = false)
     /// A picker answer, naming a season or the whole series when the press did.
     case markEpisodes(when: When, seasonNumber: Int? = nil, wholeSeries: Bool = false)
 
     private enum CodingKeys: String, CodingKey {
-        case press, upTo, when, seasonNumber, wholeSeries
+        case press, upTo, when, omitWhen, seasonNumber, wholeSeries
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -375,10 +396,11 @@ public enum MarkVia: Sendable, Equatable, Encodable {
             try c.encode("markNext", forKey: .press)
         case .beforeToo:
             try c.encode("beforeToo", forKey: .press)
-        case let .markUpTo(ref, when):
+        case let .markUpTo(ref, when, omitWhen):
             try c.encode("markUpTo", forKey: .press)
             try c.encode(ref, forKey: .upTo)
             try c.encode(when, forKey: .when)
+            if omitWhen { try c.encode(true, forKey: .omitWhen) }
         case let .markEpisodes(when, seasonNumber, wholeSeries):
             try c.encode("markEpisodes", forKey: .press)
             try c.encode(when, forKey: .when)

@@ -12,6 +12,9 @@ public struct SaveLedger<Value: Sendable>: Sendable {
     private var seq = 0
     private var inFlight: [Int: Value] = [:]
 
+    /// Every save answered: what's shown is the server's value again.
+    public var isSettled: Bool { inFlight.isEmpty }
+
     public init(_ initial: Value) {
         wanted = initial
         saved = initial

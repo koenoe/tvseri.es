@@ -2,7 +2,7 @@
 
 import { format } from 'date-fns';
 import { useCallback, useMemo, useState } from 'react';
-
+import { UpToChips, UpToKinds, UpToTabs } from '@/components/marking/UpToParts';
 import SwapIn from '@/components/motion/SwapIn';
 import Button from '@/components/ui/button/Button';
 import { AT_POINT, atPointVars } from '@/components/ui/dialog/atPoint';
@@ -20,7 +20,6 @@ import useMarking from '@/lib/marking/useMarking';
 import useSeasonEpisodes from '@/lib/series/useSeasonEpisodes';
 import { closeDialogs, type UpToRequest } from '../../_lib/dialogs';
 import { OVER_SHEET, rowPlacement } from './placement';
-import { UpToChips, UpToKinds, UpToTabs } from './UpToParts';
 import useViewWhileOpen from './useViewWhileOpen';
 
 const SUBTITLE =

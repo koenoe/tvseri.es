@@ -13,10 +13,10 @@ import GridPoster from '@/components/ui/tile/grid/GridPoster';
 import { GRID_CELL } from '@/components/ui/tile/grid/tileGrid';
 import TileLink from '@/components/ui/tile/TileLink';
 import { useListToggle } from '@/lib/marking/toggles';
+import type { SeenShow } from '@/lib/profile/unseenShows';
 import showPath from '@/lib/routing/showPath';
-import type { SeenShow } from '../../_components/overview/get-started/loadGetStarted';
-import { SeenTile } from '../../_components/overview/get-started/SeenGrid';
 import { LIBRARY_GRID, TILE_SIZES } from './gridStyles';
+import SeenTile from './SeenTile';
 import { AddToMine } from './TileOverlays';
 
 export type PopularPick = Readonly<{
@@ -79,7 +79,7 @@ export function PopularPicks({
 /** One row of the day-0 grid */
 const SEEN_PICKS = 5;
 
-/** Day 0's Finished: popular posters to mark as seen (Get started's `SeenTile`), in the shelf's grid */
+/** Day 0's Finished: popular posters to mark as seen (`SeenTile`), in the shelf's grid */
 export function SeenPicks({
   shows,
 }: Readonly<{ shows: ReadonlyArray<SeenShow> }>) {

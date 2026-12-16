@@ -4,8 +4,9 @@
  * Where the auth server sends the visitor back after `/api/auth/login`.
  * Always clears the login cookie. When `state` matches the login this browser
  * started, exchanges the code (PKCE), creates the session cookie and
- * redirects (302) to the login's return path; a sign-in that created the
- * account also gets the welcome cookie (the site's one-time toast).
+ * redirects (302) to the login's return path. A sign-in that created the
+ * account goes to the welcome first, return path kept for after it, and
+ * gets the welcome cookie (a pre-paint hint that it has nothing yet).
  *
  * Never answers with JSON or text (where each failure sends the
  * person):
@@ -29,6 +30,8 @@ import { consumeLogin, LOGIN_CALLBACK_PATH, startLogin } from '@/auth/login';
 import { checkUser } from '@/auth/me';
 import { createSession, setUserDisplayCookie } from '@/auth/sessionCookies';
 import getBaseUrl from '@/lib/getBaseUrl';
+import { stampWelcomeFor } from '@/lib/welcome/account';
+import { welcomePath } from '@/lib/welcome/link';
 
 import { redirect, signInErrorPath } from '../redirect';
 
@@ -85,6 +88,16 @@ export async function GET(req: NextRequest): Promise<Response> {
     if (isFirstSignIn(check.user.createdAt, verified.startedAt)) {
       const cookieStore = await cookies();
       cookieStore.set(WELCOME_COOKIE_NAME, '1', WELCOME_COOKIE_OPTIONS);
+      // Shown once, by whichever client the account starts on: stamped
+      // here, not when the page draws, so a refresh or a second tab never
+      // brings it back. A stamp that fails still shows it this once.
+      if (check.user.welcomeSeenAt === undefined) {
+        await stampWelcomeFor(
+          { accessToken: exchanged.tokens.access },
+          { seen: true },
+        );
+        return redirect(welcomePath({ next: returnTo }), 302);
+      }
     }
   }
 

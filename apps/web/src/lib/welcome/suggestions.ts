@@ -199,7 +199,7 @@ async function servicesCatalogue(
           loadServicePage(provider.id, region, index + 1, order),
         ),
       );
-      const name = serviceName(provider, 'own');
+      const name = serviceName(provider);
       return results
         .flatMap(reads.orEmpty)
         .map((series) => toCandidate(series, name));

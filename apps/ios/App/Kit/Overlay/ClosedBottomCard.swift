@@ -109,6 +109,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.pose) private var pose
     @Environment(\.windowSafeTop) private var windowSafeTop
+    @Environment(\.drawsSideBar) private var drawsSideBar
     @State private var expanded = false
     @State private var motion = ClosedCardMotion()
 
@@ -173,7 +174,6 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                     .padding(.leading, Spacing.s8)
                     .padding(.trailing, trailingPadding)
                     .padding(.bottom, Spacing.s8)
-                    .modifier(HorizontalSafeAreaBypass(enabled: trailingBarInset != nil))
                     .environment(\.colorScheme, isLight ? .light : .dark)
                     .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: expanded)
                     .accessibilityAddTraits(.isModal)
@@ -190,7 +190,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
         // Inside a tab where the tab bar floats at the foot (an upright
         // iPhone other than the Duo) the bar draws over the tab's content,
         // so the card stays above it instead.
-        .ignoresSafeArea(.container, edges: keepsClearOfFootBar ? [] : .bottom)
+        .ignoresSafeArea(.container, edges: ignoredEdges)
         .allowsHitTesting(item != nil)
         .onChange(of: item) { _, next in
             if next != nil {
@@ -218,15 +218,27 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
             // (with height proposal = nil) and caps it at `maxHeight` without
             // expanding shorter content like `.frame(maxHeight:)` does.
             CappedHeightLayout(maxHeight: maxHeight) {
-                VStack(spacing: 0) {
-                    if dragEnabled {
-                        grabber(lightSurface: lightSurface)
-                            .gesture(drag)
+                if grabberOverlaid {
+                    // The welcome's series card: no header and the grabber
+                    // over its art, so its content may take the whole height.
+                    ZStack(alignment: .top) {
+                        content(item, max(160, maxHeight))
+                        if dragEnabled {
+                            grabber(lightSurface: lightSurface)
+                                .gesture(drag)
+                        }
                     }
-                    header(item)
-                        .contentShape(.rect)
-                        .modifier(OptionalDragGesture(enabled: dragEnabled, gesture: drag))
-                    content(item, maxContentHeight)
+                } else {
+                    VStack(spacing: 0) {
+                        if dragEnabled {
+                            grabber(lightSurface: lightSurface)
+                                .gesture(drag)
+                        }
+                        header(item)
+                            .contentShape(.rect)
+                            .modifier(OptionalDragGesture(enabled: dragEnabled, gesture: drag))
+                        content(item, maxContentHeight)
+                    }
                 }
             }
         case .expandable:
@@ -280,6 +292,20 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                 .frame(height: maxHeight)
             }
         }
+    }
+
+    /// The foot (above), and the sides when the bar's room is known (the
+    /// shell's measure) or there's no bar to clear: the card is then the
+    /// window's width less its margins. On this always-mounted layer, not
+    /// the card, so the card is measured at the width it's drawn at: on the
+    /// card, its fitted height was measured a bar's width narrow, and the
+    /// wider content left the welcome's card 22 short of its foot (16 Dec).
+    private var ignoredEdges: Edge.Set {
+        var edges: Edge.Set = keepsClearOfFootBar ? [] : .bottom
+        if trailingBarInset != nil || !drawsSideBar {
+            edges.formUnion(.horizontal)
+        }
+        return edges
     }
 
     private var keepsClearOfFootBar: Bool {

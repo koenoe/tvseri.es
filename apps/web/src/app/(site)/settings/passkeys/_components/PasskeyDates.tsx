@@ -1,8 +1,7 @@
 'use client';
 
+import LocalMoment from '@/components/connections/LocalMoment';
 import { PASSKEY_DATES } from '@/lib/passkeys/passkeyCopy';
-
-import LocalMoment from '../../_components/LocalMoment';
 
 const ADDED = `${PASSKEY_DATES.added} `;
 const LAST_USED = `${PASSKEY_DATES.lastUsed} `;

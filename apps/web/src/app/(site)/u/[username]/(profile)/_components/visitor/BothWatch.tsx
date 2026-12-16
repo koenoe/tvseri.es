@@ -1,4 +1,5 @@
 import type { SharedShow } from '@tvseri.es/schemas';
+import EmptyState from '@/components/ui/empty/EmptyState';
 import { Ghost, TextLine } from '@/components/ui/ghost/ghosts';
 import {
   calendarGlyph,
@@ -19,7 +20,6 @@ import cn from '@/lib/cn';
 import { libraryPath } from '@/lib/routing/profilePath';
 import showPath from '@/lib/routing/showPath';
 import type { Profile } from '../../_data/profile';
-import EmptyState from '../blocks/EmptyState';
 import HeadLink from '../blocks/HeadLink';
 import Lane, { LANE_ROW } from '../blocks/Lane';
 import LaneGhost, {

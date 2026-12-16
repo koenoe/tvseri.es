@@ -1,8 +1,8 @@
 import 'server-only';
 
-import { loadConnectionStatuses } from '../../_data/connections';
+import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
+import type { AppBrand } from '@/lib/connections/services';
 import { getSettingsViewer } from '../../_data/session';
-import type { AppBrand } from '../../_lib/services';
 import { appAsked, appNeedingYou } from '../_lib/appNeedingYou';
 
 /**

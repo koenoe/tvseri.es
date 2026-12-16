@@ -9,7 +9,7 @@ const DAY_MS = 86_400_000;
 
 /**
  * The stub's invented signed-in people: a member of long standing (the
- * signed-in demo) and a new user (Get started).
+ * signed-in demo) and a new user (Finish setting up).
  */
 export const VIEWERS: ReadonlyArray<Viewer> = [
   {

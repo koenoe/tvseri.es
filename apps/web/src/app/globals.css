@@ -321,9 +321,17 @@
     cursor: pointer;
   }
 
+  button,
+  a,
+  [role='button'],
+  [role='option'] {
+    touch-action: manipulation;
+  }
+
   html {
     scrollbar-gutter: stable;
     color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
@@ -723,6 +731,18 @@ html:not([data-shelves]) .ph-owner [data-ghost-shelf=stopped] {
 ::view-transition-group(year-card) {
   animation-duration: 360ms;
   animation-timing-function: var(--ease-sheet);
+}
+
+@keyframes setup-wire-pulse {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
 }
 
 /*

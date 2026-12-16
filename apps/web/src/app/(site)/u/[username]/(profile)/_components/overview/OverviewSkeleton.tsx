@@ -10,10 +10,11 @@ import { ComingUpSkeleton } from './ComingUp';
 import { FavouritesSkeleton } from './Favourites';
 import { FromYourCircleSkeleton } from './FromYourCircle';
 import { OutNowSkeleton } from './OutNow';
+import { OwnerSetupSkeleton } from './OwnerSetup';
 import { PausedSkeleton } from './Paused';
 import { RecentlyWatchedSkeleton } from './RecentlyWatched';
 import { SeasonLedgerSkeleton } from './SeasonLedger';
-import { UpNextSkeleton } from './UpNext';
+import { OwnerUpNextSkeleton, UpNextSkeleton } from './UpNext';
 
 /**
  * The overview before the viewer is known: both variants' blocks in their
@@ -47,8 +48,9 @@ function Ph({
 function OwnerSkeleton() {
   return (
     <>
+      <OwnerSetupSkeleton />
       <Ph name="up-next">
-        <UpNextSkeleton visitor={false} />
+        <OwnerUpNextSkeleton />
       </Ph>
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-5">

@@ -19,7 +19,7 @@ describe('shelf copy', () => {
 
   it('says where day 0’s Finished came from', () => {
     expect(seenOnlyLine(2)).toBe(
-      'Series you’ve watched to the end. You marked these two as seen in Get started.',
+      'Series you’ve watched to the end. You marked these two as seen during setup.',
     );
     expect(seenOnlyLine(1)).toContain('marked this one as seen');
     expect(seenOnlyLine(12)).toContain('marked these 12 as seen');

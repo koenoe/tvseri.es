@@ -1,11 +1,9 @@
 import type { Ref } from 'react';
-
+import Flag from '@/components/services/Flag';
 import Button from '@/components/ui/button/Button';
 import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import { searchGlyph } from '@/components/ui/icon/glyphs';
 import cn from '@/lib/cn';
-
-import Flag from './Flag';
 
 /**
  * The card's box: its placeholder takes the same. On a phone it's a grid:

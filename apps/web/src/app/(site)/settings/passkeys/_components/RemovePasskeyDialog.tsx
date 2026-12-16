@@ -11,14 +11,13 @@ import {
 } from '@/components/ui/dialog/Dialog';
 import { showToast } from '@/components/ui/toast/showToast';
 import { settled } from '@/lib/actions/settled';
+import { DANGER_FILLED_BUTTON } from '@/lib/connections/appButtons';
 import { removePasskey } from '@/lib/passkeys/actions';
 import {
   PASSKEY_DONE,
   PASSKEY_REMOVE,
   passkeyErrorText,
 } from '@/lib/passkeys/passkeyCopy';
-
-import { DANGER_FILLED_BUTTON } from '../../_lib/appButtons';
 
 /**
  * Remove's confirm. A passkey already gone (removed on another device)

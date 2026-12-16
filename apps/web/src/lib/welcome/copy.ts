@@ -162,23 +162,15 @@ export const WELCOME_COPY = {
     body: 'Tap every series you’ve seen all of. Pick a season for the ones you stopped.',
     /** A series picked in the step before, held: "Watching · Up to S02E05" */
     onWatching: 'Watching · {label}',
-    /** The card's button when the seasons don't fit as buttons */
-    pickSeason: 'Pick a season',
     question: 'How far did you get?',
     /** A season's tab in the card's picker */
     season: 'Season {n}',
     seasonNote: 'Marks every episode up to the end of that season as seen.',
     /** The layers button on a tile, for assistive tech */
     seasons: '{title}: seen up to a season',
-    /**
-     * Under the stop answers: a partial watch picked here is history, so it
-     * lands on Stopped; one still being watched belongs to the step before
-     */
-    stopNote:
-      'Goes on your Stopped shelf. Still watching? Add it in the step before.',
     /** A stop, on its button and its tile: "Stopped after S4", "Stopped after S01E05" */
     stoppedAfter: 'Stopped after {label}',
-    /** A one-season series' second choice: opens the episode picker */
+    /** The card's stop that opens its picker: a one-season series' episodes, or the seasons when they don't fit as buttons */
     stoppedPartWay: 'Stopped part way…',
     tabs: {
       'on-your-services': 'On your services',
@@ -195,7 +187,6 @@ export const WELCOME_COPY = {
       watchlist: 'Watchlist',
     },
     body: 'Say where you’re up to. Your next episodes go on Home.',
-    datesLater: 'You can add dates later in your watch history.',
     notOut: 'Not out yet: {premiere}. It goes on your calendar.',
     /** A series that counts on Watched (finished or up to date), shown on Watching: "Watched · {label}" */
     onWatched: 'Watched · {label}',
@@ -205,8 +196,8 @@ export const WELCOME_COPY = {
       body: 'Marks it and everything before it.',
       failed: 'Episodes didn’t load right now.',
       /** Under the chips: `{n}` the first episode not out, `{date}` its day */
-      notOut: 'E{n} isn’t out yet; the episodes after it aren’t either.',
-      outOn: 'E{n} is out {date}; the episodes after it aren’t either.',
+      notOut: 'E{n} isn’t out yet.',
+      outOn: 'E{n} comes out on {date}.',
       title: 'Which episode did you watch last?',
     },
   },

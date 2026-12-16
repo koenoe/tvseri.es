@@ -106,6 +106,21 @@ extension SeriesMutations {
                 }
             }
 
+        case let .stopAt(target):
+            mutateHistory(&history) { sNum, ep in
+                guard sNum > 0, ep.isAired else { return }
+                if Episode.Ref(seasonNumber: sNum, episodeNumber: ep.episodeNumber) <= target {
+                    guard ep.isOpen else { return }
+                    ep.mark = .undated
+                    ep.dateUnknown = true
+                    ep.watchedAt = nil
+                } else if ep.isWatched {
+                    ep.mark = .open
+                    ep.dateUnknown = false
+                    ep.watchedAt = nil
+                }
+            }
+
         case .setInList:
             break
         }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -62,22 +62,8 @@ describe('the passkey offer after sign-up', () => {
     expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
   });
 
-  // Hidden there by CSS until the pre-paint hint says it was drawn before;
-  // the offer itself must be in the HTML, so that visit never shifts
-  it('is in the server’s HTML, with its add, for a visit that drew it before', () => {
-    const server = document.createElement('div');
-    server.innerHTML = renderToString(<PasskeyOffer userId="u-nina" />);
-    document.body.append(server);
-    try {
-      const region = within(server).getByRole('region', {
-        name: 'Add a passkey',
-      });
-      expect(
-        within(region).getByRole('button', { name: 'Add a passkey' }),
-      ).toBeTruthy();
-    } finally {
-      server.remove();
-    }
+  it('is never in the server’s HTML: only the browser knows it can show it', () => {
+    expect(renderToString(<PasskeyOffer userId="u-nina" />)).toBe('');
   });
 
   it('keeps Not now on this browser for that account only', () => {

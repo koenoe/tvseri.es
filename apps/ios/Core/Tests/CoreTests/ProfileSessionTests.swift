@@ -384,7 +384,7 @@ struct ProfileSessionTests {
                 let parts: [(String, Bool)] = [
                     ("almostDone", decoded.almostDone != nil), ("catchingUp", decoded.catchingUp != nil),
                     ("circle", decoded.circle != nil), ("comingUp", decoded.comingUp != nil),
-                    ("getStarted", decoded.getStarted != nil), ("outNow", decoded.outNow != nil),
+                    ("outNow", decoded.outNow != nil), ("setup", decoded.setup != nil),
                     ("paused", decoded.paused != nil), ("pickOne", decoded.pickOne != nil),
                     ("seasonLedger", decoded.seasonLedger != nil), ("upNext", decoded.upNext != nil),
                 ]

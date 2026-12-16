@@ -16,10 +16,8 @@ struct ProfileSettingsView: View {
     @Environment(\.settingsFormActions) private var formActions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var draft: ProfileDraft?
-    @State private var check: (draft: String, hint: UsernameCheck)?
+    @State private var checker = UsernameChecker()
     @State private var saving = false
-    /// Usernames a save found taken (409): "taken" even when the recheck fails.
-    @State private var taken: Set<String> = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
@@ -81,6 +79,10 @@ struct ProfileSettingsView: View {
             draft: formDraft,
             email: model.me?.email,
             hint: hint,
+            onRetryUsername: {
+                guard let username = draft?.username else { return }
+                Task { await checker.recheck(username, model: model) }
+            },
             onSave: { formActions?.runSave(reduceMotion: reduceMotion) }
         )
         .placeholderState(draft == nil)
@@ -96,17 +98,13 @@ struct ProfileSettingsView: View {
         }
     }
 
-    private var hint: ProfileForm.Hint {
-        guard let draft else { return .pending }
-        if let local = draft.localHint(taken: taken) { return .checked(local) }
-        if let check, check.draft == draft.username { return .checked(check.hint) }
-        return .checking(draft.username)
+    private var hint: UsernameHint {
+        checker.hint(for: draft)
     }
 
     private var canSave: Bool {
         guard let draft, !saving else { return false }
-        let current = draft.localHint(taken: taken) ?? check.flatMap { $0.draft == draft.username ? $0.hint : nil }
-        return draft.canSave(hint: current)
+        return draft.canSave(hint: checker.current(draft))
     }
 
     /// A new member answer (a save, a refresh) fills an untouched form.
@@ -115,19 +113,8 @@ struct ProfileSettingsView: View {
         draft = ProfileDraft(name: me.name ?? "", username: me.username)
     }
 
-    /// The server's hint for what is typed, 300 ms after typing stops (the
-    /// web form's wait); the saved username's at once.
     private func checkDraft() async {
-        guard let draft, check?.draft != draft.username else { return }
-        if draft.username != draft.savedUsername {
-            do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
-        }
-        await recheck(draft.username)
-    }
-
-    private func recheck(_ username: String) async {
-        guard let hint = try? await model.checkUsername(username) else { return }
-        check = (username, hint)
+        await checker.checkDraft(draft, model: model)
     }
 
     // MARK: Writes
@@ -153,8 +140,7 @@ struct ProfileSettingsView: View {
             draft?.saved(name: me?.name ?? name, username: me?.username ?? username)
             return true
         case .taken:
-            taken.insert(username)
-            await recheck(username)
+            await checker.markTaken(username, model: model)
             return false
         case .signedOut:
             toast?.showSignIn()

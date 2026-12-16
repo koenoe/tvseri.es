@@ -1,7 +1,7 @@
 'use client';
 
 import type { WatchProvider } from '@tvseri.es/schemas';
-import { connectionServiceOf } from '@tvseri.es/utils';
+import { pickedServiceOf } from '@tvseri.es/utils';
 import Link from 'next/link';
 import { useState } from 'react';
 import RollingCount from '@/components/motion/RollingCount';
@@ -63,7 +63,7 @@ export default function ServicesShelf({
           </span>
         </p>
       )}
-      {selected.some((provider) => connectionServiceOf(provider)) ? (
+      {selected.some((provider) => pickedServiceOf(provider)) ? (
         <SyncedNote />
       ) : null}
       <p aria-live="polite" className="sr-only">

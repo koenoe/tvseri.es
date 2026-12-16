@@ -52,6 +52,16 @@ extension SeriesMutations {
                 season.setSkipped(false, codes: Set(unskip), ownsNextUp: ownsNextUp)
             }
 
+        case let .stopAt(target):
+            guard season.number > 0 else { return }
+            let undated = optimisticRecord(for: .unknown, now: now)
+            let line = season.line.map { (ref: Episode.Ref(seasonNumber: season.number, episodeNumber: $0.episodeNumber), mark: $0.mark) }
+            // Up to the stop what is open is marked; after it what is watched is unmarked.
+            let marked = Set(line.filter { $0.ref <= target && $0.mark.isOpen }.map(\.ref))
+            let unmarked = Set(line.filter { $0.ref > target && $0.mark.isWatched }.map(\.ref))
+            season.setMark(undated.mark, for: marked, record: undated.record, updateRecord: true, ownsNextUp: ownsNextUp)
+            season.setMark(.open, for: unmarked, record: nil, updateRecord: true, ownsNextUp: ownsNextUp)
+
         case .setInList:
             break
         }

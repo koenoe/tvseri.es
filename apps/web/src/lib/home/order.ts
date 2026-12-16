@@ -2,7 +2,6 @@ import type {
   BecauseYouWatched,
   ComingUpItem,
   Feature,
-  GetStartedStatus,
   MoreGenre,
   NewRelease,
   Premiere,
@@ -57,14 +56,12 @@ type Shows = ReadonlyArray<TvSeries>;
 
 /**
  * What can fill a slot, with its data. A slot draws its own kind, except
- * Continue watching's (Get started for a new viewer) and the toy's (If you
- * liked X, signed in on its days). The feature and the toy carry their own
+ * the toy's (If you liked X, signed in on its days). The feature and the toy carry their own
  * `kind` in their data.
  */
 type SectionData = {
   spotlight: Shows;
   'continue-watching': ContinueWatchingData;
-  'get-started': GetStartedStatus;
   'this-week': ReadonlyArray<ComingUpItem>;
   'top-picks': Shows;
   'pick-one': Shows;
@@ -90,8 +87,6 @@ export type HomeSection = {
 
 /** The viewer's own slots, which the planner doesn't plan (signed in only) */
 type PersonalSlots = Readonly<{
-  /** null: not a new viewer, or done with it */
-  getStarted: Promise<GetStartedStatus | null>;
   /** null: an empty Up next */
   continueWatching: Promise<ContinueWatchingData | null>;
   thisWeek: Promise<ReadonlyArray<ComingUpItem>>;
@@ -124,22 +119,6 @@ const own =
   async (plan: HomeRows) =>
     section(kind, kind, await settled(row(plan)));
 
-/** Get started takes the slot from Continue watching; its failure is the slot's */
-async function continueSlot(
-  personal: PersonalSlots,
-): Promise<HomeSection | null> {
-  const slot = 'continue-watching';
-  // Get started may win the slot; Up next's failure is then nobody's
-  const upNext = settled(personal.continueWatching);
-  const status = await settled(personal.getStarted);
-  if (isUnavailable(status)) {
-    return section(slot, 'continue-watching', status);
-  }
-  return status
-    ? section(slot, 'get-started', status)
-    : section(slot, 'continue-watching', await upNext);
-}
-
 async function toySlot(plan: HomeRows): Promise<HomeSection | null> {
   const row = await settled(plan.toy);
   if (!row || isUnavailable(row)) {
@@ -163,8 +142,14 @@ const SLOT: Readonly<
     'because-you-watched',
     (plan) => plan.becauseYouWatched,
   ),
-  'continue-watching': (_, personal) =>
-    personal ? continueSlot(personal) : Promise.resolve(null),
+  'continue-watching': async (_, personal) =>
+    personal
+      ? section(
+          'continue-watching',
+          'continue-watching',
+          await settled(personal.continueWatching),
+        )
+      : null,
   feature: own('feature', (plan) => plan.feature),
   'hidden-gems': own('hidden-gems', (plan) => plan.hiddenGems),
   'more-genre': own('more-genre', (plan) => plan.moreGenre),

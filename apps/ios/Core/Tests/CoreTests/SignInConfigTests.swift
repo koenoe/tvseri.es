@@ -22,6 +22,28 @@ struct SignInConfigTests {
         #expect(config.signIn.others == "Other ways to sign in")
         #expect(config.signIn.ways.map(\.id) == ["apple", "passkey", "google", "code"])
         #expect(config.signIn.ways.last?.detail == "We email you a code")
+        #expect(config.welcome == AppConfig.bundledWelcome)
+        #expect(config.welcome.steps == [.services, .watching, .watched, .username, .history])
+    }
+
+    /// An older server's config has no welcome words: the bundled ones.
+    @Test func aConfigWithoutWelcomeWordsKeepsTheBundledOnes() throws {
+        let config = try decode(#"{"settings":{"webLinks":[]}}"#)
+
+        #expect(config.welcome == AppConfig.bundledWelcome)
+        #expect(config.welcome.failed == "Welcome didn\u{2019}t load")
+    }
+
+    /// A server from before the failed screen's words (its heading and steps
+    /// only): those two are the server's, the rest bundled.
+    @Test func aConfigWithoutTheFailedScreensWordsKeepsItsSteps() throws {
+        let config = try decode(#"{"welcome":{"failed":"Welcome didn’t load.","steps":["watching","history"]}}"#)
+
+        #expect(config.welcome.failed == "Welcome didn\u{2019}t load.")
+        #expect(config.welcome.steps == [.watching, .history])
+        #expect(config.welcome.failedBody == AppConfig.bundledWelcome.failedBody)
+        #expect(config.welcome.later == "Set up later")
+        #expect(config.welcome.tryAgain == "Try again")
     }
 
     @Test func appleIsTheAppsButtonAndNeverAnotherWay() throws {
@@ -42,6 +64,8 @@ struct SignInConfigTests {
         #expect(config.signIn.otherWays.map(\.id) == ["passkey", "google", "microsoft", "code"])
         #expect(config.signIn.otherWays.first { $0.id == "microsoft" }?.provider == "microsoft")
         #expect(config.signIn.ways.first { $0.id == "passkey" }?.kind == .passkey)
+        // A step this build doesn't draw draws no dot.
+        #expect(config.welcome.steps == [.services, .watching, .watched, .username, .history])
     }
 
     @Test func oneOtherWayIsOpenedByTheLineItself() throws {

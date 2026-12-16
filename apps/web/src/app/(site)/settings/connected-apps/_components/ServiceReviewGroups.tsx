@@ -3,9 +3,8 @@
 import type { UnresolvedGroup } from '@tvseri.es/schemas';
 import { AnimatePresence } from 'motion/react';
 import { useState } from 'react';
-
+import { useConnectedService } from '@/components/connections/ServiceContext';
 import FoldPresence from '@/components/motion/FoldPresence';
-
 import {
   AmbiguousProblems,
   NotFoundProblems,
@@ -18,7 +17,6 @@ import {
   reviewHandlers,
 } from '../_lib/serviceReviewHandlers';
 import LooksWatchedGroup from './LooksWatchedGroup';
-import { useConnectedService } from './ServiceContext';
 import SkipAllButton from './SkipAllButton';
 
 /**

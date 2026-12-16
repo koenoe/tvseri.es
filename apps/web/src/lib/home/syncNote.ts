@@ -8,6 +8,7 @@ import { connectionServiceOf } from '@tvseri.es/utils';
 
 import { APP_NAMES } from '@/components/brand/appNames';
 import { syncStopped } from '@/lib/connections/syncState';
+import { andList } from '@/lib/format/list';
 import profilePath from '@/lib/routing/profilePath';
 
 /** Runs older than this aren't summarised as "last night" on Home. */
@@ -72,11 +73,6 @@ export type PlanSyncNoteInput = Readonly<{
   username: string;
 }>;
 
-const AND_LIST = new Intl.ListFormat('en-GB', {
-  style: 'long',
-  type: 'conjunction',
-});
-
 const connectedAppHref = (service: ConnectionService) =>
   `/settings/connected-apps?app=${service}`;
 
@@ -114,7 +110,7 @@ const didSyncRecently = (connection: ConnectionSummary, now: number) =>
   now - connection.sync.finishedAt <= RECENT_SYNC_MS;
 
 const namesList = (list: ReadonlyArray<ConnectionSummary>) =>
-  AND_LIST.format(list.map(({ service }) => APP_NAMES[service]));
+  andList(list.map(({ service }) => APP_NAMES[service]));
 
 /**
  * Summarises linked connections into one line for Home's Continue watching

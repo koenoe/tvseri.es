@@ -39,9 +39,9 @@ public final class AppModel {
     public private(set) var ownerProfile = ProfileSession(username: "")
     public private(set) var notice: Notice?
     public internal(set) var isSigningIn = false
-    /// The sign-in that made the account hasn't been welcomed yet (the
-    /// web's Welcome toast); `takeWelcome()` reads it once.
-    public private(set) var welcomePending = false
+    /// The sign-in that made the account hasn't opened the welcome yet
+    /// (`welcomeDue`, `welcomeOpened()`).
+    public internal(set) var welcomePending = false
     public internal(set) var signInError: SignInError?
     /// The viewer's series: every screen draws them from here, and every
     /// mark goes through it (`SeriesStore.press`).
@@ -63,6 +63,11 @@ public final class AppModel {
     @ObservationIgnored let defaults: UserDefaults
     /// The member's `CircleRowHint`, read from the defaults once.
     @ObservationIgnored var circleHint: CircleRowHint?
+    /// The welcome's prewarms that ran this session (`WelcomeSession.prewarm`).
+    @ObservationIgnored var welcomePrewarms = WelcomePrewarms()
+    /// The launch couldn't read the Keychain: shown signed out, with
+    /// nothing deleted, until a read gives a verdict (`refresh()`).
+    @ObservationIgnored private var sessionUnread: Bool
 
     /// The host the sign-in's https callback comes back to.
     public var callbackHost: String { services.callbackHost }
@@ -71,11 +76,12 @@ public final class AppModel {
         self.services = services
         self.defaults = defaults
         self.homeViewer = HomeViewer(defaults: defaults)
-        phase = services.hasSession ? .signedIn : .signedOut
-        me = services.screens.stored(.me)
+        let stored = services.storedSession
+        phase = stored == .stored ? .signedIn : .signedOut
+        sessionUnread = stored == .unreadable
+        me = nil
         scenes = services.screens.stored(.scenes) ?? .bundledFallback
         config = services.screens.stored(.config) ?? .bundled
-        adoptOwnerProfile()
         seriesStore.attach(self)
         seriesStore.onMe = { [weak self] id, me in
             guard let self, self.phase == .signedIn else { return }
@@ -90,7 +96,7 @@ public final class AppModel {
         }
         homeViewer.store = seriesStore
         if phase == .signedIn {
-            homeViewer.hydrateCached(model: self)
+            paintLastMember()
         }
         // Follows every end of the session, wherever it started (another
         // screen's `invalid_grant` or `AccountGone`), for the model's life:
@@ -107,6 +113,7 @@ public final class AppModel {
     /// Loads the member again (on launch and on returning to the app), then
     /// sends any sign-out's revoke that hasn't landed yet.
     public func refresh() async {
+        settleUnreadSession()
         // Signed out too: public reads carry the app token as well.
         services.prepareIntegrity()
         await loadMe()
@@ -198,12 +205,6 @@ public final class AppModel {
         }
     }
 
-    /// True once after the sign-in that made the account.
-    public func takeWelcome() -> Bool {
-        defer { welcomePending = false }
-        return welcomePending
-    }
-
     /// Signs out on this device at once, then revokes the refresh token on
     /// the auth server; one that doesn't land is sent again at the next
     /// launch (`AppServices.sendRevocations()`).
@@ -280,9 +281,31 @@ public final class AppModel {
         case .failure(.unavailable): throw .unavailable
         }
         guard await services.session.begin(tokens) else { throw .unavailable }
+        sessionUnread = false
         phase = .signedIn
         await refresh()
         welcomePending = Me.isFirstSignIn(createdAt: me?.createdAt, startedAt: startedAt)
+    }
+
+    /// A signed-in launch paints the last member (their Library follows) and
+    /// their Home before any request.
+    private func paintLastMember() {
+        me = services.screens.stored(.me)
+        homeViewer.hydrateCached(model: self)
+    }
+
+    /// A launch that couldn't read the Keychain reads it again: a pair signs
+    /// the member in as that launch would have, none settles signed out,
+    /// still unreadable waits for the next call. Never over the update
+    /// screen.
+    private func settleUnreadSession() {
+        guard sessionUnread else { return }
+        let stored = services.storedSession
+        guard stored != .unreadable else { return }
+        sessionUnread = false
+        guard stored == .stored, phase == .signedOut else { return }
+        phase = .signedIn
+        paintLastMember()
     }
 
     private func revoke(_ refreshToken: String?) async {
@@ -305,6 +328,7 @@ public final class AppModel {
 
     private func signedOut() {
         me = nil
+        welcomePending = false
         seriesStore.reset()
         homeViewer.reset()
         profileStore.reset()

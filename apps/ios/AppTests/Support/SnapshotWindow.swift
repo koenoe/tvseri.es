@@ -23,6 +23,10 @@ enum SnapshotWindow {
     static let wide = Pose(name: "wide", size: CGSize(width: 951, height: 669), bar: 66)
     /// Wide first: the pose of the P0 freeze, so a hang there shows first.
     static let all = [wide, tall, closed]
+    /// An upright iPhone 16 Pro Max: the welcome's fourth size, outside
+    /// `all` so the Duo suites keep their three poses.
+    static let proMax = Pose(name: "promax", size: CGSize(width: 440, height: 956), bar: 0)
+    static let welcomePoses = all + [proMax]
 
     /// Shows `root` in a key window of the pose, measured as the app does
     /// (`windowLayout()`), and returns the window; hide it when done.

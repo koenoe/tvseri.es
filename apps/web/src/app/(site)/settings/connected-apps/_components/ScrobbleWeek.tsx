@@ -10,10 +10,9 @@ import {
   useMemo,
   useState,
 } from 'react';
-
+import { type AppBrand, brandOf } from '@/lib/connections/services';
 import { localDay } from '@/lib/viewer/dayClock';
 import { useLocalDay } from '@/lib/viewer/useLocalDay';
-import { type AppBrand, brandOf } from '../../_lib/services';
 import { type WeekDay, weekOf } from '../_lib/scrobbleWeek';
 import RecentList from './RecentList';
 

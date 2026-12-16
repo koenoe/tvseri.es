@@ -1,14 +1,16 @@
+import SetupRow from '@/components/setup/SetupRow';
+import { setupAnswer } from '@/lib/welcome/setup';
 import {
   BECAUSE_YOU_WATCHED,
   DEXTER_RESURRECTION,
-  GET_STARTED_NEW,
-  GET_STARTED_PARTLY,
   MORE_GENRE,
+  SETUP_NEW,
+  SETUP_PARTLY,
   upNext,
 } from '../../../../../../e2e/fixtures/home/personal.ts';
+import { PAGE_COLUMN } from '../../../_home/frame';
 import BecauseYouWatchedRow from '../../../_home/personal/BecauseYouWatchedRow';
 import ContinueWatching from '../../../_home/personal/ContinueWatching';
-import GetStarted from '../../../_home/personal/GetStarted';
 import MoreGenreRow from '../../../_home/personal/MoreGenreRow';
 
 /** The sample clock: Wed 11 Nov 2026, midday UTC */
@@ -17,9 +19,14 @@ const USERNAME = 'nina';
 
 const ITEMS = upNext(NOW);
 
+const SETUP = [
+  ['new', setupAnswer(SETUP_NEW)],
+  ['partly', setupAnswer(SETUP_PARTLY)],
+] as const;
+
 /**
  * The signed-in touches with the sample
- * data: Continue watching, Get started (0 of 3, partly done, all set),
+ * data: Continue watching, Finish setting up (0 of 5, partly done),
  * Because you watched and More {genre}, each in its own `id`.
  */
 export default function PersonalPreview() {
@@ -34,12 +41,13 @@ export default function PersonalPreview() {
           username={USERNAME}
         />
       </div>
-      <div id="personal-get-started-new">
-        <GetStarted status={GET_STARTED_NEW} username={USERNAME} />
-      </div>
-      <div id="personal-get-started-partly">
-        <GetStarted status={GET_STARTED_PARTLY} username={USERNAME} />
-      </div>
+      {SETUP.map(([name, setup]) =>
+        setup ? (
+          <div id={`personal-setup-${name}`} key={name}>
+            <SetupRow className={PAGE_COLUMN} setup={setup} />
+          </div>
+        ) : null,
+      )}
       <div id="personal-because-you-watched">
         <BecauseYouWatchedRow data={BECAUSE_YOU_WATCHED} />
       </div>

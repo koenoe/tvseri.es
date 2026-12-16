@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 /// Home, as the web's: the Spotlight owning the top, then when signed in
-/// the personal rows (Get started / Continue watching, This week for you,
+/// the personal rows (Finish setting up / Continue watching, This week for you,
 /// Because you watched, More {genre}, If you liked X) interwoven with the
 /// shared editorial sections in the web's order (signed out starts directly
 /// with Top picks).

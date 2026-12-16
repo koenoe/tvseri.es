@@ -7,10 +7,15 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     public enum TopSlot: String, Codable, Sendable {
         case none
         case continueWatching
-        case getStarted
     }
 
     public var topSlot: TopSlot
+    /// The last answer had Finish setting up: the row's ghost above the
+    /// slot, and the This week empty state's ghost when nothing is coming up.
+    public var hasSetup: Bool
+    /// The next open setup part when `hasSetup` is true, so the placeholder
+    /// mirrors that exact step's preview stage on frame 0.
+    public var setupNext: SetupPart?
     /// Continue watching's series, up to 4 (the card and the widest lane's
     /// three rows), so its ghost draws the lane the answer will.
     public var continueCount: Int
@@ -18,6 +23,10 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     /// title row's ghost holds its place open wide.
     public var hasSyncNote: Bool
     public var thisWeekCount: Int
+    /// This week's heading from the last answer that had one, for the ghost
+    /// and a failed read's card before an answer: the app has no words of
+    /// its own for it. Nil before any.
+    public var thisWeekHead: HomeMe.ThisWeekHead?
     public var hasBecauseYouWatched: Bool
     public var hasMoreGenre: Bool
     public var hasIfYouLiked: Bool
@@ -37,9 +46,12 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
 
     public init(
         topSlot: TopSlot = .none,
+        hasSetup: Bool = false,
+        setupNext: SetupPart? = nil,
         continueCount: Int = 0,
         hasSyncNote: Bool = false,
         thisWeekCount: Int = 0,
+        thisWeekHead: HomeMe.ThisWeekHead? = nil,
         hasBecauseYouWatched: Bool = false,
         hasMoreGenre: Bool = false,
         hasIfYouLiked: Bool = false,
@@ -50,9 +62,12 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
         hasPromptLibrary: Bool = false
     ) {
         self.topSlot = topSlot
+        self.hasSetup = hasSetup
+        self.setupNext = setupNext
         self.continueCount = continueCount
         self.hasSyncNote = hasSyncNote
         self.thisWeekCount = thisWeekCount
+        self.thisWeekHead = thisWeekHead
         self.hasBecauseYouWatched = hasBecauseYouWatched
         self.hasMoreGenre = hasMoreGenre
         self.hasIfYouLiked = hasIfYouLiked
@@ -64,17 +79,22 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case topSlot, continueCount, hasSyncNote, thisWeekCount, hasBecauseYouWatched, hasMoreGenre, hasIfYouLiked
+        case topSlot, hasSetup, setupNext, continueCount, hasSyncNote, thisWeekCount, thisWeekHead, hasBecauseYouWatched, hasMoreGenre, hasIfYouLiked
         case trackedIds, hasLibrary, promptAnsweredIds, promptSuppressedIds, hasPromptLibrary
     }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        topSlot = try c.decode(TopSlot.self, forKey: .topSlot)
+        // A slot from an older build (its retired setup card's) reads as none.
+        topSlot = (try? c.decode(TopSlot.self, forKey: .topSlot)) ?? .none
+        hasSetup = try c.decodeIfPresent(Bool.self, forKey: .hasSetup) ?? false
+        setupNext = try c.decodeIfPresent(SetupPart.self, forKey: .setupNext)
         // A hint saved before the count: the full lane, as the ghost drew it then.
         continueCount = try c.decodeIfPresent(Int.self, forKey: .continueCount) ?? 4
         hasSyncNote = try c.decodeIfPresent(Bool.self, forKey: .hasSyncNote) ?? false
         thisWeekCount = try c.decode(Int.self, forKey: .thisWeekCount)
+        // A hint saved before the heading (or a broken one) has none.
+        thisWeekHead = (try? c.decodeIfPresent(HomeMe.ThisWeekHead.self, forKey: .thisWeekHead)) ?? nil
         hasBecauseYouWatched = try c.decode(Bool.self, forKey: .hasBecauseYouWatched)
         hasMoreGenre = try c.decode(Bool.self, forKey: .hasMoreGenre)
         hasIfYouLiked = try c.decode(Bool.self, forKey: .hasIfYouLiked)
@@ -104,6 +124,6 @@ public struct HomeSlotHint: Codable, Equatable, Sendable {
     }
 
     public var hasTopPersonal: Bool {
-        topSlot != .none || thisWeekCount > 0
+        topSlot != .none || hasSetup || thisWeekCount > 0
     }
 }

@@ -1,10 +1,27 @@
-import { SLOT_HINT_KEY, WEEK_HINT_KEY } from '../src/lib/viewer/htmlHints';
+import { SETUP_PARTS, type SetupPart } from '@tvseri.es/schemas';
+
+import {
+  SETUP_HINT_KEY,
+  SLOT_HINT_KEY,
+  WEEK_HINT_KEY,
+} from '../src/lib/viewer/htmlHints';
 import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
-import { expectParity, parityTable, TOLERANCE } from './helpers/parity';
+import {
+  expectParity,
+  parityTable,
+  readShifts,
+  SHIFT_OBSERVER,
+  TOLERANCE,
+} from './helpers/parity';
 import { namedViewports } from './helpers/placeholders';
 import { routeTrendingLogos } from './helpers/png';
 import { setLibraryHint, signInAs, stubFault } from './helpers/session';
+import {
+  SETUP_ART_STEPS,
+  setupAt,
+  setupParityNames,
+} from './helpers/setupSteps';
 import { measureParity } from './helpers/shellParity';
 import { expect, type Page, test } from './helpers/test';
 
@@ -14,7 +31,7 @@ import { expect, type Page, test } from './helpers/test';
  * Placeholder parity for Home's viewer holes (`helpers/shellParity.ts`). The
  * shared sections (the spotlight, the rows, the day's moments) are
  * `use cache` content prerendered into the shell, so what streams in per
- * viewer is Continue watching, Get started or (an empty Up next) nothing.
+ * viewer is Finish setting up, Continue watching or (an empty Up next) nothing.
  * The pre-paint script says which (`data-home-slot`, `htmlHints.ts`: what
  * the slot drew on the viewer's last visit, else as their library says), so
  * the shell shows the right size before the first paint.
@@ -67,34 +84,114 @@ for (const viewport of VIEWPORTS) {
       });
     }
 
-    // the new viewer's Get started and the day's moments once, at 1440
+    // A new viewer with setup open gets Finish setting up (and the empty states
+    // under it) held on the next first paint (`SETUP_HINT_KEY` -> `data-setup`).
+    // Its heading and body are the next step's words, so its height is the
+    // step's: every step on a phone, where they wrap most; at 1440, where its
+    // art shows, the services grid and Watched's poster fan
+    const setupSteps: ReadonlyArray<SetupPart> =
+      viewport.name === 'phone' ? SETUP_PARTS : SETUP_ART_STEPS;
+    for (const step of setupSteps) {
+      test(`Finish setting up, a new viewer at ${step} (the setup hint)`, async ({
+        baseURL,
+        context,
+        page,
+      }) => {
+        await signInAs(context, 'nina');
+        await setupAt('nina', step);
+        await setLibraryHint(context, 'nina', [136315]);
+        await routeTrendingLogos(context);
+        await page.goto('/');
+        // open, at nina's next step (`persistSetupHint`'s count and step)
+        await expect
+          .poll(async () => (await storedHint(page, SETUP_HINT_KEY))?.n)
+          .toBe(step);
+        const parity = await measureParity(page, {
+          baseURL,
+          goto: () => page.goto('/'),
+          ready: () =>
+            expect(page.locator('[data-placeholder="setup"]')).toBeVisible(),
+        });
+        console.log(
+          parityTable(
+            parity,
+            `home finish setting up ${step} ${viewport.name}`,
+          ),
+        );
+        expectParity(parity, {
+          names: setupParityNames(step, viewport.name !== 'phone'),
+        });
+      });
+    }
+
+    // the rest of Finish setting up and the day's moments once, at 1440
     if (viewport.name !== 'desktop') {
       return;
     }
 
-    // The library alone chose the placeholder: a new account that already
-    // tracks a show got Continue watching's, 454px for Get started's 232
-    test('Get started, a new viewer who tracks a show (the slot drawn last)', async ({
-      baseURL,
-      context,
+    // A member's first Home on a browser without the setup hint (after the
+    // welcome shipped, most members): the card's space wasn't held, so it
+    // pushed the page down once. Every other hint is the member's own, from
+    // an earlier visit, so only the setup hint is missing and the whole
+    // page's load must not move. (No held read: the server gives up on one
+    // after 10s, and a slow runner's page takes longer than that to come in.)
+    test('Finish setting up, a member without the setup hint: nothing moves, the next visit holds it', async ({
       page,
+      context,
     }) => {
       await signInAs(context, 'nina');
       await setLibraryHint(context, 'nina', [136315]);
       await routeTrendingLogos(context);
+      const setupStep = async () =>
+        (await storedHint(page, SETUP_HINT_KEY))?.n ?? null;
       await page.goto('/');
-      await expect(page.locator('[data-slot="get-started"]')).toBeVisible();
-      await expect.poll(() => drawnSlot(page)).toBe('get-started');
-      const parity = await measureParity(page, {
-        baseURL,
-        goto: () => page.goto('/'),
-        ready: () =>
-          expect(
-            page.locator('[data-placeholder="get-started"]'),
-          ).toBeVisible(),
+      await expect.poll(setupStep).toBe('services');
+      await expect.poll(() => drawnSlot(page)).not.toBeNull();
+      await expect.poll(() => storedHint(page, WEEK_HINT_KEY)).not.toBeNull();
+      await page.evaluate(
+        (key) => localStorage.removeItem(key),
+        SETUP_HINT_KEY,
+      );
+
+      await page.addInitScript(SHIFT_OBSERVER);
+      await page.goto('/');
+      // the card is in (its hint written again), held back for this view
+      await expect
+        .poll(setupStep, { timeout: afterRelease() })
+        .toBe('services');
+      await expect(page.locator('[data-placeholder]:visible')).toHaveCount(0, {
+        timeout: afterRelease(),
       });
-      console.log(parityTable(parity, 'home get started, tracking a show'));
-      expectParity(parity, { names: ['get-started'] });
+      await expect(page.locator('[data-slot="setup"]')).toBeHidden();
+      const { cls, shifts } = await readShifts(page);
+      expect(shifts).toEqual([]);
+      expect(cls).toBe(0);
+
+      // the next visit knows: the card shows in the space held for it
+      await page.goto('/');
+      await expect(page.locator('[data-slot="setup"]')).toBeVisible();
+    });
+
+    // A setup read that fails is not known, not closed: the card's slot
+    // draws nothing, and the passkey offer (shown only once setup is closed,
+    // on a browser that can make one) never takes its place
+    test('Finish setting up, a failed read: nothing in its place', async ({
+      page,
+      context,
+    }) => {
+      await signInAs(context, 'nina');
+      await setLibraryHint(context, 'nina', [136315]);
+      await routeTrendingLogos(context);
+      await stubFault('nina', { mode: '500', path: '/me/setup' });
+      await page.goto('/');
+      await expect(page.locator('[data-placeholder]:visible')).toHaveCount(0, {
+        timeout: afterRelease(),
+      });
+      await expect.poll(() => storedHint(page, WEEK_HINT_KEY)).not.toBeNull();
+      await expect(page.locator('[data-slot="setup"]')).toHaveCount(0);
+      await expect(page.getByText('Add a passkey')).toHaveCount(0);
+      // and no hint written from a read that said nothing
+      expect(await storedHint(page, SETUP_HINT_KEY)).toBeNull();
     });
 
     // Continue watching's 454px were held for a member whose Up next is
@@ -123,7 +220,7 @@ for (const viewport of VIEWPORTS) {
         async () => {
           await page.goto('/');
           await expect(topPicks(page)).toBeVisible();
-          for (const name of ['continue', 'get-started']) {
+          for (const name of ['continue', 'setup']) {
             await expect(
               page.locator(`[data-placeholder="${name}"]`),
             ).toBeHidden();

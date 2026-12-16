@@ -6,53 +6,30 @@ import SwiftUI
 /// Cancel are Settings' header's (ACTION-AUDIT ST4); the keyboard's Done on
 /// Username still saves.
 struct ProfileForm: View {
-    enum Hint: Equatable {
-        /// The saved username's hint is still to come.
-        case pending
-        /// A new username, while the server checks it.
-        case checking(String)
-        case checked(UsernameCheck)
-    }
+    typealias Hint = UsernameHint
 
     @Binding var draft: ProfileDraft
     let email: String?
     let hint: Hint
+    var onRetryUsername: (() -> Void)? = nil
     let onSave: () -> Void
 
-    @FocusState private var focus: Field?
-
-    private enum Field {
-        case name, username
-    }
+    @FocusState private var nameFocused: Bool
+    @FocusState private var usernameFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s20) {
             VStack(alignment: .leading, spacing: Spacing.s8) {
-                SettingsTextField(label: String(localized: .fieldName), focused: focus == .name) {
+                SettingsTextField(label: String(localized: .fieldName), focused: nameFocused) {
                     TextField(String(localized: .fieldName), text: $draft.name)
                         .textContentType(.name)
-                        .focused($focus, equals: .name)
+                        .focused($nameFocused)
                         .submitLabel(.next)
-                        .onSubmit { focus = .username }
+                        .onSubmit { usernameFocused = true }
                 }
                 SettingsFieldNote(text: String(localized: .fieldNameNote))
             }
-            VStack(alignment: .leading, spacing: Spacing.s8) {
-                SettingsTextField(label: String(localized: .fieldUsername), invalid: isRefused, focused: focus == .username) {
-                    Text(verbatim: "tvseri.es/u/")
-                        .foregroundStyle(.white.opacity(0.6))
-                        .accessibilityHidden(true)
-                    TextField(String(localized: .fieldUsername), text: $draft.username)
-                        .textContentType(.username)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .focused($focus, equals: .username)
-                        .submitLabel(.done)
-                        .onSubmit(onSave)
-                        .accessibilityHint(Text(verbatim: hintText ?? ""))
-                }
-                hintLine
-            }
+            UsernameField(username: $draft.username, hint: hint, focus: $usernameFocused, onRetry: onRetryUsername, onSubmit: onSave)
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 SettingsTextField(label: String(localized: .fieldEmail)) {
                     GlyphIcon(glyph: .lock16)
@@ -70,44 +47,9 @@ struct ProfileForm: View {
             }
         }
         .onChange(of: draft.name) { _, name in clamp(\.name, name) }
-        .onChange(of: draft.username) { _, username in clamp(\.username, username) }
     }
 
-    @ViewBuilder
-    private var hintLine: some View {
-        switch hint {
-        case .pending:
-            GhostLine(.caption, width: .points(200))
-                .ghostPulse()
-        case .checking, .checked:
-            SettingsFieldNote(text: hintText ?? "", tone: tone)
-                .accessibilityAddTraits(.updatesFrequently)
-        }
-    }
-
-    private var hintText: String? {
-        switch hint {
-        case .pending: nil
-        case let .checking(username): String(localized: .checkingUsername(username))
-        case let .checked(check): check.message
-        }
-    }
-
-    private var tone: SettingsFieldNote.UsernameTone {
-        guard case let .checked(check) = hint else { return .neutral }
-        return switch check.tone {
-        case .bad: .bad
-        case .ok: .ok
-        case .neutral, .unknown: .neutral
-        }
-    }
-
-    private var isRefused: Bool {
-        if case let .checked(check) = hint { return !check.canSave }
-        return false
-    }
-
-    /// The API's limit for both fields (`ProfileInputSchema`).
+    /// The API's limit (`ProfileInputSchema`; the username's is its field's).
     private func clamp(_ field: WritableKeyPath<ProfileDraft, String>, _ value: String) {
         guard value.count > 128 else { return }
         draft[keyPath: field] = String(value.prefix(128))

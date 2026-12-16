@@ -169,7 +169,7 @@ extension WindowSuites {
         func withNothingInProgressTheNoteStandsAlone(_ poseName: String) async throws {
             let pose = try #require([SnapshotWindow.closed, SnapshotWindow.wide].first { $0.name == poseName })
             let frames = try await FrameParity.frames(
-                of: Self.page(ContinueWatchingSection(getStarted: nil, continueWatching: nil, syncNote: Self.note)),
+                of: Self.page(ContinueWatchingSection(continueWatching: nil, syncNote: Self.note)),
                 in: pose
             )
             if pose.name == "wide" {
@@ -219,7 +219,7 @@ extension WindowSuites {
         }
 
         private static func section(_ data: HomeMe.ContinueWatching, note: HomeMe.SyncNote? = nil) -> some View {
-            page(ContinueWatchingSection(getStarted: nil, continueWatching: data, syncNote: note))
+            page(ContinueWatchingSection(continueWatching: data, syncNote: note))
         }
 
         private static func section(_ ghost: ContinueWatchingGhost) -> some View {

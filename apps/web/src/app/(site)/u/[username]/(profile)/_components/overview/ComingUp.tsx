@@ -1,9 +1,9 @@
 import TicketGhost from '@/components/ticket/TicketGhost';
+import EmptyState from '@/components/ui/empty/EmptyState';
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import profilePath from '@/lib/routing/profilePath';
 import { loadOverview, loadWaitingFor } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
-import EmptyState from '../blocks/EmptyState';
 import HeadLink from '../blocks/HeadLink';
 import Lane from '../blocks/Lane';
 import LaneGhost, { LinkGhost, ShowAllGhost } from '../blocks/LaneGhost';

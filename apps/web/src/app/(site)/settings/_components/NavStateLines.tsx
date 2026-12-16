@@ -1,20 +1,18 @@
 import { plural, regionName } from '@tvseri.es/utils';
-
+import { FailedLine } from '@/components/connections/LineSkeleton';
+import LocalMoment from '@/components/connections/LocalMoment';
+import { loadPlexStatus } from '@/lib/connections/loadPlex';
+import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
+import { plexStateOf } from '@/lib/connections/plexState';
 import { importedEpisodes } from '@/lib/import/lastImport';
 import { PASSKEYS_NAV_LINE } from '@/lib/passkeys/passkeyCopy';
-
-import { loadConnectionStatuses } from '../_data/connections';
-import { loadPlexStatus } from '../_data/plex';
 import { getSettingsSessionOrNull, getSettingsViewer } from '../_data/session';
 import {
   connectedAppsSummary,
   connectedAppsText,
 } from '../_lib/connectedAppsLine';
-import { plexStateOf } from '../_lib/plexState';
 import type { SettingsSectionId } from '../_lib/sections';
 import { servicesLine } from '../_lib/servicesLine';
-import { FailedLine } from './LineSkeleton';
-import LocalMoment from './LocalMoment';
 
 const DAY = 24 * 60 * 60 * 1000;
 

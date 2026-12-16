@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import PrefetchProvider from '@/lib/navigation/PrefetchProvider';
-import { HOVER_INTENT_MS, resetIntents } from '@/lib/navigation/useLinkIntent';
+import { HOVER_INTENT_MS } from '@/lib/navigation/useHoverIntent';
+import { resetIntents } from '@/lib/navigation/useLinkIntent';
 
 import { countFetch, PREFETCH_FETCH_LIMIT } from './prefetchBudget';
 import TileLink from './TileLink';

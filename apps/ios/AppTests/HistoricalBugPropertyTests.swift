@@ -270,14 +270,16 @@ struct HistoricalBugPropertyTests {
         #expect(size.height >= 100)
     }
 
-    // MARK: - bdddd53ab & 8b1c038bd: Day zero's Get started copy
+    // MARK: - bdddd53ab & 8b1c038bd: Day zero's setup copy
 
+    /// Finish setting up never offers a CSV or
+    /// Trakt import, in its row or its empty states.
     @Test func demoDayZeroNeverOffersCsvOrTrakt() throws {
         let dayZero = try JSONDecoder().decode(ProfileOverview.self, from: Data(DemoProfileData.overviewDayZero.utf8))
-        let steps = try #require(dayZero.owner?.getStarted?.steps.filter { $0.kind != .history })
-        #expect(steps.count == 2)
-        for step in steps {
-            let haystack = "\(step.title) \(step.body)"
+        let setup = try #require(dayZero.owner?.setup)
+        let empties = [setup.empty.thisWeek]
+        let words = [setup.title, setup.line, setup.action] + empties.flatMap { [$0.title, $0.body, $0.action] }
+        for haystack in words {
             #expect(!haystack.localizedStandardContains("csv"))
             #expect(!haystack.localizedStandardContains("trakt"))
         }
@@ -447,7 +449,7 @@ struct HistoricalBugPropertyTests {
 
         for (pose, width) in [(Pose.closed, CGFloat(336)), (.wide, CGFloat(887))] {
             let sectionHost = UIHostingController(
-                rootView: ThisWeekGhost(count: 2)
+                rootView: ThisWeekGhost(count: 2, head: .sample)
                     .frame(width: width)
                     .environment(\.pose, pose)
             )
@@ -464,13 +466,13 @@ struct HistoricalBugPropertyTests {
             let width = CGFloat(336)
             // Each at its own height: the section stretches to a taller offer.
             let ghostHost = UIHostingController(
-                rootView: ThisWeekGhost(count: count)
+                rootView: ThisWeekGhost(count: count, head: .sample)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(width: width)
                     .environment(\.pose, .closed)
             )
             let loadedHost = UIHostingController(
-                rootView: ThisWeekSection(items: Array(week.prefix(count)))
+                rootView: ThisWeekSection(items: Array(week.prefix(count)), head: .sample)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(width: width)
                     .environment(model)
@@ -1032,7 +1034,7 @@ extension WindowSuites {
             let root = ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s24) {
                     ContinueWatchingGhost(data: continueWatching)
-                    ThisWeekGhost(count: 3)
+                    ThisWeekGhost(count: 3, head: .sample)
                 }
             }
             .safeAreaInset(edge: .trailing, spacing: 0) {

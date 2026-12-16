@@ -1,8 +1,7 @@
+import Flag from '@/components/services/Flag';
 import { HIT_ALL } from '@/components/ui/button/hitArea';
 import { globeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-
-import Flag from './Flag';
 
 type Place = Readonly<{ code: string; name: string }>;
 

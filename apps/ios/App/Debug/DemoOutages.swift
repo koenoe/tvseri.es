@@ -29,6 +29,9 @@ nonisolated final class DemoOutages: Sendable {
         case followUnknown
         case countsUnknown
         case ownerLanes
+        /// The welcome's own answer (`GET /api/app/welcome`): 503 until
+        /// `heal()`, so its failed screen and Try again can be reached.
+        case welcome
     }
 
     private let outages: Set<Outage>
@@ -46,7 +49,7 @@ nonisolated final class DemoOutages: Sendable {
     /// The handle with no member behind it.
     static let ghost = "ghost"
 
-    /// From now on the next pages answer.
+    /// From now on the next pages, and the welcome, answer.
     func heal() {
         state.withLock { $0.healed = true }
     }
@@ -54,6 +57,9 @@ nonisolated final class DemoOutages: Sendable {
     /// An outage's answer for this request, or nil for the demo's own.
     func answer(_ request: URLRequest) -> (status: Int, body: String)? {
         guard let url = request.url, request.httpMethod ?? "GET" == "GET" else { return nil }
+        if outages.contains(.welcome), url.path() == "/api/app/welcome", !state.withLock({ $0.healed }) {
+            return (503, #"{"error":"Unavailable"}"#)
+        }
         let parts = url.path().split(separator: "/").map(String.init) // api app u :username :endpoint …
         guard parts.count >= 4, parts[0] == "api", parts[1] == "app", parts[2] == "u" else { return nil }
         if parts[3] == Self.ghost {

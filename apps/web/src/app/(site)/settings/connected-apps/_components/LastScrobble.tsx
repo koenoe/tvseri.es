@@ -1,7 +1,7 @@
 import { episodeCode } from '@tvseri.es/schemas';
 import Image from 'next/image';
 import type { ReactNode } from 'react';
-
+import LocalMoment from '@/components/connections/LocalMoment';
 import CrossFade from '@/components/motion/CrossFade';
 import CodeBadge from '@/components/ui/button/CodeBadge';
 import { clockGlyph, eyeGlyph } from '@/components/ui/icon/glyphs';
@@ -11,8 +11,6 @@ import { PICTURE_LAYER } from '@/components/ui/picture/pictureSurface';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import TitleArt, { TitleArtShade } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
-
-import LocalMoment from '../../_components/LocalMoment';
 
 export type LastShow = Readonly<{
   backdrop: string | null;

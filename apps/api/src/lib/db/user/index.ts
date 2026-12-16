@@ -91,7 +91,6 @@ export const findUser = async (
     email,
     followerCount,
     followingCount,
-    getStartedDoneAt,
     lastActiveAt,
     lastImport,
     lastRecheckAt,
@@ -111,7 +110,6 @@ export const findUser = async (
     email,
     followerCount,
     followingCount,
-    getStartedDoneAt,
     id,
     lastActiveAt,
     lastImport,
@@ -467,29 +465,6 @@ export const stampWelcome = async (
     }
     throw error;
   }
-};
-
-/**
- * Stamps when Get started was first completed. Never rewrites the item
- * or bumps `updatedAt`. Returns `now` when this call stamped it; null when
- * it was stamped before or the user is gone.
- */
-export const markGetStartedDone = async (
-  userId: string,
-  now: number,
-): Promise<number | null> => {
-  return (await writeIf(
-    new UpdateItemCommand({
-      ConditionExpression:
-        'attribute_exists(pk) AND attribute_not_exists(getStartedDoneAt)',
-      ExpressionAttributeValues: marshall({ ':now': now }),
-      Key: marshall({ pk: userKey(userId) }),
-      TableName: Resource.Users.name,
-      UpdateExpression: 'SET getStartedDoneAt = :now',
-    }),
-  ))
-    ? now
-    : null;
 };
 
 /**

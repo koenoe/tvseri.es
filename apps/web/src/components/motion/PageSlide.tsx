@@ -80,6 +80,7 @@ function Page({
       className={classes}
       custom={direction}
       exit="exit"
+      inert={leaving}
       initial="enter"
       ref={ref}
       variants={variants}

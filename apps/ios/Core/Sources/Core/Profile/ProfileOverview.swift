@@ -78,44 +78,6 @@ public struct ProfileOverview: Sendable, Equatable {
         public var year: Int
     }
 
-    public struct GetStarted: Decodable, Sendable, Equatable {
-        public struct Step: Decodable, Sendable, Equatable, Identifiable {
-            public enum Kind: String, OpenEnum {
-                case alreadySeen
-                case history
-                case services
-                case unknown
-            }
-
-            public var id: String { "\(kind.rawValue)-\(title)" }
-            public var body: String
-            public var done: Bool
-            public var kind: Kind
-            public var title: String
-        }
-
-        public struct Service: Decodable, Sendable, Equatable, Identifiable {
-            public var id: Int
-            public var logo: String
-            public var name: String
-            public var selected: Bool
-        }
-
-        public struct Show: Decodable, Sendable, Equatable, Identifiable {
-            public var id: Int { seriesId }
-            public var backdropColor: String
-            public var poster: String
-            public var seriesId: Int
-            public var slug: String
-            public var title: String
-        }
-
-        public var doneCount: Int
-        public var regionServices: [Service]
-        public var seenSuggestions: [Show]
-        public var steps: [Step]
-    }
-
     public struct BorrowedPick: Decodable, Sendable, Equatable, Identifiable {
         public var id: Int { seriesId }
         public var backdrop: String
@@ -345,18 +307,19 @@ public struct ProfileOverview: Sendable, Equatable {
     }
 
     /// The owner's lanes, each decoded on its own (`section`): nil is a lane
-    /// this build couldn't read, drawn as its failed block. `getStarted` is
-    /// nil by design once it's done, so a failed one just hides.
+    /// this build couldn't read, drawn as its failed block. `setup` is nil
+    /// by design once it's done, so a failed one just hides.
     public struct Owner: Sendable, Equatable {
         public var almostDone: AlmostDone?
         public var catchingUp: CatchingUp?
         public var circle: Circle?
         public var comingUp: ComingUp?
-        public var getStarted: GetStarted?
         public var outNow: OutNow?
         public var paused: Paused?
         public var pickOne: PickOne?
         public var seasonLedger: SeasonLedger?
+        /// Finish setting up, above Up next; nil once done or gone.
+        public var setup: AppSetup?
         public var upNext: UpNext?
     }
 
@@ -522,7 +485,7 @@ extension ProfileOverview: Decodable {
 
 extension ProfileOverview.Owner: Decodable {
     private enum CodingKeys: String, CodingKey {
-        case almostDone, catchingUp, circle, comingUp, getStarted, outNow, paused, pickOne, seasonLedger, upNext
+        case almostDone, catchingUp, circle, comingUp, outNow, paused, pickOne, seasonLedger, setup, upNext
     }
 
     public init(from decoder: any Decoder) throws {
@@ -531,7 +494,7 @@ extension ProfileOverview.Owner: Decodable {
         catchingUp = c.section(ProfileOverview.CatchingUp.self, forKey: .catchingUp)
         circle = c.section(ProfileOverview.Circle.self, forKey: .circle)
         comingUp = c.section(ProfileOverview.ComingUp.self, forKey: .comingUp)
-        getStarted = c.section(ProfileOverview.GetStarted.self, forKey: .getStarted)
+        setup = c.section(AppSetup.self, forKey: .setup)
         outNow = c.section(ProfileOverview.OutNow.self, forKey: .outNow)
         paused = c.section(ProfileOverview.Paused.self, forKey: .paused)
         pickOne = c.section(ProfileOverview.PickOne.self, forKey: .pickOne)

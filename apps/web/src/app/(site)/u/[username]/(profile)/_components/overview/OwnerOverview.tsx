@@ -1,19 +1,19 @@
+import { Suspense } from 'react';
+
 import type { Profile } from '../../_data/profile';
 
-import BlockError from '../blocks/BlockError';
 import Hole from '../blocks/Hole';
 import AlmostDone, { AlmostDoneSkeleton } from './AlmostDone';
 import CatchingUp, { CatchingUpSkeleton } from './CatchingUp';
 import ComingUp, { ComingUpSkeleton } from './ComingUp';
 import Favourites, { FavouritesSkeleton } from './Favourites';
 import FromYourCircle, { FromYourCircleSkeleton } from './FromYourCircle';
-import GetStarted from './GetStarted';
-import GetStartedGhost from './get-started/GetStartedGhost';
 import OutNow, { OutNowSkeleton } from './OutNow';
+import OwnerSetup, { OwnerSetupSkeleton } from './OwnerSetup';
 import Paused, { PausedSkeleton } from './Paused';
 import RecentlyWatched, { RecentlyWatchedSkeleton } from './RecentlyWatched';
 import SeasonLedger, { SeasonLedgerSkeleton } from './SeasonLedger';
-import UpNext, { UpNextSkeleton } from './UpNext';
+import UpNext, { OwnerUpNextSkeleton } from './UpNext';
 
 /**
  * The overview is fetched once per render (`loadOverview`); every block streams
@@ -24,17 +24,12 @@ export default function OwnerOverview({
 }: Readonly<{ profile: Profile }>) {
   return (
     <>
-      {/* One hole: a new user's Get started arrives with Up next, so it
-          never pushes the page down after the fact */}
-      <Hole
-        className="flex flex-col gap-12"
-        fallback={<UpNextSkeleton visitor={false} />}
-        title="Up next"
-      >
-        {/* its own failure: the profile's centred card over its ghost */}
-        <BlockError fallback={<GetStartedGhost />} title="Get started">
-          <GetStarted profile={profile} />
-        </BlockError>
+      {/* its own hole, so its read never holds Up next back; closed, it
+          draws nothing and leaves no gap in the column */}
+      <Suspense fallback={<OwnerSetupSkeleton />}>
+        <OwnerSetup profile={profile} />
+      </Suspense>
+      <Hole fallback={<OwnerUpNextSkeleton />} title="Up next">
         <UpNext profile={profile} />
       </Hole>
       {/* two lanes from 1280px, where each is 416px; below that

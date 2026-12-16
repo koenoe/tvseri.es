@@ -162,8 +162,8 @@ app.get(
 );
 
 /**
- * Known for: his five most widely seen works, ranked from TMDB's known-for
- * search and his stored credits (`rankKnownFor`). Under `/ranked` because
+ * Known for: their five most widely seen works, ranked from TMDB's known-for
+ * search and their stored credits (`rankKnownFor`). Under `/ranked` because
  * `/known-for` once served TMDB's raw list, which the CDN may still hold.
  */
 app.get(

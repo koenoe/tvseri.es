@@ -88,20 +88,25 @@ export { MAX_TMDB_ID_DIGITS, TMDB_ID_PATTERN } from './tmdbId';
 export { MAX_EPISODES_PER_SERIES_MARK } from './watched';
 export { WEB_VITALS_SAMPLE_RATE } from './webVitals';
 
+/**
+ * The provider tables below are keyed by `providerKeyOf` (utils): a
+ * connectable service by its service ("disney", whatever TMDB names it in a
+ * region: "Disney Plus", "Disney+"), any other provider by TMDB's name.
+ */
 export const WATCH_PROVIDER_PREDEFINED_COLOR: Readonly<Record<string, string>> =
   {
-    'Amazon Prime Video': '#00A8E1',
-    'BBC iPlayer': '#FF4E98',
-    'Disney+': '#0E47BA',
+    bbc: '#FF4E98',
+    disney: '#0E47BA',
     ITVX: '#102C3D',
-    Netflix: '#E50914',
     'Now TV': '#00818A',
+    netflix: '#E50914',
+    prime: '#00A8E1',
     Unknown: '#000000',
   };
 
 export const WATCH_PROVIDER_PRIORITY: Readonly<Record<string, number>> = {
-  'Apple TV+': -5,
-  'BBC iPlayer': -10,
-  Netflix: 0,
+  appletv: -5,
+  bbc: -10,
+  netflix: 0,
   'Sky Go': 1000, // needs a Sky TV subscription, so it sorts last
 };

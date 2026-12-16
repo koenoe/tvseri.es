@@ -76,6 +76,17 @@ export const connectionServiceOf = (
 };
 
 /**
+ * A provider's key in the constants' provider tables (its colour, its
+ * order): the connectable service it is, else TMDB's name for it. An answer
+ * cached without an id is read by its name alone.
+ */
+export const providerKeyOf = (
+  provider: Readonly<{ id?: number | null; name: string }>,
+): string =>
+  connectionServiceOf({ id: provider.id ?? -1, name: provider.name }) ??
+  provider.name;
+
+/**
  * The service a provider is the same pick as, in any region: the
  * connectable service it is (Prime Video under 9 and 119), but never a plan
  * of one (Netflix with Ads syncs as Netflix, yet is its own pick: owner,

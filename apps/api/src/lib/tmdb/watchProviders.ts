@@ -3,6 +3,7 @@ import type {
   TmdbTvSeriesWatchProviders,
   WatchProvider,
 } from '@tvseri.es/schemas';
+import { providerKeyOf } from '@tvseri.es/utils';
 import { tmdbFetch } from '@/lib/tmdb/client';
 import { readSeriesBundle } from '@/lib/tmdb/seriesBundle';
 import { toWatchProvider } from '@/lib/watchProviders';
@@ -35,6 +36,20 @@ export async function fetchTvSeriesWatchProviders(
   return providersIn(series?.['watch/providers'], region);
 }
 
+/** Our order for a provider, else TMDB's */
+const priorityOf = (
+  provider: Readonly<{
+    display_priority?: number;
+    provider_id: number;
+    provider_name: string;
+  }>,
+) =>
+  WATCH_PROVIDER_PRIORITY[
+    providerKeyOf({ id: provider.provider_id, name: provider.provider_name })
+  ] ??
+  provider.display_priority ??
+  0;
+
 /** A region's offers we show, in our order */
 function providersIn(
   watchProviders: TmdbTvSeriesWatchProviders | undefined,
@@ -50,13 +65,7 @@ function providersIn(
   const providers = [...offersOf('free'), ...offersOf('ads'), ...flatrate];
 
   return providers
-    .sort((a, b) => {
-      const aPriority =
-        WATCH_PROVIDER_PRIORITY[a.provider_name] ?? a.display_priority ?? 0;
-      const bPriority =
-        WATCH_PROVIDER_PRIORITY[b.provider_name] ?? b.display_priority ?? 0;
-      return aPriority - bPriority;
-    })
+    .sort((a, b) => priorityOf(a) - priorityOf(b))
     .map(fromTmdbProvider);
 }
 

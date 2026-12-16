@@ -214,6 +214,7 @@ export {
   connectionServiceOf,
   isPlexProvider,
   pickedServiceOf,
+  providerKeyOf,
   sameService,
 } from './watchProviders/connectionService';
 export {

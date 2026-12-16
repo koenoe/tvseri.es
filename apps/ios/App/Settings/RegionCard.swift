@@ -9,6 +9,18 @@ struct RegionCard: View {
     @Binding var picking: Bool
     let onPick: (String) -> Void
 
+    static let lineFrame = "region-line"
+    static let changeFrame = "region-change"
+
+    /// Below this the card is the web's phone grid (`REGION_CARD_CLASS`):
+    /// flag, name and Change on the first row, the line under them at the
+    /// card's width. Beside the name and Change it ran to four lines in the
+    /// Settings sheet (owner, 16 Dec); from here it fits in two.
+    private static let lineBesideMinWidth: CGFloat = 560
+
+    @State private var width: CGFloat = 0
+    private var lineBelow: Bool { width < Self.lineBesideMinWidth }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.redactionReasons) private var redaction
 
@@ -19,6 +31,19 @@ struct RegionCard: View {
             .kitFont(.meta)
             .foregroundStyle(.white.opacity(0.6))
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // Redacted text sets narrower than drawn text, so the ghost could wrap a
+    // line fewer: the drawn line, unseen, sizes the box and the ghost bars
+    // sit in it.
+    private var line: some View {
+        lineText
+            .opacity(ghost ? 0 : 1)
+            .unredacted()
+            .overlay(alignment: .topLeading) {
+                if ghost { lineText }
+            }
+            .recordsSnapshotFrame(Self.lineFrame)
     }
 
     var body: some View {
@@ -35,18 +60,12 @@ struct RegionCard: View {
                         .kitFont(.title3)
                         .foregroundStyle(.white)
                         .lineLimit(1)
-                    // Redacted text sets narrower than drawn text, so the
-                    // ghost could wrap a line fewer: the drawn line, unseen,
-                    // sizes the box and the ghost bars sit in it.
-                    lineText
-                        .opacity(ghost ? 0 : 1)
-                        .unredacted()
-                        .overlay(alignment: .topLeading) {
-                            if ghost { lineText }
-                        }
+                    if !lineBelow { line }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
+                // One element in either layout: the name, then the line
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: "\(page.region.name), \(page.region.line)"))
                 Button {
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) { picking.toggle() }
                 } label: {
@@ -60,6 +79,11 @@ struct RegionCard: View {
                 }
                 .buttonStyle(.borderedCapsule(.sm, active: picking))
                 .accessibilityValue(Text(verbatim: page.region.name))
+                .recordsSnapshotFrame(Self.changeFrame)
+            }
+            if lineBelow {
+                // Spoken with the name (above)
+                line.accessibilityHidden(true)
             }
             if picking {
                 CountryPicker(countries: page.countries, selected: page.region.code, onPick: onPick)
@@ -68,6 +92,7 @@ struct RegionCard: View {
         }
         .padding(Spacing.cardPad)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .settingsCard()
     }
 }

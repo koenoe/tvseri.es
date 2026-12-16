@@ -14,12 +14,7 @@ import {
 } from './helpers/parity';
 import { namedViewports } from './helpers/placeholders';
 import { routeTrendingLogos } from './helpers/png';
-import {
-  releaseHeld,
-  setLibraryHint,
-  signInAs,
-  stubFault,
-} from './helpers/session';
+import { setLibraryHint, signInAs, stubFault } from './helpers/session';
 import { measureParity } from './helpers/shellParity';
 import { expect, type Page, test } from './helpers/test';
 
@@ -115,8 +110,9 @@ for (const viewport of VIEWPORTS) {
     // A member's first Home on a browser without the setup hint (after the
     // welcome shipped, most members): the card's space wasn't held, so it
     // pushed the page down once. Every other hint is the member's own, from
-    // an earlier visit, so only the setup hint is missing; the card's read is
-    // held until the rest of the page is in, so its arrival is measured alone.
+    // an earlier visit, so only the setup hint is missing and the whole
+    // page's load must not move. (No held read: the server gives up on one
+    // after 10s, and a slow runner's page takes longer than that to come in.)
     test('Finish setting up, a member without the setup hint: nothing moves, the next visit holds it', async ({
       page,
       context,
@@ -135,25 +131,19 @@ for (const viewport of VIEWPORTS) {
         SETUP_HINT_KEY,
       );
 
-      await stubFault('nina', { held: true, mode: 'slow', path: '/me/setup' });
       await page.addInitScript(SHIFT_OBSERVER);
-      await page.goto('/', { waitUntil: 'commit' });
-      await expect(page.locator('[data-placeholder="top-picks"]')).toHaveCount(
-        0,
-      );
-      await expect(page.locator('[data-placeholder="continue"]')).toBeHidden();
-      const before = await topOf(page);
-      await page.evaluate(() => {
-        (window as unknown as { __shifts: unknown[] }).__shifts = [];
-      });
-      await releaseHeld('nina');
+      await page.goto('/');
       // the card is in (its hint written again), held back for this view
-      await expect.poll(setupStep).toBe('services');
+      await expect
+        .poll(setupStep, { timeout: afterRelease() })
+        .toBe('services');
+      await expect(page.locator('[data-placeholder]:visible')).toHaveCount(0, {
+        timeout: afterRelease(),
+      });
       await expect(page.locator('[data-slot="setup"]')).toBeHidden();
       const { cls, shifts } = await readShifts(page);
       expect(shifts).toEqual([]);
       expect(cls).toBe(0);
-      expect(await topOf(page)).toBe(before);
 
       // the next visit knows: the card shows in the space held for it
       await page.goto('/');

@@ -16,7 +16,7 @@ import {
 } from '../layout';
 
 /** A text line's ghost on the page, and on a card (`BAR_OVER`) */
-export const BAR = cn('block rounded-4', GHOST_FILL);
+const BAR = cn('block rounded-4', GHOST_FILL);
 export const BAR_OVER = cn('block rounded-4', GHOST_FILL_OVER);
 
 /**

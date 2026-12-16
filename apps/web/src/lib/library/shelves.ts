@@ -48,15 +48,16 @@ export type ShelfMeta = Readonly<{
   action: Action | null;
 }>;
 
-const SHELF_GLYPH: Readonly<Record<LibraryShelf, Glyph | ToggleGlyph>> = {
-  all: showGlyph,
-  favourites: heartGlyph,
-  finished: completeGlyph,
-  stopped: stopGlyph,
-  'up-to-date': checkGlyph,
-  watching: progressGlyph,
-  watchlist: bookmarkGlyph,
-};
+export const SHELF_GLYPH: Readonly<Record<LibraryShelf, Glyph | ToggleGlyph>> =
+  {
+    all: showGlyph,
+    favourites: heartGlyph,
+    finished: completeGlyph,
+    stopped: stopGlyph,
+    'up-to-date': checkGlyph,
+    watching: progressGlyph,
+    watchlist: bookmarkGlyph,
+  };
 
 const ACTION_GLYPH: Readonly<Record<BulkLibraryOp, Glyph | ToggleGlyph>> = {
   'favourites-add': heartGlyph,
@@ -80,7 +81,7 @@ function shelfMeta(shelf: LibraryShelf): ShelfMeta {
 }
 
 /**
- * The eight shelves (the nav's order is `LIBRARY_SHELVES`). The line is
+ * The seven shelves (the nav's order is `LIBRARY_SHELVES`). The line is
  * static in the shell, so there is no count in All's line.
  */
 export const SHELVES: Readonly<Record<LibraryShelf, ShelfMeta>> = {

@@ -11,7 +11,7 @@ import { FLAT, PULSE } from '@/components/ui/ghost/ghosts';
 import cn from '@/lib/cn';
 import {
   chipLabel,
-  isPressedChip,
+  isWatchedChip,
   type SheetChip,
 } from '@/lib/marking/history/chips';
 import { type RunCommit, runSpan } from './paint';
@@ -71,7 +71,8 @@ function ChipGrid({
             : 'run'
           : undefined;
         const title = titles[index] ?? '';
-        const pressed = isPressedChip(chip.state);
+        // watched and "I don't remember" chips are pressed (`aria-pressed`)
+        const pressed = isWatchedChip(chip.state);
         // the paint gesture finds the chip under the pointer by `data-chip`
         return (
           <EpisodeChip

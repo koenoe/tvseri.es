@@ -100,7 +100,6 @@ describe('tally', () => {
     );
     expect(tally(chips)).toEqual({
       aired: 4,
-      percentage: 25,
       state: 'part',
       watched: 1,
     });

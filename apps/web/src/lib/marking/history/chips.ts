@@ -19,9 +19,6 @@ export type SetState = 'w' | 'part' | '';
 export const isWatchedChip = (state: ChipState) =>
   state === 'w' || state === 'nd';
 
-/** Watched and "I don't remember" chips are pressed (`aria-pressed`). */
-export const isPressedChip = isWatchedChip;
-
 const sameRef = (a: EpisodeRef | null, b: EpisodeRef) =>
   a !== null &&
   a.seasonNumber === b.seasonNumber &&
@@ -89,8 +86,6 @@ export type Tally = Readonly<{
   aired: number;
   /** `w` once done: one watched and nothing aired open, skips included. */
   state: SetState;
-  /** Watched share of the aired episodes, 0–100. */
-  percentage: number;
 }>;
 
 /** "9 of 10": a season's (or the show's) progress over its aired episodes. */
@@ -106,7 +101,6 @@ export function tally(chips: ReadonlyArray<SheetChip>): Tally {
       : '';
   return {
     aired: aired.length,
-    percentage: aired.length ? Math.round((watched / aired.length) * 100) : 0,
     state,
     watched,
   };

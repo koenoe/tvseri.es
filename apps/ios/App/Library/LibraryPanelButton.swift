@@ -11,20 +11,9 @@ import SwiftUI
 /// move with it.
 struct LibraryPanelButton: View {
     @Environment(LibraryNavigation.self) private var navigation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.legibilityWeight) private var legibility
 
     var body: some View {
-        let shown = navigation.menuShown
-        Button {
-            withAnimation(reduceMotion ? nil : .default) {
-                navigation.toggleMenu()
-            }
-        } label: {
-            Label(shown ? .libraryPanelHide : .libraryPanelShow, glyph: .panelLeft22, bold: legibility == .bold)
-        }
-        .accessibilityIdentifier("side-panel-toggle")
-        .sensoryFeedback(.selection, trigger: shown)
+        SidebarToggleButton(shown: navigation.menuShown) { navigation.toggleMenu() }
     }
 }
 

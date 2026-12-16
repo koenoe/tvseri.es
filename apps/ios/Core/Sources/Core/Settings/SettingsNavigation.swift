@@ -22,8 +22,15 @@ public struct SettingsNavigation: Equatable, Sendable {
     public private(set) var pushed: SettingsSection?
     public private(set) var selected: SettingsSection?
     public private(set) var licence: String?
+    /// Open wide, the list put away for the section's room: open on every
+    /// opening of Settings, and only its button moves it
+    public private(set) var sidebarHidden = false
 
     public init() {}
+
+    public mutating func toggleSidebar() {
+        sidebarHidden.toggle()
+    }
 
     public mutating func open(_ section: SettingsSection) {
         pushed = section

@@ -33,7 +33,7 @@ extension WindowSuites {
             Self.record("connected apps \(poseName): first card \(elapsed.ms) ms, longest main-thread wait \(longest.ms) ms")
             #expect(longest < Self.budget, "\(poseName): the main thread stalled \(longest.ms) ms")
 
-            let status = await element(in: window) { $0.contains("Syncing · Robin · last sync") }
+            let status = await element(in: window) { $0.contains(MiddleDot.keptWithPartBefore("Syncing · Robin · last sync")) }
             #expect(status != nil, "\(poseName): no status line with its moment")
             if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
                 _ = await SnapshotWindow.settle()
@@ -74,6 +74,110 @@ extension WindowSuites {
             }
         }
 
+        /// Every status the server words, with a long service and profile
+        /// name, closed (the narrowest): each separator stays with the part
+        /// before it, so a wrapped line never starts with "·"
+        @Test(arguments: ["linked", "first-sync", "signed-out"])
+        func aLongStatusWrapsWithItsSeparatorsBehind(_ name: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let answer = try Self.contract("connections/\(name).json")
+                .replacing("Robin", with: "Alexandra Montgomery-Whitfield")
+                .replacing("\"name\": \"Netflix\"", with: "\"name\": \"Netflix Standard with Adverts\"")
+            let window = try await show(pose: pose, answer: answer)
+            defer { window.isHidden = true }
+
+            let status = await element(in: window) { $0.contains("\u{00A0}· ") }
+            #expect(status != nil, "\(name): no status with its dots kept")
+            #expect(AccessibilityTree.first(in: window, where: { $0.contains(" · ") && $0.contains("Montgomery") }) == nil, "\(name): a dot free to start a line")
+            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
+                _ = await SnapshotWindow.settle()
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "settings-connected-apps-long-\(name)-closed.png"))
+            }
+        }
+
+        /// Settings' card hides what is behind it, closed and open wide:
+        /// over bright art it draws the very pixels it draws over the
+        /// ground, glass left only on the floating controls (owner, 16 Dec:
+        /// open wide over Home, the art bled through behind the cards)
+        @Test(arguments: ["closed", "wide"])
+        func settingsCardShowsNothingOfThePageBehind(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            var drawn: [Bool: (image: UIImage, surface: CGRect)] = [:]
+            for overArt in [false, true] {
+                let window = try await show(pose: pose, answer: Self.contract("connections/linked.json"), overArt: overArt)
+                _ = await element(in: window) { $0.hasPrefix("Netflix") }
+                _ = await SnapshotWindow.settle()
+                let surface = try #require(SnapshotFrames.frames["overlay-surface"], "\(poseName): no card")
+                let image = SnapshotWindow.draw(window)
+                drawn[overArt] = (image, surface)
+                window.isHidden = true
+                if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
+                    SnapshotPNG.write(image, to: URL(filePath: folder).appending(path: "settings-connected-apps-\(overArt ? "over-art" : "over-ground")-\(poseName).png"))
+                }
+            }
+            let ground = try #require(drawn[false]), art = try #require(drawn[true])
+            // The card's empty corners: the sidebar's foot and the header's
+            // far end, away from every card and logo
+            let surface = ground.surface
+            let points = [
+                CGPoint(x: surface.minX + 40, y: surface.maxY - 40),
+                CGPoint(x: surface.maxX - 40, y: surface.maxY - 40),
+                CGPoint(x: surface.midX, y: surface.minY + 6),
+            ]
+            for point in points {
+                let a = try Self.pixel(ground.image, at: point), b = try Self.pixel(art.image, at: point)
+                let difference = zip(a, b).map { abs(Int($0) - Int($1)) }.max() ?? 0
+                Self.record("settings card \(poseName) at \(Int(point.x)),\(Int(point.y)): over the ground \(a), over art \(b)")
+                #expect(difference <= 2, "\(poseName): the page shows through at \(point): \(a) over the ground, \(b) over art")
+            }
+        }
+
+        /// One pixel's RGB, the point in the window's points
+        private static func pixel(_ image: UIImage, at point: CGPoint) throws -> [UInt8] {
+            let cg = try #require(image.cgImage)
+            var bytes = [UInt8](repeating: 0, count: 4)
+            let context = try #require(CGContext(
+                data: &bytes, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ))
+            let x = (point.x * image.scale).rounded(.down), y = (point.y * image.scale).rounded(.down)
+            context.draw(cg, in: CGRect(x: -x, y: -(CGFloat(cg.height) - y - 1), width: CGFloat(cg.width), height: CGFloat(cg.height)))
+            return Array(bytes.prefix(3))
+        }
+
+        /// Open wide, the list's button puts it away for the section's room
+        /// and brings it back, named as the Library's ("Hide menu", "Show
+        /// menu"), the column moving without a dropped frame
+        @Test func openWideTheListGoesAwayAndComesBack() async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == "wide" })
+            let window = try await show(pose: pose, answer: Self.contract("connections/linked.json"))
+            defer { window.isHidden = true }
+            _ = await element(in: window) { $0.hasPrefix("Netflix") }
+            _ = await SnapshotWindow.settle()
+            Self.shoot(window, "settings-connected-apps-sidebar-open-wide")
+
+            let hide = try #require(await element(in: window) { $0 == "Hide menu" }, "no Hide menu")
+            #expect(AccessibilityTree.first(in: window, where: { $0.hasPrefix("Profile") }) != nil)
+            let frames = FrameGaps()
+            _ = hide.accessibilityActivate()
+            let show = await element(in: window) { $0 == "Show menu" }
+            _ = await SnapshotWindow.settle()
+            let collapse = frames.stop()
+            Self.record("settings sidebar collapse: \(collapse.frames) frames at \(Int(collapse.rate)) Hz, \(collapse.dropped) dropped, longest \(collapse.longest.ms) ms")
+            #expect(show != nil, "no Show menu once collapsed")
+            #expect(AccessibilityTree.first(in: window, where: { $0.hasPrefix("Profile") }) == nil, "the list stayed")
+            #expect(collapse.dropped == 0, "\(collapse.dropped) frames dropped (longest \(collapse.longest.ms) ms)")
+            Self.shoot(window, "settings-connected-apps-sidebar-collapsed-wide")
+
+            _ = show?.accessibilityActivate()
+            #expect(await element(in: window) { $0 == "Hide menu" } != nil, "the list didn't come back")
+        }
+
+        private static func shoot(_ window: UIWindow, _ name: String) {
+            guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
+            SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "\(name).png"))
+        }
+
         /// "Sync since" as the popover draws it, today picked (the month's
         /// selected day must read against its tint)
         @Test func theDayPickerReadsWithTodayPicked() async throws {
@@ -108,55 +212,131 @@ extension WindowSuites {
         }
 
         /// The sign-in: Done is the toolbar's confirmation, Close its
-        /// cancellation, Back and Forward the bottom bar; the hint in the
-        /// server's words over the page. The page here is blank: no service
-        /// is ever loaded by a test.
-        @Test(arguments: ["closed", "tall", "wide"])
-        func theSignInsDoneIsTheToolbarsConfirmation(_ poseName: String) async throws {
+        /// cancellation, both in the bar across the top; Back and Forward
+        /// the bottom bar, across the bottom in every pose; the hint in the
+        /// server's words under the top bar. Nothing over the page. The page
+        /// here is blank: no service is ever loaded by a test.
+        ///
+        /// Open wide only: the simulator's scene is open wide, and a sheet's
+        /// bars lay out against the scene, not a test window's pose (held
+        /// tall the bottom bar sat at the scene's 669 pt); the device shows
+        /// the other poses.
+        @Test(arguments: ["wide"])
+        func theSignInsBarsRunAcrossTheTopAndBottom(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let signIn = try Self.blankSignIn()
             // The sheet as the window's root: a cover in a pose window lays
             // its bars out against the simulator's own scene, not the pose.
-            // The first sign-in also starts WebKit's processes (about 110 ms
-            // on the main thread, once per launch); measured warm, as the
-            // page's own cost.
-            func sheet(_ web: ConnectionWebPage) -> some View {
-                ConnectionSignInSheet(service: "netflix", signIn: signIn, web: web, done: "Done", unreachable: "") { _ in }
-                    .environment(model)
-            }
-            let warm = try SnapshotWindow.show(sheet(ConnectionWebPage(signIn: signIn)), in: pose)
+            let sheet = ConnectionSignInSheet(service: "netflix", signIn: signIn, web: ConnectionWebPage(signIn: signIn), done: "Done", unreachable: "") { _ in }
+                .environment(model)
             AccessibilityTree.enable()
-            _ = await element(in: warm) { $0 == "Done" }
-            warm.isHidden = true
-
-            // The page is made at Connect's tap, before the cover moves:
-            // its own cost, measured apart
-            let clock = ContinuousClock()
-            let made = clock.now
-            let web = ConnectionWebPage(signIn: signIn)
-            let making = clock.now - made
-            let watch = MainThreadWatch("sign-in \(poseName)")
-            let started = clock.now
-            let window = try SnapshotWindow.show(sheet(web), in: pose)
+            let window = try SnapshotWindow.show(sheet, in: pose)
             defer { window.isHidden = true }
 
-            let done = await element(in: window) { $0 == "Done" }
-            let elapsed = clock.now - started
-            let longest = watch.stop()
-            Self.record("sign-in \(poseName): page made at the tap \(making.ms) ms; Done shown \(elapsed.ms) ms, longest main-thread wait \(longest.ms) ms")
-            #expect(done != nil, "\(poseName): no Done")
-            #expect(longest < Self.signInBudget, "\(poseName): the main thread stalled \(longest.ms) ms")
-            #expect(AccessibilityTree.element(labelled: String(localized: .close), in: window) != nil, "\(poseName): no Close")
-            let hint = await element(in: window) { $0.hasPrefix("Sign in to Netflix") }
-            #expect(hint != nil, "\(poseName): no hint")
-            #expect(AccessibilityTree.element(labelled: String(localized: .back), in: window) != nil, "\(poseName): no Back")
-            #expect(AccessibilityTree.element(labelled: String(localized: .forward), in: window) != nil, "\(poseName): no Forward")
+            let done = try #require(await element(in: window) { $0 == "Done" }, "\(poseName): no Done")
+            let close = try #require(AccessibilityTree.element(labelled: String(localized: .close), in: window), "\(poseName): no Close")
+            let hint = try #require(await element(in: window) { $0.hasPrefix("Sign in to Netflix") }, "\(poseName): no hint")
+            let back = try #require(AccessibilityTree.element(labelled: String(localized: .back), in: window), "\(poseName): no Back")
+            let forward = try #require(AccessibilityTree.element(labelled: String(localized: .forward), in: window), "\(poseName): no Forward")
+            let frame = { (element: NSObject) in AccessibilityTree.frame(of: element, in: window) }
+            let bounds = window.bounds
+            // Close leading and Done trailing in the top bar, the hint under
+            // it (its element's frame runs up under the bar, so its foot)
+            #expect(frame(close).maxY < bounds.height * 0.2, "\(poseName): Close \(frame(close)) not in the top bar")
+            #expect(frame(done).maxY < bounds.height * 0.2, "\(poseName): Done \(frame(done)) not in the top bar")
+            #expect(frame(hint).maxY > frame(close).maxY, "\(poseName): the hint isn't under the bar")
+            #expect(frame(close).midX < bounds.midX, "\(poseName): Close not leading")
+            #expect(frame(done).midX > bounds.midX, "\(poseName): Done not trailing")
+            // Back and Forward in the bottom bar, side by side
+            #expect(frame(back).minY > bounds.height * 0.8, "\(poseName): Back \(frame(back)) not in the bottom bar")
+            #expect(abs(frame(back).midY - frame(forward).midY) < 1, "\(poseName): Back and Forward stacked")
+            #expect(frame(back).midX < frame(forward).midX)
             if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
                 _ = await SnapshotWindow.settle()
                 SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "connection-sign-in-\(poseName).png"))
             }
+        }
+
+        /// Connect's cover slides in without a dropped frame: the page, made
+        /// at the tap, attaches only once the cover rests, where its web
+        /// process's start (about 100 ms) no longer lands in the animation.
+        /// That start is measured apart, after the slide.
+        @Test func theSignInSlidesInWithoutADroppedFrame() async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == "tall" })
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            let signIn = try Self.blankSignIn()
+            let host = CoverHost()
+            let window = try SnapshotWindow.show(
+                CoverHostView(host: host) {
+                    ConnectionSignInSheet(service: "netflix", signIn: signIn, web: $0, done: "Done", unreachable: "") { _ in }
+                        .environment(model)
+                },
+                in: pose
+            )
+            defer { window.isHidden = true }
+            // Warm, once: WebKit's first start in a launch is not the slide's
+            host.web = ConnectionWebPage(signIn: signIn)
+            _ = await SnapshotWindow.frames(until: { Self.webView(in: window) != nil }, limit: 600)
+            host.web = nil
+            _ = await SnapshotWindow.frames(until: { window.rootViewController?.presentedViewController == nil }, limit: 600)
+            _ = await SnapshotWindow.settle()
+
+            // The tap's own work, before anything moves: the page is made
+            let tap = MainThreadWatch("sign-in tap")
+            let page = ConnectionWebPage(signIn: signIn)
+            let made = tap.stop()
+            let frames = FrameGaps()
+            let watch = MainThreadWatch("sign-in slide")
+            host.web = page
+            var coordinator: UIViewControllerTransitionCoordinator?
+            _ = await SnapshotWindow.frames(until: {
+                coordinator = window.rootViewController?.presentedViewController?.transitionCoordinator
+                return coordinator != nil
+            }, limit: 600)
+            // Stopped in the slide's own completion: the attach comes a turn
+            // after it, so a frame it holds is the attach's, not the slide's
+            let transition = try #require(coordinator, "the cover never slid")
+            let atRest: SlideEnd = await withCheckedContinuation { done in
+                transition.animate(alongsideTransition: nil) { _ in
+                    done.resume(returning: SlideEnd(frames: frames.stop(), wait: watch.stop(), attached: Self.webView(in: window) != nil))
+                }
+            }
+            let slide = atRest.frames
+            let slideWait = atRest.wait
+            let attachedEarly = atRest.attached
+
+            let attachWatch = MainThreadWatch("sign-in attach")
+            _ = await SnapshotWindow.frames(until: { Self.webView(in: window) != nil }, limit: 600)
+            _ = await SnapshotWindow.settle()
+            let attach = attachWatch.stop()
+            host.web = nil
+            _ = await SnapshotWindow.frames(until: { window.rootViewController?.presentedViewController == nil }, limit: 600)
+
+            Self.record("sign-in slide: \(slide.frames) frames at \(Int(slide.rate)) Hz, \(slide.dropped) dropped, longest frame \(slide.longest.ms) ms, longest main-thread wait \(slideWait.ms) ms; the page made at the tap in \(made.ms) ms and attached after the slide, its start \(attach.ms) ms")
+            #expect(!attachedEarly, "the page attached inside the slide")
+            #expect(slide.frames > 0)
+            #expect(slide.dropped == 0, "\(slide.dropped) frames dropped in the slide (longest \(slide.longest.ms) ms)")
+            #expect(attach < Self.attachBudget, "the page's start grew to \(attach.ms) ms")
+        }
+
+        /// What the slide's own completion saw
+        private struct SlideEnd {
+            let frames: FrameGaps.Report
+            let wait: Duration
+            let attached: Bool
+        }
+
+        private static func webView(in window: UIWindow) -> WKWebView? {
+            guard let root = window.rootViewController?.presentedViewController?.view else { return nil }
+            var stack: [UIView] = [root]
+            while let view = stack.popLast() {
+                if let web = view as? WKWebView { return web }
+                stack.append(contentsOf: view.subviews)
+            }
+            return nil
         }
 
         /// Debug on the simulator, warm: a frame and a half at 120 Hz is
@@ -164,12 +344,11 @@ extension WindowSuites {
         /// would feel.
         static let budget = Duration.milliseconds(100)
 
-        /// The sign-in's own line: attaching a `WebView` to a page on a
-        /// fresh in-memory session starts its web process, 90 to 125 ms on
-        /// the main thread whatever the sheet around it (making the page
-        /// costs 6). The store can't be kept warm: it must go with the
-        /// sign-in. Reported for a decision; a rise past this line fails.
-        static let signInBudget = Duration.milliseconds(150)
+        /// The page's attach, after the slide and while it still loads: a
+        /// fresh in-memory session starts WebKit's web process on the main
+        /// thread (80 to 125 ms measured), which no setting of ours shortens
+        /// and no animation shares; a rise past this line fails.
+        static let attachBudget = Duration.milliseconds(200)
 
         // MARK: Helpers
 
@@ -181,13 +360,13 @@ extension WindowSuites {
             try? (old + line + "\n").write(to: file, atomically: true, encoding: .utf8)
         }
 
-        private func show(pose: SnapshotWindow.Pose, answer: String) async throws -> UIWindow {
+        private func show(pose: SnapshotWindow.Pose, answer: String, overArt: Bool = false) async throws -> UIWindow {
             let model = DemoServices.model(.signedIn, answers: ["/api/app/me/connections": answer])
             await model.refresh()
             var navigation = SettingsNavigation()
             navigation.open(.connectedApps)
             SnapshotFrames.frames = [:]
-            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: pose.bar).environment(model), in: pose)
+            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: pose.bar, overArt: overArt).environment(model), in: pose)
             AccessibilityTree.enable()
             return window
         }

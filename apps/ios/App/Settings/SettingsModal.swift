@@ -28,6 +28,7 @@ struct SettingsModal: View {
             SettingsHeader(
                 title: title,
                 leading: navigation.leading(split: split),
+                sidebar: split ? SettingsHeader.Sidebar(shown: !navigation.sidebarHidden) { navigation.toggleSidebar() } : nil,
                 onClose: onClose,
                 onBack: { move { navigation.back() } }
             )
@@ -76,18 +77,20 @@ struct SettingsModal: View {
         let shown = navigation.shown(in: rows.sections)
         let page = navigation.page(split: true) ?? shown.map(SettingsNavigation.Page.section)
         return HStack(alignment: .top, spacing: 0) {
-            ScrollView {
-                list(shown: shown)
-                    .padding(.horizontal, Spacing.s12)
-                    .padding(.top, Spacing.s8)
-                    .padding(.bottom, Spacing.s24)
+            if !navigation.sidebarHidden {
+                ScrollView {
+                    list(shown: shown)
+                        .padding(.horizontal, Spacing.s12)
+                        .padding(.top, Spacing.s8)
+                        .padding(.bottom, Spacing.s24)
+                }
+                .frame(width: LibrarySidebarSurface.systemSidebarWidth)
+                .transition(SidebarMotion.transition(reduceMotion: reduceMotion))
             }
-            .frame(width: Self.sidebarWidth)
 
             ScrollView {
                 if let page {
                     pageView(page)
-                        .frame(maxWidth: Self.paneWidth, alignment: .leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, Spacing.s24)
                         .padding(.top, Spacing.s16)
@@ -96,12 +99,16 @@ struct SettingsModal: View {
                 }
             }
             .overlay(alignment: .leading) {
-                Rectangle()
-                    .fill(.white.opacity(0.08))
-                    .frame(width: 0.5)
-                    .accessibilityHidden(true)
+                if !navigation.sidebarHidden {
+                    Rectangle()
+                        .fill(.white.opacity(0.08))
+                        .frame(width: 0.5)
+                        .accessibilityHidden(true)
+                }
             }
         }
+        .clipped()
+        .animation(SidebarMotion.animation(reduceMotion: reduceMotion), value: navigation.sidebarHidden)
     }
 
     // MARK: Parts
@@ -183,7 +190,4 @@ struct SettingsModal: View {
         reduceMotion ? .opacity : .move(edge: edge).combined(with: .opacity)
     }
 
-    /// The board's sidebar, and the pane's measure beside it.
-    private static let sidebarWidth: CGFloat = 372
-    private static let paneWidth: CGFloat = 445
 }

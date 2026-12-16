@@ -27,8 +27,17 @@ struct SettingsForms {
     }
 
     func cardFill() -> some View {
-        CardLiquidGlassFill()
+        Self.surface
     }
+
+    /// Settings' card, closed and open wide: one opaque surface, the shade
+    /// the glass read over the ground (ground + 8% white). Settings is the
+    /// app's one full-size modal of dense content, and glass let the page's
+    /// art bleed through behind its cards (owner, 16 Dec: open wide over
+    /// Home, the glass far too light); the system's own sheet is glass only
+    /// at partial height and opaque full size. Glass stays on the floating
+    /// controls: × and the header's.
+    static let surface = Color(.ground).mix(with: .white, by: 0.08, in: .device)
 
     /// Mounted throughout open wide, so its removal animates.
     func panel(isOpen: Bool) -> some View {
@@ -40,7 +49,7 @@ struct SettingsForms {
         ) { _ in
             modal(split: true)
         } background: { _ in
-            PanelMaterialFill()
+            Self.surface
         }
     }
 

@@ -212,4 +212,18 @@ struct SettingsTests {
     private func decode(_ json: String) throws -> AppConfig {
         try JSONDecoder().decode(AppConfig.self, from: Data(json.utf8))
     }
+
+    /// Open wide, the list shows on every opening and only its button
+    /// moves it; a section picked or a step back leaves it as it is
+    @Test func theSidebarOpensShownAndOnlyItsButtonMovesIt() {
+        var navigation = SettingsNavigation()
+        #expect(!navigation.sidebarHidden)
+        navigation.toggleSidebar()
+        navigation.open(.connectedApps)
+        navigation.back()
+        #expect(navigation.sidebarHidden)
+        navigation.toggleSidebar()
+        #expect(!navigation.sidebarHidden)
+        #expect(!SettingsNavigation().sidebarHidden)
+    }
 }

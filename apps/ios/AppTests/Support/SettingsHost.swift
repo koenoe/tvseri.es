@@ -11,17 +11,28 @@ struct SettingsHost: View {
     let bar: CGFloat
     let presenter: OverlayPresenter<ShellSheet>
     let toast: ToastCenter
+    /// A bright stand-in for Home's art behind Settings, in place of the
+    /// plain ground: what the card's surface must not let through.
+    let overArt: Bool
 
-    init(navigation: SettingsNavigation, bar: CGFloat, presenter: OverlayPresenter<ShellSheet> = OverlayPresenter(), toast: ToastCenter = ToastCenter()) {
+    init(navigation: SettingsNavigation, bar: CGFloat, presenter: OverlayPresenter<ShellSheet> = OverlayPresenter(), toast: ToastCenter = ToastCenter(), overArt: Bool = false) {
         _navigation = State(initialValue: navigation)
         self.bar = bar
         self.presenter = presenter
         self.toast = toast
+        self.overArt = overArt
+    }
+
+    private var behind: AnyShapeStyle {
+        overArt
+            ? AnyShapeStyle(LinearGradient(colors: [Color.yellow, Color.orange, Color(red: 0.2, green: 0.8, blue: 0.9)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            : AnyShapeStyle(Color(.ground))
     }
 
     var body: some View {
         let forms = SettingsForms(navigation: $navigation, trailingBarInset: bar, toast: toast, onClose: { presenter.close() })
-        Color(.ground)
+        Rectangle()
+            .fill(behind)
             .ignoresSafeArea()
             .duoOverlays(presenter, toast: toast, trailingBarInset: bar) { _ in
                 forms.sheet()

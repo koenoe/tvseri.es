@@ -53,7 +53,7 @@ struct LibraryColumns: View {
                 LibraryMenu(session: session, facts: facts)
                     .librarySidebar()
                     .frame(width: LibrarySidebarSurface.systemSidebarWidth)
-                    .transition(reduceMotion ? .opacity : .move(edge: .leading))
+                    .transition(SidebarMotion.transition(reduceMotion: reduceMotion))
             }
             LibraryShownPage(destination: navigation.shown, session: session, sidebarBeside: beside)
                 .frame(maxWidth: .infinity)
@@ -66,7 +66,7 @@ struct LibraryColumns: View {
         .onDisappear { onScreen = false }
         // Only the menu button's toggle animates the column; a fold swaps
         // the form at once.
-        .animation(reduceMotion ? .easeOut(duration: 0.2) : .snappy(duration: 0.28), value: navigation.panelHiddenWide)
+        .animation(SidebarMotion.animation(reduceMotion: reduceMotion), value: navigation.panelHiddenWide)
         // Held tall: the menu over the page at about 60% of it, as Mail's.
         .librarySidePanel(isOpen: $navigation.isMenuOverPage, width: LibrarySidebarSurface.slideOverColumn) {
             LibraryMenu(session: session, facts: facts)

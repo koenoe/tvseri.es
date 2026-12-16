@@ -15,7 +15,7 @@ import { notThisShowOffer } from './notThisShow';
  * ended. Never new watching: it runs as a restore.
  */
 export function createUndo(core: Core) {
-  const { merge, runOps, view } = core;
+  const { merge, putBackOnUndo, runOps, view } = core;
   const notThisShow = notThisShowOffer(core);
 
   function undo({ codes, prior, seriesId }: Undoable) {
@@ -24,6 +24,7 @@ export function createUndo(core: Core) {
     if (!current) {
       return;
     }
+    putBackOnUndo(seriesId);
     // A mark that ended the wait for the full season puts it back with it,
     // and one that ended a stop stops the show again, at the same place
     const restored = waitRestoredBy(prior, current);

@@ -241,6 +241,29 @@ export function createCore(deps: MarkingDeps) {
     return false;
   }
 
+  /** What each show's next Undo also puts back (`onNextUndo`) */
+  const alsoUndo = new Map<number, () => void>();
+
+  /**
+   * What the show's next Undo also puts back: state a caller keeps beside
+   * the marks (the welcome's "picked on Watched"). The latest answer's
+   * only (one toast at a time); null clears it.
+   */
+  const onNextUndo = (seriesId: number, putBack: (() => void) | null) => {
+    if (putBack) {
+      alsoUndo.set(seriesId, putBack);
+    } else {
+      alsoUndo.delete(seriesId);
+    }
+  };
+
+  /** Every toast's Undo, a mark's or a list's: runs `onNextUndo`'s, once */
+  const putBackOnUndo = (seriesId: number) => {
+    const putBack = alsoUndo.get(seriesId);
+    alsoUndo.delete(seriesId);
+    putBack?.();
+  };
+
   /** `ops` sent as the calls that make the API match them (Undo, the picker) */
   const runOps = (seriesId: number, ops: ReadonlyArray<MarkingOp>) =>
     run(seriesId, ops, () => sequence(callsFor(actions, seriesId, ops)), {
@@ -265,6 +288,8 @@ export function createCore(deps: MarkingDeps) {
     enqueue,
     failureToast,
     merge,
+    onNextUndo,
+    putBackOnUndo,
     run,
     runOps,
     savePrefs,

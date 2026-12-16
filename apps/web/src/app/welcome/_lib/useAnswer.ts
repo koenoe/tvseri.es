@@ -53,15 +53,19 @@ export default function useAnswer() {
       } else if (leavesWatched) {
         unmarkHere(tile.seriesId);
       }
+      // Where it was picked, as it was before this answer: for a failed
+      // seed, and for the toast's Undo
+      let putBack: (() => void) | null = null;
+      if (addedHere) {
+        putBack = () => unmarkHere(tile.seriesId);
+      } else if (leavesWatched) {
+        putBack = () => markedHere(tile.seriesId);
+      }
       const token = setProvisional(tile.seriesId, provisionalState(answer));
       const seeded = await ensureSeries(store, tile.seriesId);
       const view = seeded ? store.getState().series[tile.seriesId]?.view : null;
       if (!view) {
-        if (addedHere) {
-          unmarkHere(tile.seriesId);
-        } else if (leavesWatched) {
-          markedHere(tile.seriesId);
-        }
+        putBack?.();
         clearProvisional(tile.seriesId, token);
         showToast({ title: SAVE_FAILED, tone: 'error' });
         return;
@@ -72,6 +76,7 @@ export default function useAnswer() {
           markRemoved();
         }
         applyAnswer(marking, tile.seriesId, tile.title, write);
+        marking.onNextUndo(tile.seriesId, putBack);
       }
       clearProvisional(tile.seriesId, token);
     },

@@ -200,3 +200,50 @@ describe('Undo of an unmark puts records back exactly', () => {
     });
   });
 });
+
+/**
+ * The welcome keeps where a series was picked beside its marks; a toast's
+ * Undo puts that back too (`onNextUndo`)
+ */
+describe('onNextUndo: what a show’s next Undo also puts back', () => {
+  it('runs once with the toast’s Undo, and never for a show it wasn’t asked for', async () => {
+    const t = setup();
+    const putBack = vi.fn();
+    const other = vi.fn();
+    t.commands.toggleEpisode(SERIES, { episodeNumber: 5, seasonNumber: 3 });
+    t.commands.onNextUndo(SERIES, putBack);
+    t.commands.onNextUndo(SERIES + 1, other);
+    await flush();
+    expect(putBack).not.toHaveBeenCalled();
+
+    t.toasts.at(-1)?.action?.onClick();
+    await flush();
+    expect(putBack).toHaveBeenCalledTimes(1);
+    expect(other).not.toHaveBeenCalled();
+
+    t.commands.toggleEpisode(SERIES, { episodeNumber: 5, seasonNumber: 3 });
+    t.toasts.at(-1)?.action?.onClick();
+    await flush();
+    expect(putBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps only the latest answer’s, and none once cleared', async () => {
+    const t = setup();
+    const first = vi.fn();
+    const latest = vi.fn();
+    t.commands.toggleEpisode(SERIES, { episodeNumber: 5, seasonNumber: 3 });
+    t.commands.onNextUndo(SERIES, first);
+    t.commands.onNextUndo(SERIES, latest);
+    t.toasts.at(-1)?.action?.onClick();
+    await flush();
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledTimes(1);
+
+    t.commands.toggleEpisode(SERIES, { episodeNumber: 5, seasonNumber: 3 });
+    t.commands.onNextUndo(SERIES, latest);
+    t.commands.onNextUndo(SERIES, null);
+    t.toasts.at(-1)?.action?.onClick();
+    await flush();
+    expect(latest).toHaveBeenCalledTimes(1);
+  });
+});

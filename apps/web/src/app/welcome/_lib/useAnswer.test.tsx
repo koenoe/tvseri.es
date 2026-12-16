@@ -17,6 +17,7 @@ const {
   marking: {
     markSeen: vi.fn(),
     markUpTo: vi.fn(),
+    onNextUndo: vi.fn(),
     toggleList: vi.fn(),
     unmarkScope: vi.fn(),
   },
@@ -58,6 +59,7 @@ beforeEach(() => {
   ensureSeries.mockReset();
   applyAnswer.mockReset();
   writeFor.mockReset();
+  marking.onNextUndo.mockReset();
   tilesMock.clearProvisional.mockReset();
   tilesMock.markedHere.mockReset();
   tilesMock.markRemoved.mockReset();
@@ -149,5 +151,43 @@ describe('useAnswer', () => {
 
     expect(tilesMock.unmarkHere).toHaveBeenCalledWith(1396);
     expect(tilesMock.markedHere).toHaveBeenCalledWith(1396);
+  });
+
+  /** The toast's Undo puts back where the series was picked, with its marks */
+  describe('Undo', () => {
+    const answer = async (
+      step: 'watched' | 'watching',
+      kind: 'seenAll' | 'started',
+    ) => {
+      storeState.series[1396] = { view: { seriesId: 1396 } };
+      ensureSeries.mockResolvedValue(true);
+      writeFor.mockReturnValue({ kind: 'markSeen' });
+      const { result } = renderHook(() => useAnswer());
+      await act(async () => {
+        await result.current(TILE, { kind }, step);
+      });
+      const putBack = marking.onNextUndo.mock.calls.at(-1);
+      expect(putBack?.[0]).toBe(1396);
+      return putBack?.[1] as (() => void) | null;
+    };
+
+    it('takes a series picked on Watched off it again', async () => {
+      const putBack = await answer('watched', 'seenAll');
+      tilesMock.unmarkHere.mockReset();
+      putBack?.();
+      expect(tilesMock.unmarkHere).toHaveBeenCalledWith(1396);
+    });
+
+    it('puts a series answered on Watching back on Watched', async () => {
+      tilesMock.seenHere = new Set([1396]);
+      const putBack = await answer('watching', 'started');
+      tilesMock.markedHere.mockReset();
+      putBack?.();
+      expect(tilesMock.markedHere).toHaveBeenCalledWith(1396);
+    });
+
+    it('puts nothing back when the answer left where it was picked alone', async () => {
+      expect(await answer('watching', 'started')).toBeNull();
+    });
   });
 });

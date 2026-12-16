@@ -37,6 +37,19 @@ describe('toggleList', () => {
     });
   });
 
+  // The welcome's Watchlist answer: its Undo puts back where it was picked
+  it('runs what the next Undo also puts back (`onNextUndo`) with the toast’s Undo', async () => {
+    const t = setup({ watched: [] });
+    const putBack = vi.fn();
+    t.commands.toggleList(SERIES, 'watchlist', 'The Bear');
+    t.commands.onNextUndo(SERIES, putBack);
+    await flush();
+    expect(putBack).not.toHaveBeenCalled();
+    t.toasts.at(-1)?.action?.onClick();
+    await flush();
+    expect(putBack).toHaveBeenCalledTimes(1);
+  });
+
   it('says a finished show is already seen', async () => {
     const t = setup();
     t.store.getState().setLibrary({

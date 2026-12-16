@@ -45,7 +45,8 @@ export function createMarkingCommands(deps: MarkingDeps) {
     toggleScope: scope.toggleScope,
     unmarkScope: scope.unmarkScope,
   };
-  return refuseUnavailable(commands, deps);
+  // Not a write, so never refused: it only remembers what an Undo puts back
+  return { ...refuseUnavailable(commands, deps), onNextUndo: core.onNextUndo };
 }
 
 export type MarkingCommands = ReturnType<typeof createMarkingCommands>;

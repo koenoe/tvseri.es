@@ -3,7 +3,8 @@ import SwiftUI
 
 /// A streaming service's logo at one of the board's sizes (`svc s24`,
 /// `s36`, `s56`): the provider's own square, rounded to its size, or its
-/// first letter on white/8 when the logo can't be drawn.
+/// first letter on white/8 when the logo can't be drawn, and a ghost of
+/// its square while it loads, never a hole.
 struct ServiceLogo: View {
     let logo: String
     let name: String
@@ -33,6 +34,7 @@ struct ServiceLogo: View {
                 .background(.white.opacity(0.08))
         }
         .frame(width: size, height: size)
+        .background { Ghost(shape: Rectangle()) }
         .clipShape(.rect(cornerRadius: cornerRadius ?? Self.radius(size)))
         .accessibilityHidden(true)
     }

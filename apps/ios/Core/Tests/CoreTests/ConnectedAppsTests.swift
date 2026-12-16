@@ -224,4 +224,12 @@ struct ConnectedAppsTests {
         #expect(reply.ok)
         #expect(model.cached(ConnectedApps.connectedApps) == nil)
     }
+
+    /// A wrapped status line never starts with its separator: the dot binds
+    /// to the part before it and the line may break after it
+    @Test func aStatusLineKeepsEachDotWithThePartBeforeIt() {
+        #expect(MiddleDot.keptWithPartBefore("Waiting for the first sync · Robin") == "Waiting for the first sync\u{00A0}· Robin")
+        #expect(MiddleDot.keptWithPartBefore("Syncing · Robin · last sync today") == "Syncing\u{00A0}· Robin\u{00A0}· last sync today")
+        #expect(MiddleDot.keptWithPartBefore("Not connected") == "Not connected")
+    }
 }

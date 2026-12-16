@@ -6,14 +6,20 @@ extension View {
     /// page reads itself again 5 s apart in the run's first minute, then
     /// 30 s apart. One task per page, gone with it; each read revalidates
     /// with the kept ETag, so an unchanged page costs a 304 and no redraw.
-    func connectionSyncPoll(running: Double?, read: @escaping @MainActor () async -> Void) -> some View {
-        modifier(ConnectionSyncPoll(running: running, read: read))
+    /// `delay` is the web's; a test shortens it to watch the poll stop.
+    func connectionSyncPoll(
+        running: Double?,
+        delay: @escaping (TimeInterval) -> Duration = ConnectionSyncPollDelay.after,
+        read: @escaping @MainActor () async -> Void
+    ) -> some View {
+        modifier(ConnectionSyncPoll(running: running, delay: delay, read: read))
     }
 }
 
 private struct ConnectionSyncPoll: ViewModifier {
     /// When the earliest run under way was asked for (epoch ms); nil: none
     let running: Double?
+    let delay: (TimeInterval) -> Duration
     let read: @MainActor () async -> Void
 
     @Environment(\.scenePhase) private var phase
@@ -29,7 +35,7 @@ private struct ConnectionSyncPoll: ViewModifier {
             while !Task.isCancelled {
                 let elapsed = Date.now.timeIntervalSince1970 - running / 1000
                 do {
-                    try await Task.sleep(for: ConnectionSyncPollDelay.after(elapsed))
+                    try await Task.sleep(for: delay(elapsed))
                 } catch {
                     return
                 }
@@ -40,7 +46,7 @@ private struct ConnectionSyncPoll: ViewModifier {
 }
 
 /// The web's `pollDelay`: quick while a run starts, then easy
-enum ConnectionSyncPollDelay {
+nonisolated enum ConnectionSyncPollDelay {
     static func after(_ elapsed: TimeInterval) -> Duration {
         elapsed < 60 ? .seconds(5) : .seconds(30)
     }

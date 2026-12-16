@@ -18,7 +18,7 @@ struct ConnectionCardHeader: View {
                     Text(verbatim: card.name)
                         .kitFont(.title3)
                         .foregroundStyle(.white)
-                    Text(verbatim: card.statusLine(now: now))
+                    Text(verbatim: MiddleDot.keptWithPartBefore(card.statusLine(now: now)))
                         .kitFont(.meta)
                         .foregroundStyle(.white.opacity(card.status.strong ? 1 : 0.6))
                         .fixedSize(horizontal: false, vertical: true)

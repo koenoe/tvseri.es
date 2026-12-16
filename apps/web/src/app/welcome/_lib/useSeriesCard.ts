@@ -27,7 +27,7 @@ export function useLatestArt(onArt: (art: Art | null) => void) {
   );
 }
 
-type Read = Readonly<{ card: WelcomeCard | null; id: number; done: boolean }>;
+type Read = Readonly<{ card: WelcomeCard | null; id: number }>;
 
 /**
  * The card's series (`GET /api/welcome/series/:id`): undefined while it
@@ -46,7 +46,7 @@ export default function useSeriesCard(
     let live = true;
     void preloadCard(seriesId).then((card) => {
       if (live) {
-        setRead({ card, done: true, id: seriesId });
+        setRead({ card, id: seriesId });
       }
     });
     return () => {

@@ -4,7 +4,6 @@ import {
   type AppWelcomeState,
   type AppWelcomeStates,
   AppWelcomeStatesSchema,
-  type AppWelcomeSuggestions,
   AppWelcomeSuggestionsSchema,
   type AppWelcomeTile,
   type WelcomeList,
@@ -216,13 +215,7 @@ type Tiles = Readonly<{
   known: ReadonlyMap<number, AppWelcomeTile>;
   /** Each known tile's state now (the server's, then the tab's marks) */
   states: StateMap;
-  /** True once the viewer explicitly removed a pick during this welcome visit */
-  removedAny: boolean;
   clearProvisional: (seriesId: number, token: number) => void;
-  markRemoved: () => void;
-  preloadCard: (seriesId: number) => Promise<WelcomeCard | null>;
-  remember: (answer: AppWelcomeSuggestions) => Promise<void>;
-  rescope: ReturnType<typeof useRescope>;
   setProvisional: (seriesId: number, state: AppWelcomeState) => number;
 }>;
 
@@ -234,16 +227,10 @@ type Tiles = Readonly<{
 export function useTiles(): Tiles {
   const { known: knownStore, marks: marksStore } = useTileStores();
   const known = useStore(knownStore, (state) => state.known);
-  const remember = useRemember();
   const marks = useStore(marksStore);
   return {
     clearProvisional: marks.clearProvisional,
     known,
-    markRemoved: marks.markRemoved,
-    preloadCard: usePreloadCard(),
-    remember,
-    removedAny: marks.removedAny,
-    rescope: useRescope(),
     setProvisional: marks.setProvisional,
     states: useTileStates(),
   };

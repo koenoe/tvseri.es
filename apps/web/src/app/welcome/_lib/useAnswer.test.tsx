@@ -25,7 +25,6 @@ const {
   storeState: { series: {} as Record<number, { view: unknown }> },
   tilesMock: {
     clearProvisional: vi.fn(),
-    markRemoved: vi.fn(),
     setProvisional: vi.fn().mockReturnValue(42),
   },
   writeFor: vi.fn(),
@@ -57,7 +56,6 @@ beforeEach(() => {
   applyAnswer.mockReset();
   writeFor.mockReset();
   tilesMock.clearProvisional.mockReset();
-  tilesMock.markRemoved.mockReset();
   tilesMock.setProvisional.mockReset().mockReturnValue(42);
   storeState.series = {};
 });
@@ -86,11 +84,10 @@ describe('useAnswer', () => {
       await result.current(TILE, { kind: 'remove' });
     });
 
-    expect(tilesMock.markRemoved).not.toHaveBeenCalled();
     expect(tilesMock.clearProvisional).toHaveBeenCalledWith(1396, 42);
   });
 
-  it('applies write and marks removed on successful remove', async () => {
+  it('applies the write on a successful remove', async () => {
     storeState.series[1396] = { view: { seriesId: 1396 } };
     ensureSeries.mockResolvedValue(true);
     const write = { kind: 'unmarkAll' };
@@ -101,7 +98,6 @@ describe('useAnswer', () => {
       await result.current(TILE, { kind: 'remove' });
     });
 
-    expect(tilesMock.markRemoved).toHaveBeenCalledTimes(1);
     expect(applyAnswer).toHaveBeenCalledWith(
       marking,
       1396,

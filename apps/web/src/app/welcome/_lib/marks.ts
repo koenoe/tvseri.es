@@ -6,10 +6,7 @@ type Provisional = Readonly<{ state: AppWelcomeState; token: number }>;
 type Marks = Readonly<{
   /** A press's state until the marking store has the series' marks */
   provisional: ReadonlyMap<number, Provisional>;
-  /** True once the viewer removed a pick during this welcome visit */
-  removedAny: boolean;
   clearProvisional: (seriesId: number, token: number) => void;
-  markRemoved: () => void;
   setProvisional: (seriesId: number, state: AppWelcomeState) => number;
 }>;
 
@@ -26,9 +23,7 @@ export function createMarks() {
         next.delete(seriesId);
         return { provisional: next };
       }),
-    markRemoved: () => set({ removedAny: true }),
     provisional: new Map(),
-    removedAny: false,
     setProvisional: (seriesId, state) => {
       lastToken += 1;
       const token = lastToken;

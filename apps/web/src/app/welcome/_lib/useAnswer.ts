@@ -26,7 +26,7 @@ import { useTiles } from './TilesContext';
 export default function useAnswer() {
   const marking = useMarking();
   const store = useMarkingStoreApi();
-  const { clearProvisional, markRemoved, setProvisional } = useTiles();
+  const { clearProvisional, setProvisional } = useTiles();
   return useCallback(
     async (
       tile: Pick<AppWelcomeTile, 'seriesId' | 'title'>,
@@ -42,13 +42,10 @@ export default function useAnswer() {
       }
       const write = writeFor(answer, view);
       if (write) {
-        if (answer.kind === 'remove') {
-          markRemoved();
-        }
         applyAnswer(marking, tile.seriesId, tile.title, write);
       }
       clearProvisional(tile.seriesId, token);
     },
-    [clearProvisional, marking, markRemoved, setProvisional, store],
+    [clearProvisional, marking, setProvisional, store],
   );
 }

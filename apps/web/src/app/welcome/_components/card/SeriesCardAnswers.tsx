@@ -1,6 +1,7 @@
 'use client';
 
 import type { AppWelcome } from '@tvseri.es/schemas';
+import type { MouseEvent } from 'react';
 
 import { COMPACT_SEASON_LIMIT } from '@/components/marking/UpToParts';
 import Button from '@/components/ui/button/Button';
@@ -18,7 +19,8 @@ const ANSWER_BUTTON = 'shrink-0 whitespace-nowrap';
 type Props = Readonly<{
   mode: 'watched' | 'watching';
   onChoose: (answer: WelcomeAnswer) => void;
-  onOpenUpTo: () => void;
+  /** Opens the card's picker; its button takes focus back when the picker closes (`data-stage-focus`) */
+  onOpenUpTo: (event: MouseEvent<HTMLElement>) => void;
   premiere: string | null;
   seasons: ReadonlyArray<number>;
   welcome: AppWelcome;
@@ -72,6 +74,7 @@ export default function SeriesCardAnswers({
         <div className="flex flex-wrap items-center gap-2.5">
           <Button
             className={ANSWER_BUTTON}
+            data-stage-focus=""
             icon={seasonGlyph}
             onClick={onOpenUpTo}
             size="lg"
@@ -116,6 +119,7 @@ export default function SeriesCardAnswers({
         {compactStops ? (
           <Button
             className={ANSWER_BUTTON}
+            data-stage-focus=""
             icon={seasonGlyph}
             onClick={onOpenUpTo}
             size="lg"

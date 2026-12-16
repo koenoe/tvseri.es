@@ -106,8 +106,10 @@ export default function SeriesCardMeta({
             {card.ageRating || card.service ? (
               <span className={RATING_PROVIDER}>
                 {card.ageRating ? (
+                  // the row's white/60, not dimmed again (`opacity-60` made it
+                  // 36% white, under 4.5:1 on any ground); the edge as it was
                   <span
-                    className="flex h-7 min-w-7 items-center justify-center rounded-6 border border-white/60 px-1.5 text-caption opacity-60"
+                    className="flex h-7 min-w-7 items-center justify-center rounded-6 border border-white/36 px-1.5 text-caption"
                     title={ratedTitle}
                   >
                     <span className="sr-only">Rated </span>

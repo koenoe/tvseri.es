@@ -7,7 +7,7 @@ import type {
 } from '@tvseri.es/schemas';
 import * as m from 'motion/react-m';
 import Image from 'next/image';
-import { type CSSProperties, useEffect, useState } from 'react';
+import { type CSSProperties, type MouseEvent, useState } from 'react';
 import { toPageColor } from '@/components/background/pageColor';
 import SwapIn from '@/components/motion/SwapIn';
 import { HIT_Y } from '@/components/ui/button/hitArea';
@@ -18,19 +18,18 @@ import { chevronLeftGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { ArtPlaceholder } from '@/components/ui/tile/PosterArt';
 import cn from '@/lib/cn';
-import { ensureSeries } from '@/lib/marking/ensureSeries';
-import {
-  useMarkingStore,
-  useMarkingStoreApi,
-} from '@/lib/marking/MarkingProvider';
 import { seasonsToOffer, type WelcomeAnswer } from '@/lib/welcome/answers';
 import { fill } from '@/lib/welcome/copy';
 
 import useSeriesCard from '../../_lib/useSeriesCard';
+import PickerPanel from './PickerPanel';
 import SeriesCardAnswers from './SeriesCardAnswers';
 import SeriesCardMeta from './SeriesCardMeta';
+import { TEXT_SCRIM, TEXT_SCRIM_STYLE } from './surfaces';
 import UpToPicker from './UpToPicker';
 import useCardMotion from './useCardMotion';
+import useSeriesSeed from './useSeriesSeed';
+import useStageFocus from './useStageFocus';
 
 /**
  * Soft tinted vignette over the backdrop so the artwork breathes cleanly in the
@@ -40,6 +39,15 @@ const FOCUS_SCRIM_STYLE: CSSProperties = {
   backgroundImage:
     'linear-gradient(180deg, color-mix(in srgb, var(--color-page) 36%, transparent) 0%, color-mix(in srgb, var(--color-page) 18%, transparent) 38%, color-mix(in srgb, var(--color-page) 86%, black) 100%), radial-gradient(ellipse 75% 70% at 54% 42%, transparent 32%, color-mix(in srgb, var(--color-page) 74%, black) 100%)',
 };
+
+/** A season stop: 40px drawn, 44px to the pointer (the rows are 10px apart) */
+const SEASON_STOP = `${HIT_Y[2]} relative flex min-h-10 cursor-pointer select-none items-center justify-center rounded-10 bg-white/6 px-3 text-body-sm font-medium whitespace-nowrap text-white/80 tabular-nums shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] transition-[background-color,color,scale] duration-150 hover:bg-white/14 hover:text-white active:scale-96`;
+
+/** The words bottom-left over the still (from 56rem), under it on a phone */
+const WORDS_COLUMN = cn(
+  'relative mt-auto mb-8 ml-10 flex max-w-[660px] flex-col items-start gap-5 lg:mb-12 lg:ml-14 max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:max-w-none max-[56rem]:px-5 max-[56rem]:pb-[max(24px,env(safe-area-inset-bottom))]',
+  TEXT_SCRIM,
+);
 
 type Props = Readonly<{
   mode: 'watched' | 'watching';
@@ -64,21 +72,12 @@ export default function SeriesCard({
     tile,
     onClose,
   );
-  const card = useSeriesCard(current?.seriesId ?? null);
-  const store = useMarkingStoreApi();
-  const view = useMarkingStore((s) =>
-    current ? s.series[current.seriesId]?.view : undefined,
-  );
-  const [pickingUpToFor, setPickingUpToFor] = useState<number | null>(null);
-
-  const openId = tile?.seriesId ?? null;
-  useEffect(() => {
-    if (openId !== null && !view) {
-      void ensureSeries(store, openId);
-    }
-  }, [openId, store, view]);
-
   const seriesId = current?.seriesId ?? null;
+  const card = useSeriesCard(seriesId);
+  const { failed, retry, view } = useSeriesSeed(seriesId);
+  const [pickingUpToFor, setPickingUpToFor] = useState<number | null>(null);
+  const stage = useStageFocus<HTMLDivElement>();
+
   const pickingUpTo = seriesId !== null && pickingUpToFor === seriesId;
   const pageColor = toPageColor(card?.backdropColor ?? current?.backdropColor);
   const surfaceStyle = { '--color-page': pageColor } as CSSProperties;
@@ -97,8 +96,10 @@ export default function SeriesCard({
     close(false);
   };
   const chooseEpisode = (ref: EpisodeRef) => choose({ kind: 'upTo', ref });
-  const openUpTo = () => setPickingUpToFor(seriesId);
-  const backFromUpTo = () => setPickingUpToFor(null);
+  const openUpTo = (event: MouseEvent<HTMLElement>) =>
+    stage.swap(event.currentTarget, () => setPickingUpToFor(seriesId));
+  const backFromUpTo = (event: MouseEvent<HTMLElement>) =>
+    stage.swap(event.currentTarget, () => setPickingUpToFor(null));
 
   const seasons = view
     ? seasonsToOffer(view)
@@ -160,7 +161,11 @@ export default function SeriesCard({
             className="relative flex flex-1 flex-col pt-16"
             {...WORDS_FADE_IN}
           >
-            <div className="relative mt-auto mb-8 ml-10 flex max-w-[660px] flex-col items-start gap-5 lg:mb-12 lg:ml-14 max-[56rem]:mb-0 max-[56rem]:ml-0 max-[56rem]:max-w-none max-[56rem]:px-5 max-[56rem]:pb-[max(24px,env(safe-area-inset-bottom))]">
+            <div
+              className={WORDS_COLUMN}
+              ref={stage.ref}
+              style={TEXT_SCRIM_STYLE}
+            >
               <SwapIn
                 className="flex w-full flex-col items-start gap-5"
                 swapKey={stageKey}
@@ -177,27 +182,26 @@ export default function SeriesCard({
                     </button>
                     {mode === 'watching' ? (
                       <UpToPicker
+                        failed={failed}
                         onPick={chooseEpisode}
+                        onRetry={retry}
+                        seasons={seasons.length}
                         seriesId={seriesId}
                         welcome={welcome}
                       />
                     ) : (
-                      <div className="flex w-full flex-col gap-4 rounded-16 bg-white/8 p-5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] backdrop-blur-md">
-                        <div className="flex flex-col gap-1">
-                          <p className="text-body-sm font-semibold text-white">
-                            {welcome.watched.question}
-                          </p>
-                          <p className="text-caption text-white/60">
-                            {welcome.watched.seasonNote}
-                          </p>
-                        </div>
-                        <div className="grid max-h-[200px] grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] min-[400px]:grid-cols-3 sm:grid-cols-4">
+                      <PickerPanel
+                        note={welcome.watched.seasonNote}
+                        title={welcome.watched.question}
+                      >
+                        {/* 4px all round inside the scroll, so a stop's focus ring and reach aren't clipped */}
+                        <div className="-m-1 grid max-h-[208px] grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain p-1 pr-2 [scrollbar-width:thin] min-[400px]:grid-cols-3 sm:grid-cols-4">
                           {seasons.slice(0, -1).map((seasonNumber) => {
                             const pick = () =>
                               choose({ kind: 'season', seasonNumber });
                             return (
                               <button
-                                className="flex min-h-10 cursor-pointer select-none items-center justify-center rounded-10 bg-white/6 px-3 text-body-sm font-medium whitespace-nowrap text-white/80 tabular-nums shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] transition-[background-color,color,scale] duration-150 hover:bg-white/14 hover:text-white active:scale-96"
+                                className={SEASON_STOP}
                                 key={seasonNumber}
                                 onClick={pick}
                                 type="button"
@@ -209,7 +213,7 @@ export default function SeriesCard({
                             );
                           })}
                         </div>
-                      </div>
+                      </PickerPanel>
                     )}
                   </div>
                 ) : (

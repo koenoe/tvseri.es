@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
+import type { AppWelcomeTile } from '@tvseri.es/schemas';
+import { MotionGlobalConfig } from 'motion/react';
+import type { ReactNode } from 'react';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import { welcomeAnswer } from '@/lib/welcome/answer';
+import type { WelcomeCard } from '@/lib/welcome/card';
+
+import PickerPanel from './PickerPanel';
+
+vi.mock('next/image', () => ({
+  default: ({ alt }: { alt: string }) => (
+    // biome-ignore lint/performance/noImgElement: test double for next/image
+    <img alt={alt} />
+  ),
+}));
+
+// The dialog's shell (native <dialog>, grow motion) isn't what's under test
+vi.mock('@/components/ui/dialog/LargeDialog', () => ({
+  default: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+}));
+
+const card: WelcomeCard = {
+  ageRating: null,
+  backdrop: null,
+  backdropColor: null,
+  genres: 'Drama',
+  id: 1396,
+  imdbId: null,
+  logo: null,
+  offers: [],
+  overview: 'A teacher turns.',
+  rating: null,
+  seasons: 8,
+  service: null,
+  title: 'Breaking Bad',
+  year: '2008',
+};
+
+vi.mock('../../_lib/useSeriesCard', () => ({ default: () => card }));
+vi.mock('./useSeriesSeed', () => ({
+  default: () => ({ failed: false, retry: () => undefined, view: undefined }),
+}));
+// The episode picker reads the marking store; its panel is the seam here
+vi.mock('./UpToPicker', () => ({
+  default: () => (
+    <PickerPanel
+      note="Marks it and everything before it."
+      title="Which episode did you watch last?"
+    >
+      <button type="button">E1</button>
+    </PickerPanel>
+  ),
+}));
+
+import SeriesCard from './SeriesCard';
+
+const welcome = welcomeAnswer({
+  generate: () => 'calm-otter-1',
+  hasServices: false,
+  region: 'GB',
+  setup: null,
+  top: null,
+  username: 'calm-otter-1',
+});
+
+const tile: AppWelcomeTile = {
+  backdropColor: '#122026',
+  poster: null,
+  premiere: null,
+  seasons: 8,
+  seriesId: 1396,
+  slug: 'breaking-bad',
+  state: null,
+  subline: null,
+  title: 'Breaking Bad',
+};
+
+beforeAll(() => {
+  MotionGlobalConfig.skipAnimations = true;
+});
+afterAll(() => {
+  MotionGlobalConfig.skipAnimations = false;
+});
+afterEach(cleanup);
+
+const renderCard = (mode: 'watched' | 'watching') =>
+  render(
+    <SeriesCard
+      mode={mode}
+      onAnswer={vi.fn()}
+      onClose={vi.fn()}
+      tile={tile}
+      welcome={welcome}
+    />,
+  );
+
+/** A press from the keyboard: the key, then the click it makes */
+const pressWithKeyboard = (element: HTMLElement) => {
+  fireEvent.keyDown(element, { key: 'Enter' });
+  act(() => {
+    element.click();
+  });
+};
+
+describe('SeriesCard focus as its stages swap', () => {
+  it('moves focus to the episode picker’s question after I’m up to…, never to the page', () => {
+    renderCard('watching');
+    pressWithKeyboard(screen.getByRole('button', { name: 'I’m up to…' }));
+    const question = screen.getByRole('heading', {
+      name: 'Which episode did you watch last?',
+    });
+    expect(document.activeElement).toBe(question);
+  });
+
+  it('gives focus back to I’m up to… after Back', () => {
+    renderCard('watching');
+    pressWithKeyboard(screen.getByRole('button', { name: 'I’m up to…' }));
+    pressWithKeyboard(screen.getByRole('button', { name: 'Back' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'I’m up to…' }),
+    );
+  });
+
+  it('does the same for Watched’s Pick a season', () => {
+    renderCard('watched');
+    pressWithKeyboard(screen.getByRole('button', { name: 'Pick a season' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { name: welcome.watched.question }),
+    );
+    pressWithKeyboard(screen.getByRole('button', { name: 'Back' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Pick a season' }),
+    );
+  });
+
+  it('focuses without a ring after a pointer press', () => {
+    renderCard('watching');
+    const upTo = screen.getByRole('button', { name: 'I’m up to…' });
+    fireEvent.pointerDown(upTo);
+    act(() => {
+      upTo.click();
+    });
+    const question = screen.getByRole('heading', {
+      name: 'Which episode did you watch last?',
+    });
+    expect(document.activeElement).toBe(question);
+    expect(question.dataset.quietFocus).toBe('');
+  });
+});
+
+describe('SeriesCard season stops', () => {
+  it('reach 44px for the pointer from a 40px stop', () => {
+    renderCard('watched');
+    pressWithKeyboard(screen.getByRole('button', { name: 'Pick a season' }));
+    const stop = screen.getByRole('button', { name: 'Season 1' });
+    expect(stop.className.split(' ')).toEqual(
+      expect.arrayContaining(['min-h-10', 'relative', 'after:-inset-y-0.5']),
+    );
+  });
+});

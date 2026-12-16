@@ -14,7 +14,8 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
   apiFetch,
 }));
 
-const { circleFor, getViewerCircle } = await import('./viewerCircle');
+const { getViewerCircle } = await import('./viewerCircle');
+const { circleFor } = await import('@/lib/series/viewerCircle');
 
 const VIEWER = { accessToken: 'token-a', id: 'a', role: 'user' };
 

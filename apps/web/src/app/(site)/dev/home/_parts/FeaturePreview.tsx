@@ -4,17 +4,8 @@ import { FEATURES } from '../../../../../../e2e/fixtures/home/feature.ts';
 import Feature from '../../../_home/feature/Feature';
 import { FeatureSkeleton } from '../../../_home/Skeletons';
 
-/** Each feature of the day through the dispatcher, in its own `id` */
+/** Each feature of the day through the dispatcher, in its own `id`, and its placeholder beside the loaded card */
 const KINDS = [
-  'binge',
-  'stills',
-  'archive',
-  'did-you-know',
-  'countdown',
-] as const;
-
-/** The kinds whose placeholder is compared with the loaded card here */
-const GHOST_KINDS = [
   'binge',
   'stills',
   'archive',
@@ -26,7 +17,7 @@ const GHOST_KINDS = [
  * What the day draws: the stills the fixture has, the binge show's
  * seasons, else the Countdown's three premieres
  */
-const ghostCount = (kind: (typeof GHOST_KINDS)[number]) => {
+const ghostCount = (kind: (typeof KINDS)[number]) => {
   const feature = FEATURES[kind];
   if (feature?.kind === 'stills') {
     return feature.stills.length;
@@ -57,7 +48,7 @@ export default function FeaturePreview() {
           </div>
         ) : null;
       })}
-      {GHOST_KINDS.map((kind) => {
+      {KINDS.map((kind) => {
         const anchor = `feature-ghost-${kind}`;
         const count = ghostCount(kind);
         return (

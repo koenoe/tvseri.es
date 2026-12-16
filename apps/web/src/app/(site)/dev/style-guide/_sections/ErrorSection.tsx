@@ -13,7 +13,7 @@ import { Specimen } from './Specimen';
 
 /**
  * Each error page in a 1440 × 810 frame (the desktop frame) scaled to
- * fit; the live 404 is any unknown URL (e.g. /shows/breaking-bad), and the
+ * fit; the live 404 is any unknown URL (e.g. /breaking-bad), and the
  * frames turn into the phone layout below 768px.
  */
 function Frame({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -136,9 +136,10 @@ export const ConnectionLinkRequestSchema = v.object({
  * `POST /me/connections/:service/link`: the app's link, by the member's own
  * token, so with no code; the session as the extension sends it
  */
-export const ConnectionMemberLinkRequestSchema = v.omit(
-  ConnectionLinkRequestSchema,
-  ['code', 'failed'],
+export const ConnectionMemberLinkRequestSchema = v.strictObject(
+  // Cookie services only: the app links no site storage (Disney+ links
+  // through the extension's code)
+  v.omit(ConnectionLinkRequestSchema, ['code', 'failed', 'storage']).entries,
 );
 
 /**

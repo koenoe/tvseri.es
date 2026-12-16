@@ -780,6 +780,25 @@ describe('POST /me/connections/netflix/link (the app, by the member’s token)',
     expect(await getConnection(OTHER_USER_ID, 'netflix')).toBeNull();
   });
 
+  // The app links cookie services only: a manual-sync service (Disney+)
+  // links through the extension's code, which also asks its Sync now
+  it('refuses a manual-sync service and a storage body, reading nothing', async () => {
+    const disney = await request('/me/connections/disney/link', {
+      as: USER_ID,
+      body: { cookies: [], userAgent },
+      method: 'POST',
+    });
+    const storage = await request('/me/connections/netflix/link', {
+      as: USER_ID,
+      body: { cookies: [NETFLIX_ID], storage: { kind: 'x' }, userAgent },
+      method: 'POST',
+    });
+
+    expect(disney.status).toBe(404);
+    expect(storage.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('refuses a request without a valid token, reading nothing and storing nothing', async () => {
     const anonymous = await link(undefined);
     const forged = await request('/me/connections/netflix/link', {

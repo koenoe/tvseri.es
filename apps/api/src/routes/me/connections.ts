@@ -141,7 +141,10 @@ app.post(
   async (c) => {
     const { user } = c.get('auth');
     const { service } = c.req.valid('param');
-    const { cookies, storage, userAgent = null } = c.req.valid('json');
+    if (isManualSync(service)) {
+      return c.json({ message: 'Not found' }, 404);
+    }
+    const { cookies, userAgent = null } = c.req.valid('json');
     const attempt = await reserveMemberLinkAttempt(user.id);
     if (!attempt) {
       return c.json({ ok: false, reason: 'rate-limited' } as const, 429);
@@ -151,7 +154,6 @@ app.post(
       service,
       // Nothing to spend: the token was the proof
       spend: async () => true,
-      storage,
       // A manual-sync service's Sync now asks through the extension's code
       syncAsked: null,
       userAgent,

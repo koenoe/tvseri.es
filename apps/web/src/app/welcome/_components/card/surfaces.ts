@@ -20,11 +20,12 @@ export const TEXT_SCRIM_STYLE = {
 /**
  * A scrim behind the words' column, its own box at full strength and a soft
  * edge past it (the shadow's spread equals its blur, so it meets the box at
- * full strength: no seam). `isolate` keeps it above the still and under the
- * words.
+ * full strength: no seam). From md the column is a block over a wide still,
+ * where a 64px edge read as a dark box: the edge fades over twice that.
+ * `isolate` keeps it above the still and under the words.
  */
 export const TEXT_SCRIM =
-  'isolate before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-(--text-scrim) before:shadow-[0_0_64px_64px_var(--text-scrim)]';
+  'isolate before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-(--text-scrim) before:shadow-[0_0_64px_64px_var(--text-scrim)] md:before:shadow-[0_0_128px_128px_var(--text-scrim)]';
 
 /**
  * The card's pickers (an episode, a season): dark enough on their own that

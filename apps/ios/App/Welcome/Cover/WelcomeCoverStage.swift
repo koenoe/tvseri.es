@@ -13,6 +13,7 @@ struct WelcomeCoverStage: View {
     let onArt: (WelcomeArt) -> Void
     let onClose: () -> Void
 
+    @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var stepDirection = WelcomeStepDirection()
     @State private var hasNavigated = false
@@ -36,6 +37,10 @@ struct WelcomeCoverStage: View {
             if !session.flow.isOpening, let welcome = session.welcome {
                 WelcomeBottomBar(welcome: welcome, run: run, onPrimary: primary, onFinished: onClose)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            } else if run.phase == .failed {
+                // Try again where Continue sits: the start step's skeleton
+                // foot, its primary live and its other ghosts unseen.
+                WelcomeSkeletonFoot(leading: WelcomeSkeletonFoot.Leading(run.startPart), retry: (model.config.welcome.tryAgain, retry))
             }
         }
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
@@ -44,33 +49,48 @@ struct WelcomeCoverStage: View {
             WelcomeCoverBackground(
                 backdrop: art.backdrop,
                 colorHex: art.color ?? "",
-                showsIntro: session.flow.isOpening && (run.startPart == nil || session.welcome != nil)
+                // A failed load stands on the steps' ground.
+                showsIntro: run.onOpening && run.phase != .failed
             )
         }
+        // No implicit animation on the opening: Start and Back animate in
+        // `move`, and an answer that lands on a step (the flow's steps
+        // arriving) swaps its skeleton in place, never springing the foot
+        // and the row in over it.
         .containerBackground(.clear, for: .navigation)
-        .animation(stepAnimation, value: session.flow.isOpening)
     }
 
     @ViewBuilder
     private var stepContent: some View {
-        if let welcome = session.welcome {
-            WelcomeStepContent(welcome: welcome, run: run, onStart: start, onAdvance: advanceOrClose, onFocusArt: onArt)
-                .id(session.flow.index ?? -1)
-                .transition(hasNavigated ? stepTransition : .identity)
-        } else if session.failed {
-            WelcomeLoadFailed(run: run, onClose: onClose)
-        } else {
+        switch run.phase {
+        case .loaded:
+            if let welcome = session.welcome {
+                WelcomeStepContent(welcome: welcome, run: run, onStart: start, onAdvance: advanceOrClose, onFocusArt: onArt)
+                    .id(session.flow.index ?? -1)
+                    .transition(hasNavigated ? stepTransition : .identity)
+            }
+        case .failed:
+            WelcomeLoadFailed()
+        case .loading:
             WelcomeLoadingSkeleton(startPart: run.startPart)
         }
     }
 
     /// The opening's `Later`, floating over the full-bleed art: the opening
-    /// has no bar, so nothing reserves room above it.
+    /// has no bar, so nothing reserves room above it. Loading or failed, the
+    /// config's word on the same line.
     @ViewBuilder
     private var openingChrome: some View {
-        if let welcome = session.welcome, session.flow.isOpening {
-            WelcomeTopChrome(step: nil, laterLabel: welcome.actions.later, showsLater: true, placement: .floating, onBack: {}, onLater: onClose)
-                .transition(.opacity)
+        if run.onOpening {
+            WelcomeTopChrome(
+                step: nil,
+                laterLabel: session.welcome?.actions.later ?? model.config.welcome.later,
+                showsLater: true,
+                placement: .floating,
+                onBack: {},
+                onLater: onClose
+            )
+            .transition(.opacity)
         }
     }
 
@@ -84,6 +104,11 @@ struct WelcomeCoverStage: View {
 
     private var stepTransition: AnyTransition {
         reduceMotion ? .opacity : AnyTransition(WelcomeStepSlideTransition(direction: stepDirection, distance: 28))
+    }
+
+    /// Reads the welcome again: the first load's skeleton until it lands.
+    private func retry() {
+        Task { await session.load(model: model) }
     }
 
     private func start() {

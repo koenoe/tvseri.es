@@ -4,8 +4,8 @@ import SwiftUI
 /// Shared horizontal grid geometry across Welcome's top chrome, step content,
 /// floating bottom bar, and toast overlay.
 enum WelcomeLayout {
-    /// The gap between the top row's room (`WelcomeTopChrome.reserved`,
-    /// the steps' top bar) and a step's first line.
+    /// The gap between the top row's room (the steps' top bar,
+    /// `WelcomeTopChrome`) and a step's first line.
     static let stepTopPadding: CGFloat = Spacing.s16
 
     /// The foot's search field: open wide it stops at 400, so it and
@@ -14,6 +14,18 @@ enum WelcomeLayout {
     /// and held tall it fills the row beside Continue.
     static func searchMaxWidth(kitWide: Bool) -> CGFloat {
         kitWide ? 400 : .infinity
+    }
+
+    /// The foot's white capsule at its narrowest: beside the grids' search,
+    /// and alone (Continue, Try again, and their ghost).
+    static let primaryMinWidthBesideSearch: CGFloat = 124
+    static let primaryMinWidth: CGFloat = 136
+
+    /// The capsule's whole box at its least (its words' room and the `lg`
+    /// padding): the ghost's width, so a centred foot open wide doesn't
+    /// shift as the capsule lands.
+    static func primaryLeastWidth(besideSearch: Bool) -> CGFloat {
+        (besideSearch ? primaryMinWidthBesideSearch : primaryMinWidth) + 2 * CapsuleSize.lg.padding
     }
 
     static func horizontalInset(for pose: Pose, kitWide: Bool) -> CGFloat {
@@ -146,5 +158,27 @@ struct WelcomeStepHead: View {
                 .frame(maxWidth: pose == .closed ? 320 : 520)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+extension View {
+    /// The floating foot's room: one line on the steps' grid, the same for
+    /// a step's controls, the skeleton's ghosts and the failed screen's Try
+    /// again, so each lands where the one before stood.
+    func welcomeFootFrame() -> some View {
+        modifier(WelcomeFootFrame())
+    }
+}
+
+private struct WelcomeFootFrame: ViewModifier {
+    @Environment(\.pose) private var pose
+    @Environment(\.kitWide) private var kitWide
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
+            .frame(maxWidth: .infinity)
+            .padding(.top, Spacing.s8)
+            .padding(.bottom, Spacing.s12)
     }
 }

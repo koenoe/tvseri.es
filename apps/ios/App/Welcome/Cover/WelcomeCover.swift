@@ -30,7 +30,7 @@ struct WelcomeCover: View {
         WelcomeCoverStage(run: run, art: activeArt, isOffline: isOffline, onArt: setArt, onClose: onClose)
             .ignoresSafeArea(.container, edges: ignoredSides)
             .overlay(alignment: .topLeading) {
-                if session.flow.isOpening, session.welcome != nil || (!session.failed && run.startPart == nil) {
+                if run.onOpening, run.phase != .failed {
                     FloatingWordmark()
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .ignoresSafeArea(.container, edges: .top)

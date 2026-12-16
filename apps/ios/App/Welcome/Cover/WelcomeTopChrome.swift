@@ -33,6 +33,9 @@ struct WelcomeTopChrome: View {
         let label: String
         let canGoBack: Bool
         let backLabel: String
+        /// False while the answer loads: Back and the dots stand in for the
+        /// step's, touching nothing and silent to VoiceOver.
+        var isLive = true
     }
 
     @Environment(\.pose) private var pose
@@ -79,6 +82,8 @@ struct WelcomeTopChrome: View {
                         .font(.system(size: SheetClose.iconPointSize, weight: .semibold))
                         .foregroundStyle(.primary)
                         .buttonStyle(.glassCircle(SheetClose.diameter))
+                        .allowsHitTesting(step.isLive)
+                        .accessibilityHidden(!step.isLive)
                 }
                 if let step, dotsBesideBack {
                     indicator(step)
@@ -86,6 +91,7 @@ struct WelcomeTopChrome: View {
                 Spacer(minLength: 0)
                 if showsLater {
                     WelcomeLaterPill(label: laterLabel, action: onLater)
+                        .recordsSnapshotFrame("welcome-top-later")
                 }
             }
             .padding(.leading, insets.leading)
@@ -110,6 +116,7 @@ struct WelcomeTopChrome: View {
     private func indicator(_ step: Step) -> some View {
         WelcomeStepIndicator(index: step.index, total: step.total, label: step.label)
             .allowsHitTesting(false)
+            .accessibilityHidden(!step.isLive)
     }
 
     /// The measured clearance; closed upright with no region reported at
@@ -126,10 +133,13 @@ struct WelcomeTopChrome: View {
         return WelcomeCameraClearance(trailing: WelcomeCameraClearance.unreportedClosedTrailing)
     }
 
+    /// The opening's inset over the art, the steps' in the bar: a failed
+    /// or loading step's row (no step yet) keeps the step's.
     private var baseInset: CGFloat {
-        step == nil
-            ? WelcomeLayout.introHorizontalInset(for: pose)
-            : WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide)
+        switch placement {
+        case .floating: WelcomeLayout.introHorizontalInset(for: pose)
+        case .bar: WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide)
+        }
     }
 
     /// The row's height: Back's 44, or `Later`'s line and its padding when
@@ -156,12 +166,6 @@ struct WelcomeTopChrome: View {
                 max(Spacing.s16, (cameraLine ?? FloatingWordmark.closedCameraLine) - SheetClose.diameter / 2)
             }
         }
-    }
-
-    /// How much of the window, below its safe top, the row covers: the
-    /// steps' scroll views keep their content clear of it.
-    static func reserved(pose: Pose, windowSafeTop: CGFloat, cameraLine: CGFloat?, typeSize: DynamicTypeSize) -> CGFloat {
-        max(0, belowSafeTop(pose: pose, windowSafeTop: windowSafeTop, cameraLine: cameraLine, typeSize: typeSize))
     }
 
     /// How far the row's foot is below the safe top: negative held tall,

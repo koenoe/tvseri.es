@@ -112,6 +112,12 @@ actor DemoGate {
         waiting.forEach { $0.resume() }
         waiting = []
     }
+
+    /// Holds the next answers again (a retry's skeleton, after a first
+    /// answer has gone through).
+    func close() {
+        isOpen = false
+    }
 }
 
 private struct NoNotifications: NotificationClearing {

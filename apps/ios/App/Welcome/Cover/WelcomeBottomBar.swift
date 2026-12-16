@@ -12,7 +12,6 @@ struct WelcomeBottomBar: View {
     let onFinished: () -> Void
 
     @Environment(AppModel.self) private var model
-    @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -65,7 +64,7 @@ struct WelcomeBottomBar: View {
                 } else {
                     WelcomePrimaryCapsule(
                         label: primaryLabel,
-                        minWidth: withSearch ? 124 : 136,
+                        minWidth: withSearch ? WelcomeLayout.primaryMinWidthBesideSearch : WelcomeLayout.primaryMinWidth,
                         disabled: part == .username && run.usernameAction.disabled,
                         action: onPrimary
                     )
@@ -77,10 +76,7 @@ struct WelcomeBottomBar: View {
         }
         .animation(snappy, value: searchFocused)
         .animation(snappy, value: withSearch)
-        .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
-        .frame(maxWidth: .infinity)
-        .padding(.top, Spacing.s8)
-        .padding(.bottom, Spacing.s12)
+        .welcomeFootFrame()
         .onChange(of: searchFocused) { _, focused in run.search.isFocused = focused }
         .onChange(of: run.search.blurRequests) { searchFocused = false }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { run.toast.pinnedBarTop = $0 }
@@ -138,11 +134,12 @@ struct WelcomeBottomBar: View {
     }
 }
 
-/// The step's white capsule: its words count the picks as they change.
-private struct WelcomePrimaryCapsule: View {
+/// The foot's white capsule (a step's Continue, the failed screen's Try
+/// again): its words count the picks as they change.
+struct WelcomePrimaryCapsule: View {
     let label: String
     let minWidth: CGFloat
-    let disabled: Bool
+    var disabled = false
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

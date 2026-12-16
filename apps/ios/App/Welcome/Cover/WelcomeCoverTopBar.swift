@@ -11,18 +11,16 @@ struct WelcomeCoverTopBar: View {
     let onBack: () -> Void
     let onLater: () -> Void
 
+    @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
-    @Environment(\.windowSafeTop) private var windowSafeTop
-    @Environment(\.windowCameraLine) private var windowCameraLine
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var session: WelcomeSession { run.session }
 
-    /// Whether a step's row shows: off the opening, once there's an answer
-    /// or a step to stand in for.
+    /// Whether a step's row shows: on a step, or while one loads or failed
+    /// (`WelcomeRun.onOpening`). The opening has none.
     static func shows(_ run: WelcomeRun) -> Bool {
-        !run.session.flow.isOpening && (run.session.welcome != nil || run.startPart != nil)
+        !run.onOpening
     }
 
     var body: some View {
@@ -37,50 +35,34 @@ struct WelcomeCoverTopBar: View {
         .padding(.bottom, Spacing.s8)
     }
 
-    @ViewBuilder
+    /// One row from the first frame (loading, failed, the step), so it
+    /// keeps its place and identity as the answer lands: Set up later is the
+    /// config's until then and works from the first frame.
     private var stepTopRow: some View {
+        WelcomeTopChrome(
+            step: step,
+            laterLabel: session.welcome?.actions.later ?? model.config.welcome.later,
+            showsLater: step.map { $0.index != $0.total - 1 } ?? true,
+            placement: .bar,
+            onBack: onBack,
+            onLater: onLater
+        )
+    }
+
+    /// The step's place; while it loads, its dots and Back standing in
+    /// (touching nothing); none once it failed (nothing to go back to) or
+    /// for a part the server doesn't list.
+    private var step: WelcomeTopChrome.Step? {
         if let welcome = session.welcome, let index = session.flow.index {
-            WelcomeTopChrome(
-                step: WelcomeTopChrome.Step(
-                    index: index,
-                    total: session.flow.steps.count,
-                    label: session.flow.stepLabel(welcome.actions) ?? "",
-                    canGoBack: session.flow.canGoBack,
-                    backLabel: welcome.actions.back
-                ),
-                laterLabel: welcome.actions.later,
-                showsLater: !session.flow.isLast,
-                placement: .bar,
-                onBack: onBack,
-                onLater: onLater
+            return WelcomeTopChrome.Step(
+                index: index,
+                total: session.flow.steps.count,
+                label: session.flow.stepLabel(welcome.actions) ?? "",
+                canGoBack: session.flow.canGoBack,
+                backLabel: welcome.actions.back
             )
-            .transition(.opacity)
-        } else if session.welcome == nil, !session.failed, let skeleton = run.skeletonStep {
-            // The same row as the loaded step's, Back included, so the dots
-            // never move as the answer lands; nothing in it acts yet, and
-            // Later waits for the server's word.
-            WelcomeTopChrome(
-                step: WelcomeTopChrome.Step(
-                    index: skeleton.index,
-                    total: skeleton.total,
-                    // Hidden from VoiceOver until the answer brings its words
-                    label: "",
-                    canGoBack: true,
-                    backLabel: ""
-                ),
-                laterLabel: "",
-                showsLater: false,
-                placement: .bar,
-                onBack: {},
-                onLater: {}
-            )
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            .transition(.opacity)
-        } else {
-            // No row (a failed load): its room stays, as with a row.
-            Color.clear
-                .frame(height: WelcomeTopChrome.reserved(pose: pose, windowSafeTop: windowSafeTop, cameraLine: windowCameraLine, typeSize: typeSize))
         }
+        guard run.phase == .loading, let skeleton = run.skeletonStep else { return nil }
+        return WelcomeTopChrome.Step(index: skeleton.index, total: skeleton.total, label: "", canGoBack: true, backLabel: "", isLive: false)
     }
 }

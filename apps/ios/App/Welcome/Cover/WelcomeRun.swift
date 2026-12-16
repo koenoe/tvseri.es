@@ -34,6 +34,18 @@ final class WelcomeRun: Identifiable {
 }
 
 extension WelcomeRun {
+    var phase: WelcomeCoverPhase {
+        if session.welcome != nil { return .loaded }
+        return session.failed ? .failed : .loading
+    }
+
+    /// The opening is on screen, or stood in for. Before an answer the flow
+    /// has no steps, so it reads as the opening even when the cover opened
+    /// at a step: until then the start says.
+    var onOpening: Bool {
+        phase == .loaded ? session.flow.isOpening : startPart == nil
+    }
+
     /// The skeleton's dots: the start step's place among the server's steps.
     var skeletonStep: (index: Int, total: Int)? {
         WelcomeLoadingSkeleton.stepIndex(for: startPart, in: steps)

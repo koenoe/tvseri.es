@@ -22,5 +22,6 @@ struct WelcomeSkeletonHead: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .recordsSnapshotFrame("welcome-skeleton-head")
     }
 }

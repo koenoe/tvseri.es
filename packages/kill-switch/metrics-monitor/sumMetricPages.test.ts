@@ -47,4 +47,18 @@ describe('sumMetricPages', () => {
     expect(calls).toBe(1);
     expect(totals).toEqual({ Requests: 3 });
   });
+
+  it.each(['InternalError', 'Forbidden'] as const)(
+    'throws when a metric comes back %s, as its values are missing',
+    async (StatusCode) => {
+      await expect(
+        sumMetricPages(async () => ({
+          MetricDataResults: [
+            { Label: 'Requests', StatusCode, Values: [] },
+            { Label: 'BytesDownloaded', StatusCode: 'Complete', Values: [1] },
+          ],
+        })),
+      ).rejects.toThrow(/Requests/);
+    },
+  );
 });

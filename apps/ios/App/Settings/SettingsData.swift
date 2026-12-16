@@ -18,10 +18,12 @@ final class SettingsData {
     private(set) var passkeysFailed = false
     private(set) var counts: SettingsCounts?
     private(set) var countsFailed = false
-    /// Connected apps: the page, and its row's line from the last answer
-    /// kept, so opening Settings reads nothing for it.
+    /// Connected apps: the page, and its row's line (the web's menu streams
+    /// it in), read as Settings opens: the page then opens on that answer.
     var connectedApps: ConnectedApps?
     private(set) var connectedAppsFailed = false
+    /// Read fresh since Settings opened, so opening the page reads nothing
+    private(set) var connectedAppsFresh = false
     /// The member (`/me`) didn't load and none is kept: the profile says so
     /// with Try again (the web's `ProfilePage`), not a ghost for good.
     private(set) var meFailed = false
@@ -41,12 +43,8 @@ final class SettingsData {
         async let services: Void = loadServices(model)
         async let counts: Void = loadCounts(model)
         async let me: Void = loadMe(model)
-        _ = await (services, counts, me)
-        // The row's line from the device's copy alone: the page reads it fresh
-        if connectedApps == nil, let kept = await model.restore(ConnectedApps.connectedApps) {
-            await logos?(logos: kept.cards.map(\.logo))
-            connectedApps = kept
-        }
+        async let apps: Void = loadConnectedApps(model)
+        _ = await (services, counts, me, apps)
     }
 
     /// Reads the member when none is held (the app read it at launch).
@@ -118,6 +116,7 @@ extension SettingsData {
                 connectedApps = page
             }
             connectedAppsFailed = false
+            connectedAppsFresh = true
         } catch {
             connectedAppsFailed = connectedApps == nil
         }

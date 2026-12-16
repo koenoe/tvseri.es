@@ -46,7 +46,11 @@ struct ConnectedAppsView: View {
             SettingsPageHeader(title: String(localized: .connectedApps), lede: data.connectedApps?.lede)
             content
         }
-        .task { await data.loadConnectedApps(model) }
+        // Settings read it as it opened (its row's line), or joins that read
+        .task {
+            guard !data.connectedAppsFresh else { return }
+            await data.loadConnectedApps(model)
+        }
         .connectionSyncPoll(running: running) {
             await data.loadConnectedApps(model, joining: false)
         }

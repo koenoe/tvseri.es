@@ -141,7 +141,8 @@ struct SettingsList: View {
             guard let page = data.services else { return (nil, !data.servicesFailed) }
             return (ServicesShelf.line(region: page.region.name, services: page.selected), false)
         case .connectedApps:
-            return (data.connectedApps?.summary, false)
+            guard let page = data.connectedApps else { return (nil, !data.connectedAppsFailed) }
+            return (page.summary, false)
         case .yourData:
             return model.me == nil ? (nil, true) : (String(localized: .yourDataLine), false)
         case .acknowledgements:

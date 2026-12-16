@@ -59,6 +59,8 @@ struct MenuRowLabel<Trailing: View>: View {
     var accessibilityHint: Text?
     @ViewBuilder let trailing: Trailing
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         HStack(spacing: 14) {
             icon
@@ -73,15 +75,22 @@ struct MenuRowLabel<Trailing: View>: View {
                     .foregroundStyle(.white.opacity(tone == .quiet ? 0.8 : 1))
                     .lineLimit(titleLineLimit)
                     .fixedSize(horizontal: false, vertical: titleLineLimit == nil)
-                if subtitlePending {
-                    GhostLine(.meta, width: .points(140))
-                        .ghostPulse()
-                } else if let subtitle, !subtitle.isEmpty {
-                    Text(subtitle)
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(subtitleLineLimit)
-                        .fixedSize(horizontal: false, vertical: subtitleLineLimit == nil)
+                // The line streams in: its ghost, then the words, each
+                // change a swap in place
+                ZStack(alignment: .topLeading) {
+                    if subtitlePending {
+                        GhostLine(.meta, width: .points(140))
+                            .ghostPulse()
+                            .transition(Swap.transition(reduceMotion: reduceMotion))
+                    } else if let subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .kitFont(.meta)
+                            .foregroundStyle(.white.opacity(0.6))
+                            .lineLimit(subtitleLineLimit)
+                            .fixedSize(horizontal: false, vertical: subtitleLineLimit == nil)
+                            .id(subtitle)
+                            .transition(Swap.transition(reduceMotion: reduceMotion))
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

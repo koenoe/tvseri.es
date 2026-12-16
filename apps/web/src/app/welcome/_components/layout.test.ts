@@ -42,6 +42,10 @@ describe('welcomePosterGrid', () => {
     expect(welcomePosterGrid(14)).toBe(WELCOME_POSTER_GRID);
   });
 
+  it('leaves a short set with a page still to come as the grid lays it', () => {
+    expect(welcomePosterGrid(3, true)).toBe(WELCOME_POSTER_GRID);
+  });
+
   it('leaves an empty grid as it is', () => {
     expect(welcomePosterGrid(0)).toBe(WELCOME_POSTER_GRID);
   });

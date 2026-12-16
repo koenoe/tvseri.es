@@ -250,10 +250,9 @@ export default function WelcomeGrid({
   }
 
   const loadingMore = grid.status === 'more';
-  // The appended ghosts share the grid, so they count: a short set's few
-  // tracks would stack them under it
   const suggestionsGrid = welcomePosterGrid(
-    visibleSuggestions.length + (loadingMore ? APPEND_GHOST_KEYS.length : 0),
+    visibleSuggestions.length,
+    grid.nextPage !== null,
   );
 
   return (

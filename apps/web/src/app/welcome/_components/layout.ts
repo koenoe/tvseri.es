@@ -100,8 +100,13 @@ const SHORT_ROW_TRACKS: ReadonlyArray<ReadonlyArray<string>> = [
  * The poster grid for a set of `count` tiles. Where the whole set is
  * shorter than a row, the row is centred under the centred head; a full
  * first row, and the last row of a longer set, stay as the grid lays them.
+ * A set with a page still to come (`more`) stays as the grid lays it too:
+ * that page fills the row, and the tiles would jump left when it lands.
  */
-export function welcomePosterGrid(count: number): string {
+export function welcomePosterGrid(count: number, more = false): string {
+  if (more) {
+    return WELCOME_POSTER_GRID;
+  }
   const short = SHORT_ROW_TRACKS.map((tracks) => tracks[count - 1]).filter(
     (tracks): tracks is string => tracks !== undefined,
   );

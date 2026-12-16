@@ -43,6 +43,12 @@ type Body = Readonly<{
 const seriesNetwork = async (id: number) =>
   ((await (await request(`/series/${id}`)).json()) as Body).network;
 
+/** The Cache table without the show's details the page stores (`tmdb-series`) */
+const cacheBesidesDetails = () =>
+  db
+    .dump('Cache')
+    .filter((item) => !String(item.pk).startsWith('CACHE#tmdb-series:'));
+
 describe("a show's network logo", () => {
   it('is checked by the image Lambda at w500 and stored for good', async () => {
     const send = lambdaAnswers(false);
@@ -55,7 +61,7 @@ describe("a show's network logo", () => {
     expect(payloads(send)).toEqual([
       { mode: 'logo', url: 'https://image.tmdb.org/t/p/w500/tf1.png' },
     ]);
-    const [stored] = db.dump('Cache');
+    const [stored] = cacheBesidesDetails();
     expect(stored).toMatchObject({ pk: key('/tf1.png'), value: 'false' });
     expect(stored).not.toHaveProperty('expiresAt');
   });
@@ -76,7 +82,7 @@ describe("a show's network logo", () => {
 
     expect(network).toBeDefined();
     expect(network).not.toHaveProperty('logoSilhouette');
-    expect(db.dump('Cache')).toEqual([]);
+    expect(cacheBesidesDetails()).toEqual([]);
   });
 
   it('is not checked when the network has no logo', async () => {
@@ -94,7 +100,7 @@ describe("a show's network logo", () => {
     showOnNetwork(5, '/old.png');
 
     expect(await seriesNetwork(5)).not.toHaveProperty('logoSilhouette');
-    expect(db.dump('Cache')).toEqual([]);
+    expect(cacheBesidesDetails()).toEqual([]);
   });
 });
 

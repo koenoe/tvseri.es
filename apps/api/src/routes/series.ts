@@ -14,7 +14,7 @@ import { fetchTvSeriesImageChoices, getShow } from '@/lib/catalogue';
 import { nextSeasonOutlook } from '@/lib/nextSeason';
 import { fetchSeasonRatings, fetchShowRating } from '@/lib/omdb';
 import { fetchRomanizedTitles } from '@/lib/romanizedTitle';
-import { getSeriesFactsReport } from '@/lib/seriesFacts';
+import { getSeriesFactsReport, peekSeriesFacts } from '@/lib/seriesFacts';
 import { toSeriesSummary } from '@/lib/seriesFacts/summary';
 import { getSeriesRuntimesOf } from '@/lib/seriesRuntimes';
 import {
@@ -28,6 +28,7 @@ import {
   fetchTvSeriesKeywords,
   fetchTvSeriesRecommendations,
 } from '@/lib/tmdb/series';
+import { readSeriesBundle } from '@/lib/tmdb/seriesBundle';
 import { fetchTvSeriesWatchProviders } from '@/lib/tmdb/watchProviders';
 import { UpstreamUnavailableError } from '@/lib/upstream/errors';
 import { cachedNotFound } from '@/middleware/cacheControl';
@@ -342,9 +343,26 @@ app.get(
   },
 );
 
-// The show's IMDb rating (OMDb, by the IMDb id in the shared series facts).
-// Only `source=imdb` has one: OMDb gives no other source; any other answers
-// null
+/**
+ * A show's IMDb id: from its stored facts (a show someone follows), else
+ * from the bundle its page's other reads share, so a show never seen before
+ * costs no TMDB call of its own
+ */
+const imdbIdOf = async (seriesId: number): Promise<string | null> => {
+  const stored = (await peekSeriesFacts([seriesId])).get(seriesId);
+  if (stored) {
+    return stored.imdbId;
+  }
+  const series = await readSeriesBundle(seriesId).catch((error: unknown) => {
+    throw new UpstreamUnavailableError('tmdb', 10, 'no series details', {
+      cause: error,
+    });
+  });
+  return series?.external_ids?.imdb_id || null;
+};
+
+// The show's IMDb rating (OMDb, by its IMDb id). Only `source=imdb` has one:
+// OMDb gives no other source; any other answers null
 app.get(
   '/:id{[0-9]+}/rating',
   vValidator('param', IdParamSchema),
@@ -359,11 +377,7 @@ app.get(
       return c.json(null);
     }
 
-    const { facts, failed } = await getSeriesFactsReport([seriesId]);
-    if (failed.has(seriesId)) {
-      throw new UpstreamUnavailableError('tmdb', 10, 'no series facts');
-    }
-    const imdbId = facts.get(seriesId)?.imdbId;
+    const imdbId = await imdbIdOf(seriesId);
     const rating = imdbId ? await fetchShowRating(imdbId) : null;
 
     return c.json(

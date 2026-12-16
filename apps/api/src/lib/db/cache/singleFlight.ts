@@ -31,7 +31,8 @@ import { getCacheEntry } from './index';
  * without the claim.
  */
 
-const claimKey = (key: string) => `claim:${key}`;
+/** The Cache-table key a claim is stored under (to read it with others) */
+export const claimKey = (key: string) => `claim:${key}`;
 
 const nowInSeconds = () => Math.floor(Date.now() / 1000);
 

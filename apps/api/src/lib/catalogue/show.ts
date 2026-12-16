@@ -18,7 +18,7 @@ import {
   normalizeTvSeries,
   topCastNames,
 } from '@/lib/tmdb/helpers';
-import { fetchRawTvSeries } from '@/lib/tmdb/series';
+import { fetchRawTvSeries, fetchTvSeriesForPage } from '@/lib/tmdb/series';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { mapSettled } from '@/utils/limit';
 import { logWarn } from '@/utils/logWarn';
@@ -108,7 +108,7 @@ export async function getShow(
   }
 
   const [series, preferredImages] = await Promise.all([
-    fetchRawTvSeries(id, { images: artwork }),
+    fetchTvSeriesForPage(id, { images: artwork }),
     findPreferredImages(id),
   ]);
   if (!series) {

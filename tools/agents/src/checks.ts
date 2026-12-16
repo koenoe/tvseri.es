@@ -80,6 +80,8 @@ export const gatePhases = (): readonly Phase[] => [
       name: 'e2e',
     },
   ],
+  // The deploy's auth job: the sign-in pages on their own server (port 3101)
+  [{ argv: ['pnpm', '--filter', '@tvseri.es/auth', 'e2e'], name: 'auth e2e' }],
   [
     {
       argv: [

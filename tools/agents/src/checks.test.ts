@@ -35,15 +35,23 @@ describe('checkPhases', () => {
 describe('gatePhases', () => {
   const steps = () => gatePhases().flat();
 
-  it('runs the checks, then the suite, then the slow placeholder pass', () => {
+  it('runs the checks, then the suite, the sign-in pages, then the slow placeholder pass', () => {
     expect(steps().map((s) => s.name)).toEqual([
       'format-and-lint',
       'check-types',
       'knip',
       'test',
       'e2e',
+      'auth e2e',
       'e2e slow placeholders',
     ]);
+  });
+
+  // The deploy runs the auth service's suite too: a gate without it let
+  // 238c8a98b's removed provider names reach main and fail the deploy (16 Dec)
+  it("runs the auth service's own Playwright suite", () => {
+    const auth = steps().find((s) => s.name === 'auth e2e');
+    expect(auth?.argv).toEqual(['pnpm', '--filter', '@tvseri.es/auth', 'e2e']);
   });
 
   it("leaves the web build to the suite's own next build", () => {

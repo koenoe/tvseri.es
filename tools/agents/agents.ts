@@ -22,7 +22,7 @@ const HELP = `Usage: pnpm agents:<command> (or node tools/agents/agents.ts <comm
                      run a heavy job in one of the machine-wide slots (FIFO queue)
   heavy --status     who holds the slots, who waits
   checks [--quick]   pre-commit checks in one heavy slot
-  gate               what goes to main: the checks, the whole e2e suite, the slow placeholder pass
+  gate               what goes to main: the checks, the whole e2e suite, the auth suite, the slow placeholder pass
   e2e [-- <playwright args>]
                      the web's Playwright run in a heavy slot, on a claimed port block
   status [--json]    every worktree: branch, ahead/behind ${BASE}, dirty files, servers, slots

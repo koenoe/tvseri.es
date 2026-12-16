@@ -148,7 +148,8 @@ export const WELCOME_COPY = {
   },
   watched: {
     allOfIt: 'All of it',
-    body: 'Tap every series you’ve seen all of. Pick a season for the ones you stopped.',
+    /** Pointer-neutral ("Pick", never "Tap" or "Click"): the web on a computer and the app read it */
+    body: 'Pick every series you’ve seen all of, and a season for the ones you stopped.',
     /** A season stop picked here lands on Watching and counts there: "Up to S2 · Watching" */
     countsOnWatching: '{label} · Watching',
     /** A series picked in the step before, held: "Watching · Up to S02E05" */
@@ -159,7 +160,7 @@ export const WELCOME_COPY = {
     /** A season's tab in the card's picker */
     season: 'Season {n}',
     seasonNote: 'Marks every episode up to the end of that season as seen.',
-    /** Web: the layers button on a tile */
+    /** The layers button on a tile, for assistive tech */
     seasons: '{title}: seen up to a season',
     tabs: {
       'on-your-services': 'On your services',

@@ -12,21 +12,27 @@ import type { Art } from './Ground';
 import Ground from './Ground';
 import { WELCOME_STAGE } from './layout';
 
-/** Offline: the welcome says so once, above the step */
-function OfflineBanner({ text }: Readonly<{ text: string }>) {
+/**
+ * Offline: the welcome says so once, over the top of the step (an overlay,
+ * so going offline never pushes the step down). The status region stays
+ * mounted and only its words change, so screen readers announce them.
+ */
+function OfflineBanner({ text }: Readonly<{ text: string | null }>) {
   return (
     <div
-      className="z-10 flex shrink-0 justify-center px-gutter pt-16 md:pt-20"
+      className="pointer-events-none absolute inset-x-0 top-16 z-10 flex justify-center px-gutter md:top-20"
       role="status"
     >
-      <div className="inline-flex max-w-[min(560px,100%)] items-center gap-2 rounded-14 bg-ground-deep/90 px-3.5 py-2 text-caption text-white/80 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] backdrop-blur-md sm:rounded-full">
-        <Icon
-          className="shrink-0 text-white/60"
-          glyph={historyGlyph}
-          size={14}
-        />
-        <span>{text}</span>
-      </div>
+      {text ? (
+        <div className="inline-flex max-w-[min(560px,100%)] items-center gap-2 rounded-14 bg-ground-deep/90 px-3.5 py-2 text-caption text-white/80 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] backdrop-blur-md sm:rounded-full">
+          <Icon
+            className="shrink-0 text-white/60"
+            glyph={historyGlyph}
+            size={14}
+          />
+          <span>{text}</span>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -60,6 +66,7 @@ export default function WelcomeFrame({
   topBar,
 }: Props) {
   const online = useOnline();
+  const offlineText = !isIntro && !online ? offline : null;
   const pageStyle = {
     '--color-page': toPageColor(art?.color ?? undefined),
   } as CSSProperties;
@@ -76,7 +83,7 @@ export default function WelcomeFrame({
       {topBar}
       <div className={WELCOME_STAGE}>
         <div className="relative flex h-full flex-col overflow-hidden">
-          {!isIntro && !online ? <OfflineBanner text={offline} /> : null}
+          <OfflineBanner text={offlineText} />
           <div className="min-h-0 flex-1 overflow-hidden">
             <PageSlide
               className="h-full"

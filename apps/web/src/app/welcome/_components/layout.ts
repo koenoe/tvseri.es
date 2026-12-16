@@ -139,6 +139,26 @@ export function welcomePosterGrid(count: number, more = false): string {
     : cn(WELCOME_POSTER_GRID, short, 'justify-center');
 }
 
+/** Each width's centred text, in `SHORT_ROW_TRACKS`' order. Literal strings, so Tailwind finds them. */
+const SHORT_ROW_TEXT = [
+  'text-center',
+  'min-[380px]:text-center',
+  'md:text-center',
+  'lg:text-center',
+] as const;
+
+/**
+ * A line over the poster grid ("3 results") for a set of `count` tiles:
+ * centred from the width where `welcomePosterGrid` centres the set (a set
+ * short at one width is short at every wider one), at the start below it.
+ */
+export function welcomeGridLine(count: number): string {
+  const first = SHORT_ROW_TRACKS.findIndex(
+    (tracks) => tracks[count - 1] !== undefined,
+  );
+  return SHORT_ROW_TEXT[first] ?? '';
+}
+
 /**
  * The bottom action bar's box, for the bar (`fixed`) and its skeleton
  * (`absolute` in the stage): Back and the primary on the right, the quiet

@@ -8,22 +8,18 @@ import { closeGlyph, searchGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
 
-import type { SearchState } from '../../_lib/useWelcomeSearch';
-
 /**
- * The step's in-place search input: filters the same grid, with a clear button
- * and an accessible searching announcement before ghost tiles appear.
+ * The step's in-place search input: filters the same grid, with a clear
+ * button. The grid's status line says how the search goes (`WelcomeGrid`).
  */
 export default function WelcomeSearch({
   label,
   onChange,
   query,
-  state,
 }: Readonly<{
   label: string;
   onChange: (value: string) => void;
   query: string;
-  state: SearchState;
 }>) {
   const handleInput = (event: ChangeEvent<HTMLInputElement>) =>
     onChange(event.target.value);
@@ -34,10 +30,6 @@ export default function WelcomeSearch({
     }
   };
   const clear = () => onChange('');
-  const pendingStatus =
-    state.kind === 'loading' && !state.ghosts
-      ? WELCOME_COPY.search.searching
-      : '';
 
   return (
     <div
@@ -73,11 +65,6 @@ export default function WelcomeSearch({
           </button>
         ) : null}
       </InputShell>
-      {pendingStatus ? (
-        <p aria-live="polite" className="sr-only">
-          {pendingStatus}
-        </p>
-      ) : null}
     </div>
   );
 }

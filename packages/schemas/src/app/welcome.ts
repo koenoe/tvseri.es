@@ -251,6 +251,10 @@ export const AppWelcomeSchema = v.strictObject({
     moreFailed: v.string(),
     offline: v.string(),
     offlineBody: v.string(),
+    /** "1 result": one search result */
+    result: v.string(),
+    /** "{n} results": any other count */
+    results: v.string(),
     retry: v.string(),
     searching: v.string(),
     suggestionsFailed: v.string(),
@@ -262,14 +266,15 @@ export const AppWelcomeSchema = v.strictObject({
     picked: v.string(),
   }),
   setup: v.nullable(AppSetupSchema),
-  /** A tile's state worded, for the client's own optimistic states */
+  /**
+   * A tile's state worded, for the client's own optimistic states: the
+   * answers a press can leave (the others come worded in each tile)
+   */
   states: v.strictObject({
     /** "Up to {code}" (S02E05) */
     upTo: v.string(),
-    upToDate: v.string(),
     /** "Up to S{n}": a season stop */
     upToSeason: v.string(),
-    watching: v.string(),
   }),
   steps: v.array(SetupPartSchema),
   /** Today's top series where the member is */
@@ -311,6 +316,8 @@ export const AppWelcomeSchema = v.strictObject({
     /** "Season {n}": a season's tab in the card's picker */
     season: v.string(),
     seasonNote: v.string(),
+    /** "{title}: seen up to a season": a tile's season button, for assistive tech */
+    seasons: v.string(),
     tabs: v.array(AppWelcomeTabSchema),
     /** "Up to season {n}" */
     upToSeason: v.string(),

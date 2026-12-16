@@ -28,7 +28,8 @@ import { usePreloadCard } from '../../_lib/TilesContext';
 
 const TILE_SIZES =
   '(min-width: 1024px) 168px, (min-width: 768px) 22vw, (min-width: 640px) 30vw, 45vw';
-const LAYERS_BUTTON = `${HIT_ALL[4]} absolute top-2 right-2 z-10 flex size-8 cursor-pointer select-none items-center justify-center rounded-full bg-ground-deep/75 text-white/80 backdrop-blur-md transition-[background-color,color,scale] duration-150 ease-out hover:bg-ground-deep/90 hover:text-white active:scale-96`;
+// 32px drawn, 44px to the pointer; 8px in from the frame, so the reach stays inside it
+const LAYERS_BUTTON = `${HIT_ALL[6]} absolute top-2 right-2 z-10 flex size-8 cursor-pointer select-none items-center justify-center rounded-full bg-ground-deep/75 text-white/80 backdrop-blur-md transition-[background-color,color,scale] duration-150 ease-out hover:bg-ground-deep/90 hover:text-white active:scale-96`;
 const PREMIERE_BADGE =
   'absolute top-2 left-2 z-10 inline-flex h-[22px] max-w-[calc(100%-16px)] items-center gap-1 rounded-full bg-ink/60 px-2 text-caption font-medium text-white backdrop-blur-md shadow-[inset_0_0.5px_0.5px_0_rgb(255_255_255/0.06)]';
 
@@ -88,7 +89,7 @@ const WelcomeTile = memo(function WelcomeTile({
   const answerLabel =
     words && state ? fill(WORDS[words], { label: state.label }) : '';
   const imageClass = cn(
-    'rounded-[inherit] object-cover transition-[filter,transform] duration-150 ease-out group-hover:scale-[1.02]',
+    'rounded-[inherit] object-cover transition-[filter,scale] duration-150 ease-out group-hover:scale-[1.02]',
     answered && SEEN_IMAGE,
   );
   const loading = eager ? 'eager' : 'lazy';
@@ -109,10 +110,11 @@ const WelcomeTile = memo(function WelcomeTile({
       data-slot="welcome-tile"
       data-welcome-tile={tile.seriesId}
     >
-      <div className="relative aspect-2/3 overflow-hidden rounded-12 bg-white/6">
+      {/* The poster clips itself, not the frame: the frame would clip its focus ring */}
+      <div className="relative aspect-2/3 rounded-12 bg-white/6">
         <button
           aria-label={tileAria}
-          className="image-rim relative block size-full cursor-pointer select-none rounded-[inherit] text-left transition-transform duration-150 ease-out active:scale-96"
+          className="image-rim relative block size-full cursor-pointer select-none overflow-hidden rounded-[inherit] text-left transition-transform duration-150 ease-out active:scale-96"
           onClick={handleTap}
           {...preload}
           type="button"

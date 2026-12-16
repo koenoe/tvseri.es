@@ -103,7 +103,6 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
               label={welcome.grid.search}
               onChange={setQuery}
               query={query}
-              state={search.state}
             />
             {tabs.length > 1 ? (
               <div className="flex max-w-full justify-center">

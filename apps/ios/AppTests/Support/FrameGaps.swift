@@ -11,12 +11,17 @@ final class FrameGaps: NSObject {
         let rate: Double
         let dropped: Int
         let longest: Duration
+        /// From `init` to the first frame: a main thread held before the
+        /// first tick leaves no gap between two frames, so it is here
+        let firstFrame: Duration
     }
 
     private var link: CADisplayLink?
     private var last: CFTimeInterval?
     private var gaps: [CFTimeInterval] = []
     private var frameDuration: CFTimeInterval = 1.0 / 120
+    private let started = CACurrentMediaTime()
+    private var firstTick: CFTimeInterval?
 
     override init() {
         super.init()
@@ -34,13 +39,15 @@ final class FrameGaps: NSObject {
             frames: gaps.count,
             rate: 1 / frameDuration,
             dropped: gaps.filter { $0 > frameDuration * 1.5 }.count,
-            longest: .nanoseconds(Int64(longest * 1_000_000_000))
+            longest: .nanoseconds(Int64(longest * 1_000_000_000)),
+            firstFrame: .nanoseconds(Int64(((firstTick ?? started) - started) * 1_000_000_000))
         )
     }
 
     @objc private func tick(_ link: CADisplayLink) {
         let duration = link.targetTimestamp - link.timestamp
         if duration > 0 { frameDuration = duration }
+        if firstTick == nil { firstTick = CACurrentMediaTime() }
         if let last { gaps.append(link.timestamp - last) }
         last = link.timestamp
     }

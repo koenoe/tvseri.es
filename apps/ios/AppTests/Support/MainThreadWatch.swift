@@ -8,6 +8,8 @@ final class MainThreadWatch: @unchecked Sendable {
     private let label: String
     private let lock = NSLock()
     private var longest: UInt64 = 0
+    private var longestSent: UInt64 = 0
+    private let started = DispatchTime.now().uptimeNanoseconds
     private var lastAnswer = DispatchTime.now().uptimeNanoseconds
     private var running = true
 
@@ -26,13 +28,21 @@ final class MainThreadWatch: @unchecked Sendable {
         }
     }
 
+    /// When the longest wait began, from `init`
+    var longestStart: Duration {
+        lock.withLock { .nanoseconds(Int64(longestSent > started ? longestSent - started : 0)) }
+    }
+
     private func run() {
         while lock.withLock({ running }) {
             let sent = DispatchTime.now().uptimeNanoseconds
             DispatchQueue.main.async { [self] in
                 let now = DispatchTime.now().uptimeNanoseconds
                 lock.withLock {
-                    longest = max(longest, now - sent)
+                    if now - sent > longest {
+                        longest = now - sent
+                        longestSent = sent
+                    }
                     lastAnswer = now
                 }
             }

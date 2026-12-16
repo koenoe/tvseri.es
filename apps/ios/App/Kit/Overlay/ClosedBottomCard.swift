@@ -480,20 +480,44 @@ struct HorizontalSafeAreaBypass: ViewModifier {
     }
 }
 
+/// How dark a glass fill reads: the system's own, or `dense`, one layer of
+/// the ground over it, for Settings alone (owner, 16 Dec: "very dark liquid
+/// glass for settings only"; its dense rows of cards sat over Home's art,
+/// which the plain glass let through). The art behind still shifts it a
+/// little, as glass does. Reduce Transparency: the system's glass goes
+/// solid on its own and the layer stays.
+enum GlassTint {
+    case clear
+    case dense
+
+    fileprivate var ground: Double {
+        switch self {
+        case .clear: 0
+        case .dense: 0.9
+        }
+    }
+}
+
 /// Genuine iOS 27 Liquid Glass panel fill for Open Wide `SeriesWidePanels`.
 struct PanelMaterialFill: View {
+    var tint: GlassTint = .clear
+
     var body: some View {
         Color.clear
             .glassEffect(.regular, in: .rect)
+            .overlay { Color(.ground).opacity(tint.ground) }
     }
 }
 
 /// Native iOS 27 Liquid Glass card fill for Closed Duo `ClosedBottomCard` modals.
 struct CardLiquidGlassFill: View {
     var cornerRadius: CGFloat = 34
+    var tint: GlassTint = .clear
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius)
         Color.clear
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius))
+            .glassEffect(.regular, in: shape)
+            .overlay { shape.fill(Color(.ground).opacity(tint.ground)) }
     }
 }

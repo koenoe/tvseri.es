@@ -24,10 +24,11 @@ struct SettingsHost: View {
     }
 
     private var behind: AnyShapeStyle {
-        overArt
-            ? AnyShapeStyle(LinearGradient(colors: [Color.yellow, Color.orange, Color(red: 0.2, green: 0.8, blue: 0.9)], startPoint: .topLeading, endPoint: .bottomTrailing))
-            : AnyShapeStyle(Color(.ground))
+        overArt ? AnyShapeStyle(Self.art) : AnyShapeStyle(Color(.ground))
     }
+
+    /// Bright art, yellow to cyan, as Home's brightest hero
+    static let art = LinearGradient(colors: [Color.yellow, Color.orange, Color(red: 0.2, green: 0.8, blue: 0.9)], startPoint: .topLeading, endPoint: .bottomTrailing)
 
     var body: some View {
         let forms = SettingsForms(navigation: $navigation, trailingBarInset: bar, toast: toast, onClose: { presenter.close() })

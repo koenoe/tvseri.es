@@ -34,7 +34,7 @@ const DOT: Readonly<Record<SetState, string>> = {
  * season chosen along a line (`ChoiceButton`), and jumps to one the row
  * wrapped onto another line
  */
-const SEASON_TAB = cn(
+export const SEASON_TAB = cn(
   FILL_BEFORE,
   HIT_Y[6],
   'relative flex h-7.5 shrink-0 cursor-pointer select-none items-center gap-1.5 whitespace-nowrap rounded-[7px] px-3 text-body-sm font-medium text-white/60 transition-colors aria-selected:text-white aria-selected:before:bg-white/15',
@@ -44,6 +44,15 @@ const STEP_BTN = cn(
   HIT_ALL[6],
   'relative flex size-7.5 shrink-0 cursor-pointer select-none items-center justify-center rounded-[7px] text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-white/80',
 );
+
+/** The tabs' row; up to `COMPACT_SEASON_LIMIT` it wraps in its own well */
+export const SEASON_ROW = 'flex max-w-full items-center gap-1';
+export const SEASON_ROW_FEW = 'flex-wrap self-start rounded-10 p-1';
+/** Past it, one strip between the steppers, in the well */
+export const SEASON_FRAME_MANY =
+  'flex w-full max-w-full items-center gap-1 rounded-10 p-1';
+/** A season's tab label, and its ghost's (`UpToPicker`) */
+export const seasonLabel = (seasonNumber: number) => `Season ${seasonNumber}`;
 
 export const UpToTabs = memo(function UpToTabs({
   onPick,
@@ -88,10 +97,10 @@ export const UpToTabs = memo(function UpToTabs({
   const tabList = (
     <div
       className={cn(
-        'flex max-w-full items-center gap-1',
+        SEASON_ROW,
         many
           ? 'min-w-0 flex-1 flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-          : 'flex-wrap self-start rounded-10 bg-black/25 p-1',
+          : cn(SEASON_ROW_FEW, 'bg-black/25'),
       )}
       ref={listRef}
       role="tablist"
@@ -114,7 +123,7 @@ export const UpToTabs = memo(function UpToTabs({
             role="tab"
           >
             <i aria-hidden="true" className={dot} />
-            {`Season ${season.seasonNumber}`}
+            {seasonLabel(season.seasonNumber)}
           </ChoiceButton>
         );
       })}
@@ -126,7 +135,7 @@ export const UpToTabs = memo(function UpToTabs({
   }
 
   return (
-    <div className="flex w-full max-w-full items-center gap-1 rounded-10 bg-black/25 p-1">
+    <div className={cn(SEASON_FRAME_MANY, 'bg-black/25')}>
       <button
         aria-label="Previous season"
         className={STEP_BTN}

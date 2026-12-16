@@ -144,39 +144,44 @@ export function connectionsAnswer(
 const SIGN_IN_USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15';
 
-/** The link code with what the app's sign-in needs; null for a service it can't read yet */
-export function linkCodeAnswer(
-  service: ConnectionService,
-  code: LinkCode,
-): AppLinkCode | null {
+/** What the app's sign-in for a service needs: its page, its session's cookie, its browser and its words */
+export type AppSignIn = AppLinkCode['signIn'];
+
+/**
+ * A service's sign-in in the app; null for one it can't read yet (a
+ * storage sign-in, Disney+), which no route mints a code for or links
+ */
+export function appSignIn(service: ConnectionService): AppSignIn | null {
   const { cookieDomain, sessionCookie, url } = CONNECTION_SIGN_IN[service];
   if (!cookieDomain || !sessionCookie) {
     return null;
   }
-  const { name } = connectedService(service);
-  const profiles = connectedService(service).copy.profileTitle !== null;
+  const { copy, name } = connectedService(service);
   return {
-    code: code.code,
-    expiresAt: code.expiresAt,
-    signIn: {
-      cookieDomain,
-      sessionCookie,
-      url,
-      userAgent: SIGN_IN_USER_AGENT,
-      words: {
-        done: 'Done',
-        hint: profiles
+    cookieDomain,
+    sessionCookie,
+    url,
+    userAgent: SIGN_IN_USER_AGENT,
+    words: {
+      done: 'Done',
+      hint:
+        copy.profileTitle !== null
           ? `Sign in to ${name} and switch to your profile, then press Done.`
           : `Sign in to ${name}, then press Done.`,
-        linking: `Connecting ${name}…`,
-        notSignedIn: `You’re not signed in to ${name} yet. Sign in, then press Done.`,
-        title: `Connect ${name}`,
-        unreachable:
-          'Couldn’t reach tvseri.es. Check your connection and try again.',
-      },
+      linking: `Connecting ${name}…`,
+      notSignedIn: `You’re not signed in to ${name} yet. Sign in, then press Done.`,
+      title: `Connect ${name}`,
+      unreachable:
+        'Couldn’t reach tvseri.es. Check your connection and try again.',
     },
   };
 }
+
+/** A minted code with the sign-in it is for */
+export const linkCodeAnswer = (
+  { code, expiresAt }: LinkCode,
+  signIn: AppSignIn,
+): AppLinkCode => ({ code, expiresAt, signIn });
 
 type Refusal = Extract<ConnectionLinkReply, Readonly<{ ok: false }>>['reason'];
 

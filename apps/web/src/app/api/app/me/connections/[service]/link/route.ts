@@ -15,7 +15,7 @@ import { ApiError, apiFetch } from '@/lib/api/client';
 
 import { appError, appRoute } from '../../../../_lib/appRoute';
 import {
-  linkCodeAnswer,
+  appSignIn,
   linkRefusal,
 } from '../../../../_lib/settings/connectionsAnswer';
 
@@ -52,7 +52,7 @@ export const POST = appRoute(
       await req.json().catch(() => null),
     );
     // The app's sign-in for this service: none, nothing to link
-    const signIn = linkCodeAnswer(service, { code: '0000', expiresAt: 0 });
+    const signIn = appSignIn(service);
     if (!input.success || !signIn) {
       return appError('InvalidRequest', 400);
     }
@@ -63,7 +63,7 @@ export const POST = appRoute(
           address: clientAddress(req),
           code,
           cookies: cookies.filter((cookie) => isSignInCookie(service, cookie)),
-          userAgent: signIn.signIn.userAgent,
+          userAgent: signIn.userAgent,
           userId: viewer.id,
           via: 'app',
         },

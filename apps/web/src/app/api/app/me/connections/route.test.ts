@@ -108,6 +108,17 @@ describe('GET /api/app/me/connections', () => {
     await expectContract('connections', 'signed-out', body);
   });
 
+  it('words the cards for a member the API can’t find, as with no services of theirs', async () => {
+    answerLinks([netflix()]);
+    const res = await GET(
+      appRequest('/me/connections', { viewer: '01STUBNOBODY00000000000000' }),
+      undefined,
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.cards[0]).toMatchObject({ id: 'netflix', state: 'on' });
+  });
+
   it('fails the read when the API doesn’t answer, rather than call a card not connected', async () => {
     answerApiReads(['/me/connections'], () =>
       Response.json({ message: 'down' }, { status: 503 }),

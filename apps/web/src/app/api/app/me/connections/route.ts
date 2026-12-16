@@ -3,7 +3,7 @@ import {
   ConnectionSummaryListSchema,
 } from '@tvseri.es/schemas';
 
-import { ApiError, apiFetch } from '@/lib/api/client';
+import { apiFetch } from '@/lib/api/client';
 
 import { appRoute } from '../../_lib/appRoute';
 import { connectionsAnswer } from '../../_lib/settings/connectionsAnswer';
@@ -22,8 +22,7 @@ export const GET = appRoute(async (viewer): Promise<AppConnectedApps> => {
       schema: ConnectionSummaryListSchema,
     }),
   ]);
-  if (!user) {
-    throw new ApiError(404, 'UserNotFound');
-  }
-  return connectionsAnswer(user.watchProviders ?? [], connections);
+  // No member found is no services, as Home's and the overview's answers
+  // take it; a deleted account already threw AccountGone
+  return connectionsAnswer(user?.watchProviders ?? [], connections);
 });

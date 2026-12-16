@@ -9,7 +9,10 @@ import * as v from 'valibot';
 import { apiFetch } from '@/lib/api/client';
 
 import { appError, appRoute } from '../../../_lib/appRoute';
-import { linkCodeAnswer } from '../../../_lib/settings/connectionsAnswer';
+import {
+  appSignIn,
+  linkCodeAnswer,
+} from '../../../_lib/settings/connectionsAnswer';
 
 /**
  * `POST /api/app/me/connections/link-code` (`{ service }`): a code for the
@@ -28,7 +31,8 @@ export const POST = appRoute(
     const { service } = input.output;
     // Checked before a code is minted: a code minted for nothing would
     // replace the viewer's live one
-    if (!linkCodeAnswer(service, { code: '0000', expiresAt: 0 })) {
+    const signIn = appSignIn(service);
+    if (!signIn) {
       return appError('InvalidRequest', 400);
     }
     const code = await apiFetch('/me/connections/link-code', {
@@ -37,7 +41,7 @@ export const POST = appRoute(
       method: 'POST',
       schema: LinkCodeSchema,
     });
-    return linkCodeAnswer(service, code) ?? appError('InvalidRequest', 400);
+    return linkCodeAnswer(code, signIn);
   },
 );
 

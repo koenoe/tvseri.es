@@ -21,8 +21,8 @@ export default function ErrorScene({
   backdrop: ErrorBackdrop;
   /**
    * The still lands on a page already on screen (`ErrorState`): its scrims
-   * fade in with it, as they're in its ground, and with reduced motion it
-   * swaps in at once.
+   * fade in with it, as they're in its ground. Fades stay with reduced
+   * motion (`globals.css`).
    */
   pickedInBrowser: boolean;
 }>) {
@@ -36,13 +36,11 @@ export default function ErrorScene({
     return null;
   }
   const scrims = stillScrims(backdrop.ground);
-  const landing = pickedInBrowser && 'motion-reduce:transition-none';
   const frame = cn(
     'absolute inset-x-0 top-0 -z-20 h-130 md:inset-0 md:h-auto',
     FADE,
-    landing,
   );
-  const scrimFade = pickedInBrowser && cn(FADE, landing);
+  const scrimFade = pickedInBrowser && FADE;
   const desktopScrim = cn('absolute inset-0 -z-10 max-md:hidden', scrimFade);
   const phoneScrim = cn(
     'absolute inset-x-0 top-0 -z-10 h-130.25 md:hidden',

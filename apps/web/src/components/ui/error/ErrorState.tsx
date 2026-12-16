@@ -40,8 +40,8 @@ type Props = Readonly<{
    * under words already on screen. On phones the credit keeps the room of
    * the longest one (a two-line quote and its caption), so the
    * bottom-anchored words above it never move when it lands; the page's
-   * ground eases to the still's as the picture fades in (with reduced
-   * motion both swap at once).
+   * ground eases to the still's as the picture fades in (fades stay with
+   * reduced motion, `globals.css`).
    */
   pickedInBrowser?: boolean;
   /** Between the body and the actions (the 404's search field). */
@@ -72,8 +72,7 @@ export default function ErrorState({
   const page: CSSProperties = { backgroundColor: still.ground };
   const pageClasses = cn(
     'relative isolate flex min-h-dvh flex-col',
-    pickedInBrowser &&
-      'transition-[background-color] duration-500 motion-reduce:transition-none',
+    pickedInBrowser && 'transition-[background-color] duration-500',
   );
   const actionsGap = search ? 'mt-4' : 'mt-6';
   const actionsClasses = `${actionsGap} flex w-full items-center gap-2 md:gap-3 *:max-md:h-11 *:max-md:flex-1 *:max-md:px-3`;

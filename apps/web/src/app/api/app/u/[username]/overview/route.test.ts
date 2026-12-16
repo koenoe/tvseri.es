@@ -144,6 +144,55 @@ describe('GET /api/app/u/[username]/overview', () => {
     }
   });
 
+  describe('the owner’s Finish setting up read', () => {
+    const setupReads = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(
+          ([input]) => new URL(String(input)).pathname === '/me/setup',
+        ).length;
+
+    const ninaOverview = async () => {
+      const { PEOPLE } = await import(
+        '../../../../../../../e2e/stub-api/fixtures/user-profile/people.ts'
+      );
+      const res = await GET(
+        appRequest('/u/nina/overview', { viewer: PEOPLE.nina.user.id }),
+        paramsOf({ username: 'nina' }),
+      );
+      expect(res.status).toBe(200);
+      return res.json();
+    };
+
+    it('skips GET /me/setup once an app was connected', async () => {
+      const { PEOPLE } = await import(
+        '../../../../../../../e2e/stub-api/fixtures/user-profile/people.ts'
+      );
+      const { settingsOf } = await import(
+        '../../../../../../../e2e/stub-api/fixtures/settings/store.ts'
+      );
+      const settings = settingsOf(PEOPLE.nina.user.id);
+      if (!settings) {
+        throw new Error('nina has no settings state');
+      }
+      const user = settings.user;
+      // what `GET /me` answers: a sync or Plex was connected once
+      settings.user = { ...user, appConnectedAt: Date.now() };
+      try {
+        const body = await ninaOverview();
+        expect(body.owner.setup).toBeNull();
+        expect(setupReads()).toBe(0);
+      } finally {
+        settings.user = user;
+      }
+    });
+
+    it('still asks while the card may be open', async () => {
+      await ninaOverview();
+      expect(setupReads()).toBe(1);
+    });
+  });
+
   it('reads the follow state and the counts it has', async () => {
     const body = await overviewOf('juno');
     expect(typeof body.identity.following).toBe('boolean');

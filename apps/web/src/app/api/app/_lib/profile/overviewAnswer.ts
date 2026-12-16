@@ -1,16 +1,16 @@
 import 'server-only';
 
-import {
-  type AppProfileOverview,
-  type Circle,
-  type Ledger,
-  type LibraryIds,
-  type ListItemWithFacts,
-  type Overview,
-  SetupStatusSchema,
-  type TasteMatchResponse,
-  type TvSeries,
-  type WatchedItem,
+import type {
+  AppProfileOverview,
+  AppSetup,
+  Circle,
+  Ledger,
+  LibraryIds,
+  ListItemWithFacts,
+  Overview,
+  TasteMatchResponse,
+  TvSeries,
+  WatchedItem,
 } from '@tvseri.es/schemas';
 import {
   firstEpisodeOf,
@@ -71,7 +71,8 @@ import { loadSeasonForWrite } from '@/lib/series/forWrite';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 import { sentenceText, yearSentence } from '@/lib/stats/sentence';
 import { loadYearSoFar } from '@/lib/stats/yearSoFar';
-import { resolveSetupAnswer } from '@/lib/welcome/setupPreview';
+import { readSetup } from '@/lib/welcome/account';
+import { setupFor } from '@/lib/welcome/viewerSetup';
 
 import { continueItemOf, thisWeekItemOf } from '../home/itemMappers';
 import { buildLedgerAnswer } from './ledgerAnswer';
@@ -324,7 +325,6 @@ export async function answerProfileOverview(
   if (isOwner) {
     ownerBlock = await buildOwnerOverview(
       viewer,
-      user.username,
       region,
       overviewRaw,
       now,
@@ -350,9 +350,25 @@ export async function answerProfileOverview(
   };
 }
 
+/**
+ * The owner's Finish setting up (`setupFor`): no `GET /me/setup` once their
+ * profile says it's closed for good. The overview reads no connections, so
+ * one connected now but never stamped still asks.
+ */
+async function ownerSetup(
+  viewer: ViewerContext,
+  region: string,
+): Promise<AppSetup | null> {
+  const user = await viewer.user();
+  return user
+    ? setupFor({ region, user }, () =>
+        optionalProfileRead(readSetup(viewer.accessToken)),
+      )
+    : null;
+}
+
 async function buildOwnerOverview(
   viewer: ViewerContext,
-  username: string,
   region: string,
   overview: Overview | null,
   now: number,
@@ -362,18 +378,7 @@ async function buildOwnerOverview(
 
   const [setup, circleRaw, ledgerRaw, watchlistRaw, ownerLibrary, trendingRaw] =
     await Promise.all([
-      optionalProfileRead(
-        apiFetch('/me/setup', {
-          accessToken: token,
-          schema: SetupStatusSchema,
-        }),
-      ).then(async (status) =>
-        resolveSetupAnswer(status, {
-          handle: username,
-          picked: (await viewer.user())?.watchProviders ?? [],
-          region,
-        }),
-      ),
+      ownerSetup(viewer, region),
       optionalProfileRead(
         apiFetch<Circle>('/me/circle', { accessToken: token }),
       ),

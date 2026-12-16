@@ -1,12 +1,11 @@
 import 'server-only';
 
-import {
-  type AppHomeMe,
-  type BecauseYouWatched,
-  type MoreGenre,
-  type Overview,
-  SetupStatusSchema,
-  type SpotlightLines,
+import type {
+  AppHomeMe,
+  BecauseYouWatched,
+  MoreGenre,
+  Overview,
+  SpotlightLines,
 } from '@tvseri.es/schemas';
 import { formatRuntime, isIfYouLikedDay, plural } from '@tvseri.es/utils';
 
@@ -51,7 +50,8 @@ import {
   type ShowSummary,
   summaryIds,
 } from '@/lib/series/summaries';
-import { resolveSetupAnswer } from '@/lib/welcome/setupPreview';
+import { readSetup } from '@/lib/welcome/account';
+import { setupFor } from '@/lib/welcome/viewerSetup';
 
 import { optionalProfileRead } from '../profile/profileUser';
 import { connectedByOf } from './homeMoments';
@@ -76,7 +76,9 @@ export async function answerHomeMe(
   const now = Date.now();
   const user = await viewer.user();
   const region = user?.country || fallbackRegion;
-  const checkSetup = user !== null;
+  // One read: the sync note draws it, and Finish setting up asks the API
+  // only while it doesn't say the card is closed, as the web's Home does
+  const connectionsRead = getHomeConnections(viewer.accessToken);
 
   const [
     setup,
@@ -88,18 +90,11 @@ export async function answerHomeMe(
     spotlightRaw,
     connections,
   ] = await Promise.all([
-    checkSetup
-      ? optionalProfileRead(
-          apiFetch('/me/setup', {
-            accessToken: viewer.accessToken,
-            schema: SetupStatusSchema,
-          }),
-        ).then((status) =>
-          resolveSetupAnswer(status, {
-            handle: user?.username ?? null,
-            picked: user?.watchProviders ?? [],
-            region,
-          }),
+    user
+      ? connectionsRead.then((connections) =>
+          setupFor({ connections, region, user }, () =>
+            optionalProfileRead(readSetup(viewer.accessToken)),
+          ),
         )
       : Promise.resolve(null),
     optionalProfileRead(
@@ -134,7 +129,7 @@ export async function answerHomeMe(
       }),
     ),
     // null on failure: the note is secondary, as on the web's Home
-    getHomeConnections(viewer.accessToken),
+    connectionsRead,
   ]);
 
   let continueWatching: AppHomeMe['continueWatching'] = null;

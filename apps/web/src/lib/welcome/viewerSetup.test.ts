@@ -50,6 +50,12 @@ describe('setupKnownClosed', () => {
     expect(setupKnownClosed({ connections: [], user })).toBe(true);
   });
 
+  // Owner rule 16 Dec: connected once is closed for good, a disconnect too
+  it('is closed once an app was connected, with nothing connected now', () => {
+    const user = { ...MEMBER, appConnectedAt: 1 };
+    expect(setupKnownClosed({ connections: [], user })).toBe(true);
+  });
+
   it('is closed with any stored connection, a signed-out one too', () => {
     expect(setupKnownClosed({ connections: [CONNECTION], user: MEMBER })).toBe(
       true,

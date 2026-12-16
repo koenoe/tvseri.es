@@ -32,7 +32,7 @@ import {
   trayReducer,
 } from './trayState';
 
-export type TrayLoad = 'error' | 'loading' | 'ready';
+type TrayLoad = 'error' | 'loading' | 'ready';
 
 /** Everything both layouts (desktop tray, phone sheet) draw and do. */
 export type TrayModel = Readonly<{

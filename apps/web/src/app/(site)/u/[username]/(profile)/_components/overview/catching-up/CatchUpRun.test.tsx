@@ -99,8 +99,8 @@ describe('CatchUpRun', () => {
     ).toBeTruthy();
     // "+9" in a narrow card, "+8" in a wide one, both to the season on the show page
     for (const name of [
-      '9 more waiting in season 5',
-      '8 more waiting in season 5',
+      '+9, 9 more waiting in season 5',
+      '+8, 8 more waiting in season 5',
     ]) {
       expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(
         `${HREF}?season=5`,

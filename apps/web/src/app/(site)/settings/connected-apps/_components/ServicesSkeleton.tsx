@@ -5,6 +5,8 @@ import AppHeaderGhost, {
 import { APP_CARDS_CLASS } from '@/components/connections/layout';
 import { TextLine } from '@/components/ui/ghost/ghosts';
 
+const NO_PILLS: ReadonlyArray<string> = [];
+
 const NAME = <TextLine className="text-title-3" width="w-32" />;
 
 /**
@@ -22,5 +24,3 @@ export default function ServicesSkeleton() {
     </div>
   );
 }
-
-const NO_PILLS: ReadonlyArray<string> = [];

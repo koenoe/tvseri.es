@@ -5,7 +5,6 @@ import { Ghost, PULSE } from '@/components/ui/ghost/ghosts';
 import cn from '@/lib/cn';
 
 /** Server-safe, so the streamed slot's fallback draws the same boxes. */
-
 export const CTA_ROW = 'flex flex-wrap items-center gap-3';
 
 export const CTA_STACK = 'flex flex-col gap-3 md:gap-4';

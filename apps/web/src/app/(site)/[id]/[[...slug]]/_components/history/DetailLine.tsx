@@ -48,9 +48,9 @@ export default function DetailLine({
       kind: 'one',
       refs: [episode],
       seriesId: show.id,
-      what: episodeLabel(episode, title),
+      what: name,
     });
-  }, [episode, show.id, title]);
+  }, [episode, name, show.id]);
   return (
     <div className={lineClasses}>
       <b className="max-w-full truncate font-semibold">{name}</b>

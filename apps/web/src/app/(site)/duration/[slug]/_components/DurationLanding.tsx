@@ -39,7 +39,6 @@ import { loadMoreDuration } from './loadMoreDuration';
 
 const TITLE_ID = 'duration-title';
 const LIST_ID = 'duration-list';
-const LIST_TITLE = DURATION_LIST_TITLE;
 
 /** The page's ground: the site's own (a length has no colour of its own) */
 const GROUND = DEFAULT_PAGE_COLOR;
@@ -55,7 +54,7 @@ function HeroFrame({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 const listSkeleton = (
-  <LandingShowGridSkeleton id={LIST_ID} title={LIST_TITLE} />
+  <LandingShowGridSkeleton id={LIST_ID} title={DURATION_LIST_TITLE} />
 );
 
 /** The page before the slug is known */
@@ -101,7 +100,9 @@ async function DurationCount({ bucket }: Readonly<{ bucket: DurationBucket }>) {
 async function DurationShows({ bucket }: Readonly<{ bucket: DurationBucket }>) {
   const page = await durationGridPage(bucket);
   if (isUnavailable(page)) {
-    return <RowError id={LIST_ID} state="unavailable" title={LIST_TITLE} />;
+    return (
+      <RowError id={LIST_ID} state="unavailable" title={DURATION_LIST_TITLE} />
+    );
   }
   if (!hasEnoughPosters(page.items.length)) {
     return null;
@@ -113,7 +114,7 @@ async function DurationShows({ bucket }: Readonly<{ bucket: DurationBucket }>) {
       nextCursor={page.nextCursor}
       readPage={readPage}
       shows={page.items}
-      title={LIST_TITLE}
+      title={DURATION_LIST_TITLE}
     />
   );
 }
@@ -152,7 +153,11 @@ export default async function DurationLanding({
         <LandingLine>{entry.about}</LandingLine>
       </HeroFrame>
       <LandingSections>
-        <GuardedSection fallback={listSkeleton} id={LIST_ID} title={LIST_TITLE}>
+        <GuardedSection
+          fallback={listSkeleton}
+          id={LIST_ID}
+          title={DURATION_LIST_TITLE}
+        >
           <DurationShows bucket={bucket} />
         </GuardedSection>
         <LandingEndCard line={END_LINE.duration} title={end} />

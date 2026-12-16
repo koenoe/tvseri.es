@@ -200,13 +200,15 @@ function MoreChip({
   season: number;
 }>) {
   const label = `${count} more waiting in season ${season}`;
+  // the visible "+5" starts the name, so speech input can say what it sees (WCAG 2.5.3)
+  const name = `+${count}, ${label}`;
   const chipClass = cn(
     CHIP,
     'bg-white/6 text-white/80 transition-colors hover:bg-white/12 hover:text-white',
     className,
   );
   return (
-    <Link aria-label={label} className={chipClass} href={href} title={label}>
+    <Link aria-label={name} className={chipClass} href={href} title={label}>
       +{count}
     </Link>
   );

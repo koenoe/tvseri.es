@@ -21,18 +21,17 @@ import Icon from '@/components/ui/icon/Icon';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
-import cn from '@/lib/cn';
-import type { Slide } from '@/lib/home/slide';
-import { SLIDE_BODY } from './slideFrame';
-
-/** The rank's quiet outline label: 20px over the title on a phone (the stack's 12px gap + 8), 24px on desktop */
-const RANK_LABEL = 'mb-2 md:mb-6';
-
 import {
   SIGNED_IN_PROPS,
   SIGNED_OUT_PROPS,
 } from '@/components/ui/viewer/reveal';
+import cn from '@/lib/cn';
+import type { Slide } from '@/lib/home/slide';
+import { SLIDE_BODY } from './slideFrame';
 import styles from './spotlight.module.css';
+
+/** The rank's quiet outline label: 20px over the title on a phone (the stack's 12px gap + 8), 24px on desktop */
+const RANK_LABEL = 'mb-2 md:mb-6';
 
 const LOGO_BOX =
   'block h-auto max-h-[70px] max-w-[260px] md:max-h-[150px] md:max-w-[460px]';

@@ -13,8 +13,6 @@ export type RowFields = Readonly<{
   date: unknown;
   /** The service cell, or the fixed one; '' when none */
   service: string;
-  /** Show, season and episode (some of them) were pulled out of one column */
-  isCombined: boolean;
   isMovie: boolean;
 }>;
 
@@ -55,7 +53,6 @@ export const readRow = (
   return {
     date: cellAt(raw, mapping.date),
     episode: own(mapping.episode, parts?.episode),
-    isCombined: parts !== null,
     isMovie: String(raw.Type ?? '') === 'Movie',
     season: own(mapping.season, parts?.season),
     service,

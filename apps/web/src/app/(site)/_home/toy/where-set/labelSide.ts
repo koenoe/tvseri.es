@@ -1,3 +1,5 @@
+import type { MapPoint } from './worldMap';
+
 /**
  * Where a pin's label goes (14px right of the pin, its
  * bottom 2px above the pin's centre), and the other three corners when that
@@ -33,8 +35,6 @@ const CHAR_WIDTH = 7;
 /** Another pin's dot (10px) and a pixel around it: the label may pass its hover ring, not the dot */
 const PIN_RADIUS = 6;
 
-type Point = Readonly<{ x: number; y: number }>;
-
 type Rect = Readonly<{
   bottom: number;
   left: number;
@@ -42,13 +42,13 @@ type Rect = Readonly<{
   top: number;
 }>;
 
-const labelRect = (pin: Point, side: LabelSide, width: number): Rect => {
+const labelRect = (pin: MapPoint, side: LabelSide, width: number): Rect => {
   const left = side.startsWith('right') ? pin.x + GAP_X : pin.x - GAP_X - width;
   const top = pin.y + (side.endsWith('up') ? ABOVE : BELOW);
   return { bottom: top + LABEL_HEIGHT, left, right: left + width, top };
 };
 
-const covers = (rect: Rect, pin: Point) =>
+const covers = (rect: Rect, pin: MapPoint) =>
   pin.x + PIN_RADIUS > rect.left &&
   pin.x - PIN_RADIUS < rect.right &&
   pin.y + PIN_RADIUS > rect.top &&
@@ -62,7 +62,7 @@ const covers = (rect: Rect, pin: Point) =>
  * fewest pins wins (the preferred side on a tie).
  */
 export function labelSides(
-  places: ReadonlyArray<Readonly<{ name: string; point: Point }>>,
+  places: ReadonlyArray<Readonly<{ name: string; point: MapPoint }>>,
   mapWidth: number,
   mapHeight: number,
   px: number,
@@ -75,7 +75,7 @@ export function labelSides(
   const width = mapWidth * scale;
   const height = mapHeight * scale;
   return places.map(({ name }, index) => {
-    const pin = pins[index] as Point;
+    const pin = pins[index] as MapPoint;
     const labelWidth = name.length * CHAR_WIDTH;
     let best: LabelSide = 'right-up';
     let fewest = Number.POSITIVE_INFINITY;
@@ -113,7 +113,7 @@ const TOUCH_TARGET = 44;
  * map of a range is roomy on every wider one.
  */
 export function roomyPins(
-  points: ReadonlyArray<Point>,
+  points: ReadonlyArray<MapPoint>,
   mapWidth: number,
   px: number,
 ): boolean[] {

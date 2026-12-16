@@ -79,7 +79,7 @@ export const ResetButton = memo(function ResetButton({
 
 ResetButton.displayName = 'ResetButton';
 
-export type ConfirmCopy = Readonly<{
+type ConfirmCopy = Readonly<{
   no: string;
   question: string;
   yes: string;

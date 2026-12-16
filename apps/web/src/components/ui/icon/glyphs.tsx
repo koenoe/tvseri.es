@@ -320,6 +320,16 @@ export const laptopGlyph: Glyph = {
   ),
 };
 
+/** A phone held upright: the iPhone app */
+export const phoneGlyph: Glyph = {
+  outline: (
+    <>
+      <rect height="20" rx="3" width="12" x="6" y="2" />
+      <path d="M11 18h2" />
+    </>
+  ),
+};
+
 /** Books on a shelf, one leaning: the Library tab (the iOS app's books.vertical); the TV stays "a series" */
 export const libraryGlyph: Glyph = {
   outline: (

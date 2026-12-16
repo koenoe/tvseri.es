@@ -7,7 +7,8 @@ import type { Glyph } from '@/components/ui/icon/types';
 const SECTION =
   'flex flex-col gap-4 border-t border-white/8 pt-8 first:border-t-0 first:pt-0';
 
-export default function PrivacySection({
+/** One topic of a page of plain text (Privacy, Support): an icon, a title, then its words */
+export default function ProseSection({
   children,
   icon,
   id,

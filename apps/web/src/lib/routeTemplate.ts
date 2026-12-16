@@ -29,6 +29,7 @@ export const ROUTE_TEMPLATES = [
   '/settings/profile',
   '/settings/streaming-services',
   '/sign-in/error',
+  '/support',
   '/theme/[slug]',
   '/u/[username]',
   '/u/[username]/calendar',

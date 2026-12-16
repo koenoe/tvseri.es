@@ -25,6 +25,7 @@ export const RESERVED_SEGMENTS = [
   'person',
   'privacy',
   'settings',
+  'support',
   // the auth callback's “Sign-in broke” page
   'sign-in',
   'theme',

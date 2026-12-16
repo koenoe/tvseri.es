@@ -4,9 +4,10 @@ import Button from '@/components/ui/button/Button';
 import FixDone, { FixStatus } from './FixDone';
 import type { Fix } from './fix';
 import { keepFocusInItem } from './itemFocus';
+import OptionChip from './OptionChip';
 import { ProblemItemFrame } from './ProblemGroup';
 import { hasName, type ProblemItem } from './problems';
-import { CHIP, SMALL_BUTTON } from './styles';
+import { SMALL_BUTTON } from './styles';
 
 /**
  * "2019 · Netflix" for a series with the show's name; one with another name
@@ -46,6 +47,8 @@ export default function AmbiguousItem({
 }>) {
   const undo = () => keepFocusInItem(() => onUndo?.(item.key));
   const skip = () => keepFocusInItem(() => onSkip(item));
+  const pick = (candidate: SeriesCandidate) =>
+    keepFocusInItem(() => onPick(item, candidate));
   return (
     <ProblemItemFrame
       count={count}
@@ -62,21 +65,11 @@ export default function AmbiguousItem({
             <span className="mr-1 text-caption text-white/60 max-md:basis-full">
               Which one?
             </span>
-            {item.candidates.map((candidate) => {
-              const pick = () => keepFocusInItem(() => onPick(item, candidate));
-              const label = candidateLabel(candidate, item.query);
-              return (
-                <button
-                  aria-pressed={false}
-                  className={CHIP}
-                  key={candidate.id}
-                  onClick={pick}
-                  type="button"
-                >
-                  {label}
-                </button>
-              );
-            })}
+            {item.candidates.map((candidate) => (
+              <OptionChip key={candidate.id} onPick={pick} value={candidate}>
+                {candidateLabel(candidate, item.query)}
+              </OptionChip>
+            ))}
             <Button
               className={SMALL_BUTTON}
               onClick={skip}

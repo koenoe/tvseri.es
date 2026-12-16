@@ -17,6 +17,7 @@ import {
   normalizeTvSeries,
   pickAutomaticImages,
 } from '@/lib/tmdb/helpers';
+import { readSeriesBundle } from '@/lib/tmdb/seriesBundle';
 
 /**
  * Undefined for a show TMDB doesn't know. External ids (IMDb), and the cast
@@ -30,17 +31,34 @@ export const fetchRawTvSeries = async (
     append: credits ? ['external_ids', 'credits'] : ['external_ids'],
   });
 
-  if (!series || !withImages) {
-    return series;
-  }
+  return series && withImages ? withTvSeriesImages(series) : series;
+};
 
+/** The show's images (its own request: the languages follow the show's) */
+const withTvSeriesImages = async <
+  S extends Readonly<{ id: number; original_language?: string | null }>,
+>(
+  series: S,
+) => {
   const images = await tmdbFetch(`/3/tv/${series.id}/images`, {
     query: {
       include_image_language: `en,null,${series.original_language ?? ''}`,
     },
   });
-
   return images ? { ...series, images } : series;
+};
+
+/**
+ * One show for its page (and the welcome's card): the details from the
+ * shared bundle (`readSeriesBundle`, one call for every part the page asks
+ * for), the images when asked, a second request
+ */
+export const fetchTvSeriesForPage = async (
+  id: number,
+  { images: withImages = false } = {},
+) => {
+  const series = await readSeriesBundle(id, { fresh: true });
+  return series && withImages ? withTvSeriesImages(series) : series;
 };
 
 export async function fetchTvSeriesForPicks(id: number) {
@@ -111,17 +129,17 @@ export async function fetchTvSeriesImages(
   };
 }
 
+/** A region's age rating, from the bundle every region shares */
 export async function fetchTvSeriesContentRating(
   id: number,
   region = 'US',
-): Promise<string | undefined | null> {
-  const contentRatings = await tmdbFetch(`/3/tv/${id}/content_ratings`);
-
-  const contentRating =
-    contentRatings?.results?.find((rating) => rating.iso_3166_1 === region)
-      ?.rating ?? null;
-
-  return contentRating;
+): Promise<string | null> {
+  const series = await readSeriesBundle(id);
+  return (
+    series?.content_ratings?.results?.find(
+      (rating) => rating.iso_3166_1 === region,
+    )?.rating ?? null
+  );
 }
 
 export async function fetchTvSeriesCredits(

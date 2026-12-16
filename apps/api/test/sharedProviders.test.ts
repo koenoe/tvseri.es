@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { onTmdb, requestedUrls } from './fakeHttp';
+import { fakeShow } from './fixtures/tmdb';
 import { request } from './request';
 
 const offer = (id: number, name: string) => ({
@@ -12,6 +13,7 @@ const offer = (id: number, name: string) => ({
 
 describe('where to watch, shared per show', () => {
   it('asks TMDB once a day per show, whatever the region or the caller', async () => {
+    fakeShow({ id: 1396, seasons: [{ airDate: '2008-01-20', episodes: 1 }] });
     onTmdb('/tv/1396/watch/providers', {
       id: 1396,
       results: {
@@ -32,14 +34,14 @@ describe('where to watch, shared per show', () => {
     expect((await nl.json()).map((p: { name: string }) => p.name)).toEqual([
       'Service B',
     ]);
+    // One call: the show's bundle, where-to-watch appended
     expect(
-      requestedUrls().filter((url) =>
-        url.pathname.endsWith('/watch/providers'),
-      ),
+      requestedUrls().filter((url) => url.host === 'api.themoviedb.org'),
     ).toHaveLength(1);
   });
 
   it('includes ad-supported services like free ones', async () => {
+    fakeShow({ id: 1399, seasons: [{ airDate: '2008-01-20', episodes: 1 }] });
     onTmdb('/tv/1399/watch/providers', {
       id: 1399,
       results: {

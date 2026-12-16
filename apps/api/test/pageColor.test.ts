@@ -45,6 +45,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The Cache table without the show's details the page stores (`tmdb-series`) */
+const cacheBesidesDetails = () =>
+  db
+    .dump('Cache')
+    .filter((item) => !String(item.pk).startsWith('CACHE#tmdb-series:'));
+
 describe('a series’ detected colour', () => {
   it('serves a colour stored under the old rule (v1) corrected, without rewriting it or calling the Lambda', async () => {
     const send = lambdaReturns('#000000');
@@ -58,7 +64,7 @@ describe('a series’ detected colour', () => {
     expect(quietTextContrast(hexChannels(served))).toBeGreaterThanOrEqual(4.5);
     expect(served).toBe(SERVED_MUSTARD);
     expect(send).not.toHaveBeenCalled();
-    expect(db.dump('Cache')).toEqual([stored]);
+    expect(cacheBesidesDetails()).toEqual([stored]);
   });
 
   it('prefers the current key (v2) over the old one', async () => {
@@ -77,7 +83,7 @@ describe('a series’ detected colour', () => {
     show(3, '/new.jpg');
 
     expect(await seriesColor(3)).toBe(groundColor(PALE_SKY));
-    expect(db.dump('Cache')).toEqual([
+    expect(cacheBesidesDetails()).toEqual([
       expect.objectContaining({
         pk: v2('/new.jpg'),
         value: groundColor(PALE_SKY),

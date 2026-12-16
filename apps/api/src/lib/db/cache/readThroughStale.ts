@@ -1,9 +1,11 @@
+import { sleep } from '@tvseri.es/utils';
+
 import { atLowPriority } from '@/lib/upstream/budget';
 import { logWarn } from '@/utils/logWarn';
 import { within } from '@/utils/within';
 
-import { getCacheEntry, setCacheItem } from './index';
-import { claim } from './singleFlight';
+import { getCacheEntries, getCacheEntry, setCacheItem } from './index';
+import { claim, claimKey, release } from './singleFlight';
 
 /**
  * Fresh for `freshSeconds`; past that it is fetched again, and if that fails
@@ -16,7 +18,12 @@ import { claim } from './singleFlight';
  * without storing it (an answer that is not a fact, like a hit quota).
  */
 
-export type Stored<T> = Readonly<{ freshUntil: number; value: T }>;
+export type Stored<T> = Readonly<{
+  freshUntil: number;
+  /** When it was stored (epoch ms); absent on copies stored before it was */
+  storedAt?: number;
+  value: T;
+}>;
 
 /**
  * The stored copy with its freshness, however old: undefined when none or
@@ -54,18 +61,84 @@ type Options = Readonly<{
    * the copy at once.
    */
   singleFlightSeconds?: number;
+  /**
+   * Without a stored copy, only one Lambda loads (a claim on the key) and
+   * the others wait up to this long for its copy, then load themselves:
+   * for reads of one shape that arrive together on different Lambdas (a
+   * page's parallel API calls), so a burst costs one upstream call.
+   */
+  waitForPeerMs?: number;
+  /** For this read, a copy stored longer ago than this is stale */
+  maxAgeSeconds?: number;
 }>;
+
+const PEER_POLL_MS = 100;
+
+const loadKey = (key: string) => `load:${key}`;
+
+/**
+ * Claims the load of a missing copy, or waits for the Lambda that has the
+ * claim to store its copy: 'mine' when this one claimed it (it releases the
+ * claim when its load ends), undefined to load without the claim (the copy
+ * didn't come in time, the peer's load ended without one, the claim failed)
+ */
+const peerCopy = async <T>(
+  key: string,
+  waitMs: number,
+): Promise<Stored<T> | 'mine' | undefined> => {
+  const claimed = await claim(loadKey(key), Math.ceil(waitMs / 1000) + 5).catch(
+    () => undefined,
+  );
+  if (claimed !== false) {
+    return claimed ? 'mine' : undefined;
+  }
+  const peer = claimKey(loadKey(key));
+  const deadline = Date.now() + waitMs;
+  while (Date.now() < deadline) {
+    await sleep(PEER_POLL_MS);
+    const entries = await getCacheEntries<Stored<T>>([key, peer]).catch(
+      () => undefined,
+    );
+    const copy = entries?.get(key)?.value;
+    if (copy) {
+      return copy;
+    }
+    const loading = entries?.get(peer);
+    if (!loading || loading.expired) {
+      return undefined;
+    }
+  }
+  return undefined;
+};
 
 export const readThroughStale = async <T>(
   key: string,
   freshSeconds: number | ((value: T) => number | false),
   keepSeconds: number,
   load: () => Promise<T>,
-  { lowPriority = false, singleFlightSeconds, waitMs }: Options = {},
+  {
+    lowPriority = false,
+    maxAgeSeconds,
+    singleFlightSeconds,
+    waitForPeerMs,
+    waitMs,
+  }: Options = {},
 ): Promise<T> => {
   const stored = await readStoredEntry<T>(key);
-  if (stored && stored.freshUntil > Date.now()) {
+  const now = Date.now();
+  const young = (copy: Stored<T>) =>
+    maxAgeSeconds === undefined ||
+    (copy.storedAt ?? 0) > now - maxAgeSeconds * 1000;
+  if (stored && stored.freshUntil > now && young(stored)) {
     return stored.value;
+  }
+  let claimedLoad = false;
+  if (!stored && waitForPeerMs !== undefined) {
+    const peer = await peerCopy<T>(key, waitForPeerMs);
+    if (peer && peer !== 'mine') {
+      return peer.value;
+    }
+    claimedLoad = peer === 'mine';
   }
   if (stored && singleFlightSeconds !== undefined) {
     const mine = await claim(`refresh:${key}`, singleFlightSeconds).catch(
@@ -76,7 +149,14 @@ export const readThroughStale = async <T>(
     }
   }
 
-  const run = () => loadAndStore(key, freshSeconds, keepSeconds, load);
+  const run = () =>
+    claimedLoad
+      ? loadAndStore(key, freshSeconds, keepSeconds, load).finally(() =>
+          release(loadKey(key)).catch((error: unknown) =>
+            logWarn(`Releasing the load of ${key} failed`, error),
+          ),
+        )
+      : loadAndStore(key, freshSeconds, keepSeconds, load);
   const loading = stored && lowPriority ? atLowPriority(run) : run();
   if (stored && waitMs !== undefined) {
     // A late load still stores its value; its failure is only logged
@@ -116,6 +196,7 @@ const loadAndStore = async <T>(
       key,
       {
         freshUntil: Date.now() + seconds * 1000,
+        storedAt: Date.now(),
         value,
       } satisfies Stored<T>,
       { ttl: keepSeconds },

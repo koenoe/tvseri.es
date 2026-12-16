@@ -382,6 +382,7 @@ describe('readThroughStale', () => {
           }
           expect(JSON.parse(String(row?.value))).toEqual({
             freshUntil: NOW + seconds * 1000,
+            storedAt: NOW,
             value,
           });
           expect(row?.expiresAt).toBe(NOW_S + keepSeconds);

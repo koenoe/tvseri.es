@@ -229,7 +229,31 @@ const answer = (url: URL, init: RequestInit | undefined, at: number) => {
     return json({ status_message: 'Failed' }, failure);
   }
   const { body, status } = route.respond(url);
-  return json(body, status);
+  return json(status === 200 ? withAppended(url, body) : body, status);
+};
+
+/**
+ * TMDB's `append_to_response`: each named sub-resource's registered answer
+ * rides along under its name (one request), unless the route has it already
+ */
+const withAppended = (url: URL, body: unknown) => {
+  const names = url.searchParams.get('append_to_response')?.split(',') ?? [];
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    return body;
+  }
+  const appended = names.flatMap((name) => {
+    if (name in body) {
+      return [];
+    }
+    const sub = new URL(url);
+    sub.pathname = `${url.pathname}/${name}`;
+    sub.search = '';
+    const answered = routes
+      .find((candidate) => candidate.match(sub))
+      ?.respond(sub);
+    return answered?.status === 200 ? [[name, answered.body] as const] : [];
+  });
+  return { ...Object.fromEntries(appended), ...body };
 };
 
 export const fakeFetch = async (

@@ -42,7 +42,11 @@ describe('show ids', () => {
     onTmdb(
       '/tv/7',
       { id: 7, name: 'Seven' },
-      { query: { append_to_response: 'external_ids' } },
+      {
+        query: {
+          append_to_response: 'external_ids,content_ratings,watch/providers',
+        },
+      },
     );
 
     const body = (await (await request('/series/7')).json()) as {
@@ -635,8 +639,9 @@ describe('airing binge', () => {
   });
 
   it('costs one details call of its own only while the facts are cold', async () => {
-    // The series answer has no stored copy: each CDN miss of it is a call.
-    // The binge reads the stored facts the calendar and Library share.
+    // The series answer's copy stands in only for a minute (the page's
+    // other reads): past that, each CDN miss of it is a call. The binge
+    // reads the stored facts the calendar and Library share.
     airing(6305);
     resetRequests();
     await request('/series/6305');
@@ -644,6 +649,7 @@ describe('airing binge', () => {
     expect(detailsCalls()).toHaveLength(2);
 
     resetRequests();
+    vi.setSystemTime(Date.now() + 61_000);
     await request('/series/6305');
     await bingeOf(6305);
     expect(detailsCalls()).toHaveLength(1);

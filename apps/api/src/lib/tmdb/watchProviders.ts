@@ -1,11 +1,10 @@
-import { CACHE_LIFE, WATCH_PROVIDER_PRIORITY } from '@tvseri.es/constants';
+import { WATCH_PROVIDER_PRIORITY } from '@tvseri.es/constants';
 import type {
   TmdbTvSeriesWatchProviders,
   WatchProvider,
 } from '@tvseri.es/schemas';
-import { readThroughStale } from '@/lib/db/cache/readThroughStale';
-import { refreshWaitMs } from '@/lib/deadline';
 import { tmdbFetch } from '@/lib/tmdb/client';
+import { readSeriesBundle } from '@/lib/tmdb/seriesBundle';
 import { toWatchProvider } from '@/lib/watchProviders';
 
 const fromTmdbProvider = (
@@ -22,40 +21,25 @@ const fromTmdbProvider = (
   });
 
 /**
- * A show's where-to-watch for every region, as TMDB gives it (only the
- * flat-rate, free and ad-supported offers we show), stored per show for a
- * day: the same for every viewer, so the profile's tickets, the
- * single-episode mark and the show page share one TMDB call per show a day.
+ * A show's where-to-watch in a region, from the show's stored bundle
+ * (`readSeriesBundle`: every region, the same for every viewer), so the
+ * profile's tickets, the single-episode mark and the show page share one
+ * TMDB call per show a day. With a stored copy, a read waits on the
+ * (low-priority) refresh only for what is left of its refresh wait.
  */
-const watchProvidersOf = (id: number) =>
-  readThroughStale<TmdbTvSeriesWatchProviders | null>(
-    `tmdb-watch-providers:v3:${id}`,
-    CACHE_LIFE.short.sMaxAge,
-    // Kept a week to stand in; with a stored copy, a read waits on the
-    // (low-priority) refresh only for what is left of its refresh wait
-    7 * 24 * 60 * 60,
-    async (): Promise<TmdbTvSeriesWatchProviders | null> => {
-      const response = await tmdbFetch(`/3/tv/${id}/watch/providers`);
-      if (!response) {
-        return null;
-      }
-      const results = Object.fromEntries(
-        Object.entries(response.results ?? {}).map(([region, offers]) => {
-          const { ads, flatrate, free } = offers ?? {};
-          return [region, { ads, flatrate, free }];
-        }),
-      );
-      return { ...response, results };
-    },
-    { lowPriority: true, waitMs: refreshWaitMs },
-  );
-
 export async function fetchTvSeriesWatchProviders(
   id: number,
   region = 'US',
 ): Promise<WatchProvider[]> {
-  const watchProviders = (await watchProvidersOf(id)) ?? undefined;
+  const series = await readSeriesBundle(id, { standIn: true });
+  return providersIn(series?.['watch/providers'], region);
+}
 
+/** A region's offers we show, in our order */
+function providersIn(
+  watchProviders: TmdbTvSeriesWatchProviders | undefined,
+  region: string,
+): WatchProvider[] {
   const regionProviders = watchProviders?.results?.[region];
   const flatrate = regionProviders?.flatrate ?? [];
   // Free and ad-supported services are shown like subscription ones

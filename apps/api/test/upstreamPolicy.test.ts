@@ -207,9 +207,11 @@ describe('the TMDB circuit breaker through the API', () => {
     expect(fast.status).toBe(503);
     expect(tmdbCalls('/tv/1396')).toBe(1);
 
-    // Past Retry-After: one probe, which answers, and it closes
+    // Past Retry-After: one probe, which answers, and it closes; a read
+    // within the minute shares the probe's copy (the page's reads share one)
     vi.advanceTimersByTime(1000);
     expect((await request('/series/1396')).status).toBe(200);
+    vi.advanceTimersByTime(61_000);
     expect((await request('/series/1396')).status).toBe(200);
     expect(tmdbCalls('/tv/1396')).toBe(3);
   });

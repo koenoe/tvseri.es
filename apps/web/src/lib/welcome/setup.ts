@@ -56,6 +56,7 @@ export function setupAnswer(
     line: fill(SETUP_COPY.line, { ...values, part: SETUP_COPY.parts[next] }),
     next,
     posters: [...(options.posters ?? [])].slice(0, 3),
+    preview: { ...SETUP_COPY.preview },
     title: SETUP_COPY.title,
     total,
   };

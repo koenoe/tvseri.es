@@ -196,7 +196,7 @@ function PosterFanStage({
         {mode === 'watching' ? (
           <>
             <span className="absolute top-1.5 left-1.5 rounded-6 bg-[rgb(14_19_20/0.8)] px-1.5 py-0.5 text-overline leading-none font-bold text-cyan tabular-nums shadow-[inset_0_0_0_1px_rgb(0_255_255/0.35)] backdrop-blur-sm">
-              S02E05
+              {SETUP_COPY.preview.code}
             </span>
             <span className="absolute inset-x-0 bottom-0 flex h-[42%] flex-col justify-end bg-[linear-gradient(180deg,transparent,rgb(12_16_17/0.92))] p-2">
               <span className="block h-[3px] overflow-hidden rounded-full bg-white/20">
@@ -215,12 +215,12 @@ function PosterFanStage({
 }
 
 function UsernameStage({ handle }: Readonly<{ handle: string | null }>) {
-  const shownHandle = handle || 'you';
+  const shownHandle = handle || SETUP_COPY.preview.you;
   return (
     <div className="flex min-w-0 max-w-full flex-col items-center gap-2.5">
       <div className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-white/7 px-4.5 py-2.5 text-body-sm font-semibold shadow-[inset_0_0_0_1px_rgb(0_255_255/0.34),0_14px_30px_-10px_rgb(0_0_0/0.65)] backdrop-blur-md">
         <span className="shrink-0 font-medium whitespace-nowrap text-white/60">
-          tvseri.es/u/
+          {SETUP_COPY.preview.address}
         </span>
         <span className="min-w-0 truncate text-white">{shownHandle}</span>
         <span className="ml-2.5 grid size-5 shrink-0 place-items-center rounded-full bg-cyan/16 text-cyan">
@@ -228,7 +228,7 @@ function UsernameStage({ handle }: Readonly<{ handle: string | null }>) {
         </span>
       </div>
       <span className="text-caption text-white/60">
-        {SETUP_COPY.usernameAvailable}
+        {SETUP_COPY.preview.available}
       </span>
     </div>
   );

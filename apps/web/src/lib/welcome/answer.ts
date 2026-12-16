@@ -66,6 +66,7 @@ export function welcomeAnswer({
       later: copy.actions.later,
       offline: copy.actions.offline,
       skip: copy.actions.skip,
+      step: copy.actions.step,
     },
     grid: { ...copy.grid },
     history: {

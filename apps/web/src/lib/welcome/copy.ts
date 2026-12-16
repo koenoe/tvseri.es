@@ -22,9 +22,11 @@ export const WELCOME_COPY = {
     /** On top of the steps while the device is offline */
     offline: 'You’re offline. Reconnect to save your picks.',
     skip: 'Skip this step',
-    /** Web: the indicator, for assistive tech */
+    /** The indicator's label: `{n}` the step, `{total}` the steps */
     step: 'Step {n} of {total}',
   },
+  /** The app's line when the welcome itself can't be read (`GET /config`) */
+  failed: 'Welcome didn’t load.',
   grid: {
     end: 'That’s all we suggest here. Search for anything else.',
     noResults: 'No series called “{q}”',
@@ -217,6 +219,15 @@ export const SETUP_COPY = {
     watched: 'What you’ve watched',
     watching: 'What you’re watching',
   } satisfies Readonly<Record<SetupPart, string>>,
+  /** The card's art, the username step's: an address with a free handle */
+  preview: {
+    address: WELCOME_COPY.username.address,
+    available: 'Available · yours immediately',
+    /** The watching step's art: the episode on its sample poster */
+    code: 'S02E05',
+    /** In the address while the member's handle isn't known */
+    you: 'you',
+  },
   steps: {
     history: {
       action: 'Bring in watch history',
@@ -250,5 +261,4 @@ export const SETUP_COPY = {
     >
   >,
   title: 'Finish setting up',
-  usernameAvailable: 'Available · yours immediately',
 } as const;

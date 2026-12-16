@@ -172,6 +172,12 @@
       "line": "Your services next · 0 of 5 done",
       "next": "services",
       "posters": [],
+      "preview": {
+        "address": "tvseri.es/u/",
+        "available": "Available · yours immediately",
+        "code": "S02E05",
+        "you": "you"
+      },
       "title": "Finish setting up",
       "total": 5
     },

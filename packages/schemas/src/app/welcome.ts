@@ -51,6 +51,17 @@ export const AppSetupSchema = v.strictObject({
   next: SetupPartSchema,
   /** Up to 3 poster URLs for the Watching / Watched preview stage */
   posters: v.array(v.string()),
+  /**
+   * The preview art's words: the username stage's address ("tvseri.es/u/",
+   * `you` until the handle is known, `available` under it) and the watching
+   * stage's sample episode `code`
+   */
+  preview: v.strictObject({
+    address: v.string(),
+    available: v.string(),
+    code: v.string(),
+    you: v.string(),
+  }),
   /** "Finish setting up" */
   title: v.string(),
   total: v.number(),
@@ -173,6 +184,8 @@ export const AppWelcomeSchema = v.strictObject({
     /** Over the steps while the device is offline */
     offline: v.string(),
     skip: v.string(),
+    /** "Step {n} of {total}": the indicator's label */
+    step: v.string(),
   }),
   /** The grids' shared words */
   grid: v.strictObject({

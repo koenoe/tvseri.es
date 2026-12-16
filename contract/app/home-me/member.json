@@ -2278,6 +2278,10 @@
     }
   ],
   "thisWeekFailed": false,
+  "thisWeekHead": {
+    "subtitle": "From the series you follow",
+    "title": "This week for you"
+  },
   "upToDateIds": [],
   "versusLine": "Similar, and you haven’t seen either. Which first?",
   "watchedIds": [

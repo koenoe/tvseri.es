@@ -140,6 +140,8 @@ export const AppHomeMeSchema = v.strictObject({
   thisWeek: v.array(AppThisWeekItemSchema),
   /** This week's read failed: its failed row, not an empty week */
   thisWeekFailed: v.boolean(),
+  /** The row's heading: "This week for you" and the line beside it */
+  thisWeekHead: v.strictObject({ subtitle: v.string(), title: v.string() }),
   /**
    * The part of `watchedIds` that is Up to date (caught up on a series
    * still running); the rest of `watchedIds` is Finished. A control's own

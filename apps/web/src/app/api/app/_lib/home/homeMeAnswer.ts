@@ -20,6 +20,7 @@ import { getHomeConnections } from '@/lib/home/homeConnections';
 
 import {
   becauseYouWatchedTitle,
+  HOME_SUBTITLE,
   HOME_TITLE,
   moreGenreTitle,
 } from '@/lib/home/homeCopy';
@@ -374,6 +375,10 @@ export async function answerHomeMe(
     syncNote: syncNote ? appSyncNoteOf(syncNote) : null,
     thisWeek,
     thisWeekFailed,
+    thisWeekHead: {
+      subtitle: HOME_SUBTITLE['this-week'],
+      title: HOME_TITLE['this-week'],
+    },
     upToDateIds: [...(library?.upToDate ?? [])],
     versusLine: VERSUS_LINE.signedIn,
     watchedIds,

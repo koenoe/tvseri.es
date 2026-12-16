@@ -16,8 +16,13 @@ struct ServiceLogoWarm {
     static let shown = 6
 
     func callAsFunction(_ services: SettingsServices) async {
-        let items = services.selected.prefix(Self.shown).compactMap { service in
-            Picture.address(service.logo, slot: .icon, pose: pose, displayScale: displayScale)
+        await callAsFunction(logos: services.selected.map(\.logo))
+    }
+
+    /// Any page's logos, the first `shown` of them (Connected apps' cards).
+    func callAsFunction(logos: [String]) async {
+        let items = logos.prefix(Self.shown).compactMap { logo in
+            Picture.address(logo, slot: .icon, pose: pose, displayScale: displayScale)
                 .map { ArtworkWarmItem(url: $0, slot: .icon) }
         }
         await ArtworkCache.warm(items, displayScale: displayScale, timeout: .milliseconds(250))

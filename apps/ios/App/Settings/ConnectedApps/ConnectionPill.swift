@@ -1,0 +1,39 @@
+import Core
+import SwiftUI
+
+/// A state pill (`AppPill`): the brand's fill when connected, the danger
+/// wash when the member should look.
+struct ConnectionPill: View {
+    let pill: ConnectionCard.Pill
+    let colours: ConnectionCard.Colours.Pill
+
+    var body: some View {
+        Text(verbatim: pill.word)
+            .kitFont(.caption, weight: .medium)
+            .lineLimit(1)
+            .foregroundStyle(ink)
+            .padding(.horizontal, 10)
+            .frame(height: 24)
+            .background(fill, in: .capsule)
+            .overlay {
+                if pill.tone == .warning {
+                    Capsule().strokeBorder(Color(.sRGB, red: 1, green: 120 / 255, blue: 120 / 255).opacity(0.25), lineWidth: 1)
+                }
+            }
+            .contentTransition(.opacity)
+    }
+
+    private var fill: Color {
+        switch pill.tone {
+        case .connected: Color(hex: colours.fill, fallback: .white.opacity(0.1))
+        case .warning: Color(.sRGB, red: 1, green: 100 / 255, blue: 100 / 255).opacity(0.14)
+        }
+    }
+
+    private var ink: Color {
+        switch pill.tone {
+        case .connected: Color(hex: colours.ink, fallback: .white)
+        case .warning: Color(.danger)
+        }
+    }
+}

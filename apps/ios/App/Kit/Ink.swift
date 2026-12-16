@@ -12,6 +12,16 @@ extension Color {
         }
     }
 
+    /// A colour the API sends as `#rrggbb` (a service's brand), or
+    /// `fallback` when it isn't one.
+    init(hex: String, fallback: Color) {
+        if let color = HexColor(hex) {
+            self.init(.sRGB, red: color.red, green: color.green, blue: color.blue)
+        } else {
+            self = fallback
+        }
+    }
+
     /// The web's star, before an IMDb rating only.
     static let star = Color(.sRGB, red: 0xFD / 255, green: 0xE0 / 255, blue: 0x47 / 255)
     /// The web's cyan: Next up.

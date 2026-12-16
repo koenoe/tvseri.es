@@ -87,6 +87,6 @@ struct BuildTests {
         let configuration = try #require(AppConfiguration(Bundle.main.infoDictionary))
         #expect(configuration.apiHost == "www.tvseri.es")
         #expect(configuration.keychainGroup.hasSuffix(".es.tvseri.app"))
-        #expect(AppServices.live(notifications: UserNotificationsClearing(), background: UIKitBackground()) != nil)
+        #expect(AppServices.live(notifications: UserNotificationsClearing(), background: UIKitBackground(), forgetConnections: {}) != nil)
     }
 }

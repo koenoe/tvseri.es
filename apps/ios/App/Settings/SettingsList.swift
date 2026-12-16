@@ -140,6 +140,8 @@ struct SettingsList: View {
         case .services:
             guard let page = data.services else { return (nil, !data.servicesFailed) }
             return (ServicesShelf.line(region: page.region.name, services: page.selected), false)
+        case .connectedApps:
+            return (data.connectedApps?.summary, false)
         case .yourData:
             return model.me == nil ? (nil, true) : (String(localized: .yourDataLine), false)
         case .acknowledgements:
@@ -172,6 +174,7 @@ extension SettingsSection {
         case .profile: String(localized: .profile)
         case .passkeys: String(localized: .passkeys)
         case .services: String(localized: .streamingServices)
+        case .connectedApps: String(localized: .connectedApps)
         case .yourData: String(localized: .yourData)
         case .acknowledgements: String(localized: .acknowledgements)
         }
@@ -183,6 +186,7 @@ extension SettingsSection {
         // The lock, as the web's Passkeys section.
         case .passkeys: .lock16
         case .services: .tv18
+        case .connectedApps: .plug18
         case .yourData: .database18
         case .acknowledgements: .info18
         }
@@ -192,7 +196,6 @@ extension SettingsSection {
 extension SettingsWebLink.Kind {
     var glyph: Glyph {
         switch self {
-        case .connectedApps: .plug18
         case .importHistory: .downloadLine18
         case .exportHistory, .unknown: .share18
         }

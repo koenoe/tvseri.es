@@ -5,15 +5,28 @@ import SwiftUI
 /// `s36`, `s56`): the provider's own square, rounded to its size, or its
 /// first letter on white/8 when the logo can't be drawn.
 struct ServiceLogo: View {
-    let service: StreamingService
+    let logo: String
+    let name: String
     let size: CGFloat
     /// The board's corner for the size unless a place sets its own (Finish
     /// setting up's stage keeps its tiles' 13 and 12).
     var cornerRadius: CGFloat?
 
+    init(service: StreamingService, size: CGFloat, cornerRadius: CGFloat? = nil) {
+        self.init(logo: service.logo, name: service.name, size: size, cornerRadius: cornerRadius)
+    }
+
+    /// A service the server names by its logo alone (Connected apps' cards).
+    init(logo: String, name: String, size: CGFloat, cornerRadius: CGFloat? = nil) {
+        self.logo = logo
+        self.name = name
+        self.size = size
+        self.cornerRadius = cornerRadius
+    }
+
     var body: some View {
-        LogoMark(url: service.logo) {
-            Text(verbatim: String(service.name.prefix(1)))
+        LogoMark(url: logo) {
+            Text(verbatim: String(name.prefix(1)))
                 .kitFont(.caption, weight: .semibold, size: size * 0.36, lineHeight: size * 0.36)
                 .foregroundStyle(.white.opacity(0.8))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

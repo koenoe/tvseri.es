@@ -18,6 +18,8 @@ struct SettingsPageView: View {
             PasskeysSettingsView(data: data)
         case .section(.services):
             StreamingServicesView(data: data)
+        case .section(.connectedApps):
+            ConnectedAppsView(data: data)
         case .section(.yourData):
             YourDataView(episodes: identity?.episodesCount, data: data)
         case .section(.acknowledgements):

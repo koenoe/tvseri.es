@@ -169,6 +169,18 @@
         }
       }
     },
+    "connectedApps": {
+      "comment": "Settings section: the streaming services that sync what the member watches.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected apps"
+          }
+        }
+      }
+    },
     "continueWithApple": {
       "comment": "Apple's button, wherever sign-in starts: the HIG's title, never the server's.",
       "extractionState": "manual",
@@ -561,6 +573,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filter services"
+          }
+        }
+      }
+    },
+    "forward": {
+      "comment": "A web page’s Forward, beside Back (a service’s sign-in).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forward"
           }
         }
       }

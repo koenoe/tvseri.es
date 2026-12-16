@@ -103,8 +103,6 @@ export async function getNetworkSpotlight(
     return null;
   }
   const { pick, series } = read;
-  const running =
-    series.status === 'Returning Series' || series.status === 'In Production';
   const next = series.nextEpisodeToAir;
   const genreId = series.genres[0]?.id;
 
@@ -127,7 +125,7 @@ export async function getNetworkSpotlight(
               )?.firstEpisodeNumber,
             }
           : null,
-        running,
+        status: series.status,
       },
       new Date(),
     ),

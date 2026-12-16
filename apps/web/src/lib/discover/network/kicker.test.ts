@@ -11,7 +11,7 @@ describe('spotlightKicker', () => {
         {
           lastYear: 2025,
           next: { airDate: '2026-11-17', episodeNumber: 1 },
-          running: true,
+          status: 'Returning Series',
         },
         today,
       ),
@@ -29,7 +29,7 @@ describe('spotlightKicker', () => {
             episodeNumber,
             firstEpisodeNumber: 33,
           },
-          running: true,
+          status: 'Returning Series',
         },
         today,
       );
@@ -43,7 +43,7 @@ describe('spotlightKicker', () => {
         {
           lastYear: 2025,
           next: { airDate: '2027-04-12', episodeNumber: 1 },
-          running: true,
+          status: 'Returning Series',
         },
         today,
       ),
@@ -56,7 +56,7 @@ describe('spotlightKicker', () => {
         {
           lastYear: 2025,
           next: { airDate: '2027-09-14', episodeNumber: 1 },
-          running: true,
+          status: 'Returning Series',
         },
         today,
       ),
@@ -69,7 +69,7 @@ describe('spotlightKicker', () => {
         {
           lastYear: 2026,
           next: { airDate: '2026-11-19', episodeNumber: 4 },
-          running: true,
+          status: 'Returning Series',
         },
         today,
       ),
@@ -78,14 +78,30 @@ describe('spotlightKicker', () => {
 
   it('falls back to "Still running" without a date, and to the end year for a finished show', () => {
     expect(
-      spotlightKicker({ lastYear: 2025, next: null, running: true }, today),
+      spotlightKicker(
+        { lastYear: 2025, next: null, status: 'Returning Series' },
+        today,
+      ),
     ).toBe('Still running');
     expect(
-      spotlightKicker({ lastYear: 2025, next: null, running: false }, today),
+      spotlightKicker({ lastYear: 2025, next: null, status: 'Ended' }, today),
     ).toBe('Finished in 2025');
     expect(
-      spotlightKicker({ lastYear: null, next: null, running: false }, today),
+      spotlightKicker({ lastYear: null, next: null, status: 'Ended' }, today),
     ).toBe('Finished');
+  });
+  it('reads TMDB’s running statuses as running: a planned series or a pilot has not finished', () => {
+    for (const status of ['In Production', 'Planned', 'Pilot']) {
+      expect(
+        spotlightKicker({ lastYear: null, next: null, status }, today),
+      ).toBe('Still running');
+    }
+    expect(
+      spotlightKicker(
+        { lastYear: 2024, next: null, status: 'Canceled' },
+        today,
+      ),
+    ).toBe('Finished in 2024');
   });
 });
 

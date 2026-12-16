@@ -1,4 +1,4 @@
-import { firstEpisodeOf } from '@tvseri.es/utils';
+import { firstEpisodeOf, isRunning } from '@tvseri.es/utils';
 
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 
@@ -20,13 +20,14 @@ export type KickerInput = Readonly<{
     episodeNumber: number;
     firstEpisodeNumber?: number;
   }> | null;
-  running: boolean;
+  /** TMDB's status: a running one (`isRunning`) is never called finished */
+  status: string;
   /** the year of its last episode, for a finished show */
   lastYear: number | null;
 }>;
 
 export function spotlightKicker(input: KickerInput, today: Date): string {
-  const { lastYear, next, running } = input;
+  const { lastYear, next, status } = input;
   const date = next ? new Date(`${next.airDate}T00:00:00Z`) : null;
   if (date && !Number.isNaN(date.getTime())) {
     const day = formatAirWeekdayDate(next?.airDate ?? '', today.getTime());
@@ -34,7 +35,7 @@ export function spotlightKicker(input: KickerInput, today: Date): string {
       ? `Returning ${day}`
       : `New episode ${day}`;
   }
-  if (running) {
+  if (isRunning(status)) {
     return 'Still running';
   }
   return lastYear ? `Finished in ${lastYear}` : 'Finished';

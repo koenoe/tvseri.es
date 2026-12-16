@@ -131,11 +131,13 @@ describe('getSetup', () => {
   });
 
   // Quiet by design: Continue watching below it still draws
-  it('a failed or broken read draws nothing, never the slot’s failed state', async () => {
+  // not known (undefined), never closed (null): the slot draws nothing and
+  // nothing that waits for a closed setup takes its place
+  it('a failed or broken read is not known, never the slot’s failed state', async () => {
     answer({ error: 'boom' }, 500);
-    await expect(getSetup(fresh)).resolves.toBeNull();
+    await expect(getSetup(fresh)).resolves.toBeUndefined();
     answer({ hidden: false });
-    await expect(getSetup(fresh)).resolves.toBeNull();
+    await expect(getSetup(fresh)).resolves.toBeUndefined();
   });
 });
 

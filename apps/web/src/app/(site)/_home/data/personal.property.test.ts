@@ -154,11 +154,11 @@ describe('getSetup (properties, home-32)', () => {
     );
   });
 
-  it('an answer of the wrong shape draws nothing, never a half-drawn row', async () => {
+  it('an answer of the wrong shape is not known, never a half-drawn row', async () => {
     await fc.assert(
       fc.asyncProperty(aBrokenStatus, async (broken) => {
         answer(broken);
-        await expect(getSetup(session)).resolves.toBeNull();
+        await expect(getSetup(session)).resolves.toBeUndefined();
       }),
       RUNS,
     );

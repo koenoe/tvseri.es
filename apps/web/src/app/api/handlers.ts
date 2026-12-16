@@ -23,6 +23,13 @@ const TMDB_ID = new RegExp(`^${TMDB_ID_PATTERN}$`);
 /** A TMDB id (a show, a person) as a path segment: up to `MAX_TMDB_ID_DIGITS`, no leading zero */
 export const isTmdbId = (value: string): boolean => TMDB_ID.test(value);
 
+/** Four digits: TMDB numbers some shows' seasons by year */
+const SEASON_OR_EPISODE = /^\d{1,4}$/;
+
+/** A season or episode number as a path segment */
+export const isSeasonOrEpisode = (value: string): boolean =>
+  SEASON_OR_EPISODE.test(value);
+
 /**
  * A route handler for the signed-in viewer. Verifies the token from the
  * cookie (`getViewer(req)`; the proxy has already answered 401 without a

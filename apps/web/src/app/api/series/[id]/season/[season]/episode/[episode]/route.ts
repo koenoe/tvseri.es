@@ -1,5 +1,5 @@
 import { failedJson, notFoundJson, publicJson } from '@/app/api/cacheHeaders';
-import { isTmdbId } from '@/app/api/handlers';
+import { isSeasonOrEpisode, isTmdbId } from '@/app/api/handlers';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { toEpisodeModalCredits } from '@/lib/series/episodeCredits';
 import { episodeCreditsOf } from '@/lib/series/episodeSlugs';
@@ -7,10 +7,6 @@ import {
   loadEpisodeWithCredits,
   loadSeriesCredits,
 } from '@/lib/series/loaders';
-
-// Four digits: TMDB numbers some shows' seasons by year
-const SEASON = /^\d{1,4}$/;
-const EPISODE = /^\d{1,4}$/;
 
 type Params = Readonly<{ id: string; season: string; episode: string }>;
 
@@ -23,7 +19,11 @@ export async function GET(
   { params }: Readonly<{ params: Promise<Params> }>,
 ) {
   const { episode, id, season } = await params;
-  if (!isTmdbId(id) || !SEASON.test(season) || !EPISODE.test(episode)) {
+  if (
+    !isTmdbId(id) ||
+    !isSeasonOrEpisode(season) ||
+    !isSeasonOrEpisode(episode)
+  ) {
     return notFoundJson();
   }
   const seriesId = Number(id);

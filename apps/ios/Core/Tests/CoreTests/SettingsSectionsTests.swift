@@ -40,7 +40,7 @@ struct SettingsSectionsTests {
 
         #expect(services.region.name == "United Kingdom")
         #expect(services.region.inSentence == "the United Kingdom")
-        #expect(services.selected.map(\.name) == ["Netflix", "BBC iPlayer", "Apple TV", "Prime Video", "Disney+", "ITVX"])
+        #expect(services.selected.map(\.name) == ["Netflix", "BBC iPlayer", "Apple TV+", "Prime Video", "Disney+", "ITVX"])
         #expect(services.selected.first?.connection == "netflix")
         #expect(services.countries.count > 240)
         #expect(services.countries.contains(.init(code: "NL", name: "Netherlands")))

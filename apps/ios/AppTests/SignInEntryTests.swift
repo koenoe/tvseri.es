@@ -175,6 +175,7 @@ extension WindowSuites {
             #expect(abs(below - Self.bodyBottom) <= 1, "\(pose.name): \(below) pt under the last way, not \(Self.bodyBottom): the surface isn't fitted")
             #expect(apple.minY - surface.minY <= 100, "\(pose.name): \(apple.minY - surface.minY) pt above Apple: more than a header")
             if pose.name == "wide" {
+                #expect(abs(surface.midX - window.bounds.midX) <= 1, "\(pose.name): the card \(surface) isn't centred across \(window.bounds)")
                 #expect(abs(surface.midY - window.bounds.midY) <= 24, "\(pose.name): the card \(surface) isn't centred in \(window.bounds)")
                 #expect(surface.width < window.bounds.width / 2, "\(pose.name): the card \(surface) is a pane, not a card")
             }

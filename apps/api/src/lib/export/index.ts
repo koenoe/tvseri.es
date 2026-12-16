@@ -17,13 +17,8 @@ import * as v from 'valibot';
 
 import { connectionsPk } from '@/lib/db/connections/keys';
 import { getFollowers, getFollowing } from '@/lib/db/follow';
-import {
-  LIST_PREFIX,
-  PREF_PREFIX,
-  PREF_SERIES_PREFIX,
-  userPk,
-} from '@/lib/db/list/keys';
-import { toSeriesPrefs } from '@/lib/db/prefs';
+import { LIST_PREFIX, userPk } from '@/lib/db/list/keys';
+import { getAllSeriesPrefs } from '@/lib/db/prefs';
 import { queryAll } from '@/lib/db/query';
 import { WATCHED_SK_PREFIX, watchedPk } from '@/lib/db/watched/keys';
 import { findWebhookTokenByUserAndType } from '@/lib/db/webhooks';
@@ -134,13 +129,9 @@ const fetchLists = async (userId: string) => {
 };
 
 const fetchPrefs = async (userId: string) =>
-  (
-    await queryAll(
-      partitionQuery(Resource.Lists.name, userPk(userId), PREF_PREFIX),
-    )
-  ).map((item) => ({
-    seriesId: Number(String(item.sk).replace(PREF_SERIES_PREFIX, '')),
-    ...toSeriesPrefs(item as Parameters<typeof toSeriesPrefs>[0]),
+  [...(await getAllSeriesPrefs(userId))].map(([seriesId, prefs]) => ({
+    seriesId,
+    ...prefs,
   }));
 
 const FOLLOW_PAGE = 100;

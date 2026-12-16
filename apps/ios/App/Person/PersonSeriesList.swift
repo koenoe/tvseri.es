@@ -222,7 +222,7 @@ private struct SelfCreditsFold: View {
                 .contentShape(.rect)
             }
             .buttonStyle(TileButton())
-            .accessibilityValue(Text(open ? .personExpanded : .personCollapsed))
+            .accessibilityValue(Text(open ? .expanded : .collapsed))
             if open {
                 content
                     .task { await load() }

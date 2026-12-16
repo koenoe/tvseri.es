@@ -103,7 +103,7 @@ struct ProfileHistoryJumpList: View {
                 .contentShape(.rect(cornerRadius: 8))
             }
             .buttonStyle(.plain)
-            .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+            .accessibilityValue(Text(expanded ? .expanded : .collapsed))
 
             if expanded {
                 VStack(alignment: .leading, spacing: 2) {

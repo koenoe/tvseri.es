@@ -64,25 +64,31 @@ extension WindowSuites {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
             let model = DemoServices.model(.signedIn, answers: ["/api/app/me/connections/link-code": try Self.blankLinkCode()])
             await model.refresh()
+            // The sheet as the window's root: a cover in a pose window lays
+            // its bars out against the simulator's own scene, not the pose.
+            // The first sign-in also starts WebKit's processes (about 110 ms
+            // on the main thread, once per launch); measured warm, as the
+            // page's own cost.
+            let sheet = ConnectionSignInSheet(service: "netflix", name: "Netflix", member: "test-member") { _ in }
+                .environment(model)
+            let warm = try SnapshotWindow.show(sheet, in: pose)
+            AccessibilityTree.enable()
+            _ = await element(in: warm) { $0 == "Done" }
+            warm.isHidden = true
+
             let clock = ContinuousClock()
             let watch = MainThreadWatch("sign-in \(poseName)")
             let started = clock.now
-            let window = try SnapshotWindow.show(
-                NavigationStack { Color(.ground) }
-                    .fullScreenCover(isPresented: .constant(true)) {
-                        ConnectionSignInSheet(service: "netflix", name: "Netflix", member: "test-member") { _ in }
-                    }
-                    .environment(model),
-                in: pose
-            )
+            let window = try SnapshotWindow.show(sheet, in: pose)
             defer { window.isHidden = true }
-            AccessibilityTree.enable()
 
             let done = await element(in: window) { $0 == "Done" }
             let elapsed = clock.now - started
             let longest = watch.stop()
             Self.record("sign-in \(poseName): Done shown \(elapsed.ms) ms, longest main-thread wait \(longest.ms) ms")
             #expect(done != nil, "\(poseName): no Done")
+            #expect(longest < Self.budget, "\(poseName): the main thread stalled \(longest.ms) ms")
+            #expect(AccessibilityTree.element(labelled: String(localized: .close), in: window) != nil, "\(poseName): no Close")
             let hint = await element(in: window) { $0.hasPrefix("Sign in to Netflix") }
             #expect(hint != nil, "\(poseName): no hint")
             #expect(AccessibilityTree.element(labelled: String(localized: .back), in: window) != nil, "\(poseName): no Back")

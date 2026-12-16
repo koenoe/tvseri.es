@@ -38,5 +38,6 @@ struct ConnectionCardHeader: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(isOpen ? .expanded : .collapsed))
     }
 }

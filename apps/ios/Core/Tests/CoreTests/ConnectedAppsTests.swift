@@ -222,3 +222,47 @@ struct ConnectedAppsTests {
         #expect(model.cached(ConnectedApps.connectedApps) == nil)
     }
 }
+
+/// The session's end forgets every sign-in store the device kept, and has
+/// done so before anyone hears the session ended: signing out and deleting
+/// the account both end it that way.
+struct ConnectionStoresEndWithTheSessionTests {
+    @Test func theSessionsEndForgetsTheStoresBeforeItIsHeard() async throws {
+        let h = Harness()
+        try await h.signIn()
+        // No model listens here, so this is the end's one listener
+        let heard = Task { () -> Int? in
+            for await _ in h.services.ended { return h.forgotConnections.count }
+            return nil
+        }
+
+        await h.services.endSession()
+
+        #expect(await heard.value == 1)
+    }
+
+    @Test func signingOutForgetsTheStores() async throws {
+        let h = Harness()
+        try await h.signIn()
+        try await h.answerMe()
+        let model = await h.model()
+        await model.refresh()
+
+        await model.signOut()
+
+        #expect(h.forgotConnections.count == 1)
+    }
+
+    @Test func deletingTheAccountForgetsTheStores() async throws {
+        let h = Harness()
+        try await h.signIn()
+        try await h.answerMe()
+        let model = await h.model()
+        await model.refresh()
+        await h.server.answerAPI { _ in (202, [:], Data()) }
+
+        #expect(await model.deleteAccount(confirm: "alex") == .deleted)
+
+        #expect(h.forgotConnections.count == 1)
+    }
+}

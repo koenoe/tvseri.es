@@ -192,6 +192,16 @@ private struct DemoTransport: HTTPTransport {
             return (DemoPasskeysData.renamed(url.lastPathComponent, request.httpBody), Self.response(url, 200))
         case let ("DELETE", path) where path.hasPrefix("/api/app/me/passkeys/"):
             return (DemoPasskeysData.removed(url.lastPathComponent), Self.response(url, 200))
+        case ("GET", "/api/app/me/connections"):
+            return (Data(DemoConnectionsData.page.utf8), Self.response(url, 200))
+        case ("POST", "/api/app/me/connections/link-code"):
+            return (Data(DemoConnectionsData.linkCode.utf8), Self.response(url, 200))
+        case ("DELETE", "/api/app/me/connections/link-code"):
+            return (Data(), Self.response(url, 204))
+        case let ("POST", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/link"):
+            return (Data(DemoConnectionsData.linked.utf8), Self.response(url, 200))
+        case let ("DELETE", path) where path.hasPrefix("/api/app/me/connections/"):
+            return (Data(), Self.response(url, 204))
         case ("GET", "/api/app/me/counts"):
             return (Data(DemoSettingsData.counts.utf8), Self.response(url, 200))
         case ("GET", "/api/app/welcome"):

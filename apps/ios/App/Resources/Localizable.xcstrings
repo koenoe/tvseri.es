@@ -169,6 +169,18 @@
         }
       }
     },
+    "collapsed": {
+      "comment": "VoiceOver value of a control that opens and closes part of the page, while closed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
+          }
+        }
+      }
+    },
     "connectedApps": {
       "comment": "Settings section: the streaming services that sync what the member watches.",
       "extractionState": "manual",
@@ -489,6 +501,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "This episode didn’t load."
+          }
+        }
+      }
+    },
+    "expanded": {
+      "comment": "VoiceOver value of a control that opens and closes part of the page, while open.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
           }
         }
       }
@@ -2061,30 +2085,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Frequent collaborators"
-          }
-        }
-      }
-    },
-    "personCollapsed": {
-      "comment": "VoiceOver value of the “As himself” toggle when closed.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collapsed"
-          }
-        }
-      }
-    },
-    "personExpanded": {
-      "comment": "VoiceOver value of the “As himself” toggle when open.",
-      "extractionState": "manual",
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expanded"
           }
         }
       }

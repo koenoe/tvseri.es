@@ -31,8 +31,7 @@ export type SetupFacts = Readonly<{
 export const setupKnownClosed = ({ connections, user }: SetupFacts): boolean =>
   setupStatusOf(user, {
     connected: (connections?.length ?? 0) > 0,
-    watched: false,
-    watching: false,
+    shelves: [],
   }).hidden;
 
 /**

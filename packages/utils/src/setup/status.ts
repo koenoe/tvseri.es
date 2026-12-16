@@ -1,4 +1,11 @@
-import { SETUP_PARTS, type SetupStatus, type User } from '@tvseri.es/schemas';
+import {
+  type LibraryShelf,
+  SETUP_PARTS,
+  type SetupStatus,
+  type User,
+} from '@tvseri.es/schemas';
+
+import { shelfPart } from './shelfPart';
 
 /** Untouched generated handles follow `<adj>-<noun>-<1..999>` (`generateUsername`) */
 const GENERATED_USERNAME = /^[a-z]+-[a-z]+-[1-9]\d{0,2}$/;
@@ -38,10 +45,8 @@ const hasChosenUsername = (user: SetupUser): boolean =>
 export type SetupFacts = Readonly<{
   /** A connected streaming service or Plex: an import doesn't count */
   connected: boolean;
-  /** A series Finished or Up to date */
-  watched: boolean;
-  /** A series on Watching, Up to date or the watchlist */
-  watching: boolean;
+  /** The shelves that hold a series; the watching and watched parts follow `shelfPart` */
+  shelves: Iterable<LibraryShelf>;
 }>;
 
 /**
@@ -55,12 +60,13 @@ export const setupStatusOf = (
   user: SetupUser,
   facts: SetupFacts,
 ): SetupStatus => {
+  const filled = new Set([...facts.shelves].map(shelfPart));
   const parts = {
     history: facts.connected,
     services: (user.watchProviders?.length ?? 0) > 0,
     username: hasChosenUsername(user),
-    watched: facts.watched,
-    watching: facts.watching,
+    watched: filled.has('watched'),
+    watching: filled.has('watching'),
   };
   return {
     doneCount: SETUP_PARTS.filter((part) => parts[part]).length,

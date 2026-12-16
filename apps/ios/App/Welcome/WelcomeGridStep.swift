@@ -199,13 +199,20 @@ struct WelcomeGridStep: View {
     private func poster(_ tile: WelcomeTile) -> some View {
         WelcomePosterTile(
             tile: tile,
-            state: session.state(tile.seriesId) ?? tile.state,
             mode: part,
             standing: session.standing(tile.seriesId, on: part),
-            heldWords: part == .watched ? welcome.watched.onWatching : welcome.watching.onWatched,
+            answerLabel: answerLabel(tile),
             onTap: { handleTap(tile) },
             onSeasons: { onOpenCard(tile) }
         )
+    }
+
+    /// The tile's words (`WelcomeTileWords`) around its state's label.
+    private func answerLabel(_ tile: WelcomeTile) -> String {
+        guard let state = session.state(tile.seriesId) ?? tile.state,
+              let words = session.words(tile.seriesId, on: part)
+        else { return "" }
+        return welcome.words(words, label: state.label)
     }
 
     private var ghostGrid: some View {

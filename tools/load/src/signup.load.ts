@@ -8,8 +8,8 @@
  *   LOAD_JOURNEY=before|after|main  LOAD_USERS=60  LOAD_BURST_SECONDS=20
  *
  * Journeys (the web's calls, from its loaders and routes):
- * - `main`: no welcome. Home with its Get started slot, then the profile
- *   with the Get started card (uncached region services, top rated).
+ * - `main`: no welcome. Home with its Finish setting up row, then the profile
+ *   with the Finish setting up card (uncached region services, top rated).
  * - `before`: the welcome as it was (private suggestions, top and card
  *   routes: each reads /me; seasons read per tile on search and the
  *   services tab; up to 12 services x 2 discover pages).
@@ -322,7 +322,7 @@ const mainJourney = (member: Member) => {
         ...request,
         reads: [
           ...request.reads,
-          // the Get started card's choices: region services uncached
+          // the welcome's choices: region services uncached
           { path: `/discover/watch-providers?region=${member.region}` },
           topRated,
         ],

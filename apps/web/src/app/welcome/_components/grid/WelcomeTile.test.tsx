@@ -46,6 +46,7 @@ describe('WelcomeTile seasons picker button on Watched', () => {
         standing="unpicked"
         state={null}
         tile={baseTile({ seasons: 5 })}
+        words={null}
       />,
     );
     expect(
@@ -62,6 +63,7 @@ describe('WelcomeTile seasons picker button on Watched', () => {
         standing="unpicked"
         state={null}
         tile={baseTile({ seasons: 1, title: 'Chernobyl' })}
+        words={null}
       />,
     );
     expect(
@@ -78,6 +80,7 @@ describe('WelcomeTile seasons picker button on Watched', () => {
         standing="unpicked"
         state={null}
         tile={baseTile({ premiere: 'Dec 18', seasons: null })}
+        words={null}
       />,
     );
     expect(
@@ -96,25 +99,28 @@ describe('WelcomeTile Watched state labels', () => {
         standing="ticked"
         state={{ kind: 'up-to-date', label: 'Up to date' }}
         tile={baseTile()}
+        words="label"
       />,
     );
     expect(screen.getByText('Up to date')).toBeTruthy();
     expect(screen.queryByText(/Watching ·/)).toBeNull();
   });
 
-  it('labels a Watched season stop without Watching prefix when not held on Watching', () => {
-    render(
+  // Owner decision 16 Dec: a season stop picked here lands on Watching
+  it('labels a season stop picked on Watched as counting on Watching, without the ✓', () => {
+    const { container } = render(
       <WelcomeTile
         mode="watched"
         onOpen={vi.fn()}
         onTap={vi.fn()}
-        standing="ticked"
-        state={{ kind: 'watching', label: 'Up to S02E10' }}
+        standing="held"
+        state={{ kind: 'watching', label: 'Up to S2' }}
         tile={baseTile()}
+        words="countsOnWatching"
       />,
     );
-    expect(screen.getByText('Up to S02E10')).toBeTruthy();
-    expect(screen.queryByText(/Watching ·/)).toBeNull();
+    expect(screen.getByText('Up to S2 · Watching')).toBeTruthy();
+    expect(container.querySelectorAll('[data-welcome-check]').length).toBe(0);
   });
 
   it('labels a show held on Watching with the Watching prefix and hides the seasons button', () => {
@@ -126,6 +132,7 @@ describe('WelcomeTile Watched state labels', () => {
         standing="held"
         state={{ kind: 'watching', label: 'Up to S02E10' }}
         tile={baseTile({ seriesId: 1396 })}
+        words="onWatching"
       />,
     );
     expect(screen.getByText('Watching · Up to S02E10')).toBeTruthy();
@@ -149,6 +156,7 @@ describe('WelcomeTile ✓ follows its standing on the step', () => {
         standing="ticked"
         state={{ kind: 'watching', label: 'Up to S02E03' }}
         tile={baseTile()}
+        words="label"
       />,
     );
     expect(checks(container)).toBe(1);
@@ -164,6 +172,7 @@ describe('WelcomeTile ✓ follows its standing on the step', () => {
         standing="held"
         state={{ kind: 'finished', label: 'Seen it all' }}
         tile={baseTile()}
+        words="onWatched"
       />,
     );
     expect(checks(container)).toBe(0);
@@ -179,6 +188,7 @@ describe('WelcomeTile ✓ follows its standing on the step', () => {
         standing="held"
         state={{ kind: 'watching', label: 'Up to S02E10' }}
         tile={baseTile()}
+        words="onWatching"
       />,
     );
     expect(checks(container)).toBe(0);

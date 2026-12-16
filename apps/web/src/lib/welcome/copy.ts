@@ -149,7 +149,9 @@ export const WELCOME_COPY = {
   watched: {
     allOfIt: 'All of it',
     body: 'Tap every series you’ve seen all of. Pick a season for the ones you stopped.',
-    /** Web: a series picked in the step before, held: "Watching · Up to S02E05" */
+    /** A season stop picked here lands on Watching and counts there: "Up to S2 · Watching" */
+    countsOnWatching: '{label} · Watching',
+    /** A series picked in the step before, held: "Watching · Up to S02E05" */
     onWatching: 'Watching · {label}',
     /** The card's button when the seasons don't fit as buttons */
     pickSeason: 'Pick a season',
@@ -177,7 +179,7 @@ export const WELCOME_COPY = {
     body: 'Say where you’re up to. Your next episodes go on Home.',
     datesLater: 'You can add dates later in your watch history.',
     notOut: 'Not out yet: {premiere}. It goes on your calendar.',
-    /** A series that belongs to Watched (finished, or marked there), shown on Watching: "Watched · {label}" */
+    /** A series that counts on Watched (finished or up to date), shown on Watching: "Watched · {label}" */
     onWatched: 'Watched · {label}',
     question: 'Are you watching this?',
     title: 'What are you watching?',

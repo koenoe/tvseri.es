@@ -44,7 +44,7 @@ export default function useAnswer() {
         step === 'watched' &&
         answer.kind !== 'remove' &&
         !seenHere.has(tile.seriesId);
-      // A remove, or an answer on Watching, takes it off Watched (`welcomeStanding`)
+      // A remove, or an answer on Watching, takes it off Watched (`welcomeTileWords`)
       const leavesWatched =
         seenHere.has(tile.seriesId) &&
         (answer.kind === 'remove' || step === 'watching');

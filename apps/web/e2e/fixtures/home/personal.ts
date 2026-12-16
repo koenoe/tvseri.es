@@ -13,7 +13,7 @@ import { ok, type StubRoute } from './routes.ts';
 /**
  * The signed-in touches of home, with the
  * sample shows and copy: Continue watching (`/me/overview` + the first
- * show's `/series/:id`), Get started, "Because you watched Severance" and
+ * show's `/series/:id`), Finish setting up, "Because you watched Severance" and
  * "More Sci-Fi & Fantasy". The demo member is the invented "nina".
  */
 

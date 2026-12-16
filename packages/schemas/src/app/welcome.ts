@@ -297,6 +297,11 @@ export const AppWelcomeSchema = v.strictObject({
   watched: v.strictObject({
     ...AppHeadSchema.entries,
     allOfIt: v.string(),
+    /**
+     * A season stop picked on Watched lands on Watching and counts there,
+     * shown on Watched: "{label} · Watching" ("Up to S2 · Watching")
+     */
+    countsOnWatching: v.string(),
     /** A series picked on Watching, shown held on Watched: "Watching · {label}" */
     onWatching: v.string(),
     /** "Pick a season": when the seasons don't fit as buttons */
@@ -322,7 +327,7 @@ export const AppWelcomeSchema = v.strictObject({
     datesLater: v.string(),
     /** "Not out yet: {premiere}. It goes on your calendar." */
     notOut: v.string(),
-    /** A series that belongs to Watched, shown on Watching: "Watched · {label}" */
+    /** A series that counts on Watched (finished or up to date), shown on Watching: "Watched · {label}" */
     onWatched: v.string(),
     question: v.string(),
     upTo: v.strictObject({

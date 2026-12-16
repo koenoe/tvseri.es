@@ -12,15 +12,14 @@ import { useTiles } from './TilesContext';
  * (`welcomeStanding`)
  */
 export default function usePickedCounts() {
-  const { known, seenHere, states } = useTiles();
+  const { known, states } = useTiles();
   return useMemo(
     () =>
       pickedCounts(
-        [...known.values()].map((tile) => ({
-          markedOnWatched: seenHere.has(tile.seriesId),
-          state: states.get(tile.seriesId) ?? tile.state,
-        })),
+        [...known.values()].map(
+          (tile) => states.get(tile.seriesId) ?? tile.state,
+        ),
       ),
-    [known, seenHere, states],
+    [known, states],
   );
 }

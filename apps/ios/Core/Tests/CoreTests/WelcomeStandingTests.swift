@@ -2,36 +2,61 @@ import Core
 import Foundation
 import Testing
 
-/// The ✓ on a welcome grid and its button's count come from one rule
-/// (`WelcomeStanding`), the web's `welcomeStanding` replayed from the
-/// cases its own function wrote (`contract/rules/welcome-standing`).
-/// Guards the owner's QA: two ✓ on Watching, "Continue with 1".
+/// The ✓ on a welcome grid, its button's count and the server's setup parts
+/// come from one rule, by shelf (`WelcomeStanding`), and a picked tile's
+/// words from `WelcomeTileWords`: the web's functions replayed from the
+/// cases they wrote (`contract/rules/welcome-standing`).
 @MainActor
 struct WelcomeStandingTests {
-    private struct Rule: Decodable {
+    private struct Rule<Case: Decodable>: Decodable {
         let cases: [Case]
     }
 
-    private struct Case: Decodable {
+    private struct StandingCase: Decodable {
         let expected: String
+        let kind: String?
+        let step: String
+    }
+
+    private struct WordsCase: Decodable {
+        let expected: String?
         let kind: String?
         let markedOnWatched: Bool
         let step: String
     }
 
+    private static func state(_ kind: String?) throws -> WelcomeState? {
+        try kind.map { WelcomeState(kind: try #require(WelcomeState.Kind(rawValue: $0)), label: $0) }
+    }
+
     @Test func standingMatchesTheWeb() throws {
-        let rule = try JSONDecoder().decode(Rule.self, from: Contract.data("rules/welcome-standing/welcomeStanding.json"))
+        let rule = try JSONDecoder().decode(
+            Rule<StandingCase>.self,
+            from: Contract.data("rules/welcome-standing/welcomeStanding.json")
+        )
         #expect(!rule.cases.isEmpty)
         for c in rule.cases {
             let step = try #require(SetupPart(rawValue: c.step))
-            let state = try c.kind.map { WelcomeState(kind: try #require(WelcomeState.Kind(rawValue: $0)), label: $0) }
-            let standing = WelcomeStanding(state, on: step, markedOnWatched: c.markedOnWatched)
-            #expect(standing.rawValue == c.expected, "\(c.step), \(c.kind ?? "nil"), \(c.markedOnWatched)")
+            let standing = WelcomeStanding(try Self.state(c.kind), on: step)
+            #expect(standing.rawValue == c.expected, "\(c.step), \(c.kind ?? "nil")")
         }
     }
 
-    /// Up to S02E03 and a finished series, both answered on Watching: one
-    /// ✓ there and "Continue with 1"; the finished one is Watched's.
+    @Test func tileWordsMatchTheWeb() throws {
+        let rule = try JSONDecoder().decode(
+            Rule<WordsCase>.self,
+            from: Contract.data("rules/welcome-standing/welcomeTileWords.json")
+        )
+        #expect(!rule.cases.isEmpty)
+        for c in rule.cases {
+            let step = try #require(SetupPart(rawValue: c.step))
+            let words = WelcomeTileWords(try Self.state(c.kind), on: step, markedOnWatched: c.markedOnWatched)
+            #expect(words?.rawValue == c.expected, "\(c.step), \(c.kind ?? "nil"), \(c.markedOnWatched)")
+        }
+    }
+
+    /// Up to S02E03 and a finished series: one ✓ on Watching and
+    /// "Continue with 1"; the finished one is Watched's.
     @Test func watchingCountsOnlyWhatItTicks() throws {
         let page = try JSONDecoder().decode(WelcomeSuggestions.self, from: Contract.data("app/welcome-suggestions/watching.json"))
         let session = WelcomeSession()
@@ -39,7 +64,7 @@ struct WelcomeStandingTests {
         let ids = page.items.prefix(2).map(\.seriesId)
 
         session.apply(WelcomeState(kind: .watching, label: "Up to S02E03"), to: ids[0], in: .watching)
-        session.apply(WelcomeState(kind: .finished, label: "Seen it all"), to: ids[1], in: .watching)
+        session.apply(WelcomeState(kind: .finished, label: "Seen it all"), to: ids[1], in: .watched)
 
         #expect(session.standing(ids[0], on: .watching) == .ticked)
         #expect(session.standing(ids[1], on: .watching) == .held)
@@ -48,8 +73,11 @@ struct WelcomeStandingTests {
         #expect(session.count(.watched) == 1)
     }
 
-    /// A season stop made on Watched, then Back: held on Watching, never ticked.
-    @Test func aSeasonStopMadeOnWatchedIsHeldOnWatching() throws {
+    /// Owner decision 16 Dec: a season stop picked on Watched lands In
+    /// progress, so it counts on Watching, and Watched keeps it in its grid
+    /// with the server's words: "Up to S2 · Watching".
+    @Test func aSeasonStopPickedOnWatchedCountsOnWatching() throws {
+        let welcome = try JSONDecoder().decode(Welcome.self, from: Contract.data("app/welcome/new-member.json"))
         let page = try JSONDecoder().decode(WelcomeSuggestions.self, from: Contract.data("app/welcome-suggestions/top-rated.json"))
         let session = WelcomeSession()
         session.receive(page, list: .topRated, page: 1)
@@ -57,14 +85,19 @@ struct WelcomeStandingTests {
 
         session.apply(WelcomeState(kind: .watching, label: "Up to S2"), to: id, in: .watched)
 
-        #expect(session.standing(id, on: .watching) == .held)
-        #expect(session.count(.watching) == 0)
-        #expect(session.count(.watched) == 1)
+        #expect(session.standing(id, on: .watching) == .ticked)
+        #expect(session.standing(id, on: .watched) == .held)
+        #expect(session.count(.watching) == 1)
+        #expect(session.count(.watched) == 0)
+        let words = try #require(session.words(id, on: .watched))
+        #expect(welcome.words(words, label: "Up to S2") == "Up to S2 · Watching")
+        #expect(session.suggestions(page.items, for: .watched).contains { $0.seriesId == id })
     }
 
-    /// A state an earlier run left (the page brings it): up to date stays
-    /// Watching's, as on the web; finished is Watched's.
-    @Test func earlierStatesStandAsOnTheWeb() throws {
+    /// "Seen it all" on a series still running lands on Up to date: it
+    /// counts on Watched only, wherever it was picked or an earlier run left
+    /// it.
+    @Test func upToDateCountsOnWatchedOnly() throws {
         let tiles = [
             WelcomeTile(seriesId: 1, slug: "a", state: WelcomeState(kind: .upToDate, label: "Up to date"), title: "A"),
             WelcomeTile(seriesId: 2, slug: "b", state: WelcomeState(kind: .finished, label: "Seen it all"), title: "B"),
@@ -72,12 +105,11 @@ struct WelcomeStandingTests {
         let session = WelcomeSession()
         session.receive(WelcomeSuggestions(items: tiles, nextPage: nil, top: nil), list: .watching, page: 1)
 
-        #expect(session.standing(1, on: .watching) == .ticked)
-        #expect(session.standing(1, on: .watched) == .held)
-        #expect(session.standing(2, on: .watching) == .held)
-        #expect(session.standing(2, on: .watched) == .ticked)
-        #expect(session.count(.watching) == 1)
-        #expect(session.count(.watched) == 1)
+        #expect(session.standing(1, on: .watching) == .held)
+        #expect(session.standing(1, on: .watched) == .ticked)
+        #expect(session.words(1, on: .watching) == .onWatched)
+        #expect(session.count(.watching) == 0)
+        #expect(session.count(.watched) == 2)
     }
 
     /// Whatever the answers and wherever they were made, each step counts
@@ -102,26 +134,30 @@ struct WelcomeStandingTests {
             #expect(session.count(.watching) == ticked(.watching))
             #expect(session.count(.watched) == ticked(.watched))
             for id in ids {
-                let picked = session.state(id) != nil
+                let state = session.state(id)
                 let onBoth = [SetupPart.watching, .watched].map { session.standing(id, on: $0) }
-                #expect(onBoth.count { $0 == .ticked } == (picked ? 1 : 0))
-                #expect(onBoth.count { $0 == .held } == (picked ? 1 : 0))
-                if session.state(id)?.kind == .finished {
-                    #expect(onBoth[0] == .held)
+                #expect(onBoth.count { $0 == .ticked } == (state == nil ? 0 : 1))
+                #expect(onBoth.count { $0 == .held } == (state == nil ? 0 : 1))
+                if let state {
+                    #expect(session.standing(id, on: state.kind.part) == .ticked)
                 }
             }
         }
     }
 
-    /// An answer the server left without the held words (a build ahead of
-    /// its server) shows the state's own words.
-    @Test func heldWordsFallBackToTheLabelWithoutTheServersWords() throws {
-        var json = try #require(JSONSerialization.jsonObject(with: Contract.data("app/welcome/new-member.json")) as? [String: Any])
-        var watching = try #require(json["watching"] as? [String: Any])
-        #expect(watching["onWatched"] as? String == "Watched · {label}")
-        watching["onWatched"] = nil
-        json["watching"] = watching
-        let welcome = try JSONDecoder().decode(Welcome.self, from: JSONSerialization.data(withJSONObject: json))
-        #expect(Welcome.fill(welcome.watching.onWatched, ["label": "Seen it all"]) == "Seen it all")
+    /// An answer without the server's words for a tile doesn't decode:
+    /// the app and the App API change together.
+    @Test func theTileWordsAreRequired() throws {
+        for (section, key) in [("watching", "onWatched"), ("watched", "countsOnWatching")] {
+            var json = try #require(JSONSerialization.jsonObject(with: Contract.data("app/welcome/new-member.json")) as? [String: Any])
+            var words = try #require(json[section] as? [String: Any])
+            #expect(words[key] is String)
+            words[key] = nil
+            json[section] = words
+            let data = try JSONSerialization.data(withJSONObject: json)
+            #expect(throws: DecodingError.self, "\(section).\(key)") {
+                try JSONDecoder().decode(Welcome.self, from: data)
+            }
+        }
     }
 }

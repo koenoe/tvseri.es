@@ -1,0 +1,126 @@
+{
+  "cases": [
+    {
+      "expected": null,
+      "kind": null,
+      "markedOnWatched": false,
+      "step": "watching"
+    },
+    {
+      "expected": null,
+      "kind": null,
+      "markedOnWatched": true,
+      "step": "watching"
+    },
+    {
+      "expected": "label",
+      "kind": "watching",
+      "markedOnWatched": false,
+      "step": "watching"
+    },
+    {
+      "expected": "label",
+      "kind": "watching",
+      "markedOnWatched": true,
+      "step": "watching"
+    },
+    {
+      "expected": "label",
+      "kind": "watchlist",
+      "markedOnWatched": false,
+      "step": "watching"
+    },
+    {
+      "expected": "label",
+      "kind": "watchlist",
+      "markedOnWatched": true,
+      "step": "watching"
+    },
+    {
+      "expected": "onWatched",
+      "kind": "up-to-date",
+      "markedOnWatched": false,
+      "step": "watching"
+    },
+    {
+      "expected": "onWatched",
+      "kind": "up-to-date",
+      "markedOnWatched": true,
+      "step": "watching"
+    },
+    {
+      "expected": "onWatched",
+      "kind": "finished",
+      "markedOnWatched": false,
+      "step": "watching"
+    },
+    {
+      "expected": "onWatched",
+      "kind": "finished",
+      "markedOnWatched": true,
+      "step": "watching"
+    },
+    {
+      "expected": null,
+      "kind": null,
+      "markedOnWatched": false,
+      "step": "watched"
+    },
+    {
+      "expected": null,
+      "kind": null,
+      "markedOnWatched": true,
+      "step": "watched"
+    },
+    {
+      "expected": "onWatching",
+      "kind": "watching",
+      "markedOnWatched": false,
+      "step": "watched"
+    },
+    {
+      "expected": "countsOnWatching",
+      "kind": "watching",
+      "markedOnWatched": true,
+      "step": "watched"
+    },
+    {
+      "expected": "onWatching",
+      "kind": "watchlist",
+      "markedOnWatched": false,
+      "step": "watched"
+    },
+    {
+      "expected": "countsOnWatching",
+      "kind": "watchlist",
+      "markedOnWatched": true,
+      "step": "watched"
+    },
+    {
+      "expected": "label",
+      "kind": "up-to-date",
+      "markedOnWatched": false,
+      "step": "watched"
+    },
+    {
+      "expected": "label",
+      "kind": "up-to-date",
+      "markedOnWatched": true,
+      "step": "watched"
+    },
+    {
+      "expected": "label",
+      "kind": "finished",
+      "markedOnWatched": false,
+      "step": "watched"
+    },
+    {
+      "expected": "label",
+      "kind": "finished",
+      "markedOnWatched": true,
+      "step": "watched"
+    }
+  ],
+  "description": "The words a picked tile shows (null unpicked), each a template in the welcome answer filled with the state’s label: \"label\" its own label where it counts; \"onWatched\" (watching.onWatched) on Watching for a series that counts on Watched; on Watched, \"countsOnWatching\" (watched.countsOnWatching) for a series picked there that counts on Watching (a season stop) and \"onWatching\" (watched.onWatching) for one picked elsewhere, which Watched’s suggestions leave out.",
+  "rule": "welcomeTileWords"
+}

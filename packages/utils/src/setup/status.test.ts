@@ -8,7 +8,7 @@ import { setupStatusOf } from './status';
 const AFTER = '2026-12-14T00:00:00.000Z';
 const BEFORE = '2026-12-13T21:00:00.000Z';
 const DAY = 86_400_000;
-const NOTHING = { connected: false, watched: false, watching: false };
+const NOTHING = { connected: false, shelves: [] };
 
 type Member = Parameters<typeof setupStatusOf>[0];
 
@@ -65,11 +65,35 @@ describe('setupStatusOf', () => {
             { id: 8, logo: '', logoPath: '/n.png', name: 'Netflix' },
           ],
         }),
-        { ...NOTHING, watched: true, watching: true },
+        { ...NOTHING, shelves: ['watching', 'finished'] },
       ),
     ).toMatchObject({
       doneCount: 3,
       parts: { services: true, watched: true, watching: true },
+    });
+  });
+
+  // Owner decision 16 Dec: each series counts once, by its shelf (`shelfPart`)
+  describe('the watching and watched parts', () => {
+    it('counts Up to date as watched only: "Seen it all" on a running series', () => {
+      expect(
+        setupStatusOf(member(), { ...NOTHING, shelves: ['up-to-date'] }).parts,
+      ).toMatchObject({ watched: true, watching: false });
+    });
+
+    it('counts a season stop, which lands on Watching, as watching only', () => {
+      expect(
+        setupStatusOf(member(), { ...NOTHING, shelves: ['watching'] }).parts,
+      ).toMatchObject({ watched: false, watching: true });
+    });
+
+    it('counts the watchlist as watching, and a stopped series as neither', () => {
+      expect(
+        setupStatusOf(member(), { ...NOTHING, shelves: ['watchlist'] }).parts,
+      ).toMatchObject({ watched: false, watching: true });
+      expect(
+        setupStatusOf(member(), { ...NOTHING, shelves: ['stopped'] }).parts,
+      ).toMatchObject({ watched: false, watching: false });
     });
   });
 

@@ -8,11 +8,11 @@ import SwiftUI
 /// (`WelcomeStanding`), one held for the other step its words instead.
 struct WelcomePosterTile: View {
     let tile: WelcomeTile
-    let state: WelcomeState?
     let mode: SetupPart
     let standing: WelcomeStanding
-    /// The server's words for a series the other step holds: "Watching · {label}"
-    let heldWords: String
+    /// Its words, worded by the server (`WelcomeTileWords`): "Up to S02E05",
+    /// "Watching · Up to S02E05", "Up to S2 · Watching"; empty while unpicked
+    let answerLabel: String
     let onTap: () -> Void
     let onSeasons: () -> Void
 
@@ -21,14 +21,6 @@ struct WelcomePosterTile: View {
 
     private var answered: Bool {
         standing != .unpicked
-    }
-
-    private var answerLabel: String {
-        guard let state else { return "" }
-        if standing == .held {
-            return Welcome.fill(heldWords, ["label": state.label])
-        }
-        return state.label
     }
 
     var body: some View {

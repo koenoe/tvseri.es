@@ -143,6 +143,9 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var title: String
         public var body: String
         public var allOfIt: String
+        /// A season stop picked on Watched, which counts on Watching:
+        /// "{label} · Watching" ("Up to S2 · Watching")
+        public var countsOnWatching: String
         /// A series picked on Watching, shown held on Watched: "Watching · {label}"
         public var onWatching: String
         /// "Pick a season": when the seasons don't fit as buttons.
@@ -157,7 +160,7 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var upToSeason: String
 
         private enum CodingKeys: String, CodingKey {
-            case title, body, allOfIt, onWatching, pickSeason, question, season, seasonNote, tabs, upToSeason
+            case title, body, allOfIt, countsOnWatching, onWatching, pickSeason, question, season, seasonNote, tabs, upToSeason
         }
 
         public init(from decoder: any Decoder) throws {
@@ -165,6 +168,7 @@ public struct Welcome: Decodable, Sendable, Equatable {
             title = try c.decode(String.self, forKey: .title)
             body = try c.decode(String.self, forKey: .body)
             allOfIt = try c.decode(String.self, forKey: .allOfIt)
+            countsOnWatching = try c.decode(String.self, forKey: .countsOnWatching)
             onWatching = try c.decode(String.self, forKey: .onWatching)
             pickSeason = try c.decode(String.self, forKey: .pickSeason)
             question = try c.decode(String.self, forKey: .question)
@@ -191,7 +195,7 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var datesLater: String
         /// "Not out yet: {premiere}. It goes on your calendar."
         public var notOut: String
-        /// A series that belongs to Watched, shown held on Watching: "Watched · {label}"
+        /// A series that counts on Watched, shown held on Watching: "Watched · {label}"
         public var onWatched: String
         public var question: String
         public var upTo: UpTo
@@ -207,8 +211,7 @@ public struct Welcome: Decodable, Sendable, Equatable {
             answers = try c.decode(Answers.self, forKey: .answers)
             datesLater = try c.decode(String.self, forKey: .datesLater)
             notOut = try c.decode(String.self, forKey: .notOut)
-            // A server from before it words the state alone.
-            onWatched = try c.decodeIfPresent(String.self, forKey: .onWatched) ?? "{label}"
+            onWatched = try c.decode(String.self, forKey: .onWatched)
             question = try c.decode(String.self, forKey: .question)
             upTo = try c.decode(UpTo.self, forKey: .upTo)
         }
@@ -271,6 +274,17 @@ extension Welcome {
     /// Fills the server's `{key}` placeholders (the web's `fill`).
     public static func fill(_ text: String, _ values: KeyValuePairs<String, String>) -> String {
         values.reduce(text) { $0.replacing("{\($1.key)}", with: $1.value) }
+    }
+
+    /// A picked tile's words (`WelcomeTileWords`) around its state's label.
+    public func words(_ words: WelcomeTileWords, label: String) -> String {
+        let template = switch words {
+        case .label: "{label}"
+        case .onWatched: watching.onWatched
+        case .onWatching: watched.onWatching
+        case .countsOnWatching: watched.countsOnWatching
+        }
+        return Self.fill(template, ["label": label])
     }
 
     /// Cuts an overview cleanly after a whole sentence once it passes `max`

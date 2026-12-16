@@ -113,6 +113,7 @@ nonisolated enum DemoWelcomeData {
       "watched": {
         "allOfIt": "All of it",
         "body": "Tap every series you’ve seen all of. Pick a season for the ones you stopped.",
+        "countsOnWatching": "{label} · Watching",
         "onWatching": "Watching · {label}",
         "pickSeason": "Pick a season",
         "season": "Season {n}",

@@ -10,7 +10,11 @@ import { useEffect } from 'react';
 import Button from '@/components/ui/button/Button';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
-import { type WelcomeStanding, welcomeStanding } from '@/lib/welcome/standing';
+import {
+  type WelcomeStanding,
+  welcomeStanding,
+  welcomeTileWords,
+} from '@/lib/welcome/standing';
 
 import type { Grid } from '../../_lib/useSuggestions';
 import { useViewportFit } from '../../_lib/useViewportFit';
@@ -119,18 +123,19 @@ export default function WelcomeGrid({
 }: Props) {
   const trimmed = query.trim();
   const targetCount = useViewportFit(posterTargetCount);
-  const standingOf = (tile: AppWelcomeTile, tileState: AppWelcomeState) =>
-    welcomeStanding(mode, tileState, seenHere.has(tile.seriesId));
+  const wordsOf = (tile: AppWelcomeTile, tileState: AppWelcomeState) =>
+    welcomeTileWords(mode, tileState, seenHere.has(tile.seriesId));
 
-  // Watched doesn't suggest what Watching holds, so every slot is one to
-  // answer; Watching keeps a series that moved to Watched in place (held),
-  // so a poster never vanishes under the finger after an answer
+  // Watched doesn't suggest what was picked on Watching, so every slot is
+  // one to answer; a season stop picked here stays (it counts on Watching),
+  // and Watching keeps a series that moved to Watched in place (held), so a
+  // poster never vanishes under the finger after an answer
   const visibleSuggestions =
     mode === 'watched'
       ? grid.items.filter(
           (tile) =>
-            standingOf(tile, states.get(tile.seriesId) ?? tile.state) !==
-            'held',
+            wordsOf(tile, states.get(tile.seriesId) ?? tile.state) !==
+            'onWatching',
         )
       : grid.items;
 
@@ -215,7 +220,8 @@ export default function WelcomeGrid({
         <div className={resultsGrid}>
           {items.map((tile, index) => {
             const tileState = states.get(tile.seriesId) ?? tile.state;
-            const standing = standingOf(tile, tileState);
+            const standing = welcomeStanding(mode, tileState);
+            const words = wordsOf(tile, tileState);
             const eager = index < 6;
             return (
               <WelcomeTile
@@ -228,6 +234,7 @@ export default function WelcomeGrid({
                 standing={standing}
                 state={tileState}
                 tile={tile}
+                words={words}
               />
             );
           })}
@@ -260,7 +267,8 @@ export default function WelcomeGrid({
       <div className={suggestionsGrid}>
         {visibleSuggestions.map((tile, index) => {
           const tileState = states.get(tile.seriesId) ?? tile.state;
-          const standing = standingOf(tile, tileState);
+          const standing = welcomeStanding(mode, tileState);
+          const words = wordsOf(tile, tileState);
           const eager = index < 6;
           return (
             <WelcomeTile
@@ -273,6 +281,7 @@ export default function WelcomeGrid({
               standing={standing}
               state={tileState}
               tile={tile}
+              words={words}
             />
           );
         })}

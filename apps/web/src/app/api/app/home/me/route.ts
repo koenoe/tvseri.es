@@ -6,7 +6,7 @@ import { answerHomeMe } from '../../_lib/home/homeMeAnswer';
 
 /**
  * `GET /api/app/home/me`: the signed-in viewer's personal Home overlay
- * (Continue watching / Get started, This week for you, Because you watched,
+ * (Continue watching / Finish setting up, This week for you, Because you watched,
  * More {genre}, If you liked X, personalised Spotlight lines, and library ids).
  */
 export const GET = appRoute(

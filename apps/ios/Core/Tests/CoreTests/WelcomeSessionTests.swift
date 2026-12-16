@@ -77,8 +77,9 @@ struct WelcomeSessionTests {
         #expect(grid.nextPage == nil)
     }
 
-    /// A season stop made in the watched step counts there (the web's
-    /// `isSeenState` with `markedHereToo`); a Watching pick doesn't.
+    /// A mark counts on the step its state's shelf says, wherever it was
+    /// made: a season stop made in the watched step lands In progress, so it
+    /// counts on Watching; All of it then moves it to Watched.
     @Test func aMarkCountsOnlyWhileItsStateSaysSo() throws {
         let page = try JSONDecoder().decode(WelcomeSuggestions.self, from: Contract.data("app/welcome-suggestions/top-rated.json"))
         let session = WelcomeSession()
@@ -86,12 +87,13 @@ struct WelcomeSessionTests {
         let id = try #require(page.items.first?.seriesId)
 
         session.apply(WelcomeState(kind: .watching, label: "Up to S1"), to: id, in: .watched)
-        #expect(session.count(.watched) == 1)
-        #expect(session.count(.watching) == 0)
+        #expect(session.count(.watched) == 0)
+        #expect(session.count(.watching) == 1)
         #expect(session.grid(.topRated).tiles.first?.state?.label == "Up to S1")
 
         session.apply(WelcomeState(kind: .finished, label: "Seen it all"), to: id, in: .watched)
         #expect(session.count(.watched) == 1)
+        #expect(session.count(.watching) == 0)
 
         session.apply(nil, to: id, in: .watched)
         #expect(session.count(.watched) == 0)
@@ -115,10 +117,9 @@ struct WelcomeSessionTests {
         #expect(session.standing(ids[0], on: .watched) == .unpicked)
     }
 
-    /// A series finished from the watching step ("I'm up to" its last
-    /// episode, or an older build's Seen it all) is no Watching chip: it
-    /// counts on Watched, ticked there. Up to date stays Watching's and
-    /// Watched holds it, so no series counts on both.
+    /// A series finished or caught up from the watching step ("I'm up to"
+    /// its last episode) is no Watching chip: by its shelf it counts on
+    /// Watched, ticked there, so no series counts on both.
     @Test func aFinishedSeriesFromTheWatchingStepCountsOnWatched() throws {
         let page = try JSONDecoder().decode(WelcomeSuggestions.self, from: Contract.data("app/welcome-suggestions/watching.json"))
         let session = WelcomeSession()
@@ -128,11 +129,11 @@ struct WelcomeSessionTests {
         session.apply(WelcomeState(kind: .finished, label: "Seen it all"), to: ids[0], in: .watching)
         session.apply(WelcomeState(kind: .upToDate, label: "Up to date"), to: ids[1], in: .watching)
 
-        #expect(session.watchingTiles.map(\.seriesId) == [ids[1]])
-        #expect(session.count(.watching) == 1)
-        #expect(session.count(.watched) == 1)
+        #expect(session.watchingTiles.isEmpty)
+        #expect(session.count(.watching) == 0)
+        #expect(session.count(.watched) == 2)
         #expect(session.standing(ids[0], on: .watched) == .ticked)
-        #expect(session.standing(ids[1], on: .watched) == .held)
+        #expect(session.standing(ids[1], on: .watched) == .ticked)
     }
 
     @Test func statesAfterAMarkComeFromTheServer() async throws {
@@ -281,8 +282,48 @@ struct WelcomeSessionTests {
         session.apply(WelcomeState(kind: .watching, label: "Up to S2"), to: id, in: .watched)
         #expect(observedStateChange.withLock { $0 })
         #expect(session.answeredStep(id) == .watched)
-        #expect(session.count(.watching) == 0)
-        #expect(session.count(.watched) == 1)
+        // A season stop lands In progress: it still counts on Watching
+        #expect(session.count(.watching) == 1)
+        #expect(session.count(.watched) == 0)
+        #expect(session.words(id, on: .watched) == .countsOnWatching)
+    }
+
+    /// The re-review's case: on Watching, then All of it on Watched, then
+    /// Undo. The read after the Undo reconciles in the step it put back, so
+    /// the series is Watching's again, in Watching's words on Watched and
+    /// left out of Watched's suggestions.
+    @Test func undoPutsAnAnswerBackInTheStepItCameFrom() async throws {
+        let seriesJSON = try Contract.data("app/series/the-bear.json")
+        let historyJSON = try Contract.data("app/series-history/new.json")
+        let markJSON = try Contract.data("app/series-marks/mark-episodes.json")
+        let served = Mutex(#"{"kind":"up-to-date","label":"Up to date"}"#)
+        let (_, model) = try await signedIn { request in
+            switch request.url?.path() {
+            case "/api/app/series/136315": (200, [:], seriesJSON)
+            case "/api/app/series/136315/history": (200, [:], historyJSON)
+            case "/api/app/series/136315/marks": (200, [:], markJSON)
+            case "/api/app/welcome/states":
+                (200, [:], Data(#"{"states":[{"seriesId":136315,"state":\#(served.withLock { $0 })}]}"#.utf8))
+            default: (404, [:], Data())
+            }
+        }
+        let session = try Self.worded()
+        let tile = WelcomeTile(seriesId: 136_315, slug: "the-bear", title: "The Bear")
+        session.receive(WelcomeSuggestions(items: [tile], nextPage: nil, top: nil), list: .topRated, page: 1)
+        session.apply(WelcomeState(kind: .watching, label: "Just started"), to: 136_315, in: .watching)
+
+        let page = SeriesPage(id: 136_315, region: "GB", model: model)
+        let result = try #require(await session.answer(.seenAll, page: page, in: .watched, model: model))
+        try #require(!result.undo.isEmpty)
+        served.withLock { $0 = #"{"kind":"watching","label":"Just started"}"# }
+        await session.undo(result, page: page, in: .watched, model: model)
+
+        #expect(session.answeredStep(136_315) == .watching)
+        #expect(session.standing(136_315, on: .watching) == .ticked)
+        #expect(session.words(136_315, on: .watched) == .onWatching)
+        #expect(session.count(.watching) == 1)
+        #expect(session.count(.watched) == 0)
+        #expect(session.suggestions([tile], for: .watched).isEmpty)
     }
 
     @Test func servicesChangedFailureClearsWatchingLoadingAndMarksFailedWhenEmpty() async throws {

@@ -1,51 +1,73 @@
 import type { AppWelcomeState } from '@tvseri.es/schemas';
-
-/** The welcome's two poster-grid steps */
-type WelcomeGridStep = 'watched' | 'watching';
+import { type ShelfPart, shelfPart } from '@tvseri.es/utils';
 
 /**
  * How a series shows on a grid step: ticked (✓, counted on the step's
- * button), held (it belongs to the other step: its words, no ✓, not
+ * button), held (it counts on the other step: its words, no ✓, not
  * counted) or unpicked.
  */
 export type WelcomeStanding = 'held' | 'ticked' | 'unpicked';
 
 /**
  * The one rule behind a grid step's ✓ and its button's count, so the two
- * never disagree. Watching comes before Watched and no series counts on
- * both: a series marked on Watched (a season stop included) or finished
- * belongs to Watched; one being watched, caught up or on the watchlist
- * belongs to Watching. iOS replays it from `contract/rules/welcome-standing`.
+ * never disagree, and the same as the server's setup parts: each series
+ * counts on one step, by its shelf (`shelfPart`). Where it was picked
+ * doesn't move it: a season stop picked on Watched lands on Watching.
+ * iOS replays it from `contract/rules/welcome-standing`.
  */
 export function welcomeStanding(
-  step: WelcomeGridStep,
+  step: ShelfPart,
   state: AppWelcomeState,
-  markedOnWatched: boolean,
 ): WelcomeStanding {
   if (!state) {
     return 'unpicked';
   }
-  const home: WelcomeGridStep =
-    markedOnWatched || state.kind === 'finished' ? 'watched' : 'watching';
-  return home === step ? 'ticked' : 'held';
+  return shelfPart(state.kind) === step ? 'ticked' : 'held';
+}
+
+/**
+ * The words a picked tile shows (`WELCOME_COPY` keys, the app's server
+ * words): its own label where it counts; on Watching, a series that counts
+ * on Watched ("Watched · Seen it all"); on Watched, a series picked on
+ * Watching ("Watching · Up to S02E05") or a season stop picked here, which
+ * counts on Watching ("Up to S2 · Watching")
+ */
+export type WelcomeTileWords =
+  | 'countsOnWatching'
+  | 'label'
+  | 'onWatched'
+  | 'onWatching';
+
+export function welcomeTileWords(
+  step: ShelfPart,
+  state: AppWelcomeState,
+  markedOnWatched: boolean,
+): WelcomeTileWords | null {
+  switch (welcomeStanding(step, state)) {
+    case 'unpicked':
+      return null;
+    case 'ticked':
+      return 'label';
+    case 'held':
+      if (step === 'watching') {
+        return 'onWatched';
+      }
+      return markedOnWatched ? 'countsOnWatching' : 'onWatching';
+  }
 }
 
 /** The steps' buttons ("Continue with 3"): the series each shows ticked */
 export function pickedCounts(
-  entries: Iterable<
-    Readonly<{ markedOnWatched: boolean; state: AppWelcomeState }>
-  >,
-): Readonly<Record<WelcomeGridStep, number>> {
-  let watching = 0;
-  let watched = 0;
-  for (const { markedOnWatched, state } of entries) {
-    if (welcomeStanding('watching', state, markedOnWatched) === 'ticked') {
-      watching += 1;
-    } else if (
-      welcomeStanding('watched', state, markedOnWatched) === 'ticked'
-    ) {
-      watched += 1;
+  states: Iterable<AppWelcomeState>,
+): Readonly<Record<ShelfPart, number>> {
+  const counts = { watched: 0, watching: 0 };
+  for (const state of states) {
+    if (state) {
+      const part = shelfPart(state.kind);
+      if (part) {
+        counts[part] += 1;
+      }
     }
   }
-  return { watched, watching };
+  return counts;
 }

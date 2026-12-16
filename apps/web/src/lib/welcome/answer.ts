@@ -117,6 +117,7 @@ export function welcomeAnswer({
     watched: {
       allOfIt: copy.watched.allOfIt,
       body: copy.watched.body,
+      countsOnWatching: copy.watched.countsOnWatching,
       onWatching: copy.watched.onWatching,
       pickSeason: copy.watched.pickSeason,
       question: copy.watched.question,

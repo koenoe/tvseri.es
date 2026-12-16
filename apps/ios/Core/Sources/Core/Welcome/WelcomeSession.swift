@@ -348,9 +348,15 @@ public final class WelcomeSession {
     }
 
     /// How `id` shows on `part`'s grid: ticked, held for the other step, or
-    /// unpicked.
+    /// unpicked. By its shelf alone, so where it was picked (and an Undo)
+    /// never moves its count.
     public func standing(_ id: Int, on part: SetupPart) -> WelcomeStanding {
-        WelcomeStanding(tilesByID[id]?.state, on: part, markedOnWatched: answeredIn[id] == .watched)
+        WelcomeStanding(tilesByID[id]?.state, on: part)
+    }
+
+    /// Which words `id` shows on `part`'s grid; nil while it isn't picked.
+    public func words(_ id: Int, on part: SetupPart) -> WelcomeTileWords? {
+        WelcomeTileWords(tilesByID[id]?.state, on: part, markedOnWatched: answeredIn[id] == .watched)
     }
 
     /// The watching step's picks, in the order answered.
@@ -361,28 +367,28 @@ public final class WelcomeSession {
     }
 
     /// The grid's tiles as `part` offers them: the watched step leaves out
-    /// what Watching holds, so every suggested slot is one to answer (the
-    /// web's `WelcomeGrid`). Watching keeps what moved to Watched in place,
-    /// held, so a poster never vanishes under the finger after an answer.
+    /// what was picked on Watching, so every suggested slot is one to answer
+    /// (the web's `WelcomeGrid`); a season stop picked there stays. Watching
+    /// keeps what moved to Watched in place, held, so a poster never
+    /// vanishes under the finger after an answer.
     public func suggestions(_ tiles: [WelcomeTile], for part: SetupPart) -> [WelcomeTile] {
-        Self.suggestions(tiles, for: part) { standing($0, on: part) }
+        Self.suggestions(tiles, for: part) { words($0, on: part) }
     }
 
     /// `suggestions(_:for:)` on its own rule.
     nonisolated public static func suggestions(
         _ tiles: [WelcomeTile],
         for part: SetupPart,
-        standing: (Int) -> WelcomeStanding
+        words: (Int) -> WelcomeTileWords?
     ) -> [WelcomeTile] {
         guard part == .watched else { return tiles }
-        return tiles.filter { standing($0.seriesId) != .held }
+        return tiles.filter { words($0.seriesId) != .onWatching }
     }
 
-    /// The step a state an earlier run (or the web) left counts on: the
-    /// watched step marked none of it here, so only a finished series is
-    /// Watched's (`WelcomeStanding`).
+    /// The step a state an earlier run (or the web) left was picked on: the
+    /// one it counts on (`WelcomeState.Kind.part`).
     private static func stepOf(_ state: WelcomeState) -> SetupPart {
-        state.kind == .finished ? .watched : .watching
+        state.kind.part
     }
 
     /// Reads the states of `ids` again after a mark, answered in `part`.
@@ -574,8 +580,11 @@ extension WelcomeSession {
         if let snap = undoSnapshots.removeValue(forKey: page.id) {
             restore(snap.state, hadBefore: snap.hadBefore, stepBefore: snap.stepBefore, for: page.id)
         }
+        // The read reconciles in the step the Undo put back, so the answer's
+        // own step doesn't come back with it.
+        let step = answeredIn[page.id] ?? part
         let undoResult = await page.undo(result.undo)
-        await refreshStates([page.id], in: part, model: model, expectedRevisions: [page.id: revision])
+        await refreshStates([page.id], in: step, model: model, expectedRevisions: [page.id: revision])
         return undoResult
     }
 

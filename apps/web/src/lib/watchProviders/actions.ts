@@ -49,7 +49,7 @@ export async function updateWatchProviders(
   }
   const result = await setServicesFor(ctx, parsed.output);
   if (result.ok) {
-    // Not `refresh()`: Get started saves here too, and its tiles keep their
+    // Not `refresh()`: the welcome saves here too, and its tiles keep their
     // own state, so the profile must not re-render on every tap. Settings is
     // the path re-rendered at once.
     revalidatePath('/settings', 'layout');

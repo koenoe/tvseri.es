@@ -21,7 +21,7 @@ import {
 import cn from '@/lib/cn';
 import useIntentSeed from '@/lib/marking/useIntentSeed';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
-import type { WelcomeStanding } from '@/lib/welcome/standing';
+import type { WelcomeStanding, WelcomeTileWords } from '@/lib/welcome/standing';
 
 import { usePreloadCard } from '../../_lib/TilesContext';
 
@@ -41,13 +41,17 @@ type Props = Readonly<{
   standing: WelcomeStanding;
   state: AppWelcomeState;
   tile: AppWelcomeTile;
+  /** Which words it shows (`welcomeTileWords`); null unpicked */
+  words: WelcomeTileWords | null;
 }>;
 
-/** A series the other step holds, in its words: "Watching · Up to S02E05" */
-const HELD_NOTE = {
-  watched: WELCOME_COPY.watched.onWatching,
-  watching: WELCOME_COPY.watching.onWatched,
-} as const;
+/** A picked series' words: "Up to S02E05", "Watching · Up to S02E05", "Up to S2 · Watching" */
+const WORDS = {
+  countsOnWatching: WELCOME_COPY.watched.countsOnWatching,
+  label: '{label}',
+  onWatched: WELCOME_COPY.watching.onWatched,
+  onWatching: WELCOME_COPY.watched.onWatching,
+} as const satisfies Record<WelcomeTileWords, string>;
 
 /**
  * One poster tile in the Watching or Watched grid. Hover/focus seeds the
@@ -63,6 +67,7 @@ const WelcomeTile = memo(function WelcomeTile({
   standing,
   state,
   tile,
+  words,
 }: Props) {
   const preloadCard = usePreloadCard();
   const { intent } = useIntentSeed(tile.seriesId);
@@ -75,9 +80,7 @@ const WelcomeTile = memo(function WelcomeTile({
   const ticked = standing === 'ticked';
   const held = standing === 'held';
   const answerLabel =
-    held && state
-      ? fill(HELD_NOTE[mode], { label: state.label })
-      : (state?.label ?? '');
+    words && state ? fill(WORDS[words], { label: state.label }) : '';
   const imageClass = cn(
     'rounded-[inherit] object-cover transition-[filter,transform] duration-150 ease-out group-hover:scale-[1.02]',
     answered && SEEN_IMAGE,

@@ -113,13 +113,22 @@ describe('Setup status', () => {
     });
   });
 
-  // Seen it all on a series still running lands on Up to date: it is both
-  // followed (its next episodes come) and seen
-  it('counts Up to date as watching and as watched', async () => {
+  // Owner decision 16 Dec: each series counts once, by its shelf. Seen it
+  // all on a series still running lands on Up to date, which is Watched's
+  it('counts Up to date as watched only', async () => {
     newUser();
     db.seed('Lists', [listItem('UP_TO_DATE', 1)]);
     expect(await status()).toMatchObject({
-      parts: { watched: true, watching: true },
+      parts: { watched: true, watching: false },
+    });
+  });
+
+  // A season stop picked on Watched lands In progress
+  it('counts In progress as watching only', async () => {
+    newUser();
+    db.seed('Lists', [listItem('IN_PROGRESS', 1)]);
+    expect(await status()).toMatchObject({
+      parts: { watched: false, watching: true },
     });
   });
 

@@ -161,17 +161,6 @@ public struct WelcomeStamped: Decodable, Sendable, Equatable {
         self.usernameChosen = usernameChosen
         self.welcomeSeen = welcomeSeen
     }
-
-    private enum CodingKeys: String, CodingKey {
-        case dismissed, usernameChosen, welcomeSeen
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        dismissed = try c.decodeIfPresent(Bool.self, forKey: .dismissed) ?? false
-        usernameChosen = try c.decode(Bool.self, forKey: .usernameChosen)
-        welcomeSeen = try c.decode(Bool.self, forKey: .welcomeSeen)
-    }
 }
 
 /// The lists a step's grid can show.

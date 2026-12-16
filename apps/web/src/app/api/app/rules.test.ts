@@ -7,7 +7,7 @@ import { countdownOf } from '@/lib/format/countdown';
 import { formatWhen } from '@/lib/format/when';
 import { memberSince } from '@/lib/profile/memberSince';
 import { formatCountdown } from '@/lib/series/episodes/format';
-import { welcomeStanding } from '@/lib/welcome/standing';
+import { welcomeStanding, welcomeTileWords } from '@/lib/welcome/standing';
 
 import { CONTRACT_DIR } from './_lib/testing/contract';
 
@@ -156,25 +156,42 @@ describe('contract/rules/first-sign-in', () => {
 /**
  * `contract/rules/welcome-standing/`: how a picked series shows on the
  * welcome's Watching and Watched grids, the ✓ and the button's count from
- * one rule, so the app and the web never disagree on either
+ * one rule (the server's setup parts follow it too), and the words it shows,
+ * so the app and the web never disagree on any of them
  */
 describe('contract/rules/welcome-standing', () => {
+  const kinds = [
+    null,
+    'watching',
+    'watchlist',
+    'up-to-date',
+    'finished',
+  ] as const;
+  const steps = ['watching', 'watched'] as const;
+  const stateOf = (kind: (typeof kinds)[number]) =>
+    kind ? { kind, label: kind } : null;
+
   it('welcomeStanding: ticked on one step, held on the other', async () => {
-    const kinds = [
-      null,
-      'watching',
-      'watchlist',
-      'up-to-date',
-      'finished',
-    ] as const;
-    const cases = (['watching', 'watched'] as const).flatMap((step) =>
+    const cases = steps.flatMap((step) =>
+      kinds.map((kind) => ({
+        expected: welcomeStanding(step, stateOf(kind)),
+        kind,
+        step,
+      })),
+    );
+    await expectRule(
+      'welcomeStanding',
+      'A series on a welcome grid step: "ticked" (the ✓, counted on the step’s button), "held" (it counts on the other step: its words, no ✓, not counted) or "unpicked" (kind null). Each series counts once, by its shelf, wherever it was picked: watching or the watchlist on Watching; up to date or finished on Watched.',
+      cases,
+      'welcome-standing',
+    );
+  });
+
+  it('welcomeTileWords: the words a picked tile shows', async () => {
+    const cases = steps.flatMap((step) =>
       kinds.flatMap((kind) =>
         [false, true].map((markedOnWatched) => ({
-          expected: welcomeStanding(
-            step,
-            kind ? { kind, label: kind } : null,
-            markedOnWatched,
-          ),
+          expected: welcomeTileWords(step, stateOf(kind), markedOnWatched),
           kind,
           markedOnWatched,
           step,
@@ -182,8 +199,8 @@ describe('contract/rules/welcome-standing', () => {
       ),
     );
     await expectRule(
-      'welcomeStanding',
-      'A series on a welcome grid step: "ticked" (the ✓, counted on the step’s button), "held" (it belongs to the other step: its words, no ✓, not counted) or "unpicked" (kind null). Marked on Watched, or finished, belongs to Watched; watching, the watchlist or up to date belongs to Watching.',
+      'welcomeTileWords',
+      'The words a picked tile shows (null unpicked), each a template in the welcome answer filled with the state’s label: "label" its own label where it counts; "onWatched" (watching.onWatched) on Watching for a series that counts on Watched; on Watched, "countsOnWatching" (watched.countsOnWatching) for a series picked there that counts on Watching (a season stop) and "onWatching" (watched.onWatching) for one picked elsewhere, which Watched’s suggestions leave out.',
       cases,
       'welcome-standing',
     );

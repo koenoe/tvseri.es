@@ -84,7 +84,7 @@ export type TileView = Readonly<{
   historySeason: number;
   /** The A–Z rail's letter of the title (The/A/An ignored) */
   initial: LibraryLetter;
-  /** Finished with no dates at all (Get started's "Seen it") */
+  /** Finished with no dates at all (the welcome's Watched step) */
   undated: boolean;
   /** Watching: its season airs ("3 new · airing"), so the live tile keeps the wording */
   airing?: true;

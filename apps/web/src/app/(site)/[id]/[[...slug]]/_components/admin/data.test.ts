@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchJson } from '@/lib/series/useCachedJson';
 
 import { adminStore } from './adminStore';
-import { ensureImages, fetchColours } from './data';
+import { ensureImages, fetchColours, waitForColour } from './data';
 
 vi.mock('@/lib/series/useCachedJson', () => ({ fetchJson: vi.fn() }));
 
@@ -33,5 +33,25 @@ describe('the tray’s reads', () => {
       '/api/admin/series/7/backdrop-colours?path=%2Fb1.jpg&path=%2Fb2.jpg',
     );
     expect(adminStore.getState().colours['/b1.jpg']).toBe('#585838');
+  });
+
+  it('stops waiting for a colour when the request already fetching it fails', async () => {
+    let refuse: (error: Error) => void = () => {};
+    vi.mocked(fetchJson).mockReturnValueOnce(
+      new Promise((_, reject) => {
+        refuse = reject;
+      }),
+    );
+    const first = fetchColours(7, ['/b1.jpg']);
+    const waiting = waitForColour(7, '/b1.jpg', []);
+    refuse(new Error('502'));
+    await first;
+    const timedOut = Symbol('timed out');
+    await expect(
+      Promise.race([
+        waiting,
+        new Promise((resolve) => setTimeout(resolve, 50, timedOut)),
+      ]),
+    ).resolves.toBeUndefined();
   });
 });

@@ -18,7 +18,8 @@ const coloursUrl = (seriesId: number, paths: ReadonlyArray<string>) =>
   )}`;
 
 const imagesInFlight = new Map<number, Promise<void>>();
-const coloursInFlight = new Set<string>();
+/** Each path's colour request while it runs (one request asks for several) */
+const coloursInFlight = new Map<string, Promise<void>>();
 
 function seedColours(images: SeriesImages, served: ServedSeries) {
   const known: Record<string, string> = {};
@@ -73,7 +74,7 @@ export const colourOf = (path: string | null): string | undefined =>
  * Asks for the page colours of `paths` that aren't known or on their way
  * (the picked backdrop first, then its neighbours). Resolves when they're in.
  */
-export async function fetchColours(
+export function fetchColours(
   seriesId: number,
   paths: ReadonlyArray<string>,
 ): Promise<void> {
@@ -82,49 +83,40 @@ export async function fetchColours(
     .filter((path) => !known[path] && !coloursInFlight.has(path))
     .slice(0, 8);
   if (missing.length === 0) {
-    return;
+    return Promise.resolve();
   }
-  for (const path of missing) {
-    coloursInFlight.add(path);
-  }
-  try {
-    rememberColours(
-      await fetchJson<Readonly<Record<string, string>>>(
-        coloursUrl(seriesId, missing),
-      ),
-    );
-  } catch {
+  const request = fetchJson<Readonly<Record<string, string>>>(
+    coloursUrl(seriesId, missing),
+  )
+    .then(rememberColours)
     // The swatch keeps the last colour; the next pick asks again.
-  } finally {
-    for (const path of missing) {
-      coloursInFlight.delete(path);
-    }
+    .catch(() => {})
+    .finally(() => {
+      for (const path of missing) {
+        coloursInFlight.delete(path);
+      }
+    });
+  for (const path of missing) {
+    coloursInFlight.set(path, request);
   }
+  return request;
 }
 
-/** Resolves with the colour once known (another request may be fetching it). */
-export function waitForColour(
+/**
+ * Resolves with the colour once known, or undefined once the request that
+ * asked for it (this one or another already running) is done without it.
+ */
+export async function waitForColour(
   seriesId: number,
   path: string,
   neighbours: ReadonlyArray<string>,
 ): Promise<string | undefined> {
   const known = colourOf(path);
   if (known) {
-    return Promise.resolve(known);
+    return known;
   }
-  return new Promise((resolve) => {
-    const unsubscribe = adminStore.subscribe((state) => {
-      const colour = state.colours[path];
-      if (colour) {
-        unsubscribe();
-        resolve(colour);
-      }
-    });
-    fetchColours(seriesId, [path, ...neighbours]).then(() => {
-      if (!coloursInFlight.has(path)) {
-        unsubscribe();
-        resolve(colourOf(path));
-      }
-    });
-  });
+  const asked = fetchColours(seriesId, [path, ...neighbours]);
+  // the request that has `path`: one already running, else the one just made
+  await (coloursInFlight.get(path) ?? asked);
+  return colourOf(path);
 }

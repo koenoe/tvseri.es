@@ -23,6 +23,13 @@ struct RelativeDateTests {
         let now: Double
     }
 
+    private struct MomentCase: Decodable {
+        let at: Double
+        let expected: String
+        let now: Double
+        let zone: String
+    }
+
     private struct CountdownCase: Decodable {
         let airDate: String
         let expected: String
@@ -64,6 +71,13 @@ struct RelativeDateTests {
         #expect(!cases.isEmpty)
         for c in cases {
             #expect(RelativeDate.syncedWhen(date(c.at), now: date(c.now)) == c.expected, "at \(c.at), now \(c.now)")
+        }
+    }
+
+    @Test func formatMomentMatchesTheWeb() throws {
+        for c in try cases("formatMoment", as: MomentCase.self) {
+            let zone = try #require(TimeZone(identifier: c.zone))
+            #expect(RelativeDate.moment(date(c.at), now: date(c.now), timeZone: zone) == c.expected, "at \(c.at), now \(c.now), \(c.zone)")
         }
     }
 

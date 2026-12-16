@@ -61,6 +61,18 @@ public enum RelativeDate {
         return words == "yesterday" ? "last night" : words
     }
 
+    /// `formatMoment`'s `at` style: "today at 21:14", "yesterday at 22:40",
+    /// "Wed at 21:05", "Nov 8 at 21:05", "Jan 8, 2025 at 21:05". A status
+    /// line's moment (Connected apps' last sync): the day and the 24-hour
+    /// clock are the viewer's own zone's.
+    public static func moment(_ date: Date, now: Date, timeZone: TimeZone = .current) -> String {
+        var calendar = utc
+        calendar.timeZone = timeZone
+        let time = calendar.dateComponents([.hour, .minute], from: date)
+        let clock = String(format: "%02d:%02d", time.hour ?? 0, time.minute ?? 0)
+        return "\(when(date, now: now, capital: false, timeZone: timeZone)) at \(clock)"
+    }
+
     /// Formats an optional Unix millisecond timestamp using `when(_:now:capital:)`,
     /// returning `fallback` (`"No date"`) when missing.
     public static func when(

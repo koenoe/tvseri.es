@@ -17,8 +17,6 @@ import { ID, LEAD_COLUMN, LEAD_HEIGHT, LEAD_WIDTH } from './layout';
 
 const TITLE = HOME_TITLE['new-this-week'];
 
-/** The placeholder's title id (it stands in for either copy, one at a time) */
-
 /** A tile's place in the rail, as `Row` gives it */
 const SLOT = 'shrink-0 snap-start';
 const POSTER_SLOT = cn(SLOT, 'w-(--row-tile)');

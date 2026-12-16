@@ -5,10 +5,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import * as v from 'valibot';
 
 import { readAs } from '@/lib/api/readAs';
-import { spotlightLineText } from '@/lib/home/spotlightLineText';
 import { useIsSignedIn } from '@/lib/marking/hooks';
-
-export { spotlightLineText };
 
 /**
  * `/api/me/spotlight-lines`. A line of a kind this page doesn't know yet

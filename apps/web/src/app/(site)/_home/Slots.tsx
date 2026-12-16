@@ -14,6 +14,7 @@ import {
   SetupSlot,
   ThisWeekSection,
 } from './Personal';
+import PickGhost from './pick/PickGhost';
 import { PremieresSkeleton } from './premieres/PremieresRow';
 import {
   FeatureSection,
@@ -32,7 +33,6 @@ import {
   ContinueSkeleton,
   FeatureSkeleton,
   MoreGenreSkeleton,
-  PickSkeleton,
   SetupSkeleton,
   SIGNED_IN_ROW_CAPTION,
   SpotlightSkeleton,
@@ -93,7 +93,7 @@ export function homeSlots(day: string): Readonly<Record<HomeSlot, ReactNode>> {
   const topPicksRow = (
     <RowSkeleton id="top-picks" look="home" name="top-picks" title={topPicks} />
   );
-  const pick = <PickSkeleton />;
+  const pick = <PickGhost />;
   const hiddenGems = (
     <RowSkeleton
       id="hidden-gems"

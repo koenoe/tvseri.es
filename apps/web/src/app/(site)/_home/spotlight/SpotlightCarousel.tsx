@@ -5,10 +5,8 @@ import type { ComponentProps } from 'react';
 import MaxMotion from '@/components/motion/MaxMotion';
 import TileLink from '@/components/ui/tile/TileLink';
 import type { Slide } from '@/lib/home/slide';
-import {
-  spotlightLineText,
-  useSpotlightLines,
-} from '../marking/spotlightLines';
+import { spotlightLineText } from '@/lib/home/spotlightLineText';
+import { useSpotlightLines } from '../marking/spotlightLines';
 import Artwork from './Artwork';
 import Dots from './Dots';
 import SlideBody from './SlideBody';

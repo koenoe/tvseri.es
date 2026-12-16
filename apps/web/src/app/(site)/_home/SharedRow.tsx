@@ -1,9 +1,11 @@
 import { type ComponentType, type ReactNode, Suspense } from 'react';
 
 import { cookieViewer } from '@/auth/viewerContext';
-import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
+import {
+  SIGNED_IN_PROPS,
+  SIGNED_OUT_PROPS,
+} from '@/components/ui/viewer/reveal';
 import cn from '@/lib/cn';
-
 import { getSharedRows, type SharedRows } from '@/lib/home/loaders';
 import { getViewerRows } from './data/viewer';
 
@@ -35,9 +37,6 @@ type Props<K extends RowKey> = Readonly<{
   row: K;
   view: ComponentType<RowViewProps<K>>;
 }>;
-
-const signedOut = { [SIGNED_OUT_ONLY]: '' };
-const signedIn = { [SIGNED_IN_ONLY]: '' };
 
 /**
  * The shared copy against what the request streams in. The display
@@ -92,13 +91,13 @@ export default async function SharedRow<K extends RowKey>({
 }: Props<K>) {
   const shared = await getSharedRows(day);
   const ghost = (
-    <div {...signedIn} className="hidden">
+    <div {...SIGNED_IN_PROPS} className="hidden">
       {placeholder}
     </div>
   );
   return (
     <div className={ROW}>
-      <div {...signedOut} className="contents" data-shared-row="">
+      <div {...SIGNED_OUT_PROPS} className="contents" data-shared-row="">
         <View
           copy="shared"
           day={day}

@@ -18,6 +18,12 @@ export const SIGNED_IN_ONLY = 'data-signed-in-only';
 /** The placeholder of what a signed-in viewer gets instead (Home's toy on "If you liked" days) */
 export const SIGNED_OUT_ONLY = 'data-signed-out-only';
 
+/** Spread on an element shown to a signed-in viewer only, from the first paint */
+export const SIGNED_IN_PROPS = { [SIGNED_IN_ONLY]: '' } as const;
+
+/** Spread on an element shown to a signed-out viewer only, from the first paint */
+export const SIGNED_OUT_PROPS = { [SIGNED_OUT_ONLY]: '' } as const;
+
 /**
  * The one signed-in rule. Two selectors on purpose: `[data-signed-in-only]`
  * shows without `!important`, so a page's own `hidden!` still wins (Home's

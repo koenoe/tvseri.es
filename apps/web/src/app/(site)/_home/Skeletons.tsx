@@ -4,7 +4,10 @@ import SetupRowGhost from '@/components/setup/SetupRowGhost';
 import PageDotsGhost from '@/components/ui/dots/PageDotsGhost';
 import { GHOST_LOOK, type GhostCaption } from '@/components/ui/row/RowGhosts';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
-import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
+import {
+  SIGNED_IN_PROPS,
+  SIGNED_OUT_PROPS,
+} from '@/components/ui/viewer/reveal';
 import cn from '@/lib/cn';
 import type { FeatureSlotKind } from '@/lib/home/loaders';
 import ArchiveGhost from './feature/archive/ArchiveGhost';
@@ -15,7 +18,6 @@ import { PAGE_COLUMN } from './frame';
 import ContinueGhost from './personal/ContinueGhost';
 import { ThisWeekEmptyGhost } from './personal/SetupEmpty';
 import ThisWeekGhost from './personal/ThisWeekGhost';
-import PickGhost from './pick/PickGhost';
 import CountdownGhost from './premieres/CountdownGhost';
 import {
   SLIDE_BODY,
@@ -143,21 +145,17 @@ export function ToySkeleton({
   if (!ifYouLiked) {
     return toy;
   }
-  const signedOut = { [SIGNED_OUT_ONLY]: '' };
-  const signedIn = { [SIGNED_IN_ONLY]: '' };
   return (
     <>
-      <div {...signedOut} className={TOY_FOR_NEW_VIEWER}>
+      <div {...SIGNED_OUT_PROPS} className={TOY_FOR_NEW_VIEWER}>
         {toy}
       </div>
-      <div {...signedIn} className={NOT_FOR_NEW_VIEWER}>
+      <div {...SIGNED_IN_PROPS} className={NOT_FOR_NEW_VIEWER}>
         <IfYouLikedGhost />
       </div>
     </>
   );
 }
-
-export const PickSkeleton = PickGhost;
 
 /**
  * Continue watching's failed state takes the space its placeholder held
@@ -202,9 +200,8 @@ function SignedInRowSkeleton({
   id,
   tiles,
 }: Readonly<{ id: string; tiles?: 'backdrop' }>) {
-  const signedIn = { [SIGNED_IN_ONLY]: '' };
   return (
-    <div {...signedIn} className={NOT_FOR_NEW_VIEWER}>
+    <div {...SIGNED_IN_PROPS} className={NOT_FOR_NEW_VIEWER}>
       <RowSkeleton
         caption={SIGNED_IN_ROW_CAPTION}
         id={id}
@@ -241,10 +238,9 @@ const THIS_WEEK_EMPTY_HELD =
  * for everyone else
  */
 export function ThisWeekSkeleton() {
-  const signedIn = { [SIGNED_IN_ONLY]: '' };
   return (
     <>
-      <div {...signedIn} className={THIS_WEEK_HELD}>
+      <div {...SIGNED_IN_PROPS} className={THIS_WEEK_HELD}>
         <ThisWeekGhost />
       </div>
       <div className={THIS_WEEK_EMPTY_HELD}>

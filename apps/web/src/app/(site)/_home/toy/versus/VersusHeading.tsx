@@ -1,12 +1,11 @@
 import { swapGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
-
+import {
+  SIGNED_IN_PROPS,
+  SIGNED_OUT_PROPS,
+} from '@/components/ui/viewer/reveal';
 import { VERSUS_LINE } from '@/lib/home/versusCopy';
 import { VERSUS_HEAD, VERSUS_HEAD_ICON } from './layout';
-
-const signedIn = { [SIGNED_IN_ONLY]: '' };
-const signedOut = { [SIGNED_OUT_ONLY]: '' };
 
 /**
  * The cached HTML is the same for everyone: both lines are in it and the
@@ -20,11 +19,11 @@ export default function VersusHeading({ id }: Readonly<{ id?: string }>) {
   );
   return (
     <h2 className={VERSUS_HEAD} id={id}>
-      <span {...signedOut}>
+      <span {...SIGNED_OUT_PROPS}>
         {icon}
         {VERSUS_LINE.signedOut}
       </span>
-      <span className="hidden" {...signedIn}>
+      <span className="hidden" {...SIGNED_IN_PROPS}>
         {icon}
         {VERSUS_LINE.signedIn}
       </span>

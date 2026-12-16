@@ -1,7 +1,8 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
-import { SpotlightLinesSchema, spotlightLineText } from './spotlightLines';
+import { spotlightLineText } from '@/lib/home/spotlightLineText';
+import { SpotlightLinesSchema } from './spotlightLines';
 
 describe('spotlightLineText', () => {
   it('writes the personal lines', () => {

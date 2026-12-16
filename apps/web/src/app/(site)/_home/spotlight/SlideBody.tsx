@@ -21,7 +21,6 @@ import Icon from '@/components/ui/icon/Icon';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
-import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
 import cn from '@/lib/cn';
 import type { Slide } from '@/lib/home/slide';
 import { SLIDE_BODY } from './slideFrame';
@@ -29,6 +28,10 @@ import { SLIDE_BODY } from './slideFrame';
 /** The rank's quiet outline label: 20px over the title on a phone (the stack's 12px gap + 8), 24px on desktop */
 const RANK_LABEL = 'mb-2 md:mb-6';
 
+import {
+  SIGNED_IN_PROPS,
+  SIGNED_OUT_PROPS,
+} from '@/components/ui/viewer/reveal';
 import styles from './spotlight.module.css';
 
 const LOGO_BOX =
@@ -65,8 +68,6 @@ const releaseLogoBox = (event: SyntheticEvent<HTMLImageElement>) => {
 /** Hidden until the pre-paint rule shows it to a signed-in viewer */
 const HOOK_GHOST = cn('hidden', PULSE);
 const HOOK_GHOST_LINE = 'h-[1lh] max-md:justify-center';
-const SIGNED_IN = { [SIGNED_IN_ONLY]: '' };
-const SIGNED_OUT = { [SIGNED_OUT_ONLY]: '' };
 
 const TITLE_LINK =
   'pointer-events-auto block rounded-4 transition-opacity duration-200 hover:opacity-85 active:opacity-70';
@@ -182,9 +183,9 @@ function SlideBody({
       </MetaRow>
       {hookPending ? (
         <p className="m-0 max-w-full truncate text-body text-white/80">
-          {hook ? <span {...SIGNED_OUT}>{hook}</span> : null}
+          {hook ? <span {...SIGNED_OUT_PROPS}>{hook}</span> : null}
           {/* the shared ghost line, one line tall: the text that lands takes its place */}
-          <span {...SIGNED_IN} aria-hidden className={HOOK_GHOST}>
+          <span {...SIGNED_IN_PROPS} aria-hidden className={HOOK_GHOST}>
             <TextLine className={HOOK_GHOST_LINE} width="w-72 max-w-full" />
           </span>
         </p>

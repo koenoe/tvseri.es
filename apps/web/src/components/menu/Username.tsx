@@ -4,10 +4,12 @@ import Link from 'next/link';
 
 import { useHeaderStore } from '@/components/header/HeaderStoreProvider';
 import { HEADER_TEXT_LINK } from '@/components/header/headerIconButton';
-import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
+import {
+  SIGNED_IN_PROPS,
+  SIGNED_OUT_PROPS,
+} from '@/components/ui/viewer/reveal';
 import cn from '@/lib/cn';
 import profilePath from '@/lib/routing/profilePath';
-
 import SignInLink from './SignInLink';
 import useMenuUsername from './useMenuUsername';
 
@@ -27,9 +29,6 @@ const SIGN_IN = cn('block', TEXT);
 const HANDLE = cn('hidden before:content-(--viewer-handle)', TEXT, NAME);
 const PROFILE_LINK = cn('block', TEXT, NAME);
 
-const signedOutOnly = { [SIGNED_OUT_ONLY]: '' };
-const signedInOnly = { [SIGNED_IN_ONLY]: '' };
-
 /**
  * The header's username (a link to the profile) or Sign in. Both stay
  * clickable while the menu is open, and following either closes it.
@@ -46,8 +45,8 @@ export default function Username() {
   if (username === undefined) {
     return (
       <span className="contents" data-viewer-pending="">
-        <SignInLink className={SIGN_IN} {...signedOutOnly} />
-        <span aria-hidden="true" className={HANDLE} {...signedInOnly} />
+        <SignInLink className={SIGN_IN} {...SIGNED_OUT_PROPS} />
+        <span aria-hidden="true" className={HANDLE} {...SIGNED_IN_PROPS} />
       </span>
     );
   }

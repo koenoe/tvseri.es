@@ -3,16 +3,15 @@
 import { ButtonFace, PULSE } from '@/components/ui/ghost/ghosts';
 import { eyeGlyph, plusGlyph } from '@/components/ui/icon/glyphs';
 import type { Glyph } from '@/components/ui/icon/types';
-import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
+import {
+  SIGNED_IN_PROPS,
+  SIGNED_OUT_PROPS,
+} from '@/components/ui/viewer/reveal';
 import cn from '@/lib/cn';
 import { NEW_TO_YOU } from '@/lib/marking/controlState';
-
 import MarkControlRow from './MarkControlRow';
 import { BUTTON, ICON, type MarkLook, PAIR, ROW } from './markControlStyles';
 import type { MarkShow } from './singleFace';
-
-const signedOutOnly = { [SIGNED_OUT_ONLY]: '' };
-const signedInOnly = { [SIGNED_IN_ONLY]: '' };
 
 /** The eye's outline: a ghost face takes a plain glyph (its icon doesn't show) */
 const EYE: Glyph = { outline: eyeGlyph.outline };
@@ -30,7 +29,7 @@ export default function MarkControlFallback({
   const ghosts = cn(PAIR[look], PULSE);
   return (
     <span className={ROW} data-mark-control="loading">
-      <span {...signedOutOnly} className="flex">
+      <span {...SIGNED_OUT_PROPS} className="flex">
         <MarkControlRow
           fadeIn={false}
           look={look}
@@ -38,7 +37,7 @@ export default function MarkControlFallback({
           streamed={NEW_TO_YOU}
         />
       </span>
-      <span {...signedInOnly} className="hidden">
+      <span {...SIGNED_IN_PROPS} className="hidden">
         <span className={ghosts}>
           <ButtonFace
             className={BUTTON[look]}

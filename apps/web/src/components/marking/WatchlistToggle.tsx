@@ -3,10 +3,12 @@
 import { Suspense, use } from 'react';
 
 import { PULSE } from '@/components/ui/ghost/ghosts';
-import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
+import {
+  SIGNED_IN_PROPS,
+  SIGNED_OUT_PROPS,
+} from '@/components/ui/viewer/reveal';
 import cn from '@/lib/cn';
 import { type ControlStatesRead, NEW_TO_YOU } from '@/lib/marking/controlState';
-
 import { ROW } from './markControlStyles';
 import WatchlistToggleGhost from './WatchlistToggleGhost';
 import WatchlistToggleRow, { type ToggleProps } from './WatchlistToggleRow';
@@ -20,9 +22,6 @@ type Props = ToggleProps &
      */
     states?: ControlStatesRead;
   }>;
-
-const signedOutOnly = { [SIGNED_OUT_ONLY]: '' };
-const signedInOnly = { [SIGNED_IN_ONLY]: '' };
 
 /**
  * With the page's read it streams in its own Suspense boundary: a ghost of its
@@ -59,10 +58,10 @@ function WatchlistToggleFallback(props: ToggleProps) {
   const row = cn(ROW, className);
   return (
     <span className={row} data-watchlist-toggle="loading">
-      <span {...signedOutOnly} className="flex">
+      <span {...SIGNED_OUT_PROPS} className="flex">
         <WatchlistToggleRow {...inner} streamed={NEW_TO_YOU} />
       </span>
-      <span {...signedInOnly} className="hidden">
+      <span {...SIGNED_IN_PROPS} className="hidden">
         <WatchlistToggleGhost className={PULSE} label={label} size={size} />
       </span>
     </span>

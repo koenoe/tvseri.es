@@ -113,6 +113,12 @@ export const AppSeriesMarkInputSchema = v.variant('kind', [
     ...via,
   }),
   v.strictObject({ kind: v.literal('mark-next'), ...via }),
+  /** `StopAtInputSchema`: marks up to `upTo`, unmarks the later episodes, then stops */
+  v.strictObject({
+    kind: v.literal('stop-at'),
+    upTo: v.strictObject(EpisodeRefSchema.entries),
+    ...via,
+  }),
   v.strictObject({
     kind: v.literal('set-in-list'),
     list: v.picklist(['favorites', 'watchlist']),

@@ -103,12 +103,19 @@ export type AppWelcomeTop = v.InferOutput<typeof AppWelcomeTopSchema>;
 
 /**
  * Where the viewer stands with a suggested series, worded: "Up to
- * S02E05", "Just started", "Seen it all", "Up to date", "Watchlist", or in
- * the watched step a season stop ("Up to S2"). null: not picked
+ * S02E05", "Just started", "Seen it all", "Up to date", "Watchlist", or a
+ * stop ("Stopped after S4", "Stopped after S01E05"). The kind is its
+ * shelf. null: not picked
  */
 export const AppWelcomeStateSchema = v.nullable(
   v.strictObject({
-    kind: v.picklist(['finished', 'up-to-date', 'watching', 'watchlist']),
+    kind: v.picklist([
+      'finished',
+      'stopped',
+      'up-to-date',
+      'watching',
+      'watchlist',
+    ]),
     label: v.string(),
   }),
 );
@@ -306,11 +313,6 @@ export const AppWelcomeSchema = v.strictObject({
   watched: v.strictObject({
     ...AppHeadSchema.entries,
     allOfIt: v.string(),
-    /**
-     * A season stop picked on Watched lands on Watching and counts there,
-     * shown on Watched: "{label} · Watching" ("Up to S2 · Watching")
-     */
-    countsOnWatching: v.string(),
     /** A series picked on Watching, shown held on Watched: "Watching · {label}" */
     onWatching: v.string(),
     /** "Pick a season": when the seasons don't fit as buttons */

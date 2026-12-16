@@ -364,6 +364,8 @@ function titleOf(context: ToastInput): string | null {
       return listTitle(input, context);
     case 'prefs':
       return prefsTitle(input.patch, context);
+    case 'stop-at':
+      return stoppedMessage(context.title, episodeCode(input.upTo));
   }
 }
 

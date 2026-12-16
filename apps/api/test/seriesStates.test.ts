@@ -237,6 +237,28 @@ describe('GET /me/series-states', () => {
     });
   });
 
+  // A partial watch told as history (the welcome's Stopped after…) stays In
+  // progress: the welcome words it by its place, on the Stopped shelf
+  it('says a stop still In progress is stopped, where it is up to', async () => {
+    setup();
+    db.seed('Lists', [
+      {
+        paused: 'stop',
+        pausedAt: 1,
+        pk: `USER#${USER_ID}`,
+        sk: `PREF#SERIES#${WATCHING}`,
+        stoppedAt: { at: 1, code: 'S02E03' },
+      },
+    ]);
+    const { states: byId } = await body(await states([WATCHING, CAUGHT_UP]));
+    expect(byId[WATCHING]).toMatchObject({
+      next: { episodeNumber: 4, seasonNumber: 2 },
+      state: 'watching',
+      stopped: true,
+    });
+    expect(byId[CAUGHT_UP]).not.toHaveProperty('stopped');
+  });
+
   it('reads Up to date from its list: with the next date when known, and without facts too', async () => {
     setup();
     const UNKNOWN = 120;

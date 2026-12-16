@@ -12,8 +12,8 @@ export type WelcomeStanding = 'held' | 'ticked' | 'unpicked';
  * The one rule behind a grid step's ✓ and its button's count, so the two
  * never disagree, and the same as the server's setup parts: each series
  * counts on one step, by its shelf (`shelfPart`). Where it was picked
- * doesn't move it: a season stop picked on Watched lands on Watching.
- * iOS replays it from `contract/rules/welcome-standing`.
+ * doesn't move it; a partial watch picked on Watched lands Stopped, which
+ * is Watched's. iOS replays it from `contract/rules/welcome-standing`.
  */
 export function welcomeStanding(
   step: ShelfPart,
@@ -28,20 +28,14 @@ export function welcomeStanding(
 /**
  * The words a picked tile shows (`WELCOME_COPY` keys, the app's server
  * words): its own label where it counts; on Watching, a series that counts
- * on Watched ("Watched · Seen it all"); on Watched, a series picked on
- * Watching ("Watching · Up to S02E05") or a season stop picked here, which
- * counts on Watching ("Up to S2 · Watching")
+ * on Watched ("Watched · Seen it all"); on Watched, one that counts on
+ * Watching ("Watching · Up to S02E05")
  */
-export type WelcomeTileWords =
-  | 'countsOnWatching'
-  | 'label'
-  | 'onWatched'
-  | 'onWatching';
+export type WelcomeTileWords = 'label' | 'onWatched' | 'onWatching';
 
 export function welcomeTileWords(
   step: ShelfPart,
   state: AppWelcomeState,
-  markedOnWatched: boolean,
 ): WelcomeTileWords | null {
   switch (welcomeStanding(step, state)) {
     case 'unpicked':
@@ -49,10 +43,7 @@ export function welcomeTileWords(
     case 'ticked':
       return 'label';
     case 'held':
-      if (step === 'watching') {
-        return 'onWatched';
-      }
-      return markedOnWatched ? 'countsOnWatching' : 'onWatching';
+      return step === 'watching' ? 'onWatched' : 'onWatching';
   }
 }
 

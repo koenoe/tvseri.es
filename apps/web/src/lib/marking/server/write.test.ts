@@ -49,9 +49,11 @@ vi.mock('./api', async (importOriginal) => ({
     isWatchlisted: false,
     prefs: { skipped: [] },
   })),
+  patchPrefs: vi.fn(async () => ({ paused: 'stop', skipped: [] })),
   postBatch: vi.fn(async () => [
     { episodeNumber: 2, runtime: 30, seasonNumber: 1, watchedAt: 2 },
   ]),
+  postBatchDelete: vi.fn(async () => {}),
   removeFromList: vi.fn(async () => {}),
 }));
 
@@ -143,5 +145,86 @@ describe('writeMarks, for any viewer adapter', () => {
     );
 
     expect(ctx.user).not.toHaveBeenCalled();
+  });
+});
+
+describe('writeMarks: stop-at, a partial watch told as history', () => {
+  const STOP = {
+    kind: 'stop-at',
+    seriesId: 7,
+    upTo: { episodeNumber: 2, seasonNumber: 1 },
+  } as const;
+
+  beforeEach(() => {
+    // S01E01 and S01E03 watched: a stop after S01E02 marks E02, takes E03 off
+    vi.mocked(api.fetchProgress).mockResolvedValueOnce([
+      { episodeNumber: 1, runtime: 30, seasonNumber: 1, watchedAt: 1 },
+      { episodeNumber: 3, runtime: 30, seasonNumber: 1, watchedAt: 3 },
+    ]);
+    vi.mocked(api.postBatchDelete).mockClear();
+    vi.mocked(api.patchPrefs).mockClear();
+  });
+
+  // The stop goes last: a mark landing after it would end it (the API ends
+  // a stop on a new regular watch)
+  it('marks, then unmarks the later episodes, and only then stops', async () => {
+    const order: string[] = [];
+    vi.mocked(api.postBatch).mockImplementationOnce(async () => {
+      order.push('mark');
+      return [{ episodeNumber: 2, runtime: 30, seasonNumber: 1, watchedAt: 2 }];
+    });
+    vi.mocked(api.postBatchDelete).mockImplementationOnce(async () => {
+      order.push('unmark');
+    });
+    vi.mocked(api.patchPrefs).mockImplementationOnce(async () => {
+      order.push('stop');
+      return { paused: 'stop', skipped: [] } as never;
+    });
+
+    const result = await writeMarks(viewer(), STOP, OPTIONS);
+
+    expect(order).toEqual(['mark', 'unmark', 'stop']);
+    expect(api.postBatch).toHaveBeenCalledWith(
+      expect.anything(),
+      [
+        expect.objectContaining({
+          dateUnknown: true,
+          episode: expect.objectContaining({ episodeNumber: 2 }),
+        }),
+      ],
+      { restore: false },
+    );
+    expect(api.patchPrefs).toHaveBeenCalledWith('token', 7, { paused: 'stop' });
+    expect(result).toMatchObject({
+      data: {
+        unmarked: [{ episodeNumber: 3, seasonNumber: 1 }],
+        watched: [{ episodeNumber: 2, seasonNumber: 1 }],
+      },
+      ok: true,
+    });
+  });
+
+  it('answers what it saved when the stop fails, so the client keeps the marks and drops the stop', async () => {
+    vi.mocked(api.patchPrefs).mockRejectedValueOnce(new Error('down'));
+
+    const result = await writeMarks(viewer(), STOP, OPTIONS);
+
+    expect(result).toMatchObject({
+      ok: false,
+      partial: {
+        unmarked: [{ episodeNumber: 3, seasonNumber: 1 }],
+        watched: [{ episodeNumber: 2, seasonNumber: 1 }],
+      },
+    });
+  });
+
+  it('never stops when the marks failed', async () => {
+    vi.mocked(api.postBatch).mockRejectedValueOnce(new Error('down'));
+
+    const result = await writeMarks(viewer(), STOP, OPTIONS);
+
+    expect(result.ok).toBe(false);
+    expect(api.patchPrefs).not.toHaveBeenCalled();
+    expect(api.postBatchDelete).not.toHaveBeenCalled();
   });
 });

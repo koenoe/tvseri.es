@@ -52,7 +52,7 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState<AppWelcomeTile | null>(null);
   const [SeriesCard] = useLoader(seriesCardLoader, focused !== null);
-  const { seenHere, states } = useTiles();
+  const { states } = useTiles();
   const { grid, more, retry: retryGrid } = useSuggestions(list);
   const search = useWelcomeSearch(query);
   const runAnswer = useAnswer();
@@ -69,7 +69,7 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
   const closeCard = useCallback(() => setFocused(null), []);
   const handleAnswer = useCallback(
     (tile: AppWelcomeTile, answer: WelcomeAnswer) => {
-      void runAnswer(tile, answer, 'watched');
+      void runAnswer(tile, answer);
     },
     [runAnswer],
   );
@@ -80,7 +80,7 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
         return;
       }
       if (standing === 'ticked') {
-        void runAnswer(tile, { kind: 'remove' }, 'watched');
+        void runAnswer(tile, { kind: 'remove' });
         return;
       }
       if (tile.premiere) {
@@ -88,7 +88,7 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
         return;
       }
       updateArt(tile.seriesId);
-      void runAnswer(tile, { kind: 'seenAll' }, 'watched');
+      void runAnswer(tile, { kind: 'seenAll' });
     },
     [openCard, runAnswer, updateArt],
   );
@@ -143,7 +143,6 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
             onTap={handleTap}
             query={query}
             search={search.state}
-            seenHere={seenHere}
             states={states}
             welcome={welcome}
           />

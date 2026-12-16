@@ -343,6 +343,29 @@ describe('POST /api/app/series/:id/marks', () => {
     expect((await undo(result.undo)).series).toEqual(before);
   });
 
+  // The welcome's Stopped after…: history that ends there, in one request
+  it('stops at an episode: later episodes off, stopped there, and Undo puts it all back', async () => {
+    const before = await me();
+    const recordsBefore = await records();
+
+    const result = await mark({
+      kind: 'stop-at',
+      upTo: { episodeNumber: 3, seasonNumber: 2 },
+    });
+
+    expect(result.series.remote.stop.latched).toBe(true);
+    expect(result.placement?.series.stop.stopped).toBe(true);
+    expect(result.toast).toEqual({ title: 'Stopped The Bear at S02E03' });
+    expect(result.undo?.at(-1)).toEqual({
+      kind: 'prefs',
+      patch: { paused: null },
+    });
+    await expectContract('series-marks', 'stop-at', result);
+
+    expect((await undo(result.undo)).series).toEqual(before);
+    expect(await records()).toEqual(recordsBefore);
+  });
+
   it('a mark ends a stop, and its Undo stops the series again', async () => {
     await mark({ kind: 'prefs', patch: { paused: 'stop' } });
     const stopped = await me();

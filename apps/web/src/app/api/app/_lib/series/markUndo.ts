@@ -11,7 +11,7 @@ import { prefsPatchOf } from '@/lib/marking/prefsPatch';
 import { parseCode } from '@/lib/marking/progress';
 import { restoreOf } from '@/lib/marking/restore';
 import { restoreOps } from '@/lib/marking/state';
-import { stopRestoredBy } from '@/lib/marking/stop';
+import { stopRestoredBy, stopUndoneBy } from '@/lib/marking/stop';
 import type {
   EpisodeCode,
   MarkingOp,
@@ -73,6 +73,9 @@ function touchedCodes(
     case 'mark-scope':
     case 'unmark-scope':
       return scopeCodes(before, input.seasonNumber);
+    // its marks and the later episodes it took off: any regular episode
+    case 'stop-at':
+      return scopeCodes(before, undefined);
     case 'mark-next':
       return before.marked ? [episodeCode(before.marked)] : [];
     case 'prefs':
@@ -136,9 +139,10 @@ function undoOps(
   if (input.kind === 'prefs') {
     return [...episodes, ...prefsUndo(input.patch, prior)];
   }
-  // a mark that ended a wait or a stop puts it back, at the same place
+  // a mark that ended a wait or a stop puts it back, at the same place; a
+  // write that stopped the show (`stop-at`) puts back the answer before
   const wait = waitRestoredBy(prior, after);
-  const stop = stopRestoredBy(prior, after);
+  const stop = stopRestoredBy(prior, after) ?? stopUndoneBy(prior, after);
   return [...episodes, ...(wait ? [wait] : []), ...(stop ? [stop] : [])];
 }
 

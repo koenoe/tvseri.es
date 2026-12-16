@@ -26,6 +26,11 @@
       "step": "watching"
     },
     {
+      "expected": "held",
+      "kind": "stopped",
+      "step": "watching"
+    },
+    {
       "expected": "unpicked",
       "kind": null,
       "step": "watched"
@@ -49,8 +54,13 @@
       "expected": "ticked",
       "kind": "finished",
       "step": "watched"
+    },
+    {
+      "expected": "ticked",
+      "kind": "stopped",
+      "step": "watched"
     }
   ],
-  "description": "A series on a welcome grid step: \"ticked\" (the ✓, counted on the step’s button), \"held\" (it counts on the other step: its words, no ✓, not counted) or \"unpicked\" (kind null). Each series counts once, by its shelf, wherever it was picked: watching or the watchlist on Watching; up to date or finished on Watched.",
+  "description": "A series on a welcome grid step: \"ticked\" (the ✓, counted on the step’s button), \"held\" (it counts on the other step: its words, no ✓, not counted) or \"unpicked\" (kind null). Each series counts once, by its shelf, wherever it was picked: watching or the watchlist on Watching; up to date, finished or stopped (a partial watch picked on Watched is history) on Watched.",
   "rule": "welcomeStanding"
 }

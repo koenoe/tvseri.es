@@ -40,14 +40,22 @@ describe('writeFor', () => {
     });
   });
 
-  it('a season stop marks up to that season’s last aired episode; the last season is all of it', () => {
+  it('a season stop stops after that season’s last aired episode; the last season is all of it', () => {
     const view = fresh().view();
     expect(writeFor({ kind: 'season', seasonNumber: 1 }, view)).toEqual({
-      kind: 'markUpTo',
+      kind: 'stopAt',
       ref: { episodeNumber: 4, seasonNumber: 1 },
     });
     expect(writeFor({ kind: 'season', seasonNumber: 3 }, view)).toEqual({
       kind: 'markSeen',
+    });
+  });
+
+  it('Stopped part way… stops after the episode picked', () => {
+    const ref = { episodeNumber: 2, seasonNumber: 1 };
+    expect(writeFor({ kind: 'stopAt', ref }, fresh().view())).toEqual({
+      kind: 'stopAt',
+      ref,
     });
   });
 
@@ -99,6 +107,24 @@ describe('a tile’s state: the server’s until this tab marks the series', () 
   it('keeps the server’s words for a series the tab hasn’t seeded', () => {
     expect(liveTileState(watching, undefined, null, SERIES)).toBe(watching);
     expect(liveTileState(null, undefined, null, SERIES)).toBeNull();
+  });
+
+  // Owner decision 16 Dec: what the tile settles to is what it showed
+  it('words a stop as its provisional state did, and drops it again on Undo', async () => {
+    const t = fresh();
+    const ref = { episodeNumber: 4, seasonNumber: 1 };
+    applyAnswer(t.commands, SERIES, 'The Bear', { kind: 'stopAt', ref });
+    expect(liveTileState(null, t.view(), null, SERIES)).toEqual(
+      provisionalState({ kind: 'season', seasonNumber: 1 }),
+    );
+    await flush();
+    expect(liveTileState(null, t.view(), null, SERIES)).toEqual({
+      kind: 'stopped',
+      label: 'Stopped after S1',
+    });
+    t.toasts.at(-1)?.action?.onClick();
+    await flush();
+    expect(liveTileState(null, t.view(), null, SERIES)).toBeNull();
   });
 
   it('words what an answer just marked, and drops it again on Undo', async () => {
@@ -160,9 +186,15 @@ describe('provisionalState', () => {
       label: 'Up to S02E05',
     });
     expect(provisionalState({ kind: 'season', seasonNumber: 3 })).toEqual({
-      kind: 'watching',
-      label: 'Up to S3',
+      kind: 'stopped',
+      label: 'Stopped after S3',
     });
+    expect(
+      provisionalState({
+        kind: 'stopAt',
+        ref: { episodeNumber: 5, seasonNumber: 1 },
+      }),
+    ).toEqual({ kind: 'stopped', label: 'Stopped after S01E05' });
     expect(provisionalState({ kind: 'seenAll' })).toEqual({
       kind: 'finished',
       label: 'Seen it all',

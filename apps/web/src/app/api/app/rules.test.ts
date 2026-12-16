@@ -166,6 +166,7 @@ describe('contract/rules/welcome-standing', () => {
     'watchlist',
     'up-to-date',
     'finished',
+    'stopped',
   ] as const;
   const steps = ['watching', 'watched'] as const;
   const stateOf = (kind: (typeof kinds)[number]) =>
@@ -181,7 +182,7 @@ describe('contract/rules/welcome-standing', () => {
     );
     await expectRule(
       'welcomeStanding',
-      'A series on a welcome grid step: "ticked" (the ✓, counted on the step’s button), "held" (it counts on the other step: its words, no ✓, not counted) or "unpicked" (kind null). Each series counts once, by its shelf, wherever it was picked: watching or the watchlist on Watching; up to date or finished on Watched.',
+      'A series on a welcome grid step: "ticked" (the ✓, counted on the step’s button), "held" (it counts on the other step: its words, no ✓, not counted) or "unpicked" (kind null). Each series counts once, by its shelf, wherever it was picked: watching or the watchlist on Watching; up to date, finished or stopped (a partial watch picked on Watched is history) on Watched.',
       cases,
       'welcome-standing',
     );
@@ -189,18 +190,15 @@ describe('contract/rules/welcome-standing', () => {
 
   it('welcomeTileWords: the words a picked tile shows', async () => {
     const cases = steps.flatMap((step) =>
-      kinds.flatMap((kind) =>
-        [false, true].map((markedOnWatched) => ({
-          expected: welcomeTileWords(step, stateOf(kind), markedOnWatched),
-          kind,
-          markedOnWatched,
-          step,
-        })),
-      ),
+      kinds.map((kind) => ({
+        expected: welcomeTileWords(step, stateOf(kind)),
+        kind,
+        step,
+      })),
     );
     await expectRule(
       'welcomeTileWords',
-      'The words a picked tile shows (null unpicked), each a template in the welcome answer filled with the state’s label: "label" its own label where it counts; "onWatched" (watching.onWatched) on Watching for a series that counts on Watched; on Watched, "countsOnWatching" (watched.countsOnWatching) for a series picked there that counts on Watching (a season stop) and "onWatching" (watched.onWatching) for one picked elsewhere, which Watched’s suggestions leave out.',
+      'The words a picked tile shows (null unpicked), each a template in the welcome answer filled with the state’s label: "label" its own label where it counts; "onWatched" (watching.onWatched) on Watching for a series that counts on Watched; "onWatching" (watched.onWatching) on Watched for a series that counts on Watching, which Watched’s suggestions leave out.',
       cases,
       'welcome-standing',
     );

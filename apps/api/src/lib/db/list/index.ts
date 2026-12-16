@@ -667,27 +667,6 @@ export const getWatchingTitles = async (
 };
 
 /**
- * Whether a list has at least one item: one consistent base-table read of
- * at most one key, so an item the stream just wrote is seen.
- */
-export const hasListItems = async (userId: string, listId: string) => {
-  const result = await client.send(
-    new QueryCommand({
-      ConsistentRead: true,
-      ExpressionAttributeValues: marshall({
-        ':pk': userPk(userId),
-        ':prefix': listItemPrefix(listId),
-      }),
-      KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
-      Limit: 1,
-      ProjectionExpression: 'pk',
-      TableName: Resource.Lists.name,
-    }),
-  );
-  return (result.Items?.length ?? 0) > 0;
-};
-
-/**
  * Which of the shows are in each of the given lists, and when each was added
  * (`createdAt`): a BatchGetItem of `ids × listIds` keys, so keep both short.
  */

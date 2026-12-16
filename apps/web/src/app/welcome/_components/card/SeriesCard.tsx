@@ -90,7 +90,11 @@ export default function SeriesCard({
     onAnswer(current, answer);
     close(false);
   };
-  const chooseEpisode = (ref: EpisodeRef) => choose({ kind: 'upTo', ref });
+  // on Watched the episode picked is where the history ends: Stopped part way…
+  const chooseEpisode = (ref: EpisodeRef) =>
+    choose(
+      mode === 'watched' ? { kind: 'stopAt', ref } : { kind: 'upTo', ref },
+    );
   const chooseSeason = (seasonNumber: number) =>
     choose({ kind: 'season', seasonNumber });
   const openUpTo = (event: MouseEvent<HTMLElement>) => {

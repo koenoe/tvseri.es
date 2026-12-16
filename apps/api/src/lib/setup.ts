@@ -3,10 +3,10 @@ import {
   type SetupStatus,
   type User,
 } from '@tvseri.es/schemas';
-import { type SetupFacts, setupStatusOf } from '@tvseri.es/utils';
+import { type SetupFacts, setupStatusOf, shelfCounts } from '@tvseri.es/utils';
 import { hasLinkedService } from '@/lib/db/connections/linked';
 import { findWebhookTokenByUserAndType } from '@/lib/db/webhooks';
-import { getLibrarySummary } from '@/lib/library';
+import { readLibrary } from '@/lib/library';
 
 /** For a status that hides: nobody draws its parts */
 const UNREAD: SetupFacts = { connected: false, shelves: [] };
@@ -33,7 +33,10 @@ export const getSetupStatus = async (user: User): Promise<SetupStatus> => {
   if (linked || plex) {
     return setupStatusOf(user, { ...UNREAD, connected: true });
   }
-  const counts = await getLibrarySummary(user.id);
+  // consistent: the welcome reads it right after the writes it counts
+  const counts = shelfCounts(
+    (await readLibrary(user.id, { consistent: true })).entries,
+  );
   return setupStatusOf(user, {
     connected: false,
     shelves: LIBRARY_SHELVES.filter((shelf) => (counts[shelf] ?? 0) > 0),

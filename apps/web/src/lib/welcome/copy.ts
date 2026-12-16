@@ -123,6 +123,8 @@ export const WELCOME_COPY = {
   },
   /** A tile's state, worded: what the grids and the card say */
   states: {
+    /** A stop whose place the series' facts couldn't tell (server only) */
+    stopped: 'Stopped',
     upTo: 'Up to {code}',
     upToDate: 'Up to date',
     upToSeason: 'Up to S{n}',
@@ -154,8 +156,6 @@ export const WELCOME_COPY = {
   watched: {
     allOfIt: 'All of it',
     body: 'Tap every series you’ve seen all of. Pick a season for the ones you stopped.',
-    /** A season stop picked here lands on Watching and counts there: "Up to S2 · Watching" */
-    countsOnWatching: '{label} · Watching',
     /** A series picked in the step before, held: "Watching · Up to S02E05" */
     onWatching: 'Watching · {label}',
     /** The card's button when the seasons don't fit as buttons */

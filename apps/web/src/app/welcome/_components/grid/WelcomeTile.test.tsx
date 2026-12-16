@@ -119,21 +119,21 @@ describe('WelcomeTile Watched state labels', () => {
     expect(screen.queryByText(/Watching ·/)).toBeNull();
   });
 
-  // Owner decision 16 Dec: a season stop picked here lands on Watching
-  it('labels a season stop picked on Watched as counting on Watching, without the ✓', () => {
+  // Owner decision 16 Dec: a partial watch picked here is history, Stopped
+  it('labels a stop picked on Watched with its place, ticked', () => {
     const { container } = render(
       <WelcomeTile
         mode="watched"
         onOpen={vi.fn()}
         onTap={vi.fn()}
-        standing="held"
-        state={{ kind: 'watching', label: 'Up to S2' }}
+        standing="ticked"
+        state={{ kind: 'stopped', label: 'Stopped after S2' }}
         tile={baseTile()}
-        words="countsOnWatching"
+        words="label"
       />,
     );
-    expect(screen.getByText('Up to S2 · Watching')).toBeTruthy();
-    expect(container.querySelectorAll('[data-welcome-check]').length).toBe(0);
+    expect(screen.getByText('Stopped after S2')).toBeTruthy();
+    expect(container.querySelectorAll('[data-welcome-check]').length).toBe(1);
   });
 
   it('labels a show held on Watching with the Watching prefix and hides the seasons button', () => {

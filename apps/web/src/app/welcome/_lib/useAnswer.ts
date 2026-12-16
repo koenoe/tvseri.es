@@ -26,46 +26,16 @@ import { useTiles } from './TilesContext';
 export default function useAnswer() {
   const marking = useMarking();
   const store = useMarkingStoreApi();
-  const {
-    clearProvisional,
-    markedHere,
-    markRemoved,
-    seenHere,
-    setProvisional,
-    unmarkHere,
-  } = useTiles();
+  const { clearProvisional, markRemoved, setProvisional } = useTiles();
   return useCallback(
     async (
       tile: Pick<AppWelcomeTile, 'seriesId' | 'title'>,
       answer: WelcomeAnswer,
-      step: 'watched' | 'watching',
     ) => {
-      const addedHere =
-        step === 'watched' &&
-        answer.kind !== 'remove' &&
-        !seenHere.has(tile.seriesId);
-      // A remove, or an answer on Watching, takes it off Watched (`welcomeTileWords`)
-      const leavesWatched =
-        seenHere.has(tile.seriesId) &&
-        (answer.kind === 'remove' || step === 'watching');
-      if (addedHere) {
-        markedHere(tile.seriesId);
-      } else if (leavesWatched) {
-        unmarkHere(tile.seriesId);
-      }
-      // Where it was picked, as it was before this answer: for a failed
-      // seed, and for the toast's Undo
-      let putBack: (() => void) | null = null;
-      if (addedHere) {
-        putBack = () => unmarkHere(tile.seriesId);
-      } else if (leavesWatched) {
-        putBack = () => markedHere(tile.seriesId);
-      }
       const token = setProvisional(tile.seriesId, provisionalState(answer));
       const seeded = await ensureSeries(store, tile.seriesId);
       const view = seeded ? store.getState().series[tile.seriesId]?.view : null;
       if (!view) {
-        putBack?.();
         clearProvisional(tile.seriesId, token);
         showToast({ title: SAVE_FAILED, tone: 'error' });
         return;
@@ -76,19 +46,9 @@ export default function useAnswer() {
           markRemoved();
         }
         applyAnswer(marking, tile.seriesId, tile.title, write);
-        marking.onNextUndo(tile.seriesId, putBack);
       }
       clearProvisional(tile.seriesId, token);
     },
-    [
-      clearProvisional,
-      marking,
-      markedHere,
-      markRemoved,
-      seenHere,
-      setProvisional,
-      store,
-      unmarkHere,
-    ],
+    [clearProvisional, marking, markRemoved, setProvisional, store],
   );
 }

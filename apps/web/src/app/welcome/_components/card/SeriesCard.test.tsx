@@ -63,15 +63,24 @@ vi.mock('./useSeriesSeed', () => ({
   default: () => ({ failed: false, retry: () => undefined, view: undefined }),
 }));
 // The episode picker reads the marking store; its panel is the seam here
+/** The one episode the stub picker offers */
+const E1 = { episodeNumber: 1, seasonNumber: 1 };
 vi.mock('./UpToPicker', () => ({
-  default: () => (
-    <PickerPanel
-      note="Marks it and everything before it."
-      title="Which episode did you watch last?"
-    >
-      <button type="button">E1</button>
-    </PickerPanel>
-  ),
+  default: function StubPicker({
+    onPick,
+  }: Readonly<{ onPick: (ref: typeof E1) => void }>) {
+    const pick = () => onPick(E1);
+    return (
+      <PickerPanel
+        note="Marks it and everything before it."
+        title="Which episode did you watch last?"
+      >
+        <button onClick={pick} type="button">
+          E1
+        </button>
+      </PickerPanel>
+    );
+  },
 }));
 
 import SeriesCard from './SeriesCard';
@@ -109,11 +118,11 @@ afterEach(() => {
   shape.seasons = 8;
 });
 
-const renderCard = (mode: 'watched' | 'watching') =>
+const renderCard = (mode: 'watched' | 'watching', onAnswer = vi.fn()) =>
   render(
     <SeriesCard
       mode={mode}
-      onAnswer={vi.fn()}
+      onAnswer={onAnswer}
       onClose={vi.fn()}
       tile={tile}
       welcome={welcome}
@@ -219,6 +228,30 @@ describe('SeriesCard on Watched: All of it, or where it stopped', () => {
     expect(document.activeElement).toBe(
       screen.getByRole('button', { name: welcome.watched.stoppedPartWay }),
     );
+  });
+
+  // Owner decision 16 Dec: the episode picked on Watched ends the history
+  it('answers the episode picked on Watched as a stop there, on Watching as I’m up to', () => {
+    shape.seasons = 1;
+    const onWatched = vi.fn();
+    renderCard('watched', onWatched);
+    pressWithKeyboard(
+      screen.getByRole('button', { name: welcome.watched.stoppedPartWay }),
+    );
+    pressWithKeyboard(screen.getByRole('button', { name: 'E1' }));
+    expect(onWatched).toHaveBeenCalledWith(tile, {
+      kind: 'stopAt',
+      ref: { episodeNumber: 1, seasonNumber: 1 },
+    });
+    cleanup();
+    const onWatching = vi.fn();
+    renderCard('watching', onWatching);
+    pressWithKeyboard(screen.getByRole('button', { name: 'I’m up to…' }));
+    pressWithKeyboard(screen.getByRole('button', { name: 'E1' }));
+    expect(onWatching).toHaveBeenCalledWith(tile, {
+      kind: 'upTo',
+      ref: { episodeNumber: 1, seasonNumber: 1 },
+    });
   });
 
   it('says under the stops that they go on Stopped, and not where only All of it shows', () => {

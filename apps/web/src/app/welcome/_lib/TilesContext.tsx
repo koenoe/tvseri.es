@@ -216,18 +216,14 @@ type Tiles = Readonly<{
   known: ReadonlyMap<number, AppWelcomeTile>;
   /** Each known tile's state now (the server's, then the tab's marks) */
   states: StateMap;
-  /** Series marked in the watched step: they count there, not on Watching */
-  seenHere: ReadonlySet<number>;
   /** True once the viewer explicitly removed a pick during this welcome visit */
   removedAny: boolean;
   clearProvisional: (seriesId: number, token: number) => void;
-  markedHere: (seriesId: number) => void;
   markRemoved: () => void;
   preloadCard: (seriesId: number) => Promise<WelcomeCard | null>;
   remember: (answer: AppWelcomeSuggestions) => Promise<void>;
   rescope: ReturnType<typeof useRescope>;
   setProvisional: (seriesId: number, state: AppWelcomeState) => number;
-  unmarkHere: (seriesId: number) => void;
 }>;
 
 /**
@@ -243,15 +239,12 @@ export function useTiles(): Tiles {
   return {
     clearProvisional: marks.clearProvisional,
     known,
-    markedHere: marks.markedHere,
     markRemoved: marks.markRemoved,
     preloadCard: usePreloadCard(),
     remember,
     removedAny: marks.removedAny,
     rescope: useRescope(),
-    seenHere: marks.seenHere,
     setProvisional: marks.setProvisional,
     states: useTileStates(),
-    unmarkHere: marks.unmarkHere,
   };
 }

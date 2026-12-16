@@ -37,6 +37,7 @@ type Press =
   | Readonly<{ kind: 'scope'; seasonNumber?: number }>
   | Readonly<{ kind: 'seen' }>
   | Readonly<{ kind: 'upTo'; ref: Ref }>
+  | Readonly<{ kind: 'stopAt'; ref: Ref }>
   | Readonly<{ kind: 'next' }>
   | Readonly<{ kind: 'finishedItAll' }>
   | Readonly<{ kind: 'toastAction'; secondary: boolean }>
@@ -75,6 +76,7 @@ const pressIn = (seasons: ReadonlyArray<SeasonInfo>): fc.Arbitrary<Press> => {
     }),
     fc.constant({ kind: 'seen' as const }),
     fc.record({ kind: fc.constant('upTo'), ref }),
+    fc.record({ kind: fc.constant('stopAt'), ref }),
     fc.constant({ kind: 'next' as const }),
     fc.constant({ kind: 'finishedItAll' as const }),
     {
@@ -153,6 +155,9 @@ describe('marking commands against the API (marking-8, -10, -11, -25, -46)', () 
                 break;
               case 'upTo':
                 commands.markUpTo(SERIES, press.ref, { kind: 'now' });
+                break;
+              case 'stopAt':
+                commands.stopAt(SERIES, press.ref, 'Show');
                 break;
               case 'next':
                 void commands.markNext(SERIES);

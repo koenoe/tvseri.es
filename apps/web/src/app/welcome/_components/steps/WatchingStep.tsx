@@ -35,7 +35,7 @@ type Props = Readonly<{
  * holds (finished, or marked there) to open its card and say where you're up to.
  */
 export default function WatchingStep({ onArt, welcome }: Props) {
-  const { seenHere, states } = useTiles();
+  const { states } = useTiles();
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState<AppWelcomeTile | null>(null);
   const [SeriesCard] = useLoader(seriesCardLoader, focused !== null);
@@ -55,14 +55,14 @@ export default function WatchingStep({ onArt, welcome }: Props) {
   const closeCard = useCallback(() => setFocused(null), []);
   const handleAnswer = useCallback(
     (tile: AppWelcomeTile, answer: WelcomeAnswer) => {
-      void runAnswer(tile, answer, 'watching');
+      void runAnswer(tile, answer);
     },
     [runAnswer],
   );
   const handleTap = useCallback(
     (tile: AppWelcomeTile, standing: WelcomeStanding) => {
       if (standing === 'ticked') {
-        void runAnswer(tile, { kind: 'remove' }, 'watching');
+        void runAnswer(tile, { kind: 'remove' });
         return;
       }
       openCard(tile);
@@ -96,7 +96,6 @@ export default function WatchingStep({ onArt, welcome }: Props) {
             onTap={handleTap}
             query={query}
             search={search.state}
-            seenHere={seenHere}
             states={states}
             welcome={welcome}
           />

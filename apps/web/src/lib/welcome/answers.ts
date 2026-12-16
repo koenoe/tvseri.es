@@ -4,6 +4,8 @@ import type {
   LibraryIds,
 } from '@tvseri.es/schemas';
 
+import { isStopped } from '@tvseri.es/utils';
+
 import type { MarkingCommands } from '@/lib/marking/commands';
 import {
   type ControlState,
@@ -13,14 +15,18 @@ import {
 import {
   airedInSeason,
   airedRegularEpisodes,
+  parseCode,
   regularWatchedCount,
 } from '@/lib/marking/progress';
+import { stoppedPlace } from '@/lib/marking/stop';
 import type { SeriesBase } from '@/lib/marking/types';
 
-import { welcomeStateOf } from './state';
+import { stopPlaceOf, stoppedState, welcomeStateOf } from './state';
 
-/** Where an answer leaves the series, before its marks are read */
-function controlStateOf(answer: WelcomeAnswer): ControlState {
+/** Where an answer that isn't a stop leaves the series, before its marks are read */
+function controlStateOf(
+  answer: Exclude<WelcomeAnswer, Readonly<{ kind: 'season' | 'stopAt' }>>,
+): ControlState {
   const watching = (next: EpisodeRef): ControlState => ({
     kind: 'watching',
     next,
@@ -35,11 +41,6 @@ function controlStateOf(answer: WelcomeAnswer): ControlState {
       return watching({
         episodeNumber: answer.ref.episodeNumber + 1,
         seasonNumber: answer.ref.seasonNumber,
-      });
-    case 'season':
-      return watching({
-        episodeNumber: 1,
-        seasonNumber: answer.seasonNumber + 1,
       });
     case 'seenAll':
       return { kind: 'finished', onWatchlist: false };
@@ -56,21 +57,31 @@ function controlStateOf(answer: WelcomeAnswer): ControlState {
  * by `welcomeStateOf`, as the settled marks are; only what this tab can't
  * know yet (a last season, a last aired episode) may still change.
  */
-export const provisionalState = (answer: WelcomeAnswer): AppWelcomeState =>
-  welcomeStateOf(controlStateOf(answer));
+export function provisionalState(answer: WelcomeAnswer): AppWelcomeState {
+  switch (answer.kind) {
+    case 'season':
+      return stoppedState({ kind: 'season', n: answer.seasonNumber });
+    case 'stopAt':
+      return stoppedState(stopPlaceOf(answer.ref, false));
+    default:
+      return welcomeStateOf(controlStateOf(answer));
+  }
+}
 
 /**
  * What a welcome card answers for one series: the watching step's ("I'm up
  * to…" with the episode tapped, Just started, Remove, or Watchlist for a
- * series not out yet) and the watched step's (All of it as `seenAll`, a
- * tile's tap too, and the season stops: Up to season n, All of it as the
- * last aired season).
+ * series not out yet) and the watched step's, which is history (All of it
+ * as `seenAll`, a tile's tap too; the season stops, Stopped after S{n},
+ * All of it as the last aired season; Stopped part way… on a one-season
+ * series, `stopAt` the episode picked).
  */
 export type WelcomeAnswer = Readonly<
   | { kind: 'remove' }
   | { kind: 'season'; seasonNumber: number }
   | { kind: 'seenAll' }
   | { kind: 'started' }
+  | { kind: 'stopAt'; ref: EpisodeRef }
   | { kind: 'upTo'; ref: EpisodeRef }
   | { kind: 'watchlist' }
 >;
@@ -79,6 +90,7 @@ export type WelcomeAnswer = Readonly<
 type WelcomeWrite = Readonly<
   | { kind: 'markSeen' }
   | { kind: 'markUpTo'; ref: EpisodeRef }
+  | { kind: 'stopAt'; ref: EpisodeRef }
   | { kind: 'unmarkScope' }
   | { kind: 'watchlist' }
 >;
@@ -88,9 +100,10 @@ const isWatchlisted = (view: SeriesBase) => view.status?.isWatchlisted === true;
 /**
  * An answer as the existing marking path writes it, by the series' marks
  * now (`view`, seeded before the press): null when it changes nothing.
- * Just started marks the first aired episode alone (the only write that
- * puts a series on Watching); a season stop marks up to that season's last
- * aired episode, all of it for the last aired season; Remove unmarks the
+ * Just started marks the first aired episode alone; a season stop stops
+ * after that season's last aired episode (`stopAt`: on Stopped), all of it
+ * for the last aired season; Stopped part way… after the episode; Remove
+ * unmarks the
  * regular episodes, or takes a series with none watched off the watchlist.
  */
 export function writeFor(
@@ -104,6 +117,8 @@ export function writeFor(
     }
     case 'upTo':
       return { kind: 'markUpTo', ref: answer.ref };
+    case 'stopAt':
+      return { kind: 'stopAt', ref: answer.ref };
     case 'seenAll':
       return { kind: 'markSeen' };
     case 'season': {
@@ -112,7 +127,7 @@ export function writeFor(
       if (!last || answer.seasonNumber >= (seasons.at(-1) ?? 0)) {
         return { kind: 'markSeen' };
       }
-      return { kind: 'markUpTo', ref: last };
+      return { kind: 'stopAt', ref: last };
     }
     case 'remove':
       if (regularWatchedCount(view) > 0) {
@@ -133,8 +148,8 @@ export const seasonsToOffer = (view: Pick<SeriesBase, 'seasons'>) =>
 
 /**
  * Whether the card's picker asks for an episode: on Watching, and on Watched
- * for a one-season series (Part of it…), where a season stop would be All of
- * it; else it asks for a season
+ * for a one-season series (Stopped part way…), where a season stop would be
+ * All of it; else it asks for a season
  */
 export const picksEpisode = (
   mode: 'watched' | 'watching',
@@ -145,7 +160,7 @@ export const picksEpisode = (
 export function applyAnswer(
   marking: Pick<
     MarkingCommands,
-    'markSeen' | 'markUpTo' | 'toggleList' | 'unmarkScope'
+    'markSeen' | 'markUpTo' | 'stopAt' | 'toggleList' | 'unmarkScope'
   >,
   seriesId: number,
   title: string,
@@ -162,6 +177,9 @@ export function applyAnswer(
         { kind: 'unknown' },
         { omitWhen: true },
       );
+      return;
+    case 'stopAt':
+      marking.stopAt(seriesId, write.ref, title);
       return;
     case 'unmarkScope':
       void marking.unmarkScope(seriesId);
@@ -187,6 +205,8 @@ function baselineOf(state: AppWelcomeState): ControlState {
       return { kind: 'up-to-date', nextAirDate: null, onWatchlist: false };
     case 'finished':
       return { kind: 'finished', onWatchlist: false };
+    // a stop is In progress; the library ids say it is stopped
+    case 'stopped':
     case 'watching':
       return {
         kind: 'watching',
@@ -196,6 +216,18 @@ function baselineOf(state: AppWelcomeState): ControlState {
         seasonWatched: null,
       };
   }
+}
+
+/** A stop this tab knows the marks of, worded by where it is (`stoppedPlace`) */
+function stoppedStateOf(view: SeriesBase): AppWelcomeState {
+  const at = parseCode(stoppedPlace(view, true)?.code ?? '');
+  if (!at) {
+    return stoppedState(null);
+  }
+  const seasonEnd =
+    airedInSeason(view, at.seasonNumber).at(-1)?.episodeNumber ===
+    at.episodeNumber;
+  return stoppedState(stopPlaceOf(at, seasonEnd));
 }
 
 /**
@@ -211,5 +243,10 @@ export function liveTileState(
 ): AppWelcomeState {
   const baseline = baselineOf(server);
   const live = liveControlState(baseline, view, library, seriesId);
-  return live === baseline ? server : welcomeStateOf(live);
+  if (live === baseline) {
+    return server;
+  }
+  return view && live.kind === 'watching' && isStopped(view.prefs)
+    ? stoppedStateOf(view)
+    : welcomeStateOf(live);
 }

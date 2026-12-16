@@ -47,9 +47,8 @@ type Props = Readonly<{
   words: WelcomeTileWords | null;
 }>;
 
-/** A picked series' words: "Up to S02E05", "Watching · Up to S02E05", "Up to S2 · Watching" */
+/** A picked series' words: "Stopped after S4", "Watching · Up to S02E05" */
 const WORDS = {
-  countsOnWatching: WELCOME_COPY.watched.countsOnWatching,
   label: '{label}',
   onWatched: WELCOME_COPY.watching.onWatched,
   onWatching: WELCOME_COPY.watched.onWatching,

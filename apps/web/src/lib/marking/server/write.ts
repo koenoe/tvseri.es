@@ -10,6 +10,7 @@ import type {
   MarkWhen,
   SeriesPrefs,
   SetInListInputSchema,
+  StopAtInputSchema,
   TvSeries,
   UnmarkEpisodesInputSchema,
   UnmarkScopeInputSchema,
@@ -30,7 +31,12 @@ import { loadWatchProviders } from '@/lib/series/loaders';
 import { revalidateViewerStats } from '@/lib/stats/revalidateViewerStats';
 import { yourService } from '@/lib/watchProviders/yourService';
 
-import { hasEpisodeAired, lastAiredIn, nextEpisode } from '../progress';
+import {
+  hasEpisodeAired,
+  lastAiredIn,
+  nextEpisode,
+  stopPlan,
+} from '../progress';
 import { toSeasonInfo } from '../seasonInfo';
 import { seedToBase } from '../state';
 import type { SeriesSeed } from '../types';
@@ -71,6 +77,7 @@ type WriteCommand =
   | Readonly<{ kind: 'mark-next'; seriesId: number }>
   | Readonly<{ kind: 'prefs'; seriesId: number; patch: UpdateSeriesPrefs }>
   | (Readonly<{ kind: 'set-in-list' }> & Input<typeof SetInListInputSchema>)
+  | (Readonly<{ kind: 'stop-at' }> & Input<typeof StopAtInputSchema>)
   | (Readonly<{ kind: 'bulk-library' }> & Input<typeof BulkLibraryInputSchema>);
 
 export type WriteKind = WriteCommand['kind'];
@@ -81,6 +88,10 @@ export type CommandOf<K extends WriteKind> = Extract<
 >;
 
 export type MarkData = Readonly<{ watched: ReadonlyArray<ProgressItem> }>;
+
+/** A stop-at's answer: what it marked and unmarked, and the prefs it stopped */
+export type StopAtData = MarkData &
+  Readonly<{ prefs: SeriesPrefs; unmarked: ReadonlyArray<EpisodeRef> }>;
 
 export type MarkNextData = MarkData &
   Readonly<{ episode: EpisodeRef | null; seed: SeriesSeed }>;
@@ -93,6 +104,7 @@ export type WriteData = Readonly<{
   'mark-scope': MarkData;
   prefs: SeriesPrefs;
   'set-in-list': undefined;
+  'stop-at': StopAtData;
   'unmark-episodes': undefined;
   'unmark-scope': undefined;
 }>;
@@ -412,6 +424,65 @@ async function markNext(
 }
 
 /**
+ * A partial watch told as history (`stopPlan`), as one write the server
+ * sequences: the marks (undated) first, then the later episodes off, and
+ * only then the stop, so no mark can end it. The API places the stop
+ * (`placeStop`) from the marks just made. What was saved before a failure
+ * is answered as a partial write.
+ */
+async function stopAt(
+  ctx: ViewerContext,
+  { seriesId, upTo }: CommandOf<'stop-at'>,
+  options: WriteOptions,
+): Promise<WriteResult<StopAtData>> {
+  const series = options.series ?? loadSeriesForWrite(seriesId);
+  let watched: ReadonlyArray<ProgressItem> = [];
+  let unmarked: ReadonlyArray<EpisodeRef> = [];
+  try {
+    const before = await readSeriesSeed(ctx, seriesId, series);
+    if (!before) {
+      return actionError('not-found');
+    }
+    const plan = stopPlan(seedToBase(before), upTo);
+    if (plan.mark.length > 0) {
+      const marked = await markEpisodes(
+        ctx,
+        {
+          episodes: plan.mark.map((ref) => ({
+            ...ref,
+            when: { kind: 'unknown' },
+          })),
+          kind: 'mark-episodes',
+          seriesId,
+        },
+        { ...options, series },
+      );
+      if (!marked.ok) {
+        return marked;
+      }
+      watched = marked.data.watched;
+    }
+    if (plan.unmark.length > 0) {
+      const removed = await unmarkEpisodes(
+        ctx,
+        { episodes: [...plan.unmark], kind: 'unmark-episodes', seriesId },
+        { ...options, series },
+      );
+      if (!removed.ok) {
+        return actionError(removed.error, { watched });
+      }
+      unmarked = plan.unmark;
+    }
+    const prefs = await patchPrefs(ctx.accessToken, seriesId, {
+      paused: 'stop',
+    });
+    return okResult({ prefs, unmarked, watched });
+  } catch (error) {
+    return failed(new PartialWriteError(error, { unmarked, watched }));
+  }
+}
+
+/**
  * Per-show prefs: skip / unskip episodes, the first-tracking answer and
  * "Never for this show" (`PATCH /me/series/:id/prefs`).
  */
@@ -550,6 +621,7 @@ const HANDLERS: Handlers = {
   'mark-scope': markScope,
   prefs: updatePrefs,
   'set-in-list': setInList,
+  'stop-at': stopAt,
   'unmark-episodes': unmarkEpisodes,
   'unmark-scope': unmarkScope,
 };

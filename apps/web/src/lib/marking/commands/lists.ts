@@ -13,7 +13,6 @@ export const createToggleList = ({
   actions,
   deps,
   failureToast,
-  putBackOnUndo,
   run,
   signedIn,
   store,
@@ -57,10 +56,7 @@ export const createToggleList = ({
       deps.toast({
         action: {
           label: 'Undo',
-          onClick: () => {
-            putBackOnUndo(seriesId);
-            toggleList(seriesId, list);
-          },
+          onClick: () => toggleList(seriesId, list),
         },
         title: listMessage(announce, list, value),
       });

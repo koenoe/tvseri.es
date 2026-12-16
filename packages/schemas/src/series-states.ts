@@ -26,7 +26,8 @@ const onWatchlist = v.boolean();
  * - `watching`: In progress with an aired regular episode still open.
  *   `next` is the episode Continue opens (the profile's Up next rule) and
  *   `seasonWatched` of `seasonTotal` the progress in its season; the three
- *   are all there, or all absent when the show's facts couldn't be read
+ *   are all there, or all absent when the show's facts couldn't be read;
+ *   `stopped` when the viewer stopped it there
  * - `up-to-date`: everything aired is watched and the show is still coming
  *   (not Ended or Canceled, as Coming up counts it); `nextAirDate` when
  *   TMDB has a date for the next episode
@@ -42,6 +43,8 @@ export const SeriesViewerStateSchema = v.variant('state', [
     seasonTotal: v.optional(count),
     seasonWatched: v.optional(count),
     state: v.literal('watching'),
+    /** Stopped (`isStopped`) while still In progress: a partial watch told as history */
+    stopped: v.optional(v.literal(true)),
   }),
   v.object({
     nextAirDate: v.optional(IsoDateSchema),

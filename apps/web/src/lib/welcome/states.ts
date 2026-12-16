@@ -38,7 +38,12 @@ export async function readWelcomeStates(
         const state = states[String(seriesId)];
         return {
           seriesId,
-          state: state ? welcomeStateOf(toControlState(state)) : null,
+          state: state
+            ? welcomeStateOf(
+                toControlState(state),
+                state.state === 'watching' && state.stopped === true,
+              )
+            : null,
         };
       }),
     };

@@ -95,6 +95,20 @@ export function stopRestoredBy(
     : null;
 }
 
+/**
+ * Undo of a write that stopped the show (`stopAt`) puts back the answer it
+ * replaced, as the stop's own Undo does (none: Paused asks again). Null
+ * otherwise.
+ */
+export function stopUndoneBy(
+  prior: SeriesBase,
+  current: SeriesBase,
+): MarkingOp | null {
+  return !isStopped(prior.prefs) && isStopped(current.prefs)
+    ? { kind: 'prefs', patch: { paused: prior.prefs?.paused ?? null } }
+    : null;
+}
+
 /** The stop `ops` leave: stopped, not, or unchanged (`undefined`) */
 export function stopChangeOf(
   ops: ReadonlyArray<MarkingOp>,

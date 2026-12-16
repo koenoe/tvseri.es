@@ -28,6 +28,7 @@ export type MarkingActions = Readonly<
     | 'markNextEpisode'
     | 'markScope'
     | 'setInList'
+    | 'stopAt'
     | 'unmarkEpisodes'
     | 'unmarkScope'
     | 'updateSeriesPrefs'

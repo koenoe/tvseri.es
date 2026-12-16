@@ -1,4 +1,5 @@
 import {
+  compareEpisodes,
   type Episode,
   episodeCode,
   parseEpisodeCode,
@@ -452,6 +453,27 @@ export function upToPlan(view: SeriesBase, target: EpisodeRef): UpToPlan {
     unmark: watchedInSeason(view, target.seasonNumber).filter(
       (ref) => ref.episodeNumber > target.episodeNumber,
     ),
+  };
+}
+
+/**
+ * A stop at the target (`stopAt`, the welcome's Stopped after…): history
+ * that ends there, so every open aired episode up to it is marked, as "I'm
+ * up to…" marks them, and every watched regular episode after it, later
+ * seasons too, is unmarked. The client's optimistic ops and the server's
+ * write both read it.
+ */
+export function stopPlan(view: SeriesBase, target: EpisodeRef): UpToPlan {
+  const after = (ref: EpisodeRef) =>
+    ref.seasonNumber > target.seasonNumber ||
+    (ref.seasonNumber === target.seasonNumber &&
+      ref.episodeNumber > target.episodeNumber);
+  return {
+    mark: upToPlan(view, target).mark,
+    unmark: Object.keys(view.watched)
+      .map(parseCode)
+      .filter((ref): ref is EpisodeRef => ref !== null && after(ref))
+      .sort(compareEpisodes),
   };
 }
 

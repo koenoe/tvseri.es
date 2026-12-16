@@ -63,7 +63,6 @@ function renderGrid(query: string, search: SearchState, grid: Grid = READY) {
     onRetryGrid: vi.fn(),
     onRetrySearch: vi.fn(),
     onTap: vi.fn(),
-    seenHere: new Set<number>(),
     states: new Map(),
     welcome,
   };

@@ -17,8 +17,6 @@ export type TileProps = Readonly<{
   onOpen: (tile: AppWelcomeTile) => void;
   onPreloadCard?: () => void;
   onTap: (tile: AppWelcomeTile, standing: WelcomeStanding) => void;
-  /** Marked on Watched in this visit */
-  seenHere: ReadonlySet<number>;
   states: ReadonlyMap<number, AppWelcomeState>;
 }>;
 
@@ -41,7 +39,6 @@ export default function TileGrid({
   onOpen,
   onPreloadCard,
   onTap,
-  seenHere,
   states,
 }: TileProps &
   Readonly<{
@@ -54,11 +51,7 @@ export default function TileGrid({
       {items.map((tile, index) => {
         const state = tileState(tile, states);
         const standing = welcomeStanding(mode, state);
-        const words = welcomeTileWords(
-          mode,
-          state,
-          seenHere.has(tile.seriesId),
-        );
+        const words = welcomeTileWords(mode, state);
         const eager = index < 6;
         return (
           <WelcomeTile

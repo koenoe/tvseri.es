@@ -49,7 +49,6 @@ export default function WelcomeGrid({
   onTap,
   query,
   search,
-  seenHere,
   states,
   welcome,
 }: Props) {
@@ -57,18 +56,14 @@ export default function WelcomeGrid({
   const targetCount = useViewportFit(posterTargetCount);
 
   // Watched doesn't suggest what was picked on Watching, so every slot is
-  // one to answer; a season stop picked here stays (it counts on Watching),
-  // and Watching keeps a series that moved to Watched in place (held), so a
+  // one to answer; whatever is picked here counts here (a stop too), and
+  // Watching keeps a series that moved to Watched in place (held), so a
   // poster never vanishes under the finger after an answer
   const visibleSuggestions =
     mode === 'watched'
       ? grid.items.filter(
           (tile) =>
-            welcomeTileWords(
-              mode,
-              tileState(tile, states),
-              seenHere.has(tile.seriesId),
-            ) !== 'onWatching',
+            welcomeTileWords(mode, tileState(tile, states)) !== 'onWatching',
         )
       : grid.items;
 
@@ -108,7 +103,6 @@ export default function WelcomeGrid({
     onOpen,
     onPreloadCard,
     onTap,
-    seenHere,
     states,
   };
 

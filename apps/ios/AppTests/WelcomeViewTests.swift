@@ -65,8 +65,10 @@ extension WindowSuites {
 
                 let heading = await element(in: window) { $0 == expectedTitle }
                 #expect(heading != nil, "\(poseName) \(slug): missing heading \(expectedTitle)")
-                // Let async step data (services / suggestions) and layout settle before snapshotting.
-                try? await Task.sleep(for: .milliseconds(250))
+                // Let async step data (services, suggestions, the viewer's
+                // states) land and the primary label's count roll finish
+                // before the shot; a busy machine needs more than a beat.
+                try? await Task.sleep(for: .milliseconds(700))
 
                 if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
                     SnapshotPNG.write(

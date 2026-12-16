@@ -6,7 +6,8 @@ import {
   upNextPlaceOf,
 } from '@tvseri.es/utils';
 
-import { lastWatchIn, placementOf, progressOf } from './progress';
+import { lastWatchIn } from './lastWatch';
+import { placementOf, progressOf } from './progress';
 import { type ServerSeason, withServerSeason } from './serverSeason';
 import type { SeriesBase } from './types';
 

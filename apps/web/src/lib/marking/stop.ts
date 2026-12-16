@@ -1,7 +1,8 @@
 import { episodeCode, type StoppedAt } from '@tvseri.es/schemas';
 import { isStopped, stoppedAtOf } from '@tvseri.es/utils';
 
-import { lastWatchIn, parseCode } from './progress';
+import { lastWatchIn } from './lastWatch';
+import { parseCode } from './progress';
 import type { MarkingState } from './store';
 import type { MarkingOp, SeriesBase } from './types';
 

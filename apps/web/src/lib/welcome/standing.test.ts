@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import { toControlState } from '@/lib/marking/controlState';
 
+import { provisionalState } from './answers';
+import { fill, WELCOME_COPY } from './copy';
 import { pickedCounts, welcomeStanding, welcomeTileWords } from './standing';
 import { welcomeStateOf } from './state';
 
@@ -54,6 +56,34 @@ describe('welcomeStanding: where a picked series stands on each grid step', () =
     expect(welcomeStanding('watching', stop)).toBe('ticked');
     expect(welcomeStanding('watched', stop)).toBe('held');
     expect(pickedCounts([stop])).toEqual({ watched: 0, watching: 1 });
+  });
+
+  // Part of it… on a one-season series: the episode picked is an episode
+  // stop, In progress, so it counts on Watching only, and reads so on Watched
+  it('counts an episode stop picked on Watched for a one-season series on Watching only', () => {
+    fc.assert(
+      fc.property(fc.integer({ max: 30, min: 1 }), (episodeNumber) => {
+        const answer = {
+          kind: 'upTo',
+          ref: { episodeNumber, seasonNumber: 1 },
+        } as const;
+        const state = provisionalState(answer);
+        expect(welcomeStanding('watching', state)).toBe('ticked');
+        expect(welcomeStanding('watched', state)).toBe('held');
+        expect(pickedCounts([state])).toEqual({ watched: 0, watching: 1 });
+        expect(welcomeTileWords('watched', state, true)).toBe(
+          'countsOnWatching',
+        );
+        const words = fill(WELCOME_COPY.watched.countsOnWatching, {
+          label: state?.label ?? '',
+        });
+        expect(words).toMatch(
+          episodeNumber === 1
+            ? /^Just started · Watching$/
+            : /^Up to S01E\d{2} · Watching$/,
+        );
+      }),
+    );
   });
 
   it('ticks every picked series on exactly one step, so no series counts twice', () => {

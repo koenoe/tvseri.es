@@ -313,6 +313,11 @@ export const AppWelcomeSchema = v.strictObject({
     countsOnWatching: v.string(),
     /** A series picked on Watching, shown held on Watched: "Watching · {label}" */
     onWatching: v.string(),
+    /**
+     * "Part of it…": a one-season series' choice beside All of it, opening
+     * the episode picker (an episode marked lands on Watching)
+     */
+    partOf: v.string(),
     /** "Pick a season": when the seasons don't fit as buttons */
     pickSeason: v.string(),
     /** The season card: "How far did you get?" */

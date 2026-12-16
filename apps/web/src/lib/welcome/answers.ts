@@ -131,6 +131,16 @@ export const seasonsToOffer = (view: Pick<SeriesBase, 'seasons'>) =>
     .map((season) => season.seasonNumber)
     .sort((a, b) => a - b);
 
+/**
+ * Whether the card's picker asks for an episode: on Watching, and on Watched
+ * for a one-season series (Part of it…), where a season stop would be All of
+ * it; else it asks for a season
+ */
+export const picksEpisode = (
+  mode: 'watched' | 'watching',
+  seasons: ReadonlyArray<number>,
+) => mode === 'watching' || seasons.length === 1;
+
 /** Runs a write through the marking commands, with their toast and Undo */
 export function applyAnswer(
   marking: Pick<

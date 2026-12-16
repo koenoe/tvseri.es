@@ -154,6 +154,7 @@
     "body": "Tap every series you’ve seen all of. Pick a season for the ones you stopped.",
     "countsOnWatching": "{label} · Watching",
     "onWatching": "Watching · {label}",
+    "partOf": "Part of it…",
     "pickSeason": "Pick a season",
     "question": "How far did you get?",
     "season": "Season {n}",

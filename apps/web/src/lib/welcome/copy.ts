@@ -158,6 +158,8 @@ export const WELCOME_COPY = {
     countsOnWatching: '{label} · Watching',
     /** A series picked in the step before, held: "Watching · Up to S02E05" */
     onWatching: 'Watching · {label}',
+    /** A one-season series' second choice: opens the episode picker */
+    partOf: 'Part of it…',
     /** The card's button when the seasons don't fit as buttons */
     pickSeason: 'Pick a season',
     question: 'How far did you get?',

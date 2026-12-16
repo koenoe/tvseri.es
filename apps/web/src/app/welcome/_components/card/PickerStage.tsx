@@ -7,6 +7,7 @@ import { HIT_Y } from '@/components/ui/button/hitArea';
 import { chevronLeftGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
+import { picksEpisode } from '@/lib/welcome/answers';
 
 import SeasonStops from './SeasonStops';
 import UpToPicker from './UpToPicker';
@@ -17,8 +18,9 @@ const BACK = cn(
 );
 
 /**
- * The focus card's picker stage: Back to its answers over Watching's
- * episode picker or Watched's season stops
+ * The focus card's picker stage: Back to its answers over the episode
+ * picker (Watching's, and Watched's for a one-season series) or Watched's
+ * season stops
  */
 export default function PickerStage({
   failed,
@@ -48,7 +50,7 @@ export default function PickerStage({
         <Icon glyph={chevronLeftGlyph} size={14} />
         <span>{welcome.actions.back}</span>
       </button>
-      {mode === 'watching' ? (
+      {picksEpisode(mode, seasons) ? (
         <UpToPicker
           failed={failed}
           onPick={onEpisode}

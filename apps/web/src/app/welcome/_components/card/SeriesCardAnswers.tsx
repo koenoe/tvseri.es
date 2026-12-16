@@ -11,7 +11,7 @@ import {
   playGlyph,
   seasonGlyph,
 } from '@/components/ui/icon/glyphs';
-import type { WelcomeAnswer } from '@/lib/welcome/answers';
+import { picksEpisode, type WelcomeAnswer } from '@/lib/welcome/answers';
 import { fill } from '@/lib/welcome/copy';
 
 const ANSWER_BUTTON = 'shrink-0 whitespace-nowrap';
@@ -30,7 +30,8 @@ type Props = Readonly<{
  * The focus card's answer controls: Watchlist for any unaired series (both
  * Watching and Watched), Watching's two choices (Up to / Just started: a
  * series seen all of belongs on Watched), or Watched's season stops (All of
- * it + Up to season n). Buttons wrap rather than truncate so every choice
+ * it + Up to season n; for one season, All of it + Part of it…, which opens
+ * the episode picker). Buttons wrap rather than truncate so every choice
  * reads in full.
  */
 export default function SeriesCardAnswers({
@@ -100,6 +101,7 @@ export default function SeriesCardAnswers({
   const pickSeasonStop = (seasonNumber: number) =>
     onChoose({ kind: 'season', seasonNumber });
   const compactStops = seasons.length > COMPACT_SEASON_LIMIT;
+  const partOf = picksEpisode(mode, seasons);
 
   return (
     <div className="flex flex-col items-start gap-3">
@@ -116,7 +118,7 @@ export default function SeriesCardAnswers({
         >
           {welcome.watched.allOfIt}
         </Button>
-        {compactStops ? (
+        {compactStops || partOf ? (
           <Button
             className={ANSWER_BUTTON}
             data-stage-focus=""
@@ -125,7 +127,7 @@ export default function SeriesCardAnswers({
             size="lg"
             variant="glass"
           >
-            {welcome.watched.pickSeason}
+            {partOf ? welcome.watched.partOf : welcome.watched.pickSeason}
           </Button>
         ) : (
           stopSeasons.map((seasonNumber) => {

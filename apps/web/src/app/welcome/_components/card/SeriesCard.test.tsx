@@ -53,7 +53,11 @@ const card: WelcomeCard = {
   year: '2008',
 };
 
-vi.mock('../../_lib/useSeriesCard', () => ({ default: () => card }));
+/** The card's season count, set per test (a one-season series) */
+const shape = { seasons: 8 };
+vi.mock('../../_lib/useSeriesCard', () => ({
+  default: () => ({ ...card, seasons: shape.seasons }),
+}));
 vi.mock('./useSeriesSeed', () => ({
   default: () => ({ failed: false, retry: () => undefined, view: undefined }),
 }));
@@ -98,7 +102,10 @@ beforeAll(() => {
 afterAll(() => {
   MotionGlobalConfig.skipAnimations = false;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  shape.seasons = 8;
+});
 
 const renderCard = (mode: 'watched' | 'watching') =>
   render(
@@ -175,5 +182,37 @@ describe('SeriesCard season stops', () => {
       .className.split(' ');
     expect(classes).toContain('min-h-10');
     expect(classes.some((name) => name.startsWith('after:'))).toBe(false);
+  });
+});
+
+describe('SeriesCard on Watched, a one-season series', () => {
+  it('offers All of it and Part of it…, and Part of it… opens the episode picker, focus and Back as I’m up to…', () => {
+    shape.seasons = 1;
+    renderCard('watched');
+    expect(
+      screen.getByRole('button', { name: welcome.watched.allOfIt }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Up to season/ })).toBeNull();
+    const partOf = screen.getByRole('button', {
+      name: welcome.watched.partOf,
+    });
+    pressWithKeyboard(partOf);
+    const question = screen.getByRole('heading', {
+      name: 'Which episode did you watch last?',
+    });
+    expect(document.activeElement).toBe(question);
+    pressWithKeyboard(screen.getByRole('button', { name: 'Back' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: welcome.watched.partOf }),
+    );
+  });
+
+  it('keeps the season stops for a series with more seasons', () => {
+    shape.seasons = 3;
+    renderCard('watched');
+    expect(
+      screen.queryByRole('button', { name: welcome.watched.partOf }),
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: 'Up to season 2' })).toBeTruthy();
   });
 });

@@ -1,8 +1,8 @@
+import { DAY_MS } from '@tvseri.es/utils';
 import * as v from 'valibot';
 
 import {
   type CatalogueStep,
-  DAY,
   prepareCatalogue,
 } from '@/lib/connections/catalogue';
 import { readFailure } from '@/lib/connections/http';
@@ -176,7 +176,10 @@ export const prepareParamountCatalogue = async ({
   const prepared = await prepareCatalogue<Work, ParamountTitle>({
     builder,
     // The listings can't say what's new: the whole of both, daily
-    freshness: { rebuildAfter: 20 * (DAY / 24), refreshAfter: 20 * (DAY / 24) },
+    freshness: {
+      rebuildAfter: 20 * (DAY_MS / 24),
+      refreshAfter: 20 * (DAY_MS / 24),
+    },
     hasTime,
     keyOf: (title) => (title.kind === 'show' ? title.slug : title.id),
     name: `paramount:catalogue:${market}`,

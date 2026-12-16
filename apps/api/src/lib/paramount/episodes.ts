@@ -1,6 +1,5 @@
+import { DAY_MS } from '@tvseri.es/utils';
 import * as v from 'valibot';
-
-import { DAY } from '@/lib/connections/catalogue';
 import { readFailure } from '@/lib/connections/http';
 import type { CookieJar } from '@/lib/connections/jar';
 import { MAX_FAILED_LOOKUPS, type ReadFailure } from '@/lib/connections/reader';
@@ -58,9 +57,9 @@ type Stored = v.InferOutput<typeof StoredSchema>;
 const PAGE = 50;
 /** Past any show's length (2,000 episodes) */
 const MAX_PAGES = 40;
-const KEEP_SECONDS = (30 * DAY) / 1000;
+const KEEP_SECONDS = (30 * DAY_MS) / 1000;
 /** A list read this recently isn't read again for a missing episode (a clip, a withdrawn one) */
-const REREAD_AFTER = DAY / 4;
+const REREAD_AFTER = DAY_MS / 4;
 
 const ListSchema = v.object({
   result: v.object({

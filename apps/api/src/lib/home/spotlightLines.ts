@@ -5,7 +5,7 @@ import type {
 } from '@tvseri.es/schemas';
 import { analyzeShow } from '@tvseri.es/utils';
 import { readThrough, readThroughMany } from '@/lib/db/cache/readThrough';
-import { getSeriesPrefsMany } from '@/lib/db/prefs';
+import { EMPTY_PREFS, getSeriesPrefsMany } from '@/lib/db/prefs';
 import { fetchTrending } from '@/lib/mdblist';
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts } from '@/lib/seriesFacts';
@@ -123,8 +123,6 @@ const lineFor = (
   return null;
 };
 
-const NO_PREFS = { paused: null, pausedAt: null, skipped: [] } as const;
-
 /**
  * Up to date = no aired episode left unwatched or unskipped (the overview's own
  * analysis, with the loaders `getOverview` uses). Best-effort: a failed read
@@ -152,7 +150,7 @@ const upToDateOf = async (
         analyzeShow(
           {
             facts: showFacts,
-            prefs: prefs.get(id) ?? NO_PREFS,
+            prefs: prefs.get(id) ?? EMPTY_PREFS,
             watched: watched.get(id) ?? [],
           },
           now,

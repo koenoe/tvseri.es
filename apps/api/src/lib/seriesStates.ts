@@ -10,12 +10,10 @@ import {
   viewerStateSeriesOf,
 } from '@tvseri.es/utils';
 import { getLibraryIds } from '@/lib/db/list';
-import { getSeriesPrefsMany } from '@/lib/db/prefs';
+import { EMPTY_PREFS, getSeriesPrefsMany } from '@/lib/db/prefs';
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts } from '@/lib/seriesFacts';
 import { logWarn } from '@/utils/logWarn';
-
-const NO_PREFS = { paused: null, pausedAt: null, skipped: [] } as const;
 
 /**
  * The viewer's relationship with each asked show, from their list placement
@@ -71,7 +69,7 @@ export const getSeriesStates = async (
             analyzeShow(
               {
                 facts: showFacts,
-                prefs: prefs.get(id) ?? NO_PREFS,
+                prefs: prefs.get(id) ?? EMPTY_PREFS,
                 watched: watched.get(id) ?? [],
               },
               now,

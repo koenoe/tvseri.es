@@ -1,6 +1,6 @@
+import { DAY_MS } from '@tvseri.es/utils';
 import {
   type CatalogueStep,
-  DAY,
   type Listed,
   prepareCatalogue as prepareStored,
   wholeSecond,
@@ -63,7 +63,7 @@ type Pending = CatalogueWindow &
     pages?: number;
   }>;
 
-const HOUR = DAY / 24;
+const HOUR = DAY_MS / 24;
 
 const TYPES = ['EPISODE', 'MOVIE'] as const;
 /** Before the earliest first-available date anyone has seen */
@@ -76,7 +76,7 @@ const LAST_PAGE = 500;
 const MIN_SPAN = 60_000;
 
 const FRESHNESS = {
-  rebuildAfter: 30 * DAY,
+  rebuildAfter: 30 * DAY_MS,
   /** New titles show up for the nightly sync */
   refreshAfter: 20 * HOUR,
 };

@@ -1,6 +1,6 @@
+import { DAY_MS } from '@tvseri.es/utils';
 import {
   type CatalogueStep,
-  DAY,
   type Listed,
   prepareCatalogue,
 } from '@/lib/connections/catalogue';
@@ -64,7 +64,7 @@ const isTitlesOwn = (task: Task, failure: ReadFailure) =>
   !(task.kind === 'page' && task.lists) &&
   !holdsUpTheRun(failure);
 
-const WEEK = 7 * DAY;
+const WEEK = 7 * DAY_MS;
 
 /** How far from the navigation to follow the collections pages link to */
 const LINK_DEPTH = 2;

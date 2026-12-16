@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { DAY_MS } from '@tvseri.es/utils';
 
 import {
   deleteExistingCacheItems,
@@ -77,8 +78,6 @@ type Build<Work, Entry> = Readonly<{
   work: Work | null;
 }>;
 
-export const DAY = 86_400_000;
-
 /**
  * A part's JSON in UTF-8 bytes (DynamoDB's 400 KB limit counts bytes): well
  * under, and the leftover buffer stored with the progress stays below one part
@@ -93,9 +92,9 @@ const PROGRESS_BYTES = 256 * 1024;
 
 const bytesOf = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
 /** Longer than any head that still points at a part */
-const KEEP_SECONDS = (90 * DAY) / 1000;
+const KEEP_SECONDS = (90 * DAY_MS) / 1000;
 /** An abandoned listing's progress goes */
-const BUILD_SECONDS = (2 * DAY) / 1000;
+const BUILD_SECONDS = (2 * DAY_MS) / 1000;
 /**
  * Between steps' ends, the progress is stored at most this often: a step cut
  * short (a timeout) lists this much again, where storing it after every

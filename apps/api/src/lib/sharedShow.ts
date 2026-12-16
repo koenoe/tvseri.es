@@ -6,11 +6,10 @@ import {
   seasonBounds,
   todayUtc,
 } from '@tvseri.es/utils';
+import { EMPTY_PREFS } from '@/lib/db/prefs';
 
 /** "S02 out now": the season finished airing at most this many days ago (as Out now) */
 const SEASON_OUT_DAYS = 14;
-
-const NO_PREFS = { paused: null, pausedAt: null, skipped: [] } as const;
 
 /**
  * What comes next for a shared show, from its facts alone (nobody's
@@ -21,7 +20,7 @@ export const sharedShowNext = (
   now: number,
 ): SharedShowNext | null => {
   const { aired, latest, progress } = analyzeShow(
-    { facts, prefs: NO_PREFS, watched: [] },
+    { facts, prefs: EMPTY_PREFS, watched: [] },
     now,
   );
   // The latest season with a regular episode aired (the aired rule)

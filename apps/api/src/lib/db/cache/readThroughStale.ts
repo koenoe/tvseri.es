@@ -1,6 +1,7 @@
 import { sleep } from '@tvseri.es/utils';
 
 import { atLowPriority } from '@/lib/upstream/budget';
+import { dedupe, isInFlight } from '@/utils/dedupe';
 import { logWarn } from '@/utils/logWarn';
 import { within } from '@/utils/within';
 
@@ -70,6 +71,12 @@ type Options = Readonly<{
   waitForPeerMs?: number;
   /** For this read, a copy stored longer ago than this is stale */
   maxAgeSeconds?: number;
+  /**
+   * False: a stale copy never stands in for the load (a failure throws, and
+   * a load in flight is waited for), for a caller that stores what it reads
+   * as read now (the series facts)
+   */
+  staleIfError?: boolean;
 }>;
 
 const PEER_POLL_MS = 100;
@@ -120,6 +127,7 @@ export const readThroughStale = async <T>(
     lowPriority = false,
     maxAgeSeconds,
     singleFlightSeconds,
+    staleIfError = true,
     waitForPeerMs,
     waitMs,
   }: Options = {},
@@ -132,15 +140,23 @@ export const readThroughStale = async <T>(
   if (stored && stored.freshUntil > now && young(stored)) {
     return stored.value;
   }
+  // One load per key per instance (`dedupe`). While it runs, a stale copy
+  // is served (stale-while-revalidate); a read with nothing to serve, or
+  // that wants a younger copy than a fresh one, waits for it
+  const flight = `readThroughStale:${key}`;
+  const joining = isInFlight(flight);
+  if (joining && staleIfError && stored && stored.freshUntil <= now) {
+    return stored.value;
+  }
   let claimedLoad = false;
-  if (!stored && waitForPeerMs !== undefined) {
+  if (!joining && !stored && waitForPeerMs !== undefined) {
     const peer = await peerCopy<T>(key, waitForPeerMs);
     if (peer && peer !== 'mine') {
       return peer.value;
     }
     claimedLoad = peer === 'mine';
   }
-  if (stored && singleFlightSeconds !== undefined) {
+  if (!joining && stored && singleFlightSeconds !== undefined) {
     const mine = await claim(`refresh:${key}`, singleFlightSeconds).catch(
       () => true,
     );
@@ -157,7 +173,9 @@ export const readThroughStale = async <T>(
           ),
         )
       : loadAndStore(key, freshSeconds, keepSeconds, load);
-  const loading = stored && lowPriority ? atLowPriority(run) : run();
+  const loading = dedupe(flight, () =>
+    stored && lowPriority ? atLowPriority(run) : run(),
+  );
   if (stored && waitMs !== undefined) {
     // A late load still stores its value; its failure is only logged
     loading.catch((error: unknown) =>
@@ -170,7 +188,7 @@ export const readThroughStale = async <T>(
   try {
     return await loading;
   } catch (error) {
-    if (stored) {
+    if (stored && staleIfError) {
       logWarn(`Serving a stored value for ${key}`, error);
       return stored.value;
     }

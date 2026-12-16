@@ -8,6 +8,9 @@ import { onTmdb, requestedUrls, resetRequests } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
 import { tmdbEpisode } from './library';
 
+/** The parts of `/tv/:id` the series' one shared read appends */
+const BUNDLE = 'external_ids,content_ratings,watch/providers';
+
 describe('series facts', () => {
   // No route answers the facts as they are: they are the cached input of
   // the overview, Coming up and the ledger, so the schema is held to what
@@ -197,13 +200,12 @@ describe('series facts', () => {
     const facts = (await getSeriesFactsReport([456])).facts.get(456);
     // 19 seasons × 2 × 22 + 2 × 2 × 30
     expect(facts?.totalRuntime).toBe(956);
-    // Seasons 1…19 in the details call, the rest in one more
+    // Seasons 1…17 in the series' one call, the rest in one more
     expect(appends()).toEqual([
-      [
-        'external_ids',
-        ...Array.from({ length: 19 }, (_, i) => `season/${i + 1}`),
-      ].join(','),
-      'season/20,season/21',
+      [BUNDLE, ...Array.from({ length: 17 }, (_, i) => `season/${i + 1}`)].join(
+        ',',
+      ),
+      'season/18,season/19,season/20,season/21',
     ]);
 
     // The show page's time left: already stored
@@ -217,7 +219,7 @@ describe('series facts', () => {
     expect(
       (await getSeriesFactsReport([456])).facts.get(456)?.totalRuntime,
     ).toBe(956);
-    expect(appends()).toEqual(['external_ids']);
+    expect(appends()).toEqual([BUNDLE]);
     vi.useRealTimers();
   });
 
@@ -237,7 +239,7 @@ describe('series facts', () => {
     expect(facts.get(12)?.totalRuntime).toBe(180);
     expect(
       requestedUrls().map((url) => url.searchParams.get('append_to_response')),
-    ).toEqual(['external_ids', 'season/2']);
+    ).toEqual([BUNDLE, 'season/2']);
 
     // A third season whose read fails: the facts stored a day ago stand
     fakeShow({
@@ -285,7 +287,7 @@ describe('series facts', () => {
     );
     const appends = () =>
       requestedUrls().map((url) => url.searchParams.get('append_to_response'));
-    // Seasons 1…19 blind first, then the ones the answer lists
+    // Seasons 1…17 blind first, then the ones the answer lists
     expect(appends()).toHaveLength(2);
     expect(appends()[1]).toBe('season/2024,season/2025');
 
@@ -294,7 +296,7 @@ describe('series facts', () => {
     expect((await getSeriesFactsReport([77])).facts.get(77)?.totalRuntime).toBe(
       100,
     );
-    expect(appends()).toEqual(['external_ids']);
+    expect(appends()).toEqual([BUNDLE]);
     vi.useRealTimers();
   });
 
@@ -309,8 +311,8 @@ describe('series facts', () => {
       {
         query: {
           append_to_response: [
-            'external_ids',
-            ...Array.from({ length: 19 }, (_, i) => `season/${i + 1}`),
+            BUNDLE,
+            ...Array.from({ length: 17 }, (_, i) => `season/${i + 1}`),
           ].join(','),
         },
         status: 404,
@@ -339,11 +341,16 @@ describe('series facts', () => {
         episodes: 2,
       })),
     });
-    // Seasons 1…19 come back with the details; the rest's call fails
+    // Seasons 1…17 come back with the details; the rest's call fails
     onTmdb(
       '/tv/456',
       { status_message: 'boom' },
-      { query: { append_to_response: 'season/20,season/21' }, status: 500 },
+      {
+        query: {
+          append_to_response: 'season/18,season/19,season/20,season/21',
+        },
+        status: 500,
+      },
     );
 
     const { facts, failed } = await getSeriesFactsReport([456]);

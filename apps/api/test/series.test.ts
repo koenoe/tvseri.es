@@ -351,33 +351,51 @@ describe('GET /series/:id/runtimes', () => {
     })),
   });
 
-  it('reads every regular season in one TMDB call per 20 seasons', async () => {
+  it("reads seasons 1-17 with the series' own read, the rest in one call per 20", async () => {
     const seasons = Array.from({ length: 23 }, (_, index) => ({
       airDate: `${2000 + index}-01-01`,
       episodes: 2,
     }));
-    fakeShow({
+    const series = fakeShow({
       id: 456,
       seasons,
       specials: { airDate: '1999-12-17', episodes: 3 },
     });
     const first = Array.from(
-      { length: 20 },
+      { length: 17 },
       (_, index) => `season/${index + 1}`,
     );
     onTmdb(
       '/tv/456',
-      Object.fromEntries(first.map((key) => [key, seasonWith([22, 23])])),
-      { query: { append_to_response: first.join(',') } },
+      {
+        ...series,
+        ...Object.fromEntries(first.map((key) => [key, seasonWith([22, 23])])),
+      },
+      {
+        query: {
+          append_to_response: [
+            'external_ids,content_ratings,watch/providers',
+            ...first,
+          ].join(','),
+        },
+      },
     );
     onTmdb(
       '/tv/456',
       {
+        'season/18': seasonWith([22, 23]),
+        'season/19': seasonWith([22, 23]),
+        'season/20': seasonWith([22, 23]),
         'season/21': seasonWith([21, null]),
         'season/22': seasonWith([30, 31]),
         'season/23': seasonWith([]),
       },
-      { query: { append_to_response: 'season/21,season/22,season/23' } },
+      {
+        query: {
+          append_to_response:
+            'season/18,season/19,season/20,season/21,season/22,season/23',
+        },
+      },
     );
 
     const response = await request('/series/456/runtimes');
@@ -387,6 +405,7 @@ describe('GET /series/:id/runtimes', () => {
     expect(Object.keys(body)).toHaveLength(23);
     expect(body['0']).toBeUndefined();
     expect(body['1']).toEqual([22, 23]);
+    expect(body['20']).toEqual([22, 23]);
     expect(body['21']).toEqual([21, 0]);
     expect(body['22']).toEqual([30, 31]);
     expect(body['23']).toEqual([]);
@@ -394,6 +413,9 @@ describe('GET /series/:id/runtimes', () => {
       /^\/3\/tv\/456\/season\//.test(url.pathname),
     );
     expect(seasonCalls).toHaveLength(0);
+    expect(
+      requestedUrls().filter((url) => url.pathname === '/3/tv/456'),
+    ).toHaveLength(2);
   });
 
   it('is a 404 for an unknown show', async () => {

@@ -7,7 +7,7 @@ import {
   fetchTvSeriesRuntimes,
   fetchTvSeriesWithFirstSeasons,
 } from '@/lib/tmdb/seasons';
-import { fetchRawTvSeries } from '@/lib/tmdb/series';
+import { FACTS_READ, readSeriesBundle } from '@/lib/tmdb/seriesBundle';
 import { logWarn } from '@/utils/logWarn';
 
 /**
@@ -96,8 +96,9 @@ const writeCache = (
   );
 };
 
+/** The series' seasons from its shared bundle, as young as the page's details */
 const seasonsFromTmdb = async (id: number) => {
-  const series = await fetchRawTvSeries(id);
+  const series = await readSeriesBundle(id, FACTS_READ);
   return series ? regularSeasonsOf(series) : undefined;
 };
 
@@ -133,10 +134,40 @@ const toRead = (
  * that can't change kept, the rest read (none at all for a settled show).
  * Undefined for a show TMDB doesn't know; a failed call throws.
  */
+/**
+ * A show with no runtimes stored, read whole: seasons 1…17 ride along with
+ * the series' own read when this read makes it (`fetchTvSeriesWithFirstSeasons`),
+ * the rest in one call per 20. Undefined for a show TMDB doesn't know.
+ */
+const readWhole = async (id: number) => {
+  const first = await fetchTvSeriesWithFirstSeasons(id);
+  if (!first) {
+    return undefined;
+  }
+  const seasons = regularSeasonsOf(first.series);
+  const rest = seasons
+    .map((season) => season.seasonNumber)
+    .filter((number) => !first.appended.includes(number));
+  const more = rest.length > 0 ? await fetchTvSeriesRuntimes(id, rest) : {};
+  if (!more) {
+    return undefined;
+  }
+  const runtimes: SeriesRuntimes = Object.fromEntries(
+    seasons.map(({ seasonNumber }) => [
+      seasonNumber,
+      first.runtimes[seasonNumber] ?? more[seasonNumber] ?? [],
+    ]),
+  );
+  return { runtimes, series: first.series };
+};
+
 const load = async (
   request: Request,
   stored: SeriesRuntimes | undefined,
 ): Promise<SeriesRuntimes | undefined> => {
+  if (!request.seasons && !stored) {
+    return (await readWhole(request.id))?.runtimes;
+  }
   const seasons = request.seasons ?? (await seasonsFromTmdb(request.id));
   if (!seasons) {
     return undefined;
@@ -289,11 +320,12 @@ export const getSeriesRuntimesOf = async (
 };
 
 /**
- * A show's details and its runtimes, for the series facts. A show with
- * runtimes stored takes the plain details call and the stored runtimes (a
- * season they lack read first, the latest refreshed behind it as above). A
- * show without takes one call with seasons 1…19 appended blind (one more
- * per 20 seasons TMDB lists past them), and stores what it read. TMDB's
+ * A show's details and its runtimes, for the series facts. The details are
+ * the series' shared bundle (`readSeriesBundle`, fresh: the page's one TMDB
+ * read). A show with runtimes stored takes them (a season they lack read
+ * first, the latest refreshed behind it as above). A show without has
+ * seasons 1…17 appended blind to the bundle's call when it makes one (one
+ * more call per 20 seasons past them), and stores what it read. TMDB's
  * answer is kept as it is: a season it leaves out has no runtimes (timed at
  * the series' average). A call that fails throws and stores nothing, so the
  * facts keep what they had rather than a length guessed from one episode.
@@ -305,7 +337,7 @@ export const fetchSeriesWithRuntimes = async (
   cached: StoredRuntimes,
 ) => {
   if (liveValue(cached.get(cacheKey(id)))) {
-    const series = await fetchRawTvSeries(id);
+    const series = await readSeriesBundle(id, FACTS_READ);
     if (!series) {
       return undefined;
     }
@@ -318,24 +350,9 @@ export const fetchSeriesWithRuntimes = async (
     return { runtimes, series };
   }
 
-  const first = await fetchTvSeriesWithFirstSeasons(id);
-  if (!first) {
-    return undefined;
+  const whole = await readWhole(id);
+  if (whole) {
+    await writeCache([[id, { readAt: Date.now(), runtimes: whole.runtimes }]]);
   }
-  const seasons = regularSeasonsOf(first.series);
-  const rest = seasons
-    .map((season) => season.seasonNumber)
-    .filter((number) => !first.appended.includes(number));
-  const more = rest.length > 0 ? await fetchTvSeriesRuntimes(id, rest) : {};
-  if (!more) {
-    return undefined;
-  }
-  const runtimes: SeriesRuntimes = Object.fromEntries(
-    seasons.map(({ seasonNumber }) => [
-      seasonNumber,
-      first.runtimes[seasonNumber] ?? more[seasonNumber] ?? [],
-    ]),
-  );
-  await writeCache([[id, { readAt: Date.now(), runtimes }]]);
-  return { runtimes, series: first.series };
+  return whole;
 };

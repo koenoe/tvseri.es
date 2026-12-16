@@ -93,7 +93,7 @@ function MetricLineChartComponent({
           <LineChart accessibilityLayer data={chartData} margin={CHART_MARGIN}>
             <CartesianGrid
               horizontal={false}
-              stroke="hsl(var(--border))"
+              stroke="var(--border)"
               strokeOpacity={0.5}
               vertical
             />

@@ -156,15 +156,17 @@ describe('SeriesCard focus as its stages swap', () => {
     );
   });
 
-  it('does the same for Watched’s Pick a season', () => {
+  it('does the same for Watched’s Stopped part way… past the seasons that fit', () => {
     renderCard('watched');
-    pressWithKeyboard(screen.getByRole('button', { name: 'Pick a season' }));
+    pressWithKeyboard(
+      screen.getByRole('button', { name: welcome.watched.stoppedPartWay }),
+    );
     expect(document.activeElement).toBe(
       screen.getByRole('heading', { name: welcome.watched.question }),
     );
     pressWithKeyboard(screen.getByRole('button', { name: 'Back' }));
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Pick a season' }),
+      screen.getByRole('button', { name: welcome.watched.stoppedPartWay }),
     );
   });
 
@@ -187,7 +189,9 @@ describe('SeriesCard season stops', () => {
   // The signed-off look: 40px stops, no reach that would grow the scroll
   it('draw a 40px stop with nothing reaching past it', () => {
     renderCard('watched');
-    pressWithKeyboard(screen.getByRole('button', { name: 'Pick a season' }));
+    pressWithKeyboard(
+      screen.getByRole('button', { name: welcome.watched.stoppedPartWay }),
+    );
     const classes = screen
       .getByRole('button', { name: 'Season 1' })
       .className.split(' ');
@@ -254,23 +258,12 @@ describe('SeriesCard on Watched: All of it, or where it stopped', () => {
     });
   });
 
-  it('says under the stops that they go on Stopped, and not where only All of it shows', () => {
-    shape.seasons = 2;
-    renderCard('watched');
-    expect(screen.getByText(welcome.watched.stopNote)).toBeTruthy();
-    cleanup();
-    shape.seasons = 0;
-    renderCard('watched');
-    expect(screen.queryByText(welcome.watched.stopNote)).toBeNull();
-  });
-
   // the row takes its shape on the first frame: nothing moves when the card lands
   it('draws the choices from the tile’s season count while the card loads', () => {
     shape.loading = true;
     renderCard('watched');
     expect(button('Stopped after S7')).toBeNull();
     // the tile's 8 seasons are more than fit as buttons
-    expect(button(welcome.watched.pickSeason)).not.toBeNull();
-    expect(screen.getByText(welcome.watched.stopNote)).toBeTruthy();
+    expect(button(welcome.watched.stoppedPartWay)).not.toBeNull();
   });
 });

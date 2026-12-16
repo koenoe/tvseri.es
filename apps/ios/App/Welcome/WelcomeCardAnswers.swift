@@ -4,9 +4,9 @@ import SwiftUI
 /// The series page's question and its answers: Watchlist for a series not
 /// out yet; Watching's "I'm up to…" and "Just started"; Watched's "All of
 /// it" and the stops that put it on Stopped: "Stopped after Sn" per season
-/// but the last (past `UpToSeasonSelector.compactLimit`, one answer that
-/// opens the season picker; for a series of one season "Stopped part
-/// way…", which opens the episode picker), with the note that says so.
+/// but the last (past `UpToSeasonSelector.compactLimit`, "Stopped part
+/// way…", which opens the season picker; for a series of one season the
+/// same answer opens the episode picker).
 struct WelcomeCardAnswers: View {
     let part: SetupPart
     let premiere: String?
@@ -32,16 +32,14 @@ struct WelcomeCardAnswers: View {
                 // No Seen it all: a series seen all of is Watched's question.
             }
         } else {
-            let stops = WelcomeAnswer.stops(on: part, seasons: seasons)
-            answers(welcome.watched.question, note: stops ? welcome.watched.stopNote : nil) {
+            answers(welcome.watched.question) {
                 answer(welcome.watched.allOfIt, glyph: .check16, primary: true) {
                     onAnswer(.seenAll)
                 }
-                if WelcomeAnswer.picksEpisode(on: part, seasons: seasons) {
-                    // One season has no stop: its episodes are the picker.
+                if WelcomeAnswer.picksEpisode(on: part, seasons: seasons) || seasons.count > UpToSeasonSelector.compactLimit {
+                    // One season has no stop (its episodes are the picker),
+                    // and too many seasons don't fit as buttons.
                     answer(welcome.watched.stoppedPartWay, glyph: .season13, primary: false, action: onPick)
-                } else if seasons.count > UpToSeasonSelector.compactLimit {
-                    answer(welcome.watched.pickSeason, glyph: .season13, primary: false, action: onPick)
                 } else {
                     ForEach(seasons.dropLast(), id: \.self) { season in
                         answer(welcome.stoppedAfter(season: season), glyph: nil, primary: false) {
@@ -57,7 +55,6 @@ struct WelcomeCardAnswers: View {
         _ question: String,
         tone: Color = .white.opacity(0.8),
         weight: Font.Weight? = .semibold,
-        note: String? = nil,
         @ViewBuilder buttons: () -> some View
     ) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -67,13 +64,6 @@ struct WelcomeCardAnswers: View {
                 .fixedSize(horizontal: false, vertical: true)
             FlowLayout(spacing: Spacing.s8, lineSpacing: Spacing.s8) {
                 buttons()
-            }
-            if let note {
-                // The pickers' quiet note (`WelcomeUpToPanel`'s dates line).
-                Text(verbatim: note)
-                    .kitFont(.caption)
-                    .foregroundStyle(.white.opacity(0.6))
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

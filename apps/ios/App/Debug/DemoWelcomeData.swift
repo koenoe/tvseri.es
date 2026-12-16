@@ -114,12 +114,10 @@ nonisolated enum DemoWelcomeData {
         "allOfIt": "All of it",
         "body": "Tap every series you’ve seen all of. Pick a season for the ones you stopped.",
         "onWatching": "Watching · {label}",
-        "pickSeason": "Pick a season",
         "season": "Season {n}",
         "question": "How far did you get?",
         "seasonNote": "Marks every episode up to the end of that season as seen.",
         "seasons": "{title}: seen up to a season",
-        "stopNote": "Goes on your Stopped shelf. Still watching? Add it in the step before.",
         "stoppedAfter": "Stopped after {label}",
         "stoppedPartWay": "Stopped part way…",
         "tabs": [
@@ -142,7 +140,6 @@ nonisolated enum DemoWelcomeData {
           "watchlist": "Watchlist"
         },
         "body": "Say where you’re up to. Your next episodes go on Home.",
-        "datesLater": "You can add dates later in your watch history.",
         "notOut": "Not out yet: {premiere}. It goes on your calendar.",
         "onWatched": "Watched · {label}",
         "question": "Are you watching this?",
@@ -150,8 +147,8 @@ nonisolated enum DemoWelcomeData {
         "upTo": {
           "body": "Marks it and everything before it.",
           "failed": "Episodes didn’t load right now.",
-          "notOut": "E{n} isn’t out yet; the episodes after it aren’t either.",
-          "outOn": "E{n} is out {date}; the episodes after it aren’t either.",
+          "notOut": "E{n} isn’t out yet.",
+          "outOn": "E{n} comes out on {date}.",
           "title": "Which episode did you watch last?"
         }
       }

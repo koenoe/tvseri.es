@@ -130,19 +130,17 @@ struct WelcomeAnswerTests {
 
     /// The card's picker asks for an episode on Watching, and on Watched
     /// only for a series of one season ("Stopped part way…"): the web's
-    /// `picksEpisode`. Watched offers a stop, and its note, for any series
-    /// with a season to offer.
+    /// `picksEpisode`.
     @Test(arguments: [
-        (SetupPart.watching, [Int](), true, false),
-        (.watching, [1, 2, 3], true, false),
-        (.watched, [1], true, true),
-        (.watched, [], false, false),
-        (.watched, [1, 2], false, true),
-        (.watched, Array(1 ... 9), false, true),
+        (SetupPart.watching, [Int](), true),
+        (.watching, [1, 2, 3], true),
+        (.watched, [1], true),
+        (.watched, [], false),
+        (.watched, [1, 2], false),
+        (.watched, Array(1 ... 9), false),
     ])
-    func thePickerAsksForAnEpisodeOnWatchingAndForASeriesOfOneSeason(part: SetupPart, seasons: [Int], episode: Bool, stops: Bool) {
+    func thePickerAsksForAnEpisodeOnWatchingAndForASeriesOfOneSeason(part: SetupPart, seasons: [Int], episode: Bool) {
         #expect(WelcomeAnswer.picksEpisode(on: part, seasons: seasons) == episode)
-        #expect(WelcomeAnswer.stops(on: part, seasons: seasons) == stops)
         #expect(WelcomeAnswer.episode(Self.ref(1, 5), on: part) == (part == .watched ? .stoppedAt(Self.ref(1, 5)) : .upTo(Self.ref(1, 5))))
     }
 

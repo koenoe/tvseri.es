@@ -14,8 +14,6 @@ import {
 import { picksEpisode, type WelcomeAnswer } from '@/lib/welcome/answers';
 import { fill } from '@/lib/welcome/copy';
 
-import { PICKER_NOTE } from './PickerPanel';
-
 const ANSWER_BUTTON = 'shrink-0 whitespace-nowrap';
 
 type Props = Readonly<{
@@ -105,7 +103,6 @@ export default function SeriesCardAnswers({
     onChoose({ kind: 'season', seasonNumber });
   const compactStops = seasons.length > COMPACT_SEASON_LIMIT;
   const partWay = picksEpisode(mode, seasons);
-  const stops = compactStops || partWay || stopSeasons.length > 0;
 
   return (
     <div className="flex flex-col items-start gap-3">
@@ -131,9 +128,7 @@ export default function SeriesCardAnswers({
             size="lg"
             variant="glass"
           >
-            {partWay
-              ? welcome.watched.stoppedPartWay
-              : welcome.watched.pickSeason}
+            {welcome.watched.stoppedPartWay}
           </Button>
         ) : (
           stopSeasons.map((seasonNumber) => {
@@ -155,7 +150,6 @@ export default function SeriesCardAnswers({
           })
         )}
       </div>
-      {stops ? <p className={PICKER_NOTE}>{welcome.watched.stopNote}</p> : null}
     </div>
   );
 }

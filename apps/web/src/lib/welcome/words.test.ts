@@ -34,14 +34,10 @@ describe('pickedLine', () => {
 
 describe('unairedNote', () => {
   it('gives the day when it is known', () => {
-    expect(unairedNote(4, 'Dec 18')).toBe(
-      'E4 is out Dec 18; the episodes after it aren’t either.',
-    );
+    expect(unairedNote(4, 'Dec 18')).toBe('E4 comes out on Dec 18.');
   });
 
   it('says it isn’t out yet without a day', () => {
-    expect(unairedNote(4, null)).toBe(
-      'E4 isn’t out yet; the episodes after it aren’t either.',
-    );
+    expect(unairedNote(4, null)).toBe('E4 isn’t out yet.');
   });
 });

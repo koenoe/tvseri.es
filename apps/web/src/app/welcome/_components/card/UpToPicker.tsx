@@ -84,7 +84,7 @@ function shortAirDate(iso: string | null | undefined): string | null {
 
 /**
  * In-place "I'm up to…" episode picker inside the welcome's series focus card:
- * seasons tabs + history chips, every mark undated ("You can add dates later").
+ * seasons tabs + history chips, every mark undated.
  * The card seeds the series (`useSeriesSeed`); this draws its view.
  */
 export default function UpToPicker({
@@ -185,9 +185,6 @@ export default function UpToPicker({
       ) : (
         <PickerGhost seasons={seasons} />
       )}
-      <p className="pt-1 text-caption text-white/60">
-        {welcome.watching.datesLater}
-      </p>
     </PickerPanel>
   );
 }

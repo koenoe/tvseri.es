@@ -39,7 +39,7 @@ extension WindowSuites {
 
         /// On Watched a series of one season stops part way: beside All of
         /// it, "Stopped part way…" opens the episode picker, as "I'm up to…"
-        /// does on Watching, and the note says where it goes.
+        /// does on Watching.
         @Test(arguments: ["closed", "tall"])
         func aOneSeasonSeriesStopsPartWayOnWatched(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
@@ -51,7 +51,6 @@ extension WindowSuites {
             #expect(await SnapshotWindow.frames(until: { Self.mounted("welcome-card-series") }, limit: 600), "\(poseName): the series page never showed")
             let all = try #require(await Self.control(in: window, on: "welcome-card-series") { $0.hasPrefix(words.allOfIt) }, "\(poseName): no \(words.allOfIt)")
             let partWay = try #require(await Self.control(in: window, on: "welcome-card-series") { $0.hasPrefix(words.stoppedPartWay) }, "\(poseName): no \(words.stoppedPartWay)")
-            #expect(await Self.control(in: window, on: "welcome-card-series") { $0 == words.stopNote } != nil, "\(poseName): no stop note")
             let allFrame = AccessibilityTree.frame(of: all, in: window)
             let partFrame = AccessibilityTree.frame(of: partWay, in: window)
             #expect(abs(allFrame.midY - partFrame.midY) < 0.5, "\(poseName): the answers wrap (\(allFrame) and \(partFrame))")
@@ -66,7 +65,7 @@ extension WindowSuites {
         }
 
         /// A series of four seasons: All of it and "Stopped after S1"…"S3",
-        /// the note under them, the row wrapped inside the card on the
+        /// the row wrapped inside the card on the
         /// closed Duo, and the answers' block the same height from the
         /// first frame (the tile's count) to the series landed.
         @Test(arguments: ["closed", "tall"])
@@ -93,12 +92,9 @@ extension WindowSuites {
                 frames.append(AccessibilityTree.frame(of: control, in: window))
             }
             #expect(AccessibilityTree.elements(in: window) { $0.hasPrefix(words.stoppedPartWay) }.isEmpty, "\(poseName): \(words.stoppedPartWay) beside the stops")
-            let note = try #require(await Self.control(in: window, on: "welcome-card-series") { $0 == words.stopNote }, "\(poseName): no stop note")
-            let noteFrame = AccessibilityTree.frame(of: note, in: window)
             let card = try #require(SnapshotFrames.frames["welcome-card-series"])
             for (index, frame) in frames.enumerated() {
                 #expect(frame.minX >= card.minX - 0.5 && frame.maxX <= card.maxX + 0.5, "\(poseName): answer \(index) runs out of the card (\(frame), \(card))")
-                #expect(frame.maxY <= noteFrame.minY + 0.5, "\(poseName): answer \(index) under the note")
                 for other in frames[(index + 1)...] {
                     #expect(!frame.insetBy(dx: 0.5, dy: 0.5).intersects(other), "\(poseName): answers overlap (\(frame), \(other))")
                 }

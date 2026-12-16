@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Inline "I'm up to…" episode picker inside `WelcomeSeriesCard`: season tabs
 /// + full-width equal-column episode chips in the glass panel
-/// (`WelcomeGlassPanel`), every mark undated ("You can add dates later").
+/// (`WelcomeGlassPanel`), every mark undated.
 struct WelcomeUpToPanel: View {
     let welcome: Welcome
     let history: SeriesHistory?
@@ -49,11 +49,6 @@ struct WelcomeUpToPanel: View {
                     .ghostPulse()
                     .accessibilityHidden(true)
                 }
-
-                Text(verbatim: welcome.watching.datesLater)
-                    .kitFont(.caption)
-                    .foregroundStyle(.white.opacity(0.6))
-                    .padding(.top, Spacing.s4)
             }
         }
     }

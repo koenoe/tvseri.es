@@ -148,8 +148,6 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var allOfIt: String
         /// A series picked on Watching, shown held on Watched: "Watching · {label}"
         public var onWatching: String
-        /// "Pick a season": when the seasons don't fit as buttons.
-        public var pickSeason: String
         /// "How far did you get?"
         public var question: String
         /// "Season {n}": a season's button in the card.
@@ -157,19 +155,17 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var seasonNote: String
         /// "{title}: seen up to a season": a tile's season button, for VoiceOver.
         public var seasons: String
-        /// "Goes on your Stopped shelf. Still watching? Add it in the step
-        /// before.": under the stops.
-        public var stopNote: String
         /// "Stopped after {label}": a season stop ("S4"), and a stopped
         /// series' tile.
         public var stoppedAfter: String
-        /// "Stopped part way…": a one-season series' stop, which opens the
-        /// episode picker (`WelcomeAnswer.picksEpisode`).
+        /// "Stopped part way…": the stop that opens the card's picker, a
+        /// one-season series' episodes (`WelcomeAnswer.picksEpisode`) or the
+        /// seasons when they don't fit as buttons.
         public var stoppedPartWay: String
         public var tabs: [Tab]
 
         private enum CodingKeys: String, CodingKey {
-            case title, body, allOfIt, onWatching, pickSeason, question, season, seasonNote, seasons, stopNote, stoppedAfter, stoppedPartWay, tabs
+            case title, body, allOfIt, onWatching, question, season, seasonNote, seasons, stoppedAfter, stoppedPartWay, tabs
         }
 
         public init(from decoder: any Decoder) throws {
@@ -178,12 +174,10 @@ public struct Welcome: Decodable, Sendable, Equatable {
             body = try c.decode(String.self, forKey: .body)
             allOfIt = try c.decode(String.self, forKey: .allOfIt)
             onWatching = try c.decode(String.self, forKey: .onWatching)
-            pickSeason = try c.decode(String.self, forKey: .pickSeason)
             question = try c.decode(String.self, forKey: .question)
             season = try c.decode(String.self, forKey: .season)
             seasonNote = try c.decode(String.self, forKey: .seasonNote)
             seasons = try c.decode(String.self, forKey: .seasons)
-            stopNote = try c.decode(String.self, forKey: .stopNote)
             stoppedAfter = try c.decode(String.self, forKey: .stoppedAfter)
             stoppedPartWay = try c.decode(String.self, forKey: .stoppedPartWay)
             // A list this build can't ask for is left out of the tabs.
@@ -202,8 +196,6 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var title: String
         public var body: String
         public var answers: Answers
-        /// "You can add dates later in your watch history."
-        public var datesLater: String
         /// "Not out yet: {premiere}. It goes on your calendar."
         public var notOut: String
         /// A series that counts on Watched, shown held on Watching: "Watched · {label}"
@@ -212,7 +204,7 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var upTo: UpTo
 
         private enum CodingKeys: String, CodingKey {
-            case title, body, answers, datesLater, notOut, onWatched, question, upTo
+            case title, body, answers, notOut, onWatched, question, upTo
         }
 
         public init(from decoder: any Decoder) throws {
@@ -220,7 +212,6 @@ public struct Welcome: Decodable, Sendable, Equatable {
             title = try c.decode(String.self, forKey: .title)
             body = try c.decode(String.self, forKey: .body)
             answers = try c.decode(Answers.self, forKey: .answers)
-            datesLater = try c.decode(String.self, forKey: .datesLater)
             notOut = try c.decode(String.self, forKey: .notOut)
             onWatched = try c.decode(String.self, forKey: .onWatched)
             question = try c.decode(String.self, forKey: .question)
@@ -234,9 +225,9 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var body: String
         /// The season's episodes didn't load.
         public var failed: String
-        /// "E{n} isn’t out yet; …": under the chips.
+        /// "E{n} isn’t out yet.": under the chips.
         public var notOut: String
-        /// "E{n} is out {date}; …": `{date}` like "Dec 18".
+        /// "E{n} comes out on {date}.": `{date}` like "Dec 18".
         public var outOn: String
     }
 

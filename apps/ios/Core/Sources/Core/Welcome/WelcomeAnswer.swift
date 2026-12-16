@@ -27,12 +27,6 @@ public enum WelcomeAnswer: Sendable, Equatable {
         part == .watching || seasons.count == 1
     }
 
-    /// Whether Watched offers a stop beside All of it, and so its note: any
-    /// series with a season to offer.
-    public static func stops(on part: SetupPart, seasons: [Int]) -> Bool {
-        part == .watched && !seasons.isEmpty
-    }
-
     /// The answer an episode picked in the card's picker stands for: up to
     /// it on Watching, stopped after it on Watched.
     public static func episode(_ ref: Episode.Ref, on part: SetupPart) -> WelcomeAnswer {

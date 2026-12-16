@@ -315,8 +315,6 @@ export const AppWelcomeSchema = v.strictObject({
     allOfIt: v.string(),
     /** A series picked on Watching, shown held on Watched: "Watching · {label}" */
     onWatching: v.string(),
-    /** "Pick a season": when the seasons don't fit as buttons */
-    pickSeason: v.string(),
     /** The season card: "How far did you get?" */
     question: v.string(),
     /** "Season {n}": a season's tab in the card's picker */
@@ -324,14 +322,15 @@ export const AppWelcomeSchema = v.strictObject({
     seasonNote: v.string(),
     /** "{title}: seen up to a season": a tile's season button, for assistive tech */
     seasons: v.string(),
-    /** Under the stop answers: where a partial watch picked here lands */
-    stopNote: v.string(),
     /**
      * "Stopped after {label}": a stop's button ("S4") and its tile ("S4",
      * or the episode code, "S01E05")
      */
     stoppedAfter: v.string(),
-    /** "Stopped part way…": a one-season series' choice, opening the episode picker */
+    /**
+     * "Stopped part way…": the stop that opens the card's picker (a
+     * one-season series' episodes, or the seasons when they don't fit as buttons)
+     */
     stoppedPartWay: v.string(),
     tabs: v.array(AppWelcomeTabSchema),
   }),
@@ -343,8 +342,6 @@ export const AppWelcomeSchema = v.strictObject({
       upTo: v.string(),
       watchlist: v.string(),
     }),
-    /** "You can add dates later in your watch history." */
-    datesLater: v.string(),
     /** "Not out yet: {premiere}. It goes on your calendar." */
     notOut: v.string(),
     /** A series that counts on Watched (finished or up to date), shown on Watching: "Watched · {label}" */
@@ -354,9 +351,9 @@ export const AppWelcomeSchema = v.strictObject({
       ...AppHeadSchema.entries,
       /** The season's episodes didn't load */
       failed: v.string(),
-      /** "E{n} isn’t out yet; …": under the chips */
+      /** "E{n} isn’t out yet.": under the chips */
       notOut: v.string(),
-      /** "E{n} is out {date}; …": `{date}` like "Dec 18" */
+      /** "E{n} comes out on {date}.": `{date}` like "Dec 18" */
       outOn: v.string(),
     }),
   }),

@@ -127,7 +127,13 @@ export async function answerHomeMe(
         accessToken: viewer.accessToken,
         schema: SetupStatusSchema,
       }),
-    ).then((status) => resolveSetupAnswer(status, user?.username ?? null)),
+    ).then((status) =>
+      resolveSetupAnswer(status, {
+        handle: user?.username ?? null,
+        picked: user?.watchProviders ?? [],
+        region,
+      }),
+    ),
     optionalProfileRead(
       apiFetch<Overview>('/me/overview', {
         accessToken: viewer.accessToken,

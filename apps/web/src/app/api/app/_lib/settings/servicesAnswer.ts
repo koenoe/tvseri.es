@@ -1,29 +1,13 @@
 import 'server-only';
 
-import type {
-  AppSettingsService,
-  AppSettingsServices,
-  User,
-  WatchProvider,
-} from '@tvseri.es/schemas';
-import {
-  connectionServiceOf,
-  countryInSentence,
-  regionName,
-} from '@tvseri.es/utils';
+import type { AppSettingsServices, User } from '@tvseri.es/schemas';
+import { countryInSentence, regionName } from '@tvseri.es/utils';
 import { listCountries } from '@/lib/countries';
 import { phoneRegion, resolveRegionFromParam } from '@/lib/geo';
+import { currentService, toService } from '@/lib/watchProviders/appService';
 import { regionLine } from '@/lib/watchProviders/region';
 import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import { streamingServices } from '@/lib/watchProviders/streamingServices';
-
-/** Field by field: the contract only ever grows by choice */
-export const toService = (provider: WatchProvider): AppSettingsService => ({
-  connection: connectionServiceOf(provider),
-  id: provider.id,
-  logo: provider.logo,
-  name: provider.name,
-});
 
 /** The same names for every member: worked out once per instance */
 let countryList: AppSettingsServices['countries'] | null = null;
@@ -41,7 +25,8 @@ const countries = (): AppSettingsServices['countries'] => {
  * (`StreamingServicesSection`): the saved country, else where the phone is
  * (`regionParam`, its `?region=`), picks the region; the region picks the
  * services (stores and aggregators left out); the member's own come from
- * their account. A region list that can't be read fails the answer, as it
+ * their account, each named and drawn as that list has it now
+ * (`currentService`), so a service reads the same in both. A region list that can't be read fails the answer, as it
  * fails the web's section.
  */
 export async function servicesAnswer(
@@ -60,6 +45,8 @@ export async function servicesAnswer(
       line: regionLine(code, phoneRegion(regionParam)),
       name,
     },
-    selected: (user.watchProviders ?? []).map(toService),
+    selected: (user.watchProviders ?? []).map((saved) =>
+      toService(currentService(saved, providers)),
+    ),
   };
 }

@@ -10,11 +10,12 @@ import * as v from 'valibot';
 import { setServicesFor } from '@/lib/account/services';
 import { ApiError } from '@/lib/api/client';
 import { resolveRegionFromParam } from '@/lib/geo';
+import { toService } from '@/lib/watchProviders/appService';
 import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 
 import { appError, appRoute } from '../../_lib/appRoute';
 import { formatWatchesOn } from '../../_lib/profile/profileUser';
-import { servicesAnswer, toService } from '../../_lib/settings/servicesAnswer';
+import { servicesAnswer } from '../../_lib/settings/servicesAnswer';
 
 /** Settings' Streaming services: the region, the member's and the region's services */
 export const GET = appRoute(

@@ -228,29 +228,30 @@ export const SETUP_COPY = {
     /** In the address while the member's handle isn't known */
     you: 'you',
   },
+  /** Each step's heading and its button: the button says what it does, never the heading again */
   steps: {
     history: {
-      action: 'Bring in watch history',
+      action: 'Connect a service',
       body: 'Connect a service and every episode you’ve watched there comes in, with its date, and keeps coming in.',
       heading: 'Bring in your watch history',
     },
     services: {
-      action: 'Pick your services',
+      action: 'Pick services',
       body: 'Choose where you watch so availability and recommendations start from yours.',
-      heading: 'Pick your streaming services',
+      heading: 'Where do you watch?',
     },
     username: {
-      action: 'Choose username',
+      action: 'Keep or change it',
       body: 'Keep your generated handle or pick your own short address at tvseri.es/u/you.',
       heading: 'Choose your username',
     },
     watched: {
-      action: 'Mark what you’ve seen',
+      action: 'Add finished series',
       body: 'Tap series you’ve already finished so your library is organised and recommendations stay fresh.',
       heading: 'Mark what you’ve seen',
     },
     watching: {
-      action: 'Add watching',
+      action: 'Add series',
       body: 'Mark where you’re up to in the series on your screen. Your next episodes appear on Home and Up next.',
       heading: 'Say what you’re watching',
     },

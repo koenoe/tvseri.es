@@ -1,5 +1,6 @@
 import {
   type AppSetup,
+  type AppSetupService,
   SETUP_PARTS,
   type SetupPart,
   type SetupStatus,
@@ -10,6 +11,8 @@ import { fill, SETUP_COPY } from './copy';
 type SetupAnswerOptions = Readonly<{
   handle?: string | null;
   posters?: ReadonlyArray<string>;
+  /** The services the art draws (`loadSetupServices`) */
+  services?: ReadonlyArray<AppSetupService>;
 }>;
 
 /**
@@ -56,7 +59,7 @@ export function setupAnswer(
     line: fill(SETUP_COPY.line, { ...values, part: SETUP_COPY.parts[next] }),
     next,
     posters: [...(options.posters ?? [])].slice(0, 3),
-    preview: { ...SETUP_COPY.preview },
+    preview: { ...SETUP_COPY.preview, services: [...(options.services ?? [])] },
     title: SETUP_COPY.title,
     total,
   };

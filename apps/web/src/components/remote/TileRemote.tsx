@@ -3,29 +3,15 @@
 import type { CircleButtonSize } from '@/components/ui/button/buttonStyles';
 import type { IconSize } from '@/components/ui/icon/types';
 
-import BigKey from './BigKey';
-import { smallKeys } from './keys';
-import { useRemoteMarking } from './marking';
 import type { RemotePlacement } from './place';
 import Remote from './Remote';
-import SeasonSection, { type SeasonSectionProps } from './SeasonSection';
-import SmallKeys from './SmallKeys';
-import StopSection from './StopSection';
-import type { RemoteEpisode } from './types';
+import RemoteKeys, { type RemoteKeysProps } from './RemoteKeys';
 import type { RemoteMount } from './useRemoteMount';
 
-type KeysProps = SeasonSectionProps &
-  Readonly<{
-    /** Titles and stills for the big key: the tile's season. */
-    episodes?: ReadonlyArray<RemoteEpisode>;
-    /** Edit watch history: the show page's sheet on the tile's season. */
-    historyHref: string;
-    /** After S or Q (a snooze or stop, or their end): animate the tile out. */
-    onLeave?: () => void;
-    seriesId: number;
-  }>;
-
-export type TileRemoteProps = KeysProps &
+export type TileRemoteProps = Pick<
+  RemoteKeysProps,
+  'binge' | 'episodes' | 'historyHref' | 'mayWait' | 'onLeave' | 'seriesId'
+> &
   RemoteMount &
   Readonly<{
     className?: string;
@@ -39,45 +25,6 @@ export type TileRemoteProps = KeysProps &
     /** Under the ⋯, right-aligned or growing right (a Library tile) */
     placement?: Extract<RemotePlacement, 'below' | 'below-start'>;
   }>;
-
-const NO_EPISODES: ReadonlyArray<RemoteEpisode> = [];
-
-function TileKeys({
-  binge,
-  episodes = NO_EPISODES,
-  historyHref,
-  mayWait,
-  onLeave,
-  seriesId,
-  seriesName,
-}: KeysProps & Readonly<{ seriesName: string }>) {
-  const marking = useRemoteMarking(seriesId);
-  const models = smallKeys(marking.status);
-  return (
-    <>
-      <BigKey
-        episodes={episodes}
-        hasAired
-        marking={marking}
-        seriesId={seriesId}
-      />
-      <SmallKeys historyHref={historyHref} marking={marking} models={models} />
-      <SeasonSection
-        binge={binge}
-        keepOpen={false}
-        marking={marking}
-        mayWait={mayWait}
-        seriesId={seriesId}
-        seriesName={seriesName}
-      />
-      <StopSection
-        marking={marking}
-        onLeave={onLeave}
-        seriesName={seriesName}
-      />
-    </>
-  );
-}
 
 /**
  * The ⋯ on the owner's In progress tile and its Remote: Watched next episode
@@ -112,7 +59,8 @@ export default function TileRemote({
       triggerIconSize={iconSize}
       triggerSize={size}
     >
-      <TileKeys {...keys} seriesName={seriesName} />
+      {/* a tile's show has aired; B closes the Remote as Q does */}
+      <RemoteKeys {...keys} hasAired keepOpen={false} seriesName={seriesName} />
     </Remote>
   );
 }

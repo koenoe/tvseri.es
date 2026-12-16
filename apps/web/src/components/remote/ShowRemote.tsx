@@ -1,35 +1,15 @@
 'use client';
 
 import type { CircleButtonSize } from '@/components/ui/button/buttonStyles';
-import type { EstimateNote } from '@/lib/format/returnEstimate';
 
-import BigKey from './BigKey';
 import ExtraSection from './ExtraSection';
-import { smallKeys } from './keys';
-import { useRemoteMarking } from './marking';
 import type { RemotePlacement } from './place';
 import Remote from './Remote';
-import SeasonSection, { type SeasonSectionProps } from './SeasonSection';
-import SmallKeys, { type HistoryAction } from './SmallKeys';
-import StopSection from './StopSection';
-import type { NextToAir, RemoteEpisode, RemoteSection } from './types';
+import RemoteKeys, { type RemoteKeysProps } from './RemoteKeys';
+import type { RemoteSection } from './types';
 import type { RemoteMount } from './useRemoteMount';
 
-type KeysProps = HistoryAction &
-  SeasonSectionProps &
-  Readonly<{
-    /** Titles and stills for the big key (the next-up season is enough). */
-    episodes?: ReadonlyArray<RemoteEpisode>;
-    /** `TvSeries.hasAired`: before that the big key is disabled (“Not aired yet”). */
-    hasAired: boolean;
-    /** A renewed show with no date: when it is probably back (`estimateNote`). */
-    nextSeason?: EstimateNote;
-    /** The reason under a disabled big key (`TvSeries.nextEpisodeToAir`). */
-    nextToAir?: NextToAir | null;
-    seriesId: number;
-  }>;
-
-export type ShowRemoteProps = KeysProps &
+export type ShowRemoteProps = Omit<RemoteKeysProps, 'onLeave'> &
   RemoteMount &
   Readonly<{
     /** The Admin row, admins only: drawn after a rule, after E F W. */
@@ -43,53 +23,6 @@ export type ShowRemoteProps = KeysProps &
     size?: CircleButtonSize;
   }>;
 
-const NO_EPISODES: ReadonlyArray<RemoteEpisode> = [];
-
-function ShowKeys({
-  binge,
-  episodes = NO_EPISODES,
-  extraSection,
-  hasAired,
-  historyHref,
-  nextSeason,
-  mayWait,
-  nextToAir,
-  onEditHistory,
-  seriesId,
-  seriesName,
-}: KeysProps & Readonly<{ extraSection?: RemoteSection; seriesName: string }>) {
-  const marking = useRemoteMarking(seriesId);
-  const models = smallKeys(marking.status);
-  return (
-    <>
-      <BigKey
-        episodes={episodes}
-        hasAired={hasAired}
-        marking={marking}
-        nextSeason={nextSeason}
-        nextToAir={nextToAir}
-        seriesId={seriesId}
-      />
-      <SmallKeys
-        historyHref={historyHref}
-        marking={marking}
-        models={models}
-        onEditHistory={onEditHistory}
-      />
-      <SeasonSection
-        binge={binge}
-        keepOpen
-        marking={marking}
-        mayWait={mayWait}
-        seriesId={seriesId}
-        seriesName={seriesName}
-      />
-      <StopSection marking={marking} seriesName={seriesName} />
-      {extraSection ? <ExtraSection section={extraSection} /> : null}
-    </>
-  );
-}
-
 /**
  * The show page's ⋯ and its Remote: Watched next
  * episode (N), Edit watch history (E), favourites (F), watchlist (W),
@@ -102,6 +35,7 @@ function ShowKeys({
  */
 export default function ShowRemote({
   className,
+  extraSection,
   focusOnMount,
   onClose,
   openOnMount,
@@ -120,7 +54,9 @@ export default function ShowRemote({
       seriesName={seriesName}
       triggerSize={size}
     >
-      <ShowKeys {...keys} seriesName={seriesName} />
+      <RemoteKeys {...keys} keepOpen seriesName={seriesName}>
+        {extraSection ? <ExtraSection section={extraSection} /> : null}
+      </RemoteKeys>
     </Remote>
   );
 }

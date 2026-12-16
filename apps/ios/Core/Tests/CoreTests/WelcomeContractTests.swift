@@ -59,7 +59,7 @@ struct WelcomeContractTests {
         let page = try Self.decoder.decode(WelcomeSuggestions.self, from: Contract.data("app-future/welcome-suggestions/new-fields.json"))
 
         let first = try #require(page.items.first)
-        #expect(first.state == WelcomeState(kind: .unknown, label: "Stopped"))
+        #expect(first.state == WelcomeState(kind: .unknown, label: "Rewatching"))
         #expect(first.state?.isSeen == false)
     }
 

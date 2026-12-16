@@ -23,7 +23,7 @@ function airNote(next: NextToAir): string {
   return `${episodeCode(next)} airs ${date}`;
 }
 
-export type BigKeyModel = Readonly<{
+type BigKeyModel = Readonly<{
   disabled: boolean;
   /** The episode a press marks (the pending one while marking). */
   episode: EpisodeRef | null;
@@ -147,7 +147,7 @@ export function bigKey({
   return episodeKey(nextEpisode, episodes, false);
 }
 
-export type SmallKeyId = 'favorites' | 'history' | 'watchlist';
+type SmallKeyId = 'favorites' | 'history' | 'watchlist';
 
 export type SmallKeyModel = Readonly<{
   /** Toggles only: latched when true (`menuitemcheckbox`, `aria-checked`). */
@@ -190,7 +190,7 @@ export function smallKeys(
   ];
 }
 
-export type WaitKeyModel = Readonly<{
+type WaitKeyModel = Readonly<{
   checked: boolean;
   disabled: boolean;
   label: string;
@@ -266,8 +266,11 @@ const UNAVAILABLE_META = 'Your progress didn’t load';
 /** B and S are off on a stopped series: it waits for nothing */
 const STOPPED_META = 'You stopped this series';
 
+/** Why Stop and Snooze are off before the first episode */
+const NOTHING_WATCHED = 'Nothing watched yet';
+
 /** A key of the This series section: Q (stop) or S (snooze) */
-export type StopKeyModel = Readonly<{
+type StopKeyModel = Readonly<{
   disabled: boolean;
   label: string;
   /**
@@ -361,7 +364,7 @@ export function stopKey({
       meta: place ? `Stopped at ${stopPlace(place)}` : 'Stopped',
     };
   }
-  if (!keep) return off('Nothing watched yet');
+  if (!keep) return off(NOTHING_WATCHED);
   if (nextEpisode === null) {
     return finished
       ? off('Finished: nothing left to stop')
@@ -436,7 +439,7 @@ export function snoozeOffReason({
   | string
   | null {
   if (stopped) return STOPPED_META;
-  if (!keep) return 'Nothing watched yet';
+  if (!keep) return NOTHING_WATCHED;
   if (nextEpisode === null) {
     return finished ? 'Finished: nothing left to snooze' : 'All caught up';
   }

@@ -59,7 +59,7 @@ export type RemoteMarking = Readonly<{
 }>;
 
 /** Wait to binge as the Remote's B reads it */
-export type RemoteWait = Readonly<{
+type RemoteWait = Readonly<{
   /** The stored wait; undefined while the viewer's prefs load */
   stored: WaitSeason | null | undefined;
   /** The viewer's prefs didn't load (the status read failed): B can't say */
@@ -68,7 +68,7 @@ export type RemoteWait = Readonly<{
 }>;
 
 /** Stopped and snoozed as the Remote's Q and S read them */
-export type RemoteStop = Readonly<{
+type RemoteStop = Readonly<{
   /** undefined while the viewer's prefs load */
   stopped: boolean | undefined;
   /** When the snooze runs out, while the show is snoozed (`isSnoozed`) */

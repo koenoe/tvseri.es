@@ -50,7 +50,7 @@ const renderTile = (
 ) => <ServiceTile onToggle={add} provider={provider} />;
 
 /** The welcome's picker: tiles toggle in place rather than leave */
-type Pick = Readonly<{
+type PickMode = Readonly<{
   /** "2 picked", "None picked" */
   count: string;
   picked: ReadonlySet<number>;
@@ -82,7 +82,7 @@ export default function PopularCard({
   onQuery: (query: string) => void;
   onToggle: (provider: WatchProvider) => void;
   onToggleAll: () => void;
-  pick?: Pick;
+  pick?: PickMode;
   placeholder?: ReactNode;
   query: string;
   rest: Rest;

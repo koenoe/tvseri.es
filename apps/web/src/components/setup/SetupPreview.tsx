@@ -90,7 +90,7 @@ const FAN_BASE = cn(
 );
 
 /**
- * Variant 2 Poster Colour Aura: on Watching/Watched, a deeply blurred copy of
+ * The poster's colour aura: on Watching/Watched, a deeply blurred copy of
  * the center poster blooms softly across the right half of the `BAR_GLASS`
  * card; on other steps (or when no poster loaded), a matching brand/cyan aura
  * glows softly in the same spot.
@@ -168,6 +168,31 @@ function ServicesStage({
   );
 }
 
+const FAN_SIDE = {
+  left: cn(FAN_BASE, FAN_LEFT, 'opacity-90'),
+  right: cn(FAN_BASE, FAN_RIGHT, 'opacity-90'),
+} as const;
+
+/** A poster either side of the centre one, a little dimmer */
+function FanSide({
+  side,
+  src,
+}: Readonly<{ side: 'left' | 'right'; src: string }>) {
+  return (
+    <div className={FAN_SIDE[side]} data-slot={FAN_SLOT[side]}>
+      <Image
+        alt=""
+        className="size-full object-cover"
+        height={138}
+        sizes="92px"
+        src={src}
+        unoptimized={!isTmdbImage(src)}
+        width={92}
+      />
+    </div>
+  );
+}
+
 function PosterFanStage({
   mode,
   posters,
@@ -186,41 +211,12 @@ function PosterFanStage({
       ? 'shadow-[inset_0_0_0_1px_rgb(0_255_255/0.42),0_20px_38px_-10px_rgb(0_0_0/0.92)]'
       : 'shadow-[inset_0_0_0_1px_rgb(255_255_255/0.24),0_20px_38px_-10px_rgb(0_0_0/0.92)]',
   );
-  const sideLeftClass = cn(FAN_BASE, FAN_LEFT, 'opacity-90');
-  const sideRightClass = cn(FAN_BASE, FAN_RIGHT, 'opacity-90');
-
-  const leftUnoptimized = left ? !isTmdbImage(left) : undefined;
-  const rightUnoptimized = right ? !isTmdbImage(right) : undefined;
   const centerUnoptimized = !isTmdbImage(center);
 
   return (
     <div className={FAN_FRAME}>
-      {left ? (
-        <div className={sideLeftClass} data-slot={FAN_SLOT.left}>
-          <Image
-            alt=""
-            className="size-full object-cover"
-            height={138}
-            sizes="92px"
-            src={left}
-            unoptimized={leftUnoptimized}
-            width={92}
-          />
-        </div>
-      ) : null}
-      {right ? (
-        <div className={sideRightClass} data-slot={FAN_SLOT.right}>
-          <Image
-            alt=""
-            className="size-full object-cover"
-            height={138}
-            sizes="92px"
-            src={right}
-            unoptimized={rightUnoptimized}
-            width={92}
-          />
-        </div>
-      ) : null}
+      {left ? <FanSide side="left" src={left} /> : null}
+      {right ? <FanSide side="right" src={right} /> : null}
       <div className={centerClass} data-slot={FAN_SLOT.center}>
         <Image
           alt=""

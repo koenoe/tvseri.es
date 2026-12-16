@@ -52,27 +52,26 @@ type Props = Readonly<{
  * (the welcome) it is a toggle named by the service.
  */
 function ServiceTile({ className, onToggle, pressed, provider }: Props) {
-  const look = TILE_LOOK;
   const toggle = pressed !== undefined;
   const name = serviceName(provider);
   const label = toggle ? name : `Add ${name}`;
   const classes = cn(
     'group relative flex min-w-0 cursor-pointer select-none flex-col items-center rounded-16 text-center transition-[background-color,box-shadow,color,scale] duration-150 ease-out active:scale-96',
-    look.tile,
+    TILE_LOOK.tile,
     toggle && TOGGLE_LOOK.tile,
     className,
   );
   const imageClasses = cn(
     'aspect-square shrink-0',
     toggle && 'max-md:size-11',
-    toggle ? TOGGLE_LOOK.image : look.imageClass,
+    toggle ? TOGGLE_LOOK.image : TILE_LOOK.imageClass,
   );
   const badgeClasses = cn(
     'absolute top-2 right-2 flex size-5 items-center justify-center rounded-full transition-[background-color,color,opacity] duration-150',
     toggle && 'max-md:top-1.5 max-md:right-1.5 max-md:size-[18px]',
-    toggle ? TOGGLE_LOOK.badge : look.badge,
+    toggle ? TOGGLE_LOOK.badge : TILE_LOOK.badge,
   );
-  const labelClasses = cn('max-w-full truncate', look.label);
+  const labelClasses = cn('max-w-full truncate', TILE_LOOK.label);
   const handleClick = useCallback(
     () => onToggle(provider),
     [onToggle, provider],
@@ -90,10 +89,10 @@ function ServiceTile({ className, onToggle, pressed, provider }: Props) {
       <Image
         alt=""
         className={imageClasses}
-        height={look.image}
+        height={TILE_LOOK.image}
         src={provider.logo}
         unoptimized={unoptimized}
-        width={look.image}
+        width={TILE_LOOK.image}
       />
       <span className={labelClasses}>{name}</span>
       <span aria-hidden="true" className={badgeClasses}>

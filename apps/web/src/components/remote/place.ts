@@ -17,7 +17,7 @@ import {
  */
 export type RemotePlacement = 'below' | 'below-start' | 'side';
 
-export type RemotePosition = Readonly<{
+type RemotePosition = Readonly<{
   left: number;
   /** The ⋯'s centre relative to the panel: the grow's transform-origin. */
   originX: number;

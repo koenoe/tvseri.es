@@ -127,11 +127,14 @@ export default function useOverlaySearch({
 
   // Stop at once, not after the fade: a pending Enter-ahead answer landing
   // during the fade must not navigate.
-  const close = useCallback(() => {
+  const halt = useCallback(() => {
     controller.dispose();
     target.cancel();
+  }, [controller, target]);
+  const close = useCallback(() => {
+    halt();
     onClose();
-  }, [controller, onClose, target]);
+  }, [halt, onClose]);
 
   // stable, so a keystroke doesn't re-render the results (memo `SearchBody`)
   const choose = useCallback(
@@ -152,18 +155,14 @@ export default function useOverlaySearch({
     enter: () => controller.enter(env),
     /** The overlay has closed: stop, and forget a search that was dismissed. */
     finish: () => {
-      controller.dispose();
-      target.cancel();
+      halt();
       if (!session.navigated.current) {
         forgetSession(session.historyKey);
       }
       return session.navigated.current;
     },
     /** Closed from outside (⌘K again): stop the search at once. */
-    halt: () => {
-      controller.dispose();
-      target.cancel();
-    },
+    halt,
     input: (query: string) => {
       // typing on: the next answer marks its own first result
       target.cancel();

@@ -72,6 +72,8 @@ struct WelcomeCover: View {
             .environment(\.toastCenter, run.toast)
             .environment(\.pageGroundSource, PageGroundSource(pageInk))
             .environment(\.welcomeRailScrollGuard, railScrollGuard)
+            // A full-screen cover over the tabs: no vertical bar to clear.
+            .environment(\.drawsSideBar, false)
             .preferredColorScheme(.dark)
             .onChange(of: session.flow.part) { run.search.reset() }
             .task {

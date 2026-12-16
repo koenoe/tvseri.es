@@ -83,6 +83,16 @@ struct DuoOverlayHost<Target: DuoOverlay, Sheet: View, CardHeader: View, CardBod
     }
 }
 
+extension EnvironmentValues {
+    /// Whether the screen draws the Duo's vertical bar (the tab bar beside
+    /// the page), whose room the side safe area keeps. A screen that covers
+    /// the tabs draws none (the welcome's full-screen cover): its closed
+    /// card and wide modal then span the window less their 8 pt margins,
+    /// as a system sheet would, instead of leaving the bar's room empty
+    /// with the page showing through it (owner, 16 Dec).
+    @Entry var drawsSideBar = true
+}
+
 extension View {
     /// Presents `presenter`'s overlays in the pose's form (`DuoOverlayHost`).
     func duoOverlays<Target: DuoOverlay, Sheet: View, CardHeader: View, CardBody: View, CardFill: View, Panels: View>(

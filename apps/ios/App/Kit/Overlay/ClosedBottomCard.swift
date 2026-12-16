@@ -109,6 +109,7 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.pose) private var pose
     @Environment(\.windowSafeTop) private var windowSafeTop
+    @Environment(\.drawsSideBar) private var drawsSideBar
     @State private var expanded = false
     @State private var motion = ClosedCardMotion()
 
@@ -173,7 +174,11 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                     .padding(.leading, Spacing.s8)
                     .padding(.trailing, trailingPadding)
                     .padding(.bottom, Spacing.s8)
-                    .modifier(HorizontalSafeAreaBypass(enabled: trailingBarInset != nil))
+                    // Past the bar's safe area when its room is known
+                    // (the shell's measure), or when there's no bar to
+                    // clear: the card is then the window's width less its
+                    // 8 pt margins.
+                    .modifier(HorizontalSafeAreaBypass(enabled: trailingBarInset != nil || !drawsSideBar))
                     .environment(\.colorScheme, isLight ? .light : .dark)
                     .animation(reduceMotion ? .none : .snappy(duration: 0.28), value: expanded)
                     .accessibilityAddTraits(.isModal)

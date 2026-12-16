@@ -1,0 +1,47 @@
+import QuartzCore
+import UIKit
+
+/// Counts the display's frames from `init` to `stop()`: how many were drawn,
+/// at what rate, and how many were missed (a gap of more than a frame and a
+/// half between two).
+@MainActor
+final class FrameGaps: NSObject {
+    struct Report {
+        let frames: Int
+        let rate: Double
+        let dropped: Int
+        let longest: Duration
+    }
+
+    private var link: CADisplayLink?
+    private var last: CFTimeInterval?
+    private var gaps: [CFTimeInterval] = []
+    private var frameDuration: CFTimeInterval = 1.0 / 120
+
+    override init() {
+        super.init()
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    func stop() -> Report {
+        link?.invalidate()
+        link = nil
+        let longest = gaps.max() ?? 0
+        return Report(
+            frames: gaps.count,
+            rate: 1 / frameDuration,
+            dropped: gaps.filter { $0 > frameDuration * 1.5 }.count,
+            longest: .nanoseconds(Int64(longest * 1_000_000_000))
+        )
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        let duration = link.targetTimestamp - link.timestamp
+        if duration > 0 { frameDuration = duration }
+        if let last { gaps.append(link.timestamp - last) }
+        last = link.timestamp
+    }
+}

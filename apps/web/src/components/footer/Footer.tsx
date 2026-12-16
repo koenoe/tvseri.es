@@ -9,11 +9,9 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import Logo from '@/components/ui/Logo';
 import cn from '@/lib/cn';
-
+import { REPO_URL } from '@/lib/repoUrl';
 import { JustWatchLogo, TmdbLogo } from './CreditLogos';
 import FooterToastClearance from './FooterToastClearance';
-
-const REPO_URL = 'https://github.com/koenoe/tvseri.es';
 
 /** The logo links: a 10px logo, a 24px hit area (WCAG 2.5.8) */
 const CREDIT =

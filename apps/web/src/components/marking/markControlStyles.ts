@@ -8,16 +8,10 @@ import cn from '@/lib/cn';
  */
 export type MarkLook = 'decade' | 'landing';
 
-/** The buttons' size beyond `md`, the same for the pair and the one button */
-export const BUTTON: Readonly<Record<MarkLook, string>> = {
-  decade: 'has-[>svg:first-child]:pl-4',
-  landing: 'has-[>svg:first-child]:pl-4',
-};
+/** The buttons' size beyond `md`, the same in both looks, for the pair and the one button */
+export const BUTTON = 'has-[>svg:first-child]:pl-4';
 
-export const ICON: Readonly<Record<MarkLook, IconSize>> = {
-  decade: 15,
-  landing: 15,
-};
+export const ICON: IconSize = 15;
 
 /** The pair's gap (the tile's 8/12, the card's 12) */
 export const PAIR: Readonly<Record<MarkLook, string>> = {

@@ -10,31 +10,25 @@ import type { ControlState } from '@/lib/marking/controlState';
 import { type LinkState, ON_WATCHLIST } from '@/lib/marking/faceWords';
 import { useShowActions } from '@/lib/marking/showActions';
 
-import {
-  BUTTON,
-  FACT,
-  ICON,
-  type MarkLook,
-  ON_FILL,
-} from './markControlStyles';
+import { BUTTON, FACT, ICON, ON_FILL } from './markControlStyles';
 import { linkFace, type MarkShow } from './singleFace';
 
 export type SingleState = Exclude<ControlState, { kind: 'new' }>;
 
-type Props = Readonly<{ look: MarkLook; show: MarkShow; state: SingleState }>;
+type Props = Readonly<{ show: MarkShow; state: SingleState }>;
 
 /**
  * "On watchlist" (filled bookmark) removes the series from the watchlist; the
  * others open the series page (`linkFace`).
  */
-export default function MarkSingle({ look, show, state }: Props) {
+export default function MarkSingle({ show, state }: Props) {
   if (state.kind === 'watchlist') {
-    return <OnWatchlist look={look} show={show} />;
+    return <OnWatchlist show={show} />;
   }
-  return <SeriesLink look={look} show={show} state={state} />;
+  return <SeriesLink show={show} state={state} />;
 }
 
-function OnWatchlist({ look, show }: Omit<Props, 'state'>) {
+function OnWatchlist({ show }: Omit<Props, 'state'>) {
   const actions = useShowActions();
   const { id, title } = show;
   const prepare = useCallback(() => actions.prepare(id), [actions, id]);
@@ -42,14 +36,14 @@ function OnWatchlist({ look, show }: Omit<Props, 'state'>) {
     () => actions.toggleWatchlist({ id, title }),
     [actions, id, title],
   );
-  const classes = cn(BUTTON[look], 'w-full', ON_FILL);
+  const classes = cn(BUTTON, 'w-full', ON_FILL);
   const name = `Remove ${title} from your watchlist`;
   return (
     <Button
       aria-label={name}
       className={classes}
       icon={bookmarkGlyph}
-      iconSize={ICON[look]}
+      iconSize={ICON}
       onClick={remove}
       onFocus={prepare}
       onPointerEnter={prepare}
@@ -62,18 +56,17 @@ function OnWatchlist({ look, show }: Omit<Props, 'state'>) {
 }
 
 function SeriesLink({
-  look,
   show,
   state,
 }: Omit<Props, 'state'> & Readonly<{ state: LinkState }>) {
   const face = linkFace(state, show);
-  const classes = cn(BUTTON[look], 'w-full');
+  const classes = cn(BUTTON, 'w-full');
   return (
     <ButtonLink
       className={classes}
       href={face.href}
       icon={face.glyph}
-      iconSize={ICON[look]}
+      iconSize={ICON}
       variant="outline"
     >
       {face.fact ? (

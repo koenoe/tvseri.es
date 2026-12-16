@@ -21,7 +21,7 @@ export default function useHeaderLook(): Readonly<{
   const named = useNamedHeader() !== null;
   // While the phone menu is open the header is the transparent bar at the
   // top over its glass; opened from the pill, the pill settles into the bar
-  // (the same 300ms morph) and comes back on close
+  // (the same 240ms morph) and comes back on close
   const phoneMenu = useHeaderStore((state) => isPhone && state.menuOpen);
   // Scrolled on a landing's phone page the header is the name bar, whichever
   // way the page scrolls (the pill and the hidden bar step aside)

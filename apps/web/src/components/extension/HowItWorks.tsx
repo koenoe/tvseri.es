@@ -19,10 +19,8 @@ import {
 } from '@/lib/extension/howItWorksHash';
 import { createLoader } from '@/lib/lazy/createLoader';
 import { useLoader } from '@/lib/lazy/useLoader';
-
+import { REPO_URL } from '@/lib/repoUrl';
 import { ACROSS, DIALOG_WIDTH, DOWN } from './drawingLayout';
-
-const REPO_URL = 'https://github.com/koenoe/tvseri.es';
 
 // The drawing is most of the dialog's weight: load it on first open or
 // when a pointer or focus reaches an opener, not with the page

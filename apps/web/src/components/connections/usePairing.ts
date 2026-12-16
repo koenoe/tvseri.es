@@ -128,7 +128,7 @@ const failureText = (
     : null;
 };
 
-const countdownOf = (remaining: number): string => {
+const clockOf = (remaining: number): string => {
   const minutes = Math.floor(remaining / 60_000);
   const seconds = Math.floor((remaining % 60_000) / 1000);
   return `${minutes}:${pad2(seconds)}`;
@@ -464,7 +464,7 @@ export default function usePairing(
   const countdown: Countdown = code
     ? {
         left: codeLifeLeft(now, mintedAt, code.expiresAt),
-        text: countdownOf(Math.max(0, code.expiresAt - now)),
+        text: clockOf(Math.max(0, code.expiresAt - now)),
       }
     : { left: 0, text: '' };
   const shown = quiet ? null : (code?.code ?? null);

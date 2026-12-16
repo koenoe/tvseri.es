@@ -2,7 +2,6 @@ import profilePath from '@/lib/routing/profilePath';
 import statsPath from '@/lib/routing/statsPath';
 
 type MenuId =
-  | 'calendar'
   | 'discover'
   | 'history'
   | 'home'

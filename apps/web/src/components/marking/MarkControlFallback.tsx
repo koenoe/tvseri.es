@@ -40,18 +40,18 @@ export default function MarkControlFallback({
       <span {...SIGNED_IN_PROPS} className="hidden">
         <span className={ghosts}>
           <ButtonFace
-            className={BUTTON[look]}
+            className={BUTTON}
             icon={plusGlyph}
-            iconSize={ICON[look]}
+            iconSize={ICON}
             size="md"
             variant="primary"
           >
             Watchlist
           </ButtonFace>
           <ButtonFace
-            className={BUTTON[look]}
+            className={BUTTON}
             icon={EYE}
-            iconSize={ICON[look]}
+            iconSize={ICON}
             size="md"
             variant="outline"
           >

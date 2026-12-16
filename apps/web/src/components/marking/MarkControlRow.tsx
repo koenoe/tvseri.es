@@ -125,7 +125,7 @@ export default function MarkControlRow({
           data-layer="single"
           key={singleLayerId}
         >
-          <MarkSingle look={look} show={show} state={drawn} />
+          <MarkSingle show={show} state={drawn} />
         </span>
       ) : null}
     </span>

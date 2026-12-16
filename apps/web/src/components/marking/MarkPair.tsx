@@ -23,7 +23,7 @@ export default function MarkPair({
   const prepare = () => actions.prepare(id);
   const add = () => actions.toggleWatchlist({ id, title });
   const seen = () => actions.markShowWatched({ id, title });
-  const solid = cn(BUTTON[look], SOLID);
+  const solid = cn(BUTTON, SOLID);
   const addName = `Add ${title} to your watchlist`;
   const seenName = `Mark ${title} as seen`;
   return (
@@ -32,7 +32,7 @@ export default function MarkPair({
         aria-label={addName}
         className={solid}
         icon={plusGlyph}
-        iconSize={ICON[look]}
+        iconSize={ICON}
         onClick={add}
         onFocus={prepare}
         onPointerEnter={prepare}
@@ -42,9 +42,9 @@ export default function MarkPair({
       </Button>
       <Button
         aria-label={seenName}
-        className={BUTTON[look]}
+        className={BUTTON}
         icon={eyeGlyph}
-        iconSize={ICON[look]}
+        iconSize={ICON}
         onClick={seen}
         onFocus={prepare}
         onPointerEnter={prepare}

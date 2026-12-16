@@ -77,7 +77,7 @@ function isVisibleAt(
 const WIDTHS = [390, 767, 768, 900, 1023, 1024, 1440] as const;
 const HEIGHTS = [
   667, 800, 913, 914, 943, 944, 960, 961, 1051, 1052, 1059, 1060, 1189, 1190,
-  1270, 1271, 1400,
+  1270, 1271, 1327, 1328, 1400,
 ] as const;
 
 describe('serviceRestingCount', () => {
@@ -86,7 +86,9 @@ describe('serviceRestingCount', () => {
   it('lays the tiles out 3, 5 and 7 across', () => {
     expect(serviceRestingCount(390, 800)).toBe(6);
     expect(serviceRestingCount(768, 800)).toBe(10);
-    expect(serviceRestingCount(1023, 914)).toBe(15);
+    // a tablet's two-line title: its rows wait one row's height longer
+    expect(serviceRestingCount(768, 1024)).toBe(10);
+    expect(serviceRestingCount(1023, 1052)).toBe(15);
     expect(serviceRestingCount(1024, 800)).toBe(14);
   });
 });

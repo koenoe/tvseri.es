@@ -32,7 +32,9 @@ export default function TopBar({
       {indicator ?? <span />}
       {onLater ? (
         <Button
-          className="pointer-events-auto justify-self-end"
+          // -mr-3.5 takes back the pill's padding: the words end on the
+          // column's edge, under the bar's Continue
+          className="pointer-events-auto -mr-3.5 justify-self-end"
           onClick={onLater}
           size="sm"
           variant="quiet"

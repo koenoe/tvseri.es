@@ -16,6 +16,8 @@ const clamp = (value: number, min: number, max: number): number =>
 //   >= 914px → 3 rows (9 / 15 / 21)
 //   >= 1052px → 4 rows (12 / 20 / 28)
 //   >= 1190px → 5 rows (15 / 25 / 35)
+// From md to lg the title takes two lines, a row's height more: each row
+// there waits 138px longer, so the card clears the floating Skip on a tablet
 // ---------------------------------------------------------------------------
 
 export const SERVICE_MAX_SLOTS = 35;
@@ -28,11 +30,13 @@ export const SERVICE_SLOT_INDICES: ReadonlyArray<number> = Array.from(
 const serviceCols = (width: number) =>
   width >= 1024 ? 7 : width >= 768 ? 5 : 3;
 
-const serviceRows = (height: number) =>
-  clamp(Math.floor((height - 500) / 138), 2, 5);
+const serviceRows = (width: number, height: number) => {
+  const title = width >= 768 && width < 1024 ? 138 : 0;
+  return clamp(Math.floor((height - 500 - title) / 138), 2, 5);
+};
 
 export function serviceRestingCount(width: number, height: number): number {
-  return serviceCols(width) * serviceRows(height);
+  return serviceCols(width) * serviceRows(width, height);
 }
 
 /**
@@ -54,9 +58,9 @@ const SHOW_FROM_ROWS = [
     cols: 5,
     show: [
       'md:max-lg:flex',
-      'md:max-lg:[@media(min-height:914px)]:flex',
       'md:max-lg:[@media(min-height:1052px)]:flex',
       'md:max-lg:[@media(min-height:1190px)]:flex',
+      'md:max-lg:[@media(min-height:1328px)]:flex',
     ],
   },
   {

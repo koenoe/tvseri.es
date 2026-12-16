@@ -7,6 +7,9 @@ import SwiftUI
 struct ServiceLogo: View {
     let service: StreamingService
     let size: CGFloat
+    /// The board's corner for the size unless a place sets its own (Finish
+    /// setting up's stage keeps its tiles' 13 and 12).
+    var cornerRadius: CGFloat?
 
     var body: some View {
         LogoMark(url: service.logo) {
@@ -17,7 +20,7 @@ struct ServiceLogo: View {
                 .background(.white.opacity(0.08))
         }
         .frame(width: size, height: size)
-        .clipShape(.rect(cornerRadius: Self.radius(size)))
+        .clipShape(.rect(cornerRadius: cornerRadius ?? Self.radius(size)))
         .accessibilityHidden(true)
     }
 

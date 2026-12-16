@@ -119,10 +119,12 @@ struct WelcomeServicesStep: View {
                     Text(verbatim: CountryFlag.emoji(page.region.code))
                         .font(.system(size: 14))
                         .accessibilityHidden(true)
+                    // wraps, never cut off (the web's `RegionLine`): closed, the
+                    // country and where it came from take two lines
                     Text(verbatim: Welcome.fill(welcome.region.line, ["country": page.region.inSentence, "origin": origin]))
                         .kitFont(.meta)
                         .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                     Button {
                         withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
                             pickingRegion.toggle()

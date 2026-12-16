@@ -152,44 +152,34 @@ struct SetupPreviewStage: View {
         }
     }
 
-    private struct PreviewTile: Identifiable {
-        let id: String
-        let color: Color
-        let picked: Bool
-        let opacity: Double
+    /// A tile's snapshot frame: the service it draws, by the server's name
+    /// and logo.
+    static func frameName(_ service: AppSetup.Preview.Service) -> String {
+        "setup-service \(service.name) \(service.logo)"
     }
 
-    /// Balanced 3×2 grid of native streaming-app tiles (App Review safe).
+    /// The grid's first row draws full; the second steps back, unless it
+    /// holds the member's own.
+    private static let subtleFrom = 3
+
+    /// The services step's 3×2 grid: the server's services by their own
+    /// logos (the member's own ticked, else the region's most popular);
+    /// none when the answer names none.
     private var servicesGrid: some View {
-        let tiles: [PreviewTile] = [
-            PreviewTile(id: "play.tv.fill", color: Color(red: 0.85, green: 0.08, blue: 0.14), picked: true, opacity: 1),
-            PreviewTile(id: "tv.fill", color: Color(red: 0.22, green: 0.23, blue: 0.25), picked: true, opacity: 1),
-            PreviewTile(id: "sparkles.tv.fill", color: Color(red: 0.0, green: 0.42, blue: 0.98), picked: false, opacity: 1),
-            PreviewTile(id: "film.fill", color: Color(red: 0.92, green: 0.64, blue: 0.12), picked: false, opacity: 0.58),
-            PreviewTile(id: "play.rectangle.fill", color: Color(red: 0.95, green: 0.24, blue: 0.56), picked: false, opacity: 0.58),
-            PreviewTile(id: "waveform.circle.fill", color: Color(red: 0.04, green: 0.62, blue: 0.72), picked: false, opacity: 0.58),
-        ]
-        return LazyVGrid(
+        LazyVGrid(
             columns: Array(repeating: GridItem(.fixed(54), spacing: 10), count: 3),
             spacing: 10
         ) {
-            ForEach(tiles) { item in
+            ForEach(Array(preview.services.enumerated()), id: \.element.id) { index, service in
                 ZStack(alignment: .topTrailing) {
-                    RoundedRectangle(cornerRadius: 13)
-                        .fill(item.color.gradient)
-                        .frame(width: 54, height: 54)
-                        .overlay {
-                            Image(systemName: item.id)
-                                .font(.system(size: 20, weight: .semibold))
-                                .foregroundStyle(.white)
-                        }
+                    ServiceLogo(service: service.streamingService, size: 54, cornerRadius: 13)
                         .overlay {
                             RoundedRectangle(cornerRadius: 13)
                                 .strokeBorder(.white.opacity(0.14), lineWidth: 1)
                         }
                         .shadow(color: .black.opacity(0.55), radius: 10, y: 6)
 
-                    if item.picked {
+                    if service.picked {
                         Circle()
                             .fill(.white)
                             .frame(width: 18, height: 18)
@@ -201,7 +191,8 @@ struct SetupPreviewStage: View {
                             .offset(x: 4, y: -4)
                     }
                 }
-                .opacity(item.opacity)
+                .opacity(!service.picked && index >= Self.subtleFrom ? 0.58 : 1)
+                .recordsSnapshotFrame(Self.frameName(service))
             }
         }
     }
@@ -328,38 +319,28 @@ struct SetupPreviewStage: View {
         }
     }
 
-    private struct SyncSourceTile: Identifiable {
-        let id: String
-        let color: Color
-        let yOffset: CGFloat
-        let zIndex: Double
-    }
+    /// The history stack's stagger, front to back.
+    private static let stackOffsets: [CGFloat] = [0, 4, -4]
 
-    /// High-contrast stacked source tiles flowing into tvseri.es (App Review safe).
+    /// The server's services that bring history in (the ones that sync,
+    /// then Plex), stacked by their own logos and flowing into tvseri.es;
+    /// the wire and tvseri.es alone when the answer names none.
     private var historySync: some View {
-        let sources: [SyncSourceTile] = [
-            SyncSourceTile(id: "play.rectangle.fill", color: Color(red: 0.85, green: 0.08, blue: 0.14), yOffset: 0, zIndex: 3),
-            SyncSourceTile(id: "tv.fill", color: Color(red: 0.0, green: 0.42, blue: 0.98), yOffset: 4, zIndex: 2),
-            SyncSourceTile(id: "bolt.fill", color: Color(red: 0.92, green: 0.64, blue: 0.12), yOffset: -4, zIndex: 1),
-        ]
+        let sources = Array(preview.services.prefix(Self.stackOffsets.count).enumerated())
         return HStack(spacing: Spacing.s16) {
-            HStack(spacing: -12) {
-                ForEach(sources) { item in
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(item.color.gradient)
-                        .frame(width: 48, height: 48)
-                        .overlay {
-                            Image(systemName: item.id)
-                                .font(.system(size: 18, weight: .semibold))
-                                .foregroundStyle(.white)
-                        }
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 12)
-                                .strokeBorder(.white.opacity(0.16), lineWidth: 1)
-                        }
-                        .offset(y: item.yOffset)
-                        .zIndex(item.zIndex)
-                        .shadow(color: .black.opacity(0.6), radius: 10, y: 6)
+            if !sources.isEmpty {
+                HStack(spacing: -12) {
+                    ForEach(sources, id: \.element.id) { index, service in
+                        ServiceLogo(service: service.streamingService, size: 48, cornerRadius: 12)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .strokeBorder(.white.opacity(0.16), lineWidth: 1)
+                            }
+                            .offset(y: Self.stackOffsets[index])
+                            .zIndex(Double(sources.count - index))
+                            .shadow(color: .black.opacity(0.6), radius: 10, y: 6)
+                            .recordsSnapshotFrame(Self.frameName(service))
+                    }
                 }
             }
 

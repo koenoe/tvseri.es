@@ -122,21 +122,34 @@ extension WindowSuites {
             }
         }
 
-        @Test(arguments: ["closed", "tall", "wide", "promax"])
-        func finishSettingUpRowRendersCleanlyAcrossDuoPoses(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
-            let setup = AppSetup(
-                action: "Bring in watch history",
-                bars: [
-                    .init(done: true, part: .services),
-                    .init(done: true, part: .watching),
-                    .init(done: true, part: .watched),
-                    .init(done: true, part: .username),
-                    .init(done: false, part: .history),
-                ],
-                body: "Connect a service and every episode you’ve watched there comes in, with its date, and keeps coming in.",
-                count: "4 of 5",
-                doneCount: 4,
+        /// The art's services as the server names them (`preview.services`).
+        private static let stageServices: [SetupPart: [AppSetup.Preview.Service]] = [
+            .services: [
+                .init(connection: "netflix", id: 8, logo: "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", name: "Netflix"),
+                .init(connection: "bbc", id: 38, logo: "https://image.tmdb.org/t/p/w92/nc8Tpsr8SqCbsTUogPDD06gGzB3.jpg", name: "BBC iPlayer"),
+                .init(connection: "appletv", id: 350, logo: "https://image.tmdb.org/t/p/w92/mcbz1LgtErU9p4UdbZ0rG6RTWHX.jpg", name: "Apple TV+"),
+                .init(connection: "prime", id: 9, logo: "https://image.tmdb.org/t/p/w92/pvske1MyAoymrs5bguRfVqYiM9a.jpg", name: "Prime Video"),
+                .init(connection: "disney", id: 337, logo: "https://image.tmdb.org/t/p/w92/97yvRBw1GzX7fXprcF80er19ot.jpg", name: "Disney+"),
+                .init(id: 41, logo: "https://image.tmdb.org/t/p/w92/itvx.jpg", name: "ITVX"),
+            ],
+            .history: [
+                .init(connection: "netflix", id: 8, logo: "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", name: "Netflix"),
+                .init(connection: "prime", id: 9, logo: "https://image.tmdb.org/t/p/w92/pvske1MyAoymrs5bguRfVqYiM9a.jpg", name: "Prime Video"),
+                .init(id: 0, logo: "https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg", name: "Plex"),
+            ],
+        ]
+
+        private static func setup(at next: SetupPart, services: [AppSetup.Preview.Service]) -> AppSetup {
+            let parts: [SetupPart] = [.services, .watching, .watched, .username, .history]
+            let done = next == .history ? 4 : 0
+            return AppSetup(
+                action: next == .history ? "Connect a service" : "Pick services",
+                bars: parts.enumerated().map { .init(done: $0.offset < done, part: $0.element) },
+                body: next == .history
+                    ? "Connect a service and every episode you’ve watched there comes in with its date, then each new one as you watch."
+                    : "Pick the services you use. Every series page then says whether it’s on one of yours.",
+                count: "\(done) of 5",
+                doneCount: done,
                 empty: .init(
                     thisWeek: .init(
                         action: "Add series you follow",
@@ -146,45 +159,90 @@ extension WindowSuites {
                     )
                 ),
                 handle: "koen",
-                heading: "Bring in your watch history",
-                line: "Bring in your history next · 4 of 5 done",
-                next: .history,
+                heading: next == .history ? "Bring in your watch history" : "Where do you watch?",
+                line: next == .history ? "Bring in your history next · 4 of 5 done" : "Your services next · 0 of 5 done",
+                next: next,
                 posters: [],
-                preview: .init(address: "tvseri.es/u/", available: "Available · yours immediately", code: "S02E05", you: "you"),
+                preview: .init(address: "tvseri.es/u/", available: "Available · yours immediately", code: "S02E05", services: services, you: "you"),
                 title: "Finish setting up",
                 total: 5
             )
-            let sample = VStack(alignment: .leading, spacing: Spacing.s32) {
-                FinishSettingUpRow(setup: setup)
-                VStack(alignment: .leading, spacing: Spacing.headGap) {
-                    SectionHeader(
-                        verbatim: "This week for you",
-                        subtitle: "From the series you follow",
-                        subtitleGlyph: .calendar13,
-                        style: .row
+        }
+
+        /// Finish setting up in every pose, at the services and history
+        /// steps: open wide its stage draws exactly the server's services
+        /// (their names and logos), nothing invented; with none named it
+        /// draws no service tiles at all.
+        @Test(arguments: ["closed", "tall", "wide", "promax"], [SetupPart.services, .history])
+        func finishSettingUpRowDrawsTheServersServices(_ poseName: String, _ next: SetupPart) async throws {
+            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
+            let services = try #require(Self.stageServices[next])
+            for named in [services, []] {
+                let setup = Self.setup(at: next, services: named)
+                let sample = VStack(alignment: .leading, spacing: Spacing.s32) {
+                    FinishSettingUpRow(setup: setup)
+                    VStack(alignment: .leading, spacing: Spacing.headGap) {
+                        SectionHeader(
+                            verbatim: "This week for you",
+                            subtitle: "From the series you follow",
+                            subtitleGlyph: .calendar13,
+                            style: .row
+                        )
+                        SetupEmptyCard(empty: setup.empty.thisWeek, glyph: .calendar18)
+                    }
+                }
+                .padding(Spacing.page)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(Color(.ground))
+
+                let model = DemoServices.model(.signedIn)
+                await model.refresh()
+                SnapshotFrames.frames = [:]
+                SnapshotFrames.clearMounted()
+                let window = try SnapshotWindow.show(sample.environment(model), in: pose)
+                defer { window.isHidden = true }
+                AccessibilityTree.enable()
+
+                let button = await element(in: window) { $0 == setup.action }
+                #expect(button != nil, "\(poseName): missing Finish setting up's button")
+
+                let drawn = Set(SnapshotFrames.mounted.filter { $0.key.hasPrefix("setup-service ") && $0.value > 0 }.keys)
+                // the stage shows only where the card is wide; wherever it
+                // draws, it draws the server's services and nothing else
+                if named.isEmpty {
+                    #expect(drawn.isEmpty, "\(poseName) \(next): invented tiles \(drawn)")
+                } else if !drawn.isEmpty {
+                    #expect(drawn == Set(named.map(SetupPreviewStage.frameName)), "\(poseName) \(next): the stage drew \(drawn)")
+                }
+
+                if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"], !named.isEmpty {
+                    SnapshotPNG.write(
+                        SnapshotWindow.draw(window),
+                        to: URL(filePath: folder).appending(path: "welcome-setup-row-\(next.rawValue)-\(poseName).png")
                     )
-                    SetupEmptyCard(empty: setup.empty.thisWeek, glyph: .calendar18)
                 }
             }
-            .padding(Spacing.page)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Color(.ground))
+        }
 
+        /// Open wide, the stage is on screen, so it draws them all.
+        @Test func finishSettingUpRowsStageDrawsEveryServiceOpenWide() async throws {
+            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == "wide" })
+            let services = try #require(Self.stageServices[.services])
+            let setup = Self.setup(at: .services, services: services)
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            let window = try SnapshotWindow.show(sample.environment(model), in: pose)
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let window = try SnapshotWindow.show(
+                FinishSettingUpRow(setup: setup).padding(Spacing.page).environment(model),
+                in: pose
+            )
             defer { window.isHidden = true }
-            AccessibilityTree.enable()
-
-            let button = await element(in: window) { $0 == setup.action }
-            #expect(button != nil, "\(poseName): missing Finish setting up Continue button")
-
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                SnapshotPNG.write(
-                    SnapshotWindow.draw(window),
-                    to: URL(filePath: folder).appending(path: "welcome-setup-row-\(poseName).png")
-                )
-            }
+            let expected = Set(services.map(SetupPreviewStage.frameName))
+            let drewAll = await SnapshotWindow.frames(until: {
+                expected.isSubset(of: Set(SnapshotFrames.mounted.filter { $0.value > 0 }.keys))
+            }, limit: 240)
+            #expect(drewAll, "open wide the stage never drew the server's six services")
         }
 
         private func element(in window: UIWindow, where matches: @escaping (String) -> Bool) async -> NSObject? {

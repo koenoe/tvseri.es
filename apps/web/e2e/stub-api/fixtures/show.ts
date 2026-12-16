@@ -142,12 +142,13 @@ const catalogue: readonly StubRoute[] = [
     path: '/series/:id/binge',
   },
   {
-    // the profile's shows too: marking reads their seasons' episodes
+    // the profile's and the Discover catalogue's shows too: marking reads
+    // their seasons' episodes (the welcome's tiles are catalogue shows)
     handle: (request) => {
       const id = toNumber(request.params.id);
       const show =
         showOf(request.params.id) ??
-        (id === null ? undefined : profileStubShow(id));
+        (id === null ? undefined : (catalogueShow(id) ?? profileStubShow(id)));
       if (!show) {
         return undefined;
       }

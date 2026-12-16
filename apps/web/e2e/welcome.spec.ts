@@ -46,7 +46,18 @@ test.describe('welcome (/welcome)', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'What are you watching?' }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Skip this step' }).click();
+    // A suggestion marks through the series' own seasons: the tile then
+    // carries its state
+    const tile = page.locator('[data-welcome-tile] button').first();
+    const title = (await tile.getAttribute('aria-label')) ?? '';
+    await tile.click();
+    await page.getByRole('button', { name: 'Just started' }).click();
+    await expect(tile).toHaveAccessibleName(
+      new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, .+`),
+    );
+    await page
+      .getByRole('button', { name: /^(Continue|Skip this step)/ })
+      .click();
 
     await expect(
       page.getByRole('heading', { level: 1, name: 'What have you watched?' }),

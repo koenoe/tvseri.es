@@ -27,4 +27,14 @@ describe('withProviderColors', () => {
     ]);
     expect(detect).toHaveBeenCalledWith(expect.objectContaining({ paths: [] }));
   });
+
+  it('leaves a plan its own colour: Netflix with Ads is its own pick', async () => {
+    const [plan] = await withProviderColors([
+      { id: 1796, logoPath: '/ads.jpg', name: 'Netflix Standard with Ads' },
+    ]);
+    expect(detect).toHaveBeenCalledWith(
+      expect.objectContaining({ paths: ['/ads.jpg'] }),
+    );
+    expect(plan?.color).not.toBe('#E50914');
+  });
 });

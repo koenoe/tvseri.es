@@ -8,7 +8,8 @@ extension WindowSuites {
     /// Where sign-in starts (DESIGN.md, Sign in; board A2): the scene's
     /// Apple button at Keep browsing's size with the line under them, the
     /// other ways in the shell's sheet or card (open wide the line's
-    /// popover), and the no-scene card that every other entry point opens.
+    /// popover), and the no-scene prompt every other entry point opens:
+    /// Apple, then every other way as a row, fitted to them in every pose.
     /// With `SNAPSHOT_DIR` set each test writes its shots there.
     @MainActor
     struct SignInEntryTests {
@@ -69,20 +70,42 @@ extension WindowSuites {
             }
         }
 
-        /// The no-scene card: Apple, then the line, titled from the config.
-        @Test func theNoSceneCardShowsAppleThenTheLineInEveryPose() async throws {
-            for pose in Self.poses {
-                let (window, overlays) = try await show(pose, tab: .home)
-                defer { window.isHidden = true }
-                await SnapshotWindow.frames(20)
-                SnapshotFrames.frames = [:]
-                overlays.open(.signIn(.signIn))
-                let frames = try await settled(["sign-in-apple", "sign-in-line"], in: window, pose: pose)
-                #expect(frames[0].maxY <= frames[1].minY, "\(pose.name): Apple \(frames[0]) not above the line \(frames[1])")
-                #expect(frames[0].height >= 44, "\(pose.name): Apple is \(frames[0].height) tall")
-                #expect(AccessibilityTree.element(labelled: "Sign in", in: window) != nil, "\(pose.name): no Sign in title")
-                try save(window, "sign-in-card-\(pose.name)")
-            }
+        /// The no-scene prompt (15 Dec, both bugs in BUG-INVENTORY): one
+        /// surface fitted to Apple and every other way as a row, no line and
+        /// no popover. Open wide it was a half-screen inspector with Apple
+        /// at its top and the line's popover clipped over it; held tall a
+        /// sheet far taller than its content.
+        @Test(arguments: ["wide", "tall", "closed", "iphone"])
+        func theNoScenePromptIsOneFittedSurfaceListingEveryWay(_ poseName: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            let (window, overlays) = try await show(pose, tab: .home)
+            defer { window.isHidden = true }
+            await SnapshotWindow.frames(20)
+            SnapshotFrames.frames = [:]
+            overlays.open(.signIn(.signIn))
+            try await expectFittedPrompt(in: window, pose: pose)
+            try save(window, "no-scene-\(pose.name)")
+        }
+
+        /// A mark asked for while signed out (a series page's Favourite)
+        /// opens that same fitted prompt, open wide (Bug 1's pose) and closed.
+        @Test(arguments: ["wide", "closed"])
+        func aSignedOutMarkOpensTheFittedPrompt(_ poseName: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            let (window, overlays) = try await show(pose, tab: .home, openSeries: Self.theBear)
+            defer { window.isHidden = true }
+            let favourite = String(localized: .favourite)
+            let found = await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: favourite, in: window) != nil }, limit: 900)
+            try #require(found, "\(pose.name): the series page drew no Favourite")
+            await SnapshotWindow.frames(30)
+            SnapshotFrames.frames = [:]
+            #expect(AccessibilityTree.element(labelled: favourite, in: window)?.accessibilityActivate() == true, "\(pose.name): Favourite didn't take the press")
+            #expect(
+                await SnapshotWindow.frames(until: { overlays.activeTarget == .signIn(.signIn) }, limit: 240),
+                "\(pose.name): Favourite opened \(String(describing: overlays.activeTarget))"
+            )
+            try await expectFittedPrompt(in: window, pose: pose)
+            try save(window, "no-scene-from-favourite-\(pose.name)")
         }
 
         /// Settings' Sign in row opens the card, Settings going first.
@@ -121,13 +144,85 @@ extension WindowSuites {
 
         // MARK: Helpers
 
-        private func show(_ pose: SnapshotWindow.Pose, tab: AppTab = .library) async throws -> (UIWindow, OverlayPresenter<ShellSheet>) {
+        private static let theBear = 136_315
+        /// The demo config's other ways, in its order (`SignInConfigTests`).
+        private static let otherWays = ["passkey", "google", "code"]
+        /// Under the last row: the body's own bottom padding.
+        private static let bodyBottom = Spacing.s24
+
+        /// The open prompt: Apple, then every other way as a row in the
+        /// config's order, all inside one surface that ends a body padding
+        /// under the last row (within 1 pt) and starts at its header, with
+        /// no line, no popover and nothing presented over it. Open wide the
+        /// surface is a card centred in the window, not a pane.
+        private func expectFittedPrompt(in window: UIWindow, pose: SnapshotWindow.Pose) async throws {
+            let rowNames = Self.otherWays.map { "sign-in-way-\($0)" }
+            let frames = try await settled(["sign-in-apple"] + rowNames, in: window, pose: pose)
+            let apple = frames[0], rows = Array(frames.dropFirst())
+            let surface = try #require(surfaceFrame(in: window), "\(pose.name): no surface on screen")
+            let last = try #require(rows.last)
+
+            #expect(apple.maxY <= rows[0].minY, "\(pose.name): Apple \(apple) not above the first way \(rows[0])")
+            for (upper, lower) in zip(rows, rows.dropFirst()) {
+                #expect(upper.maxY <= lower.minY + 0.5, "\(pose.name): a way \(upper) not above the next \(lower)")
+            }
+            for frame in frames {
+                #expect(surface.insetBy(dx: -0.5, dy: -0.5).contains(frame), "\(pose.name): \(frame) not inside the surface \(surface)")
+                #expect(window.bounds.contains(frame), "\(pose.name): \(frame) runs out of the window")
+            }
+            let below = surface.maxY - surfaceBottomInset(in: window) - last.maxY
+            print("SIGNIN-FIT \(pose.name): surface \(surface), Apple \(apple), last row \(last), under the last row \(below), bottom inset \(surfaceBottomInset(in: window))")
+            #expect(abs(below - Self.bodyBottom) <= 1, "\(pose.name): \(below) pt under the last way, not \(Self.bodyBottom): the surface isn't fitted")
+            #expect(apple.minY - surface.minY <= 100, "\(pose.name): \(apple.minY - surface.minY) pt above Apple: more than a header")
+            if pose.name == "wide" {
+                #expect(abs(surface.midY - window.bounds.midY) <= 24, "\(pose.name): the card \(surface) isn't centred in \(window.bounds)")
+                #expect(surface.width < window.bounds.width / 2, "\(pose.name): the card \(surface) is a pane, not a card")
+            }
+
+            #expect(AccessibilityTree.element(labelled: "Other ways to sign in", in: window) == nil, "\(pose.name): the line is still there")
+            #expect(!presentsPopover(in: window), "\(pose.name): a popover is up")
+            #expect(AccessibilityTree.element(labelled: "Sign in", in: window) != nil, "\(pose.name): no Sign in title")
+        }
+
+        /// The prompt's surface: held tall and on an iPhone the presented
+        /// sheet's view, closed the bottom card, open wide the card.
+        private func surfaceFrame(in window: UIWindow) -> CGRect? {
+            if let sheet = Self.presented(in: window)?.viewIfLoaded, sheet.window != nil {
+                return sheet.convert(sheet.bounds, to: window)
+            }
+            guard (SnapshotFrames.mounted["overlay-surface"] ?? 0) > 0 else { return nil }
+            return SnapshotFrames.frames["overlay-surface"]
+        }
+
+        /// A sheet's content stops at its bottom safe area.
+        private func surfaceBottomInset(in window: UIWindow) -> CGFloat {
+            guard let sheet = Self.presented(in: window)?.viewIfLoaded, sheet.window != nil else { return 0 }
+            return sheet.safeAreaInsets.bottom
+        }
+
+        private func presentsPopover(in window: UIWindow) -> Bool {
+            var next = window.rootViewController?.presentedViewController
+            while let controller = next {
+                if controller.modalPresentationStyle == .popover { return true }
+                next = controller.presentedViewController
+            }
+            return false
+        }
+
+        private static func presented(in window: UIWindow) -> UIViewController? {
+            var top = window.rootViewController?.presentedViewController
+            while let next = top?.presentedViewController { top = next }
+            return top
+        }
+
+        private func show(_ pose: SnapshotWindow.Pose, tab: AppTab = .library, openSeries: Int? = nil) async throws -> (UIWindow, OverlayPresenter<ShellSheet>) {
             SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             AccessibilityTree.enable()
             let overlays = OverlayPresenter<ShellSheet>()
             let root = ShellView(initialTab: tab, library: LibraryNavigation(), overlays: overlays)
                 .environment(DemoServices.model(.signedOut))
+                .environment(\.launchOptions, LaunchOptions(openSeries: openSeries))
             let insets = UIEdgeInsets(top: Self.tops[pose.name] ?? 0, left: 0, bottom: 0, right: 0)
             return (try SnapshotWindow.show(root, in: pose, systemInsets: insets), overlays)
         }

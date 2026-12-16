@@ -13,6 +13,11 @@ import UIKit
 /// mounted on every frame, Search opens immediately, and `ShellView.body`
 /// never re-runs.
 struct SearchTabInterceptor: UIViewControllerRepresentable {
+    /// The Search tab's identifier (`customizationID` on its `Tab`): the one
+    /// tab this intercepts besides a system `UISearchTab`, whatever its
+    /// place, so a tab added later is never taken for Search.
+    static let searchTabID = "tvseries.search"
+
     let onSearchTap: () -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -35,6 +40,11 @@ struct SearchTabInterceptor: UIViewControllerRepresentable {
 
     static func dismantleUIViewController(_ uiViewController: AnchorController, coordinator: Coordinator) {
         coordinator.detach()
+    }
+
+    /// Whether `tab` is the shell's Search tab.
+    static func isSearchTab(_ tab: UITab) -> Bool {
+        tab is UISearchTab || tab.identifier == searchTabID
     }
 
     @MainActor
@@ -61,7 +71,9 @@ struct SearchTabInterceptor: UIViewControllerRepresentable {
         override func didMove(toParent parent: UIViewController?) {
             super.didMove(toParent: parent)
             onLayout?()
-            // In case TabView's UITabBarController finishes mounting on the next tick.
+            // In case TabView's UITabBarController finishes mounting on the
+            // next tick: kept as e95a7d51a timed it, so the delegate is in
+            // place before the first tap can reach the tab controller.
             DispatchQueue.main.async { [weak self] in
                 self?.onLayout?()
             }
@@ -73,22 +85,31 @@ struct SearchTabInterceptor: UIViewControllerRepresentable {
         var onSearchTap: () -> Void
         private weak var tabController: UITabBarController?
         nonisolated(unsafe) private weak var originalDelegate: (any UITabBarControllerDelegate)?
-        private let searchTitle: String
 
         init(onSearchTap: @escaping () -> Void) {
             self.onSearchTap = onSearchTap
-            self.searchTitle = String(localized: .tabSearch)
         }
 
+        /// Wraps the tab controller's delegate, at the same moments as ever
+        /// (every layout, appearance and move). The controller is looked for
+        /// once while it stays in the window; after that a layout costs one
+        /// identity check, and the delegate is wrapped again only when
+        /// SwiftUI has replaced it.
         func attach(from anchor: UIViewController) {
-            guard let tabs = findTabBarController(from: anchor) else { return }
-            if tabs.delegate === self {
-                tabController = tabs
+            // The one found before, while it's still the window's.
+            if let tabs = tabController, tabs.viewIfLoaded?.window != nil {
+                if tabs.delegate !== self { wrap(tabs) }
                 return
             }
-            // SwiftUI can replace the tab controller's delegate on updates; wrap the latest one.
-            originalDelegate = tabs.delegate
+            guard let tabs = findTabBarController(from: anchor) else { return }
             tabController = tabs
+            wrap(tabs)
+        }
+
+        /// Takes the place of `tabs`' delegate, forwarding to it.
+        func wrap(_ tabs: UITabBarController) {
+            guard tabs.delegate !== self else { return }
+            originalDelegate = tabs.delegate
             tabs.delegate = self
         }
 
@@ -121,14 +142,8 @@ struct SearchTabInterceptor: UIViewControllerRepresentable {
             return current
         }
 
-        private func isSearchTab(_ tab: UITab, in controller: UITabBarController) -> Bool {
-            if tab is UISearchTab { return true }
-            if tab.title == searchTitle { return true }
-            return controller.tabs.count >= 4 && tab === controller.tabs.last
-        }
-
         func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
-            if isSearchTab(tab, in: tabBarController) {
+            if SearchTabInterceptor.isSearchTab(tab) {
                 onSearchTap()
                 return false
             }
@@ -136,11 +151,7 @@ struct SearchTabInterceptor: UIViewControllerRepresentable {
         }
 
         func tabBarController(_ tabBarController: UITabBarController, shouldSelect viewController: UIViewController) -> Bool {
-            if let tab = viewController.tab, isSearchTab(tab, in: tabBarController) {
-                onSearchTap()
-                return false
-            }
-            if let vcs = tabBarController.viewControllers, vcs.count >= 4, viewController === vcs.last {
+            if let tab = viewController.tab, SearchTabInterceptor.isSearchTab(tab) {
                 onSearchTap()
                 return false
             }

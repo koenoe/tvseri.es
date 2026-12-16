@@ -116,12 +116,15 @@ struct ShellView: View {
                     } label: {
                         Label(tab: .tabSearch, glyph: AppTab.search.glyph, bold: bold)
                     }
+                    // What `SearchTabInterceptor` knows it by.
+                    .customizationID(SearchTabInterceptor.searchTabID)
                 } else {
                     Tab(value: AppTab.search, role: .search) {
                         Color.clear
                     } label: {
                         Label(tab: .tabSearch, glyph: AppTab.search.glyph, bold: bold)
                     }
+                    .customizationID(SearchTabInterceptor.searchTabID)
                 }
             }
             .tabBarMinimizeBehavior(.onScrollDown)

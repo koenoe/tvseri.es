@@ -1,7 +1,7 @@
 import Core
 import SwiftUI
 
-/// The overlay's content in every form: the pair, or the other ways.
+/// The overlay's content in every form: every way in, or the other ways.
 struct SignInOverlayBody: View {
     let overlay: SignInOverlay
     let onClose: () -> Void
@@ -11,7 +11,7 @@ struct SignInOverlayBody: View {
     var body: some View {
         switch overlay {
         case .signIn:
-            SignInPair()
+            SignInWays(onDone: onClose)
         case .otherWays:
             OtherWaysList(ways: model.config.signIn.otherWays, onDone: onClose)
         }

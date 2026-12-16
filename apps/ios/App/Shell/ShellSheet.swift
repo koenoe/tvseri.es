@@ -21,8 +21,9 @@ enum ShellSheet: @MainActor DuoOverlay {
         switch self {
         case .settings: .modal
         case let .series(overlay): overlay.wideForm
-        // As Synopsis and I'm up to…: the pane right of the fold.
-        case .signIn(.signIn): .inspector
+        // A short task's card, centred and fitted (`SignInForms.panel`):
+        // never the pane right of the fold, which left it mostly empty.
+        case .signIn(.signIn): .modal
         // Open wide the line opens its own popover, as the season menu's.
         case .signIn(.otherWays): .none
         }

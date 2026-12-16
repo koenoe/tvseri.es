@@ -2,10 +2,12 @@ import AuthenticationServices
 import Core
 import SwiftUI
 
-/// The quiet line under Apple's button, from the config: with one other way
-/// it names that way and opens it ("Continue with email ›"); with more it
-/// says "Other ways to sign in ⌄" and lists them, open wide in a popover
-/// from the line, otherwise in the shell's sheet or card. With none, no line.
+/// The sign-in scene's quiet line under Apple's button (board A2), from the
+/// config: with one other way it names that way and opens it ("Continue
+/// with email ›"); with more it says "Other ways to sign in ⌄" and lists
+/// them, open wide in a popover from the line, otherwise in the shell's
+/// sheet or card. With none, no line. Only the scene has it: the no-scene
+/// prompt lists every way itself (`SignInWays`).
 struct OtherWaysLine: View {
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var session

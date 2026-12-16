@@ -128,14 +128,16 @@ export const routes: StubRoute[] = [
  * A read a spec switched off for its own namespace (the stub loads a private
  * copy of this module per signed-in test, so the rules are that test's):
  * `POST /__stub/outage` with the viewer's token and a rule. Any request of
- * that test whose path contains `includes` (or is exactly `path`) then:
+ * that test whose path contains `includes` (or is exactly `path`), and
+ * whose query has every `query` value (two reads of one path apart:
+ * `/me/overview?view=up-next` and This week's), then:
  * `500` answers an error at once, `hang` outlasts the web's fetch timeout,
  * `slow` answers as usual after `delayMs`, `answer` answers `body` (an
  * empty list...). `times` limits the rule to the first N matching requests
- * (a failure that heals on the next visit). `held` (with `answer`) keeps
- * the answer back until `POST /__stub/outage/release`: a placeholder is on
- * screen for exactly as long as the spec needs to look at it, on any
- * machine (keep it under the web's 10s fetch timeout).
+ * (a failure that heals on the next visit). `held` (with `answer` or
+ * `slow`) keeps the answer back until `POST /__stub/outage/release`: a
+ * placeholder is on screen for exactly as long as the spec needs to look at
+ * it, on any machine (keep it under the web's 10s fetch timeout).
  */
 type Rule = Readonly<{
   body?: unknown;
@@ -144,6 +146,7 @@ type Rule = Readonly<{
   includes?: string;
   mode: '500' | 'hang' | 'slow' | 'answer';
   path?: string;
+  query?: Readonly<Record<string, string>>;
   times?: number;
 }>;
 
@@ -164,10 +167,13 @@ const isRule = (value: unknown): value is Rule => {
   );
 };
 
-const matches = (rule: Rule, path: string) =>
-  rule.path === undefined
+const matches = (rule: Rule, { path, query }: StubRequest) =>
+  (rule.path === undefined
     ? path.includes(rule.includes ?? '')
-    : path === rule.path;
+    : path === rule.path) &&
+  Object.entries(rule.query ?? {}).every(
+    ([name, value]) => query.get(name) === value,
+  );
 
 export const intercept = (
   request: StubRequest,
@@ -176,7 +182,7 @@ export const intercept = (
     return undefined;
   }
   const entry = rules.find(
-    (candidate) => candidate.left > 0 && matches(candidate.rule, request.path),
+    (candidate) => candidate.left > 0 && matches(candidate.rule, request),
   );
   if (!entry) {
     return undefined;
@@ -188,7 +194,10 @@ export const intercept = (
     case 'hang':
       return new Promise((resolve) => setTimeout(() => resolve(down), HANG_MS));
     case 'slow':
-      // no answer after the wait: the usual route answers
+      // no answer after the wait (or the release): the usual route answers
+      if (rule.held && !released) {
+        return new Promise((resolve) => held.push(() => resolve(undefined)));
+      }
       return new Promise((resolve) =>
         setTimeout(() => resolve(undefined), rule.delayMs ?? 3000),
       );

@@ -82,6 +82,41 @@ describe('Stopped: a pref, the show stays yours', () => {
     expect(t.toasts).toHaveLength(1);
   });
 
+  it('keeps the stop when a page read before it lands (an old payload on Back)', async () => {
+    const t = setup();
+    const answer = t.actions.updateSeriesPrefs.getMockImplementation();
+    if (!answer) {
+      throw new Error('the harness answers prefs writes');
+    }
+    t.actions.updateSeriesPrefs.mockImplementationOnce(async (...args) => ({
+      ...(await answer(...args)),
+      at: NOW + 5,
+    }));
+    await t.commands.stop(SERIES, 'The Bear');
+    // read at NOW + 1, before the stop was written at NOW + 5
+    t.store.getState().seed(
+      {
+        fetchedAt: NOW + 1,
+        over: false,
+        seasons: [{ airedEpisodeCount: 10, episodeCount: 10, seasonNumber: 3 }],
+        seriesId: SERIES,
+        status: {
+          isFavorited: false,
+          isWatchlisted: false,
+          prefs: {
+            firstTrackingAnsweredAt: null,
+            neverAskBefore: false,
+            paused: null,
+            skipped: [],
+          },
+        },
+        watched: [],
+      },
+      'before the stop',
+    );
+    expect(t.view().prefs?.paused).toBe('stop');
+  });
+
   it('works on a show the store hasn’t seeded (a Paused row)', async () => {
     const OTHER = 990009;
     const t = setup();

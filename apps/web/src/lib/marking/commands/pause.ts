@@ -68,7 +68,8 @@ export function createPause({
     );
     if (result.ok) {
       if (id !== null) {
-        store.getState().settle(seriesId, id);
+        // dated, so a page read before this write can't seed the old prefs back
+        store.getState().settle(seriesId, id, [], result.at);
       }
       return result.data;
     }

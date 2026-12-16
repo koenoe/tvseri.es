@@ -1,7 +1,15 @@
 import type { WatchProvider } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { cardFor, cardOffers, excerpt, type WelcomeCard } from './card';
+import { pickWhere } from '@/lib/watchProviders/pickWhere';
+
+import {
+  cardFor,
+  cardOffers,
+  excerpt,
+  type WelcomeCard,
+  welcomeCardOf,
+} from './card';
 
 describe('excerpt', () => {
   it('keeps whole sentences up to about three lines', () => {
@@ -114,5 +122,54 @@ describe('cardFor', () => {
 
   it('has nothing to show for a series nothing streams', () => {
     expect(serviceOf([], [8])).toBeNull();
+  });
+});
+
+/**
+ * The card's service as the route picked it before the card was one answer
+ * per region: `pickWhere` over the member's services the region lists, in
+ * the region's order
+ */
+describe('cardFor matches the server-side pick it replaces', () => {
+  const SERIES = {
+    backdropColor: '',
+    backdropImage: '',
+    description: '',
+    externalIds: {},
+    genres: [],
+    id: 1,
+    releaseYear: '2024',
+    seasons: [],
+    title: 'A series',
+    titleTreatmentImage: '',
+  } as unknown as Parameters<typeof welcomeCardOf>[0];
+
+  const before = (
+    stream: ReadonlyArray<WatchProvider>,
+    ids: ReadonlyArray<number>,
+  ) => {
+    const where = pickWhere(
+      { stream },
+      LISTED.filter((service) => ids.includes(service.id)),
+    );
+    return where ? { logo: where.logo, name: where.name } : null;
+  };
+
+  it.each([
+    ['two of theirs', [PRIME, DISNEY], [9, 337]],
+    ['an ads plan', [NETFLIX_ADS, PRIME], [8]],
+    ['a channel first', [CHANNEL, PRIME], [531, 9]],
+    ['only a channel', [CHANNEL], [531]],
+    ['none of theirs', [PRIME], [8]],
+    ['no services', [DISNEY, PRIME], []],
+    ['an id the region doesn’t list', [provider(99, 'Elsewhere')], [99]],
+    ['nothing streams it', [], [8, 9]],
+  ] as const)('%s', (_name, stream, ids) => {
+    const card = welcomeCardOf(SERIES, {
+      ageRating: null,
+      rating: null,
+      where: { listed: LISTED, stream },
+    });
+    expect(cardFor(card, ids).service).toEqual(before(stream, ids));
   });
 });

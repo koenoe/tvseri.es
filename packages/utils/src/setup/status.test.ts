@@ -42,6 +42,22 @@ describe('setupStatusOf', () => {
     ).toMatchObject({ hidden: true, parts: { history: true } });
   });
 
+  // Owner rule 16 Dec: connected once is hidden for good, a disconnect too
+  it('counts an app connected once as the history, with nothing connected now', () => {
+    expect(setupStatusOf(member({ appConnectedAt: 1 }), NOTHING)).toEqual({
+      doneCount: 1,
+      hidden: true,
+      parts: {
+        history: true,
+        services: false,
+        username: false,
+        watched: false,
+        watching: false,
+      },
+      welcomeSeen: false,
+    });
+  });
+
   it('hides for good once dismissed', () => {
     expect(
       setupStatusOf(member({ welcomeDismissedAt: 1 }), NOTHING),

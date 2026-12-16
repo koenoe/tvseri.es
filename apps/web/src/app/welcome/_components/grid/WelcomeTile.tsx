@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/tile/seenMark';
 import cn from '@/lib/cn';
 import useIntentSeed from '@/lib/marking/useIntentSeed';
+import useHoverIntent from '@/lib/navigation/useHoverIntent';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 import type { WelcomeStanding, WelcomeTileWords } from '@/lib/welcome/standing';
 
@@ -54,9 +55,11 @@ const WORDS = {
 } as const satisfies Record<WelcomeTileWords, string>;
 
 /**
- * One poster tile in the Watching or Watched grid. Hover/focus seeds the
- * series and preloads its focus card so tapping feels instant. Any picked
- * poster dims with its words; only one counted on this step gets the ✓.
+ * One poster tile in the Watching or Watched grid. Intent (a pointer resting
+ * on it, or keyboard focus: `useHoverIntent`) seeds the series and preloads
+ * its focus card so tapping feels instant; a pointer crossing the grid asks
+ * for nothing, and a tap reads what it needs itself. Any picked poster dims
+ * with its words; only one counted on this step gets the ✓.
  */
 const WelcomeTile = memo(function WelcomeTile({
   eager = false,
@@ -71,11 +74,14 @@ const WelcomeTile = memo(function WelcomeTile({
 }: Props) {
   const preloadCard = usePreloadCard();
   const { intent } = useIntentSeed(tile.seriesId);
-  const preload = () => {
-    intent();
-    onPreloadCard?.();
-    void preloadCard(tile.seriesId);
-  };
+  const preload = useHoverIntent({
+    onIntent: () => {
+      intent();
+      onPreloadCard?.();
+      void preloadCard(tile.seriesId);
+    },
+    resetKey: tile.seriesId,
+  });
   const answered = standing !== 'unpicked';
   const ticked = standing === 'ticked';
   const held = standing === 'held';
@@ -108,9 +114,7 @@ const WelcomeTile = memo(function WelcomeTile({
           aria-label={tileAria}
           className="image-rim relative block size-full cursor-pointer select-none rounded-[inherit] text-left transition-transform duration-150 ease-out active:scale-96"
           onClick={handleTap}
-          onFocus={preload}
-          onPointerEnter={preload}
-          onTouchStart={preload}
+          {...preload}
           type="button"
         >
           {tile.poster ? (
@@ -154,8 +158,7 @@ const WelcomeTile = memo(function WelcomeTile({
             aria-label={layersAria}
             className={LAYERS_BUTTON}
             onClick={handleLayers}
-            onFocus={preload}
-            onPointerEnter={preload}
+            {...preload}
             type="button"
           >
             <Icon glyph={seasonGlyph} size={14} />

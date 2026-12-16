@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import type { AppWelcomeTile } from '@tvseri.es/schemas';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/image', () => ({
   default: ({ alt, src }: { alt: string; src: string }) => (
@@ -11,13 +17,20 @@ vi.mock('next/image', () => ({
   ),
 }));
 
+const { intent, preloadCard } = vi.hoisted(() => ({
+  intent: vi.fn(),
+  preloadCard: vi.fn(() => Promise.resolve(null)),
+}));
+
 vi.mock('@/lib/marking/useIntentSeed', () => ({
-  default: () => ({ intent: () => undefined }),
+  default: () => ({ intent }),
 }));
 
 vi.mock('../../_lib/TilesContext', () => ({
-  usePreloadCard: () => () => Promise.resolve(null),
+  usePreloadCard: () => preloadCard,
 }));
+
+import { HOVER_INTENT_MS } from '@/lib/navigation/useHoverIntent';
 
 import WelcomeTile from './WelcomeTile';
 
@@ -192,5 +205,62 @@ describe('WelcomeTile ✓ follows its standing on the step', () => {
       />,
     );
     expect(checks(container)).toBe(0);
+  });
+});
+
+/**
+ * Each preload is a series read and a card read: a pointer crossing the
+ * grid on its way elsewhere asks for neither, one resting on a poster asks
+ * once
+ */
+describe('WelcomeTile preloads on intent, not on a pass', () => {
+  const tile = () =>
+    render(
+      <WelcomeTile
+        mode="watched"
+        onOpen={vi.fn()}
+        onTap={vi.fn()}
+        standing="unpicked"
+        state={null}
+        tile={baseTile()}
+        words={null}
+      />,
+    );
+  const poster = () => screen.getByRole('button', { name: 'Breaking Bad' });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    intent.mockClear();
+    preloadCard.mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('asks for nothing when the pointer passes over', () => {
+    tile();
+    fireEvent.pointerEnter(poster(), { pointerType: 'mouse' });
+    act(() => vi.advanceTimersByTime(HOVER_INTENT_MS - 30));
+    fireEvent.pointerLeave(poster(), { pointerType: 'mouse' });
+    act(() => vi.advanceTimersByTime(HOVER_INTENT_MS * 2));
+    expect(preloadCard).not.toHaveBeenCalled();
+    expect(intent).not.toHaveBeenCalled();
+  });
+
+  it('preloads once when the pointer rests on the poster', () => {
+    tile();
+    fireEvent.pointerEnter(poster(), { pointerType: 'mouse' });
+    act(() => vi.advanceTimersByTime(HOVER_INTENT_MS));
+    expect(preloadCard).toHaveBeenCalledTimes(1);
+    expect(preloadCard).toHaveBeenCalledWith(1396);
+    expect(intent).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for nothing on a touch: the tap reads what it needs', () => {
+    tile();
+    fireEvent.pointerEnter(poster(), { pointerType: 'touch' });
+    act(() => vi.advanceTimersByTime(HOVER_INTENT_MS * 2));
+    expect(preloadCard).not.toHaveBeenCalled();
   });
 });

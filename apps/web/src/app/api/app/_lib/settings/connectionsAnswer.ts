@@ -39,6 +39,10 @@ import { linkFailureText } from '@/lib/extension/extension';
 
 const LEDE = 'Your streaming services mark episodes watched here.';
 
+/** A request that got no answer, the sign-in's and the page's alike */
+const UNREACHABLE =
+  'Couldn’t reach tvseri.es. Check your connection and try again.';
+
 const WORDS: AppConnectedApps['words'] = {
   disconnect: {
     confirm: 'Disconnect',
@@ -47,6 +51,7 @@ const WORDS: AppConnectedApps['words'] = {
       'Your synced episodes stay. The sync stops until you connect again.',
   },
   more: 'More you can connect',
+  unreachable: UNREACHABLE,
 };
 
 /** A linked service's facts, from its summary; none when it isn't linked */
@@ -171,8 +176,7 @@ export function appSignIn(service: ConnectionService): AppSignIn | null {
       linking: `Connecting ${name}…`,
       notSignedIn: `You’re not signed in to ${name} yet. Sign in, then press Done.`,
       title: `Connect ${name}`,
-      unreachable:
-        'Couldn’t reach tvseri.es. Check your connection and try again.',
+      unreachable: UNREACHABLE,
     },
   };
 }

@@ -209,6 +209,7 @@
       "label": "Disconnect",
       "message": "Your synced episodes stay. The sync stops until you connect again."
     },
-    "more": "More you can connect"
+    "more": "More you can connect",
+    "unreachable": "Couldn’t reach tvseri.es. Check your connection and try again."
   }
 }

@@ -74,6 +74,8 @@ export const AppConnectedAppsSchema = v.strictObject({
     }),
     /** The heading over the services the member doesn't have */
     more: v.string(),
+    /** A Connect or a Disconnect whose request got no answer */
+    unreachable: v.string(),
   }),
 });
 

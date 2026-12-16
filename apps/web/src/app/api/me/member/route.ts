@@ -1,7 +1,7 @@
-import { MemberHandleSchema, MemberMatchSchema } from '@tvseri.es/schemas';
+import { MemberHandleSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { privateJson } from '@/app/api/_lib/answers';
-import { apiFetch } from '@/lib/api/client';
+import { memberByHandle } from '@/lib/search/memberByHandle';
 import { viewerRoute } from '../../handlers';
 
 /**
@@ -18,11 +18,6 @@ export const GET = viewerRoute(async (viewer, req) => {
   if (!handle.success) {
     return privateJson({ error: 'InvalidHandle' }, 400);
   }
-  const member = await apiFetch('/me/member', {
-    accessToken: viewer.accessToken,
-    notFound: 'null',
-    query: { username: handle.output },
-    schema: MemberMatchSchema,
-  });
+  const member = await memberByHandle(viewer.accessToken, handle.output);
   return Response.json({ member });
 });

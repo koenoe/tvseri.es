@@ -1,12 +1,8 @@
-import {
-  type AppSearchMe,
-  MemberHandleSchema,
-  MemberMatchSchema,
-} from '@tvseri.es/schemas';
+import { type AppSearchMe, MemberHandleSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
-import { apiFetch } from '@/lib/api/client';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
+import { memberByHandle } from '@/lib/search/memberByHandle';
 
 import { appRoute } from '../../_lib/appRoute';
 
@@ -24,12 +20,7 @@ export const GET = appRoute(async (viewer, req): Promise<AppSearchMe> => {
 
   const [member, library] = await Promise.all([
     parsedHandle?.success
-      ? apiFetch('/me/member', {
-          accessToken: viewer.accessToken,
-          notFound: 'null',
-          query: { username: parsedHandle.output },
-          schema: MemberMatchSchema,
-        })
+      ? memberByHandle(viewer.accessToken, parsedHandle.output)
       : Promise.resolve(null),
     fetchLibraryIds(viewer.accessToken),
   ]);

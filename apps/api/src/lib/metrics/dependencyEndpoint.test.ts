@@ -65,24 +65,13 @@ const TMDB: ReadonlyArray<readonly [string, boolean, string]> = [
 
 /** [endpoint, normalised] */
 const MDBLIST: ReadonlyArray<readonly [string, string]> = [
-  ['/lists/user/123', '/lists/user/:id'],
-  ['/lists/user/someone', '/lists/user/:username'],
   ['/lists/someone/my-list/items', '/lists/:user/:list/items'],
-  ['/lists/123/items', '/lists/:id/items'],
   ['/lists/123/456/items', '/lists/123/456/items'],
-  ['/lists/someone/my-list', '/lists/:user/:list'],
-  ['/lists/123', '/lists/:id'],
-  ['/lists/abc', '/lists/abc'],
-  ['/external/lists/123', '/external/lists/:id'],
-  ['/external/lists/abc', '/external/lists/abc'],
-  ['/tmdb/show/1399', '/tmdb/show/:id'],
-  ['/imdb/movie/tt0944947', '/imdb/movie/:id'],
-  ['/foo/show/1', '/foo/show/1'],
-  ['/tmdb/tv/1', '/tmdb/tv/1'],
-  ['/lists/user/123/', '/lists/user/:id'],
   ['/lists/someone/my-list/items/', '/lists/:user/:list/items'],
-  ['/tmdb/show/1399.json', '/tmdb/show/:id'],
   ['/lists/a%20b/c/items', '/lists/:user/:list/items'],
+  // Nothing else is called: any other path stays as it is
+  ['/lists/123', '/lists/123'],
+  ['/tmdb/show/1399', '/tmdb/show/1399'],
 ];
 
 describe('TMDB dependency endpoints', () => {

@@ -44,10 +44,6 @@ const TMDB_ID_RESOURCES = new Set([
   'tv',
 ]);
 
-const MDBLIST_PROVIDERS = new Set(['imdb', 'mal', 'tmdb', 'trakt', 'tvdb']);
-
-const MDBLIST_MEDIA_TYPES = new Set(['any', 'movie', 'show']);
-
 const compileOpts = { encode: false } as const;
 
 const tmdbValidationMatcher = match<{
@@ -143,48 +139,13 @@ const tmdbNormalizationPatterns: NormalizationPattern[] = [
   },
 ];
 
+// The only MDBList call (`lib/mdblist`): our curated lists' items
 const mdblistNormalizationPatterns: NormalizationPattern[] = [
   {
     matcher: match('/lists/:user/:list/items'),
     template: compile('/lists/:user/:list/items', compileOpts),
     transform: (params) =>
       isNumeric(params.user) ? null : { list: ':list', user: ':user' },
-  },
-  {
-    matcher: match('/lists/:id/items'),
-    template: compile('/lists/:id/items', compileOpts),
-    transform: (params) => (isNumeric(params.id) ? { id: ':id' } : null),
-  },
-  {
-    matcher: match('/lists/user/:id'),
-    template: compile('/lists/user/:id', compileOpts),
-    transform: (params) =>
-      isNumeric(params.id) ? { id: ':id' } : { id: ':username' },
-  },
-  {
-    matcher: match('/lists/:user/:list'),
-    template: compile('/lists/:user/:list', compileOpts),
-    transform: (params) =>
-      isNumeric(params.user) ? null : { list: ':list', user: ':user' },
-  },
-  {
-    matcher: match('/lists/:id'),
-    template: compile('/lists/:id', compileOpts),
-    transform: (params) => (isNumeric(params.id) ? { id: ':id' } : null),
-  },
-  {
-    matcher: match('/external/lists/:id'),
-    template: compile('/external/lists/:id', compileOpts),
-    transform: (params) => (isNumeric(params.id) ? { id: ':id' } : null),
-  },
-  {
-    matcher: match('/:provider/:mediaType/:id'),
-    template: compile('/:provider/:mediaType/:id', compileOpts),
-    transform: (params) =>
-      hasResource(MDBLIST_PROVIDERS, params.provider) &&
-      hasResource(MDBLIST_MEDIA_TYPES, params.mediaType)
-        ? { ...params, id: ':id' }
-        : null,
   },
 ];
 
@@ -200,19 +161,11 @@ export const isValidTmdbEndpoint = (endpoint: string): boolean => {
   return false;
 };
 
-const normalizeTmdbEndpoint = (endpoint: string): string => {
-  for (const { matcher, template, transform } of tmdbNormalizationPatterns) {
-    const result = matcher(endpoint);
-    if (result) {
-      const params = transform(result.params as Record<string, string>);
-      if (params) return template(params);
-    }
-  }
-  return endpoint;
-};
-
-const normalizeMdblistEndpoint = (endpoint: string): string => {
-  for (const { matcher, template, transform } of mdblistNormalizationPatterns) {
+const normalizeWith = (
+  patterns: ReadonlyArray<NormalizationPattern>,
+  endpoint: string,
+): string => {
+  for (const { matcher, template, transform } of patterns) {
     const result = matcher(endpoint);
     if (result) {
       const params = transform(result.params as Record<string, string>);
@@ -229,8 +182,10 @@ export const normalizeDependencyEndpoint = (
   const normalizedSource = source.toLowerCase();
 
   if (normalizedSource === 'dynamodb') return endpoint;
-  if (normalizedSource === 'tmdb') return normalizeTmdbEndpoint(endpoint);
-  if (normalizedSource === 'mdblist') return normalizeMdblistEndpoint(endpoint);
+  if (normalizedSource === 'tmdb')
+    return normalizeWith(tmdbNormalizationPatterns, endpoint);
+  if (normalizedSource === 'mdblist')
+    return normalizeWith(mdblistNormalizationPatterns, endpoint);
 
   return endpoint;
 };

@@ -144,6 +144,26 @@ describe('checkUsage', () => {
     expect(usage.publish).not.toHaveBeenCalled();
   });
 
+  it('still alerts for a limit reached when another metric can’t be read, then fails', async () => {
+    const usage = deps(
+      {},
+      {
+        getMetricPage: async () => ({
+          MetricDataResults: [
+            { Label: 'Requests', StatusCode: 'Complete', Values: [40_000_000] },
+            {
+              Label: 'BytesDownloaded',
+              StatusCode: 'InternalError',
+              Values: [],
+            },
+          ],
+        }),
+      },
+    );
+    await expect(checkUsage(usage)).rejects.toThrow(/BytesDownloaded/);
+    expect(usage.publish).toHaveBeenCalledWith(['Requests']);
+  });
+
   it('fails when the alert can’t be sent', async () => {
     const usage = deps(
       { Requests: 40_000_000 },

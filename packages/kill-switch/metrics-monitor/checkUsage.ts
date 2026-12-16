@@ -81,7 +81,7 @@ export const checkUsage = async (deps: UsageDeps) => {
     ),
   ];
   const { endDate, startDate } = monthWindow(deps.now);
-  const totals = await sumMetricPages((nextToken) =>
+  const { totals, unread } = await sumMetricPages((nextToken) =>
     deps.getMetricPage({ end: endDate, nextToken, queries, start: startDate }),
   );
   const exceeded = (Object.keys(LIMITS) as Limit[]).filter(
@@ -89,6 +89,11 @@ export const checkUsage = async (deps: UsageDeps) => {
   );
   if (exceeded.length > 0) {
     await deps.publish(exceeded);
+  }
+  // After the alert: a limit already reached is acted on even when another
+  // metric is missing values
+  if (unread.length > 0) {
+    throw new Error(`CloudWatch could not read ${unread.join(', ')}`);
   }
   return { exceeded, totals };
 };

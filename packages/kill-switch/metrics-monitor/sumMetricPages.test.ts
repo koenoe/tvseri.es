@@ -32,9 +32,8 @@ describe('sumMetricPages', () => {
 
     expect(tokens).toEqual([undefined, 'page-2', 'page-3']);
     expect(totals).toEqual({
-      BytesDownloaded: 100,
-      FunctionInvocations: 1,
-      Requests: 21,
+      totals: { BytesDownloaded: 100, FunctionInvocations: 1, Requests: 21 },
+      unread: [],
     });
   });
 
@@ -45,20 +44,31 @@ describe('sumMetricPages', () => {
       return { MetricDataResults: [{ Label: 'Requests', Values: [3] }] };
     });
     expect(calls).toBe(1);
-    expect(totals).toEqual({ Requests: 3 });
+    expect(totals).toEqual({ totals: { Requests: 3 }, unread: [] });
   });
 
   it.each(['InternalError', 'Forbidden'] as const)(
-    'throws when a metric comes back %s, as its values are missing',
+    'names a metric that comes back %s, as its values are missing',
     async (StatusCode) => {
-      await expect(
-        sumMetricPages(async () => ({
-          MetricDataResults: [
-            { Label: 'Requests', StatusCode, Values: [] },
-            { Label: 'BytesDownloaded', StatusCode: 'Complete', Values: [1] },
-          ],
-        })),
-      ).rejects.toThrow(/Requests/);
+      const result = await sumMetricPages(async () => ({
+        MetricDataResults: [
+          { Label: 'Requests', StatusCode, Values: [] },
+          { Label: 'BytesDownloaded', StatusCode: 'Complete', Values: [1] },
+        ],
+      }));
+      expect(result).toEqual({
+        totals: { BytesDownloaded: 1, Requests: 0 },
+        unread: [`Requests (${StatusCode})`],
+      });
     },
   );
+
+  it('sums a PartialData result’s values (the rest follow on later pages)', async () => {
+    const result = await sumMetricPages(async () => ({
+      MetricDataResults: [
+        { Label: 'Requests', StatusCode: 'PartialData', Values: [7] },
+      ],
+    }));
+    expect(result).toEqual({ totals: { Requests: 7 }, unread: [] });
+  });
 });

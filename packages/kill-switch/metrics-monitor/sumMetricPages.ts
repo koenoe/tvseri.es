@@ -9,14 +9,18 @@ export type MetricDataPage = Pick<
  * One GetMetricData call returns at most 100,800 data points and the rest
  * behind `NextToken` (newest first by default), so reading only the first page
  * would drop the month's oldest days and undercount. A result that comes back
- * `InternalError` or `Forbidden` is missing values the same way, so it throws
- * rather than pass a short total as "under the limits".
+ * `InternalError` or `Forbidden` is missing values the same way: it is named
+ * in `unread`, so the caller can still act on the totals it has (a total only
+ * grows with the values it misses) and then fail the run.
  * https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_MetricDataResult.html
  */
 export const sumMetricPages = async (
   getPage: (nextToken: string | undefined) => Promise<MetricDataPage>,
-): Promise<Record<string, number>> => {
+): Promise<
+  Readonly<{ totals: Record<string, number>; unread: ReadonlyArray<string> }>
+> => {
   const totals: Record<string, number> = {};
+  const unread: string[] = [];
   let nextToken: string | undefined;
   do {
     const page = await getPage(nextToken);
@@ -25,9 +29,7 @@ export const sumMetricPages = async (
         metric.StatusCode === 'InternalError' ||
         metric.StatusCode === 'Forbidden'
       ) {
-        throw new Error(
-          `CloudWatch returned ${metric.StatusCode} for ${metric.Label ?? metric.Id}`,
-        );
+        unread.push(`${metric.Label ?? metric.Id} (${metric.StatusCode})`);
       }
       if (metric.Label && metric.Values) {
         totals[metric.Label] =
@@ -37,5 +39,5 @@ export const sumMetricPages = async (
     }
     nextToken = page.NextToken;
   } while (nextToken);
-  return totals;
+  return { totals, unread };
 };

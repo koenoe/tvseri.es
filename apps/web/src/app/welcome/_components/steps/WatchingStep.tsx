@@ -86,6 +86,7 @@ export default function WatchingStep({ onArt, welcome }: Props) {
           />
           <WelcomeGrid
             grid={grid}
+            list="watching"
             mode="watching"
             onMore={more}
             onOpen={openCard}

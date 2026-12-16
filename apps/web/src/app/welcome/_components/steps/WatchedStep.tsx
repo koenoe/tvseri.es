@@ -133,6 +133,7 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
           </div>
           <WelcomeGrid
             grid={grid}
+            list={list}
             mode="watched"
             onMore={more}
             onOpen={openCard}

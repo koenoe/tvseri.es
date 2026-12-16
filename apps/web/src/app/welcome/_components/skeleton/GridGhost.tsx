@@ -20,7 +20,13 @@ const SEARCH = cn(
 const TABS = segmentedStyles({ className: FLAT });
 const TAB = segmentedItemStyles({ className: 'max-sm:px-2.5' });
 /** The tabs of a member with services, the usual row (its height is any row's) */
-const TAB_LABELS = watchedTabs(true).map((tab) => tab.label);
+const WATCHED_TABS = watchedTabs(true);
+const TAB_LABELS = WATCHED_TABS.map((tab) => tab.label);
+/** Each step's first list: Watching's own, Watched's first tab */
+const FIRST_LIST_SUBLINE = {
+  watched: posterSubline(WATCHED_TABS[0]?.list ?? 'top-rated'),
+  watching: posterSubline('watching'),
+} as const;
 
 /**
  * Steps 2 and 3 (`WatchingStep`, `WatchedStep`): the head in the step's
@@ -52,7 +58,7 @@ export default function GridGhost({
               </div>
             ) : null}
           </div>
-          <PosterGhostGrid subline={posterSubline(mode)} />
+          <PosterGhostGrid subline={FIRST_LIST_SUBLINE[mode]} />
         </div>
       </WelcomeScroll>
       <FootGhost />

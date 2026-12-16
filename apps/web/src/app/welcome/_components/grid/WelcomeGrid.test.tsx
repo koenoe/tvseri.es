@@ -56,6 +56,7 @@ afterEach(cleanup);
 function renderGrid(query: string, search: SearchState, grid: Grid = READY) {
   const props = {
     grid,
+    list: 'watching' as const,
     mode: 'watching' as const,
     onMore: vi.fn(),
     onOpen: vi.fn(),

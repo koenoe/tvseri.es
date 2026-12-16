@@ -1,6 +1,6 @@
 'use client';
 
-import type { AppWelcome } from '@tvseri.es/schemas';
+import type { AppWelcome, WelcomeList } from '@tvseri.es/schemas';
 import { useEffect } from 'react';
 
 import cn from '@/lib/cn';
@@ -16,9 +16,14 @@ import SearchResults from './SearchResults';
 import Suggestions from './Suggestions';
 import { type TileProps, tileState } from './TileGrid';
 
+/** A search result names its year */
+const SEARCH_SUBLINE = posterSubline('search');
+
 type Props = TileProps &
   Readonly<{
     grid: Grid;
+    /** The list `grid` is, which says whether its tiles carry a subline */
+    list: WelcomeList;
     onMore: () => void;
     onRetryGrid: () => void;
     onRetrySearch: () => void;
@@ -34,6 +39,7 @@ type Props = TileProps &
  */
 export default function WelcomeGrid({
   grid,
+  list,
   mode,
   onMore,
   onOpen,
@@ -93,7 +99,7 @@ export default function WelcomeGrid({
   const lineClass = line.shown
     ? cn('text-meta text-white/60 tabular-nums', line.align)
     : 'sr-only';
-  const subline = posterSubline(mode);
+  const listSubline = posterSubline(list);
   const tiles: TileProps = {
     mode,
     onOpen,
@@ -117,7 +123,7 @@ export default function WelcomeGrid({
           noResults={line.text}
           onRetry={onRetrySearch}
           search={search}
-          subline={subline}
+          subline={SEARCH_SUBLINE}
           suggestions={grid.items}
           tiles={tiles}
           welcome={welcome}
@@ -128,7 +134,7 @@ export default function WelcomeGrid({
           items={visibleSuggestions}
           onMore={onMore}
           onRetry={onRetryGrid}
-          subline={subline}
+          subline={listSubline}
           tiles={tiles}
           welcome={welcome}
         />

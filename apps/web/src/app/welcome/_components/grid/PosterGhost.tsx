@@ -1,3 +1,4 @@
+import type { WelcomeList } from '@tvseri.es/schemas';
 import { PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
@@ -41,12 +42,23 @@ export function PosterGhostTiles({ subline }: Readonly<{ subline: boolean }>) {
 }
 
 /**
- * Which grid's tiles carry a second line (`AppWelcomeTile.subline`, the
- * service a suggestion is on): Watching's suggestions start on the member's
- * services, Watched's lists are TMDB's
+ * Which tiles carry a second line (`AppWelcomeTile.subline`), by where they
+ * come from (`lib/welcome/suggestions.ts`): a search result its year; a
+ * service's catalogue the service, so On your services and Watching, whose
+ * suggestions start on the member's services (picked the step before);
+ * TMDB's own lists (Top rated, Trending) none. The ghosts draw the line
+ * where the tiles will.
  */
-export const posterSubline = (mode: 'watched' | 'watching'): boolean =>
-  mode === 'watching';
+const SUBLINE: Readonly<Record<'search' | WelcomeList, boolean>> = {
+  'on-your-services': true,
+  search: true,
+  'top-rated': false,
+  trending: false,
+  watching: true,
+};
+
+export const posterSubline = (source: 'search' | WelcomeList): boolean =>
+  SUBLINE[source];
 
 /**
  * The grid before its first page, as many tiles as the viewport fits.

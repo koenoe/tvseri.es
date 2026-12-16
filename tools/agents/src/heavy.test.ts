@@ -111,14 +111,17 @@ describe('heavy semaphore', () => {
 });
 
 describe('agents:heavy arguments', () => {
-  it('takes --max-wait in minutes', () => {
+  it('takes --max-wait in minutes, 0 meaning only a slot free now', () => {
     expect(
       parseHeavyArgs(['--max-wait', '5', '--', 'pnpm', 'build'], '/repo'),
     ).toMatchObject({ command: ['pnpm', 'build'], maxWaitMinutes: 5 });
+    expect(
+      parseHeavyArgs(['--max-wait', '0', '--', 'pnpm', 'build'], '/repo'),
+    ).toMatchObject({ maxWaitMinutes: 0 });
   });
 
   it('refuses a --max-wait that is no finite number of minutes, rather than waiting forever or never', () => {
-    for (const value of ['soon', 'Infinity', '', '-1', '0']) {
+    for (const value of ['soon', 'Infinity', '1e999']) {
       expect(() =>
         parseHeavyArgs(['--max-wait', value, '--', 'pnpm', 'build'], '/repo'),
       ).toThrow('--max-wait');

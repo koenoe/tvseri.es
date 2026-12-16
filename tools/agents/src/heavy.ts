@@ -206,10 +206,10 @@ export const parseHeavyArgs = (
     if (flag === '--max-wait') {
       i += 1;
       maxWaitMinutes = Number(flags[i]);
-      // NaN or Infinity would make the wait check never (or always) fire
-      if (!(Number.isFinite(maxWaitMinutes) && maxWaitMinutes > 0))
+      // NaN never times out (`waited > NaN` is false): a typo would wait for good
+      if (!Number.isFinite(maxWaitMinutes))
         throw new Error(
-          `--max-wait takes minutes (a number above 0), not "${flags[i] ?? ''}"`,
+          `--max-wait takes a number of minutes, not "${flags[i] ?? ''}"`,
         );
     } else if (flag === '--no-nice') nice = false;
     else throw new Error(`Unknown flag ${flag}`);

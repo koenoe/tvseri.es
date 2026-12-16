@@ -189,8 +189,8 @@ struct WelcomeGridStep: View {
                     tile: tile,
                     state: liveState,
                     mode: part,
-                    heldOnWatching: part == .watched && session.isWatching(tile.seriesId),
-                    onWatching: welcome.watched.onWatching,
+                    standing: session.standing(tile.seriesId, on: part),
+                    heldWords: part == .watched ? welcome.watched.onWatching : welcome.watching.onWatched,
                     onTap: { handleTap(tile) },
                     onSeasons: { onOpenCard(tile) }
                 )
@@ -234,12 +234,13 @@ struct WelcomeGridStep: View {
     // MARK: Actions
 
     private func handleTap(_ tile: WelcomeTile) {
-        if part == .watched && session.isWatching(tile.seriesId) {
+        let standing = session.standing(tile.seriesId, on: part)
+        // Held for the other step: its card says where it stands here.
+        if standing == .held {
             onOpenCard(tile)
             return
         }
-        let current = session.state(tile.seriesId) ?? tile.state
-        if current != nil {
+        if standing == .ticked {
             Task {
                 let page = SeriesPage(id: tile.seriesId, region: currentRegion, model: model)
                 await onRunAnswer(.remove, tile, page)

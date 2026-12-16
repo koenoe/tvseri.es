@@ -7,6 +7,7 @@ import { countdownOf } from '@/lib/format/countdown';
 import { formatWhen } from '@/lib/format/when';
 import { memberSince } from '@/lib/profile/memberSince';
 import { formatCountdown } from '@/lib/series/episodes/format';
+import { welcomeStanding } from '@/lib/welcome/standing';
 
 import { CONTRACT_DIR } from './_lib/testing/contract';
 
@@ -148,6 +149,43 @@ describe('contract/rules/first-sign-in', () => {
         startedAt,
       })),
       'first-sign-in',
+    );
+  });
+});
+
+/**
+ * `contract/rules/welcome-standing/`: how a picked series shows on the
+ * welcome's Watching and Watched grids, the ✓ and the button's count from
+ * one rule, so the app and the web never disagree on either
+ */
+describe('contract/rules/welcome-standing', () => {
+  it('welcomeStanding: ticked on one step, held on the other', async () => {
+    const kinds = [
+      null,
+      'watching',
+      'watchlist',
+      'up-to-date',
+      'finished',
+    ] as const;
+    const cases = (['watching', 'watched'] as const).flatMap((step) =>
+      kinds.flatMap((kind) =>
+        [false, true].map((markedOnWatched) => ({
+          expected: welcomeStanding(
+            step,
+            kind ? { kind, label: kind } : null,
+            markedOnWatched,
+          ),
+          kind,
+          markedOnWatched,
+          step,
+        })),
+      ),
+    );
+    await expectRule(
+      'welcomeStanding',
+      'A series on a welcome grid step: "ticked" (the ✓, counted on the step’s button), "held" (it belongs to the other step: its words, no ✓, not counted) or "unpicked" (kind null). Marked on Watched, or finished, belongs to Watched; watching, the watchlist or up to date belongs to Watching.',
+      cases,
+      'welcome-standing',
     );
   });
 });

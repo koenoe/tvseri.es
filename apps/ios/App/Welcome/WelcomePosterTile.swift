@@ -3,14 +3,16 @@ import SwiftUI
 
 /// One poster in the Watching or Watched grid, matching prototype `watchTile` /
 /// `seenTile` and web `WelcomeTile`: any answered poster dims (`brightness(.35)
-/// saturate(.5)`) with a centred white check disc + answer label so labels
-/// never clash with poster art.
+/// saturate(.5)`) with its answer label so labels never clash with poster
+/// art; only one counted on this step gets the centred white check disc
+/// (`WelcomeStanding`), one held for the other step its words instead.
 struct WelcomePosterTile: View {
     let tile: WelcomeTile
     let state: WelcomeState?
     let mode: SetupPart
-    let heldOnWatching: Bool
-    let onWatching: String
+    let standing: WelcomeStanding
+    /// The server's words for a series the other step holds: "Watching · {label}"
+    let heldWords: String
     let onTap: () -> Void
     let onSeasons: () -> Void
 
@@ -18,13 +20,13 @@ struct WelcomePosterTile: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var answered: Bool {
-        state != nil
+        standing != .unpicked
     }
 
     private var answerLabel: String {
         guard let state else { return "" }
-        if heldOnWatching {
-            return Welcome.fill(onWatching, ["label": state.label])
+        if standing == .held {
+            return Welcome.fill(heldWords, ["label": state.label])
         }
         return state.label
     }
@@ -46,12 +48,14 @@ struct WelcomePosterTile: View {
                     .overlay {
                         if answered {
                             VStack(spacing: Spacing.s6) {
-                                ZStack {
-                                    Circle().fill(Color.white)
-                                    GlyphIcon(glyph: .check13, size: 13)
-                                        .foregroundStyle(Color(.ink))
+                                if standing == .ticked {
+                                    ZStack {
+                                        Circle().fill(Color.white)
+                                        GlyphIcon(glyph: .check13, size: 13)
+                                            .foregroundStyle(Color(.ink))
+                                    }
+                                    .frame(width: 28, height: 28)
                                 }
-                                .frame(width: 28, height: 28)
 
                                 Text(verbatim: answerLabel)
                                     .kitFont(.caption, weight: .semibold)
@@ -90,7 +94,7 @@ struct WelcomePosterTile: View {
             .buttonStyle(TileButton())
             .accessibilityLabel(Text(verbatim: answered ? "\(tile.title), \(answerLabel)" : tile.title))
             .overlay(alignment: .topTrailing) {
-                if mode == .watched && !heldOnWatching && tile.premiere == nil {
+                if mode == .watched && standing != .held && tile.premiere == nil {
                     Button(action: onSeasons) {
                         ZStack {
                             Circle()

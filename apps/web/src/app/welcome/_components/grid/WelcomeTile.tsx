@@ -21,6 +21,7 @@ import {
 import cn from '@/lib/cn';
 import useIntentSeed from '@/lib/marking/useIntentSeed';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
+import type { WelcomeStanding } from '@/lib/welcome/standing';
 
 import { usePreloadCard } from '../../_lib/TilesContext';
 
@@ -32,26 +33,34 @@ const PREMIERE_BADGE =
 
 type Props = Readonly<{
   eager?: boolean;
-  heldWatching?: boolean;
   mode: 'watched' | 'watching';
   onOpen: (tile: AppWelcomeTile) => void;
   onPreloadCard?: () => void;
-  onTap: (tile: AppWelcomeTile, state: AppWelcomeState) => void;
+  onTap: (tile: AppWelcomeTile, standing: WelcomeStanding) => void;
+  /** Ticked (✓, counted on this step), held for the other step, or unpicked (`welcomeStanding`) */
+  standing: WelcomeStanding;
   state: AppWelcomeState;
   tile: AppWelcomeTile;
 }>;
 
+/** A series the other step holds, in its words: "Watching · Up to S02E05" */
+const HELD_NOTE = {
+  watched: WELCOME_COPY.watched.onWatching,
+  watching: WELCOME_COPY.watching.onWatched,
+} as const;
+
 /**
  * One poster tile in the Watching or Watched grid. Hover/focus seeds the
- * series and preloads its focus card so tapping feels instant.
+ * series and preloads its focus card so tapping feels instant. Any picked
+ * poster dims with its words; only one counted on this step gets the ✓.
  */
 const WelcomeTile = memo(function WelcomeTile({
   eager = false,
-  heldWatching = false,
   mode,
   onOpen,
   onPreloadCard,
   onTap,
+  standing,
   state,
   tile,
 }: Props) {
@@ -62,10 +71,12 @@ const WelcomeTile = memo(function WelcomeTile({
     onPreloadCard?.();
     void preloadCard(tile.seriesId);
   };
-  const answered = Boolean(state);
+  const answered = standing !== 'unpicked';
+  const ticked = standing === 'ticked';
+  const held = standing === 'held';
   const answerLabel =
-    heldWatching && state
-      ? fill(WELCOME_COPY.watched.onWatching, { label: state.label })
+    held && state
+      ? fill(HELD_NOTE[mode], { label: state.label })
       : (state?.label ?? '');
   const imageClass = cn(
     'rounded-[inherit] object-cover transition-[filter,transform] duration-150 ease-out group-hover:scale-[1.02]',
@@ -74,13 +85,13 @@ const WelcomeTile = memo(function WelcomeTile({
   const loading = eager ? 'eager' : 'lazy';
   const tileAria = answered ? `${tile.title}, ${answerLabel}` : tile.title;
   const layersAria = fill(WELCOME_COPY.watched.seasons, { title: tile.title });
-  const showSeasons = mode === 'watched' && !heldWatching && !tile.premiere;
+  const showSeasons = mode === 'watched' && !held && !tile.premiere;
   const overlayClass = cn(
     SEEN_MARK,
     'transition-opacity duration-150 ease-out',
     answered ? 'opacity-100' : 'opacity-0',
   );
-  const handleTap = () => onTap(tile, state);
+  const handleTap = () => onTap(tile, standing);
   const handleLayers = () => onOpen(tile);
 
   return (
@@ -117,9 +128,9 @@ const WelcomeTile = memo(function WelcomeTile({
             </span>
           ) : null}
           <span aria-hidden={!answered} className={overlayClass}>
-            <MarkSwap swapKey={answered ? 'on' : 'off'}>
-              {answered ? (
-                <span className={SEEN_DISC}>
+            <MarkSwap swapKey={ticked ? 'on' : 'off'}>
+              {ticked ? (
+                <span className={SEEN_DISC} data-welcome-check="">
                   <Icon glyph={checkGlyph} size={13} />
                 </span>
               ) : null}

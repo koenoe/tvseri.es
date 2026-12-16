@@ -335,21 +335,11 @@ public final class WelcomeSession {
         tilesByID[id]?.state
     }
 
-    /// The step's button counts (the web's `isWatchingState` and
-    /// `isSeenState`): the watching step the series answered there that are
-    /// on Watching, Up to date or the Watchlist; the watched step every
-    /// series seen all of (Finished, or Up to date) wherever it was
-    /// answered, and the season stops made there.
+    /// The step's button counts: the series it shows ticked
+    /// (`WelcomeStanding`, the rule that draws the ✓), so every pick counts
+    /// on one step only.
     public func count(_ part: SetupPart) -> Int {
-        switch part {
-        case .watching: watchingTiles.count
-        case .watched:
-            answered.count { id in
-                guard let state = tilesByID[id]?.state else { return false }
-                return state.isSeen || answeredIn[id] == .watched
-            }
-        default: 0
-        }
+        answered.count { standing($0, on: part) == .ticked }
     }
 
     /// Where `id` was answered, nil when it isn't picked.
@@ -357,36 +347,42 @@ public final class WelcomeSession {
         answeredIn[id]
     }
 
+    /// How `id` shows on `part`'s grid: ticked, held for the other step, or
+    /// unpicked.
+    public func standing(_ id: Int, on part: SetupPart) -> WelcomeStanding {
+        WelcomeStanding(tilesByID[id]?.state, on: part, markedOnWatched: answeredIn[id] == .watched)
+    }
+
     /// The watching step's picks, in the order answered.
     public var watchingTiles: [WelcomeTile] {
         answered.compactMap { id in
-            guard answeredIn[id] == .watching, let tile = tilesByID[id], let kind = tile.state?.kind else { return nil }
-            return kind == .finished ? nil : tile
+            standing(id, on: .watching) == .ticked ? tilesByID[id] : nil
         }
     }
 
-    /// Whether `id` is on Watching or the Watchlist from the watching step:
-    /// the watched step shows it with its state and doesn't offer it again.
-    public func isWatching(_ id: Int) -> Bool {
-        guard answeredIn[id] == .watching, let kind = tilesByID[id]?.state?.kind else { return false }
-        return kind == .watching || kind == .watchlist
-    }
-
     /// The grid's tiles as `part` offers them: the watched step leaves out
-    /// what the watching step put on Watching or the Watchlist, so every
-    /// suggested slot is one to answer (the web's `WatchedStep`).
+    /// what Watching holds, so every suggested slot is one to answer (the
+    /// web's `WelcomeGrid`). Watching keeps what moved to Watched in place,
+    /// held, so a poster never vanishes under the finger after an answer.
     public func suggestions(_ tiles: [WelcomeTile], for part: SetupPart) -> [WelcomeTile] {
-        Self.suggestions(tiles, for: part, isWatching: isWatching)
+        Self.suggestions(tiles, for: part) { standing($0, on: part) }
     }
 
     /// `suggestions(_:for:)` on its own rule.
     nonisolated public static func suggestions(
         _ tiles: [WelcomeTile],
         for part: SetupPart,
-        isWatching: (Int) -> Bool
+        standing: (Int) -> WelcomeStanding
     ) -> [WelcomeTile] {
         guard part == .watched else { return tiles }
-        return tiles.filter { !isWatching($0.seriesId) }
+        return tiles.filter { standing($0.seriesId) != .held }
+    }
+
+    /// The step a state an earlier run (or the web) left counts on: the
+    /// watched step marked none of it here, so only a finished series is
+    /// Watched's (`WelcomeStanding`).
+    private static func stepOf(_ state: WelcomeState) -> SetupPart {
+        state.kind == .finished ? .watched : .watching
     }
 
     /// Reads the states of `ids` again after a mark, answered in `part`.
@@ -442,7 +438,7 @@ public final class WelcomeSession {
             if let state = entry.state {
                 if !answered.contains(id) {
                     answered.append(id)
-                    answeredIn[id] = state.isSeen ? .watched : .watching
+                    answeredIn[id] = Self.stepOf(state)
                 }
             } else if answeredIn[id] != nil {
                 answered.removeAll { $0 == id }
@@ -477,7 +473,7 @@ public final class WelcomeSession {
             // seen counts as watched, anything else as watching.
             if previous == nil, let state = tile.state, !answered.contains(tile.seriesId) {
                 answered.append(tile.seriesId)
-                answeredIn[tile.seriesId] = state.isSeen ? .watched : .watching
+                answeredIn[tile.seriesId] = Self.stepOf(state)
             }
         }
     }
@@ -564,7 +560,7 @@ extension WelcomeSession {
         update(id) { $0.state = before }
         if let before, hadBefore {
             if !answered.contains(id) { answered.append(id) }
-            answeredIn[id] = stepBefore ?? (before.isSeen ? .watched : .watching)
+            answeredIn[id] = stepBefore ?? Self.stepOf(before)
         } else {
             answered.removeAll { $0 == id }
             answeredIn[id] = nil

@@ -1,8 +1,8 @@
 import Core
 import Testing
 
-/// The watched step leaves out what the watching step put on Watching or
-/// the Watchlist (`WelcomeSession.suggestions`). Guards commit 76ed7a685:
+/// The watched step leaves out what Watching holds; Watching leaves its
+/// grid whole (`WelcomeSession.suggestions`). Guards commit 76ed7a685:
 /// before it the watched grid offered those series again.
 @MainActor
 struct WelcomeSuggestionsFilterTests {
@@ -15,7 +15,7 @@ struct WelcomeSuggestionsFilterTests {
             let watching = Set(tiles.map(\.seriesId).filter { _ in Bool.random(using: &rng) })
             let part = rng.pick(SetupPart.allCases)
 
-            let shown = WelcomeSession.suggestions(tiles, for: part) { watching.contains($0) }
+            let shown = WelcomeSession.suggestions(tiles, for: part) { watching.contains($0) ? .held : rng.pick([.ticked, .unpicked]) }
 
             if part == .watched {
                 #expect(shown.allSatisfy { !watching.contains($0.seriesId) })

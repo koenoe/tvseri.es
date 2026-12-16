@@ -121,4 +121,33 @@ describe('useAnswer', () => {
     );
     expect(tilesMock.clearProvisional).toHaveBeenCalledWith(1396, 42);
   });
+
+  /** A series marked on Watched, answered again on Watching, moves there (iOS's `apply(_:to:in:)`) */
+  it('moves a series marked on Watched to Watching when it is answered there', async () => {
+    tilesMock.seenHere = new Set([1396]);
+    storeState.series[1396] = { view: { seriesId: 1396 } };
+    ensureSeries.mockResolvedValue(true);
+    writeFor.mockReturnValue({ kind: 'markUpTo' });
+    const { result } = renderHook(() => useAnswer());
+
+    await act(async () => {
+      await result.current(TILE, { kind: 'started' }, 'watching');
+    });
+
+    expect(tilesMock.unmarkHere).toHaveBeenCalledWith(1396);
+    expect(tilesMock.markedHere).not.toHaveBeenCalled();
+  });
+
+  it('puts a series back on Watched when its Watching answer fails to seed', async () => {
+    tilesMock.seenHere = new Set([1396]);
+    ensureSeries.mockResolvedValue(false);
+    const { result } = renderHook(() => useAnswer());
+
+    await act(async () => {
+      await result.current(TILE, { kind: 'started' }, 'watching');
+    });
+
+    expect(tilesMock.unmarkHere).toHaveBeenCalledWith(1396);
+    expect(tilesMock.markedHere).toHaveBeenCalledWith(1396);
+  });
 });

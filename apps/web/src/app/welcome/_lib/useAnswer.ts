@@ -44,11 +44,13 @@ export default function useAnswer() {
         step === 'watched' &&
         answer.kind !== 'remove' &&
         !seenHere.has(tile.seriesId);
-      const removedHere =
-        answer.kind === 'remove' && seenHere.has(tile.seriesId);
+      // A remove, or an answer on Watching, takes it off Watched (`welcomeStanding`)
+      const leavesWatched =
+        seenHere.has(tile.seriesId) &&
+        (answer.kind === 'remove' || step === 'watching');
       if (addedHere) {
         markedHere(tile.seriesId);
-      } else if (removedHere) {
+      } else if (leavesWatched) {
         unmarkHere(tile.seriesId);
       }
       const token = setProvisional(tile.seriesId, provisionalState(answer));
@@ -57,7 +59,7 @@ export default function useAnswer() {
       if (!view) {
         if (addedHere) {
           unmarkHere(tile.seriesId);
-        } else if (removedHere) {
+        } else if (leavesWatched) {
           markedHere(tile.seriesId);
         }
         clearProvisional(tile.seriesId, token);

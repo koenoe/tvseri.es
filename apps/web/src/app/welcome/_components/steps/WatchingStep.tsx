@@ -1,15 +1,12 @@
 'use client';
 
-import type {
-  AppWelcome,
-  AppWelcomeState,
-  AppWelcomeTile,
-} from '@tvseri.es/schemas';
+import type { AppWelcome, AppWelcomeTile } from '@tvseri.es/schemas';
 import { useCallback, useState } from 'react';
 
 import { createLoader } from '@/lib/lazy/createLoader';
 import { useLoader } from '@/lib/lazy/useLoader';
 import type { WelcomeAnswer } from '@/lib/welcome/answers';
+import type { WelcomeStanding } from '@/lib/welcome/standing';
 
 import { useTiles } from '../../_lib/TilesContext';
 import useAnswer from '../../_lib/useAnswer';
@@ -33,8 +30,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * Step 2 (Watching): tap an unmarked poster to open its Series Focus Card, or
- * tap an already marked poster to reset it with an Undo toast.
+ * Step 2 (Watching): tap an unmarked poster to open its Series Focus Card,
+ * tap a ticked poster to reset it with an Undo toast, or tap one Watched
+ * holds (finished, or marked there) to open its card and say where you're up to.
  */
 export default function WatchingStep({ onArt, welcome }: Props) {
   const { seenHere, states } = useTiles();
@@ -62,8 +60,8 @@ export default function WatchingStep({ onArt, welcome }: Props) {
     [runAnswer],
   );
   const handleTap = useCallback(
-    (tile: AppWelcomeTile, current: AppWelcomeState) => {
-      if (current) {
+    (tile: AppWelcomeTile, standing: WelcomeStanding) => {
+      if (standing === 'ticked') {
         void runAnswer(tile, { kind: 'remove' }, 'watching');
         return;
       }

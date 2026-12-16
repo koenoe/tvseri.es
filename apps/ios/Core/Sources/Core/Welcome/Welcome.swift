@@ -191,8 +191,27 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var datesLater: String
         /// "Not out yet: {premiere}. It goes on your calendar."
         public var notOut: String
+        /// A series that belongs to Watched, shown held on Watching: "Watched · {label}"
+        public var onWatched: String
         public var question: String
         public var upTo: UpTo
+
+        private enum CodingKeys: String, CodingKey {
+            case title, body, answers, datesLater, notOut, onWatched, question, upTo
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            title = try c.decode(String.self, forKey: .title)
+            body = try c.decode(String.self, forKey: .body)
+            answers = try c.decode(Answers.self, forKey: .answers)
+            datesLater = try c.decode(String.self, forKey: .datesLater)
+            notOut = try c.decode(String.self, forKey: .notOut)
+            // A server from before it words the state alone.
+            onWatched = try c.decodeIfPresent(String.self, forKey: .onWatched) ?? "{label}"
+            question = try c.decode(String.self, forKey: .question)
+            upTo = try c.decode(UpTo.self, forKey: .upTo)
+        }
     }
 
     /// The up-to picker's words.

@@ -141,6 +141,7 @@ nonisolated enum DemoWelcomeData {
         "body": "Say where you’re up to. Your next episodes go on Home.",
         "datesLater": "You can add dates later in your watch history.",
         "notOut": "Not out yet: {premiere}. It goes on your calendar.",
+        "onWatched": "Watched · {label}",
         "question": "Are you watching this?",
         "title": "What are you watching?",
         "upTo": {

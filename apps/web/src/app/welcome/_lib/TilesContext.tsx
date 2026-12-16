@@ -254,26 +254,3 @@ export function useTiles(): Tiles {
     unmarkHere: marks.unmarkHere,
   };
 }
-
-/** On Watching from the watching step: watching, up to date or the watchlist */
-export const isWatchingState = (state: AppWelcomeState | undefined) =>
-  state?.kind === 'watching' ||
-  state?.kind === 'watchlist' ||
-  state?.kind === 'up-to-date';
-
-/** Held on Watching from step 2 (not seen-all / not marked on Watched) */
-export const isHeldOnWatching = (
-  state: AppWelcomeState | undefined,
-  markedOnWatched: boolean,
-) =>
-  !markedOnWatched &&
-  (state?.kind === 'watching' || state?.kind === 'watchlist');
-
-/** Seen it all (or a season stop made here) */
-export const isSeenState = (
-  state: AppWelcomeState | undefined,
-  markedHereToo: boolean,
-) =>
-  state?.kind === 'finished' ||
-  state?.kind === 'up-to-date' ||
-  (markedHereToo && Boolean(state));

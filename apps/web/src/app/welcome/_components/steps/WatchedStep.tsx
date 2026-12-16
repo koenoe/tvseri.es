@@ -2,7 +2,6 @@
 
 import type {
   AppWelcome,
-  AppWelcomeState,
   AppWelcomeTile,
   WelcomeList,
 } from '@tvseri.es/schemas';
@@ -13,8 +12,9 @@ import { createLoader } from '@/lib/lazy/createLoader';
 import { useLoader } from '@/lib/lazy/useLoader';
 import { watchedTabs } from '@/lib/welcome/answer';
 import type { WelcomeAnswer } from '@/lib/welcome/answers';
+import type { WelcomeStanding } from '@/lib/welcome/standing';
 
-import { isHeldOnWatching, useTiles } from '../../_lib/TilesContext';
+import { useTiles } from '../../_lib/TilesContext';
 import useAnswer from '../../_lib/useAnswer';
 import { useLatestArt } from '../../_lib/useSeriesCard';
 import useSuggestions from '../../_lib/useSuggestions';
@@ -74,12 +74,12 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
     [runAnswer],
   );
   const handleTap = useCallback(
-    (tile: AppWelcomeTile, current: AppWelcomeState) => {
-      if (isHeldOnWatching(current, seenHere.has(tile.seriesId))) {
+    (tile: AppWelcomeTile, standing: WelcomeStanding) => {
+      if (standing === 'held') {
         openCard(tile);
         return;
       }
-      if (current) {
+      if (standing === 'ticked') {
         void runAnswer(tile, { kind: 'remove' }, 'watched');
         return;
       }
@@ -90,7 +90,7 @@ export default function WatchedStep({ hasServices, onArt, welcome }: Props) {
       updateArt(tile.seriesId);
       void runAnswer(tile, { kind: 'seenAll' }, 'watched');
     },
-    [openCard, runAnswer, seenHere, updateArt],
+    [openCard, runAnswer, updateArt],
   );
 
   return (

@@ -10,8 +10,8 @@ import { useEffect } from 'react';
 import Button from '@/components/ui/button/Button';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
+import { type WelcomeStanding, welcomeStanding } from '@/lib/welcome/standing';
 
-import { isHeldOnWatching } from '../../_lib/TilesContext';
 import type { Grid } from '../../_lib/useSuggestions';
 import { useViewportFit } from '../../_lib/useViewportFit';
 import type { SearchState } from '../../_lib/useWelcomeSearch';
@@ -89,7 +89,7 @@ type Props = Readonly<{
   onPreloadCard?: () => void;
   onRetryGrid: () => void;
   onRetrySearch: () => void;
-  onTap: (tile: AppWelcomeTile, state: AppWelcomeState) => void;
+  onTap: (tile: AppWelcomeTile, standing: WelcomeStanding) => void;
   query: string;
   search: SearchState;
   seenHere: ReadonlySet<number>;
@@ -119,13 +119,19 @@ export default function WelcomeGrid({
 }: Props) {
   const trimmed = query.trim();
   const targetCount = useViewportFit(posterTargetCount);
+  const standingOf = (tile: AppWelcomeTile, tileState: AppWelcomeState) =>
+    welcomeStanding(mode, tileState, seenHere.has(tile.seriesId));
 
+  // Watched doesn't suggest what Watching holds, so every slot is one to
+  // answer; Watching keeps a series that moved to Watched in place (held),
+  // so a poster never vanishes under the finger after an answer
   const visibleSuggestions =
     mode === 'watched'
-      ? grid.items.filter((tile) => {
-          const tileState = states.get(tile.seriesId) ?? tile.state;
-          return !isHeldOnWatching(tileState, seenHere.has(tile.seriesId));
-        })
+      ? grid.items.filter(
+          (tile) =>
+            standingOf(tile, states.get(tile.seriesId) ?? tile.state) !==
+            'held',
+        )
       : grid.items;
 
   // On tall viewports where 3–4 full poster rows fit cleanly above the fold,
@@ -208,19 +214,17 @@ export default function WelcomeGrid({
         <div className={WELCOME_POSTER_GRID}>
           {items.map((tile, index) => {
             const tileState = states.get(tile.seriesId) ?? tile.state;
-            const heldWatching =
-              mode === 'watched' &&
-              isHeldOnWatching(tileState, seenHere.has(tile.seriesId));
+            const standing = standingOf(tile, tileState);
             const eager = index < 6;
             return (
               <WelcomeTile
                 eager={eager}
-                heldWatching={heldWatching}
                 key={tile.seriesId}
                 mode={mode}
                 onOpen={onOpen}
                 onPreloadCard={onPreloadCard}
                 onTap={onTap}
+                standing={standing}
                 state={tileState}
                 tile={tile}
               />
@@ -251,16 +255,17 @@ export default function WelcomeGrid({
       <div className={WELCOME_POSTER_GRID}>
         {visibleSuggestions.map((tile, index) => {
           const tileState = states.get(tile.seriesId) ?? tile.state;
+          const standing = standingOf(tile, tileState);
           const eager = index < 6;
           return (
             <WelcomeTile
               eager={eager}
-              heldWatching={false}
               key={tile.seriesId}
               mode={mode}
               onOpen={onOpen}
               onPreloadCard={onPreloadCard}
               onTap={onTap}
+              standing={standing}
               state={tileState}
               tile={tile}
             />

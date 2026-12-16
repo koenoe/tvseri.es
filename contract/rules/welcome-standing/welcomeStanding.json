@@ -1,0 +1,126 @@
+{
+  "cases": [
+    {
+      "expected": "unpicked",
+      "kind": null,
+      "markedOnWatched": false,
+      "step": "watching"
+    },
+    {
+      "expected": "unpicked",
+      "kind": null,
+      "markedOnWatched": true,
+      "step": "watching"
+    },
+    {
+      "expected": "ticked",
+      "kind": "watching",
+      "markedOnWatched": false,
+      "step": "watching"
+    },
+    {
+      "expected": "held",
+      "kind": "watching",
+      "markedOnWatched": true,
+      "step": "watching"
+    },
+    {
+      "expected": "ticked",
+      "kind": "watchlist",
+      "markedOnWatched": false,
+      "step": "watching"
+    },
+    {
+      "expected": "held",
+      "kind": "watchlist",
+      "markedOnWatched": true,
+      "step": "watching"
+    },
+    {
+      "expected": "ticked",
+      "kind": "up-to-date",
+      "markedOnWatched": false,
+      "step": "watching"
+    },
+    {
+      "expected": "held",
+      "kind": "up-to-date",
+      "markedOnWatched": true,
+      "step": "watching"
+    },
+    {
+      "expected": "held",
+      "kind": "finished",
+      "markedOnWatched": false,
+      "step": "watching"
+    },
+    {
+      "expected": "held",
+      "kind": "finished",
+      "markedOnWatched": true,
+      "step": "watching"
+    },
+    {
+      "expected": "unpicked",
+      "kind": null,
+      "markedOnWatched": false,
+      "step": "watched"
+    },
+    {
+      "expected": "unpicked",
+      "kind": null,
+      "markedOnWatched": true,
+      "step": "watched"
+    },
+    {
+      "expected": "held",
+      "kind": "watching",
+      "markedOnWatched": false,
+      "step": "watched"
+    },
+    {
+      "expected": "ticked",
+      "kind": "watching",
+      "markedOnWatched": true,
+      "step": "watched"
+    },
+    {
+      "expected": "held",
+      "kind": "watchlist",
+      "markedOnWatched": false,
+      "step": "watched"
+    },
+    {
+      "expected": "ticked",
+      "kind": "watchlist",
+      "markedOnWatched": true,
+      "step": "watched"
+    },
+    {
+      "expected": "held",
+      "kind": "up-to-date",
+      "markedOnWatched": false,
+      "step": "watched"
+    },
+    {
+      "expected": "ticked",
+      "kind": "up-to-date",
+      "markedOnWatched": true,
+      "step": "watched"
+    },
+    {
+      "expected": "ticked",
+      "kind": "finished",
+      "markedOnWatched": false,
+      "step": "watched"
+    },
+    {
+      "expected": "ticked",
+      "kind": "finished",
+      "markedOnWatched": true,
+      "step": "watched"
+    }
+  ],
+  "description": "A series on a welcome grid step: \"ticked\" (the ✓, counted on the step’s button), \"held\" (it belongs to the other step: its words, no ✓, not counted) or \"unpicked\" (kind null). Marked on Watched, or finished, belongs to Watched; watching, the watchlist or up to date belongs to Watching.",
+  "rule": "welcomeStanding"
+}

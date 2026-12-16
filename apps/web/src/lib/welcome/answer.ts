@@ -131,6 +131,7 @@ export function welcomeAnswer({
       body: copy.watching.body,
       datesLater: copy.watching.datesLater,
       notOut: copy.watching.notOut,
+      onWatched: copy.watching.onWatched,
       question: copy.watching.question,
       title: copy.watching.title,
       upTo: { ...copy.watching.upTo },

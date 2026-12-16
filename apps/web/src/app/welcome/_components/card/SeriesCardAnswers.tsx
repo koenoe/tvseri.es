@@ -26,9 +26,10 @@ type Props = Readonly<{
 
 /**
  * The focus card's answer controls: Watchlist for any unaired series (both
- * Watching and Watched), Watching's three choices (Up to / Just started /
- * Seen it all), or Watched's season stops (All of it + Up to season n).
- * Buttons wrap rather than truncate so every choice reads in full.
+ * Watching and Watched), Watching's two choices (Up to / Just started: a
+ * series seen all of belongs on Watched), or Watched's season stops (All of
+ * it + Up to season n). Buttons wrap rather than truncate so every choice
+ * reads in full.
  */
 export default function SeriesCardAnswers({
   mode,
@@ -86,15 +87,6 @@ export default function SeriesCardAnswers({
             variant="glass"
           >
             {welcome.watching.answers.started}
-          </Button>
-          <Button
-            className={ANSWER_BUTTON}
-            icon={checkGlyph}
-            onClick={chooseSeenAll}
-            size="lg"
-            variant="glass"
-          >
-            {welcome.watching.answers.seenAll}
           </Button>
         </div>
       </div>

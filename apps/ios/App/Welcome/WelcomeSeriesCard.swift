@@ -467,9 +467,7 @@ struct WelcomeSeriesCard: View {
                     answerButton(welcome.watching.answers.started, glyph: .play16, primary: false) {
                         submit(.started)
                     }
-                    answerButton(welcome.watching.answers.seenAll, glyph: .check16, primary: false) {
-                        submit(.seenAll)
-                    }
+                    // No Seen it all: a series seen all of is Watched's question.
                 }
             }
         } else {

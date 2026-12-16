@@ -111,13 +111,15 @@ struct WelcomeSessionTests {
 
         #expect(session.watchingTiles.map(\.seriesId) == [ids[2], ids[1]])
         #expect(session.count(.watching) == 2)
-        #expect(session.isWatching(ids[1]))
-        #expect(!session.isWatching(ids[0]))
+        #expect(session.standing(ids[1], on: .watched) == .held)
+        #expect(session.standing(ids[0], on: .watched) == .unpicked)
     }
 
-    /// "Seen it all" in the watching step is no Watching chip; it counts
-    /// as seen, and the watched step offers it again rather than locking it.
-    @Test func seenItAllInTheWatchingStepCountsAsSeen() throws {
+    /// A series finished from the watching step ("I'm up to" its last
+    /// episode, or an older build's Seen it all) is no Watching chip: it
+    /// counts on Watched, ticked there. Up to date stays Watching's and
+    /// Watched holds it, so no series counts on both.
+    @Test func aFinishedSeriesFromTheWatchingStepCountsOnWatched() throws {
         let page = try JSONDecoder().decode(WelcomeSuggestions.self, from: Contract.data("app/welcome-suggestions/watching.json"))
         let session = WelcomeSession()
         session.receive(page, list: .watching, page: 1)
@@ -127,9 +129,10 @@ struct WelcomeSessionTests {
         session.apply(WelcomeState(kind: .upToDate, label: "Up to date"), to: ids[1], in: .watching)
 
         #expect(session.watchingTiles.map(\.seriesId) == [ids[1]])
-        #expect(session.count(.watched) == 2)
-        #expect(!session.isWatching(ids[0]))
-        #expect(!session.isWatching(ids[1]))
+        #expect(session.count(.watching) == 1)
+        #expect(session.count(.watched) == 1)
+        #expect(session.standing(ids[0], on: .watched) == .ticked)
+        #expect(session.standing(ids[1], on: .watched) == .held)
     }
 
     @Test func statesAfterAMarkComeFromTheServer() async throws {

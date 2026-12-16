@@ -21,7 +21,8 @@ public struct WelcomeState: Decodable, Sendable, Equatable {
         self.label = label
     }
 
-    /// Seen all of it: the watched step counts it.
+    /// Caught up (Finished or Up to date): the profile preview's "caught up".
+    /// Which step counts it is `WelcomeStanding`'s.
     public var isSeen: Bool {
         kind == .finished || kind == .upToDate
     }

@@ -13,7 +13,7 @@ import {
   dayMonthYear,
   utcParts,
 } from '@/lib/format/date';
-import { SHORT_MONTHS as MONTHS, SHORT_WEEKDAYS } from '@/lib/format/months';
+import { SHORT_WEEKDAYS } from '@/lib/format/months';
 import { pad2 } from '@/lib/format/pad2';
 import { formatWhen } from '@/lib/format/when';
 
@@ -96,12 +96,6 @@ export function formatWatchedDay(
     return dayMonthYear(instantDay(at));
   }
   return formatWhen(at, clock.now, { capital });
-}
-
-/** "Jul 2025": a stack's watched month (UTC). */
-export function formatMonthYear(at: number): string {
-  const day = instantDay(at);
-  return `${MONTHS[day.month]} ${day.year}`;
 }
 
 /**

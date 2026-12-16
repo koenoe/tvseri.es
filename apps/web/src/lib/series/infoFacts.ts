@@ -39,7 +39,7 @@ export function airedRange(
   return last && last !== first ? `${first} – ${last}` : first;
 }
 
-/** "5 seasons · 47 episodes", then " · 20–70 min" once the runtimes are known. */
+/** "5 seasons · 47 episodes" (`informationItems` adds " · 20–70 min" once the runtimes are known) */
 export function episodesFact(
   series: Pick<
     TvSeries,

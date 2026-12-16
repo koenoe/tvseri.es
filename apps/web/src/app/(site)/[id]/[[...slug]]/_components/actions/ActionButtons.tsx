@@ -24,7 +24,7 @@ import { seriesProgress } from '@/lib/marking/progress';
 import { useListToggle } from '@/lib/marking/toggles';
 import type { SeriesBase } from '@/lib/marking/types';
 import useMarking from '@/lib/marking/useMarking';
-import showPath from '@/lib/routing/showPath';
+import showPath, { historySheetHref } from '@/lib/routing/showPath';
 import { useShowBinge } from '../../_lib/ShowProvider';
 import { openHistory } from '../../_lib/urlState';
 import {
@@ -128,7 +128,7 @@ function ActionButtons({
     },
     [marking, seriesId],
   );
-  const historyHref = `${showPath(seriesId, slug)}?history`;
+  const historyHref = historySheetHref(showPath(seriesId, slug));
   // Off, with the reason as the name: the viewer's marks didn't
   // load (nothing may toggle against a guessed state), or nothing has aired.
   const unavailable = useViewerUnavailable(seriesId);

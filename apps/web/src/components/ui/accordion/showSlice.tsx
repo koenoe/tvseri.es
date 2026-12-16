@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { LazyShowRemote } from '@/components/remote/LazyRemote';
 import TileLink from '@/components/ui/tile/TileLink';
 import TitleArt, { TitleArtShade } from '@/components/ui/title/TitleArt';
+import { historySheetHref } from '@/lib/routing/showPath';
 
 import {
   type Fact,
@@ -41,7 +42,7 @@ export function showSlice({
   seriesId: number;
   title: string;
 }>): SliceParts {
-  const historyHref = `${href}?history`;
+  const historyHref = historySheetHref(href);
   return {
     backdrop: (
       <>

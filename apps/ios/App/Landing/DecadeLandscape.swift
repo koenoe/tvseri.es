@@ -264,23 +264,30 @@ struct DecadeOverlayBody: View {
 }
 
 /// Held tall: the card in a sheet fitted to it, Close in its bar (rule 5).
+/// In a scroll view as the other fitted sheets: past the screen's height
+/// (the largest text sizes) the card scrolls instead of being cut off.
 struct DecadeSheet: View {
     let item: Landing.LandscapeItem
     let onClose: () -> Void
 
     @State private var height: CGFloat = 320
+    @State private var bar = FittedSheet.barEstimate
 
     var body: some View {
         NavigationStack {
-            DecadeOverlayBody(item: item, onClose: onClose)
-                .measuresSheetContent($height)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .sheetChrome()
-                .toolbar {
-                    SheetClose(action: onClose)
-                }
+            ScrollView {
+                DecadeOverlayBody(item: item, onClose: onClose)
+                    .measuresSheetContent($height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
+            .measuresSheetBar($bar)
+            .sheetChrome()
+            .toolbar {
+                SheetClose(action: onClose)
+            }
         }
-        .presentationDetents([FittedSheet.detent(content: height)])
+        .presentationDetents([FittedSheet.detent(content: height, bar: bar)])
         .presentationDragIndicator(.visible)
         .duoSheetPlacement()
     }

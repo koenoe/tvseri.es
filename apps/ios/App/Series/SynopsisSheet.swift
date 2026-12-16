@@ -17,6 +17,7 @@ struct SynopsisSheet: View {
 
     @Environment(\.pose) private var pose
     @State private var measuredHeight: CGFloat = 0
+    @State private var bar = FittedSheet.barEstimate
     /// The sheet's own frame in the window: its left edge turns the column's
     /// window inset into the sheet's, and its width keeps the column inside it.
     @State private var sheetFrame: CGRect = .zero
@@ -63,6 +64,7 @@ struct SynopsisSheet: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { sheetFrame = $0 }
+            .measuresSheetBar($bar)
             .navigationTitle(Text(verbatim: title))
             .toolbarTitleDisplayMode(.inline)
             .sheetChrome()
@@ -85,9 +87,9 @@ struct SynopsisSheet: View {
     private var detents: Set<PresentationDetent> {
         // A clamped column wraps more than the page measured: its own height counts then.
         let fitted: CGFloat? = if let column, columnWidth == column.width {
-            column.height + Self.top + Self.bottom + FittedSheet.barHeight
+            column.height + Self.top + Self.bottom + bar
         } else if measuredHeight > 0 {
-            measuredHeight + FittedSheet.barHeight
+            measuredHeight + bar
         } else {
             nil
         }

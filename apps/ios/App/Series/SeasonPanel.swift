@@ -12,6 +12,7 @@ struct SeasonSheet: View {
     let onClose: () -> Void
 
     @State private var measuredHeight: CGFloat = 0
+    @State private var bar = FittedSheet.barEstimate
 
     var body: some View {
         NavigationStack {
@@ -26,6 +27,7 @@ struct SeasonSheet: View {
                     onClose()
                 }
             )
+            .measuresSheetBar($bar)
             .navigationTitle(Text(.seriesSeasonMenu))
             .toolbarTitleDisplayMode(.inline)
             .sheetChrome()
@@ -40,7 +42,7 @@ struct SeasonSheet: View {
 
     private var detents: Set<PresentationDetent> {
         if measuredHeight > 0 {
-            return [FittedSheet.detent(content: measuredHeight), .large]
+            return [FittedSheet.detent(content: measuredHeight, bar: bar), .large]
         }
         return [.medium, .large]
     }

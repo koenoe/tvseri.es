@@ -117,13 +117,15 @@ extension WindowSuites {
         /// Open wide, a row's synced line that won't fit beside the badge
         /// draws the service alone, never a cut-off day ("Prime Video, M…",
         /// 16 Dec); one that fits keeps its day.
-        @Test(arguments: [("Prime Video, Mon", "Prime Video", "lane-sync-full"), ("BBC iPlayer, last night", "BBC iPlayer", "lane-sync-short")])
-        func aRowsSyncedLineDropsItsDayRatherThanCutOff(_ line: String, _ service: String, _ drawn: String) async throws {
+        @Test(arguments: [("Prime Video", 3, "lane-sync-full"), ("BBC iPlayer", 1, "lane-sync-short")])
+        func aRowsSyncedLineDropsItsDayRatherThanCutOff(_ service: String, _ daysAgo: Double, _ drawn: String) async throws {
             var data = try Self.data(series: 3, longTitle: false)
             for index in data.items.indices.dropFirst() {
-                data.items[index].recentSyncLabel = line
+                data.items[index].recentSyncAt = Self.daysAgo(daysAgo)
                 data.items[index].recentSyncService = service
             }
+            let line = try #require(data.items[1].recentSyncLine(now: Self.today))
+            #expect(line == (daysAgo == 1 ? "\(service), last night" : "\(service), Sun"))
             let (_, mounted) = try await Self.drawn(Self.section(data), in: SnapshotWindow.wide)
             let other = drawn == "lane-sync-short" ? "lane-sync-full" : "lane-sync-short"
             #expect((mounted[drawn] ?? 0) > 0, "\(line): \(drawn) isn't drawn")
@@ -213,7 +215,8 @@ extension WindowSuites {
             var data = data
             data.items[0].lastWatchedLabel = "S01E03 · BBC iPlayer, last night"
             if data.items.count > 1 {
-                data.items[1].recentSyncLabel = "BBC iPlayer, Mon"
+                data.items[1].recentSyncAt = daysAgo(3)
+                data.items[1].recentSyncService = "BBC iPlayer"
             }
             return data
         }
@@ -247,6 +250,16 @@ extension WindowSuites {
                 }
             }
             .environment(DemoServices.model(.signedIn))
+            .environment(\.today, today)
+        }
+
+        /// The day the rows' synced lines are worded on: Wed, Nov 11, 2026,
+        /// noon UTC, so three days back is "Sun" and one is "last night".
+        static let today = Date(timeIntervalSince1970: 1_794_398_400)
+
+        /// A synced watch `days` before `today`, as the answer's epoch ms.
+        private static func daysAgo(_ days: Double) -> Double {
+            (today.timeIntervalSince1970 - days * 86_400) * 1000
         }
     }
 }

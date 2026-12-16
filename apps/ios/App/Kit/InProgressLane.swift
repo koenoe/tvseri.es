@@ -15,13 +15,15 @@ struct InProgressLane: View {
     /// passes nil and draws as before.
     var onAll: (() -> Void)?
     /// Home's rows name a synced watch of the last week in place of their
-    /// fact ("S02E06 · BBC iPlayer, Mon", the web's `InProgressRow`); the
+    /// fact ("BBC iPlayer, Mon", the web's `InProgressRow`); the
     /// profile's lane rows don't.
     var showsRecentSync = false
     /// When true (3 rows beside the Up next card open wide), fills the row's
     /// height and distributes the 3 rows evenly across it.
     var stretchToFill = false
 
+    /// Now, for a synced row's day ("last night", "Mon"): the app's day clock.
+    @Environment(\.today) private var today
     @Environment(\.kitWide) private var kitWide
     @Environment(\.redactionReasons) private var redactionReasons
 
@@ -104,7 +106,7 @@ struct InProgressLane: View {
                             // `CodeBadge size="home"`: 50 × 20.
                             BadgePill(text: item.code, variant: .code(minWidth: 50, height: 20))
 
-                            if showsRecentSync, let recent = item.recentSyncLabel, !recent.isEmpty {
+                            if showsRecentSync, let recent = item.recentSyncLine(now: today) {
                                 // The web's row: the words alone, no glyph. A row too
                                 // narrow for the day draws the service alone, never a
                                 // cut-off "Prime Video, M…" (owner, 16 Dec).

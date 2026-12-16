@@ -4,10 +4,10 @@ import Testing
 
 /// Continue watching's words come from the server (`contract/app/home-me`,
 /// written by the web's route test from the web's own formatters,
-/// `upNextCopy` and `syncNoteWords`): the card's pill and an In progress
-/// row's synced line per series, and the title row's sync note with where it
-/// leads. The app joins the note's parts and writes its clock; it words
-/// nothing else.
+/// `upNextCopy` and `syncNoteWords`): the card's pill per series, and the
+/// title row's sync note with where it leads. The app joins the note's parts
+/// and writes its clock, and words an In progress row's synced line from its
+/// service and instant by the `syncedWhen` rule, as the day depends on now.
 struct ContinueWatchingWordsTests {
     private func synced() throws -> HomeMe {
         try JSONDecoder().decode(HomeMe.self, from: Contract.data("app/home-me/member-synced.json"))
@@ -22,10 +22,14 @@ struct ContinueWatchingWordsTests {
         // synced from BBC iPlayer last night: the service and the night
         #expect(items[0].lastWatchedLine(now: now) == "S01E01 · BBC iPlayer, last night")
         // synced from Netflix three days ago: the row names the weekday
-        #expect(items[1].recentSyncLabel == "Netflix, Sun")
+        #expect(items[1].recentSyncLine(now: now) == "Netflix, Sun")
+        #expect(items[1].recentSyncService == "Netflix")
+        // the next day the kept answer says the day it is then
+        #expect(items[1].recentSyncLine(now: now.addingTimeInterval(86_400)) == "Netflix, Sun")
+        #expect(items[0].recentSyncLine(now: now.addingTimeInterval(86_400)) == "BBC iPlayer, Tue")
         // marked here: the pill says when, the row nothing
         #expect(items[2].lastWatchedLine(now: now) == "Last watched S01E01 yesterday")
-        #expect(items[2].recentSyncLabel == nil)
+        #expect(items[2].recentSyncLine(now: now) == nil)
     }
 
     @Test func anAnswerWithoutTheWordsStillSaysWhenItWasWatched() throws {
@@ -33,7 +37,7 @@ struct ContinueWatchingWordsTests {
             var continueWatching = object["continueWatching"] as! [String: Any]
             var items = continueWatching["items"] as! [[String: Any]]
             items[0]["lastWatchedLabel"] = nil
-            items[0]["recentSyncLabel"] = nil
+            items[0]["recentSyncAt"] = nil
             items[0]["lastWatchedAt"] = 1_794_398_400_000.0 - 86_400_000
             continueWatching["items"] = items
             object["continueWatching"] = continueWatching
@@ -41,7 +45,7 @@ struct ContinueWatchingWordsTests {
         let now = Date(timeIntervalSince1970: 1_794_398_400)
 
         #expect(item?.lastWatchedLine(now: now) == "Last watched S01E01 yesterday")
-        #expect(item?.recentSyncLabel == nil)
+        #expect(item?.recentSyncLine(now: now) == nil)
     }
 
     // MARK: - The sync note

@@ -53,6 +53,14 @@ public enum RelativeDate {
         return words.lowercased()
     }
 
+    /// `syncedWhen`: when a synced watch came in, beside its service in
+    /// running text ("Netflix, last night"): `when` lower case, with
+    /// "yesterday" said "last night". UTC days, as `when`'s.
+    public static func syncedWhen(_ date: Date, now: Date) -> String {
+        let words = when(date, now: now, capital: false)
+        return words == "yesterday" ? "last night" : words
+    }
+
     /// Formats an optional Unix millisecond timestamp using `when(_:now:capital:)`,
     /// returning `fallback` (`"No date"`) when missing.
     public static func when(

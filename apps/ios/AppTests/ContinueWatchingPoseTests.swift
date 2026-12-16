@@ -98,6 +98,8 @@ extension WindowSuites {
                             .background(Color(.ground).ignoresSafeArea())
                     }
                     .environment(DemoServices.model(.signedIn))
+                    // The synced row's day as the layout tests word it
+                    .environment(\.today, ContinueWatchingLayoutTests.today)
                     let window = try SnapshotWindow.show(root, in: tall)
                     try await Task.sleep(for: .milliseconds(1500))
                     let image = SnapshotWindow.draw(window)

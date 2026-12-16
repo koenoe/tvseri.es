@@ -17,6 +17,12 @@ struct RelativeDateTests {
         let now: Double
     }
 
+    private struct SyncedWhenCase: Decodable {
+        let at: Double
+        let expected: String
+        let now: Double
+    }
+
     private struct CountdownCase: Decodable {
         let airDate: String
         let expected: String
@@ -50,6 +56,14 @@ struct RelativeDateTests {
     @Test func formatWhenMatchesTheWeb() throws {
         for c in try cases("formatWhen", as: WhenCase.self) {
             #expect(RelativeDate.when(date(c.at), now: date(c.now), capital: c.capital) == c.expected, "at \(c.at), now \(c.now)")
+        }
+    }
+
+    @Test func syncedWhenMatchesTheWeb() throws {
+        let cases = try cases("syncedWhen", as: SyncedWhenCase.self)
+        #expect(!cases.isEmpty)
+        for c in cases {
+            #expect(RelativeDate.syncedWhen(date(c.at), now: date(c.now)) == c.expected, "at \(c.at), now \(c.now)")
         }
     }
 

@@ -9,6 +9,7 @@ import {
   LibraryShelfSchema,
   type LibrarySummary,
   type ListItemWithFacts,
+  librarySortsOf,
   type Overview,
   type TvSeries,
   type WatchingFilter,
@@ -25,7 +26,6 @@ import {
   SHELVES_COPY,
   seenOnlyLine,
   sortLabel,
-  sortsOf,
   visitorDescription,
   visitorEmptyTitle,
   watchlistEmptyCopy,
@@ -148,7 +148,7 @@ export async function answerProfileLibrary(
   const shelfCopy = SHELVES_COPY[shelf];
   const filter: WatchingFilter | null =
     shelf === 'watching' ? parsedQuery.filter : null;
-  const availableSorts = sortsOf(shelf, filter);
+  const availableSorts = librarySortsOf(shelf, filter);
 
   const items: AppProfileLibrary['items'] = page.items.map((tile) => {
     let visitorRelation: AppProfileLibrary['items'][number]['visitorRelation'] =

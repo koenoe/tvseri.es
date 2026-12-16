@@ -2,9 +2,10 @@ import { shortCode } from '@tvseri.es/schemas';
 import { formatDuration } from '@tvseri.es/utils';
 
 import { shouldFold } from '@/lib/fold';
+import { formatMonthYear } from '@/lib/format/date';
+import { WATCHED_UNDATED } from '@/lib/marking/copy';
 import { codeOf } from '@/lib/marking/progress';
 import type { WatchRecord } from '@/lib/marking/types';
-import { formatMonthYear } from './format';
 import {
   type EpisodeMark,
   fallbackRuntime,
@@ -333,6 +334,6 @@ export function recordWords(
     return null;
   }
   return mark === 'unknown' || record === undefined
-    ? { at: null, text: 'Watched · don’t remember when' }
+    ? { at: null, text: WATCHED_UNDATED }
     : { at: record.watchedAt, text: `Watched ${WHEN_SLOT}` };
 }

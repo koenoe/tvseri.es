@@ -1,7 +1,7 @@
 import { episodeCode, type StoppedAt } from '@tvseri.es/schemas';
-import { isStopped, lastWatchOf, stoppedAtOf } from '@tvseri.es/utils';
+import { isStopped, stoppedAtOf } from '@tvseri.es/utils';
 
-import { parseCode } from './progress';
+import { lastWatchIn, parseCode } from './progress';
 import type { MarkingState } from './store';
 import type { MarkingOp, SeriesBase } from './types';
 
@@ -15,15 +15,6 @@ export const isStoppedHere = (
   seriesId: number,
 ): boolean =>
   state.stopped[seriesId] ?? isStopped(state.series[seriesId]?.view.prefs);
-
-/** The view's last watch by the one rule (`lastWatchOf`) */
-const lastWatchIn = (view: SeriesBase) =>
-  lastWatchOf(
-    Object.entries(view.watched).flatMap(([key, record]) => {
-      const ref = parseCode(key);
-      return ref ? [{ ...ref, ...record }] : [];
-    }),
-  );
 
 /**
  * Where the show is stopped (`stoppedAtOf`): as recorded, else (a stop with

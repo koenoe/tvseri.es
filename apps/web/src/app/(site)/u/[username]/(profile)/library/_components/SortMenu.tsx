@@ -1,9 +1,10 @@
 'use client';
 
-import type {
-  LibraryShelf,
-  LibrarySort,
-  WatchingFilter,
+import {
+  type LibraryShelf,
+  type LibrarySort,
+  librarySortsOf,
+  type WatchingFilter,
 } from '@tvseri.es/schemas';
 import { useCallback } from 'react';
 
@@ -15,7 +16,7 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import { MENU_ITEM, MENU_PANEL, useMenu } from '@/components/ui/menu/useMenu';
 import cn from '@/lib/cn';
-import { sortLabel, sortsOf } from '@/lib/library/shelfCopy';
+import { sortLabel } from '@/lib/library/shelfCopy';
 import { PILL } from './toolbarStyles';
 
 /**
@@ -47,7 +48,7 @@ export default function SortMenu({
     focus: '[aria-checked="true"]',
     items: '[role="menuitemradio"]',
   });
-  const sorts = sortsOf(shelf, filter);
+  const sorts = librarySortsOf(shelf, filter);
 
   const pick = (next: LibrarySort) => {
     close();

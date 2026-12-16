@@ -17,7 +17,7 @@ import type { WhenChoice } from './when';
 export type ToastInput = Readonly<{
   id?: string;
   title: string;
-  /** A quiet second line (a first stop says who sees it) */
+  /** `error`: the warning glyph, in a slot of its own (not the marking slot) */
   tone?: 'default' | 'error';
   icon?: 'eye' | 'skipped';
   action?: Readonly<{ label: string; onClick: () => void }>;

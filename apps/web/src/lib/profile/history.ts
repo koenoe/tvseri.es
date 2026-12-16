@@ -53,9 +53,9 @@ export function loadHistoryYears(
 
 /**
  * Came from's counts (`GET /user/:id/watched/sources`, members see them on
- * anyone's History), `Unavailable`, or null from an API from before History
- * sources (a 404): Came from then stays away, and with it `?from=`. Per
- * request, deduped across History's holes (`apiFetch`).
+ * anyone's History), `Unavailable`, or null on a 404 (no such member): Came
+ * from then stays away, and with it `?from=`. Per request, deduped across
+ * History's holes (`apiFetch`).
  */
 function loadSourceCounts(
   read: Readonly<{ accessToken: string; userId: string }>,
@@ -298,23 +298,28 @@ export async function loadNewerMonth(
   key: MonthKey,
   from?: WatchSource,
 ) {
-  const [years, timeZone] = await Promise.all([
-    loadHistoryYears(read.userId),
-    loadHistoryTimeZone(read.userId),
-  ]);
-  let month = key;
-  let answer = await readMonth(read, month, timeZone, from);
-  for (let hop = 1; hop < NEWER_HOPS && from; hop++) {
-    const next =
-      answer.items.length === 0 && typeof answer.newer === 'number'
-        ? dayKeyIn(answer.newer, timeZone).slice(0, 7)
-        : null;
-    if (!next || next <= month) {
-      break;
+  // The years only name the month above, so they read beside the months
+  const walk = async () => {
+    const timeZone = await loadHistoryTimeZone(read.userId);
+    let month = key;
+    let answer = await readMonth(read, month, timeZone, from);
+    for (let hop = 1; hop < NEWER_HOPS && from; hop++) {
+      const next =
+        answer.items.length === 0 && typeof answer.newer === 'number'
+          ? dayKeyIn(answer.newer, timeZone).slice(0, 7)
+          : null;
+      if (!next || next <= month) {
+        break;
+      }
+      month = next;
+      answer = await readMonth(read, month, timeZone, from);
     }
-    month = next;
-    answer = await readMonth(read, month, timeZone, from);
-  }
+    return { answer, month };
+  };
+  const [years, { answer, month }] = await Promise.all([
+    loadHistoryYears(read.userId),
+    walk(),
+  ]);
   if (from && answer.items.length === 0) {
     return { items: [], nextCursor: null, prevCursor: null };
   }

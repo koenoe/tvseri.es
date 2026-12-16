@@ -4,6 +4,7 @@ import {
   markChipClass,
 } from '@/components/marking/MarkChip';
 import Badge from '@/components/ui/button/Badge';
+import { WATCHED_UNDATED } from '@/lib/marking/copy';
 import type { ChipState } from '@/lib/marking/history/chips';
 
 type Item = Readonly<{
@@ -19,7 +20,7 @@ const ITEMS: ReadonlyArray<Item> = [
   {
     chip: 'E03',
     isNew: true,
-    label: 'Watched · don’t remember when',
+    label: WATCHED_UNDATED,
     state: 'nd',
   },
   { chip: 'E05', isNew: false, label: 'Next up', state: 'nx' },

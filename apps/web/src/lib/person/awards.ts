@@ -3,7 +3,7 @@ import type {
   PersonAwardGroup,
   PersonAwards,
 } from '@tvseri.es/schemas';
-import { plural } from '@tvseri.es/utils';
+import { plural, pluralNoun } from '@tvseri.es/utils';
 
 /**
  * Awards copy from the API's groups
@@ -61,9 +61,6 @@ const ranked = (
 
 const shortName = (group: string) => SHORT[group] ?? `${group} Award`;
 
-const pluralise = (name: string, count: number) =>
-  count === 1 ? name : `${name}s`;
-
 /** "Primetime Emmy Award for Outstanding Lead Actor" → "Primetime Emmy" */
 const awardBase = (award: string) =>
   award
@@ -104,7 +101,7 @@ export function awardsLine(awards: PersonAwards | null): string | undefined {
       .slice(0, 3)
       .map(
         (group) =>
-          `${group.wins} ${pluralise(shortName(group.name), group.wins)}`,
+          `${group.wins} ${pluralNoun(group.wins, shortName(group.name))}`,
       )
       .join(', ');
   }
@@ -113,7 +110,7 @@ export function awardsLine(awards: PersonAwards | null): string | undefined {
     return undefined;
   }
   const count = top.nominations;
-  return `${count} ${shortName(top.name)} ${pluralise('nomination', count)}`;
+  return `${count} ${shortName(top.name)} ${pluralNoun(count, 'nomination')}`;
 }
 
 export type AwardCard = Readonly<{
@@ -140,8 +137,8 @@ export function awardCards(
       (item) => item.group === group.name && item.won === won,
     );
     const count = won ? group.wins : group.nominations;
-    const name = pluralise(cardName(group.name, counted), won ? count : 1);
-    const label = won ? name : `${name} ${pluralise('nomination', count)}`;
+    const name = pluralNoun(won ? count : 1, cardName(group.name, counted));
+    const label = won ? name : `${name} ${pluralNoun(count, 'nomination')}`;
     const works = [
       ...new Set(counted.map((item) => item.work).filter(Boolean)),
     ] as string[];

@@ -10,7 +10,7 @@ import {
   unmarkedOf,
   watchedOf,
 } from '../chain';
-import { ERROR_MESSAGE, PARTIAL_MESSAGE, WATCHING_AGAIN } from '../copy';
+import { ERROR_MESSAGE, PARTIAL_MESSAGE, withWatchingAgain } from '../copy';
 import { culminationOf } from '../culmination';
 import { codeOf } from '../progress';
 import { codesOp, libraryAfter, recordsFrom } from '../state';
@@ -103,11 +103,7 @@ export function createCore(deps: MarkingDeps) {
     const wasStopped = isStoppedHere(store.getState(), seriesId);
     const sent = send();
     const resumed = wasStopped && !isStoppedHere(store.getState(), seriesId);
-    deps.toast(
-      resumed
-        ? { ...toast, title: `${toast.title} · ${WATCHING_AGAIN}` }
-        : toast,
-    );
+    deps.toast({ ...toast, title: withWatchingAgain(toast.title, resumed) });
     return sent;
   }
 

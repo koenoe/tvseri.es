@@ -6,7 +6,7 @@ import {
   type WatchSource,
 } from '@tvseri.es/schemas';
 import {
-  DAY_MS,
+  addDaysUtc,
   dayKeyIn,
   formatGrouped,
   formatRuntime,
@@ -17,6 +17,7 @@ import {
 import { MONTH_NAMES, SHORT_WEEKDAYS } from '@/lib/format/months';
 import { pad2 } from '@/lib/format/pad2';
 import { episodeRun } from '@/lib/marking/copy';
+import { weekStart } from '@/lib/profile/calendarDates';
 import type { DiaryItem } from '@/lib/profile/views';
 import { isElsewhere } from '@/lib/watchSource/look';
 
@@ -500,13 +501,8 @@ export function newerMonth(
 
 /** `YYYY-MM-DD` of the Monday and the Sunday of the local week holding `now` */
 const weekOf = (now: number, timeZone: string) => {
-  const today = Date.parse(`${dayKeyIn(now, timeZone)}T00:00:00.000Z`);
-  const sinceMonday = (new Date(today).getUTCDay() + 6) % 7;
-  const monday = today - sinceMonday * DAY_MS;
-  return {
-    from: new Date(monday).toISOString().slice(0, 10),
-    to: new Date(monday + 6 * DAY_MS).toISOString().slice(0, 10),
-  };
+  const from = weekStart(dayKeyIn(now, timeZone));
+  return { from, to: addDaysUtc(from, 6) };
 };
 
 /** The years whose daily counts this week needs: the previous one too across New Year */

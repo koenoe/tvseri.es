@@ -11,6 +11,10 @@ import { type WhenChoice, whenLabel } from './when';
 
 /** The marking toast vocabulary: one line, "Marked Season 2 · Just now". */
 
+/** A watch without a date: on its own, and after "Watched" where it stands alone */
+export const UNDATED_LINE = 'Don’t remember when';
+export const WATCHED_UNDATED = 'Watched · don’t remember when';
+
 /** "E06–E09" (or one "E06"): a run inside one season */
 export const shortCodeRange = (first: number, last: number) =>
   first === last ? shortCode(first) : `${shortCode(first)}–${shortCode(last)}`;
@@ -164,8 +168,9 @@ export const stoppedMessage = (title: string, code: string | null) =>
 /** The toast after a snooze (with Undo): "Snoozed The Bear · back Mar 4" */
 export const snoozedMessage = (title: string, until: number) =>
   `Snoozed ${title} · back ${formatMonthDay(until)}`;
-/** After a mark's own title when it ended a stop */
-export const WATCHING_AGAIN = 'Watching again';
+/** A mark's title, followed by "Watching again" when it ended a stop */
+export const withWatchingAgain = (title: string, resumed: boolean) =>
+  resumed ? `${title} · Watching again` : title;
 /** Watchlist on a show already started: it lives in progress (or Finished) instead */
 export const STARTED_MESSAGE = 'You’ve already started this series';
 export const SEEN_MESSAGE = 'You’ve already seen this series';

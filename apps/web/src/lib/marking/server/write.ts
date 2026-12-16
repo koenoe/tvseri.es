@@ -512,14 +512,7 @@ async function setInList(
 ): Promise<WriteResult<undefined>> {
   try {
     const authContext = { accessToken: ctx.accessToken, userId: ctx.id };
-    if (!value) {
-      await removeFromList(authContext, list, seriesId);
-      if (list === 'favorites') {
-        historyChanged(ctx.id);
-      }
-      return okResult(undefined);
-    }
-    await addToList(authContext, list, seriesId);
+    await (value ? addToList : removeFromList)(authContext, list, seriesId);
     if (list === 'favorites') {
       historyChanged(ctx.id);
     }
@@ -584,18 +577,15 @@ async function bulkLibrary(
         (result.status === 'fulfilled' ? done : failedIds).push(id);
       }
     });
-    if (settled.some((result) => result.status === 'rejected')) {
-      const reason = settled.find(
-        (result): result is PromiseRejectedResult =>
-          result.status === 'rejected',
-      )?.reason;
-      if (
-        reason instanceof ApiError &&
-        reason.status === 401 &&
-        done.length === 0
-      ) {
-        return actionError('unauthenticated');
-      }
+    const reason = settled.find(
+      (result): result is PromiseRejectedResult => result.status === 'rejected',
+    )?.reason;
+    if (
+      reason instanceof ApiError &&
+      reason.status === 401 &&
+      done.length === 0
+    ) {
+      return actionError('unauthenticated');
     }
     if (done.length > 0 && op.startsWith('favourites')) {
       historyChanged(ctx.id);

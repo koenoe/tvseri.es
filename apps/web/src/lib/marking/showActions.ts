@@ -2,8 +2,8 @@
 
 import { useMemo } from 'react';
 
-import { readDisplayUsername } from '@/auth/displayUsername';
 import { showToast } from '@/components/ui/toast/showToast';
+import { isSignedInNow } from '@/lib/marking/clientDeps';
 import type { MarkingCommands } from '@/lib/marking/commands';
 import { ERROR_MESSAGE } from '@/lib/marking/copy';
 import { ensureSeries } from '@/lib/marking/ensureSeries';
@@ -32,8 +32,6 @@ export type ShowActions = Readonly<{
   toggleWatchlist: (show: ShowRef) => void;
 }>;
 
-const isSignedIn = () => readDisplayUsername(document.cookie) !== null;
-
 /**
  * The actions, one object per marking store (stable across renders, so a
  * caller's `useCallback` over them holds).
@@ -51,7 +49,7 @@ function createShowActions(
   // The core's commands need the show's state for an optimistic mark;
   // cached tiles don't seed it, so fetch it first (usually done on hover)
   const whenSeeded = async (seriesId: number, mark: () => unknown) => {
-    if (!isSignedIn()) {
+    if (!isSignedInNow()) {
       promptSignIn();
       return;
     }
@@ -65,12 +63,12 @@ function createShowActions(
       void whenSeeded(show.id, () => marking.markSeen(show.id, show.title));
     },
     prepare: (seriesId) => {
-      if (isSignedIn()) {
+      if (isSignedInNow()) {
         void ensureSeries(store, seriesId);
       }
     },
     toggleWatchlist: (show) => {
-      if (!isSignedIn()) {
+      if (!isSignedInNow()) {
         promptSignIn();
         return;
       }

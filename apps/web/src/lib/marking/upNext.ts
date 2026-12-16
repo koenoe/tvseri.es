@@ -1,24 +1,18 @@
 import { episodeCode, type UpNextItem } from '@tvseri.es/schemas';
 import {
   episodeMinutes,
-  lastWatchOf,
   minutesFor,
   type UpNextPlace,
   upNextPlaceOf,
 } from '@tvseri.es/utils';
 
-import { parseCode, placementOf, progressOf } from './progress';
+import { lastWatchIn, placementOf, progressOf } from './progress';
 import { type ServerSeason, withServerSeason } from './serverSeason';
 import type { SeriesBase } from './types';
 
 /** "Last watched" by the one rule (`lastWatchOf`): the newest dated regular watch */
 export function lastWatched(view: SeriesBase) {
-  const last = lastWatchOf(
-    Object.entries(view.watched).flatMap(([key, record]) => {
-      const ref = parseCode(key);
-      return ref ? [{ ...ref, ...record }] : [];
-    }),
-  );
+  const last = lastWatchIn(view);
   return {
     at: last?.watchedAt ?? null,
     code: last ? episodeCode(last) : null,

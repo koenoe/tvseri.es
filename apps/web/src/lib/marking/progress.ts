@@ -12,6 +12,7 @@ import {
   firstEpisodeOf,
   hasAiredAt,
   isDone,
+  lastWatchOf,
   listStateOf,
   type ShowProgress,
   seasonCounts,
@@ -429,6 +430,15 @@ export function watchedInSeason(
 
 export const parseCode = (code: string): EpisodeRef | null =>
   parseEpisodeCode(code);
+
+/** The view's last watch by the one rule (`lastWatchOf`) */
+export const lastWatchIn = (view: SeriesBase) =>
+  lastWatchOf(
+    Object.entries(view.watched).flatMap(([key, record]) => {
+      const ref = parseCode(key);
+      return ref ? [{ ...ref, ...record }] : [];
+    }),
+  );
 
 /**
  * "I'm up to…": every open aired episode up to the target is marked (earlier

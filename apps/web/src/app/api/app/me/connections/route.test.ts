@@ -368,6 +368,33 @@ describe('GET /api/app/me/connections', () => {
     await expectContract('connections', 'profile-changed', body);
   });
 
+  it('keeps the web’s words for a changed profile on a link the extension made: the app can’t sign in to it', async () => {
+    answerLinks([
+      netflix({
+        service: 'disney',
+        sync: {
+          error: 'profile-changed',
+          films: 0,
+          finishedAt: LAST_SYNC,
+          nightly: false,
+          notThisShow: 0,
+          requestedAt: LAST_SYNC,
+          skipped: 0,
+          stalled: false,
+          state: 'failed',
+          unresolved: 0,
+          unresolvedOverflow: 0,
+          written: 0,
+        },
+      }),
+    ]);
+    const body = await (await read()).json();
+    const card = body.cards.find(({ id }: { id: string }) => id === 'disney');
+    expect(card).toMatchObject({ connect: null, signIn: null });
+    expect(card.sync.lead).toContain('disneyplus.com');
+    expect(card.sync.lead).not.toContain('Press Connect again');
+  });
+
   it('says a sync that stopped on the service’s side, with nothing to press', async () => {
     answerLinks([
       netflix({

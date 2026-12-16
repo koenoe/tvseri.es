@@ -134,10 +134,14 @@ const stateOf = (facts: Facts | null): AppConnectionCard['state'] => {
 /**
  * The service as the app's card words it: the web's words, but where a
  * failure sends the member to the extension or the service's site, the
- * app's Connect again instead
+ * app's Connect again instead. Only where the app can sign in: a link the
+ * extension made (Disney+) has no Connect again here, so it keeps the web's
  */
-const appWorded = (id: ConnectionService) => {
+const appWorded = (id: ConnectionService, signs: boolean) => {
   const service = connectedService(id);
+  if (!signs) {
+    return service;
+  }
   const { app } = appService(id);
   return {
     ...service,
@@ -153,13 +157,13 @@ const cardOf = (
   summary: ConnectionSummary | undefined,
   role: string | undefined,
 ): AppConnectionCard => {
-  const service = appWorded(id);
+  const signIn = appSignIn(id);
+  const service = appWorded(id, signIn !== null);
   const { app, colours } = appService(id);
   const facts = factsOf(summary);
   const state = stateOf(facts);
   const sync = facts?.sync ?? null;
   const stopped = syncStopped(sync);
-  const signIn = appSignIn(id);
   // Disney+: the app can't sign in to it. Its card says the extension
   // connects it, as the web's in a browser without the extension; a link
   // the extension made shows as any other, with Disconnect
@@ -225,7 +229,7 @@ const cardOf = (
       state !== 'signed-out'
         ? null
         : extensionOnly
-          ? connectedService(id).copy.syncFailed['signed-out']
+          ? service.copy.syncFailed['signed-out']
           : app.reconnect,
     scope: asks
       ? scopeOf(service.name, summary, service.copy.everything)

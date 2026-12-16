@@ -11,6 +11,10 @@ import { describe, expect, it } from 'vitest';
  * it imports at runtime. Type imports are erased, so they don't count.
  */
 const MODULES = {
+  'components/extension/howItWorksData': () =>
+    import('@/components/extension/howItWorksData'),
+  'components/extension/howItWorksWords': () =>
+    import('@/components/extension/howItWorksWords'),
   'components/remote/keys': () => import('@/components/remote/keys'),
   'lib/account/usernameHint': () => import('@/lib/account/usernameHint'),
   'lib/connections/appNeedingYou': () =>

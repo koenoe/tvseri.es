@@ -11,30 +11,40 @@ import { WELCOME_COPY } from './copy';
 /** "Another one" offers this many handles before it starts again */
 const ALTERNATIVES = 5;
 
+type WatchedTabList = Exclude<(typeof WELCOME_LISTS)[number], 'watching'>;
+
+const isWatchedTab = (
+  list: (typeof WELCOME_LISTS)[number],
+  hasServices: boolean,
+): list is WatchedTabList =>
+  list !== 'watching' && (hasServices || list !== 'on-your-services');
+
 /** The watched step's tabs: the services' own only once one is picked */
-const watchedTabs = (hasServices: boolean) =>
-  WELCOME_LISTS.filter(
-    (list) =>
-      list !== 'watching' && (hasServices || list !== 'on-your-services'),
+export const watchedTabs = (hasServices: boolean) =>
+  WELCOME_LISTS.filter((list): list is WatchedTabList =>
+    isWatchedTab(list, hasServices),
   ).map((list) => ({
-    label: WELCOME_COPY.watched.tabs[list as Exclude<typeof list, 'watching'>],
+    label: WELCOME_COPY.watched.tabs[list],
     list,
   }));
 
 /**
  * The welcome's words and the member's starting point: one answer for the
  * web page and the app (`GET /api/app/welcome`). `generate` makes the
- * handles "Another one" offers (`generateUsername`).
+ * handles "Another one" offers (`generateUsername`); `region` is where the
+ * member is, what the suggestions are asked for.
  */
 export function welcomeAnswer({
   generate,
   hasServices,
+  region,
   setup,
   top,
   username,
 }: Readonly<{
   generate: () => string;
   hasServices: boolean;
+  region: string;
   setup: AppSetup | null;
   top: AppWelcomeTop | null;
   username: string;
@@ -51,34 +61,67 @@ export function welcomeAnswer({
       continue: copy.actions.continue,
       continueWith: copy.actions.continueWith,
       done: copy.actions.done,
+      doneForNow: copy.actions.doneForNow,
+      finishWithoutConnecting: copy.actions.finishWithoutConnecting,
       later: copy.actions.later,
+      offline: copy.actions.offline,
       skip: copy.actions.skip,
+      step: copy.actions.step,
     },
     grid: { ...copy.grid },
     history: {
       body: copy.history.laterBody,
       link: { ...copy.history.link },
+      onProfile: copy.history.onProfile,
       title: copy.history.title,
     },
     intro: { ...copy.intro },
+    region: {
+      change: copy.region.change,
+      changeLabel: copy.region.changeLabel,
+      code: region,
+      dropped: { ...copy.region.dropped },
+      failed: copy.region.failed,
+      fromAccount: copy.region.fromAccount,
+      fromDevice: copy.region.fromDevice,
+      line: copy.region.line,
+      popular: copy.region.popular,
+    },
+    search: {
+      error: copy.search.error,
+      errorBody: copy.search.errorBody,
+      moreFailed: copy.search.moreFailed,
+      offline: copy.search.offline,
+      offlineBody: copy.search.offlineBody,
+      retry: copy.search.retry,
+      searching: copy.search.searching,
+      suggestionsFailed: copy.search.suggestionsFailed,
+    },
     services: { ...copy.services },
     setup,
+    states: { ...copy.states },
     steps: [...SETUP_PARTS],
     top,
     username: {
+      address: copy.username.address,
       alternatives,
       another: copy.username.another,
       body: copy.username.body,
       current: username,
+      nothingPicked: copy.username.nothingPicked,
+      picked: { ...copy.username.picked },
       rules: copy.username.rules,
+      taken: copy.username.taken,
       title: copy.username.title,
     },
     watched: {
       allOfIt: copy.watched.allOfIt,
       body: copy.watched.body,
+      onWatching: copy.watched.onWatching,
+      pickSeason: copy.watched.pickSeason,
       question: copy.watched.question,
+      season: copy.watched.season,
       seasonNote: copy.watched.seasonNote,
-      seen: copy.watched.seen,
       tabs: watchedTabs(hasServices),
       title: copy.watched.title,
       upToSeason: copy.watched.upToSeason,
@@ -88,7 +131,6 @@ export function welcomeAnswer({
       body: copy.watching.body,
       datesLater: copy.watching.datesLater,
       notOut: copy.watching.notOut,
-      picked: copy.watching.picked,
       question: copy.watching.question,
       title: copy.watching.title,
       upTo: { ...copy.watching.upTo },

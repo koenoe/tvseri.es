@@ -25,6 +25,7 @@ const IOS_STEP_COPY = stepCopyFor('ios');
 
 import {
   becauseYouWatchedTitle,
+  HOME_SUBTITLE,
   HOME_TITLE,
   moreGenreTitle,
 } from '@/lib/home/homeCopy';
@@ -57,7 +58,7 @@ import {
   type ShowSummary,
   summaryIds,
 } from '@/lib/series/summaries';
-import { setupAnswer } from '@/lib/welcome/setup';
+import { resolveSetupAnswer } from '@/lib/welcome/setupPreview';
 
 import { optionalProfileRead } from '../profile/profileUser';
 import { connectedByOf } from './homeMoments';
@@ -104,7 +105,7 @@ export async function answerHomeMe(
 
   const [
     getStartedRaw,
-    setupRaw,
+    setup,
     overviewRaw,
     becauseRaw,
     moreGenreRaw,
@@ -126,7 +127,7 @@ export async function answerHomeMe(
         accessToken: viewer.accessToken,
         schema: SetupStatusSchema,
       }),
-    ),
+    ).then((status) => resolveSetupAnswer(status, user?.username ?? null)),
     optionalProfileRead(
       apiFetch<Overview>('/me/overview', {
         accessToken: viewer.accessToken,
@@ -162,13 +163,15 @@ export async function answerHomeMe(
     getHomeConnections(viewer.accessToken),
   ]);
 
+  // Only builds from before the welcome draw `getStarted`, and they draw it
+  // in Continue watching's place on their own; builds that draw `setup`
+  // ignore it and show Continue watching, so the row is always answered
   const getStarted = getStartedOf(getStartedRaw);
-  const setup = setupRaw ? setupAnswer(setupRaw) : null;
 
   let continueWatching: AppHomeMe['continueWatching'] = null;
   const upNextAll = overviewRaw?.upNext ?? [];
   const upNextItems = upNextAll.slice(0, CONTINUE_LIMIT);
-  if (!getStarted && upNextItems.length > 0) {
+  if (upNextItems.length > 0) {
     const headId = upNextItems[0]?.seriesId;
     const secondId = upNextItems[1]?.seriesId;
     const [firstArt, secondArt, firstSeries] = await Promise.all([
@@ -193,9 +196,8 @@ export async function answerHomeMe(
     };
   }
 
-  // as the web's Continue watching row: none under Get started
   const syncNote =
-    !getStarted && connections && user
+    connections && user
       ? planSyncNote({
           connections,
           now,
@@ -227,9 +229,7 @@ export async function answerHomeMe(
     becauseYouWatched: Promise.resolve(
       becauseRaw ?? { items: [], source: null },
     ),
-    continueWatching: Promise.resolve(
-      !getStarted ? upNextItems.map((item) => item.seriesId) : [],
-    ),
+    continueWatching: Promise.resolve(upNextItems.map((item) => item.seriesId)),
     ifYouLiked: isIfYouLikedDay(day) ? Promise.resolve(ifYouLikedRaw) : null,
     library: Promise.resolve(library),
     moreGenre: Promise.resolve(
@@ -414,6 +414,10 @@ export async function answerHomeMe(
     syncNote: syncNote ? appSyncNoteOf(syncNote) : null,
     thisWeek,
     thisWeekFailed,
+    thisWeekHead: {
+      subtitle: HOME_SUBTITLE['this-week'],
+      title: HOME_TITLE['this-week'],
+    },
     upToDateIds: [...(library?.upToDate ?? [])],
     versusLine: VERSUS_LINE.signedIn,
     watchedIds,

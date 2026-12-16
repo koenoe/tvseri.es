@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { setupAnswer } from './setup';
+import { historySettled, setupAnswer } from './setup';
 
 const NONE = {
   history: false,
@@ -30,9 +30,10 @@ describe('setupAnswer', () => {
       welcomeSeen: true,
     });
     expect(setup).toMatchObject({
-      action: 'Continue',
+      action: 'Add watching',
       count: '2 of 5',
       doneCount: 2,
+      heading: 'Say what you’re watching',
       line: 'What you’re watching next · 2 of 5 done',
       next: 'watching',
       title: 'Finish setting up',
@@ -54,12 +55,34 @@ describe('setupAnswer', () => {
       parts: NONE,
       welcomeSeen: false,
     });
-    expect(setup?.empty.continueWatching).toEqual({
-      action: 'Pick what you’re watching',
-      body: 'Say where you’re up to and your next episodes show here.',
+    expect(setup?.empty.thisWeek).toEqual({
+      action: 'Add series you follow',
+      body: 'Follow a series and its next episodes and premieres land on your calendar.',
       part: 'watching',
-      title: 'Nothing on Watching yet',
+      title: 'Nothing coming up yet',
     });
     expect(setup?.empty.thisWeek.part).toBe('watching');
+  });
+});
+
+describe('historySettled', () => {
+  const open = { doneCount: 0, hidden: false, welcomeSeen: true } as const;
+
+  it('follows the server’s history part while setup is open', () => {
+    expect(historySettled({ ...open, parts: NONE })).toBe(false);
+    expect(historySettled({ ...open, parts: { ...NONE, history: true } })).toBe(
+      true,
+    );
+  });
+
+  it('is settled once setup is closed for good, whatever its placeholder parts say', () => {
+    expect(
+      historySettled({
+        doneCount: 0,
+        hidden: true,
+        parts: NONE,
+        welcomeSeen: true,
+      }),
+    ).toBe(true);
   });
 });

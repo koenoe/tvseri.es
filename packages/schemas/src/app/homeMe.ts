@@ -74,7 +74,7 @@ export const AppHomeMeSchema = v.strictObject({
     }),
   ),
   connectedBy: v.nullable(AppConnectedBySchema),
-  /** null: nothing to continue, or Get started has the slot */
+  /** null: nothing to continue. Builds before the welcome draw `getStarted` in its place */
   continueWatching: v.nullable(
     v.strictObject({
       count: v.number(),
@@ -150,12 +150,14 @@ export const AppHomeMeSchema = v.strictObject({
   spotlightLines: v.record(v.string(), v.string()),
   /** Series ids whose "Seen it before?" prompt is done (watched, in progress, stopped, skipped, or answered; excludes watchlist-only) */
   startedIds: v.array(v.number()),
-  /** Null under Get started, with nothing linked, or nothing to say */
+  /** Null with nothing linked, or nothing to say */
   syncNote: v.nullable(AppSyncNoteSchema),
   /** [] when nothing airs this week */
   thisWeek: v.array(AppThisWeekItemSchema),
   /** This week's read failed: its failed row, not an empty week */
   thisWeekFailed: v.boolean(),
+  /** The row's heading: "This week for you" and the line beside it */
+  thisWeekHead: v.strictObject({ subtitle: v.string(), title: v.string() }),
   /**
    * The part of `watchedIds` that is Up to date (caught up on a series
    * still running); the rest of `watchedIds` is Finished. A control's own

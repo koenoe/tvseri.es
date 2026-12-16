@@ -252,7 +252,7 @@
       "shows": []
     },
     "setup": {
-      "action": "Continue",
+      "action": "Pick your services",
       "bars": [
         {
           "done": false,
@@ -275,15 +275,10 @@
           "part": "history"
         }
       ],
+      "body": "Choose where you watch so availability and recommendations start from yours.",
       "count": "0 of 5",
       "doneCount": 0,
       "empty": {
-        "continueWatching": {
-          "action": "Pick what you’re watching",
-          "body": "Say where you’re up to and your next episodes show here.",
-          "part": "watching",
-          "title": "Nothing on Watching yet"
-        },
         "thisWeek": {
           "action": "Add series you follow",
           "body": "Follow a series and its next episodes and premieres land on your calendar.",
@@ -291,8 +286,17 @@
           "title": "Nothing coming up yet"
         }
       },
+      "handle": "nina",
+      "heading": "Pick your streaming services",
       "line": "Your services next · 0 of 5 done",
       "next": "services",
+      "posters": [],
+      "preview": {
+        "address": "tvseri.es/u/",
+        "available": "Available · yours immediately",
+        "code": "S02E05",
+        "you": "you"
+      },
       "title": "Finish setting up",
       "total": 5
     },

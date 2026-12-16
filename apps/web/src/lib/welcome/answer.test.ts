@@ -17,6 +17,7 @@ const answer = (hasServices: boolean) => {
   return welcomeAnswer({
     generate: () => handles[index++ % handles.length] ?? 'x',
     hasServices,
+    region: 'GB',
     setup: null,
     top: null,
     username: 'me-3',
@@ -26,6 +27,10 @@ const answer = (hasServices: boolean) => {
 describe('welcomeAnswer', () => {
   it('is the strict answer the app decodes', () => {
     expect(v.safeParse(AppWelcomeSchema, answer(true)).success).toBe(true);
+  });
+
+  it('names the region the suggestions are asked for', () => {
+    expect(answer(true).region.code).toBe('GB');
   });
 
   it('runs the five steps in the welcome’s order', () => {

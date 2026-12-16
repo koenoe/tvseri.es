@@ -84,6 +84,21 @@ describe('GET /api/app/me/username-check', () => {
     await expectContract('username-check', 'available', body);
   });
 
+  it('drops the old-link note when asked with oldLink=0 (Welcome)', async () => {
+    const res = await GET(
+      appRequest('/me/username-check?username=rae-rivers&saved=rae&oldLink=0', {
+        viewer: VIEWERS.rae.id,
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      canSave: true,
+      message: 'tvseri.es/u/rae-rivers is available',
+      tone: 'ok',
+    });
+  });
+
   it.each([
     ['ra', 'At least 3 characters'],
     ['x'.repeat(31), 'Use 30 characters or fewer.'],

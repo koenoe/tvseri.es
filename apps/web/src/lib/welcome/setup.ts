@@ -1,36 +1,62 @@
 import {
   type AppSetup,
   SETUP_PARTS,
+  type SetupPart,
   type SetupStatus,
 } from '@tvseri.es/schemas';
 
 import { fill, SETUP_COPY } from './copy';
 
+type SetupAnswerOptions = Readonly<{
+  handle?: string | null;
+  posters?: ReadonlyArray<string>;
+}>;
+
 /**
- * Finish setting up, worded: the row on Home and the profile, the account
+ * Bring in your history needs nothing more: the server's history part (a
+ * sync or Plex connected), or setup closed for good (connected or dismissed),
+ * whose parts are placeholders and never read.
+ */
+export const historySettled = (status: SetupStatus): boolean =>
+  status.hidden || status.parts.history;
+
+/** The first open part of setup (or `services` as fallback). */
+export function nextSetupPart(status: SetupStatus): SetupPart {
+  return SETUP_PARTS.find((part) => !status.parts[part]) ?? SETUP_PARTS[0];
+}
+
+/**
+ * Finish setting up, worded: the card on Home and the profile, the account
  * menu's item and the empty states that lead back into the welcome. One
  * builder for the web and the app's answers. null once the API says hidden
  * (a connected app, or Skip & finish: `setupStatusOf`).
  */
-export function setupAnswer(status: SetupStatus): AppSetup | null {
+export function setupAnswer(
+  status: SetupStatus,
+  options: SetupAnswerOptions = {},
+): AppSetup | null {
   if (status.hidden) {
     return null;
   }
   const total = SETUP_PARTS.length;
-  const next =
-    SETUP_PARTS.find((part) => !status.parts[part]) ?? SETUP_PARTS[0];
+  const next = nextSetupPart(status);
+  const stepCopy = SETUP_COPY.steps[next];
   const values = { done: status.doneCount, total };
   return {
-    action: SETUP_COPY.action,
+    action: stepCopy.action,
     bars: SETUP_PARTS.map((part) => ({ done: status.parts[part], part })),
+    body: stepCopy.body,
     count: fill(SETUP_COPY.count, values),
     doneCount: status.doneCount,
     empty: {
-      continueWatching: { ...SETUP_COPY.empty.continueWatching },
       thisWeek: { ...SETUP_COPY.empty.thisWeek },
     },
+    handle: options.handle ?? null,
+    heading: stepCopy.heading,
     line: fill(SETUP_COPY.line, { ...values, part: SETUP_COPY.parts[next] }),
     next,
+    posters: [...(options.posters ?? [])].slice(0, 3),
+    preview: { ...SETUP_COPY.preview },
     title: SETUP_COPY.title,
     total,
   };

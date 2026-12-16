@@ -30,7 +30,6 @@ import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import { statusLabel } from '@/lib/format/status';
 import { resolveRegionFromParam } from '@/lib/geo';
 import { STEP_ORDER, stepCopyFor } from '@/lib/home/getStartedCopy';
-import { setupAnswer } from '@/lib/welcome/setup';
 
 const IOS_STEP_COPY = stepCopyFor('ios');
 
@@ -81,6 +80,7 @@ import { sentenceText, yearSentence } from '@/lib/stats/sentence';
 import { loadYearSoFar } from '@/lib/stats/yearSoFar';
 import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import { streamingServices } from '@/lib/watchProviders/streamingServices';
+import { resolveSetupAnswer } from '@/lib/welcome/setupPreview';
 
 import { continueItemOf, thisWeekItemOf } from '../home/itemMappers';
 import { buildLedgerAnswer } from './ledgerAnswer';
@@ -335,6 +335,7 @@ export async function answerProfileOverview(
     ownerBlock = await buildOwnerOverview(
       viewer,
       user.createdAt,
+      user.username,
       region,
       overviewRaw,
       now,
@@ -363,6 +364,7 @@ export async function answerProfileOverview(
 async function buildOwnerOverview(
   viewer: ViewerContext,
   createdAt: string,
+  username: string,
   region: string,
   overview: Overview | null,
   now: number,
@@ -373,7 +375,7 @@ async function buildOwnerOverview(
 
   const [
     getStartedRaw,
-    setupRaw,
+    setup,
     circleRaw,
     ledgerRaw,
     watchlistRaw,
@@ -394,7 +396,7 @@ async function buildOwnerOverview(
         accessToken: token,
         schema: SetupStatusSchema,
       }),
-    ),
+    ).then((status) => resolveSetupAnswer(status, username)),
     optionalProfileRead(apiFetch<Circle>('/me/circle', { accessToken: token })),
     optionalProfileRead(apiFetch<Ledger>('/me/ledger', { accessToken: token })),
     optionalProfileRead(
@@ -826,8 +828,6 @@ async function buildOwnerOverview(
       })),
     };
   }
-
-  const setup = setupRaw ? setupAnswer(setupRaw) : null;
 
   // a lane whose read failed is null: its failed block, never an empty lane
   return {

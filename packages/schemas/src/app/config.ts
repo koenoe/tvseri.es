@@ -177,6 +177,11 @@ export const AppConfigAnswerSchema = v.strictObject({
     ...signInEntries,
     ways: v.array(v.strictObject(signInWayEntries)),
   }),
+  /** Words the app needs when the welcome's own answer can't be read */
+  welcome: v.strictObject({
+    /** "Welcome didn’t load.": over its Retry */
+    failed: v.string(),
+  }),
 });
 
 export type AppConfigAnswer = v.InferOutput<typeof AppConfigAnswerSchema>;

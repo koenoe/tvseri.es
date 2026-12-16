@@ -10,9 +10,8 @@ import { CountryCodeSchema } from '../user';
  */
 export const AppMeSchema = v.strictObject({
   /**
-   * When the account was made (ISO 8601). The one-time welcome after the
-   * sign-in that made it ("Welcome", with "Pick a username": the web's
-   * `WelcomeToast`) follows the web's rule, `isFirstSignIn`
+   * When the account was made (ISO 8601). The welcome after the sign-in
+   * that made it follows the web's rule, `isFirstSignIn`
    * (`contract/rules/first-sign-in`): this is no earlier than a minute
    * before the app started that sign-in
    */
@@ -23,7 +22,11 @@ export const AppMeSchema = v.strictObject({
   /** Services and dates follow it: the saved country, else the request's geo country, else US */
   region: CountryCodeSchema,
   username: v.string(),
-  /** The welcome after sign-up has already been shown on some client */
+  /**
+   * The welcome was shown (`welcomeSeenAt`). After a first sign-in the app
+   * opens it only while this is false, so a welcome seen on the web never
+   * opens again in the app
+   */
   welcomeSeen: v.boolean(),
 });
 

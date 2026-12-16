@@ -4,8 +4,12 @@
     "continue": "Continue",
     "continueWith": "Continue with {n}",
     "done": "Done",
+    "doneForNow": "Done for now",
+    "finishWithoutConnecting": "Skip & finish",
     "later": "Set up later",
-    "skip": "Skip this step"
+    "offline": "You’re offline. Reconnect to save your picks.",
+    "skip": "Skip this step",
+    "step": "Step {n} of {total}"
   },
   "grid": {
     "end": "That’s all we suggest here. Search for anything else.",
@@ -21,12 +25,37 @@
       "subtitle": "On a computer, on tvseri.es. It waits for you in Finish setting up.",
       "title": "Bring in your watch history"
     },
+    "onProfile": "On your profile so far · {n}",
     "title": "Bring in the rest"
   },
   "intro": {
     "body": "A few steps, about a minute: your services, what you’re watching, what you’ve seen and a username.",
     "start": "Start",
     "title": "Welcome"
+  },
+  "region": {
+    "change": "Change",
+    "changeLabel": "Change region, currently {country}",
+    "code": "GB",
+    "dropped": {
+      "many": "{services} aren’t offered in {country}, so they’re left out.",
+      "one": "{services} isn’t offered in {country}, so it’s left out."
+    },
+    "failed": "The services for your region didn’t load.",
+    "fromAccount": "from your account",
+    "fromDevice": "from your device’s language",
+    "line": "Services in {country} · {origin}",
+    "popular": "Popular where you are"
+  },
+  "search": {
+    "error": "Search isn’t working right now",
+    "errorBody": "Nothing you picked is lost. Try again in a moment.",
+    "moreFailed": "More suggestions didn’t load.",
+    "offline": "Search needs a connection",
+    "offlineBody": "You’re offline. The suggestions still work; search comes back with the connection.",
+    "retry": "Try again",
+    "searching": "Searching…",
+    "suggestionsFailed": "The suggestions didn’t load."
   },
   "services": {
     "body": "Pick yours. The suggestions in the next steps start from them.",
@@ -35,7 +64,7 @@
     "title": "Which services do you use?"
   },
   "setup": {
-    "action": "Continue",
+    "action": "Pick your services",
     "bars": [
       {
         "done": false,
@@ -58,15 +87,10 @@
         "part": "history"
       }
     ],
+    "body": "Choose where you watch so availability and recommendations start from yours.",
     "count": "0 of 5",
     "doneCount": 0,
     "empty": {
-      "continueWatching": {
-        "action": "Pick what you’re watching",
-        "body": "Say where you’re up to and your next episodes show here.",
-        "part": "watching",
-        "title": "Nothing on Watching yet"
-      },
       "thisWeek": {
         "action": "Add series you follow",
         "body": "Follow a series and its next episodes and premieres land on your calendar.",
@@ -74,10 +98,25 @@
         "title": "Nothing coming up yet"
       }
     },
+    "handle": "nina",
+    "heading": "Pick your streaming services",
     "line": "Your services next · 0 of 5 done",
     "next": "services",
+    "posters": [],
+    "preview": {
+      "address": "tvseri.es/u/",
+      "available": "Available · yours immediately",
+      "code": "S02E05",
+      "you": "you"
+    },
     "title": "Finish setting up",
     "total": 5
+  },
+  "states": {
+    "upTo": "Up to {code}",
+    "upToDate": "Up to date",
+    "upToSeason": "Up to S{n}",
+    "watching": "Watching"
   },
   "steps": [
     "services",
@@ -94,6 +133,7 @@
     "title": "Pluribus"
   },
   "username": {
+    "address": "tvseri.es/u/",
     "alternatives": [
       "calm-otter-412",
       "brave-heron-118",
@@ -102,15 +142,24 @@
     "another": "Another one",
     "body": "It’s your profile’s address. You can change it later in Settings.",
     "current": "nina",
+    "nothingPicked": "Nothing picked yet. Your profile starts empty and fills as you watch.",
+    "picked": {
+      "caughtUp": "{n} caught up",
+      "watching": "{n} Watching",
+      "watchlist": "{n} on Watchlist"
+    },
     "rules": "Lowercase letters, numbers and single dashes · 3 to 30",
+    "taken": "That username was just taken. Change it in Settings.",
     "title": "Pick a username"
   },
   "watched": {
     "allOfIt": "All of it",
     "body": "Tap every series you’ve seen all of. Pick a season for the ones you stopped.",
+    "onWatching": "Watching · {label}",
+    "pickSeason": "Pick a season",
     "question": "How far did you get?",
+    "season": "Season {n}",
     "seasonNote": "Marks every episode up to the end of that season as seen.",
-    "seen": "{n} seen",
     "tabs": [
       {
         "label": "Top rated",
@@ -126,7 +175,6 @@
   },
   "watching": {
     "answers": {
-      "remove": "Remove",
       "seenAll": "Seen it all",
       "started": "Just started",
       "upTo": "I’m up to…",
@@ -135,11 +183,13 @@
     "body": "Say where you’re up to. Your next episodes go on Home.",
     "datesLater": "You can add dates later in your watch history.",
     "notOut": "Not out yet: {premiere}. It goes on your calendar.",
-    "picked": "Watching · {n}",
     "question": "Are you watching this?",
     "title": "What are you watching?",
     "upTo": {
       "body": "Marks it and everything before it.",
+      "failed": "Episodes didn’t load right now.",
+      "notOut": "E{n} isn’t out yet; the episodes after it aren’t either.",
+      "outOn": "E{n} is out {date}; the episodes after it aren’t either.",
       "title": "Which episode did you watch last?"
     }
   }

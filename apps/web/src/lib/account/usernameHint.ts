@@ -25,10 +25,13 @@ const isUsername = (value: string) => v.is(UsernameSchema, value);
 export function usernameHint({
   availability,
   draft,
+  oldLink = true,
   saved,
 }: Readonly<{
   availability: UsernameAvailability;
   draft: string;
+  /** The saved username is a link people may have: a new account's isn't yet (the welcome) */
+  oldLink?: boolean;
   saved: string;
 }>): UsernameHint {
   const url = `tvseri.es/u/${draft}`;
@@ -55,7 +58,9 @@ export function usernameHint({
   if (availability === 'available') {
     return {
       canSave: true,
-      message: `${url} is available · your old link stops working`,
+      message: oldLink
+        ? `${url} is available · your old link stops working`
+        : `${url} is available`,
       tone: 'ok',
     };
   }

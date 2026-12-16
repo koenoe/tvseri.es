@@ -23,14 +23,16 @@ export const GET = appRoute(async (viewer, req): Promise<AppWelcome> => {
     throw new ApiError(404, 'UserNotFound');
   }
   const providers = user.watchProviders ?? [];
+  const region = resolveRegionFromHeaders(user, req.headers);
   const [status, top] = await Promise.all([
     readSetup(viewer.accessToken),
-    loadWelcomeTop(providers, resolveRegionFromHeaders(user, req.headers)),
+    loadWelcomeTop(providers, region),
   ]);
   return welcomeAnswer({
     generate: generateUsername,
     hasServices: providers.length > 0,
-    setup: setupAnswer(status),
+    region,
+    setup: setupAnswer(status, { handle: user.username }),
     top,
     username: user.username,
   });

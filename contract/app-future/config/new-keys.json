@@ -47,5 +47,8 @@
       }
     ]
   },
-  "switches": {}
+  "switches": {},
+  "welcome": {
+    "failed": "Welcome didn’t load."
+  }
 }

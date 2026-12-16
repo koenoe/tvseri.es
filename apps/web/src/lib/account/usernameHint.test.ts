@@ -87,6 +87,17 @@ describe('usernameHint', () => {
     });
   });
 
+  it('leaves out the old link for a new account, which has none yet', () => {
+    expect(
+      usernameHint({
+        availability: 'available',
+        draft: 'wren-r',
+        oldLink: false,
+        saved: 'quiet-otter-12',
+      }).message,
+    ).toBe('tvseri.es/u/wren-r is available');
+  });
+
   it('says a taken username is taken and blocks saving', () => {
     expect(hint('juno', 'taken')).toEqual({
       canSave: false,

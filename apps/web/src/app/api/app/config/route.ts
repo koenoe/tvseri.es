@@ -1,5 +1,7 @@
 import type { AppConfigAnswer } from '@tvseri.es/schemas';
 
+import { WELCOME_COPY } from '@/lib/welcome/copy';
+
 import { readAppConfig } from '../_lib/appConfig';
 import { publicAppRoute } from '../_lib/appRoute';
 
@@ -33,6 +35,7 @@ export const GET = publicAppRoute(
           label,
         })),
       },
+      welcome: { failed: WELCOME_COPY.failed },
     };
   },
 );

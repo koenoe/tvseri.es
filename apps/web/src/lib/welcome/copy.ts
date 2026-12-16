@@ -14,13 +14,19 @@ export const WELCOME_COPY = {
     done: 'Done',
     /** Web: the last step can be left with nothing connected */
     doneForNow: 'Done for now',
+    /** Quiet action to end onboarding permanently without connecting apps */
+    finishWithoutConnecting: 'Skip & finish',
     later: 'Set up later',
     /** Web phones: the top bar's room */
     laterShort: 'Later',
+    /** On top of the steps while the device is offline */
+    offline: 'You’re offline. Reconnect to save your picks.',
     skip: 'Skip this step',
-    /** Web: the indicator, for assistive tech */
+    /** The indicator's label: `{n}` the step, `{total}` the steps */
     step: 'Step {n} of {total}',
   },
+  /** The app's line when the welcome itself can't be read (`GET /config`) */
+  failed: 'Welcome didn’t load.',
   grid: {
     end: 'That’s all we suggest here. Search for anything else.',
     noResults: 'No series called “{q}”',
@@ -30,6 +36,8 @@ export const WELCOME_COPY = {
   },
   history: {
     body: 'Connect a service and every episode you’ve watched there comes in, with its date, and keeps coming in. Optional: you can do it any time in Settings.',
+    /** Web Chromium: rail of series synced from connected services */
+    broughtIn: 'Brought in · {n}',
     /** Web phones and other browsers */
     computer: {
       body: '{browser}, connect Netflix, Prime Video and the rest in Settings → Connected apps. Every episode you’ve watched comes in, with its date.',
@@ -37,12 +45,11 @@ export const WELCOME_COPY = {
       browserPhone: 'With Chrome on a computer',
       copied: 'Link copied',
       copy: 'Copy the link',
+      /** The button that opens Settings → Connected apps here */
+      settings: 'Connected apps',
       title: 'Bring in your history on a computer',
       waits: 'It waits for you in Finish setting up.',
     },
-    /** Web, a computer with Chrome: each card opens Connected apps on it */
-    connect: 'Connect',
-    connectLabel: 'Connect {service} in Connected apps',
     fewer: 'Fewer services',
     /** Phones and the app: connecting needs a computer */
     laterBody:
@@ -55,25 +62,49 @@ export const WELCOME_COPY = {
       title: 'Bring in your watch history',
     },
     more: 'More services · {n}',
+    /** Web non-Chromium: rail of picks made in the steps before */
+    onProfile: 'On your profile so far · {n}',
     title: 'Bring in the rest',
+    /** Web Chromium: picked services that don't support history sync yet */
+    unconnectable:
+      '{services} can’t be connected yet. Mark what you watch there by hand in the steps before.',
   },
   intro: {
     body: 'A few steps, about a minute: your services, what you’re watching, what you’ve seen and a username.',
     start: 'Start',
     title: 'Welcome',
   },
-  /** Web: the services step's region line */
+  /** The services step's region line and what a region switch leaves out */
   region: {
     change: 'Change',
+    /** The Change button, for assistive tech */
+    changeLabel: 'Change region, currently {country}',
+    /** A switch left picked services out: `{services}` is a worded list */
+    dropped: {
+      many: '{services} aren’t offered in {country}, so they’re left out.',
+      one: '{services} isn’t offered in {country}, so it’s left out.',
+    },
+    failed: 'The services for your region didn’t load.',
+    /** `{origin}` in `line`: where the region came from */
+    fromAccount: 'from your account',
+    fromBrowser: 'from your browser’s language',
+    fromDevice: 'from your device’s language',
+    line: 'Services in {country} · {origin}',
+    /** The picker's title when the region has no services of its own */
+    popular: 'Popular where you are',
   },
-  /** Web: a grid's search, as it goes (the app words its own) */
+  /** A grid's search and loading, as it goes */
   search: {
     clear: 'Clear search',
     error: 'Search isn’t working right now',
     errorBody: 'Nothing you picked is lost. Try again in a moment.',
+    /** Show more failed */
+    moreFailed: 'More suggestions didn’t load.',
     offline: 'Search needs a connection',
     offlineBody:
       'You’re offline. The suggestions still work; search comes back with the connection.',
+    /** One search result; `results` for any other count */
+    result: '1 result',
     results: '{n} results',
     retry: 'Try again',
     searching: 'Searching…',
@@ -85,14 +116,34 @@ export const WELCOME_COPY = {
     picked: '{n} picked',
     title: 'Which services do you use?',
   },
+  /** A tile's state, worded: what the grids and the card say */
+  states: {
+    upTo: 'Up to {code}',
+    upToDate: 'Up to date',
+    upToSeason: 'Up to S{n}',
+    watching: 'Watching',
+  },
   top: {
     mine: 'Today’s top on your services',
     region: 'Today’s top series',
   },
   username: {
+    /** Before the field: the profile's address */
+    address: 'tvseri.es/u/',
     another: 'Another one',
     body: 'It’s your profile’s address. You can change it later in Settings.',
+    /** The profile preview before anything is picked */
+    nothingPicked:
+      'Nothing picked yet. Your profile starts empty and fills as you watch.',
+    /** The profile preview's line, parts joined with " · " */
+    picked: {
+      caughtUp: '{n} caught up',
+      watching: '{n} Watching',
+      watchlist: '{n} on Watchlist',
+    },
     rules: 'Lowercase letters, numbers and single dashes · 3 to 30',
+    /** Someone took it between the check and the save */
+    taken: 'That username was just taken. Change it in Settings.',
     title: 'Pick a username',
   },
   watched: {
@@ -100,11 +151,14 @@ export const WELCOME_COPY = {
     body: 'Tap every series you’ve seen all of. Pick a season for the ones you stopped.',
     /** Web: a series picked in the step before, held: "Watching · Up to S02E05" */
     onWatching: 'Watching · {label}',
+    /** The card's button when the seasons don't fit as buttons */
+    pickSeason: 'Pick a season',
     question: 'How far did you get?',
+    /** A season's tab in the card's picker */
+    season: 'Season {n}',
     seasonNote: 'Marks every episode up to the end of that season as seen.',
     /** Web: the layers button on a tile */
     seasons: '{title}: seen up to a season',
-    seen: '{n} seen',
     tabs: {
       'on-your-services': 'On your services',
       'top-rated': 'Top rated',
@@ -115,7 +169,6 @@ export const WELCOME_COPY = {
   },
   watching: {
     answers: {
-      remove: 'Remove',
       seenAll: 'Seen it all',
       started: 'Just started',
       upTo: 'I’m up to…',
@@ -124,13 +177,14 @@ export const WELCOME_COPY = {
     body: 'Say where you’re up to. Your next episodes go on Home.',
     datesLater: 'You can add dates later in your watch history.',
     notOut: 'Not out yet: {premiere}. It goes on your calendar.',
-    picked: 'Watching · {n}',
     question: 'Are you watching this?',
-    /** Web: the Watching pill's list, for assistive tech */
-    remove: 'Remove {title}',
     title: 'What are you watching?',
     upTo: {
       body: 'Marks it and everything before it.',
+      failed: 'Episodes didn’t load right now.',
+      /** Under the chips: `{n}` the first episode not out, `{date}` its day */
+      notOut: 'E{n} isn’t out yet; the episodes after it aren’t either.',
+      outOn: 'E{n} is out {date}; the episodes after it aren’t either.',
       title: 'Which episode did you watch last?',
     },
   },
@@ -145,17 +199,11 @@ export const fill = (
     key in values ? String(values[key]) : match,
   );
 
-/** Finish setting up's words: the row, the menu's item and the empty states */
+/** Finish setting up's words: the card, the empty states and the placeholder */
 export const SETUP_COPY = {
-  action: 'Continue',
   count: '{done} of {total}',
+  doneLabel: '{done} of {total} done',
   empty: {
-    continueWatching: {
-      action: 'Pick what you’re watching',
-      body: 'Say where you’re up to and your next episodes show here.',
-      part: 'watching',
-      title: 'Nothing on Watching yet',
-    },
     thisWeek: {
       action: 'Add series you follow',
       body: 'Follow a series and its next episodes and premieres land on your calendar.',
@@ -171,5 +219,46 @@ export const SETUP_COPY = {
     watched: 'What you’ve watched',
     watching: 'What you’re watching',
   } satisfies Readonly<Record<SetupPart, string>>,
+  /** The card's art, the username step's: an address with a free handle */
+  preview: {
+    address: WELCOME_COPY.username.address,
+    available: 'Available · yours immediately',
+    /** The watching step's art: the episode on its sample poster */
+    code: 'S02E05',
+    /** In the address while the member's handle isn't known */
+    you: 'you',
+  },
+  steps: {
+    history: {
+      action: 'Bring in watch history',
+      body: 'Connect a service and every episode you’ve watched there comes in, with its date, and keeps coming in.',
+      heading: 'Bring in your watch history',
+    },
+    services: {
+      action: 'Pick your services',
+      body: 'Choose where you watch so availability and recommendations start from yours.',
+      heading: 'Pick your streaming services',
+    },
+    username: {
+      action: 'Choose username',
+      body: 'Keep your generated handle or pick your own short address at tvseri.es/u/you.',
+      heading: 'Choose your username',
+    },
+    watched: {
+      action: 'Mark what you’ve seen',
+      body: 'Tap series you’ve already finished so your library is organised and recommendations stay fresh.',
+      heading: 'Mark what you’ve seen',
+    },
+    watching: {
+      action: 'Add watching',
+      body: 'Mark where you’re up to in the series on your screen. Your next episodes appear on Home and Up next.',
+      heading: 'Say what you’re watching',
+    },
+  } satisfies Readonly<
+    Record<
+      SetupPart,
+      Readonly<{ action: string; body: string; heading: string }>
+    >
+  >,
   title: 'Finish setting up',
 } as const;

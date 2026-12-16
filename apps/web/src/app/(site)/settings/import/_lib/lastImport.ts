@@ -1,5 +1,7 @@
 import type { LastImport } from '@tvseri.es/schemas';
 
+import { importStands } from '@/lib/import/lastImport';
+
 import { type RunState, writtenCount } from './importState';
 
 /**
@@ -19,7 +21,7 @@ export type UndoableImport = Readonly<{
 export const undoableImport = (
   last: LastImport | null | undefined,
 ): UndoableImport | null =>
-  last && !last.undoneAt && !last.undoRequestedAt && last.written > 0
+  importStands(last)
     ? {
         createdAt: last.createdAt,
         importId: last.importId,

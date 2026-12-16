@@ -4,7 +4,7 @@ import LocalMoment from '@/components/connections/LocalMoment';
 import { loadPlexStatus } from '@/lib/connections/loadPlex';
 import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
 import { plexStateOf } from '@/lib/connections/plexState';
-import { importedEpisodes } from '@/lib/import/lastImport';
+import { importedEpisodes, importStands } from '@/lib/import/lastImport';
 import { PASSKEYS_NAV_LINE } from '@/lib/passkeys/passkeyCopy';
 import { getSettingsSessionOrNull, getSettingsViewer } from '../_data/session';
 import {
@@ -45,17 +45,11 @@ async function ImportLine() {
   const last = session.user.lastImport;
   // "Imported 1,834 episodes today" for a fresh import that wasn't undone;
   // the server can't know the viewer's day, so "today" means the last 24h.
-  if (
-    last &&
-    !last.undoneAt &&
-    !last.undoRequestedAt &&
-    last.written > 0 &&
-    Date.now() - last.createdAt < DAY
-  ) {
+  if (importStands(last) && Date.now() - last.createdAt < DAY) {
     return `Imported ${plural(importedEpisodes(last), 'episode')} today`;
   }
   // An older import that stands: the viewer's own day, so the browser fills it
-  if (last && !last.undoneAt && !last.undoRequestedAt && last.written > 0) {
+  if (importStands(last)) {
     return (
       <LocalMoment at={last.createdAt} prefix="Last import " style="day" />
     );

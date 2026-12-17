@@ -45,6 +45,7 @@ const label = ({ file }: Case) => path.relative(CONTRACT_DIR, file);
  * until the app is in the App Store, so no future cases for them
  */
 const NO_OLD_BUILDS: ReadonlySet<string> = new Set([
+  'connection-detail',
   'connections',
   'connections-disconnect',
   'connections-link',

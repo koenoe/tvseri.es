@@ -390,3 +390,101 @@ export type AppConnectionDisconnected = v.InferOutput<
 export const AppConnectionKeepInputSchema = v.strictObject({
   at: v.pipe(v.number(), v.integer(), v.minValue(0)),
 });
+
+/** The show behind the latest mark: its art ('' where TMDB has none) */
+const AppLastShowSchema = v.strictObject({
+  backdrop: v.string(),
+  logo: v.string(),
+  title: v.string(),
+});
+
+/** One mark in the live list: "Severance S02E03 · Today, 21:14" */
+const AppConnectionMarkSchema = v.strictObject({
+  /** `day-first`; its `at` is what the week buckets */
+  at: AppMomentSchema,
+  /** "S02E03" */
+  code: v.string(),
+  /** Unique in the list */
+  key: v.string(),
+  title: v.string(),
+});
+
+/**
+ * A live card's activity (the web's `LiveActivity`): the spotlight on the
+ * newest mark over its show's art, the week's bars and the list under them.
+ * The phone buckets `marks` into the seven days ending today on its own
+ * calendar (`contract/rules/week-bars/`); a pressed day lists its marks,
+ * else the first `latestCount`.
+ */
+const AppConnectionActivitySchema = v.strictObject({
+  /** The spotlight's overline: "Last watched" */
+  heading: v.string(),
+  latestCount: v.pipe(v.number(), v.integer(), v.minValue(1)),
+  /** Newest first, each once: the latest, then the rest of the last 8 days */
+  marks: v.pipe(v.array(AppConnectionMarkSchema), v.minLength(1)),
+  show: AppLastShowSchema,
+  spotlight: v.strictObject({
+    /** `day-first`: "Today, 21:14" */
+    at: AppMomentSchema,
+    code: v.string(),
+    episodeTitle: v.nullable(v.string()),
+  }),
+  words: v.strictObject({
+    /** The list's label with no day pressed: "Latest Netflix marks" */
+    latest: v.string(),
+    /** A pressed day's list: "Netflix marks on {day}", the day's label */
+    onDay: v.string(),
+    /** The bars' group: "Your week on Netflix" */
+    week: v.string(),
+  }),
+});
+
+/**
+ * The titles a sync of this service won't match again, each with Forget
+ * (`DELETE …/not-this-show?seriesId=&title=`). Kept across a Disconnect.
+ */
+const AppNotThisShowSchema = v.strictObject({
+  items: v.pipe(
+    v.array(
+      v.strictObject({
+        /** When it was remembered, `day`: "Oct 2" */
+        at: AppMomentSchema,
+        /** Forget's VoiceOver label: "Forget “Task” isn’t Task (2025)" */
+        forgetLabel: v.string(),
+        /** "“Task” isn’t Task (2025)" */
+        line: v.string(),
+        /** What Forget sends back */
+        seriesId: v.number(),
+        title: v.string(),
+      }),
+    ),
+    v.minLength(1),
+  ),
+  /** "Netflix titles that later syncs won’t match to these series." */
+  lede: v.string(),
+  /** "Wrong series" (the count beside it is the items') */
+  title: v.string(),
+  words: v.strictObject({ forget: v.string() }),
+});
+
+/**
+ * `GET /api/app/me/connections/:service`: an open card's detail, beside the
+ * page's card (`AppConnectedAppsSchema`). `activity` once the first sync
+ * landed; before it, `latest`, the newest entry the link read.
+ */
+export const AppConnectionDetailSchema = v.strictObject({
+  activity: v.nullable(AppConnectionActivitySchema),
+  latest: v.nullable(
+    v.strictObject({
+      /** `at`, "Watched ": "Watched today at 21:14" */
+      at: AppMomentSchema,
+      episodeTitle: v.nullable(v.string()),
+      title: v.string(),
+    }),
+  ),
+  notThisShow: v.nullable(AppNotThisShowSchema),
+});
+
+export type AppConnectionDetail = v.InferOutput<
+  typeof AppConnectionDetailSchema
+>;

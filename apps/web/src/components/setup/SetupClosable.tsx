@@ -63,8 +63,9 @@ const keepHint = (setup: AppSetup | null) =>
  */
 export default function SetupClosable({
   children,
+  className,
   setup,
-}: Readonly<{ children: ReactNode; setup: AppSetup }>) {
+}: Readonly<{ children: ReactNode; className?: string; setup: AppSetup }>) {
   const [open, setOpen] = useState(true);
   const reduced = useReducedMotion() === true;
   const card = useRef<HTMLDivElement | null>(null);
@@ -143,6 +144,7 @@ export default function SetupClosable({
         {open ? (
           <m.div
             animate={HERE}
+            className={className}
             exit={exit}
             initial={initial}
             key="setup"

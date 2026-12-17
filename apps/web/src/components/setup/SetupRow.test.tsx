@@ -18,6 +18,7 @@ import { dismissWelcome } from '@/lib/welcome/actions';
 import { setupAnswer } from '@/lib/welcome/setup';
 
 import SetupRow from './SetupRow';
+import { SETUP_HELD_BACK } from './setupLayout';
 
 vi.mock('@/lib/welcome/actions', () => ({
   dismissWelcome: vi.fn(async () => ({ data: undefined, ok: true })),
@@ -52,6 +53,15 @@ const draw = (
 };
 
 describe('SetupRow', () => {
+  // Home's and the overview's columns put a gap before every box they hold:
+  // an empty wrapper left in the flow pushed everything under it down once
+  it('holds its whole box back for a first view, wrapper and all', () => {
+    const setup = setupAnswer(status(['services']));
+    if (!setup) throw new Error('open setup expected');
+    const { container } = render(<SetupRow setup={setup} />);
+    expect(container.firstElementChild?.className).toContain(SETUP_HELD_BACK);
+  });
+
   it('shows the next step heading, count, and step-specific CTA into welcome', () => {
     const row = draw(['services', 'watching']);
     expect(row.textContent).toContain('2 of 5 done');

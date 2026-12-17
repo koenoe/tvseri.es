@@ -51,10 +51,11 @@ export default function SetupRow({
     done: setup.doneCount,
     total: setup.total,
   });
-  const sectionClass = cn('@container', SETUP_HELD_BACK, className);
+  const sectionClass = cn('@container', className);
 
+  // held back on the outer box: an empty wrapper still takes the column's gap
   return (
-    <SetupClosable setup={setup}>
+    <SetupClosable className={SETUP_HELD_BACK} setup={setup}>
       <section
         aria-label={setup.title}
         className={sectionClass}

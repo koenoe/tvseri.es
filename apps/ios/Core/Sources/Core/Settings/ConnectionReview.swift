@@ -37,13 +37,26 @@ public struct ConnectionReview: Decodable, Sendable, Equatable {
         }
 
         public let key: String
+        /// The row as the list names it ("Kingdom of Dreams: Season 1:
+        /// Chapter 1"); the app's own, never sent back
+        public let label: String
         public let row: Row
         public let watchedAt: Double
 
-        public init(key: String, row: Row, watchedAt: Double) {
+        public init(key: String, label: String, row: Row, watchedAt: Double) {
             self.key = key
+            self.label = label
             self.row = row
             self.watchedAt = watchedAt
+        }
+
+        private enum CodingKeys: String, CodingKey { case key, label, row, watchedAt }
+
+        public func encode(to encoder: any Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(key, forKey: .key)
+            try c.encode(row, forKey: .row)
+            try c.encode(watchedAt, forKey: .watchedAt)
         }
     }
 
@@ -171,16 +184,26 @@ public struct ConnectionReview: Decodable, Sendable, Equatable {
         }
 
         public let id: Kind
-        public var items: [Item]
+        public internal(set) var items: [Item]
         public let name: String
         public let skipAll: SkipAll
         public let what: String
+
+        init(id: Kind, items: [Item], name: String, skipAll: SkipAll, what: String) {
+            self.id = id
+            self.items = items
+            self.name = name
+            self.skipAll = skipAll
+            self.what = what
+        }
     }
 
     /// `GET …/review?cursor=`: the next page
     public struct Page: Decodable, Sendable, Equatable {
         public let groups: [Group]
         public let nextCursor: String?
+        /// The page's entry keys in the list's order
+        public let order: [String]
     }
 
     public struct Words: Decodable, Sendable, Equatable {
@@ -205,11 +228,28 @@ public struct ConnectionReview: Decodable, Sendable, Equatable {
     }
 
     public var count: Int
-    public var groups: [Group]
+    /// The entries in the order they arrived, the groups drawn from them
+    var list: ReviewList
     public var nextCursor: String?
     public let overflow: String?
     public let title: String
     public let words: Words
+
+    public var groups: [Group] { list.groups }
+
+    private enum CodingKeys: String, CodingKey {
+        case count, groups, nextCursor, order, overflow, title, words
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        count = try c.decode(Int.self, forKey: .count)
+        list = ReviewList(groups: try c.decode([Group].self, forKey: .groups), order: try c.decode([String].self, forKey: .order))
+        nextCursor = try c.decodeIfPresent(String.self, forKey: .nextCursor)
+        overflow = try c.decodeIfPresent(String.self, forKey: .overflow)
+        title = try c.decode(String.self, forKey: .title)
+        words = try c.decode(Words.self, forKey: .words)
+    }
 
     /// The line under the heading: "{n} entries the sync couldn't settle ·
     /// fix them here, or skip"

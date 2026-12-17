@@ -31,10 +31,18 @@ struct ConnectionCardBody: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
             if let reconnect = card.reconnect {
-                Text(verbatim: reconnect)
-                    .kitFont(.bodySm)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .fixedSize(horizontal: false, vertical: true)
+                // The web's `ServiceReconnect`: why, and Connect again,
+                // in one block above the connected body
+                VStack(alignment: .leading, spacing: Spacing.s12) {
+                    Text(verbatim: reconnect)
+                        .kitFont(.meta)
+                        .foregroundStyle(.white.opacity(0.8))
+                        .fixedSize(horizontal: false, vertical: true)
+                    connect
+                }
+                .padding(Spacing.s16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.black.opacity(0.28), in: .rect(cornerRadius: 36))
             }
             if !card.steps.isEmpty {
                 NumberedSteps(lines: card.steps)
@@ -120,14 +128,21 @@ struct ConnectionCardBody: View {
         }
     }
 
+    /// Connect, or Connect again: the card's primary action
+    @ViewBuilder
+    private var connect: some View {
+        if let connect = card.connect, card.signIn != nil {
+            Button(action: onConnect) { Text(verbatim: connect) }
+                .buttonStyle(PrimaryCapsule(size: .sm, fullWidth: false))
+                .disabled(!canConnect)
+                .needsYouFlashTarget()
+        }
+    }
+
     @ViewBuilder
     private var actions: some View {
         HStack(spacing: Spacing.s12) {
-            if let connect = card.connect, card.signIn != nil {
-                Button(action: onConnect) { Text(verbatim: connect) }
-                    .buttonStyle(PrimaryCapsule(size: .sm, fullWidth: false))
-                    .disabled(!canConnect)
-            }
+            if card.reconnect == nil { connect }
             if let howItWorks, !card.steps.isEmpty {
                 Button(action: onHowItWorks) {
                     HStack(spacing: Spacing.s6) {

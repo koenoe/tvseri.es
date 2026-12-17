@@ -18,6 +18,8 @@ struct ConnectedAppsList: View {
     var onOpenServices: () -> Void = {}
     /// The idle card's How it works
     let onHowItWorks: () -> Void
+    /// The card another place asked for, scrolled to as the list shows
+    private let asked: String?
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
@@ -34,6 +36,9 @@ struct ConnectedAppsList: View {
     @State private var firstSeen: [StableOrder.Item]
     /// The welcome's cards past `shown`, unfolded
     @State private var expanded = false
+    /// No card pressed yet: the card that opened on its own may flash
+    @State private var untouched = true
+    @State private var flashed = false
 
     /// `asked`: the card another place asked for (Home's sync note), open
     /// over the answer's own pick
@@ -43,6 +48,7 @@ struct ConnectedAppsList: View {
         self.reload = reload
         self.onOpenServices = onOpenServices
         self.onHowItWorks = onHowItWorks
+        self.asked = asked
         _open = State(initialValue: asked ?? content.opens)
         _picked = State(initialValue: asked != nil)
         _firstSeen = State(initialValue: Self.items(content))
@@ -67,7 +73,17 @@ struct ConnectedAppsList: View {
     }
 
     var body: some View {
-        groups
+        ScrollViewReader { proxy in
+            groups
+                // Asked from elsewhere (Home's sync note), the card comes
+                // into view under the page's header, open
+                .task {
+                    guard let asked else { return }
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) {
+                        proxy.scrollTo(asked, anchor: .top)
+                    }
+                }
+        }
             .connectionSyncPoll(running: running) { await reload() }
             .task(id: openDetailVersion) {
                 guard let open else { return }
@@ -205,6 +221,8 @@ struct ConnectedAppsList: View {
             onForget: { item in forget(item, card: card) },
             review: ConnectionReviewWriter(service: card.id, model: model, data: data, toast: toast, unreachable: content.unreachable)
         )
+        .environment(\.needsYouFlash, open == card.id ? NeedsYouFlash(due: untouched && !flashed, end: { flashed = true }) : nil)
+        .id(card.id)
     }
 
     /// The open card's detail: read as it opens, and again when its link
@@ -220,6 +238,7 @@ struct ConnectedAppsList: View {
 
     private func toggle(_ card: ConnectionCard) {
         picked = true
+        untouched = false
         // The kept detail in the frame the card opens in
         if open != card.id { data.paintDetail(model, service: card.id) }
         withAnimation(.snappy(duration: 0.24)) {
@@ -229,6 +248,7 @@ struct ConnectedAppsList: View {
 
     private func togglePlex() {
         picked = true
+        untouched = false
         if open != Self.plex { data.paintPlexDetail(model) }
         withAnimation(.snappy(duration: 0.24)) {
             open = open == Self.plex ? nil : Self.plex

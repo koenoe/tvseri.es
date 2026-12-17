@@ -44,6 +44,9 @@ struct ConnectionSyncRow: View {
                 }
                 .buttonStyle(BorderedCapsule(size: .sm))
                 .disabled(busy)
+                // A first sync still to start is why the card opened on
+                // its own: its one flash goes round Sync now
+                .needsYouFlashTarget()
             }
         }
         .onChange(of: row.running == nil) { _, ended in

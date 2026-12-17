@@ -8,6 +8,8 @@ struct FlashRing<S: InsettableShape>: View {
     let shape: S
     /// Before it shows, unseen meanwhile
     var delay: Duration = .zero
+    /// How far it grows: a button's 1.08, a whole card's 1.02
+    var grow: CGFloat = 1.08
     var onDone: () -> Void = {}
 
     @State private var started = false
@@ -15,7 +17,7 @@ struct FlashRing<S: InsettableShape>: View {
     var body: some View {
         ZStack {
             if started {
-                Ring(shape: shape, onDone: onDone)
+                Ring(shape: shape, grow: grow, onDone: onDone)
             }
         }
         .allowsHitTesting(false)
@@ -32,6 +34,7 @@ struct FlashRing<S: InsettableShape>: View {
     /// no bounce, both 0.6 s
     private struct Ring: View {
         let shape: S
+        let grow: CGFloat
         let onDone: () -> Void
 
         @State private var grown = false
@@ -42,7 +45,7 @@ struct FlashRing<S: InsettableShape>: View {
                 // 2 pt of white outside the box, as the web's `ring-2`
                 .inset(by: -1)
                 .stroke(.white, lineWidth: 2)
-                .scaleEffect(grown ? 1.08 : 1)
+                .scaleEffect(grown ? grow : 1)
                 .opacity(faded ? 0 : 0.9)
                 .onAppear {
                     withAnimation(.spring(duration: 0.6, bounce: 0)) { grown = true }

@@ -2,7 +2,8 @@ import Core
 import SwiftUI
 
 /// A group of Connected apps' cards (the web's `AppGroup`): a quiet dot and
-/// its title, a line on how the cards are ordered, then the cards 16 apart.
+/// its title, a line on how the cards are ordered (its list-order glyph,
+/// its link to Streaming services), then the cards 16 apart.
 struct ConnectionsGroup<Content: View>: View {
     let group: ConnectedApps.Groups.Streaming
     /// The hint's link: Settings' Streaming services, whose order the cards keep
@@ -24,11 +25,16 @@ struct ConnectionsGroup<Content: View>: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
                 Button(action: onOpenServices) {
-                    Text(hint)
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s6) {
+                        GlyphIcon(glyph: .listOrder14, size: 14)
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                            .accessibilityHidden(true)
+                        Text(hint)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .kitFont(.meta)
+                    .foregroundStyle(.white.opacity(0.6))
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(.isLink)

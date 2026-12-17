@@ -258,6 +258,8 @@ const IOS_GLYPHS = [
   // Home's feature labels at 14 (subheadline) and Binge's "Another series"
   // circle at 18: Did you know, One season in stills, Binge calculator.
   ['info', 14],
+  // Connected apps' order hint, as the web's beside it at 14.
+  ['list-order', 14],
   ['variant-film-strip', 14],
   ['variant-hourglass', 14],
   ['refresh', 18],

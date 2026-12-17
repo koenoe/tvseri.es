@@ -149,6 +149,9 @@ const withSignedOutExtension = async (page: Page) => {
   return revoked;
 };
 
+/** One of the connect step's steps */
+const STEP = 'Press Connect and confirm in the extension';
+
 /** Opens How it works over a Netflix connect step, then shuts it: the code stays out */
 const expectOverConnectStep = async (page: Page) => {
   const connect = page.getByRole('button', { name: /^Netflix/ });
@@ -157,6 +160,17 @@ const expectOverConnectStep = async (page: Page) => {
   const opener = page.getByRole('button', {
     name: 'How it works (the extension)',
   });
+  // The last step once touched the buttons under it
+  const steps = page.getByRole('list').filter({ hasText: STEP });
+  await expect
+    .poll(() =>
+      steps.evaluate(
+        (list) =>
+          (list.nextElementSibling?.getBoundingClientRect().top ?? 0) -
+          list.getBoundingClientRect().bottom,
+      ),
+    )
+    .toBeCloseTo(16, 0);
   await opener.click();
   await expect(
     howItWorks(page).getByRole('img', { name: /How a sign-in moves/ }),

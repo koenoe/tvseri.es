@@ -3,6 +3,7 @@
 import type { ConnectionService } from '@tvseri.es/schemas';
 import { createPortal } from 'react-dom';
 
+import cn from '@/lib/cn';
 import { RAIL_CARD_PAIRING } from '../rail/cardParts';
 import ExtensionPairing from '../rail/ExtensionPairing';
 import { useRailPairingTarget } from '../rail/RailPairing';
@@ -10,6 +11,9 @@ import ServicePairingBody from '../ServicePairingBody';
 import type usePairing from '../usePairing';
 
 type Pairing = ReturnType<typeof usePairing>;
+
+/** The pairing body's parts stand 16 apart, a gap it leaves to its card */
+const BODY_CARD = cn(RAIL_CARD_PAIRING, 'flex flex-col gap-4');
 
 /**
  * What the card says, once: the confirm block and an expired code's strike
@@ -89,7 +93,7 @@ function PairingCard({
   const label = `Connect ${name}`;
   const card =
     pairing.expired || pairing.notice !== null ? (
-      <section aria-label={label} className={RAIL_CARD_PAIRING}>
+      <section aria-label={label} className={BODY_CARD}>
         <ServicePairingBody
           code={code}
           confirming={pairing.confirming}

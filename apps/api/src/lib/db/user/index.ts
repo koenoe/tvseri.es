@@ -422,7 +422,8 @@ export type WelcomeStamps = Readonly<v.InferOutput<typeof WelcomeStampsSchema>>;
 
 /**
  * Stamps what the member did in the welcome, each the first time only (a
- * later call keeps the first time). Never rewrites the item or bumps
+ * later call keeps the first time); `dismissed: false` (Undo on Home's
+ * setup card) takes the dismissal away. Never rewrites the item or bumps
  * `updatedAt`, so a profile save in another tab doesn't clash with it.
  * Returns every stamp stored, the earlier ones too; null when the user is
  * gone.
@@ -431,7 +432,7 @@ export const stampWelcome = async (
   userId: string,
   done: Readonly<{
     appConnected?: true;
-    dismissed?: true;
+    dismissed?: boolean;
     seen?: true;
     usernameChosen?: true;
   }>,
@@ -440,8 +441,9 @@ export const stampWelcome = async (
   const fields = (Object.keys(WELCOME_STAMPS) as Array<keyof typeof done>)
     .filter((key) => done[key])
     .map((key) => WELCOME_STAMPS[key]);
+  const undo = done.dismissed === false;
   // DynamoDB refuses an empty SET: nothing done only reads what is stored
-  if (fields.length === 0) {
+  if (fields.length === 0 && !undo) {
     const user = await findUser({ consistent: true, userId });
     return user ? v.parse(WelcomeStampsSchema, user) : null;
   }
@@ -449,15 +451,23 @@ export const stampWelcome = async (
     const result = await client.send(
       new UpdateItemCommand({
         ConditionExpression: 'attribute_exists(pk)',
-        ExpressionAttributeValues: marshall({ ':now': now }),
+        ...(fields.length > 0 && {
+          ExpressionAttributeValues: marshall({ ':now': now }),
+        }),
         Key: marshall({ pk: userKey(userId) }),
         // The whole item back at no read cost: the stamps made before this
         // call are the answer's too
         ReturnValues: 'ALL_NEW',
         TableName: Resource.Users.name,
-        UpdateExpression: `SET ${fields
-          .map((field) => `${field} = if_not_exists(${field}, :now)`)
-          .join(', ')}`,
+        UpdateExpression: [
+          fields.length > 0 &&
+            `SET ${fields
+              .map((field) => `${field} = if_not_exists(${field}, :now)`)
+              .join(', ')}`,
+          undo && `REMOVE ${WELCOME_STAMPS.dismissed}`,
+        ]
+          .filter(Boolean)
+          .join(' '),
       }),
     );
     return v.parse(

@@ -91,6 +91,11 @@
       }
     ],
     "body": "Choose where you watch so availability and recommendations start from yours.",
+    "close": {
+      "label": "Close Finish setting up",
+      "toast": "Setup closed. You can connect a service any time in Settings.",
+      "undo": "Undo"
+    },
     "count": "0 of 5",
     "doneCount": 0,
     "empty": {

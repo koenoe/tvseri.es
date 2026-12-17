@@ -47,6 +47,16 @@ export const AppSetupSchema = v.strictObject({
   bars: v.array(AppSetupBarSchema),
   /** Short explanation of what the next step unlocks */
   body: v.string(),
+  /**
+   * The card's ×, which closes setup for good (`PUT /api/app/me/welcome`
+   * `dismissed: true`): its accessible name, the toast it shows and the
+   * toast's Undo (`dismissed: false`)
+   */
+  close: v.strictObject({
+    label: v.string(),
+    toast: v.string(),
+    undo: v.string(),
+  }),
   /** "2 of 5 done" */
   count: v.string(),
   doneCount: v.number(),

@@ -87,6 +87,11 @@ export const routes: readonly StubRoute[] = [
         stamps.welcomeDismissedAt = settings.user.welcomeDismissedAt ?? now;
       }
       settings.user = { ...settings.user, ...stamps };
+      // Undo (`dismissed: false`) takes the dismissal away, as the API does
+      if (input.output.dismissed === false) {
+        const { welcomeDismissedAt: _undone, ...kept } = settings.user;
+        settings.user = kept;
+      }
       const { usernameChosenAt, welcomeDismissedAt, welcomeSeenAt } =
         settings.user;
       return ok({ usernameChosenAt, welcomeDismissedAt, welcomeSeenAt });

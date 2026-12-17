@@ -257,13 +257,14 @@ export type SetupStatus = Readonly<
  */
 export const WelcomeUpdateSchema = v.pipe(
   v.strictObject({
-    dismissed: v.optional(v.literal(true)),
+    /** false: Undo on Home's setup card, which brings it back */
+    dismissed: v.optional(v.boolean()),
     seen: v.optional(v.literal(true)),
     usernameChosen: v.optional(v.literal(true)),
   }),
   v.check(
     (input) =>
-      input.dismissed === true ||
+      input.dismissed !== undefined ||
       input.seen === true ||
       input.usernameChosen === true,
     'Nothing to update',

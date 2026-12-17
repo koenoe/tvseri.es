@@ -210,6 +210,12 @@ export const fill = (
 
 /** Finish setting up's words: the card, the empty states and the placeholder */
 export const SETUP_COPY = {
+  /** The card's × (`passes-spec` §1.9): it closes setup for good, with Undo */
+  close: {
+    label: 'Close Finish setting up',
+    toast: 'Setup closed. You can connect a service any time in Settings.',
+    undo: 'Undo',
+  },
   doneLabel: '{done} of {total} done',
   empty: {
     thisWeek: {

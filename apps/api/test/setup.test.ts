@@ -234,6 +234,20 @@ describe('Setup status', () => {
     expect(await status()).toMatchObject({ hidden: true });
   });
 
+  // Home's setup card closed, then Undo in its toast (`passes-spec` §1.9)
+  it('comes back when the dismissal is undone, and a later dismissal stamps again', async () => {
+    newUser();
+    await welcome({ dismissed: true });
+    const undone = await welcome({ dismissed: false });
+    expect(undone.status).toBe(200);
+    expect((await undone.json()).welcomeDismissedAt).toBeUndefined();
+    expect(await status()).toMatchObject({ hidden: false });
+    vi.setSystemTime(NOW + DAY);
+    expect(
+      (await (await welcome({ dismissed: true })).json()).welcomeDismissedAt,
+    ).toBe(NOW + DAY);
+  });
+
   describe('reads', () => {
     /**
      * The read commands a setup request sends: the auth middleware's own read

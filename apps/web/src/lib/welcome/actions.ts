@@ -22,14 +22,16 @@ export async function keepUsername(): Promise<ActionResult> {
 /**
  * Explicitly finishes onboarding without connecting services: stamps
  * `welcomeDismissedAt` once so Finish setting up stays hidden on Home and
- * Profile overview.
+ * Profile overview. `dismissed: false` is the close's Undo: the card is back.
  */
-export async function dismissWelcome(): Promise<ActionResult> {
+export async function dismissWelcome(
+  dismissed: boolean = true,
+): Promise<ActionResult> {
   const ctx = await cookieViewer();
   if (!ctx) {
     return actionError('unauthenticated');
   }
-  const result = await stampWelcomeFor(ctx, { dismissed: true });
+  const result = await stampWelcomeFor(ctx, { dismissed });
   if (result.ok) {
     refresh();
   }

@@ -140,6 +140,18 @@ describe('PUT /api/app/me/welcome', () => {
     expect(after.setup).toBeNull();
   });
 
+  // Undo in the toast of Home's setup card close (`passes-spec` §1.9)
+  it('brings setup back when the dismissal is undone', async () => {
+    await stamp({ dismissed: true });
+    const res = await stamp({ dismissed: false });
+    expect(res.status).toBe(200);
+    expect((await res.json()).dismissed).toBe(false);
+    const after = await (
+      await GET(appRequest('/welcome', { viewer: nina }), undefined)
+    ).json();
+    expect(after.setup).not.toBeNull();
+  });
+
   it('counts keeping the username in the setup', async () => {
     await stamp({ usernameChosen: true });
     const res = await GET(appRequest('/welcome', { viewer: nina }), undefined);

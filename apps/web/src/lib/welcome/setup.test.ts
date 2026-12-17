@@ -41,6 +41,12 @@ describe('setupAnswer', () => {
       title: 'Finish setting up',
       total: 5,
     });
+    // Its close (`passes-spec` §1.9): the ×'s name, the toast and its Undo
+    expect(setup?.close).toEqual({
+      label: 'Close Finish setting up',
+      toast: 'Setup closed. You can connect a service any time in Settings.',
+      undo: 'Undo',
+    });
     // plain progress: the done ones first, then the one it asks now, then
     // the rest, whichever parts were done (owner, 16 Dec)
     expect(setup?.bars).toEqual([

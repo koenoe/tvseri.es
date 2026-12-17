@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  answerApiReads,
   appRequest,
   useStubApi,
   verifyStubToken,
@@ -126,5 +127,16 @@ describe('PUT /api/app/me/region', () => {
     const res = await choose(JSON.stringify({ region: 'NL' }));
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: 'Failed' });
+  });
+
+  // It answered every refused write 502 or Unauthorized, so a deleted
+  // account stayed signed in
+  it('passes AccountGone through as the sign-out', async () => {
+    answerApiReads(['/me'], () =>
+      Response.json({ message: 'AccountGone' }, { status: 401 }),
+    );
+    const res = await choose(JSON.stringify({ region: 'NL' }));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'AccountGone' });
   });
 });

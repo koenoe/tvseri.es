@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  answerApiReads,
   appRequest,
   useStubApi,
   verifyStubToken,
@@ -174,6 +175,22 @@ describe('PUT /api/app/me/watch-providers', () => {
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: 'Failed' });
     expect(saves()).toEqual([]);
+  });
+
+  // It answered every refused save 502, so a deleted account stayed signed in
+  it('passes AccountGone through as the sign-out', async () => {
+    answerApiReads(['/me/watch-providers'], () =>
+      Response.json({ message: 'AccountGone' }, { status: 401 }),
+    );
+    const res = await PUT(
+      appRequest('/me/watch-providers', {
+        body: JSON.stringify({ providerIds: [8] }),
+        method: 'PUT',
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'AccountGone' });
   });
 
   it('400s invalid JSON and 401s signed out', async () => {

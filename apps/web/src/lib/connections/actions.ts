@@ -189,11 +189,13 @@ export async function keepInServices(
   if (!ctx) {
     return actionError('unauthenticated');
   }
-  const kept = await keepServiceFor(ctx, service.output, place.output);
-  if (!kept.ok) {
-    return kept;
+  let saved: boolean;
+  try {
+    saved = await keepServiceFor(ctx, service.output, place.output);
+  } catch (error) {
+    return apiFailure('settings', error);
   }
-  if (kept.data.saved) {
+  if (saved) {
     // As a save of Your services: Settings re-renders
     revalidatePath('/settings', 'layout');
   }

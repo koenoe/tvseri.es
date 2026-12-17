@@ -2,19 +2,18 @@ import 'server-only';
 
 import {
   type UpdateWatchProvidersForUser,
-  type User,
   UserSchema,
   type WatchProvider,
 } from '@tvseri.es/schemas';
 
 import type { ViewerContext } from '@/auth/viewerContext';
-import { apiFailure } from '@/lib/actions/apiFailure';
-import { type ActionResult, okResult } from '@/lib/actions/result';
 import { apiFetch } from '@/lib/api/client';
 
 /**
  * Their token is enough (no `GET /me`). Each takes its input already checked
- * (`CountryCodeSchema`, `UpdateWatchProvidersForUserSchema`).
+ * (`CountryCodeSchema`, `UpdateWatchProvidersForUserSchema`). A failed save
+ * throws: the web's action words it (`apiFailure`), the app's door answers
+ * it, where an `AccountGone` stays the sign-out.
  */
 
 /**
@@ -24,17 +23,12 @@ import { apiFetch } from '@/lib/api/client';
 export async function setCountryFor(
   ctx: ViewerContext,
   country: string,
-): Promise<ActionResult> {
-  try {
-    await apiFetch('/me', {
-      accessToken: ctx.accessToken,
-      body: { country },
-      method: 'PUT',
-    });
-  } catch (error) {
-    return apiFailure('settings', error);
-  }
-  return okResult(undefined);
+): Promise<void> {
+  await apiFetch('/me', {
+    accessToken: ctx.accessToken,
+    body: { country },
+    method: 'PUT',
+  });
 }
 
 /**
@@ -45,17 +39,12 @@ export async function setCountryFor(
 export async function setServicesFor(
   ctx: ViewerContext,
   input: UpdateWatchProvidersForUser,
-): Promise<ActionResult<ReadonlyArray<WatchProvider>>> {
-  let saved: User;
-  try {
-    saved = await apiFetch('/me/watch-providers', {
-      accessToken: ctx.accessToken,
-      body: input,
-      method: 'PUT',
-      schema: UserSchema,
-    });
-  } catch (error) {
-    return apiFailure('settings', error);
-  }
-  return okResult(saved.watchProviders ?? []);
+): Promise<ReadonlyArray<WatchProvider>> {
+  const saved = await apiFetch('/me/watch-providers', {
+    accessToken: ctx.accessToken,
+    body: input,
+    method: 'PUT',
+    schema: UserSchema,
+  });
+  return saved.watchProviders ?? [];
 }

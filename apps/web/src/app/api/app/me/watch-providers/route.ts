@@ -67,12 +67,9 @@ export const PUT = appRoute(
     const watchProviders = providerIds.map((id) => ({ id }));
 
     const saved = await setServicesFor(viewer, { watchProviders });
-    if (!saved.ok) {
-      return appError('Failed', 502);
-    }
     return {
-      ...formatWatchesOn(saved.data),
-      services: saved.data.map(toService),
+      ...formatWatchesOn(saved),
+      services: saved.map(toService),
     };
   },
 );

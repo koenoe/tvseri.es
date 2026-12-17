@@ -23,12 +23,7 @@ export const PUT = appRoute(
       return appError('InvalidRequest', 400);
     }
     const { region } = input.output;
-    const saved = await setCountryFor(viewer, region);
-    if (!saved.ok) {
-      return saved.error === 'unauthenticated'
-        ? appError('Unauthorized', 401)
-        : appError('Failed', 502);
-    }
+    await setCountryFor(viewer, region);
     const user = await viewer.user();
     if (!user) {
       throw new ApiError(404, 'UserNotFound');

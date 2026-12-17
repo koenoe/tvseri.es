@@ -23,9 +23,10 @@ describe('setServicesFor', () => {
     const ctx = viewerWith({});
     const prime = { ...netflix, id: 9, name: 'Amazon Prime Video' };
     apiFetch.mockResolvedValue({ watchProviders: [prime, netflix] });
-    expect(
-      await setServicesFor(ctx, { watchProviders: [netflix] }),
-    ).toMatchObject({ data: [prime, netflix], ok: true });
+    expect(await setServicesFor(ctx, { watchProviders: [netflix] })).toEqual([
+      prime,
+      netflix,
+    ]);
     expect(apiFetch).toHaveBeenCalledWith('/me/watch-providers', {
       accessToken: 'token-rae',
       body: { watchProviders: [netflix] },
@@ -36,21 +37,21 @@ describe('setServicesFor', () => {
     expect(ctx.user).not.toHaveBeenCalled();
   });
 
-  it('answers a failure without the API’s text', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    apiFetch.mockRejectedValue(new ApiError(500, 'secret'));
-    expect(
-      await setServicesFor(viewerWith({}), { watchProviders: [] }),
-    ).toEqual({ error: 'failed', ok: false });
+  // The caller words it: the web's action, or the app's door, where an
+  // `AccountGone` must stay the sign-out
+  it('throws the API’s failure', async () => {
+    const gone = new ApiError(401, 'AccountGone');
+    apiFetch.mockRejectedValue(gone);
+    await expect(
+      setServicesFor(viewerWith({}), { watchProviders: [] }),
+    ).rejects.toBe(gone);
   });
 });
 
 describe('setCountryFor', () => {
   it('saves the country with the viewer’s token', async () => {
     apiFetch.mockResolvedValue({});
-    expect(await setCountryFor(viewerWith({}), 'NL')).toMatchObject({
-      ok: true,
-    });
+    await setCountryFor(viewerWith({}), 'NL');
     expect(apiFetch).toHaveBeenCalledWith('/me', {
       accessToken: 'token-rae',
       body: { country: 'NL' },
@@ -58,11 +59,9 @@ describe('setCountryFor', () => {
     });
   });
 
-  it('is signed out on the API’s 401', async () => {
-    apiFetch.mockRejectedValue(new ApiError(401));
-    expect(await setCountryFor(viewerWith({}), 'NL')).toEqual({
-      error: 'unauthenticated',
-      ok: false,
-    });
+  it('throws the API’s failure', async () => {
+    const gone = new ApiError(401, 'AccountGone');
+    apiFetch.mockRejectedValue(gone);
+    await expect(setCountryFor(viewerWith({}), 'NL')).rejects.toBe(gone);
   });
 });

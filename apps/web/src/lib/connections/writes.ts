@@ -7,14 +7,11 @@ import {
   type ConnectionSyncRequest,
   type UpdateWebhookSettings,
   UserSchema,
-  type WatchProvider,
 } from '@tvseri.es/schemas';
 import { CONNECTION_PROVIDERS, pickedServiceOf } from '@tvseri.es/utils';
 
 import type { ViewerContext } from '@/auth/viewerContext';
 import { setServicesFor } from '@/lib/account/services';
-import { apiFailure } from '@/lib/actions/apiFailure';
-import { type ActionResult, okResult } from '@/lib/actions/result';
 import { ApiError, apiFetch } from '@/lib/api/client';
 import getBaseUrl from '@/lib/getBaseUrl';
 
@@ -88,33 +85,28 @@ export async function disconnectService(
  * Undo of "Also remove … from Your services": the service back in the
  * member's list at the place it left (or the end, if the list got shorter
  * since), never twice. A plan of it picked beside it (Netflix with Ads) is
- * another pick, so it never stands in for the service. `saved` says whether
- * the list changed. An `ActionResult`, as the list's own save is one.
+ * another pick, so it never stands in for the service. Answers whether the
+ * list changed.
  */
 export async function keepServiceFor(
   ctx: ViewerContext,
   service: ConnectionService,
   place: number,
-): Promise<ActionResult<Readonly<{ saved: boolean }>>> {
-  let list: ReadonlyArray<WatchProvider>;
-  try {
-    ({ watchProviders: list = [] } = await apiFetch('/me', {
-      accessToken: ctx.accessToken,
-      schema: UserSchema,
-    }));
-  } catch (error) {
-    return apiFailure('settings', error);
-  }
+): Promise<boolean> {
+  const { watchProviders: list = [] } = await apiFetch('/me', {
+    accessToken: ctx.accessToken,
+    schema: UserSchema,
+  });
   if (list.some((provider) => pickedServiceOf(provider) === service)) {
-    return okResult({ saved: false });
+    return false;
   }
   // Ids alone: the API names each service
   const back = list.map(({ id }) => ({ id }));
   back.splice(Math.min(place, back.length), 0, {
     id: CONNECTION_PROVIDERS[service].id,
   });
-  const result = await setServicesFor(ctx, { watchProviders: back });
-  return result.ok ? okResult({ saved: true }) : result;
+  await setServicesFor(ctx, { watchProviders: back });
+  return true;
 }
 
 /** Create my Plex URL / New URL: the previous URL stops working */

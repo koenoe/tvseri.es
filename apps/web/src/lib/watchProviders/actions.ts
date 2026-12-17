@@ -11,7 +11,8 @@ import * as v from 'valibot';
 
 import { cookieViewer } from '@/auth/viewerContext';
 import { setCountryFor, setServicesFor } from '@/lib/account/services';
-import { type ActionResult, actionError } from '@/lib/actions/result';
+import { apiFailure } from '@/lib/actions/apiFailure';
+import { type ActionResult, actionError, okResult } from '@/lib/actions/result';
 
 /**
  * The region and the services, as the cookie's adapters over
@@ -28,11 +29,13 @@ export async function updateCountry(country: string): Promise<ActionResult> {
   if (!ctx) {
     return actionError('unauthenticated');
   }
-  const result = await setCountryFor(ctx, parsed.output);
-  if (result.ok) {
-    refresh();
+  try {
+    await setCountryFor(ctx, parsed.output);
+  } catch (error) {
+    return apiFailure('settings', error);
   }
-  return result;
+  refresh();
+  return okResult(undefined);
 }
 
 /** Answers with the list the API kept */
@@ -47,12 +50,15 @@ export async function updateWatchProviders(
   if (!ctx) {
     return actionError('unauthenticated');
   }
-  const result = await setServicesFor(ctx, parsed.output);
-  if (result.ok) {
-    // Not `refresh()`: the welcome saves here too, and its tiles keep their
-    // own state, so the profile must not re-render on every tap. Settings is
-    // the path re-rendered at once.
-    revalidatePath('/settings', 'layout');
+  let saved: ReadonlyArray<WatchProvider>;
+  try {
+    saved = await setServicesFor(ctx, parsed.output);
+  } catch (error) {
+    return apiFailure('settings', error);
   }
-  return result;
+  // Not `refresh()`: the welcome saves here too, and its tiles keep their
+  // own state, so the profile must not re-render on every tap. Settings is
+  // the path re-rendered at once.
+  revalidatePath('/settings', 'layout');
+  return okResult(saved);
 }

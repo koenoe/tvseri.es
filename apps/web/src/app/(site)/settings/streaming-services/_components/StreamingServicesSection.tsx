@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { loadPlexStatus } from '@/lib/connections/loadPlex';
 import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
+import { rowSyncFacts } from '@/lib/connections/rowSync';
 import {
   browserFactsFrom,
   browserSupport,
@@ -9,7 +10,6 @@ import { getRegionFromHeaders, resolveRegionFromHeaders } from '@/lib/geo';
 import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import { streamingServices } from '@/lib/watchProviders/streamingServices';
 import { getSettingsSession } from '../../_data/session';
-import { rowSyncFacts } from '../../_lib/rowSync';
 import ServicesEditor from './ServicesEditor';
 
 /**

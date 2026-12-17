@@ -31,6 +31,7 @@ export const PUT = appRoute(
     return servicesAnswer(
       { ...user, country: region },
       req.nextUrl.searchParams.get('region'),
+      viewer.accessToken,
     );
   },
 );

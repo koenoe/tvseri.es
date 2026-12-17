@@ -5,13 +5,7 @@ import {
   isManualSync,
   type WatchProvider,
 } from '@tvseri.es/schemas';
-import {
-  connectionServiceOf,
-  countryInSentence,
-  isPlexProvider,
-  pickedServiceOf,
-  regionName,
-} from '@tvseri.es/utils';
+import { countryInSentence, regionName } from '@tvseri.es/utils';
 import Link from 'next/link';
 import {
   createContext,
@@ -37,29 +31,17 @@ import Icon from '@/components/ui/icon/Icon';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 import { SM_BUTTON } from '@/lib/connections/appButtons';
-import type { StatusDot } from '@/lib/connections/appState';
 import { connectedAppHref } from '@/lib/connections/connectedAppHref';
-import type { BrowserSupport } from '@/lib/extension/browserSupport';
-import useExtension from '@/lib/extension/useExtension';
 import {
+  ROW_SYNC_DOT,
+  ROW_SYNC_WORDS,
   type RowSyncFacts,
   type RowSyncKey,
-  type RowSyncTone,
+  regionShowsRow,
   rowSyncLine,
-} from '../../_lib/rowSync';
-
-/**
- * What a row links to in Connected apps: its service, or the media server for
- * TMDB's Plex. A plan of a service (Netflix with Ads) is its own pick: a
- * plain row, as the API lets a save remove it while the service syncs
- */
-export const rowSyncKeyOf = (provider: WatchProvider): RowSyncKey | null => {
-  const service = pickedServiceOf(provider);
-  if (service) {
-    return service;
-  }
-  return isPlexProvider(provider) ? 'plex' : null;
-};
+} from '@/lib/connections/rowSync';
+import type { BrowserSupport } from '@/lib/extension/browserSupport';
+import useExtension from '@/lib/extension/useExtension';
 
 type RowSync = Readonly<{
   /** Whether this browser can run the extension (from the request) */
@@ -99,28 +81,17 @@ export function RowSyncProvider({
   providers: ReadonlyArray<WatchProvider>;
   region: string;
 }>) {
-  const value = useMemo<RowSync>(() => {
-    // Which sync account the region lists: Where to watch shows Netflix
-    // under its plan with ads too
-    const listed = new Set(providers.map(connectionServiceOf));
-    return {
+  const value = useMemo<RowSync>(
+    () => ({
       browser,
       facts,
-      // Plex's row is the member's own pick: it needs no region to show it
-      inRegion: (service) => service === 'plex' || listed.has(service),
+      inRegion: regionShowsRow(providers),
       place: countryInSentence(regionName(region)),
-    };
-  }, [browser, facts, providers, region]);
+    }),
+    [browser, facts, providers, region],
+  );
   return <RowSyncContext value={value}>{children}</RowSyncContext>;
 }
-
-const DOT: Readonly<Record<RowSyncTone, StatusDot>> = {
-  paused: 'paused',
-  problem: 'none',
-  quiet: 'none',
-  syncing: 'receiving',
-  waiting: 'wait',
-};
 
 /** The line's box while the statuses stream: the line's own height, a bar in it */
 const LINE_GHOST = (
@@ -143,7 +114,7 @@ function LineWords({
       <CrossFade swapKey={`${words}${tail}`}>
         <AppStatus
           brand={service}
-          dot={DOT[tone]}
+          dot={ROW_SYNC_DOT[tone]}
           size="row"
           tone={tone === 'problem' ? 'danger' : 'quiet'}
         >
@@ -232,7 +203,7 @@ const ACTION_GHOST = (
       size="md"
       variant="tonal"
     >
-      <span className="truncate max-md:sr-only">Connect to sync</span>
+      <span className="truncate max-md:sr-only">{ROW_SYNC_WORDS.connect}</span>
     </ButtonFace>
     <span aria-hidden="true" className={cn(REMOVE_CLASS, 'invisible')} />
   </>
@@ -268,7 +239,7 @@ function SyncAction({
   const href = connectedAppHref(service);
   if (fact?.linked) {
     // Connected: it stays while it syncs; its card is where that changes
-    const label = `Manage ${name} in Connected apps`;
+    const label = ROW_SYNC_WORDS.manage(name);
     const manage = (
       <Link
         aria-label={label}
@@ -302,7 +273,7 @@ function SyncAction({
       variant="tonal"
     >
       <span className="truncate max-md:sr-only">
-        Connect to sync <span className="sr-only">for {name}</span>
+        {ROW_SYNC_WORDS.connect} <span className="sr-only">for {name}</span>
       </span>
     </ButtonLink>
   ) : null;

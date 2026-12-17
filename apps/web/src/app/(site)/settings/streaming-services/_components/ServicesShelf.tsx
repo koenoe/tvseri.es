@@ -1,20 +1,18 @@
 'use client';
 
 import type { WatchProvider } from '@tvseri.es/schemas';
-import { pickedServiceOf } from '@tvseri.es/utils';
 import Link from 'next/link';
 import { useState } from 'react';
 import RollingCount from '@/components/motion/RollingCount';
 import { arrowDownGlyph, linkGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import { SYNCED_NOTE, showsSyncedNote } from '@/lib/connections/rowSync';
 import { NOTE_LINK } from '../../_components/noteLink';
 import ServicesList from './ServicesList';
 import {
   SHELF_CARD_CLASS,
   SHELF_HEAD_CLASS,
   SHELF_NOTE_CLASS,
-  SHELF_NOTE_LEAD,
-  SHELF_NOTE_LINK,
 } from './shelfLook';
 
 const HEADING = 'your-services';
@@ -65,9 +63,7 @@ export default function ServicesShelf({
           </span>
         </p>
       )}
-      {selected.some((provider) => pickedServiceOf(provider)) ? (
-        <SyncedNote />
-      ) : null}
+      {showsSyncedNote(selected) ? <SyncedNote /> : null}
       <p aria-live="polite" className="sr-only">
         {status}
       </p>
@@ -85,9 +81,9 @@ function SyncedNote() {
     <p className={SHELF_NOTE_CLASS}>
       <Icon className="mt-[3px] shrink-0" glyph={linkGlyph} size={14} />
       <span>
-        {SHELF_NOTE_LEAD}{' '}
+        {SYNCED_NOTE.lead}{' '}
         <Link className={NOTE_LINK} href="/settings/connected-apps">
-          {SHELF_NOTE_LINK}
+          {SYNCED_NOTE.link}
         </Link>
         .
       </span>

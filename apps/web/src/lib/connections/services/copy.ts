@@ -2,6 +2,9 @@ import type { ConnectedService } from './types';
 
 type Copy = ConnectedService['copy'];
 
+/** A sign-out on a status line: the key words first, as a phone's one line cuts the end */
+export const SIGNED_OUT_STATUS = 'Signed out · reconnect';
+
 /**
  * What every service's card says alike, in its own name. A service spreads
  * it and overrides only where it says something else (`syncFailed` at both
@@ -10,8 +13,7 @@ type Copy = ConnectedService['copy'];
 export const standardCopy = (name: string) =>
   ({
     activityHeading: 'Last watched',
-    // the key words first: a phone's one line cuts the end
-    signedOutStatus: 'Signed out · reconnect',
+    signedOutStatus: SIGNED_OUT_STATUS,
     syncFailed: {
       changed: `${name} changed how it lists your viewing, so the sync stopped. Nothing to do on your side: it picks up once that’s fixed.`,
       // Shown after the third refusal; the run's checkpoint stays for the next

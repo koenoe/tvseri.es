@@ -1,7 +1,18 @@
-import type { ConnectionStatus, WebhookStatus } from '@tvseri.es/schemas';
+import type {
+  ConnectionStatus,
+  ConnectionSummary,
+  WebhookStatus,
+} from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { rowSyncFacts, rowSyncLine } from './rowSync';
+import {
+  listedRowSyncFacts,
+  regionShowsRow,
+  rowSyncFacts,
+  rowSyncKeyOf,
+  rowSyncLine,
+  showsSyncedNote,
+} from './rowSync';
 
 type Sync = NonNullable<ConnectionStatus['sync']>;
 
@@ -231,5 +242,70 @@ describe('Plex’s line in Your services: the media server card’s state, in it
       rowSyncFacts({}, { connected: false } as WebhookStatus).plex,
     ).toEqual({ linked: false });
     expect(rowSyncFacts({}, null).plex).toBeUndefined();
+  });
+});
+
+describe('listedRowSyncFacts: the rows from the one list of the viewer’s links (the app’s answer)', () => {
+  const summary = (facts: Partial<ConnectionSummary>): ConnectionSummary =>
+    ({
+      lastSyncedAt: 1,
+      profileName: null,
+      service: 'netflix',
+      status: 'ok',
+      sync: RUN,
+      unresolvedCount: 0,
+      ...facts,
+    }) as ConnectionSummary;
+
+  it('words a listed service as its card’s status would, and every other one as not linked yet', () => {
+    const facts = listedRowSyncFacts(
+      [summary({ profileName: 'Robin', service: 'netflix' })],
+      null,
+    );
+    expect(facts.netflix).toEqual({
+      linked: true,
+      tone: 'syncing',
+      words: 'Syncing · Robin',
+    });
+    expect(facts.prime).toEqual({ linked: false });
+    expect(facts.disney).toEqual({ linked: false });
+    expect(facts.plex).toBeUndefined();
+  });
+
+  it('leaves every service out when the list didn’t load, so no row guesses; Plex keeps its own', () => {
+    const facts = listedRowSyncFacts(null, {
+      connected: false,
+    } as WebhookStatus);
+    expect(facts).toEqual({ plex: { linked: false } });
+  });
+});
+
+describe('a row’s key, region and note', () => {
+  it('links a service that can sync and TMDB’s Plex, never a plan of one or another service', () => {
+    expect(rowSyncKeyOf({ id: 8, name: 'Netflix' })).toBe('netflix');
+    expect(rowSyncKeyOf({ id: 538, name: 'Plex' })).toBe('plex');
+    expect(
+      rowSyncKeyOf({ id: 1796, name: 'Netflix Standard with Ads' }),
+    ).toBeNull();
+    expect(rowSyncKeyOf({ id: 41, name: 'ITVX' })).toBeNull();
+  });
+
+  it('finds a service in the region under its plan with ads too; Plex needs no region', () => {
+    const shows = regionShowsRow([
+      { id: 1796, name: 'Netflix Standard with Ads' },
+    ]);
+    expect(shows('netflix')).toBe(true);
+    expect(shows('bbc')).toBe(false);
+    expect(shows('plex')).toBe(true);
+  });
+
+  it('shows the note while any of the list’s services can sync, not for Plex alone', () => {
+    expect(showsSyncedNote([{ id: 8, name: 'Netflix' }])).toBe(true);
+    expect(
+      showsSyncedNote([
+        { id: 538, name: 'Plex' },
+        { id: 41, name: 'ITVX' },
+      ]),
+    ).toBe(false);
   });
 });

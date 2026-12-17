@@ -14,7 +14,7 @@ import { AppConnectionReviewSchema } from './connectionReview';
  * instants: the app words them by `contract/rules/relative-date`.
  */
 
-const ColourSchema = v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/i));
+export const ColourSchema = v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/i));
 
 /**
  * A moment the app words on its own clock: `prefix`, then the instant by
@@ -22,7 +22,7 @@ const ColourSchema = v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/i));
  * at 21:14", `day` "Oct 2", `day-first` "Today, 21:14", `time-first`
  * "21:14 today"
  */
-const AppMomentSchema = v.strictObject({
+export const AppMomentSchema = v.strictObject({
   at: v.number(),
   prefix: v.string(),
   style: v.picklist(['at', 'day', 'day-first', 'time-first']),

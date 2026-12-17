@@ -1,7 +1,28 @@
-import { type ConnectionStatus, isManualSync } from '@tvseri.es/schemas';
+import {
+  type ConnectionStatus,
+  type ConnectionSummary,
+  isManualSync,
+} from '@tvseri.es/schemas';
 import type { ExtensionCheck } from '@/lib/extension/extension';
 import type { AppState } from './appState';
 import type { ConnectedService } from './services/types';
+
+/**
+ * A linked service's facts, from its summary in the API's one list of the
+ * viewer's links (`GET /me/connections`, as the native app's answers read
+ * them all at once); none when it isn't linked
+ */
+export const factsOf = (summary: ConnectionSummary | undefined) =>
+  summary
+    ? {
+        connected: true,
+        lastSyncedAt: summary.lastSyncedAt,
+        profileName: summary.profileName,
+        status: summary.status,
+        sync: summary.sync,
+        total: summary.total ?? null,
+      }
+    : null;
 
 /**
  * Plex's states plus `pairing` (a link code waits for the extension),

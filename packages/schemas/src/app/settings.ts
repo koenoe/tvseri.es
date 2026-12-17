@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 
 import { CountryCodeSchema } from '../user';
+import { AppMomentSchema, ColourSchema } from './connections';
 
 /**
  * Settings in the app, over the same API calls as the web's Settings. Strict,
@@ -45,6 +46,40 @@ export const AppSettingsServiceSchema = v.strictObject({
 export type AppSettingsService = v.InferOutput<typeof AppSettingsServiceSchema>;
 
 /**
+ * A row of Your services whose service can sync, or TMDB's Plex
+ * (`RowSync`): its line under the name and its actions, decided here. A
+ * service whose status didn't load has none: a plain row with ×
+ */
+const AppServiceSyncSchema = v.strictObject({
+  /** The Connected apps card ↗ and Connect to sync open */
+  card: v.string(),
+  /** Connect to sync's words, while the service isn't linked */
+  connect: v.nullable(v.string()),
+  /** The row's service (`AppSettingsService.id`) */
+  id: v.number(),
+  /** Under the name, while linked */
+  line: v.nullable(
+    v.strictObject({
+      /** The receiving dot's colour */
+      brand: ColourSchema,
+      /** Something for the member to fix: the warning red */
+      danger: v.boolean(),
+      /** The mark before the words, as a card's status line draws it */
+      dot: v.picklist(['dash', 'none', 'paused', 'receiving', 'wait']),
+      /** Worded after `text` on the app's clock; null for none */
+      moment: v.nullable(AppMomentSchema),
+      /** After the moment: " · manual sync", " · not on Where to watch in …" */
+      tail: v.string(),
+      text: v.string(),
+    }),
+  ),
+  /** ↗'s name for VoiceOver ("Manage Netflix in Connected apps"), while linked */
+  manage: v.nullable(v.string()),
+  /** × shows: never for a linked service, whose card is where it goes */
+  removable: v.boolean(),
+});
+
+/**
  * `GET /api/app/me/watch-providers`, and `PUT /api/app/me/region`'s answer:
  * Settings' Streaming services, worded as the web's
  */
@@ -69,6 +104,16 @@ export const AppSettingsServicesSchema = v.strictObject({
   }),
   /** The member's services, in their order */
   selected: v.array(AppSettingsServiceSchema),
+  /**
+   * Under the list while one of the member's services can sync
+   * (`connection` set): `lead`, then `link` to Connected apps
+   */
+  syncNote: v.strictObject({ lead: v.string(), link: v.string() }),
+  /**
+   * The rows that can sync, of every service listed here (the member's and
+   * the region's, so one just added has its row too)
+   */
+  syncRows: v.array(AppServiceSyncSchema),
 });
 
 export type AppSettingsServices = v.InferOutput<

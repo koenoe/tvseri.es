@@ -4,7 +4,7 @@ import {
 } from '@tvseri.es/schemas';
 
 import type { ServiceStatuses } from '@/lib/connections/connectedAppsLine';
-import { rowSyncFacts } from './rowSync';
+import { rowSyncFacts } from '@/lib/connections/rowSync';
 
 /**
  * One service as the extension shows it (`GET /settings/connections`): linked,

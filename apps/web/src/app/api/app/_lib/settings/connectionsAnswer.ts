@@ -39,6 +39,7 @@ import { HOW_IT_WORKS_APP } from '@/lib/connections/howItWorks';
 import { PLEX_WORDS } from '@/lib/connections/plexWords';
 import { serviceOrder } from '@/lib/connections/serviceOrder';
 import {
+  factsOf,
   serviceLook,
   serviceStateFrom,
   serviceStatusText,
@@ -125,19 +126,6 @@ const scopeOf = (
     },
   };
 };
-
-/** A linked service's facts, from its summary; none when it isn't linked */
-export const factsOf = (summary: ConnectionSummary | undefined) =>
-  summary
-    ? {
-        connected: true,
-        lastSyncedAt: summary.lastSyncedAt,
-        profileName: summary.profileName,
-        status: summary.status,
-        sync: summary.sync,
-        total: summary.total ?? null,
-      }
-    : null;
 
 type Facts = NonNullable<ReturnType<typeof factsOf>>;
 

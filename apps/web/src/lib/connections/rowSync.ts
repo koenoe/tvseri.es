@@ -1,13 +1,21 @@
 import {
+  CONNECTION_SERVICES,
   type ConnectionService,
+  type ConnectionSummary,
   isManualSync,
   type WebhookStatus,
 } from '@tvseri.es/schemas';
+import {
+  connectionServiceOf,
+  isPlexProvider,
+  pickedServiceOf,
+} from '@tvseri.es/utils';
+import type { StatusDot } from '@/lib/connections/appState';
 import type { ServiceStatuses } from '@/lib/connections/connectedAppsLine';
 import { STATUS_TEXT } from '@/lib/connections/plexCopy';
 import { type PlexState, plexStateOf } from '@/lib/connections/plexState';
-import { serviceStateFrom } from '@/lib/connections/serviceState';
-import { connectedService } from '@/lib/connections/services';
+import { factsOf, serviceStateFrom } from '@/lib/connections/serviceState';
+import { SIGNED_OUT_STATUS } from '@/lib/connections/services/copy';
 import { syncStopped } from '@/lib/connections/syncState';
 
 /**
@@ -29,6 +37,64 @@ export type RowSyncTone =
  * scrobbles doesn't mean the member uses Plex's own catalogue.
  */
 export type RowSyncKey = ConnectionService | 'plex';
+
+/**
+ * What a row links to in Connected apps: its service, or the media server for
+ * TMDB's Plex. A plan of a service (Netflix with Ads) is its own pick: a
+ * plain row, as the API lets a save remove it while the service syncs
+ */
+export const rowSyncKeyOf = (
+  provider: Readonly<{ id: number; name: string }>,
+): RowSyncKey | null => {
+  const service = pickedServiceOf(provider);
+  if (service) {
+    return service;
+  }
+  return isPlexProvider(provider) ? 'plex' : null;
+};
+
+/**
+ * Whether Where to watch can show a row's service in the region, from the
+ * region's services: Netflix under its plan with ads too. Plex's row is the
+ * member's own pick: it needs no region to show it
+ */
+export function regionShowsRow(
+  providers: ReadonlyArray<Readonly<{ id: number; name: string }>>,
+): (service: RowSyncKey) => boolean {
+  const listed = new Set(providers.map(connectionServiceOf));
+  return (service) => service === 'plex' || listed.has(service);
+}
+
+/** The line's mark for its tone: a problem says so in its words and colour */
+export const ROW_SYNC_DOT: Readonly<Record<RowSyncTone, StatusDot>> = {
+  paused: 'paused',
+  problem: 'none',
+  quiet: 'none',
+  syncing: 'receiving',
+  waiting: 'wait',
+};
+
+/** The row's actions, named for a screen reader and speech input alike */
+export const ROW_SYNC_WORDS = {
+  /** The plug's words, while the service isn't linked */
+  connect: 'Connect to sync',
+  /** ↗ to its card, while linked */
+  manage: (name: string) => `Manage ${name} in Connected apps`,
+} as const;
+
+/**
+ * The note under the list: why a connected service has no ×, said before
+ * anyone looks for one; the last words link to Connected apps
+ */
+export const SYNCED_NOTE = {
+  lead: 'Connected services stay in your list while they sync. To remove one, disconnect it in',
+  link: 'connected apps',
+} as const;
+
+/** A list shows the note while any of its services can sync */
+export const showsSyncedNote = (
+  providers: ReadonlyArray<Readonly<{ id: number; name: string }>>,
+): boolean => providers.some((provider) => pickedServiceOf(provider) !== null);
 
 /**
  * A connectable service's line in Your services, read on the server from the
@@ -63,7 +129,7 @@ const linkedFact = (
     return {
       linked: true,
       tone: 'problem',
-      words: connectedService(service).copy.signedOutStatus,
+      words: SIGNED_OUT_STATUS,
     };
   }
   if (syncStopped(status.sync)) {
@@ -141,6 +207,37 @@ export function rowSyncFacts(
   }
   return facts;
 }
+
+/**
+ * Each row's facts from the API's one list of the viewer's links (the
+ * native app's answer, which reads them all at once): a service the list
+ * doesn't hold isn't linked; a list that didn't load leaves every service
+ * out, so the rows say nothing rather than guess
+ */
+export function listedRowSyncFacts(
+  summaries: ReadonlyArray<ConnectionSummary> | null,
+  plex: WebhookStatus | null,
+): RowSyncFacts {
+  if (!summaries) {
+    return rowSyncFacts({}, plex);
+  }
+  const linked = new Map(summaries.map((one) => [one.service, one]));
+  const statuses: ServiceStatuses = Object.fromEntries(
+    CONNECTION_SERVICES.map((id) => [
+      id,
+      factsOf(linked.get(id)) ?? NOT_LINKED,
+    ]),
+  );
+  return rowSyncFacts(statuses, plex);
+}
+
+const NOT_LINKED = {
+  connected: false,
+  lastSyncedAt: null,
+  profileName: null,
+  status: null,
+  sync: null,
+} as const;
 
 /**
  * A linked service's line where it stands: one Where to watch can't show in

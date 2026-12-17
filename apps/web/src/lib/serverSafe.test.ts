@@ -32,6 +32,7 @@ const MODULES = {
     import('@/lib/connections/review/serviceReview'),
   'lib/connections/review/words': () =>
     import('@/lib/connections/review/words'),
+  'lib/connections/rowSync': () => import('@/lib/connections/rowSync'),
   'lib/connections/scrobbleWeek': () =>
     import('@/lib/connections/scrobbleWeek'),
   'lib/connections/serviceOrder': () =>

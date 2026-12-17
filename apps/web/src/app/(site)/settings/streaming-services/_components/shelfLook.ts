@@ -1,3 +1,5 @@
+import { SYNCED_NOTE } from '@/lib/connections/rowSync';
+
 /** The shelf's box: the placeholder takes the same */
 export const SHELF_CARD_CLASS =
   'flex flex-col gap-4 rounded-20 bg-[linear-gradient(160deg,rgb(0_255_255/0.07),rgb(255_255_255/0.03)_45%)] p-6 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] max-md:rounded-18 max-md:px-3.5 max-md:py-[18px]';
@@ -11,9 +13,5 @@ export const SHELF_ROW_CLASS =
 /** The note under the list: why a connected service has no × (`SyncedNote`) */
 export const SHELF_NOTE_CLASS =
   'flex items-start gap-2 text-meta text-white/60';
-/** What it says up to its link (`SyncedNote` links the last words) */
-export const SHELF_NOTE_LEAD =
-  'Connected services stay in your list while they sync. To remove one, disconnect it in';
-export const SHELF_NOTE_LINK = 'connected apps';
-/** All of it, the placeholder's bar taking the same line boxes */
-export const SHELF_NOTE_TEXT = `${SHELF_NOTE_LEAD} ${SHELF_NOTE_LINK}.`;
+/** All of its words, the placeholder's bar taking the same line boxes */
+export const SHELF_NOTE_TEXT = `${SYNCED_NOTE.lead} ${SYNCED_NOTE.link}.`;

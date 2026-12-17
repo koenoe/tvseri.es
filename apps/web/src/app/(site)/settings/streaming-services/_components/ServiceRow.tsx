@@ -16,10 +16,11 @@ import {
 } from 'react';
 
 import cn from '@/lib/cn';
+import { rowSyncKeyOf } from '@/lib/connections/rowSync';
 import { isTmdbImage } from '@/lib/media/isTmdbImage';
 import { serviceName } from '@/lib/watchProviders/serviceName';
 import MoveMenu from './MoveMenu';
-import { RowAction, RowSyncLine, rowSyncKeyOf } from './RowSync';
+import { RowAction, RowSyncLine } from './RowSync';
 import { SHELF_ROW_CLASS } from './shelfLook';
 
 /** Critically damped: the rows slide into place without overshooting */

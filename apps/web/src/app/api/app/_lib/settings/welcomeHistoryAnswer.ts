@@ -10,17 +10,13 @@ import type {
 import { CONNECTIONS_COPY } from '@/lib/connections/copy';
 import { HOW_IT_WORKS_APP } from '@/lib/connections/howItWorks';
 import { serviceOrder } from '@/lib/connections/serviceOrder';
+import { factsOf } from '@/lib/connections/serviceState';
 import { welcomeNeedingYou } from '@/lib/connections/welcomeNeedingYou';
 import type { BroughtInTile } from '@/lib/welcome/broughtIn';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 import { unconnectableLine } from '@/lib/welcome/unconnectable';
 
-import {
-  CARD_WORDS,
-  cardOf,
-  factsOf,
-  MEDIA_SERVER_GROUP,
-} from './connectionsAnswer';
+import { CARD_WORDS, cardOf, MEDIA_SERVER_GROUP } from './connectionsAnswer';
 import { plexCardAnswer } from './plexAnswer';
 
 const GROUPS: AppWelcomeHistory['groups'] = {

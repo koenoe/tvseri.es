@@ -8,6 +8,11 @@ import {
   type ConnectionUnresolvedPage,
   ConnectionUnresolvedPageSchema,
   type ImportBatch,
+  ReviewCursorSchema,
+  ReviewDismissInputSchema,
+  type ReviewEntry,
+  type ReviewPick,
+  ReviewResolveInputSchema,
   UNRESOLVED_GROUPS,
   UNRESOLVED_KEYS_PER_CALL,
 } from '@tvseri.es/schemas';
@@ -24,19 +29,13 @@ import {
   okResult,
 } from '@/lib/actions/result';
 import { apiFetch } from '@/lib/api/client';
+import type {
+  DismissOutcome,
+  ResolveOutcome,
+} from '@/lib/connections/review/serviceReview';
 import { searchSeries } from '@/lib/import/loaders';
 import { loadSeasonForWrite, loadSeriesForWrite } from '@/lib/series/forWrite';
 import { revalidateViewerStats } from '@/lib/stats/revalidateViewerStats';
-
-import {
-  CursorSchema,
-  DismissInputSchema,
-  type DismissOutcome,
-  ResolveInputSchema,
-  type ResolveOutcome,
-  type ReviewEntry,
-  type ReviewPick,
-} from './_lib/serviceReview';
 
 /**
  * A service card's review list: the next page, a fix (the viewer's pick,
@@ -58,7 +57,7 @@ export async function moreUnresolved(
   cursor: unknown,
 ): Promise<ActionResult<ConnectionUnresolvedPage>> {
   const service = v.safeParse(ConnectionServiceSchema, serviceInput);
-  const parsed = v.safeParse(CursorSchema, cursor);
+  const parsed = v.safeParse(ReviewCursorSchema, cursor);
   if (!service.success || !parsed.success) {
     return actionError('invalid');
   }
@@ -163,7 +162,7 @@ export async function resolveEntries(
   input: unknown,
 ): Promise<ActionResult<ResolveOutcome>> {
   const service = v.safeParse(ConnectionServiceSchema, serviceInput);
-  const parsed = v.safeParse(ResolveInputSchema, input);
+  const parsed = v.safeParse(ReviewResolveInputSchema, input);
   if (!service.success || !parsed.success) {
     return actionError('invalid');
   }
@@ -229,7 +228,7 @@ export async function dismissEntries(
   input: unknown,
 ): Promise<ActionResult<DismissOutcome>> {
   const service = v.safeParse(ConnectionServiceSchema, serviceInput);
-  const parsed = v.safeParse(DismissInputSchema, input);
+  const parsed = v.safeParse(ReviewDismissInputSchema, input);
   if (!service.success || !parsed.success) {
     return actionError('invalid');
   }

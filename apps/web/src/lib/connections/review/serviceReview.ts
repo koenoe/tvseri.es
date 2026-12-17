@@ -1,9 +1,9 @@
 import {
   type ConnectionUnresolved,
   episodeCode,
-  UnresolvedKeySchema,
+  type ReviewEntry,
+  type ReviewPick,
 } from '@tvseri.es/schemas';
-import * as v from 'valibot';
 
 import type { ActionError } from '@/lib/actions/result';
 import type { ImportProblem } from '@/lib/import/contract';
@@ -15,65 +15,11 @@ import {
 } from '@/lib/import/problems';
 
 /**
- * A service's review list's shapes, shared by the card and its actions:
- * what a fix sends (the entries as the list holds them, plus the viewer's
- * pick) and what comes back. Isomorphic: no server imports.
+ * A service's review list's rules, shared by the web's card, its actions
+ * and the native app's answer: the entries as review items, and what a fix
+ * or Skip answers. What a fix sends is in `@tvseri.es/schemas`
+ * (`ReviewResolveInputSchema`). Isomorphic: no server imports.
  */
-
-/** One fix or Skip covers a summed-up group: a few API calls' worth */
-const REVIEW_KEYS_PER_ACTION = 500;
-
-const CellSchema = v.union([v.pipe(v.string(), v.maxLength(1000)), v.number()]);
-const IdSchema = v.pipe(v.number(), v.integer(), v.minValue(1));
-const NumberInSeasonSchema = v.pipe(v.number(), v.integer(), v.minValue(0));
-
-/**
- * An entry as the list sent it back. Re-sent rather than read again: the API
- * lists the review entries only by page, and it closes only keys that are
- * the viewer's own, so a doctored row can at most mark an episode the
- * viewer could mark by hand.
- */
-const ReviewEntrySchema = v.object({
-  key: UnresolvedKeySchema,
-  row: v.object({
-    episode: CellSchema,
-    season: CellSchema,
-    title: v.pipe(v.string(), v.maxLength(1000)),
-  }),
-  watchedAt: v.pipe(v.number(), v.integer(), v.minValue(0)),
-});
-export type ReviewEntry = v.InferOutput<typeof ReviewEntrySchema>;
-
-const ReviewPickSchema = v.variant('kind', [
-  v.object({ kind: v.literal('series'), seriesId: IdSchema }),
-  v.object({
-    episodeNumber: NumberInSeasonSchema,
-    kind: v.literal('episode'),
-    seasonNumber: NumberInSeasonSchema,
-    seriesId: IdSchema,
-  }),
-]);
-export type ReviewPick = v.InferOutput<typeof ReviewPickSchema>;
-
-export const ResolveInputSchema = v.object({
-  entries: v.pipe(
-    v.array(ReviewEntrySchema),
-    v.minLength(1),
-    v.maxLength(REVIEW_KEYS_PER_ACTION),
-  ),
-  pick: ReviewPickSchema,
-});
-
-export const DismissInputSchema = v.object({
-  keys: v.pipe(
-    v.array(UnresolvedKeySchema),
-    v.minLength(1),
-    v.maxLength(REVIEW_KEYS_PER_ACTION),
-  ),
-});
-
-/** The next page's cursor (the API's last key); null reads the first page again */
-export const CursorSchema = v.nullable(UnresolvedKeySchema);
 
 /**
  * What a Skip left the list with: the keys closed for good, and why it

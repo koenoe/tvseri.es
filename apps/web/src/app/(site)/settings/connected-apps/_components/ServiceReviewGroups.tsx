@@ -5,13 +5,16 @@ import { AnimatePresence } from 'motion/react';
 import { useState } from 'react';
 import { useConnectedService } from '@/components/connections/ServiceContext';
 import FoldPresence from '@/components/motion/FoldPresence';
+import type {
+  LooksWatchedItem,
+  ReviewItem,
+} from '@/lib/connections/review/serviceReview';
 import type { ProblemGroups } from '@/lib/import/problems';
 import {
   AmbiguousProblems,
   NotFoundProblems,
 } from '../../_components/problems/KindGroups';
 import { rowsIn } from '../../_components/problems/problemRows';
-import type { LooksWatchedItem, ReviewItem } from '../_lib/serviceReview';
 import {
   type ReviewFixes,
   reviewHandlers,

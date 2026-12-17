@@ -12,15 +12,15 @@ import { usePublishReviewCount } from '@/components/connections/reviewCount';
 import { useConnectedService } from '@/components/connections/ServiceContext';
 import RollingCount from '@/components/motion/RollingCount';
 import Button from '@/components/ui/button/Button';
-import { problemGroups } from '@/lib/import/problems';
-import { SMALL_BUTTON } from '../../_components/problems/styles';
 import {
   focusTargetAfter,
   type LooksWatchedItem,
   looksWatchedItems,
   type ReviewItem,
   reviewProblems,
-} from '../_lib/serviceReview';
+} from '@/lib/connections/review/serviceReview';
+import { problemGroups } from '@/lib/import/problems';
+import { SMALL_BUTTON } from '../../_components/problems/styles';
 import ServiceReviewGroups from './ServiceReviewGroups';
 import useServiceReview from './useServiceReview';
 

@@ -1,10 +1,9 @@
 import Button from '@/components/ui/button/Button';
 import { checkGlyph } from '@/components/ui/icon/glyphs';
-
+import type { LooksWatchedItem } from '@/lib/connections/review/serviceReview';
 import { keepFocusInItem } from '../../_components/problems/itemFocus';
 import { ProblemItemFrame } from '../../_components/problems/ProblemGroup';
 import { SMALL_BUTTON } from '../../_components/problems/styles';
-import type { LooksWatchedItem } from '../_lib/serviceReview';
 
 /** Each suggestion is one entry, as the review list counts them */
 const ONE_ENTRY = '1 entry';

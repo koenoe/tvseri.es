@@ -3,6 +3,7 @@
 import type {
   ConnectionUnresolved,
   ConnectionUnresolvedPage,
+  ReviewPick,
 } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
 import { useMemo, useOptimistic, useState, useTransition } from 'react';
@@ -13,10 +14,9 @@ import { appErrorText } from '@/lib/connections/appState';
 import {
   entriesOf,
   type ReviewItem,
-  type ReviewPick,
   toReviewEntry,
   withNewEntries,
-} from '../_lib/serviceReview';
+} from '@/lib/connections/review/serviceReview';
 import {
   dismissEntries,
   moreUnresolved,

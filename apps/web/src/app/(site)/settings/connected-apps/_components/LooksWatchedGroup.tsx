@@ -4,9 +4,11 @@ import { AnimatePresence } from 'motion/react';
 import type { ReactNode } from 'react';
 
 import LeavingItem from '@/components/motion/LeavingItem';
-
+import type {
+  LooksWatchedItem,
+  ReviewItem,
+} from '@/lib/connections/review/serviceReview';
 import ProblemGroup from '../../_components/problems/ProblemGroup';
-import type { LooksWatchedItem, ReviewItem } from '../_lib/serviceReview';
 import LooksWatchedRow from './LooksWatchedRow';
 
 /**

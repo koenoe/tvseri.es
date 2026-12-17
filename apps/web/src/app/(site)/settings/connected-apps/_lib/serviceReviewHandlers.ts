@@ -1,4 +1,5 @@
-import type { SeriesCandidate } from '@tvseri.es/schemas';
+import type { ReviewPick, SeriesCandidate } from '@tvseri.es/schemas';
+import type { ReviewItem } from '@/lib/connections/review/serviceReview';
 import {
   type ProblemItem,
   pickedEpisodeLabel,
@@ -7,7 +8,6 @@ import {
 import type { SearchShow } from '@/lib/search/searchView';
 import { seriesLabel } from '@/lib/series/showLabelOf';
 import type { NotFoundHandlers } from '../../_components/problems/NotFoundItem';
-import type { ReviewItem, ReviewPick } from './serviceReview';
 
 export type ReviewFixes = Readonly<{
   fix: (item: ReviewItem, pick: ReviewPick, label: string) => void;

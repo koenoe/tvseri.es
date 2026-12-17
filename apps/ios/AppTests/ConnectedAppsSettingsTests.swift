@@ -18,7 +18,7 @@ extension WindowSuites {
             // The process's first window pays for fonts and the Kit once,
             // whatever it shows; the open measured is a warm one
             let warm = try await show(pose: pose, answer: answer)
-            _ = await SnapshotWindow.frames(until: { SnapshotFrames.isShown("connection-netflix", in: warm.bounds) }, limit: 300)
+            _ = await SnapshotWindow.frames(until: { SnapshotFrames.isShown("pass-netflix", in: warm.bounds) }, limit: 300)
             warm.isHidden = true
 
             let clock = ContinuousClock()
@@ -26,14 +26,14 @@ extension WindowSuites {
             let started = clock.now
             let window = try await show(pose: pose, answer: answer)
             defer { window.isHidden = true }
-            let shown = await SnapshotWindow.frames(until: { SnapshotFrames.isShown("connection-netflix", in: window.bounds) }, limit: 300)
+            let shown = await SnapshotWindow.frames(until: { SnapshotFrames.isShown("pass-netflix", in: window.bounds) }, limit: 300)
             let elapsed = clock.now - started
             let longest = watch.stop()
-            #expect(shown, "\(poseName): Netflix's card never showed")
-            Self.record("connected apps \(poseName): first card \(elapsed.ms) ms, longest main-thread wait \(longest.ms) ms")
+            #expect(shown, "\(poseName): Netflix's pass never showed")
+            Self.record("connected apps \(poseName): first pass \(elapsed.ms) ms, longest main-thread wait \(longest.ms) ms")
             #expect(longest < Self.budget, "\(poseName): the main thread stalled \(longest.ms) ms")
 
-            let status = await element(in: window) { $0.contains(MiddleDot.keptWithPartBefore("Syncing · Robin · last sync")) }
+            let status = await element(in: window) { $0.contains("Last sync ") && $0.contains(" · Robin") }
             #expect(status != nil, "\(poseName): no status line with its moment")
             if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
                 _ = await SnapshotWindow.settle()
@@ -66,34 +66,58 @@ extension WindowSuites {
             let syncNow = await element(in: window) { $0 == "Sync now" }
             #expect(syncNow != nil, "\(poseName): no Sync now")
             #expect(AccessibilityTree.first(in: window, where: { $0 == "How far back" }) != nil, "\(poseName): no How far back")
-            #expect(AccessibilityTree.first(in: window, where: { $0.hasPrefix("Sync since ") }) != nil, "\(poseName): no day button")
-            #expect(AccessibilityTree.first(in: window, where: { $0 == "Everything" }) != nil, "\(poseName): no Everything")
+            let scope = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(Self.contract("connections/first-sync.json").utf8)).cards.first?.scope)
+            #expect(AccessibilityTree.first(in: window, where: { $0 == scope.words.everything }) != nil, "\(poseName): no Everything")
+            for choice in scope.choices {
+                #expect(AccessibilityTree.first(in: window, where: { $0 == choice.label }) != nil, "\(poseName): no \(choice.label)")
+            }
             if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
                 _ = await SnapshotWindow.settle()
                 SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "settings-connected-apps-first-sync-\(poseName).png"))
             }
         }
 
-        /// Every status the server words, with a long service and profile
-        /// name, closed (the narrowest): each separator stays with the part
-        /// before it, so a wrapped line never starts with "·"
-        /// Open wide too, beside the list and with the list put away.
+        /// Connected apps pushes in without a dropped frame, and its
+        /// passes' prewarm, at rest after the push, drops none either: the
+        /// first issue's cost is paid unseen, never moved into the push
+        @Test(arguments: ["closed", "tall"])
+        func connectedAppsPushesInAndPrewarmsWithoutADroppedFrame(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let model = DemoServices.model(.signedIn, answers: ["/api/app/me/connections": try Self.contract("connections/none.json")])
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            let window = try SnapshotWindow.show(SettingsHost(navigation: SettingsNavigation(), bar: pose.bar).environment(model), in: pose)
+            defer { window.isHidden = true }
+            AccessibilityTree.enable()
+            let row = try #require(await element(in: window) { $0.hasPrefix(String(localized: .connectedApps)) }, "\(poseName): no Connected apps row")
+            _ = await SnapshotWindow.settle()
+            let runs = PassPrewarmRuns.count
+            let frames = FrameGaps()
+            _ = row.accessibilityActivate()
+            // The push, then the prewarm's stages at rest
+            await SnapshotWindow.frames(90)
+            let report = frames.stop()
+            Self.record("connected apps push \(poseName): \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped, longest \(report.longest.ms) ms at \(report.longestAt)")
+            #expect(PassPrewarmRuns.count == runs + 1, "\(poseName): the prewarm ran \(PassPrewarmRuns.count - runs)×")
+            #expect(report.droppedAfterFirst == 0, "\(poseName): \(report.droppedAfterFirst) dropped pushing in and prewarming (longest \(report.longest.ms) ms at \(report.longestAt))")
+        }
+
+        /// A pass's status line never wraps (spec §1.1): a long service
+        /// and profile name ends in an ellipsis on its one 24 line, closed
+        /// (the narrowest) and open wide, beside the list and without it
         @Test(arguments: ["linked", "first-sync", "signed-out"], ["closed", "wide", "wide-collapsed"])
-        func aLongStatusWrapsWithItsSeparatorsBehind(_ name: String, _ form: String) async throws {
+        func aLongStatusStaysOnOneLine(_ name: String, _ form: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { form.hasPrefix($0.name) })
             let answer = try Self.contract("connections/\(name).json")
                 .replacing("Robin", with: "Alexandra Montgomery-Whitfield")
                 .replacing("\"name\": \"Netflix\"", with: "\"name\": \"Netflix Standard with Adverts\"")
             let window = try await show(pose: pose, answer: answer, collapsed: form.hasSuffix("collapsed"))
             defer { window.isHidden = true }
-
-            let status = await element(in: window) { $0.contains("\u{00A0}· ") }
-            #expect(status != nil, "\(name): no status with its dots kept")
-            #expect(AccessibilityTree.first(in: window, where: { $0.contains(" · ") && $0.contains("Montgomery") }) == nil, "\(name): a dot free to start a line")
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                _ = await SnapshotWindow.settle()
-                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "settings-connected-apps-long-\(name)-\(form).png"))
-            }
+            _ = await element(in: window) { $0.hasPrefix("Netflix Standard") }
+            _ = await SnapshotWindow.settle()
+            let status = try #require(SnapshotFrames.frames["pass-status-netflix"], "\(name): no status line")
+            #expect(status.height <= 24.5, "\(name) \(form): the status wrapped to \(status.height)")
+            Self.shoot(window, "settings-connected-apps-long-\(name)-\(form)")
         }
 
         /// Settings' dense glass, closed and open wide: over bright art a
@@ -197,11 +221,11 @@ extension WindowSuites {
             let show = await element(in: window) { $0 == "Show menu" }
             _ = await SnapshotWindow.settle()
             let list = (LayoutProbe.counts[.connectedAppsBody] ?? 0) - (bodies[.connectedAppsBody] ?? 0)
-            let cards = (LayoutProbe.counts[.connectionCardBody] ?? 0) - (bodies[.connectionCardBody] ?? 0)
+            let cards = (LayoutProbe.counts[.passBody] ?? 0) - (bodies[.passBody] ?? 0)
             let sidebar = (LayoutProbe.counts[.settingsListBody] ?? 0) - (bodies[.settingsListBody] ?? 0)
             // The cause of a dropped first frame (17 Dec): the toggle
-            // re-evaluated the list and every card under it
-            #expect(list == 0 && cards == 0, "putting the sidebar away re-evaluated the list \(list)× and the cards \(cards)×")
+            // re-evaluated the list and every card (now pass) under it
+            #expect(list == 0 && cards == 0, "putting the sidebar away re-evaluated the list \(list)× and the passes \(cards)×")
             #expect(sidebar == 0, "putting the sidebar away re-evaluated its own rows \(sidebar)×")
             Self.record("settings sidebar collapse: the tap's main-thread work \(tapWork.ms) ms; \(collapse.frames) frames at \(Int(collapse.rate)) Hz, \(collapse.droppedAfterFirst) dropped after the tap's frame, longest \(collapse.longest.ms) ms at frame \(collapse.longestAt)")
             #expect(show != nil, "no Show menu once collapsed")
@@ -235,73 +259,60 @@ extension WindowSuites {
         /// Connect opens the page over Connected apps, the drawing in the
         /// server's words (one element, its sentence), the drawing that
         /// fits the pose's width
+        /// How it works (spec §1.8): in full under the services while
+        /// nothing is connected; once a pass is issued, a row at the
+        /// wallet's end that pushes its page
         @Test(arguments: ["closed", "tall", "wide"])
-        func howItWorksOpensFromACardStillToConnect(_ poseName: String) async throws {
+        func howItWorksShowsInFullThenAsARow(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let answer = try Self.contract("connections/none.json")
-            let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8))
-            let window = try await show(pose: pose, answer: answer)
-            defer { window.isHidden = true }
-            let netflix = try #require(await element(in: window) { $0.hasPrefix("Netflix") }, "no Netflix card")
-            _ = netflix.accessibilityActivate()
-            let button = try #require(await element(in: window) { $0 == page.howItWorks.open }, "\(poseName): no How it works beside Connect")
-            _ = button.accessibilityActivate()
-            #expect(await element(in: window) { $0 == page.howItWorks.label } != nil, "\(poseName): the drawing didn't show")
+            let none = try Self.contract("connections/none.json")
+            let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(none.utf8))
+            let window = try await show(pose: pose, answer: none)
+            #expect(await element(in: window) { $0 == page.howItWorks.label } != nil, "\(poseName): no drawing while nothing is connected")
+            window.isHidden = true
+
+            let linked = try await show(pose: pose, answer: Self.contract("connections/linked.json"))
+            defer { linked.isHidden = true }
+            #expect(AccessibilityTree.first(in: linked) { $0 == page.howItWorks.label } == nil, "\(poseName): the drawing beside a pass")
+            let row = try #require(await element(in: linked) { $0 == page.howItWorks.open }, "\(poseName): no How it works row")
+            _ = row.accessibilityActivate()
+            #expect(await element(in: linked) { $0 == page.howItWorks.label } != nil, "\(poseName): the row didn't open the drawing")
             _ = await SnapshotWindow.settle()
             try? await Task.sleep(for: .milliseconds(900))
-            Self.shoot(window, "settings-how-it-works-\(poseName)")
+            Self.shoot(linked, "settings-how-it-works-\(poseName)")
         }
 
-        /// A live card (the web's `LiveActivity`): the spotlight with its
-        /// week, the latest marks under it; pressing today lists today's
-        /// marks, pressing it again the latest. The marks moved to now, so
-        /// the week has them.
+        /// A live pass: its week on the pass (the card's own marks), and
+        /// its page the latest marks under their header. The page never
+        /// widens the pane past the card open wide.
         @Test(arguments: ["closed", "tall", "wide", "wide-collapsed"])
-        func aLiveCardShowsItsWeekAndListsAPressedDay(_ poseName: String) async throws {
+        func aLivePassShowsItsWeekAndItsPageTheLatestMarks(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { poseName.hasPrefix($0.name) })
             let live = try Self.movedToNow(Self.contract("connection-detail/live.json"))
             let detail = try JSONDecoder().decode(ConnectionDetail.self, from: Data(live.utf8))
             let activity = try #require(detail.activity)
-            let window = try await show(pose: pose, answer: Self.contract("connections/linked.json"), more: ["/api/app/me/connections/netflix": live], collapsed: poseName.hasSuffix("collapsed"))
+            let answer = try Self.contract("connections/linked.json")
+            let week = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8)).cards.first?.week)
+            let window = try await show(pose: pose, answer: answer, more: ["/api/app/me/connections/netflix": live], collapsed: poseName.hasSuffix("collapsed"))
             defer { window.isHidden = true }
-            let netflix = try #require(await element(in: window) { $0.hasPrefix("Netflix") }, "no Netflix card")
-            _ = netflix.accessibilityActivate()
-            // The latest two: today's mark and yesterday's
-            let older = try #require(activity.marks.dropFirst().first)
-            let olderRow: (String) -> Bool = { $0.contains(older.title) && $0.contains(older.code) }
-            #expect(await element(in: window, where: olderRow) != nil, "\(poseName): no latest marks")
-            let today = try #require(WeekBars.week(marks: activity.marks.map(\.at.date)).last)
-            let day = try #require(await element(in: window) { $0 == WeekBars.dayName(today) }, "\(poseName): no bar for today")
+            #expect(await element(in: window) { $0 == week.title } != nil, "\(poseName): no week on the pass")
+            try await openPass("Netflix", in: window)
+            #expect(await element(in: window) { $0 == activity.words.latest.uppercased() } != nil, "\(poseName): no \(activity.words.latest)")
+            for mark in activity.marks.prefix(activity.latestCount) {
+                #expect(await element(in: window) { $0.contains(mark.title) && $0.contains(mark.code) } != nil, "\(poseName): no \(mark.code)")
+            }
             _ = await SnapshotWindow.settle()
             Self.shoot(window, "settings-connected-apps-live-\(poseName)")
-            // The activity never widens the page past the card: × and the
-            // list stay inside it (17 Dec: the title art's fixed box pushed
-            // the pane wider open wide, and the card clipped ×)
             if poseName.hasPrefix("wide") {
                 let card = try #require(SnapshotFrames.frames["overlay-surface"], "no card")
-                let close = try #require(AccessibilityTree.first(in: window) { $0 == String(localized: .close) }, "\(poseName): no ×")
-                let frame = AccessibilityTree.frame(of: close, in: window)
-                #expect(frame.minX >= card.minX - 1 && frame.maxX <= card.maxX + 1, "\(poseName): × at \(frame) outside the card \(card)")
-                // Put away, the list stays made in its closed column, out
-                // of the card by design
-                if !poseName.hasSuffix("collapsed"), let rows = SnapshotFrames.frames["settings-rows"] {
-                    #expect(rows.minX >= card.minX - 1, "\(poseName): the list at \(rows) starts left of the card \(card)")
-                }
-                let page = try #require(SnapshotFrames.frames["connected-apps"])
-                #expect(page.maxX <= card.maxX + 1, "\(poseName): the page at \(page) runs past the card \(card)")
+                let page = try #require(SnapshotFrames.frames["pass-page"])
+                #expect(page.minX >= card.minX - 1 && page.maxX <= card.maxX + 1, "\(poseName): the page at \(page) runs past the card \(card)")
             }
-
-            _ = day.accessibilityActivate()
-            #expect(await gone(in: window, where: olderRow), "\(poseName): pressing today still listed yesterday's mark")
-            _ = await SnapshotWindow.settle()
-            Self.shoot(window, "settings-connected-apps-live-day-\(poseName)")
-            _ = day.accessibilityActivate()
-            #expect(await element(in: window, where: olderRow) != nil, "\(poseName): pressing again didn't bring the latest back")
         }
 
-        /// A link with no marks this week (production's Netflix and Apple
-        /// TV+): no activity panel and no empty week, the profile and the
-        /// Sync row between the options' hairlines, then Disconnect
+        /// A link with no marks yet (production's Netflix and Apple TV+):
+        /// its page draws no empty marks list, the profile and the Sync
+        /// row, then Disconnect
         @Test(arguments: ["closed", "wide"])
         func aLinkWithNoRecentMarksDrawsNoActivity(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
@@ -310,59 +321,59 @@ extension WindowSuites {
             let card = try #require(page.cards.first)
             let profile = try #require(card.profile)
             var detail = try JSONSerialization.jsonObject(with: Data(Self.contract("connection-detail/live.json").utf8)) as? [String: Any] ?? [:]
-            let heading = (detail["activity"] as? [String: Any])?["heading"] as? String ?? ""
+            let heading = ((detail["activity"] as? [String: Any])?["words"] as? [String: Any])?["latest"] as? String ?? "-"
             detail["activity"] = NSNull()
             let quiet = try String(decoding: JSONSerialization.data(withJSONObject: detail), as: UTF8.self)
             let window = try await show(pose: pose, answer: answer, more: ["/api/app/me/connections/\(card.id)": quiet])
             defer { window.isHidden = true }
-            let head = try #require(await element(in: window) { $0.hasPrefix(card.name) }, "no \(card.name) card")
-            if page.opens != card.id { _ = head.accessibilityActivate() }
+            try await openPass(card.name, in: window)
             #expect(await element(in: window) { $0.contains(profile.line) } != nil, "\(poseName): no profile row")
             let disconnect = try #require(card.disconnect)
             #expect(await element(in: window) { $0 == disconnect.label } != nil, "\(poseName): no Disconnect")
             _ = await SnapshotWindow.settle()
-            #expect(AccessibilityTree.first(in: window) { $0.uppercased().contains(heading.uppercased()) } == nil, "\(poseName): an activity panel with nothing in it")
-            let days = WeekBars.week(marks: [], today: .now, zone: .current).map(WeekBars.dayName)
-            #expect(AccessibilityTree.first(in: window) { days.contains($0) } == nil, "\(poseName): a week with no marks")
+            #expect(AccessibilityTree.first(in: window) { $0.uppercased().contains(heading.uppercased()) } == nil, "\(poseName): a marks list with nothing in it")
             Self.shoot(window, "settings-connected-apps-linked-quiet-\(poseName)")
         }
 
-        /// Plex under Media server: not connected its steps and Create;
-        /// waiting the URL masked until Show, which reads it and shows it
-        /// whole, the waiting steps and the options; live its activity
+        /// Plex (spec §1.7): not connected, a row under Media server;
+        /// waiting, a pass in the wallet with its URL masked until Show,
+        /// which reads it and shows it whole, and the steps; live, its
+        /// last scrobble on the pass. The options are on its page.
         @Test(arguments: ["none", "plex-wait", "plex-receiving"], ["closed", "wide"])
-        func plexsCardDrawsEachStateAndShowReadsTheURL(_ state: String, _ poseName: String) async throws {
+        func plexDrawsEachStateAndShowReadsTheURL(_ state: String, _ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
             let answer = try Self.contract("connections/\(state).json")
             let plex = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8)).plex)
             let live = try Self.movedToNow(Self.contract("plex/live.json"))
             let window = try await show(pose: pose, answer: answer, more: state == "plex-receiving" ? ["/api/app/me/plex": live] : [:])
             defer { window.isHidden = true }
-            let card = try #require(await element(in: window) { $0.hasPrefix("Plex") }, "\(state) \(poseName): no Plex card")
-            #expect(await element(in: window) { $0.contains("Needs Plex Pass") } != nil, "no group note")
-            _ = card.accessibilityActivate()
-            if let create = plex.create {
-                #expect(await element(in: window) { $0 == create.label } != nil, "\(poseName): no Create")
-            } else {
+            #expect(await element(in: window) { $0.hasPrefix("Plex") } != nil, "\(state) \(poseName): no Plex")
+            if plex.create != nil {
+                #expect(await element(in: window) { $0.contains("Needs Plex Pass") } != nil, "no group note")
+                #expect(SnapshotFrames.frames["pass-plex"] == nil, "\(poseName): a pass for Plex not connected")
+            } else if state == "plex-wait" {
                 let field = try #require(plex.url)
-                let show = try #require(await element(in: window) { $0 == field.words.show }, "\(state) \(poseName): no Show")
+                let show = try #require(await element(in: window) { $0 == field.words.show }, "\(poseName): no Show")
+                _ = show.accessibilityActivate()
+                let url = try JSONDecoder().decode([String: String].self, from: Data(Self.contract("plex-url/url.json").utf8))["url"] ?? ""
+                #expect(await element(in: window) { $0 == url } != nil, "\(poseName): Show didn't show the URL")
+                #expect(await element(in: window) { $0 == field.words.hide } != nil, "no Hide")
+            } else {
+                let last = try #require(plex.lastWatched)
+                #expect(await element(in: window) { $0.contains(last.title) } != nil, "\(poseName): no last scrobble on the pass")
+                try await openPass("Plex", in: window)
+                // Its page is titled by Plex's own answer, never Settings'
+                if poseName == "closed" {
+                    #expect(AccessibilityTree.first(in: window) { $0 == String(localized: .settings) } == nil, "Plex's page titled Settings")
+                }
                 let options = try #require(plex.options)
                 #expect(await element(in: window) { $0.hasPrefix(options.pause.title) } != nil, "no Pause")
                 // No play has named an account: the switch is off on Everyone
                 let onlyYou = try #require(await element(in: window) { $0 == options.who.me.label }, "no \(options.who.me.label)")
                 #expect(onlyYou.accessibilityTraits.contains(.notEnabled), "\(state): \(options.who.me.label) can be picked with no account")
-                if state == "plex-receiving" {
-                    let detail = try JSONDecoder().decode(PlexDetail.self, from: Data(live.utf8))
-                    let heading = try #require(detail.activity?.heading)
-                    #expect(await element(in: window) { $0.contains(heading) } != nil, "\(poseName): no activity")
-                }
-                _ = show.accessibilityActivate()
-                let url = try JSONDecoder().decode([String: String].self, from: Data(Self.contract("plex-url/url.json").utf8))["url"] ?? ""
-                #expect(await element(in: window) { $0 == url } != nil, "\(state) \(poseName): Show didn't show the URL")
-                #expect(await element(in: window) { $0 == field.words.hide } != nil, "no Hide")
             }
             _ = await SnapshotWindow.settle()
-            Self.scroll(window, to: "connection-plex")
+            Self.scroll(window, to: plex.create != nil ? "connected-apps" : "pass-plex")
             _ = await SnapshotWindow.settle()
             Self.shoot(window, "settings-connected-apps-\(state)-\(poseName)")
         }
@@ -379,7 +390,8 @@ extension WindowSuites {
             let answer = try String(decoding: JSONSerialization.data(withJSONObject: both), as: UTF8.self)
             let window = try await show(pose: pose, answer: Self.contract("connections/first-sync.json"), more: ["/api/app/me/connections/netflix": answer])
             defer { window.isHidden = true }
-            // The page opens on the link still to sync
+            // The pass's page holds the link's detail
+            try await openPass("Netflix", in: window)
             let latest = try #require(waiting.latest)
             let prefix = latest.at.prefix.trimmingCharacters(in: .whitespaces)
             #expect(await element(in: window) { $0.contains(latest.title) && $0.contains(prefix) } != nil, "\(poseName): no newest entry")
@@ -399,6 +411,7 @@ extension WindowSuites {
             let failures = refused ? ["DELETE /api/app/me/connections/netflix/not-this-show": 500] : [:]
             let window = try await show(pose: pose, answer: Self.contract("connections/first-sync.json"), more: ["/api/app/me/connections/netflix": answer], failures: failures)
             defer { window.isHidden = true }
+            try await openPass("Netflix", in: window)
             let forget = try #require(await element(in: window) { $0 == item.forgetLabel }, "no Forget")
             _ = forget.accessibilityActivate()
             _ = await SnapshotWindow.settle()
@@ -479,6 +492,8 @@ extension WindowSuites {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
             let window = try await show(pose: pose, answer: Self.contract("connections/first-sync.json"))
             defer { window.isHidden = true }
+            // How far back's day is on the pass's page
+            try await openPass("Netflix", in: window)
             let day = try #require(await element(in: window) { $0.hasPrefix("Sync since ") }, "\(poseName): no day button")
             let before = day.accessibilityLabel
             // Held tall Settings is itself a sheet: nothing more may present
@@ -487,7 +502,7 @@ extension WindowSuites {
             #expect(await element(in: window) { $0 == "Previous month" } != nil, "\(poseName): the picker didn't open")
             #expect(Self.topPresented(window) === presented, "\(poseName): the picker presented")
             await SnapshotWindow.settle()
-            let card = try #require(SnapshotFrames.frames["connected-apps"], "no list")
+            let card = try #require(SnapshotFrames.frames["pass-page"], "no page")
             let month = try #require(AccessibilityTree.first(in: window) { $0 == "Previous month" })
             let frame = AccessibilityTree.frame(of: month, in: window)
             #expect(frame.minX >= card.minX - 1 && frame.maxX <= card.maxX + 1, "\(poseName): the picker at \(frame) outside the list \(card)")
@@ -518,14 +533,20 @@ extension WindowSuites {
             }
         }
 
-        /// A run under way: its counts on the Sync row, no How far back
+        /// A run under way: its counts and what it brought in on the pass,
+        /// no How far back
         @Test func aRunUnderWayShowsItsCountsAndAsksNoMore() async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
-            let window = try await show(pose: pose, answer: Self.contract("connections/syncing.json"))
+            let answer = try Self.contract("connections/syncing.json")
+            let card = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8)).cards.first { $0.sync?.running != nil })
+            let window = try await show(pose: pose, answer: answer)
             defer { window.isHidden = true }
 
-            let sync = await element(in: window) { $0 == "Sync" }
-            #expect(sync != nil)
+            for count in card.sync?.counts ?? [] {
+                #expect(await element(in: window) { $0.contains(count.words) } != nil, "no \(count.words)")
+            }
+            let broughtIn = try #require(card.broughtIn)
+            #expect(await element(in: window) { $0 == broughtIn.title } != nil, "no \(broughtIn.title)")
             #expect(AccessibilityTree.first(in: window, where: { $0 == "How far back" }) == nil)
             if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
                 _ = await SnapshotWindow.settle()
@@ -745,6 +766,14 @@ extension WindowSuites {
         static func blankSignIn() throws -> ConnectionCard.SignIn {
             let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(contract("connections/none.json").replacing("https://www.netflix.com/", with: "about:blank").utf8))
             return try #require(page.cards.first { $0.id == "netflix" }?.signIn)
+        }
+
+        /// The pass's head pressed: its page pushed over the wallet
+        private func openPass(_ name: String, in window: UIWindow) async throws {
+            let head = try #require(await element(in: window) { $0.hasPrefix(name) }, "no \(name) pass")
+            _ = head.accessibilityActivate()
+            let pushed = await SnapshotWindow.frames(until: { SnapshotFrames.frames["pass-page"] != nil }, limit: 300)
+            #expect(pushed, "\(name)'s page didn't open")
         }
 
         /// The first element whose label matches, once it's drawn.

@@ -33,15 +33,18 @@ extension WindowSuites {
             }
         }
 
-        /// ↗ opens Connected apps with that service's card open
-        @Test func manageOpensTheServicesCard() async throws {
+        /// ↗ opens Connected apps, that service's pass in front (a row
+        /// while it isn't connected)
+        @Test func manageOpensConnectedApps() async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
             let window = try await show(pose: pose)
             defer { window.isHidden = true }
             let manage = try #require(await element(in: window) { $0 == "Manage Netflix in Connected apps" })
             _ = manage.accessibilityActivate()
-            // Nothing is linked in the demo's Connected apps: the open card asks to connect
-            #expect(await element(in: window) { $0 == "Connect Netflix" } != nil, "Netflix's card didn't open")
+            // Nothing is linked in the demo's Connected apps: Netflix's row
+            let opened = await SnapshotWindow.frames(until: { SnapshotFrames.frames["connected-apps"] != nil }, limit: 300)
+            #expect(opened, "Connected apps didn't open")
+            #expect(await element(in: window) { $0.hasPrefix("Netflix") } != nil, "no Netflix on Connected apps")
         }
 
         /// Every row takes the tallest's height, so the drag's steps stay

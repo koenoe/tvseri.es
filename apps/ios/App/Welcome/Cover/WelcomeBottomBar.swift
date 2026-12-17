@@ -2,21 +2,18 @@ import Core
 import SwiftUI
 
 /// The cover's floating foot on every step: the grids' search beside the
-/// step's white capsule, `Skip & finish` on the last step, the capsule
-/// alone elsewhere. It reads the search itself, so typing redraws this bar
+/// step's white capsule, the history step's own foot (its line and one
+/// capsule), the capsule alone elsewhere. It reads the search itself, so typing redraws this bar
 /// and the grid, never the cover.
 struct WelcomeBottomBar: View {
     let welcome: Welcome
     let run: WelcomeRun
     let onPrimary: () -> Void
-    let onFinished: () -> Void
 
-    @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var searchFocused: Bool
-    @State private var dismissing = false
     /// Continue's width beside the search, held while the search is focused
     /// open wide: the centred group keeps its width, so the field never
     /// moves under the finger when Cancel takes Continue's place.
@@ -45,10 +42,13 @@ struct WelcomeBottomBar: View {
                     .frame(maxWidth: WelcomeLayout.searchMaxWidth(kitWide: kitWide))
                     .recordsSnapshotFrame("welcome-foot-search")
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .leading)))
-                } else if part == .history, run.settings.welcomeHistory?.done != true {
-                    // Done takes its place once the step needs nothing more
-                    finishButton
-                    Spacer(minLength: 0)
+                } else if part == .history, let line = run.settings.welcomeHistory?.foot.line {
+                    Text(verbatim: line)
+                        .kitFont(.meta)
+                        .foregroundStyle(.white.opacity(0.8))
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .transition(.opacity)
                 } else {
                     Spacer(minLength: 0)
                 }
@@ -62,6 +62,12 @@ struct WelcomeBottomBar: View {
                         .recordsSnapshotFrame("welcome-foot-cancel")
                         .frame(width: kitWide ? primaryWidth : nil, alignment: .trailing)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
+                } else if part == .history, let foot = run.settings.welcomeHistory?.foot {
+                    // The step's own foot: one capsule, white once history
+                    // is coming in, glass before
+                    WelcomePrimaryCapsule(label: foot.label, minWidth: WelcomeLayout.primaryMinWidth, glass: !foot.primary, action: onPrimary)
+                        .recordsSnapshotFrame("welcome-foot-primary")
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
                 } else {
                     WelcomePrimaryCapsule(
                         label: primaryLabel,
@@ -93,48 +99,13 @@ struct WelcomeBottomBar: View {
         case .services: run.settings.services?.selected.count ?? 0
         case .watching: session.count(.watching)
         case .watched: session.count(.watched)
-        // The server's: a sync or Plex connected now or once, or setup
-        // closed for good, makes the last step's primary Done
-        case .history: run.settings.welcomeHistory?.done == true ? 1 : 0
+        case .history: 0
         case .username, .unknown, nil: 0
         }
     }
 
-    private var finishButton: some View {
-        Button(action: finish) {
-            HStack(spacing: Spacing.s6) {
-                GlyphIcon(glyph: .check16, size: 14)
-                    .foregroundStyle(.white.opacity(0.65))
-                Text(verbatim: welcome.actions.finishWithoutConnecting)
-                    .kitFont(.bodySm, weight: .medium)
-                    .foregroundStyle(.white.opacity(0.66))
-            }
-            .padding(.horizontal, Spacing.s6)
-            .frame(minHeight: 44, alignment: .leading)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .disabled(dismissing)
-        .transition(.opacity)
-    }
-
     private func cancelSearch() {
         run.search.reset()
-    }
-
-    /// Finishes the welcome on the server (`dismissed`), so Finish setting
-    /// up goes; a write that fails keeps the cover and says so.
-    private func finish() {
-        dismissing = true
-        Task {
-            let ok = await model.dismissWelcome()
-            dismissing = false
-            if ok {
-                onFinished()
-            } else {
-                run.toast.show(String(localized: .saveFailed), isError: true)
-            }
-        }
     }
 }
 
@@ -144,20 +115,29 @@ struct WelcomePrimaryCapsule: View {
     let label: String
     let minWidth: CGFloat
     var disabled = false
+    /// The history step's foot before anything comes in
+    var glass = false
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Button(action: action) {
-            Text(verbatim: label)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .frame(minWidth: minWidth)
+        Group {
+            if glass {
+                Button(action: action) { words }.buttonStyle(.glassCapsule(.lg))
+            } else {
+                Button(action: action) { words }.buttonStyle(.primaryCapsule(.lg, fullWidth: false))
+            }
         }
-        .buttonStyle(.primaryCapsule(.lg, fullWidth: false))
         .disabled(disabled)
         .shadow(color: .black.opacity(0.55), radius: 14, y: 8)
         .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: label)
+    }
+
+    private var words: some View {
+        Text(verbatim: label)
+            .monospacedDigit()
+            .contentTransition(.numericText())
+            .frame(minWidth: minWidth)
     }
 }

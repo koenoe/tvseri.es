@@ -16,47 +16,49 @@ extension WindowSuites {
     struct PassSpikeTests {
         /// Debug on the simulator: a frame and a half at 120 Hz, as the
         /// sidebar's toggle (`collapseTapBudget`), the first tap of a cold
-        /// process too (the wallet prewarms, `PassPrewarm`)
+        /// process too (the screen prewarms, `passPrewarm`)
         static let tapBudget = Duration.milliseconds(15)
 
-        /// Where a cold process's first issue spends its tap: the view
-        /// update and the commit apart, one variant per run (`PASS_COLD`:
-        /// full, nologo, plain (no issuing loops), noanim)
-        @Test func whatTheColdIssuePaysFor() async throws {
-            guard let variant = ProcessInfo.processInfo.environment["PASS_COLD"] else { return }
+        /// The prewarm is never seen or heard: its unseen pass never
+        /// reaches VoiceOver, and it runs once per appearance, never again
+        /// on the re-renders an issue and a lift make.
+        @Test func thePrewarmStaysUnseenAndRunsOnce() async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
             let spike = SpikeModel(faces: [Self.netflix(.on)], front: "netflix")
+            let before = PassPrewarmRuns.count
+            AccessibilityTree.enable()
             let window = try SnapshotWindow.show(SpikeHost(spike: spike), in: pose)
             defer { window.isHidden = true }
+            let point = CGPoint(x: window.bounds.midX, y: 200)
+            await SnapshotWindow.frames(1)
+            let resting = window.hitTest(point, with: nil)
+            var heard = false
+            var touched = false
+            await SnapshotWindow.frames(until: {
+                if AccessibilityTree.first(in: window, where: { $0.hasPrefix("Prime") }) != nil { heard = true }
+                if window.hitTest(point, with: nil) !== resting { touched = true }
+                return false
+            }, limit: 40)
+            #expect(!heard, "the prewarm's pass reached VoiceOver")
+            #expect(!touched, "the prewarm took a touch")
+            #expect(PassPrewarmRuns.count == before + 1, "prewarm runs on appearing: \(PassPrewarmRuns.count - before)")
+            spike.issue(Self.prime(issuing: true))
             _ = await SnapshotWindow.settle()
-            var entry = Self.prime(issuing: true)
-            if variant == "plain" { entry.zone = .on }
-            if variant == "nologo" {
-                entry = SpikeModel.Entry(face: PassFace(id: "prime", name: "Prime Video", logo: Self.netflix(.on).face.logo, look: entry.face.look, status: entry.face.status, dot: .hollow), zone: .issuing)
-            }
-            let clock = ContinuousClock()
-            let start = clock.now
-            if variant == "noanim" {
-                spike.entries.append(entry)
-                spike.front = "prime"
-            } else {
-                spike.issue(entry)
-            }
-            window.layoutIfNeeded()
-            let updated = clock.now
-            CATransaction.flush()
-            let committed = clock.now
-            await SnapshotWindow.frames(60)
-            Self.record("cold \(variant): update \((updated - start).ms) ms, commit \((committed - updated).ms) ms")
+            spike.front = "netflix"
+            _ = await SnapshotWindow.settle()
+            #expect(PassPrewarmRuns.count == before + 1, "the prewarm ran again on a re-render")
         }
 
         @Test(arguments: ["closed", "tall", "wide"])
         func aPassIsIssuedAtFullFrameRate(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let spike = SpikeModel(faces: [Self.netflix(.on)], front: "netflix")
+            // From no pass at all, as a page's first issue starts (s2 → s4)
+            let spike = SpikeModel(faces: [], front: "")
             let window = try SnapshotWindow.show(SpikeHost(spike: spike), in: pose)
             defer { window.isHidden = true }
             _ = await SnapshotWindow.settle()
+            // The prewarm's stages, at rest
+            await SnapshotWindow.frames(20)
             Self.shoot(window, "pass-spike-before-issue-\(poseName)")
 
             AccessibilityTree.enable()
@@ -224,7 +226,6 @@ private struct SpikeHost: View {
                         front: spike.front,
                         chevron: .right,
                         issuing: Set(spike.entries.filter { $0.zone == .issuing }.map(\.id)),
-                        candidates: [WindowSuites.PassSpikeTests.prime(issuing: true).face],
                         onFront: { id in spike.front = id }
                     ) { face in
                         zone(spike.entries.first { $0.id == face.id }?.zone ?? .on)
@@ -241,6 +242,7 @@ private struct SpikeHost: View {
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
             }
+            .passPrewarm(WindowSuites.PassSpikeTests.prime(issuing: true).face)
         }
     }
 

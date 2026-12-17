@@ -71,9 +71,8 @@ public enum WeekBars {
         "\(label): \(count == 0 ? "no episodes" : count == 1 ? "1 episode" : "\(count) episodes")"
     }
 
-    /// The calendar day `date` falls on in `zone`, as a `Day`'s key: what a
-    /// pressed day's list filters by
-    public static func dayKey(_ date: Date, zone: TimeZone) -> String {
+    /// The calendar day `date` falls on in `zone`, as a `Day`'s key
+    private static func dayKey(_ date: Date, zone: TimeZone) -> String {
         var local = Calendar(identifier: .gregorian)
         local.timeZone = zone
         let parts = local.dateComponents([.year, .month, .day], from: date)

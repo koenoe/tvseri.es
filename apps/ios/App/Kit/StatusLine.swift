@@ -45,4 +45,17 @@ extension StatusDot.Kind {
         case .dash: self = .dash
         }
     }
+
+    /// The same mark on a pass, white on the brand's ground (spec §1.1)
+    init(pass dot: ConnectionCard.Status.Dot) {
+        switch dot {
+        case .none: self = .none
+        case .wait: self = .hollow
+        case .receiving: self = .on
+        case .running: self = .running
+        case .paused: self = .pauseBars
+        case .need: self = .need
+        case .dash: self = .dash
+        }
+    }
 }

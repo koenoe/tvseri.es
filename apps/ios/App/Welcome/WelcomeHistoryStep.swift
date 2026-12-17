@@ -1,12 +1,11 @@
 import Core
 import SwiftUI
 
-/// Step 5 (Bring in the rest), the web's `HistoryChromiumPanel`: Settings'
-/// Connected apps list in the welcome (`ConnectedAppsList`, `.welcome`):
-/// the member's own services that sync by themselves, in Your services'
-/// order and never reranked, folded past the server's `shown`; Plex under
-/// Media server; then "Brought in" and its posters. Read as the step shows
-/// and after each of its writes.
+/// Step 5 (Bring in the rest): Settings' Connected apps in the welcome
+/// (`ConnectedAppsList`, `.welcome`): passes for what's connected (what each
+/// brings in shows on its pass), rows for the member's own services in Your
+/// services' order, folded past the server's `shown`; Plex under Media
+/// server. Read as the step shows and after each of its writes.
 struct WelcomeHistoryStep: View {
     let welcome: Welcome
     let data: SettingsData
@@ -21,6 +20,9 @@ struct WelcomeHistoryStep: View {
             VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
                 WelcomeStepHead(title: welcome.history.title, bodyText: welcome.history.body)
                 content
+                    // Closed, the passes' column is 402 (spec §2), 8 in
+                    // from the steps' 24
+                    .padding(.horizontal, pose == .closed && !kitWide ? Spacing.s8 : 0)
             }
             .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
             .padding(.top, WelcomeLayout.stepTopPadding)
@@ -51,17 +53,6 @@ struct WelcomeHistoryStep: View {
                 reload: { await data.loadWelcomeHistory(model, joining: false) },
                 onHowItWorks: { howItWorks = true }
             )
-            if !history.broughtIn.tiles.isEmpty {
-                VStack(alignment: .leading, spacing: Spacing.s16) {
-                    Text(verbatim: history.broughtIn.title.uppercased())
-                        .kitFont(.overline)
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.6))
-                    WelcomeProfileRail(broughtIn: history.broughtIn.tiles)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, Spacing.s12)
-            }
         } else if data.welcomeHistoryFailed {
             RetryLine(message: "\(welcome.history.title) didn\u{2019}t load.") {
                 await data.loadWelcomeHistory(model)

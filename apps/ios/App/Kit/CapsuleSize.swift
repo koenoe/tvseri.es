@@ -21,6 +21,9 @@ enum CapsuleSize: Equatable, Sendable {
     case xs
     /// 36 with a `bodySm` label: a row's failed card's Try again (`ROW_TRY_AGAIN`).
     case compact
+    /// 40 with a `bodySm` label, 18 after it: a pass's Sync now and Create
+    /// a new URL (the passes' white `md`, spec §1.1); its hit area still 44
+    case pass
 
     var height: CGFloat {
         switch self {
@@ -28,6 +31,7 @@ enum CapsuleSize: Equatable, Sendable {
         case .md, .sm: 44
         case .xs: 32
         case .compact: 36
+        case .pass: 40
         }
     }
 
@@ -43,6 +47,7 @@ enum CapsuleSize: Equatable, Sendable {
         switch self {
         case .lg: Spacing.s20
         case .md, .sm, .compact: Spacing.s16
+        case .pass: 18
         case .xs: 14
         }
     }
@@ -51,7 +56,7 @@ enum CapsuleSize: Equatable, Sendable {
     var iconPadding: CGFloat {
         switch self {
         case .lg: Spacing.s16
-        case .md, .sm, .compact: 14
+        case .md, .sm, .compact, .pass: 14
         case .xs: 10
         }
     }
@@ -69,7 +74,7 @@ enum CapsuleSize: Equatable, Sendable {
     var font: KitFont {
         switch self {
         case .lg: .body
-        case .md, .sm, .compact: .bodySm
+        case .md, .sm, .compact, .pass: .bodySm
         case .xs: .caption
         }
     }
@@ -77,7 +82,7 @@ enum CapsuleSize: Equatable, Sendable {
     var textStyle: Font.TextStyle {
         switch self {
         case .lg: .callout
-        case .md, .sm, .compact: .subheadline
+        case .md, .sm, .compact, .pass: .subheadline
         case .xs: .caption
         }
     }

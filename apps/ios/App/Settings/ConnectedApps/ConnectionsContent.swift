@@ -25,8 +25,7 @@ struct ConnectionsContent {
     let opens: String?
     let done: String
     let unreachable: String
-    /// Settings: where "More you can connect" starts, and its words
-    var more: Int?
+    /// Settings: "More you can connect", over the rows once a pass is issued
     let moreTitle: String
     /// The welcome: cards shown before More
     let fold: Fold?
@@ -41,7 +40,6 @@ struct ConnectionsContent {
         opens = page.opens
         done = page.words.done
         unreachable = page.words.unreachable
-        more = page.more
         moreTitle = page.words.more
         fold = nil
         unconnectable = nil
@@ -52,7 +50,6 @@ struct ConnectionsContent {
     static var welcomeGhost: ConnectionsContent {
         var ghost = ConnectionsContent(page: .placeholder)
         ghost.cards = Array(ghost.cards.prefix(3))
-        ghost.more = nil
         return ghost
     }
 
@@ -65,7 +62,6 @@ struct ConnectionsContent {
         opens = history.opens
         done = history.words.done
         unreachable = history.words.unreachable
-        more = nil
         moreTitle = ""
         fold = history.expand.map { Fold(shown: history.shown, words: $0) }
         unconnectable = history.unconnectable

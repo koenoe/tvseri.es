@@ -16,6 +16,13 @@ struct ConnectedAppsTests {
     private static let elsewhere = ConnectionCookie(domain: ".amazon.com", expiresDate: nil, httpOnly: true, name: "session-id", path: "/", sameSite: nil, secure: true, value: "x")
     private static let profileGate = ConnectionCookie(domain: "www.netflix.com", expiresDate: nil, httpOnly: false, name: "nfvdid", path: "/", sameSite: nil, secure: true, value: "y")
 
+    /// A dot the server adds later draws as none, never a failed answer
+    @Test(arguments: [("running", ConnectionCard.Status.Dot.running), ("need", .need), ("a-later-mark", .none)])
+    func aDotDecodesAndAnUnknownOneIsNone(_ raw: String, _ dot: ConnectionCard.Status.Dot) throws {
+        let decoded = try Self.decoder.decode([ConnectionCard.Status.Dot].self, from: Data("[\"\(raw)\"]".utf8))
+        #expect(decoded == [dot])
+    }
+
     private func signedIn() async throws -> (Harness, AppModel) {
         let h = Harness()
         try await h.signIn()
@@ -275,7 +282,7 @@ struct ConnectedAppsTests {
         let detail = try Self.decoder.decode(ConnectionDetail.self, from: Contract.data("app/connection-detail/live.json"))
         let activity = try #require(detail.activity)
         #expect(activity.marks.count >= activity.latestCount)
-        #expect(activity.words.onDay("Fri Nov 13") == "Netflix marks on Fri Nov 13")
+        #expect(activity.words.latest == "Latest Netflix marks")
         let first = try #require(activity.marks.first)
         #expect(first.at.style == .dayFirst)
         let london = try #require(TimeZone(identifier: "Europe/London"))

@@ -16,11 +16,16 @@ struct Pass<Zone: View>: View {
     /// Plays the light across the face once as it appears (just issued)
     var lightsOnAppear = false
     var onHead: (() -> Void)?
+    /// The right slot's button (Connect again), a sibling of the head's
+    var onSlot: (() -> Void)?
     @ViewBuilder let zone: () -> Zone
 
     @State private var light = 0
 
     var body: some View {
+        #if DEBUG
+        let _ = LayoutProbe.hit(.passBody)
+        #endif
         VStack(spacing: 0) {
             head
             if height == nil {
@@ -32,6 +37,7 @@ struct Pass<Zone: View>: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .overlay(alignment: .topTrailing) { slotButton }
         .frame(height: height, alignment: .top)
         .background { PassGround(look: face.look, rim: depth.rim) }
         .overlay { if issuing { PassIssuingSweep() } }
@@ -42,8 +48,26 @@ struct Pass<Zone: View>: View {
                 .transition(.opacity.animation(PassMotion.easeOut(0.24)))
         }
         .onAppear { if lightsOnAppear { light += 1 } }
+        // A group, its head the first thing heard (the name leads it)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: face.name))
+    }
+
+    /// Connect again: a white 36 capsule in the head's first row, at its
+    /// end, before the chevron's room
+    @ViewBuilder
+    private var slotButton: some View {
+        if case let .connect(label) = face.slot, let onSlot {
+            Button(action: onSlot) { Text(verbatim: label) }
+                .buttonStyle(PrimaryCapsule(size: .compact))
+                .fixedSize()
+                .padding(.top, Spacing.s16 + 4)
+                .padding(.trailing, Spacing.s16 + (chevronShown ? 14 + Spacing.s12 : 0))
+        }
+    }
+
+    private var chevronShown: Bool {
+        if case .none = chevron { return false }
+        return true
     }
 
     @ViewBuilder

@@ -17,12 +17,10 @@ struct PassWallet<Zone: View>: View {
     var issuing: Set<PassFace.ID> = []
     /// How far below its place a new pass starts its rise
     var riseFrom: CGFloat = 240
-    /// What may be issued here, prewarmed as the wallet appears
-    var candidates: [PassFace] = []
-    /// Off for the prewarm's own unseen wallet
-    var prewarms = true
     let onFront: (PassFace.ID) -> Void
     var onOpen: ((PassFace.ID) -> Void)?
+    /// A pass's right-slot button (Connect again)
+    var onSlot: ((PassFace.ID) -> Void)?
     @ViewBuilder let zone: (PassFace) -> Zone
 
     @State private var frontHeight: CGFloat = 122
@@ -45,9 +43,6 @@ struct PassWallet<Zone: View>: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: CGFloat(behind.count) * Self.headStep + frontHeight, alignment: .top)
-        .background(alignment: .top) {
-            if prewarms { PassPrewarm(candidates: candidates) }
-        }
         .animation(PassMotion.move, value: front)
         .animation(PassMotion.move, value: frontHeight)
         .onAppear { settled = settled ?? Set(faces.map(\.id)) }
@@ -65,10 +60,12 @@ struct PassWallet<Zone: View>: View {
             issuing: issuing.contains(face.id),
             height: isFront ? nil : frontHeight,
             lightsOnAppear: settled.map { !$0.contains(face.id) } ?? false,
-            onHead: isFront ? onOpen.map { open in { open(face.id) } } : { onFront(face.id) }
+            onHead: isFront ? onOpen.map { open in { open(face.id) } } : { onFront(face.id) },
+            onSlot: onSlot.map { slot in { slot(face.id) } }
         ) {
             zone(face)
         }
+        .recordsSnapshotFrame("pass-\(face.id)")
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
             if isFront, height != frontHeight { frontHeight = height }
         }

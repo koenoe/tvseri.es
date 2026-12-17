@@ -23,7 +23,7 @@ struct PassHead: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s6) {
             HStack(spacing: Spacing.s12) {
-                PassLogo(logo: face.logo, name: face.name, breathing: breathing)
+                PassLogoTile(logo: face.logo, name: face.name, breathing: breathing)
                 Text(verbatim: face.name)
                     .kitFont(.title3)
                     .foregroundStyle(.white)
@@ -40,6 +40,7 @@ struct PassHead: View {
                     .foregroundStyle(.white.opacity(0.85))
                     .lineLimit(1)
                     .truncationMode(.tail)
+                    .recordsSnapshotFrame("pass-status-\(face.id)")
             }
             .frame(height: 24)
         }
@@ -62,6 +63,10 @@ struct PassHead: View {
                 .background(face.look.pillFill, in: .capsule)
                 .fixedSize()
                 .transition(.scale(scale: 0.86).combined(with: .opacity).animation(PassMotion.pop))
+        case .connect:
+            // Its button is the pass's own, beside the head's (`Pass`):
+            // the name keeps room for it
+            Color.clear.frame(width: 140 - Spacing.s12, height: 1)
         }
     }
 
@@ -86,8 +91,8 @@ struct PassHead: View {
 
 /// The head's logo tile: 44, radius 12. While the pass is being issued it
 /// breathes (scale 1 → 1.05, 1.6 s, alternating); Reduce Motion: still.
-private struct PassLogo: View {
-    let logo: ConnectionHead.Logo
+private struct PassLogoTile: View {
+    let logo: PassLogo
     let name: String
     let breathing: Bool
 

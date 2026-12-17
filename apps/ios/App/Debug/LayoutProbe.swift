@@ -12,7 +12,7 @@ enum LayoutProbe {
         case spotlightBody
         /// Connected apps' list and its cards (`ConnectedAppsSettingsTests`:
         /// putting Settings' sidebar away re-evaluates none of them).
-        case connectedAppsBody, connectionCardBody
+        case connectedAppsBody, passBody
         /// Settings' list (the same test: the sidebar's own toggle
         /// re-evaluates none of its rows).
         case settingsListBody

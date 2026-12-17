@@ -24,7 +24,6 @@ struct WelcomeHistoryTests {
         #expect(history.shown == 3)
         #expect(history.cards.count > history.shown)
         #expect(history.expand?.more == "More services · \(history.cards.count - history.shown)")
-        #expect(history.groups.streaming.hint == nil)
         #expect(!history.done)
     }
 

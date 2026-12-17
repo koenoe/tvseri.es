@@ -12,8 +12,6 @@ public struct Welcome: Decodable, Sendable, Equatable {
         public var done: String
         /// "Done for now": the last step's primary with nothing connected.
         public var doneForNow: String
-        /// "Skip & finish": ends the welcome for good without connecting.
-        public var finishWithoutConnecting: String
         public var later: String
         /// Over the steps while the device is offline.
         public var offline: String

@@ -10,31 +10,37 @@ struct PassGround: View {
     let look: PassLook
     /// The rim's light: 0.14 in front, 0.12 behind, 0.18 lifted
     var rim: Double = 0.14
+    /// Home's strip: radius 16, the lit corner 130% × 120%, no second glow
+    var strip = false
 
     static let radius: CGFloat = 22
     static var shape: RoundedRectangle { RoundedRectangle(cornerRadius: radius, style: .continuous) }
 
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: strip ? 16 : Self.radius, style: .continuous) }
+
     var body: some View {
-        Self.shape
+        shape
             .fill(LinearGradient(colors: [look.top, look.ground], startPoint: .top, endPoint: .bottom))
             .overlay {
                 GeometryReader { proxy in
                     let size = proxy.size
                     ZStack(alignment: .topLeading) {
-                        Self.glow(look.brand, at: look.lit, fadesAt: 0.62, radii: CGSize(width: size.width * 1.3, height: size.height * 0.75), corner: .topLeading, in: size)
-                        Self.glow(look.brand, at: look.lit2, fadesAt: 0.70, radii: CGSize(width: size.width * 0.9, height: size.height * 0.6), corner: .bottomTrailing, in: size)
+                        Self.glow(look.brand, at: look.lit, fadesAt: 0.62, radii: CGSize(width: size.width * 1.3, height: size.height * (strip ? 1.2 : 0.75)), corner: .topLeading, in: size)
+                        if !strip {
+                            Self.glow(look.brand, at: look.lit2, fadesAt: 0.70, radii: CGSize(width: size.width * 0.9, height: size.height * 0.6), corner: .bottomTrailing, in: size)
+                        }
                     }
                 }
             }
             .overlay {
                 // inset 0 1 white: the top edge's light, thinning into the corners
-                Self.shape
+                shape
                     .strokeBorder(.white.opacity(rim), lineWidth: 1)
                     .mask {
                         LinearGradient(stops: [.init(color: .white, location: 0), .init(color: .clear, location: 0.06)], startPoint: .top, endPoint: .bottom)
                     }
             }
-            .clipShape(Self.shape)
+            .clipShape(shape)
             .accessibilityHidden(true)
     }
 

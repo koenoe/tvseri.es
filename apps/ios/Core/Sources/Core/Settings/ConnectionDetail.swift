@@ -1,13 +1,12 @@
 import Foundation
 
-/// An open card's detail (`GET /api/app/me/connections/:service`), beside
-/// the page's card: once the first sync landed, its activity (the newest
-/// mark over its series' art, the week, the list); before it, the newest
-/// entry the link read; and the titles a sync won't match again.
+/// A pass page's detail (`GET /api/app/me/connections/:service`), beside
+/// the page's card: once the first sync landed, its latest marks; before
+/// it, the newest entry the link read; the titles a sync won't match again
+/// and To review.
 public struct ConnectionDetail: Decodable, Sendable, Equatable {
-    /// A live card's activity (the web's `LiveActivity`). The phone counts
-    /// `marks` into its own week (`WeekBars`); a pressed day lists its
-    /// marks, else the first `latestCount`.
+    /// A live pass's latest marks (spec §1.3): the page lists the first
+    /// `latestCount`. Last watched and the week ride on the pass's card.
     public struct Activity: Decodable, Sendable, Equatable {
         public struct Mark: Decodable, Sendable, Equatable, Identifiable {
             /// `day-first`; its instant is what the week counts
@@ -19,39 +18,15 @@ public struct ConnectionDetail: Decodable, Sendable, Equatable {
             public var id: String { key }
         }
 
-        public struct Show: Decodable, Sendable, Equatable {
-            /// '' where TMDB has none
-            public let backdrop: String
-            public let logo: String
-            public let title: String
-        }
-
-        public struct Spotlight: Decodable, Sendable, Equatable {
-            public let at: Moment
-            public let code: String
-            public let episodeTitle: String?
-        }
-
         public struct Words: Decodable, Sendable, Equatable {
-            /// The list's label with no day pressed
+            /// The marks' header: "Latest Netflix marks"
             public let latest: String
-            /// A pressed day's list: "Netflix marks on {day}"
-            public let onDay: String
-            /// The bars' group
-            public let week: String
-
-            public func onDay(_ label: String) -> String {
-                onDay.replacing("{day}", with: label)
-            }
         }
 
-        /// The spotlight's overline: "Last watched"
-        public let heading: String
+        /// How many of `marks` the page lists
         public let latestCount: Int
         /// Newest first, each once
         public let marks: [Mark]
-        public let show: Show
-        public let spotlight: Spotlight
         public let words: Words
     }
 

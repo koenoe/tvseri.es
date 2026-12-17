@@ -14,19 +14,9 @@ public struct ConnectedApps: Decodable, Sendable, Equatable {
         public let unreachable: String
     }
 
-    /// A group's heading (the web's `AppGroup`): a dot and its title, and
-    /// under it how the cards are ordered
+    /// A group's heading
     public struct Groups: Decodable, Sendable, Equatable {
         public struct Streaming: Decodable, Sendable, Equatable {
-            /// "Problems first, then in the order of your", then `link`,
-            /// which opens Settings' Streaming services
-            public struct Hint: Decodable, Sendable, Equatable {
-                public let lead: String
-                public let link: String
-            }
-
-            /// The order line; the welcome's step has none
-            public let hint: Hint?
             public let title: String
         }
 
@@ -44,9 +34,6 @@ public struct ConnectedApps: Decodable, Sendable, Equatable {
     public let groups: Groups
     public let howItWorks: HowItWorks
     public let lede: String
-    /// Where "More you can connect" starts: the first card under it, or the
-    /// count when none is
-    public let more: Int
     /// The card open on arrival: the first one the member has to act on
     public let opens: String?
     /// Plex's card; nil when its status couldn't be read (never "not
@@ -73,6 +60,11 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         public let brand: String
         /// The connected panel's ground
         public let ground: String
+        /// The pass's glows, worked out on the server so every line on it
+        /// keeps 4.5:1 (`litOf`): the top-left corner's share of the brand
+        public let lit: Double
+        /// The bottom-right glow's share
+        public let lit2: Double
         public let pill: Pill
     }
 
@@ -156,7 +148,8 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     }
 
     public struct Status: Decodable, Sendable, Equatable {
-        /// The line's mark (the web's `STATE_DOT`)
+        /// The line's mark (`passDot`): one mark, one drawing; an unknown
+        /// mark draws as `none`
         public enum Dot: String, Decodable, Sendable {
             case dash
             /// Signed out, or a refused Plex URL
@@ -167,6 +160,10 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
             /// A run under way
             case running
             case wait
+
+            public init(from decoder: any Decoder) throws {
+                self = try Dot(rawValue: decoder.singleValueContainer().decode(String.self)) ?? .none
+            }
         }
 
         /// Words after the moment (" · Robin"); nil for none
@@ -182,11 +179,13 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         /// The line with its moment worded on this device's clock (a
         /// service's card and Plex's alike)
         public func line(now: Date, timeZone: TimeZone = .current) -> String {
-            guard let at else { return text }
+            guard let at else { return text + (after ?? "") }
             return text + RelativeDate.moment(Date(timeIntervalSince1970: at / 1000), now: now, timeZone: timeZone) + (after ?? "")
         }
     }
 
+    /// The series a first sync brought in so far, while it runs
+    public let broughtIn: BroughtIn?
     public let colours: Colours
     /// Connect's label ("Connect", "Connect again"); nil while connected and well
     public let connect: String?
@@ -194,6 +193,9 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     public let disconnect: Disconnect?
     public let fact: Fact?
     public let id: String
+    /// The newest episode its syncs marked (on a signed-out pass, the
+    /// newest the link read)
+    public let lastWatched: PassLastWatched?
     /// TMDB's logo, as Settings' services carry it
     public let logo: String
     public let name: String
@@ -204,6 +206,8 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     public let profile: Profile?
     /// Above the connected body once the service signed the session out
     public let reconnect: String?
+    /// Entries the sync couldn't settle, left to review
+    public let review: Int
     /// How far back, while the first sync is still to start
     public let scope: SinceScope?
     /// Connect's sign-in in the app, while there is a Connect to press
@@ -217,6 +221,18 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     public let sync: SyncRow?
     /// Sync now's label where the member may
     public let syncNow: String?
+    /// The week on a live pass
+    public let week: PassWeek?
+
+    /// A first sync's arrivals so far: "Brought in · {n}" (`count` nil on a
+    /// run from before series were counted), the newest posters, and
+    /// `empty` before the first lands
+    public struct BroughtIn: Decodable, Sendable, Equatable {
+        public let count: Int?
+        public let empty: String
+        public let posters: [PassPoster]
+        public let title: String
+    }
 
     /// The Sync row (the web's `ServiceSyncRow`): the server's line, a lead
     /// and counts that roll on their own.
@@ -235,7 +251,18 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         /// When the run under way was asked for (epoch ms), while it waits
         /// or runs: the page reads itself again until it ends
         public let running: Double?
+        /// The series the run has brought in so far; nil drops "from n
+        /// series" (W, 17 Dec)
+        public let series: Int?
+        /// A first sync under way, how far back it reads: `line` with
+        /// `{day}` for `at` written out, or Everything's line (`at` nil)
+        public let since: Since?
         public let title: String
+
+        public struct Since: Decodable, Sendable, Equatable {
+            public let at: Double?
+            public let line: String
+        }
 
         /// The line as one string, as VoiceOver hears it
         public var spoken: String {
@@ -308,5 +335,36 @@ public struct HowItWorks: Decodable, Sendable, Equatable {
     /// The button that opens it
     public let open: String
     public let repo: Repo
+    public let title: String
+}
+
+/// A series' poster in a pass's row of them, newest first
+public struct PassPoster: Decodable, Sendable, Equatable, Identifiable {
+    public let poster: String?
+    public let seriesId: Int
+    public let title: String
+    public var id: Int { seriesId }
+}
+
+/// A pass's last watched (Plex's last scrobble): the newest episode it
+/// marked, with its series' poster
+public struct PassLastWatched: Decodable, Sendable, Equatable {
+    /// `day-first`: "Today, 11:00"
+    public let at: Moment
+    /// "S01E03"; nil where the service named no episode
+    public let code: String?
+    public let episodeTitle: String?
+    /// The overline: "Last watched", "Last scrobble"
+    public let heading: String
+    public let poster: String?
+    public let seriesId: Int?
+    public let title: String
+}
+
+/// A live pass's week: every mark of the last eight days as instants
+/// (epoch ms), bucketed on the device's calendar (`WeekBars`)
+public struct PassWeek: Decodable, Sendable, Equatable {
+    public let marks: [Double]
+    /// "Your week on Netflix"
     public let title: String
 }

@@ -8,11 +8,13 @@ struct PassFace: Identifiable, Equatable {
         case none
         /// "Connected": `caption` 600 on the pill's own colours
         case pill(String)
+        /// Signed out, and this app can reconnect: "Connect again"
+        case connect(String)
     }
 
     let id: String
     let name: String
-    let logo: ConnectionHead.Logo
+    let logo: PassLogo
     let look: PassLook
     /// The status line, worded on this device's clock
     let status: String
@@ -20,12 +22,9 @@ struct PassFace: Identifiable, Equatable {
     var slot: Slot = .none
 }
 
-extension ConnectionHead.Logo: Equatable {
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        switch (lhs, rhs) {
-        case let (.url(a), .url(b)): a == b
-        case let (.mark(a), .mark(b)): a == b
-        default: false
-        }
-    }
+/// A pass's or row's logo: the provider's, from the answer, or a mark the
+/// web draws inline (Plex), generated from its component
+enum PassLogo: Equatable {
+    case url(String)
+    case mark(BrandMark)
 }

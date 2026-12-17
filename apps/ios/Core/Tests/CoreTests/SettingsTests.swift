@@ -154,6 +154,21 @@ struct SettingsTests {
         #expect(navigation.page(split: false) == nil)
     }
 
+    /// A pass's page pushes over Connected apps and Back returns to it,
+    /// in either pose
+    @Test func aPassPagePushesOverConnectedApps() {
+        var navigation = SettingsNavigation()
+        navigation.openPass("netflix")
+        #expect(navigation.page(split: false) == .pass("netflix"))
+        #expect(navigation.page(split: true) == .pass("netflix"))
+        #expect(navigation.leading(split: true) == .back)
+        navigation.back()
+        #expect(navigation.page(split: false) == .section(.connectedApps))
+        navigation.openPass("netflix")
+        navigation.open(.profile)
+        #expect(navigation.page(split: false) == .section(.profile))
+    }
+
     @Test func aSectionPushesStackedAndBackReturnsToTheList() {
         var navigation = SettingsNavigation()
         navigation.open(.yourData)

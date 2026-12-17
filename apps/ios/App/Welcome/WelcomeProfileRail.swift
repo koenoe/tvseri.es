@@ -47,10 +47,6 @@ struct WelcomeProfileRail: View {
     }
 
     /// The connect step's "Brought in"
-    init(broughtIn: [WelcomeHistory.BroughtIn.Tile]) {
-        tiles = broughtIn.map { Tile(id: $0.seriesId, poster: $0.poster, title: $0.title) }
-    }
-
     @Environment(\.welcomeRailScrollGuard) private var railGuard
 
     var body: some View {

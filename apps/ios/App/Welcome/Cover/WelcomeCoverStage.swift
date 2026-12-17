@@ -37,7 +37,7 @@ struct WelcomeCoverStage: View {
         }
         .safeAreaBar(edge: .bottom, spacing: 0) {
             if !session.flow.isOpening, let welcome = session.welcome {
-                WelcomeBottomBar(welcome: welcome, run: run, onPrimary: primary, onFinished: onClose)
+                WelcomeBottomBar(welcome: welcome, run: run, onPrimary: primary)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             } else if run.phase == .failed {
                 // Try again where Continue sits: the start step's skeleton

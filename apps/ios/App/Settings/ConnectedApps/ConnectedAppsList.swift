@@ -1,63 +1,61 @@
 import Core
 import SwiftUI
 
-/// The cards of Connected apps, as the web's `AppsAccordion` holds them:
-/// Settings' page and the welcome's connect step draw the same list (the
-/// welcome's `HistoryChromiumPanel` mirrors Settings 1:1). Every service's
-/// card under Streaming services, Plex's under Media server; one open at a
-/// time, the answer's pick first. Connect opens the service's own sign-in
-/// in the app (`ConnectionSignInSheet`); Disconnect asks first. One read
-/// after each write (`reload`: the place's own answer), and while a sync
-/// runs, the web's poll.
+/// Connected apps as passes (spec §1): Settings' page and the welcome's
+/// connect step draw the same list. Connected services are passes in one
+/// wallet, the rest rows under it; Plex under Media server. A row opens
+/// the service's own sign-in in the app (`ConnectionSignInSheet`); once it
+/// links, its pass is issued at once. Settings' front pass lifts to its
+/// page (`lifted`: this list drawing that page alone). Disconnect asks
+/// first. One read after each write (`reload`: the place's own answer),
+/// and while a sync runs, the web's poll.
 struct ConnectedAppsList: View {
     let content: ConnectionsContent
     let data: SettingsData
     /// The place's own answer read again
     let reload: () async -> Void
     /// The group's hint links to Streaming services, whose order it keeps
-    var onOpenServices: () -> Void = {}
     /// The idle card's How it works
     let onHowItWorks: () -> Void
     /// The card another place asked for, scrolled to as the list shows
     private let asked: String?
+    /// The pass whose page this list draws, alone (closed: pushed)
+    private let lifted: String?
+    /// The front pass's chevron: its page
+    private let onOpenPass: (String) -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The open card: the answer's pick until the member picks one
+    /// Whose detail is read: the lifted pass's, or Plex's open card
     @State private var open: String?
-    @State private var picked = false
     @State private var connecting: Connecting?
     @State private var disconnecting: ConnectionCard?
     @State private var isDisconnecting = false
     /// Sync now on its way, by service
     @State private var syncing: Set<String> = []
-    /// The order the cards were first drawn in, this visit
-    @State private var firstSeen: [StableOrder.Item]
     /// The welcome's cards past `shown`, unfolded
     @State private var expanded = false
-    /// No card pressed yet: the card that opened on its own may flash
-    @State private var untouched = true
-    @State private var flashed = false
+    /// A sign-in that just linked, its pass issued until the answer has it
+    @State private var linking: String?
+    /// The pass in front: the answer's pick until the member brings one forward
+    @State private var front: String?
+    /// Each first sync's How far back, as the member picked it
+    @State private var picks: [String: SyncScopeChoice] = [:]
 
     /// `asked`: the card another place asked for (Home's sync note), open
     /// over the answer's own pick
-    init(content: ConnectionsContent, data: SettingsData, asked: String? = nil, reload: @escaping () async -> Void, onOpenServices: @escaping () -> Void = {}, onHowItWorks: @escaping () -> Void) {
+    init(content: ConnectionsContent, data: SettingsData, asked: String? = nil, lifted: String? = nil, reload: @escaping () async -> Void, onHowItWorks: @escaping () -> Void, onOpenPass: @escaping (String) -> Void = { _ in }) {
         self.content = content
+        self.lifted = lifted
+        self.onOpenPass = onOpenPass
         self.data = data
         self.reload = reload
-        self.onOpenServices = onOpenServices
         self.onHowItWorks = onHowItWorks
         self.asked = asked
-        _open = State(initialValue: asked ?? content.opens)
-        _picked = State(initialValue: asked != nil)
-        _firstSeen = State(initialValue: Self.items(content))
-    }
-
-    /// Settings keeps its first order, "More you can connect" where it
-    /// starts; the welcome's are Your services' order, never reranked
-    private static func items(_ content: ConnectionsContent) -> [StableOrder.Item] {
-        StableOrder.items(cards: content.cards.map(\.id), more: content.more)
+        _open = State(initialValue: lifted)
+        // Asked from Home's strip or note: that pass in front
+        _front = State(initialValue: asked)
     }
 
     /// A sign-in under way: the service and what its sign-in needs
@@ -90,7 +88,7 @@ struct ConnectedAppsList: View {
             .connectionSyncPoll(running: running) { await reload() }
             .task(id: openDetailVersion) {
                 guard let open else { return }
-                if open == Self.plex {
+                if open == PassFace.plex {
                     data.paintPlexDetail(model)
                     await data.loadPlexDetail(model)
                 } else {
@@ -100,16 +98,6 @@ struct ConnectedAppsList: View {
             }
             .onChange(of: running == nil) { wasNil, isNil in
                 if !wasNil, isNil { model.connectionRunEnded() }
-            }
-            // Each answer's pick, until the member picks
-            .onChange(of: content.opens) { _, opens in
-                if !picked { open = opens }
-            }
-            // The welcome's pick past the fold unfolds to show it
-            .onChange(of: open, initial: true) { _, open in
-                guard let fold = content.fold, let open,
-                      let index = content.cards.firstIndex(where: { $0.id == open }), index >= fold.shown else { return }
-                expanded = true
             }
             // Full screen, over the place's own sheet: one sheet at a
             // time, and a sign-in wants the room
@@ -146,116 +134,197 @@ struct ConnectedAppsList: View {
             }
     }
 
+    @ViewBuilder
     private var groups: some View {
+        if let lifted {
+            liftedPage(lifted, now: .now)
+        } else {
+            allGroups
+        }
+    }
+
+    private var allGroups: some View {
         let now = Date.now
         return VStack(alignment: .leading, spacing: Spacing.s32) {
-            ConnectionsGroup(title: content.groups.streaming.title, hint: content.groups.streaming.hint, onOpenServices: onOpenServices) {
+            passes(now: now)
+            ConnectionsGroup(title: streamingTitle) {
                 VStack(alignment: .leading, spacing: Spacing.s16) {
-                    ForEach(shownItems, id: \.self) { item in
-                        switch item {
-                        case .divider:
-                            ConnectionsDivider(title: content.moreTitle)
-                        case let .card(id):
-                            if let card = content.cards.first(where: { $0.id == id }) {
-                                cardView(card, now: now)
-                                    .transition(.opacity.combined(with: .move(edge: .top)))
-                            }
-                        }
-                    }
+                    ConnectionRows(rows: shownRows.map { card in PassRow(card: card, now: now) { connect(card) } })
                     if let unconnectable = content.unconnectable {
                         Text(verbatim: unconnectable)
                             .kitFont(.meta)
                             .foregroundStyle(.white.opacity(0.6))
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if let fold = content.fold {
+                    // Only while there is something past the fold
+                    if let fold = content.fold, rowCards.count > fold.shown - passCards.count {
                         FoldPill(label: fold.words.more, openLabel: fold.words.fewer, expanded: $expanded.animation(reduceMotion ? nil : .snappy(duration: 0.24)), compact: true)
                             .frame(maxWidth: .infinity)
                     }
                 }
             }
-            // Plex's group; its card when its status could be read
-            if let plex = content.plex {
+            // Nothing connected yet: How it works in full under the
+            // services (spec §1.8); after, its row at the wallet's end
+            if content.context == .settings, passCards.isEmpty, !plexIsPass {
+                HowItWorksView(words: content.howItWorks, cards: content.cards)
+            }
+            // Plex's group while it isn't a pass: its row makes its URL
+            if let plex = content.plex, !plexIsPass {
                 ConnectionsGroup(title: content.groups.mediaServer.title, note: content.groups.mediaServer.note) {
-                    PlexCardView(
-                        plex: plex,
-                        detail: data.plexDetail,
-                        isOpen: open == Self.plex,
-                        now: now,
-                        writer: PlexWriter(model: model, toast: toast, unreachable: content.unreachable) { reply in
-                            data.plexWritten(reply)
-                            await reload()
-                        },
-                        onToggle: togglePlex
-                    )
+                    ConnectionRows(rows: [PassRow(plex: plex, now: now) { createPlexURL(plex) }])
                 }
             }
         }
         .recordsSnapshotFrame("connected-apps")
     }
 
-    /// The cards in order; the welcome's folded past `shown`
-    private var shownItems: [StableOrder.Item] {
-        let items = StableOrder.arrange(Self.items(content), firstSeen: firstSeen)
-        guard let fold = content.fold, !expanded else { return items }
-        return Array(items.prefix(fold.shown))
+    // MARK: Passes (Settings)
+
+    /// Connected cards, as passes in the order they were connected, and
+    /// the one whose sign-in just linked
+    private var passCards: [ConnectionCard] {
+        content.cards.filter { $0.state != .none || $0.id == linking }
     }
 
-    private func cardView(_ card: ConnectionCard, now: Date) -> some View {
-        ConnectionCardView(
-            card: card,
-            detail: data.connectionDetails[card.id],
-            isOpen: open == card.id,
-            now: now,
-            howItWorks: content.howItWorks.open,
-            canConnect: model.me != nil,
-            syncing: syncing.contains(card.id),
-            onToggle: { toggle(card) },
-            onConnect: {
-                guard let signIn = card.signIn else { return }
-                connecting = Connecting(card: card, signIn: signIn)
-            },
-            onSyncNow: { scope in syncNow(card, scope: scope) },
-            onHowItWorks: onHowItWorks,
-            onDisconnect: {
-                disconnecting = card
-                isDisconnecting = true
-            },
-            onForget: { item in forget(item, card: card) },
-            review: ConnectionReviewWriter(service: card.id, model: model, data: data, toast: toast, unreachable: content.unreachable)
-        )
-        .environment(\.needsYouFlash, open == card.id ? NeedsYouFlash(due: untouched && !flashed, end: { flashed = true }) : nil)
-        .id(card.id)
+    private var rowCards: [ConnectionCard] {
+        content.cards.filter { $0.state == .none && $0.id != linking }
+    }
+
+    /// Settings: "Streaming services" while nothing is connected, then
+    /// "More you can connect"; the welcome keeps its title
+    private var streamingTitle: String {
+        passCards.isEmpty || content.context == .welcome ? content.groups.streaming.title : content.moreTitle
+    }
+
+    /// The rows; the welcome's folded past `shown`, which counts the
+    /// step's every card, its passes first (the server's fold)
+    private var shownRows: [ConnectionCard] {
+        guard let fold = content.fold, !expanded else { return rowCards }
+        return Array(rowCards.prefix(max(0, fold.shown - passCards.count)))
+    }
+
+    /// Plex is a pass once it has a URL
+    private var plexIsPass: Bool {
+        guard let plex = content.plex else { return false }
+        return plex.state != .none && plex.create == nil
+    }
+
+    /// The passes' faces, in the order they were connected, Plex last
+    private func faces(now: Date) -> [PassFace] {
+        var faces = passCards.map { PassFace(card: $0, now: now, linking: $0.id == linking) }
+        if plexIsPass, let plex = content.plex { faces.append(PassFace(plex: plex, now: now)) }
+        return faces
+    }
+
+    /// The pass in front: the member's pick, else the answer's, else the newest
+    private var frontPass: String? {
+        let ids = passCards.map(\.id) + (plexIsPass ? [PassFace.plex] : [])
+        if let front, ids.contains(front) { return front }
+        if let opens = content.opens, ids.contains(opens) { return opens }
+        return ids.last
+    }
+
+    @ViewBuilder
+    private func passes(now: Date) -> some View {
+        let cards = passCards
+        VStack(alignment: .leading, spacing: Spacing.s16) {
+            if let shown = frontPass {
+                PassWallet(
+                    faces: faces(now: now),
+                    front: shown,
+                    // The welcome has no page to lift to
+                    chevron: content.context == .settings ? .right : .none,
+                    issuing: linking.map { Set([$0]) } ?? [],
+                    onFront: { id in front = id },
+                    onOpen: content.context == .settings ? onOpenPass : nil,
+                    onSlot: { id in
+                        if let card = cards.first(where: { $0.id == id }) { connect(card) }
+                    }
+                ) { face in
+                    if face.id == PassFace.plex, let plex = content.plex {
+                        PlexPassBody(plex: plex, detail: data.plexDetail, now: now, writer: plexWriter)
+                    } else if let card = cards.first(where: { $0.id == face.id }) {
+                        PassZone(card: card, kind: PassZoneKind(card: card, linking: card.id == linking), now: now, pick: pickBinding(card.id)) {
+                            syncNow(card, scope: picks[card.id])
+                        }
+                    }
+                }
+                if content.context == .settings {
+                    HowItWorksRow(label: content.howItWorks.open, action: onHowItWorks)
+                }
+            }
+        }
+        .passPrewarm(rowCards.first.map { PassFace(card: $0, now: now) })
+    }
+
+    /// The pass's page (spec §1.3, closed): the pass on top, lifted, then
+    /// its sections, the card's own
+    @ViewBuilder
+    private func liftedPage(_ id: String, now: Date) -> some View {
+        if id == PassFace.plex, let plex = content.plex {
+            VStack(alignment: .leading, spacing: Spacing.s24) {
+                Pass(face: PassFace(plex: plex, now: now), depth: .lifted) {
+                    PlexPassBody(plex: plex, detail: data.plexDetail, now: now, writer: plexWriter)
+                }
+                PlexPassBody(plex: plex, detail: data.plexDetail, now: now, writer: plexWriter, page: true)
+            }
+            .recordsSnapshotFrame("pass-page")
+        } else if let card = content.cards.first(where: { $0.id == id }) {
+            VStack(alignment: .leading, spacing: Spacing.s24) {
+                Pass(face: PassFace(card: card, now: now), depth: .lifted) {
+                    PassZone(card: card, kind: PassZoneKind(card: card, linking: false), now: now, pick: pickBinding(card.id)) {
+                        syncNow(card, scope: picks[card.id])
+                    }
+                }
+                PassPage(
+                    card: card,
+                    detail: data.connectionDetails[card.id],
+                    now: now,
+                    syncing: syncing.contains(card.id),
+                    pick: pickBinding(card.id),
+                    onSyncNow: { scope in syncNow(card, scope: scope) },
+                    onDisconnect: {
+                        disconnecting = card
+                        isDisconnecting = true
+                    },
+                    onForget: { item in forget(item, card: card) },
+                    review: ConnectionReviewWriter(service: card.id, model: model, data: data, toast: toast, unreachable: content.unreachable)
+                )
+            }
+            .recordsSnapshotFrame("pass-page")
+        }
+    }
+
+    private var plexWriter: PlexWriter {
+        PlexWriter(model: model, toast: toast, unreachable: content.unreachable) { reply in
+            data.plexWritten(reply)
+            await reload()
+        }
+    }
+
+    /// Plex's row: its URL is made and its pass issued, the toast saying so
+    private func createPlexURL(_ plex: PlexCard) {
+        guard let create = plex.create else { return }
+        Task {
+            _ = await plexWriter.create(said: create.toast)
+        }
+    }
+
+    private func pickBinding(_ id: String) -> Binding<SyncScopeChoice?> {
+        Binding { picks[id] } set: { picks[id] = $0 }
+    }
+
+    private func connect(_ card: ConnectionCard) {
+        guard let signIn = card.signIn else { return }
+        connecting = Connecting(card: card, signIn: signIn)
     }
 
     /// The open card's detail: read as it opens, and again when its link
     /// changes or a run lands (`detailVersion`), never on every poll
     private var openDetailVersion: String? {
         guard let open else { return nil }
-        if open == Self.plex { return content.plex?.detailVersion ?? open }
+        if open == PassFace.plex { return content.plex?.detailVersion ?? open }
         return content.cards.first { $0.id == open }?.detailVersion ?? open
-    }
-
-    /// Plex's card in `open`: no service is called that
-    private static let plex = "plex"
-
-    private func toggle(_ card: ConnectionCard) {
-        picked = true
-        untouched = false
-        // The kept detail in the frame the card opens in
-        if open != card.id { data.paintDetail(model, service: card.id) }
-        withAnimation(.snappy(duration: 0.24)) {
-            open = open == card.id ? nil : card.id
-        }
-    }
-
-    private func togglePlex() {
-        picked = true
-        untouched = false
-        if open != Self.plex { data.paintPlexDetail(model) }
-        withAnimation(.snappy(duration: 0.24)) {
-            open = open == Self.plex ? nil : Self.plex
-        }
     }
 
     // MARK: Writes
@@ -267,10 +336,17 @@ struct ConnectedAppsList: View {
         switch outcome {
         case .linked:
             // The card stays open on its first sync's How far back and
-            // Sync now, as the web's opens on a link still to sync
-            picked = true
-            open = service
-            Task { await reload() }
+            // Sync now, as the web's opens on a link still to sync. In
+            // Settings its pass is issued at once, "Connecting…" until
+            // the answer read again has it
+            withAnimation(PassMotion.hero) {
+                linking = service
+                front = service
+            }
+            Task {
+                await reload()
+                withAnimation(PassMotion.move) { linking = nil }
+            }
         case .cancelled:
             break
         case let .failed(error):

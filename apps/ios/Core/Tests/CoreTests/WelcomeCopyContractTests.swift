@@ -12,7 +12,6 @@ struct WelcomeCopyContractTests {
     @Test func theWelcomeCarriesEveryWordTheAppShows() throws {
         let w = try Self.welcome()
         #expect(w.actions.doneForNow == "Done for now")
-        #expect(w.actions.finishWithoutConnecting == "Skip & finish")
         #expect(!w.actions.offline.isEmpty)
         #expect(w.region.code == "GB")
         #expect(w.region.changeLabel.contains("{country}"))

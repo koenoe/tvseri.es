@@ -3,27 +3,23 @@ import Foundation
 /// `GET /api/app/welcome/history`: the welcome's connect step ("Bring in
 /// the rest"), the web's `HistoryChromiumPanel` in one answer: the
 /// member's services that sync by themselves, in Your services' order and
-/// never reranked, each the Settings card; Plex's card; the series brought
-/// in. Read when the step shows and after each of its writes.
+/// never reranked, each the Settings card (a pass once connected, with
+/// what it brought in); Plex's card; the step's foot. Read when the step
+/// shows and after each of its writes.
 public struct WelcomeHistory: Decodable, Sendable, Equatable {
-    /// "Brought in · {n}", filled, and its posters, newest first
-    public struct BroughtIn: Decodable, Sendable, Equatable {
-        public struct Tile: Decodable, Sendable, Equatable, Identifiable {
-            public let poster: String?
-            public let seriesId: Int
-            public let title: String
-
-            public var id: Int { seriesId }
-        }
-
-        public let tiles: [Tile]
-        public let title: String
-    }
-
     /// Fold the cards past `shown`
     public struct Expand: Decodable, Sendable, Equatable {
         public let fewer: String
         public let more: String
+    }
+
+    /// The step's foot (the passes, 17 Dec): its one capsule ("Skip to
+    /// Home", then "Go to Home"), white once history is coming in, and the
+    /// line beside it
+    public struct Foot: Decodable, Sendable, Equatable {
+        public let label: String
+        public let line: String?
+        public let primary: Bool
     }
 
     public struct Words: Decodable, Sendable, Equatable {
@@ -31,13 +27,13 @@ public struct WelcomeHistory: Decodable, Sendable, Equatable {
         public let unreachable: String
     }
 
-    public let broughtIn: BroughtIn
     public let cards: [ConnectionCard]
     /// The step needs nothing more (a service or Plex connected now or
     /// once, or setup closed for good): Done in place of Finish without
     /// connecting
     public let done: Bool
     public let expand: Expand?
+    public let foot: Foot
     /// The headings; the streaming group has no order line here
     public let groups: ConnectedApps.Groups
     public let howItWorks: HowItWorks

@@ -12,24 +12,29 @@ nonisolated enum DemoConnectionsData {
 {
   "cards": [
     {
+      "broughtIn": null,
       "colours": {
         "brand": "#e50914",
         "ground": "#241618",
         "pill": {
           "fill": "#e50914",
           "ink": "#ffffff"
-        }
+        },
+        "lit": 0.46,
+        "lit2": 0.16
       },
       "connect": "Connect Netflix",
       "disconnect": null,
       "fact": null,
       "id": "netflix",
+      "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
       "name": "Netflix",
       "note": null,
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "review": 0,
       "scope": null,
       "signIn": {
         "cookieDomain": "netflix.com",
@@ -45,10 +50,11 @@ nonisolated enum DemoConnectionsData {
       },
       "state": "none",
       "status": {
+        "after": null,
         "at": null,
+        "text": "Not connected",
         "dot": "none",
-        "strong": false,
-        "text": "Not connected"
+        "strong": false
       },
       "steps": [
         "Press Connect, then sign in to Netflix in the page that opens.",
@@ -57,16 +63,20 @@ nonisolated enum DemoConnectionsData {
       ],
       "surface": "available",
       "sync": null,
-      "syncNow": null
+      "syncNow": null,
+      "week": null
     },
     {
+      "broughtIn": null,
       "colours": {
         "brand": "#0ca7b7",
         "ground": "#131722",
         "pill": {
           "fill": "#088092",
           "ink": "#ffffff"
-        }
+        },
+        "lit": 0.43,
+        "lit2": 0.16
       },
       "connect": null,
       "disconnect": null,
@@ -75,6 +85,7 @@ nonisolated enum DemoConnectionsData {
         "word": "Manual sync only"
       },
       "id": "disney",
+      "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/97yvRBw1GzX7fXprcF80er19ot.jpg",
       "name": "Disney+",
       "note": "Disney+ connects through the tvseri.es extension for Chrome on a computer.",
@@ -84,39 +95,47 @@ nonisolated enum DemoConnectionsData {
       },
       "profile": null,
       "reconnect": null,
+      "review": 0,
       "scope": null,
       "signIn": null,
       "state": "none",
       "status": {
+        "after": null,
         "at": null,
+        "text": "Not connected",
         "dot": "dash",
-        "strong": false,
-        "text": "Not connected"
+        "strong": false
       },
       "steps": [],
       "surface": "unavailable",
       "sync": null,
-      "syncNow": null
+      "syncNow": null,
+      "week": null
     },
     {
+      "broughtIn": null,
       "colours": {
         "brand": "#b0b0b8",
         "ground": "#18181a",
         "pill": {
           "fill": "#b0b0b8",
           "ink": "#000000"
-        }
+        },
+        "lit": 0.345,
+        "lit2": 0.16
       },
       "connect": "Connect Apple TV+",
       "disconnect": null,
       "fact": null,
       "id": "appletv",
+      "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/mcbz1LgtErU9p4UdbZ0rG6RTWHX.jpg",
       "name": "Apple TV+",
       "note": null,
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "review": 0,
       "scope": null,
       "signIn": {
         "cookieDomain": "tv.apple.com",
@@ -132,10 +151,11 @@ nonisolated enum DemoConnectionsData {
       },
       "state": "none",
       "status": {
+        "after": null,
         "at": null,
+        "text": "Not connected",
         "dot": "none",
-        "strong": false,
-        "text": "Not connected"
+        "strong": false
       },
       "steps": [
         "Press Connect, then sign in to Apple TV+ in the page that opens.",
@@ -144,27 +164,33 @@ nonisolated enum DemoConnectionsData {
       ],
       "surface": "available",
       "sync": null,
-      "syncNow": null
+      "syncNow": null,
+      "week": null
     },
     {
+      "broughtIn": null,
       "colours": {
         "brand": "#2a76ff",
         "ground": "#131a26",
         "pill": {
           "fill": "#0064ff",
           "ink": "#ffffff"
-        }
+        },
+        "lit": 0.46,
+        "lit2": 0.16
       },
       "connect": "Connect Paramount+",
       "disconnect": null,
       "fact": null,
       "id": "paramount",
+      "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/h5DcR0J2EESLitnhR8xLG1QymTE.jpg",
       "name": "Paramount+",
       "note": null,
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "review": 0,
       "scope": null,
       "signIn": {
         "cookieDomain": "www.paramountplus.com",
@@ -180,10 +206,11 @@ nonisolated enum DemoConnectionsData {
       },
       "state": "none",
       "status": {
+        "after": null,
         "at": null,
+        "text": "Not connected",
         "dot": "none",
-        "strong": false,
-        "text": "Not connected"
+        "strong": false
       },
       "steps": [
         "Press Connect, then sign in to Paramount+ in the page that opens.",
@@ -192,27 +219,33 @@ nonisolated enum DemoConnectionsData {
       ],
       "surface": "available",
       "sync": null,
-      "syncNow": null
+      "syncNow": null,
+      "week": null
     },
     {
+      "broughtIn": null,
       "colours": {
         "brand": "#00a8e1",
         "ground": "#141d22",
         "pill": {
           "fill": "#00a8e1",
           "ink": "#00141c"
-        }
+        },
+        "lit": 0.39,
+        "lit2": 0.16
       },
       "connect": "Connect Prime Video",
       "disconnect": null,
       "fact": null,
       "id": "prime",
+      "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/pvske1MyAoymrs5bguRfVqYiM9a.jpg",
       "name": "Prime Video",
       "note": null,
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "review": 0,
       "scope": null,
       "signIn": {
         "cookieDomain": "primevideo.com",
@@ -228,10 +261,11 @@ nonisolated enum DemoConnectionsData {
       },
       "state": "none",
       "status": {
+        "after": null,
         "at": null,
+        "text": "Not connected",
         "dot": "none",
-        "strong": false,
-        "text": "Not connected"
+        "strong": false
       },
       "steps": [
         "Press Connect, then sign in to Prime Video in the page that opens.",
@@ -240,27 +274,33 @@ nonisolated enum DemoConnectionsData {
       ],
       "surface": "available",
       "sync": null,
-      "syncNow": null
+      "syncNow": null,
+      "week": null
     },
     {
+      "broughtIn": null,
       "colours": {
         "brand": "#ffffff",
         "ground": "#18181a",
         "pill": {
           "fill": "#ffffff",
           "ink": "#000000"
-        }
+        },
+        "lit": 0.215,
+        "lit2": 0.16
       },
       "connect": "Connect HBO Max",
       "disconnect": null,
       "fact": null,
       "id": "hbomax",
+      "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/jbe4gVSfRlbPTdESXhEKpornsfu.jpg",
       "name": "HBO Max",
       "note": null,
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "review": 0,
       "scope": null,
       "signIn": {
         "cookieDomain": "api.hbomax.com",
@@ -276,10 +316,11 @@ nonisolated enum DemoConnectionsData {
       },
       "state": "none",
       "status": {
+        "after": null,
         "at": null,
+        "text": "Not connected",
         "dot": "none",
-        "strong": false,
-        "text": "Not connected"
+        "strong": false
       },
       "steps": [
         "Press Connect, then sign in to HBO Max in the page that opens.",
@@ -288,27 +329,33 @@ nonisolated enum DemoConnectionsData {
       ],
       "surface": "available",
       "sync": null,
-      "syncNow": null
+      "syncNow": null,
+      "week": null
     },
     {
+      "broughtIn": null,
       "colours": {
         "brand": "#ff4c98",
         "ground": "#24161d",
         "pill": {
           "fill": "#ff4c98",
           "ink": "#1f0612"
-        }
+        },
+        "lit": 0.44,
+        "lit2": 0.16
       },
       "connect": "Connect BBC iPlayer",
       "disconnect": null,
       "fact": null,
       "id": "bbc",
+      "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/nc8Tpsr8SqCbsTUogPDD06gGzB3.jpg",
       "name": "BBC iPlayer",
       "note": null,
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "review": 0,
       "scope": null,
       "signIn": {
         "cookieDomain": "bbc.co.uk",
@@ -324,10 +371,11 @@ nonisolated enum DemoConnectionsData {
       },
       "state": "none",
       "status": {
+        "after": null,
         "at": null,
+        "text": "Not connected",
         "dot": "none",
-        "strong": false,
-        "text": "Not connected"
+        "strong": false
       },
       "steps": [
         "Press Connect, then sign in to BBC iPlayer in the page that opens.",
@@ -336,7 +384,8 @@ nonisolated enum DemoConnectionsData {
       ],
       "surface": "available",
       "sync": null,
-      "syncNow": null
+      "syncNow": null,
+      "week": null
     }
   ],
   "groups": {
@@ -668,17 +717,21 @@ nonisolated enum DemoConnectionsData {
       "pill": {
         "fill": "#e5a00d",
         "ink": "#1d1400"
-      }
+      },
+      "lit": 0.31,
+      "lit2": 0.16
     },
     "create": {
       "label": "Create my Plex URL",
       "toast": "Created your webhook URL: paste it into Plex. It works within a minute."
     },
+    "lastWatched": null,
     "name": "Plex",
     "options": null,
     "pill": null,
     "state": "none",
     "status": {
+      "after": null,
       "at": null,
       "dot": "none",
       "strong": false,
@@ -690,7 +743,8 @@ nonisolated enum DemoConnectionsData {
       "Paste it, Save Changes, and finish any episode: it shows up here."
     ],
     "surface": "available",
-    "url": null
+    "url": null,
+    "week": null
   },
   "summary": "Netflix, Prime Video and more",
   "summaryAt": null,
@@ -917,9 +971,12 @@ nonisolated enum DemoConnectionsData {
       "pill": {
         "fill": "#e5a00d",
         "ink": "#1d1400"
-      }
+      },
+      "lit": 0.31,
+      "lit2": 0.16
     },
     "create": null,
+    "lastWatched": null,
     "name": "Plex",
     "options": {
       "pause": {
@@ -947,6 +1004,7 @@ nonisolated enum DemoConnectionsData {
     "pill": null,
     "state": "wait",
     "status": {
+      "after": null,
       "at": null,
       "dot": "wait",
       "strong": false,
@@ -967,9 +1025,11 @@ nonisolated enum DemoConnectionsData {
         "copyFailed": "Couldn’t copy your Plex URL. Try again.",
         "hide": "Hide",
         "loadFailed": "Couldn’t load your Plex URL. Try again.",
-        "show": "Show"
+        "show": "Show",
+        "title": "Your URL"
       }
-    }
+    },
+    "week": null
   }
 }
 """#
@@ -990,24 +1050,29 @@ nonisolated enum DemoConnectionsData {
   },
   "cards": [
     {
+      "broughtIn": null,
       "colours": {
         "brand": "#00a8e1",
         "ground": "#141d22",
         "pill": {
           "fill": "#00a8e1",
           "ink": "#00141c"
-        }
+        },
+        "lit": 0.39,
+        "lit2": 0.16
       },
       "connect": "Connect Prime Video",
       "disconnect": null,
       "fact": null,
       "id": "prime",
+      "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/pvske1MyAoymrs5bguRfVqYiM9a.jpg",
       "name": "Prime Video",
       "note": null,
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "review": 0,
       "scope": null,
       "signIn": {
         "cookieDomain": "primevideo.com",
@@ -1023,10 +1088,11 @@ nonisolated enum DemoConnectionsData {
       },
       "state": "none",
       "status": {
+        "after": null,
         "at": null,
+        "text": "Not connected",
         "dot": "none",
-        "strong": false,
-        "text": "Not connected"
+        "strong": false
       },
       "steps": [
         "Press Connect, then sign in to Prime Video in the page that opens.",
@@ -1035,27 +1101,33 @@ nonisolated enum DemoConnectionsData {
       ],
       "surface": "available",
       "sync": null,
-      "syncNow": null
+      "syncNow": null,
+      "week": null
     },
     {
+      "broughtIn": null,
       "colours": {
         "brand": "#e50914",
         "ground": "#241618",
         "pill": {
           "fill": "#e50914",
           "ink": "#ffffff"
-        }
+        },
+        "lit": 0.46,
+        "lit2": 0.16
       },
       "connect": "Connect Netflix",
       "disconnect": null,
       "fact": null,
       "id": "netflix",
+      "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
       "name": "Netflix",
       "note": null,
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "review": 0,
       "scope": null,
       "signIn": {
         "cookieDomain": "netflix.com",
@@ -1071,10 +1143,11 @@ nonisolated enum DemoConnectionsData {
       },
       "state": "none",
       "status": {
+        "after": null,
         "at": null,
+        "text": "Not connected",
         "dot": "none",
-        "strong": false,
-        "text": "Not connected"
+        "strong": false
       },
       "steps": [
         "Press Connect, then sign in to Netflix in the page that opens.",
@@ -1083,27 +1156,33 @@ nonisolated enum DemoConnectionsData {
       ],
       "surface": "available",
       "sync": null,
-      "syncNow": null
+      "syncNow": null,
+      "week": null
     },
     {
+      "broughtIn": null,
       "colours": {
         "brand": "#ffffff",
         "ground": "#18181a",
         "pill": {
           "fill": "#ffffff",
           "ink": "#000000"
-        }
+        },
+        "lit": 0.215,
+        "lit2": 0.16
       },
       "connect": "Connect HBO Max",
       "disconnect": null,
       "fact": null,
       "id": "hbomax",
+      "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/jbe4gVSfRlbPTdESXhEKpornsfu.jpg",
       "name": "HBO Max",
       "note": null,
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "review": 0,
       "scope": null,
       "signIn": {
         "cookieDomain": "api.hbomax.com",
@@ -1119,10 +1198,11 @@ nonisolated enum DemoConnectionsData {
       },
       "state": "none",
       "status": {
+        "after": null,
         "at": null,
+        "text": "Not connected",
         "dot": "none",
-        "strong": false,
-        "text": "Not connected"
+        "strong": false
       },
       "steps": [
         "Press Connect, then sign in to HBO Max in the page that opens.",
@@ -1131,27 +1211,33 @@ nonisolated enum DemoConnectionsData {
       ],
       "surface": "available",
       "sync": null,
-      "syncNow": null
+      "syncNow": null,
+      "week": null
     },
     {
+      "broughtIn": null,
       "colours": {
         "brand": "#2a76ff",
         "ground": "#131a26",
         "pill": {
           "fill": "#0064ff",
           "ink": "#ffffff"
-        }
+        },
+        "lit": 0.46,
+        "lit2": 0.16
       },
       "connect": "Connect Paramount+",
       "disconnect": null,
       "fact": null,
       "id": "paramount",
+      "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/h5DcR0J2EESLitnhR8xLG1QymTE.jpg",
       "name": "Paramount+",
       "note": null,
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "review": 0,
       "scope": null,
       "signIn": {
         "cookieDomain": "www.paramountplus.com",
@@ -1167,10 +1253,11 @@ nonisolated enum DemoConnectionsData {
       },
       "state": "none",
       "status": {
+        "after": null,
         "at": null,
+        "text": "Not connected",
         "dot": "none",
-        "strong": false,
-        "text": "Not connected"
+        "strong": false
       },
       "steps": [
         "Press Connect, then sign in to Paramount+ in the page that opens.",
@@ -1179,27 +1266,33 @@ nonisolated enum DemoConnectionsData {
       ],
       "surface": "available",
       "sync": null,
-      "syncNow": null
+      "syncNow": null,
+      "week": null
     },
     {
+      "broughtIn": null,
       "colours": {
         "brand": "#b0b0b8",
         "ground": "#18181a",
         "pill": {
           "fill": "#b0b0b8",
           "ink": "#000000"
-        }
+        },
+        "lit": 0.345,
+        "lit2": 0.16
       },
       "connect": "Connect Apple TV+",
       "disconnect": null,
       "fact": null,
       "id": "appletv",
+      "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/mcbz1LgtErU9p4UdbZ0rG6RTWHX.jpg",
       "name": "Apple TV+",
       "note": null,
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "review": 0,
       "scope": null,
       "signIn": {
         "cookieDomain": "tv.apple.com",
@@ -1215,10 +1308,11 @@ nonisolated enum DemoConnectionsData {
       },
       "state": "none",
       "status": {
+        "after": null,
         "at": null,
+        "text": "Not connected",
         "dot": "none",
-        "strong": false,
-        "text": "Not connected"
+        "strong": false
       },
       "steps": [
         "Press Connect, then sign in to Apple TV+ in the page that opens.",
@@ -1227,27 +1321,33 @@ nonisolated enum DemoConnectionsData {
       ],
       "surface": "available",
       "sync": null,
-      "syncNow": null
+      "syncNow": null,
+      "week": null
     },
     {
+      "broughtIn": null,
       "colours": {
         "brand": "#ff4c98",
         "ground": "#24161d",
         "pill": {
           "fill": "#ff4c98",
           "ink": "#1f0612"
-        }
+        },
+        "lit": 0.44,
+        "lit2": 0.16
       },
       "connect": "Connect BBC iPlayer",
       "disconnect": null,
       "fact": null,
       "id": "bbc",
+      "lastWatched": null,
       "logo": "https://image.tmdb.org/t/p/w154/nc8Tpsr8SqCbsTUogPDD06gGzB3.jpg",
       "name": "BBC iPlayer",
       "note": null,
       "pill": null,
       "profile": null,
       "reconnect": null,
+      "review": 0,
       "scope": null,
       "signIn": {
         "cookieDomain": "bbc.co.uk",
@@ -1263,10 +1363,11 @@ nonisolated enum DemoConnectionsData {
       },
       "state": "none",
       "status": {
+        "after": null,
         "at": null,
+        "text": "Not connected",
         "dot": "none",
-        "strong": false,
-        "text": "Not connected"
+        "strong": false
       },
       "steps": [
         "Press Connect, then sign in to BBC iPlayer in the page that opens.",
@@ -1275,13 +1376,19 @@ nonisolated enum DemoConnectionsData {
       ],
       "surface": "available",
       "sync": null,
-      "syncNow": null
+      "syncNow": null,
+      "week": null
     }
   ],
   "done": false,
   "expand": {
     "fewer": "Fewer services",
     "more": "More services · 3"
+  },
+  "foot": {
+    "label": "Skip to Home",
+    "line": null,
+    "primary": false
   },
   "groups": {
     "mediaServer": {
@@ -1606,17 +1713,21 @@ nonisolated enum DemoConnectionsData {
       "pill": {
         "fill": "#e5a00d",
         "ink": "#1d1400"
-      }
+      },
+      "lit": 0.31,
+      "lit2": 0.16
     },
     "create": {
       "label": "Create my Plex URL",
       "toast": "Created your webhook URL: paste it into Plex. It works within a minute."
     },
+    "lastWatched": null,
     "name": "Plex",
     "options": null,
     "pill": null,
     "state": "none",
     "status": {
+      "after": null,
       "at": null,
       "dot": "none",
       "strong": false,
@@ -1628,7 +1739,8 @@ nonisolated enum DemoConnectionsData {
       "Paste it, Save Changes, and finish any episode: it shows up here."
     ],
     "surface": "available",
-    "url": null
+    "url": null,
+    "week": null
   },
   "shown": 3,
   "unconnectable": "Now TV can’t be connected yet. Mark what you watch there by hand in the steps before.",

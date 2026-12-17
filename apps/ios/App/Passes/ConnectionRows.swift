@@ -1,0 +1,144 @@
+import Core
+import SwiftUI
+
+/// What isn't connected (spec §1.1: grey is only for those, and they're
+/// rows, not passes): one card of rows, each its logo (40, r10), name and
+/// status line over a hairline, and a chevron; pressing one opens its
+/// sign-in (Plex: makes its URL). A service that can't connect here sits
+/// in a card of its own after them, its pill and note under its name.
+struct ConnectionRows: View {
+    let rows: [PassRow]
+
+    var body: some View {
+        let available = rows.filter { !$0.unavailable }
+        let unavailable = rows.filter(\.unavailable)
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            if !available.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(available.indices, id: \.self) { index in
+                        let row = available[index]
+                        Button(action: row.action) {
+                            PassRowLabel(row: row, divider: index > 0)
+                        }
+                        .buttonStyle(PassPress(scale: 0.98))
+                    }
+                }
+                .settingsCard()
+            }
+            ForEach(unavailable) { row in
+                PassRowLabel(row: row, divider: false)
+                    .settingsCard()
+            }
+        }
+    }
+}
+
+/// A row for what isn't connected: a service, or Plex
+struct PassRow: Identifiable {
+    let id: String
+    let name: String
+    let logo: PassLogo
+    /// "Not connected", or why it can't connect here
+    let line: String
+    var pill: (ConnectionCard.Pill, ConnectionCard.Colours.Pill)?
+    var unavailable = false
+    let action: () -> Void
+
+    init(card: ConnectionCard, now: Date, action: @escaping () -> Void) {
+        id = card.id
+        name = card.name
+        logo = .url(card.logo)
+        unavailable = card.surface == .unavailable
+        line = unavailable ? card.note ?? card.status.line(now: now) : card.status.line(now: now)
+        pill = card.pill.map { ($0, card.colours.pill) }
+        self.action = action
+    }
+
+    init(plex: PlexCard, now: Date, action: @escaping () -> Void) {
+        id = "plex"
+        name = plex.name
+        logo = .mark(.plex)
+        line = plex.status.line(now: now)
+        self.action = action
+    }
+}
+
+private struct PassRowLabel: View {
+    let row: PassRow
+    let divider: Bool
+
+    var body: some View {
+        HStack(spacing: Spacing.s16) {
+            logo
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: Spacing.s8) {
+                    Text(verbatim: row.name)
+                        .kitFont(.body)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    if let pill = row.pill {
+                        ConnectionPill(pill: pill.0, colours: pill.1)
+                    }
+                }
+                Text(verbatim: row.line)
+                    .kitFont(.meta)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(row.unavailable ? nil : 1)
+                    .fixedSize(horizontal: false, vertical: row.unavailable)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !row.unavailable {
+                GlyphIcon(glyph: .chevronRight13, size: 13)
+                    .foregroundStyle(.white.opacity(0.4))
+            }
+        }
+        .padding(.horizontal, Spacing.s16)
+        .frame(minHeight: 64)
+        .padding(.vertical, row.unavailable ? Spacing.s12 : 0)
+        .overlay(alignment: .top) {
+            if divider {
+                Rectangle()
+                    .fill(.white.opacity(0.07))
+                    .frame(height: 1)
+                    .padding(.leading, Spacing.s16 + 40 + Spacing.s16)
+            }
+        }
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var logo: some View {
+        switch row.logo {
+        case let .url(url): ServiceLogo(logo: url, name: row.name, size: 40, cornerRadius: 10)
+        case let .mark(mark): ServiceLogo(mark: mark, size: 40, cornerRadius: 10)
+        }
+    }
+}
+
+/// The wallet's end (spec §1.8): a 56 row, white/5, r16, a lock, the
+/// server's "How it works" and a chevron (closed: it pushes its page).
+struct HowItWorksRow: View {
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Spacing.s16) {
+                GlyphIcon(glyph: .lock16, size: 16)
+                    .foregroundStyle(.white.opacity(0.8))
+                Text(verbatim: label)
+                    .kitFont(.body)
+                    .foregroundStyle(.white)
+                Spacer(minLength: 0)
+                GlyphIcon(glyph: .chevronRight16, size: 14)
+                    .foregroundStyle(.white.opacity(0.4))
+            }
+            .padding(.horizontal, Spacing.s20)
+            .frame(height: 56)
+            .background(.white.opacity(0.05), in: .rect(cornerRadius: 16))
+            .contentShape(.rect(cornerRadius: 16))
+        }
+        .buttonStyle(PassPress(scale: 0.98))
+    }
+}

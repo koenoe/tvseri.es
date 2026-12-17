@@ -132,7 +132,8 @@ struct SettingsModal: View {
             askedApp: navigation.askedApp,
             onOpen: { section in navigation.open(section) },
             onOpenConnectedApp: { card in navigation.openConnectedApp(card) },
-            onHowItWorks: { navigation.openHowItWorks() }
+            onHowItWorks: { navigation.openHowItWorks() },
+            onOpenPass: { service in navigation.openPass(service) }
         )
         .equatable()
     }
@@ -156,6 +157,11 @@ struct SettingsModal: View {
         if case let .licence(id) = navigation.page(split: split),
            let item = Acknowledgement.all.first(where: { $0.id == id }) {
             return item.name
+        }
+        if case let .pass(id) = navigation.page(split: split), let page = data.connectedApps {
+            // A service's pass by its card, Plex's by its own answer
+            if let card = page.cards.first(where: { $0.id == id }) { return card.name }
+            if id == PassFace.plex, let plex = page.plex { return plex.name }
         }
         if case .howItWorks = navigation.page(split: split), let words = data.connectedApps?.howItWorks {
             return words.title

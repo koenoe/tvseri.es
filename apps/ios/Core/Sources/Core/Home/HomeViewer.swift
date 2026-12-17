@@ -319,21 +319,6 @@ public final class HomeViewer {
         await pendingWriteReload?.value
     }
 
-    /// Hides Finish setting up immediately after dismissal and clears its
-    /// launch hint so Home never flashes a setup ghost on next launch.
-    public func clearSetup() {
-        answered = nil
-        if var current = answer, current.setup != nil {
-            current.setup = nil
-            update(\.answer, to: current)
-        }
-        if slotHint.hasSetup || slotHint.setupNext != nil {
-            slotHint.hasSetup = false
-            slotHint.setupNext = nil
-            slotHint.save(to: defaults)
-        }
-    }
-
     public func reset() {
         sessionGeneration &+= 1
         loadSequence &+= 1

@@ -76,12 +76,16 @@ struct DesignSystemGuardrailTests {
             "Welcome/WelcomeServicesFailedCard.swift": 1,
             // Connected apps: a mark's row (the eye's column, then the series,
             // its episode pill and the time), the review group's turning
-            // chevron, Sync now's glyph that gives way to a spinner while it
-            // runs, and Copy's glyph that turns to a cyan check once copied.
-            "Settings/ConnectedApps/ConnectionActivity.swift": 1,
+            // chevron, and Sync now's glyph that gives way to a spinner while
+            // it runs.
+            "Passes/PassMarks.swift": 1,
             "Settings/ConnectedApps/Review/ConnectionReviewSection.swift": 1,
             "Settings/ConnectedApps/ConnectionSyncRow.swift": 1,
-            "Settings/ConnectedApps/Plex/PlexURLField.swift": 1,
+            // A pass capsule's glyph and words (Show, Copy, New URL)
+            "Passes/PassCapsule.swift": 1,
+            // How it works' row: its lock and words, then the trailing
+            // chevron of a row that pushes a page
+            "Passes/ConnectionRows.swift": 1,
         ]
         let app = URL(filePath: #filePath)
             .deletingLastPathComponent() // AppTests

@@ -1,26 +1,29 @@
 import Core
 import SwiftUI
 
-/// Pause scrobbling and Whose plays count (the web's `PlexOptions`), in
-/// the cards' options block. Each change shows at the tap
+/// Pause scrobbling and Whose plays count (the web's `PlexOptions`), a
+/// group on Plex's page. Each change shows at the tap
 /// (`paused`, `onlyMe`: the card's own until the answer lands). "Only …"
 /// needs an account a play has named: until then it is off, and the line
 /// says why.
 struct PlexOptionsBlock: View {
     let options: PlexCard.Options
-    let live: Bool
-    let brand: Color
+    /// Pause's row; paused, the switch is on the pass
+    var showsPause = true
     let paused: Bool
     let onlyMe: Bool
     let onPause: (Bool) -> Void
     let onOnlyMe: (Bool) -> Void
 
     var body: some View {
-        ConnectionOptionsBlock(live: live, brand: brand) {
-            Toggle(isOn: Binding(get: { paused }, set: onPause)) {
-                words(options.pause.title, options.pause.line)
+        VStack(alignment: .leading, spacing: 0) {
+            if showsPause {
+                Toggle(isOn: Binding(get: { paused }, set: onPause)) {
+                    words(options.pause.title, options.pause.line)
+                }
+                .tint(.white.opacity(0.5))
+                .padding(.vertical, 10)
             }
-            .tint(.white.opacity(0.5))
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Spacing.s16) {
                     whoWords
@@ -31,7 +34,12 @@ struct PlexOptionsBlock: View {
                     who
                 }
             }
+            .padding(.vertical, 10)
+            .overlay(alignment: .top) {
+                if showsPause { Color.white.opacity(0.07).frame(height: 1).accessibilityHidden(true) }
+            }
         }
+        .passGroup()
     }
 
     private var whoWords: some View {
@@ -56,13 +64,13 @@ struct PlexOptionsBlock: View {
     }
 
     private func words(_ title: String, _ line: String) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s8) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: title)
-                .kitFont(.bodySm, weight: .semibold)
+                .kitFont(.bodySm, weight: .medium, size: 15, lineHeight: 22)
                 .foregroundStyle(.white)
             Text(verbatim: line)
                 .kitFont(.meta)
-                .foregroundStyle(.white.opacity(0.6))
+                .foregroundStyle(.white.opacity(0.8))
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
         }

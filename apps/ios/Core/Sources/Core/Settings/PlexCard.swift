@@ -79,6 +79,8 @@ public struct PlexCard: Decodable, Sendable, Equatable {
             public let hide: String
             public let loadFailed: String
             public let show: String
+            /// The page's group: "Your URL"
+            public let title: String
         }
 
         public let mask: String
@@ -89,6 +91,8 @@ public struct PlexCard: Decodable, Sendable, Equatable {
     public let actions: Actions?
     public let colours: ConnectionCard.Colours
     public let create: Create?
+    /// The last scrobble, on the pass (live, paused)
+    public let lastWatched: PassLastWatched?
     public let name: String
     public let options: Options?
     public let pill: ConnectionCard.Pill?
@@ -97,6 +101,8 @@ public struct PlexCard: Decodable, Sendable, Equatable {
     public let steps: [String]
     public let surface: ConnectionCard.Surface
     public let url: URLField?
+    /// The week's scrobbles, as a service pass's week
+    public let week: PassWeek?
 
     /// What the open card's detail is read for: a play that landed, a
     /// pause, a link or a disconnect

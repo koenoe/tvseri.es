@@ -205,8 +205,6 @@ extension WindowSuites {
             #expect(report.droppedAfterFirst == 0, "\(report.droppedAfterFirst) dropped pushing to the history step (longest \(report.longest.ms) ms at \(report.longestAt))")
         }
 
-        /// Home's answer landing with the strip against the same landing
-        /// without it: the strip may add no missed frame to Home's own
         /// Continue watching on Home's answer, then its first sync's strip
         /// arriving over it: the frames from the arrival on
         private func stripArrival() async throws -> FrameGaps.Report {

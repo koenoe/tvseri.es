@@ -6,8 +6,16 @@ extension View {
     /// across the top in every pose: on the outer display the system turns a
     /// sheet's bar vertical by default, which a Close-only sheet shouldn't be
     /// (Follows: Apple, Preparing your app for iPhone Duo, "Sheets").
-    func sheetChrome() -> some View {
-        modifier(SheetChrome())
+    ///
+    /// `fullScreen`: a cover over the whole outer display (Connect's
+    /// sign-in) leaves the vertical bar to the system there. Turned off, its
+    /// bar packed Close, the title and Done at the leading side and cut the
+    /// title off; the system's own puts the bottom bar's items in the
+    /// display's vertical bar and centres the title beside it. A sheet
+    /// placed at the leading edge keeps it off: on, its title moved off
+    /// centre and it grew 41 pt (measured 17 Dec).
+    func sheetChrome(fullScreen: Bool = false) -> some View {
+        modifier(SheetChrome(fullScreen: fullScreen))
     }
 
     /// Places partial sheets on the leading edge when the Duo is closed so the
@@ -30,23 +38,21 @@ private struct DuoSheetPlacement: ViewModifier {
 }
 
 private struct SheetChrome: ViewModifier {
+    let fullScreen: Bool
+
     @Environment(\.pose) private var pose
 
     func body(content: Content) -> some View {
         if #available(iOS 27.2, *) {
-            keptAcross(content.toolbarTitleAlignment(.center))
+            verticalBar(content.toolbarTitleAlignment(.center))
         } else {
-            keptAcross(content)
+            verticalBar(content)
         }
     }
 
-    /// Held tall and open wide the Duo would move a sheet's items into its
-    /// vertical bar; closed there is none to keep them from, and turning it
-    /// off there packed Close, the title and Done at the bar's leading
-    /// side, the title cut off (Connect's cover, 17 Dec)
     @ViewBuilder
-    private func keptAcross(_ content: some View) -> some View {
-        if pose == .closed {
+    private func verticalBar(_ content: some View) -> some View {
+        if fullScreen, pose == .closed {
             content
         } else {
             content.toolbarVerticalBehavior(.disabled)

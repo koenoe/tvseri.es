@@ -248,7 +248,7 @@ extension WindowSuites {
 
         /// The sign-in: Done is the toolbar's confirmation, Close its
         /// cancellation, both in the bar across the top; Back and Forward
-        /// the bottom bar, across the bottom in every pose; the hint in the
+        /// the bottom bar, closed in the display's vertical bar; the hint in the
         /// server's words under the top bar. Nothing over the page. The page
         /// here is blank: no service is ever loaded by a test.
         ///
@@ -257,7 +257,7 @@ extension WindowSuites {
         /// 678): closed alone has a window the scene's size. Held tall and
         /// open wide the device shows them.
         @Test(arguments: ["closed"])
-        func theSignInsBarsRunAcrossTheTopAndBottom(_ poseName: String) async throws {
+        func theSignInsBarsSitWhereTheDisplayPutsThem(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
             let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
             let start = scene.effectiveGeometry.coordinateSpace.bounds.size
@@ -290,10 +290,14 @@ extension WindowSuites {
             #expect(frame(hint).maxY > frame(close).maxY, "\(poseName): the hint isn't under the bar")
             #expect(frame(close).midX < bounds.midX, "\(poseName): Close not leading")
             #expect(frame(done).midX > bounds.midX, "\(poseName): Done not trailing")
-            // Back and Forward in the bottom bar, side by side
-            #expect(frame(back).minY > bounds.height * 0.8, "\(poseName): Back \(frame(back)) not in the bottom bar")
-            #expect(abs(frame(back).midY - frame(forward).midY) < 1, "\(poseName): Back and Forward stacked")
-            #expect(frame(back).midX < frame(forward).midX)
+            // The bug: the vertical bar turned off packed Done beside a cut
+            // title at the leading side. Done ends past the title's room
+            #expect(frame(done).minX > bounds.width * 0.55, "\(poseName): Done \(frame(done)) packed beside the title")
+            // Closed, Back above Forward in the display's vertical bar
+            #expect(frame(back).minY > bounds.height * 0.6, "\(poseName): Back \(frame(back)) not at the foot")
+            #expect(frame(back).minX > bounds.width * 0.8, "\(poseName): Back \(frame(back)) not in the vertical bar")
+            #expect(abs(frame(back).midX - frame(forward).midX) < 1, "\(poseName): Back and Forward not stacked")
+            #expect(frame(back).midY < frame(forward).midY)
             if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
                 _ = await SnapshotWindow.settle()
                 SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "connection-sign-in-\(poseName).png"))

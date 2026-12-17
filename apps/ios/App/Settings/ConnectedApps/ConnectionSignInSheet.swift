@@ -5,9 +5,9 @@ import WebKit
 /// Connect, in the app: the service's own sign-in in a web view, under the
 /// server's words. Done is the toolbar's confirmation and the only moment
 /// the session is read and linked, so the member can pick their profile
-/// first; Close sends nothing. Back and Forward sit in the bottom bar, the
-/// bars across the top and bottom in every pose (`sheetChrome`), nothing over
-/// the page. The page's store is in memory only and goes with the page.
+/// first; Close sends nothing. Back and Forward sit in the bottom bar, or
+/// closed in the outer display's vertical bar (`sheetChrome(fullScreen:)`),
+/// nothing over the page. The page's store is in memory only and goes with the page.
 struct ConnectionSignInSheet: View {
     let done: String
     let onEnd: (ConnectionSignIn.Outcome) -> Void
@@ -35,7 +35,7 @@ struct ConnectionSignInSheet: View {
                 .navigationTitle(Text(verbatim: signIn.signIn.words.title))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar }
-                .sheetChrome()
+                .sheetChrome(fullScreen: true)
                 .safeAreaInset(edge: .top, spacing: 0) {
                     ConnectionSignInStatus(stage: signIn.stage, words: signIn.signIn.words)
                 }

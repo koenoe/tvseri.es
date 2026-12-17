@@ -233,13 +233,13 @@ extension WindowSuites {
         /// week, the latest marks under it; pressing today lists today's
         /// marks, pressing it again the latest. The marks moved to now, so
         /// the week has them.
-        @Test(arguments: ["closed", "tall", "wide"])
+        @Test(arguments: ["closed", "tall", "wide", "wide-collapsed"])
         func aLiveCardShowsItsWeekAndListsAPressedDay(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let pose = try #require(SnapshotWindow.all.first { poseName.hasPrefix($0.name) })
             let live = try Self.movedToNow(Self.contract("connection-detail/live.json"))
             let detail = try JSONDecoder().decode(ConnectionDetail.self, from: Data(live.utf8))
             let activity = try #require(detail.activity)
-            let window = try await show(pose: pose, answer: Self.contract("connections/linked.json"), more: ["/api/app/me/connections/netflix": live])
+            let window = try await show(pose: pose, answer: Self.contract("connections/linked.json"), more: ["/api/app/me/connections/netflix": live], collapsed: poseName.hasSuffix("collapsed"))
             defer { window.isHidden = true }
             let netflix = try #require(await element(in: window) { $0.hasPrefix("Netflix") }, "no Netflix card")
             _ = netflix.accessibilityActivate()
@@ -251,6 +251,20 @@ extension WindowSuites {
             let day = try #require(await element(in: window) { $0 == WeekBars.dayName(today) }, "\(poseName): no bar for today")
             _ = await SnapshotWindow.settle()
             Self.shoot(window, "settings-connected-apps-live-\(poseName)")
+            // The activity never widens the page past the card: × and the
+            // list stay inside it (17 Dec: the title art's fixed box pushed
+            // the pane wider open wide, and the card clipped ×)
+            if poseName.hasPrefix("wide") {
+                let card = try #require(SnapshotFrames.frames["overlay-surface"], "no card")
+                let close = try #require(AccessibilityTree.first(in: window) { $0 == String(localized: .close) }, "\(poseName): no ×")
+                let frame = close.accessibilityFrame
+                #expect(frame.minX >= card.minX - 1 && frame.maxX <= card.maxX + 1, "\(poseName): × at \(frame) outside the card \(card)")
+                if let rows = SnapshotFrames.frames["settings-rows"] {
+                    #expect(rows.minX >= card.minX - 1, "\(poseName): the list at \(rows) starts left of the card \(card)")
+                }
+                let page = try #require(SnapshotFrames.frames["connected-apps"])
+                #expect(page.maxX <= card.maxX + 1, "\(poseName): the page at \(page) runs past the card \(card)")
+            }
 
             _ = day.accessibilityActivate()
             #expect(await gone(in: window, where: olderRow), "\(poseName): pressing today still listed yesterday's mark")

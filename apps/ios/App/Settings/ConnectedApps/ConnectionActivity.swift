@@ -12,15 +12,22 @@ struct ConnectionActivity: View {
 
     /// The pressed day's key; nil: the latest marks
     @State private var selected: String?
-    @Environment(\.kitWide) private var kitWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The week goes beside the words only where both have room (the web's
+    /// desktop panel): the words' 220 pt title art beside 224 pt of week.
+    /// Open wide beside Settings' list the pane is a phone's width, so the
+    /// week sits under the words there, as on a phone.
+    private static let besideWidth: CGFloat = 560
 
     var body: some View {
         let zone = TimeZone.current
         let days = WeekBars.week(marks: activity.marks.map(\.at.date), today: now, zone: zone)
         VStack(alignment: .leading, spacing: Spacing.s16) {
-            ConnectionSpotlight(activity: activity, now: now, wide: kitWide) {
-                ConnectionWeek(days: days, label: activity.words.week, wide: kitWide, selected: $selected)
+            ViewThatFits(in: .horizontal) {
+                spotlight(days, beside: true)
+                    .frame(minWidth: Self.besideWidth)
+                spotlight(days, beside: false)
             }
             let day = days.first { $0.key == selected }
             let shown = day.map { day in activity.marks.filter { WeekBars.dayKey($0.at.date, zone: zone) == day.key } }
@@ -38,6 +45,12 @@ struct ConnectionActivity: View {
             }
         }
         .animation(Swap.arrive, value: selected)
+    }
+
+    private func spotlight(_ days: [WeekBars.Day], beside: Bool) -> some View {
+        ConnectionSpotlight(activity: activity, now: now, wide: beside) {
+            ConnectionWeek(days: days, label: activity.words.week, wide: beside, selected: $selected)
+        }
     }
 }
 

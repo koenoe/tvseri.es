@@ -94,12 +94,7 @@ struct PlexPassBody: View {
                 .tint(.white.opacity(0.5))
             }
             if let last = plex.lastWatched {
-                IconLine(.eye16, size: 14, gap: Spacing.s6) {
-                    Text(verbatim: [last.heading, last.title, last.at.line(now: now)].joined(separator: " · "))
-                        .kitFont(.meta)
-                        .lineLimit(1)
-                }
-                .foregroundStyle(.white.opacity(0.8))
+                PassLastLine(last: last, now: now)
             }
         case .broken:
             if let actions = plex.actions {

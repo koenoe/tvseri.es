@@ -1,9 +1,9 @@
 import Core
 import SwiftUI
 
-/// The open card's Sync row (the web's `ServiceSyncRow`): its title, the
-/// server's line (a lead, then counts that roll as a run counts on), and
-/// Sync now where the member may. While a run waits or runs the button
+/// A pass page's Sync row (spec §1.3, the web's `ServiceSyncRow`): its
+/// title, the server's line (a lead, then counts that roll as a run counts
+/// on), and a tonal Sync now where the member may. While a run waits or runs the button
 /// shows it as pending: one press is enough. VoiceOver hears the line as
 /// one sentence, and a run's result once it lands.
 struct ConnectionSyncRow: View {
@@ -16,14 +16,14 @@ struct ConnectionSyncRow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(alignment: .center, spacing: Spacing.s12) {
-            VStack(alignment: .leading, spacing: Spacing.s4) {
+        HStack(alignment: .center, spacing: Spacing.s16) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: row.title)
-                    .kitFont(.bodySm, weight: .medium)
+                    .kitFont(.bodySm, weight: .medium, size: 15, lineHeight: 22)
                     .foregroundStyle(.white)
                 line
                     .kitFont(.meta)
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(.white.opacity(0.8))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(true)
             }
@@ -32,20 +32,20 @@ struct ConnectionSyncRow: View {
             .accessibilityLabel(Text(verbatim: row.title))
             .accessibilityValue(Text(verbatim: spoken))
             if let syncNow {
+                // Tonal on the page (spec §1.3); pending while a run waits
+                // or runs: one press is enough
                 Button(action: onSyncNow) {
-                    HStack(spacing: ConnectionButton.Kind.md.gap) {
-                        if busy {
+                    if busy {
+                        HStack(spacing: Spacing.s6) {
                             ProgressView().controlSize(.small)
-                        } else {
-                            GlyphIcon(glyph: .refresh18, size: ConnectionButton.Kind.md.iconSize, textStyle: .subheadline, weight: .medium)
+                            Text(verbatim: syncNow)
                         }
-                        Text(verbatim: syncNow)
+                    } else {
+                        PassCapsuleLabel(words: syncNow, glyph: .refresh18)
                     }
                 }
-                .buttonStyle(ConnectionButton.style(.md))
+                .buttonStyle(PassCapsule(fill: .tonal))
                 .disabled(busy)
-                // A first sync still to start is why the card opened on
-                // its own: its one flash goes round Sync now
             }
         }
         .onChange(of: row.running == nil) { _, ended in

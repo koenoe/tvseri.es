@@ -17,6 +17,9 @@ extension View {
 
 private struct PassPrewarm: View {
     let candidate: PassFace?
+    /// A loading ghost of the list prewarms nothing: the real list that
+    /// replaces it does, once
+    @Environment(\.redactionReasons) private var redaction
 
     @State private var stage = Stage.idle
 
@@ -34,7 +37,7 @@ private struct PassPrewarm: View {
             }
         }
         .onPresentationSettled {
-            guard candidate != nil, stage == .idle else { return }
+            guard candidate != nil, stage == .idle, !redaction.contains(.placeholder) else { return }
             #if DEBUG
             PassPrewarmRuns.count += 1
             #endif

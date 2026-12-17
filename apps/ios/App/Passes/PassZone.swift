@@ -29,13 +29,28 @@ struct PassZone: View {
         case .live:
             PassLiveZone(lastWatched: card.lastWatched, week: card.week, now: now)
         case .signedOut:
-            if let reconnect = card.reconnect {
-                Text(verbatim: reconnect)
-                    .kitFont(.bodySm)
-                    .foregroundStyle(.white.opacity(0.85))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            // Why, where it can't reconnect here how it does, then the last
+            // watched 16 below
+            VStack(alignment: .leading, spacing: Spacing.s16) {
+                VStack(alignment: .leading, spacing: Spacing.s8) {
+                    if let reconnect = card.reconnect {
+                        Text(verbatim: reconnect)
+                            .kitFont(.bodySm)
+                            .foregroundStyle(.white.opacity(0.85))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if card.signIn == nil, let note = card.note {
+                        Text(verbatim: note)
+                            .kitFont(.meta)
+                            .foregroundStyle(.white.opacity(0.8))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                if let last = card.lastWatched {
+                    PassLastLine(last: last, now: now)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

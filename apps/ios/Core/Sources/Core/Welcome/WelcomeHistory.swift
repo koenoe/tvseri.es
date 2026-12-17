@@ -28,15 +28,10 @@ public struct WelcomeHistory: Decodable, Sendable, Equatable {
     }
 
     public let cards: [ConnectionCard]
-    /// The step needs nothing more (a service or Plex connected now or
-    /// once, or setup closed for good): Done in place of Finish without
-    /// connecting
-    public let done: Bool
     public let expand: Expand?
     public let foot: Foot
     /// The headings; the streaming group has no order line here
     public let groups: ConnectedApps.Groups
-    public let howItWorks: HowItWorks
     /// The card that opens on its own: one just linked, waiting for its
     /// first sync. Settings' `opens` differs on purpose: this step
     /// connects, it doesn't repair

@@ -45,7 +45,7 @@ struct ConnectedAppsList: View {
 
     /// `asked`: the card another place asked for (Home's sync note), open
     /// over the answer's own pick
-    init(content: ConnectionsContent, data: SettingsData, asked: String? = nil, lifted: String? = nil, reload: @escaping () async -> Void, onHowItWorks: @escaping () -> Void, onOpenPass: @escaping (String) -> Void = { _ in }) {
+    init(content: ConnectionsContent, data: SettingsData, asked: String? = nil, lifted: String? = nil, reload: @escaping () async -> Void, onHowItWorks: @escaping () -> Void = {}, onOpenPass: @escaping (String) -> Void = { _ in }) {
         self.content = content
         self.lifted = lifted
         self.onOpenPass = onOpenPass
@@ -165,8 +165,8 @@ struct ConnectedAppsList: View {
             }
             // Nothing connected yet: How it works in full under the
             // services (spec §1.8); after, its row at the wallet's end
-            if content.context == .settings, passCards.isEmpty, !plexIsPass {
-                HowItWorksView(words: content.howItWorks, cards: content.cards)
+            if let howItWorks = content.howItWorks, passCards.isEmpty, !plexIsPass {
+                HowItWorksView(words: howItWorks, cards: content.cards)
             }
             // Plex's group while it isn't a pass: its row makes its URL
             if let plex = content.plex, !plexIsPass {
@@ -249,8 +249,8 @@ struct ConnectedAppsList: View {
                         }
                     }
                 }
-                if content.context == .settings {
-                    HowItWorksRow(label: content.howItWorks.open, action: onHowItWorks)
+                if let howItWorks = content.howItWorks {
+                    HowItWorksRow(label: howItWorks.open, action: onHowItWorks)
                 }
             }
         }

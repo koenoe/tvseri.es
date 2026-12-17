@@ -272,9 +272,6 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         }
     }
 
-    /// Linked, whatever its sync is doing: Disconnect is there.
-    public var isLinked: Bool { state != .none }
-
     /// What the card's detail (`ConnectionDetail`) is read for: a link, a
     /// Disconnect or a run that landed changes it; a poll mid-run doesn't,
     /// so an open card isn't read again on every poll

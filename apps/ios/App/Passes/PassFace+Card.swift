@@ -65,10 +65,12 @@ enum PassZoneKind: Equatable {
             .syncing
         } else if card.scope != nil, card.syncNow != nil, card.sync?.last == nil {
             .scope
+        } else if card.reconnect != nil {
+            // Before live: a signed-out pass still has its last watched,
+            // and must say why first
+            .signedOut
         } else if card.lastWatched != nil || card.week != nil {
             .live
-        } else if card.reconnect != nil {
-            .signedOut
         } else {
             .headOnly
         }

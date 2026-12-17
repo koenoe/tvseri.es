@@ -102,6 +102,27 @@ extension WindowSuites {
             #expect(report.droppedAfterFirst == 0, "\(poseName): \(report.droppedAfterFirst) dropped pushing in and prewarming (longest \(report.longest.ms) ms at \(report.longestAt))")
         }
 
+        /// A signed-out pass says why first, with Connect again in its head
+        /// and its last watched under, never the live face (17 Dec: the
+        /// answer's lastWatched drew it live and hid why)
+        @Test(arguments: ["closed", "wide"])
+        func aSignedOutPassSaysWhyAndConnectsAgain(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let answer = try Self.contract("connections/signed-out.json")
+            let card = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8)).cards.first)
+            let reconnect = try #require(card.reconnect)
+            let window = try await show(pose: pose, answer: answer)
+            defer { window.isHidden = true }
+            #expect(await element(in: window) { $0 == reconnect } != nil, "\(poseName): no why")
+            #expect(await element(in: window) { $0 == card.connect } != nil, "\(poseName): no Connect again")
+            if let last = card.lastWatched {
+                #expect(await element(in: window) { $0.hasPrefix(last.heading) && $0.contains(last.title) } != nil, "\(poseName): no last watched")
+                #expect(AccessibilityTree.first(in: window) { $0 == last.heading.uppercased() } == nil, "\(poseName): the live face on a signed-out pass")
+            }
+            _ = await SnapshotWindow.settle()
+            Self.shoot(window, "settings-connected-apps-signed-out-pass-\(poseName)")
+        }
+
         /// A pass's status line never wraps (spec §1.1): a long service
         /// and profile name ends in an ellipsis on its one 24 line, closed
         /// (the narrowest) and open wide, beside the list and without it

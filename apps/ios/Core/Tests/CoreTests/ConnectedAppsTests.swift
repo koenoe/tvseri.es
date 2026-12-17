@@ -77,7 +77,7 @@ struct ConnectedAppsTests {
         #expect(page.summary == "Netflix connected")
         #expect(card.id == "netflix")
         #expect(card.state == .on)
-        #expect(card.isLinked)
+        #expect(card.state != .none)
         #expect(card.pill?.tone == .connected)
         #expect(card.pill?.word == "Connected")
         #expect(card.profile?.line == "Robin · 1,203 episodes in its history")
@@ -108,7 +108,7 @@ struct ConnectedAppsTests {
     @Test func aChangedProfileOffersConnectAgain() throws {
         let page = try Self.decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/profile-changed.json"))
         let card = try #require(page.cards.first)
-        #expect(card.isLinked)
+        #expect(card.state != .none)
         #expect(card.connect == "Connect again")
         #expect(card.signIn != nil)
     }
@@ -145,7 +145,7 @@ struct ConnectedAppsTests {
 
         let page = try Self.decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/disney-extension.json"))
         let linked = try #require(page.cards.first { $0.id == "disney" })
-        #expect(linked.isLinked)
+        #expect(linked.state != .none)
         #expect(linked.connect == nil)
         #expect(linked.reconnect?.contains("through the extension") == true)
     }

@@ -21,7 +21,8 @@ struct ConnectionsContent {
     var cards: [ConnectionCard]
     let plex: PlexCard?
     let groups: ConnectedApps.Groups
-    let howItWorks: HowItWorks
+    /// Settings' only: the welcome step connects, it doesn't explain
+    let howItWorks: HowItWorks?
     let opens: String?
     let done: String
     let unreachable: String
@@ -58,7 +59,7 @@ struct ConnectionsContent {
         cards = history.cards
         plex = history.plex
         groups = history.groups
-        howItWorks = history.howItWorks
+        howItWorks = nil
         opens = history.opens
         done = history.words.done
         unreachable = history.words.unreachable

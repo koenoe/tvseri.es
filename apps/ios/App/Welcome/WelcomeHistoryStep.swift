@@ -13,7 +13,6 @@ struct WelcomeHistoryStep: View {
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
-    @State private var howItWorks = false
 
     var body: some View {
         ScrollView {
@@ -33,15 +32,6 @@ struct WelcomeHistoryStep: View {
         .scrollIndicators(.hidden)
         .defaultScrollAnchor(.center, for: .alignment)
         .task { await data.loadWelcomeHistory(model) }
-        .sheet(isPresented: $howItWorks) {
-            if let history = data.welcomeHistory {
-                ScrollView {
-                    HowItWorksView(words: history.howItWorks, cards: history.cards)
-                        .padding(Spacing.s24)
-                }
-                .presentationDragIndicator(.visible)
-            }
-        }
     }
 
     @ViewBuilder
@@ -50,15 +40,14 @@ struct WelcomeHistoryStep: View {
             ConnectedAppsList(
                 content: ConnectionsContent(history: history),
                 data: data,
-                reload: { await data.loadWelcomeHistory(model, joining: false) },
-                onHowItWorks: { howItWorks = true }
+                reload: { await data.loadWelcomeHistory(model, joining: false) }
             )
         } else if data.welcomeHistoryFailed {
             RetryLine(message: "\(welcome.history.title) didn\u{2019}t load.") {
                 await data.loadWelcomeHistory(model)
             }
         } else {
-            ConnectedAppsList(content: .welcomeGhost, data: data, reload: {}, onHowItWorks: {})
+            ConnectedAppsList(content: .welcomeGhost, data: data, reload: {})
                 .placeholderState()
                 .allowsHitTesting(false)
         }

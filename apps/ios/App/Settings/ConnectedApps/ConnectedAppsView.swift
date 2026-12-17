@@ -44,7 +44,6 @@ struct ConnectedAppsView: View {
     private struct Connecting: Identifiable {
         let card: ConnectionCard
         let signIn: ConnectionCard.SignIn
-        let web: ConnectionWebPage
         var id: String { card.id }
     }
 
@@ -83,7 +82,6 @@ struct ConnectedAppsView: View {
             ConnectionSignInSheet(
                 service: connecting.card.id,
                 signIn: connecting.signIn,
-                web: connecting.web,
                 done: data.connectedApps?.words.done ?? "",
                 unreachable: data.connectedApps?.words.unreachable ?? ""
             ) { outcome in
@@ -148,7 +146,7 @@ struct ConnectedAppsView: View {
             onToggle: { toggle(card) },
             onConnect: {
                 guard let signIn = card.signIn else { return }
-                connecting = Connecting(card: card, signIn: signIn, web: ConnectionWebPage(signIn: signIn))
+                connecting = Connecting(card: card, signIn: signIn)
             },
             onSyncNow: { scope in syncNow(card, scope: scope) },
             onDisconnect: {

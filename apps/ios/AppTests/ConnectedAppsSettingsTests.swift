@@ -270,7 +270,7 @@ extension WindowSuites {
             let signIn = try Self.blankSignIn()
             // The sheet as the window's root: a cover in a pose window lays
             // its bars out against the simulator's own scene, not the pose.
-            let sheet = ConnectionSignInSheet(service: "netflix", signIn: signIn, web: ConnectionWebPage(signIn: signIn), done: "Done", unreachable: "") { _ in }
+            let sheet = ConnectionSignInSheet(service: "netflix", signIn: signIn, done: "Done", unreachable: "") { _ in }
                 .environment(model)
             AccessibilityTree.enable()
             let window = try SnapshotWindow.show(sheet, in: pose)
@@ -307,10 +307,10 @@ extension WindowSuites {
             try await SceneOrientation.turn(scene, to: upright ? .portrait : .landscapeRight)
         }
 
-        /// Connect's cover slides in without a dropped frame: the page, made
-        /// at the tap, attaches only once the cover rests, where its web
-        /// process's start (about 100 ms) no longer lands in the animation.
-        /// That start is measured apart, after the slide.
+        /// Connect's cover slides in without a dropped frame: the page is made
+        /// and attached only once the cover rests, so WebKit's start never
+        /// lands on the tap or in the animation. That start is measured
+        /// apart, after the slide.
         @Test func theSignInSlidesInWithoutADroppedFrame() async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == "tall" })
             let model = DemoServices.model(.signedIn)
@@ -319,34 +319,24 @@ extension WindowSuites {
             let host = CoverHost()
             let window = try SnapshotWindow.show(
                 CoverHostView(host: host) {
-                    ConnectionSignInSheet(service: "netflix", signIn: signIn, web: $0, done: "Done", unreachable: "") { _ in }
+                    ConnectionSignInSheet(service: "netflix", signIn: signIn, done: "Done", unreachable: "") { _ in }
                         .environment(model)
                 },
                 in: pose
             )
             defer { window.isHidden = true }
             // Warm, once: WebKit's first start in a launch is not the slide's
-            host.web = ConnectionWebPage(signIn: signIn)
+            host.shown = true
             _ = await SnapshotWindow.frames(until: { Self.webView(in: window) != nil }, limit: 600)
-            host.web = nil
+            host.shown = false
             _ = await SnapshotWindow.frames(until: { window.rootViewController?.presentedViewController == nil }, limit: 600)
             _ = await SnapshotWindow.settle()
 
-            // The tap's own work, before anything moves: the page is made
-            let tap = MainThreadWatch("sign-in tap")
-            let page = ConnectionWebPage(signIn: signIn)
-            let made = tap.stop()
-            // What the sheet reads of the page as it builds
-            let reads = MainThreadWatch("sign-in reads")
-            let readStart = ContinuousClock.now
-            _ = (page.page.backForwardList.backList.isEmpty, page.page.isLoading, page.page.url)
-            let read = readStart.duration(to: .now)
-            _ = reads.stop()
             let clock = ContinuousClock()
             let tapped = clock.now
             let frames = FrameGaps()
             let watch = MainThreadWatch("sign-in slide")
-            host.web = page
+            host.shown = true
             var coordinator: UIViewControllerTransitionCoordinator?
             _ = await SnapshotWindow.frames(until: {
                 coordinator = window.rootViewController?.presentedViewController?.transitionCoordinator
@@ -370,13 +360,13 @@ extension WindowSuites {
             _ = await SnapshotWindow.frames(until: { Self.webView(in: window) != nil }, limit: 600)
             _ = await SnapshotWindow.settle()
             let attach = attachWatch.stop()
-            host.web = nil
+            host.shown = false
             _ = await SnapshotWindow.frames(until: { window.rootViewController?.presentedViewController == nil }, limit: 600)
 
             // Where the main thread's longest wait fell: before the first
             // frame is the cover's build on the tap, inside the slide a stall
             Self.record("sign-in timeline from the tap: first frame at \(slide.firstFrame.ms) ms, the slide seen running at \(sliding.ms) ms, at rest at \(rested.ms) ms; the longest main-thread wait (\(atRest.wait.ms) ms) began at \(atRest.waitStart.ms) ms")
-            Self.record("sign-in slide: \(slide.frames) frames at \(Int(slide.rate)) Hz, \(slide.dropped) dropped, longest frame \(slide.longest.ms) ms, longest main-thread wait \(slideWait.ms) ms; the page made at the tap in \(made.ms) ms, its back list read in \(read.ms) ms, and attached after the slide, its start \(attach.ms) ms")
+            Self.record("sign-in slide: \(slide.frames) frames at \(Int(slide.rate)) Hz, \(slide.dropped) dropped, longest frame \(slide.longest.ms) ms, longest main-thread wait \(slideWait.ms) ms; the page made and attached after the slide, its start \(attach.ms) ms")
             #expect(!attachedEarly, "the page attached inside the slide")
             #expect(slide.frames > 0)
             #expect(slide.dropped == 0, "\(slide.dropped) frames dropped in the slide (longest \(slide.longest.ms) ms)")

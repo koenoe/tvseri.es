@@ -5,21 +5,19 @@ import SwiftUI
 /// (`fullScreenCover`, animated), for a test that times the slide.
 @MainActor @Observable
 final class CoverHost {
-    var web: ConnectionWebPage?
+    var shown = false
 }
 
 struct CoverHostView<Sheet: View>: View {
     let host: CoverHost
-    @ViewBuilder let sheet: (ConnectionWebPage) -> Sheet
+    @ViewBuilder let sheet: () -> Sheet
 
     var body: some View {
         Color.black
-            .fullScreenCover(isPresented: presented) {
-                if let web = host.web { sheet(web) }
-            }
+            .fullScreenCover(isPresented: presented) { sheet() }
     }
 
     private var presented: Binding<Bool> {
-        Binding { host.web != nil } set: { if !$0 { host.web = nil } }
+        Binding { host.shown } set: { host.shown = $0 }
     }
 }

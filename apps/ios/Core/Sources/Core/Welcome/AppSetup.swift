@@ -114,8 +114,7 @@ public struct AppSetup: Decodable, Sendable, Equatable {
     public var count: String
     public var doneCount: Int
     public var empty: Empties
-    /// Nil until the server sends it: the card then has no close
-    public var close: Close?
+    public var close: Close
     /// Current username shown in the username preview stage (when known).
     public var handle: String?
     /// Next step headline, e.g. "Bring in your watch history".
@@ -135,6 +134,7 @@ public struct AppSetup: Decodable, Sendable, Equatable {
         action: String,
         bars: [Bar],
         body: String = "",
+        close: Close,
         count: String,
         doneCount: Int,
         empty: Empties,
@@ -150,6 +150,7 @@ public struct AppSetup: Decodable, Sendable, Equatable {
         self.action = action
         self.bars = bars
         self.body = body
+        self.close = close
         self.count = count
         self.doneCount = doneCount
         self.empty = empty
@@ -176,7 +177,7 @@ public struct AppSetup: Decodable, Sendable, Equatable {
         count = try c.decode(String.self, forKey: .count)
         doneCount = try c.decode(Int.self, forKey: .doneCount)
         empty = try c.decode(Empties.self, forKey: .empty)
-        close = try c.decodeIfPresent(Close.self, forKey: .close)
+        close = try c.decode(Close.self, forKey: .close)
         handle = try c.decodeIfPresent(String.self, forKey: .handle)
         heading = try c.decode(String.self, forKey: .heading)
         line = try c.decode(String.self, forKey: .line)

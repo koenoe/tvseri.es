@@ -74,9 +74,9 @@ struct FinishSettingUpRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         // After the CTA in reading order: drawn last
         .overlay(alignment: .topTrailing) {
-            if let close = setup.close, !isGhost {
+            if !isGhost {
                 // Centred on the eyebrow's first line: padding + 12 down
-                SetupCloseButton(label: close.label) { closeSetup(close) }
+                SetupCloseButton(label: setup.close.label) { closeSetup(setup.close) }
                     .padding(.top, kitWide ? 22 : 18)
                     .padding(.trailing, kitWide ? 16 : 12)
             }
@@ -139,7 +139,7 @@ struct FinishSettingUpRow: View {
                 progress
             }
         }
-        .padding(.trailing, setup.close == nil ? 0 : 36)
+        .padding(.trailing, 36)
     }
 
     /// Setup ends for good (spec §1.9): the card leaves as what's under it

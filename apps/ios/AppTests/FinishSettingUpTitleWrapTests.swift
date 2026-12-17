@@ -14,6 +14,7 @@ extension WindowSuites {
             action: "Pick services",
             bars: [SetupPart.services, .watching, .watched, .username, .history].map { .init(done: false, part: $0) },
             body: "Pick the services you use. Every series page then says whether it’s on one of yours.",
+            close: .init(label: "Close Finish setting up", toast: "Setup closed. You can connect a service any time in Settings.", undo: "Undo"),
             count: "0 of 5",
             doneCount: 0,
             empty: .init(

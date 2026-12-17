@@ -232,7 +232,7 @@ extension WindowSuites {
         @Test(arguments: [false, true])
         func closingSetupTakesTheCardAwayAndUndoBringsItBack(_ refused: Bool) async throws {
             let setup = try #require(try Self.historyNext())
-            let close = try #require(setup.close)
+            let close = setup.close
             let model = DemoServices.model(.signedIn, failures: refused ? ["PUT /api/app/me/welcome": 500] : [:])
             await model.refresh()
             let synced = try JSONDecoder().decode(HomeMe.self, from: Data(Self.contract("home-me/member-synced.json").utf8))
@@ -503,7 +503,6 @@ extension WindowSuites {
             setup["body"] = "Connect a service and every episode you’ve watched there comes in with its date, then each new one as you watch."
             setup["action"] = "Connect a service"
             setup["line"] = "Your history next · 4 of 5 done"
-            setup["close"] = ["label": "Close Finish setting up", "toast": "Setup closed. You can connect a service any time in Settings.", "undo": "Undo"]
             return try JSONDecoder().decode(AppSetup.self, from: Data(text(setup).utf8))
         }
 

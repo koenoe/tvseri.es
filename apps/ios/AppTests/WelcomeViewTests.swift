@@ -148,6 +148,7 @@ extension WindowSuites {
                 body: next == .history
                     ? "Connect a service and every episode you’ve watched there comes in with its date, then each new one as you watch."
                     : "Pick the services you use. Every series page then says whether it’s on one of yours.",
+                close: .init(label: "Close Finish setting up", toast: "Setup closed. You can connect a service any time in Settings.", undo: "Undo"),
                 count: "\(done) of 5",
                 doneCount: done,
                 empty: .init(

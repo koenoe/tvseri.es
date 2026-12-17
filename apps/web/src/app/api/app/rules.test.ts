@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { isFirstSignIn } from '@/auth/firstSignIn';
 import { syncedWhen } from '@/components/up-next/upNextCopy';
-import { formatMoment } from '@/lib/connections/relativeTime';
+import { formatMoment, type MomentStyle } from '@/lib/connections/relativeTime';
 import { barHeight, dayName, weekOf } from '@/lib/connections/scrobbleWeek';
 import { countdownOf } from '@/lib/format/countdown';
 import { formatWhen } from '@/lib/format/when';
@@ -73,7 +73,7 @@ describe('contract/rules/relative-date', () => {
     );
   });
 
-  it('formatMoment: a status line’s moment with its clock, in the viewer’s zone', async () => {
+  it('formatMoment: a moment with its clock in each style the answers name, in the viewer’s zone', async () => {
     // The day the clocks go back in London (01:00 UTC), and around it
     const now = at('2026-10-25T12:00:00Z');
     const table: ReadonlyArray<readonly [number, number, string]> = [
@@ -93,15 +93,24 @@ describe('contract/rules/relative-date', () => {
         'Pacific/Kiritimati',
       ],
     ];
+    const styles: ReadonlyArray<MomentStyle> = [
+      'at',
+      'day',
+      'day-first',
+      'time-first',
+    ];
     await expectRule(
       'formatMoment',
-      '"today at 21:14", "yesterday at 22:40", "Wed at 21:05", "Nov 8 at 21:05", "Jan 8, 2025 at 21:05": a status line\'s moment (Connected apps\' last sync). The day is the viewer\'s (zone, IANA), the clock 24-hour. at and now are epoch ms.',
-      table.map(([when, now, zone]) => ({
-        at: when,
-        expected: formatMoment(when, now, 'at', zone),
-        now,
-        zone,
-      })),
+      'A moment in the style its answer names (AppMoment.style, after its prefix): at "today at 21:14", "yesterday at 22:40", "Wed at 21:05", "Nov 8 at 21:05", "Jan 8, 2025 at 21:05" (a status line: Last sync, Watched); day the day alone, "today", "Oct 2" (a date line: Not this show); day-first "Today, 21:14", "Yesterday, 22:40", "Nov 8, 21:05" (lists: the live marks, the spotlight); time-first "21:14 today", "21:05 Wed" (nav lines: Plex receiving). The day is the viewer\'s (zone, IANA), the clock 24-hour. at and now are epoch ms.',
+      styles.flatMap((style) =>
+        table.map(([when, now, zone]) => ({
+          at: when,
+          expected: formatMoment(when, now, style, zone),
+          now,
+          style,
+          zone,
+        })),
+      ),
     );
   });
 

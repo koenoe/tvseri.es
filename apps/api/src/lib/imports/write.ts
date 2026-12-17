@@ -29,6 +29,8 @@ export const planBatch = async (
   const seen = new Set<string>();
   const toWrite: ImportBatch[number][] = [];
   const alreadyWatched: { seriesId: number; code: string }[] = [];
+  /** The series of the episodes counted as written before (`ownImportId`) */
+  const alreadyWrittenSeries = new Set<number>();
   let alreadyWritten = 0;
 
   for (const item of batch) {
@@ -48,6 +50,7 @@ export const planBatch = async (
       watched.watchedAt === item.watchedAt
     ) {
       alreadyWritten += 1;
+      alreadyWrittenSeries.add(item.tvSeries.id);
     } else if (watched) {
       alreadyWatched.push({
         code: episodeCode(item.episode),
@@ -58,7 +61,7 @@ export const planBatch = async (
     }
   }
 
-  return { alreadyWatched, alreadyWritten, toWrite };
+  return { alreadyWatched, alreadyWritten, alreadyWrittenSeries, toWrite };
 };
 
 /**
@@ -85,12 +88,15 @@ export const writeWatchedBatch = async (
     /** A sync knows where it was watched */
     watchProvider?: WatchProvider;
   }> = {},
-): Promise<ImportBatchResult> => {
-  const { alreadyWatched, alreadyWritten, toWrite } = await planBatch(
-    userId,
-    batch,
-    countOwnWrites ? importId : undefined,
-  );
+): Promise<
+  ImportBatchResult &
+    Readonly<{
+      /** The series of the episodes counted as written, each once */
+      writtenSeries: ReadonlySet<number>;
+    }>
+> => {
+  const { alreadyWatched, alreadyWritten, alreadyWrittenSeries, toWrite } =
+    await planBatch(userId, batch, countOwnWrites ? importId : undefined);
 
   if (toWrite.length > 0) {
     await beforeWrite?.();
@@ -108,5 +114,9 @@ export const writeWatchedBatch = async (
   return {
     skipped: alreadyWatched.length,
     written: toWrite.length + alreadyWritten,
+    writtenSeries: new Set([
+      ...alreadyWrittenSeries,
+      ...toWrite.map((item) => item.tvSeries.id),
+    ]),
   };
 };

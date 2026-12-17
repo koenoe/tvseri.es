@@ -3,7 +3,7 @@ import 'server-only';
 import type { AppPlexCard, WebhookStatus } from '@tvseri.es/schemas';
 
 import { APP_NAMES } from '@/components/brand/appNames';
-import { appSurface, plexLook, STATE_DOT } from '@/lib/connections/appState';
+import { appSurface, passDot, plexLook } from '@/lib/connections/appState';
 import { plexCardPill } from '@/lib/connections/cardPill';
 import { plexCardPlan } from '@/lib/connections/plexCard';
 import {
@@ -15,8 +15,19 @@ import {
 import { plexStateOf } from '@/lib/connections/plexState';
 import { onlyLabel, PLEX_WORDS } from '@/lib/connections/plexWords';
 import { PLEX_APP_COLOURS } from '@/lib/connections/services/app';
+import { passColours } from '@/lib/connections/services/lit';
 import { TOKEN_MASK, webhookUrlPrefix } from '@/lib/connections/webhookUrl';
 import getBaseUrl from '@/lib/getBaseUrl';
+
+import { loadPassReads, type PassReads } from './passReads';
+
+/** Plex's pass reads from its status: its last scrobble and week; null with none */
+export const loadPlexReads = (
+  status: WebhookStatus | null,
+): Promise<PassReads | null> =>
+  status?.connected && status.recent.length > 0
+    ? loadPassReads(APP_NAMES.plex, PLEX_WORDS.activityHeading, status)
+    : Promise.resolve(null);
 
 /**
  * Plex's card for the native app, as the web's `PlexPanel` draws it from
@@ -25,7 +36,11 @@ import getBaseUrl from '@/lib/getBaseUrl';
  * its token (never the token), and the words of every control, so the app
  * picks no string itself.
  */
-export function plexCardAnswer(status: WebhookStatus): AppPlexCard {
+export function plexCardAnswer(
+  status: WebhookStatus,
+  /** Its last scrobble with the series' poster, and its week (`loadPlexReads`) */
+  reads: PassReads | null = null,
+): AppPlexCard {
   const { panel } = plexCardPlan(status);
   const state = plexStateOf(status);
   const look = plexLook(state, panel.lastReceivedAt !== null);
@@ -34,8 +49,11 @@ export function plexCardAnswer(status: WebhookStatus): AppPlexCard {
   const { create, disconnect, newUrl, pause, url, who } = PLEX_WORDS;
   return {
     actions: connected ? { disconnect, newUrl } : null,
-    colours: PLEX_APP_COLOURS,
+    colours: passColours(PLEX_APP_COLOURS),
     create: connected ? null : create,
+    // Once a play arrived: Plex's live pass
+    lastWatched:
+      look === 'on' || look === 'paused' ? (reads?.lastWatched ?? null) : null,
     name: APP_NAMES.plex,
     options: connected
       ? {
@@ -55,11 +73,13 @@ export function plexCardAnswer(status: WebhookStatus): AppPlexCard {
           },
         }
       : null,
-    pill: plexCardPill(look),
+    // Only Connected: a refused URL's status line says it
+    pill: look === 'broken' ? null : plexCardPill(look),
     state,
     status: {
+      after: null,
       at: state === 'on' ? panel.lastReceivedAt : null,
-      dot: STATE_DOT[state],
+      dot: passDot(state, { need: state === 'broken', running: false }),
       strong: state === 'on',
       text: STATUS_TEXT[state],
     },
@@ -77,5 +97,6 @@ export function plexCardAnswer(status: WebhookStatus): AppPlexCard {
           words: url,
         }
       : null,
+    week: look === 'on' ? (reads?.week ?? null) : null,
   };
 }

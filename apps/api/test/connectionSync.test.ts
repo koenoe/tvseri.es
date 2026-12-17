@@ -1055,6 +1055,53 @@ describe('a sync run', () => {
     expect((await status()).sync).toMatchObject({ state: 'ok', written: 2 });
   });
 
+  it('counts the series a run wrote, each once, across a resumed chain', async () => {
+    await seedConnection();
+    pages = [
+      [episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)],
+      [{ nothing: 'here' }],
+    ];
+    await syncNow();
+    expect(await runQueued()).toBe('failed');
+    sqsMessages.length = 0;
+    pages = [
+      [{ nothing: 'here' }],
+      [episode(102, 'Show One', 'Season 1', 'Episode 2', NOW - 2 * DAY)],
+    ];
+    await syncNow();
+    expect(await runQueued()).toBe('done');
+    // Two episodes of one series, the second written by the resumed run
+    expect((await status()).sync).toMatchObject({ series: 1, written: 2 });
+    const { connections } = (await (
+      await request('/me/connections', { as: USER_ID })
+    ).json()) as { connections: Array<{ sync: unknown }> };
+    expect(connections[0]?.sync).toMatchObject({ series: 1, written: 2 });
+  });
+
+  it('counts no series on a run stored before it was counted, nor on its resumed runs', async () => {
+    await seedConnection();
+    pages = [
+      [episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)],
+      [{ nothing: 'here' }],
+    ];
+    await syncNow();
+    // As stored before the count: no series kept
+    const { seriesIds: _, ...older } =
+      (await getConnection(USER_ID, 'netflix'))?.sync ?? {};
+    seedRun(older);
+    expect(await runQueued()).toBe('failed');
+    sqsMessages.length = 0;
+    pages = [
+      [{ nothing: 'here' }],
+      [episode(102, 'Show One', 'Season 1', 'Episode 2', NOW - 2 * DAY)],
+    ];
+    await syncNow();
+    expect(await runQueued()).toBe('done');
+    // A part count would read as the whole: none is said
+    expect((await status()).sync).toMatchObject({ written: 2 });
+    expect((await status()).sync).not.toHaveProperty('series');
+  });
+
   it('pauses on a busy Netflix, and fails on the third refusal in a row', async () => {
     await seedConnection();
     pages = [429];

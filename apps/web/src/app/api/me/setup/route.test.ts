@@ -54,7 +54,7 @@ describe('GET /api/me/setup', () => {
     expect(res.headers.get('cache-control')).toBe('private, no-store');
     expect(readSetup).toHaveBeenCalledWith('token-a');
     expect(await res.json()).toEqual({
-      setup: { count: '4 of 5', next: 'history' },
+      setup: { count: '4 of 5 done', next: 'history' },
     });
   });
 

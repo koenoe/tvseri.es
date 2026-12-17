@@ -9,10 +9,12 @@ import { marshall } from '@aws-sdk/util-dynamodb';
 import {
   type ConnectionService,
   type ConnectionSyncError,
+  ConnectionSyncRunSchema,
   isManualSync,
 } from '@tvseri.es/schemas';
 import { DAY_MS } from '@tvseri.es/utils';
 import { Resource } from 'sst';
+import * as v from 'valibot';
 
 import { transactIf, writeIf } from '../conditional';
 import type { StoredSync } from './index';
@@ -36,6 +38,16 @@ export const isSyncStalled = (
 ): boolean =>
   (sync.state === 'queued' || sync.state === 'running') &&
   sync.heartbeatAt < now - SYNC_STALE_MS;
+
+/**
+ * A run as its card reads it: what it did, its series counted once (none on
+ * a chain begun before they were), and whether it went quiet
+ */
+export const runForCard = (sync: StoredSync) => ({
+  ...v.parse(ConnectionSyncRunSchema, sync),
+  ...(sync.seriesIds && { series: sync.seriesIds.length }),
+  stalled: isSyncStalled(sync),
+});
 
 /** Later syncs read back past the last synced watch date by this much */
 const OVERLAP_MS = 2 * DAY_MS;
@@ -90,6 +102,7 @@ export const nextSync = (
         newest: previous.newest,
         notThisShow: previous.notThisShow,
         page: previous.page,
+        seriesIds: previous.seriesIds,
         since: previous.since,
         skipped: previous.skipped,
         stopBefore: previous.stopBefore,
@@ -122,6 +135,7 @@ const freshSync = (
     page: 0,
     requestedAt: now,
     runId,
+    seriesIds: [],
     skipped: 0,
     state: 'queued',
     ...(scope && { since: scope.since }),

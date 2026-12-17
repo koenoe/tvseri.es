@@ -3,6 +3,7 @@ import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import {
   CONNECTION_SERVICES,
   episodeCode,
+  isServiceSource,
   type PaginationOptions,
   PLEX_PROVIDER_NAME,
   type RecentScrobble,
@@ -14,6 +15,7 @@ import {
   type WatchSource,
   type WatchSourceCounts,
   type WatchSourceFields,
+  type WatchSourceFilter,
   watchSourceOf,
 } from '@tvseri.es/schemas';
 import {
@@ -713,13 +715,49 @@ export const getWatched = async <
   };
 };
 
+/** Every streaming sync's rows and Plex's: what the member's services brought in */
+const servicesFilter = () => {
+  const sources = Object.fromEntries(
+    WATCH_SOURCES.filter(isServiceSource).map((source, index) => [
+      `:src${index}`,
+      source,
+    ]),
+  );
+  const tags = Object.fromEntries(
+    CONNECTION_SERVICES.map((each, index) => [
+      `:tag${index}`,
+      syncTagPrefix(each),
+    ]),
+  );
+  const tagged = Object.keys(tags)
+    .map((tag) => `begins_with(#imp, ${tag})`)
+    .join(' OR ');
+  return {
+    ExpressionAttributeNames: {
+      '#imp': 'importId',
+      '#prov': 'watchProviderName',
+      '#src': 'source',
+    },
+    ExpressionAttributeValues: {
+      ...sources,
+      ...tags,
+      ':plex': PLEX_PROVIDER_NAME,
+    },
+    // Stored, or read from an older record as `watchSourceOf` reads it
+    FilterExpression: `(#src IN (${Object.keys(sources).join(', ')}) OR (attribute_not_exists(#src) AND (${tagged} OR (attribute_not_exists(#imp) AND #prov = :plex))))`,
+  };
+};
+
 /**
  * A FilterExpression keeping the items `watchSourceOf` gives `source`: its
  * stored value, or for an older item without one what its import id or
  * provider says. Every import id stored is a UUID or a sync tag (both are
  * validated before a write), so "an import id that is no sync tag" is a CSV.
  */
-const sourceFilter = (source: WatchSource) => {
+const sourceFilter = (source: WatchSourceFilter) => {
+  if (source === 'services') {
+    return servicesFilter();
+  }
   const names = { '#imp': 'importId', '#src': 'source' };
   const values = { ':src': source };
   const older = (condition: string) =>
@@ -790,7 +828,7 @@ const historyKeyOf = (item: Readonly<Record<string, AttributeValue>>) =>
 
 const sourceQuery = (
   input: Readonly<{
-    from: WatchSource;
+    from: WatchSourceFilter;
     key: Pick<
       QueryInput,
       'ExpressionAttributeValues' | 'KeyConditionExpression'
@@ -825,7 +863,7 @@ const sourceQuery = (
 export const getWatchedFrom = async (
   input: Readonly<{
     userId: string;
-    from: WatchSource;
+    from: WatchSourceFilter;
     startDate?: Date;
     endDate?: Date;
     options?: Omit<PaginationOptions, 'sortBy'>;
@@ -874,7 +912,11 @@ export const getWatchedFrom = async (
  * within SOURCE_SCAN_CAP items
  */
 export const nearestWatchFrom = async (
-  input: Readonly<{ after: number; from: WatchSource; userId: string }>,
+  input: Readonly<{
+    after: number;
+    from: WatchSourceFilter;
+    userId: string;
+  }>,
 ): Promise<number | null> => {
   let scanned = 0;
   for await (const page of queryPages(

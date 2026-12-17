@@ -37,9 +37,10 @@ extension StatusDot.Kind {
     /// The server's mark; `brand` fills the receiving dot
     init(_ dot: ConnectionCard.Status.Dot, brand: String) {
         switch dot {
-        case .none: self = .none
+        // A fault reads as the ring it was, a run as the brand's dot, until the pass draws its own
+        case .none, .need: self = .none
         case .wait: self = .wait
-        case .receiving: self = .receiving(Color(hex: brand, fallback: .white))
+        case .receiving, .running: self = .receiving(Color(hex: brand, fallback: .white))
         case .paused: self = .paused
         case .dash: self = .dash
         }

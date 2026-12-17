@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { HistoryPage, Page, WatchSource } from '@tvseri.es/schemas';
+import type { HistoryPage, Page, WatchSourceFilter } from '@tvseri.es/schemas';
 
 import { apiFetch } from '@/lib/api/client';
 
@@ -60,7 +60,7 @@ export async function loadHistoryPage({
   Readonly<{
     startDate?: string;
     endDate?: string;
-    from?: WatchSource;
+    from?: WatchSourceFilter;
     openImport?: string | null;
   }>): Promise<HistoryDiaryPage> {
   const items: DiaryItem[] = [];

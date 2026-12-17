@@ -179,8 +179,10 @@ const writeMatches = async (
   sync: StoredSync,
   items: ReadonlyArray<ImportBatch[number]>,
   afterBatch?: (from: number, count: number) => Promise<unknown>,
-): Promise<Pick<StoredSync, 'skipped' | 'written'>> => {
+): Promise<Pick<StoredSync, 'seriesIds' | 'skipped' | 'written'>> => {
   let { skipped, written } = sync;
+  // A chain begun before series were counted keeps counting none
+  const series = sync.seriesIds && new Set(sync.seriesIds);
   let from = 0;
   for (const batch of chunk(items, WRITE_BATCH)) {
     const result = await writeWatchedBatch(
@@ -191,10 +193,13 @@ const writeMatches = async (
     );
     written += result.written;
     skipped += result.skipped;
+    for (const id of result.writtenSeries) {
+      series?.add(id);
+    }
     await afterBatch?.(from, batch.length);
     from += batch.length;
   }
-  return { skipped, written };
+  return { seriesIds: series && [...series], skipped, written };
 };
 
 /**

@@ -5,12 +5,13 @@ import {
 
 import { apiFetch } from '@/lib/api/client';
 import { loadPlexStatus } from '@/lib/connections/loadPlex';
-import { loadConnectionStatusOrNull } from '@/lib/connections/loadStatuses';
 import { readSetup } from '@/lib/welcome/account';
 import { loadBroughtIn } from '@/lib/welcome/broughtIn';
 import { historySettled } from '@/lib/welcome/setup';
 
 import { appRoute } from '../../_lib/appRoute';
+import { loadLinkedReads } from '../../_lib/settings/passReads';
+import { loadPlexReads } from '../../_lib/settings/plexAnswer';
 import {
   welcomeHistoryAnswer,
   welcomeOrder,
@@ -37,16 +38,19 @@ export const GET = appRoute(async (viewer): Promise<AppWelcomeHistory> => {
   ]);
   const picked = user?.watchProviders ?? [];
   const linked = new Set(connections.map((one) => one.service));
-  const statuses = await Promise.all(
-    welcomeOrder(picked)
-      .filter((service) => linked.has(service))
-      .map((service) => loadConnectionStatusOrNull(accessToken, service)),
-  );
+  const [{ passes, statuses }, plexReads] = await Promise.all([
+    loadLinkedReads(
+      accessToken,
+      welcomeOrder(picked).filter((service) => linked.has(service)),
+    ),
+    loadPlexReads(plex),
+  ]);
   return welcomeHistoryAnswer({
     broughtIn: await loadBroughtIn(statuses),
     done: setup ? historySettled(setup) : false,
     picked,
     plex,
+    reads: { passes, plex: plexReads },
     role: user?.role,
     summaries: connections,
   });

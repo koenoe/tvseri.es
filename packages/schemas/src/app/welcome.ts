@@ -47,7 +47,7 @@ export const AppSetupSchema = v.strictObject({
   bars: v.array(AppSetupBarSchema),
   /** Short explanation of what the next step unlocks */
   body: v.string(),
-  /** "2 of 5" */
+  /** "2 of 5 done" */
   count: v.string(),
   doneCount: v.number(),
   empty: v.strictObject({

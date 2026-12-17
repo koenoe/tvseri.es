@@ -37,6 +37,8 @@ const MODULES = {
     import('@/lib/connections/scrobbleWeek'),
   'lib/connections/serviceOrder': () =>
     import('@/lib/connections/serviceOrder'),
+  'lib/connections/services/lit': () =>
+    import('@/lib/connections/services/lit'),
   'lib/connections/syncState': () => import('@/lib/connections/syncState'),
   'lib/connections/welcomeNeedingYou': () =>
     import('@/lib/connections/welcomeNeedingYou'),
@@ -99,6 +101,7 @@ const MODULES = {
   'lib/home/spotlightLineText': () => import('@/lib/home/spotlightLineText'),
   'lib/home/stillsCopy': () => import('@/lib/home/stillsCopy'),
   'lib/home/syncNote': () => import('@/lib/home/syncNote'),
+  'lib/home/syncStrip': () => import('@/lib/home/syncStrip'),
   'lib/home/thisWeek': () => import('@/lib/home/thisWeek'),
   'lib/home/versusCopy': () => import('@/lib/home/versusCopy'),
   'lib/home/versusRows': () => import('@/lib/home/versusRows'),

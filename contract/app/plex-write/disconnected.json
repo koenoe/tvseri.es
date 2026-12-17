@@ -7,17 +7,21 @@
       "pill": {
         "fill": "#e5a00d",
         "ink": "#1d1400"
-      }
+      },
+      "lit": 0.31,
+      "lit2": 0.16
     },
     "create": {
       "label": "Create my Plex URL",
       "toast": "Created your webhook URL: paste it into Plex. It works within a minute."
     },
+    "lastWatched": null,
     "name": "Plex",
     "options": null,
     "pill": null,
     "state": "none",
     "status": {
+      "after": null,
       "at": null,
       "dot": "none",
       "strong": false,
@@ -29,6 +33,7 @@
       "Paste it, Save Changes, and finish any episode: it shows up here."
     ],
     "surface": "available",
-    "url": null
+    "url": null,
+    "week": null
   }
 }

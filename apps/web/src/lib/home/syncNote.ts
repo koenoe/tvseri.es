@@ -86,7 +86,7 @@ const problemOf = (connection: ConnectionSummary): SyncProblemKind | null => {
     : 'sync-stopped';
 };
 
-const orderConnections = (
+export const orderConnections = (
   connections: ReadonlyArray<ConnectionSummary>,
   providers: ReadonlyArray<Readonly<{ id: number; name: string }>>,
 ): ReadonlyArray<ConnectionSummary> => {

@@ -103,7 +103,7 @@ describe('getSetup', () => {
   it('words a new member’s open setup, with the step Continue opens', async () => {
     answer(OPEN);
     await expect(getSetup(fresh, 'GB')).resolves.toMatchObject({
-      count: '1 of 5',
+      count: '1 of 5 done',
       line: 'What you’re watching next · 1 of 5 done',
       next: 'watching',
       title: 'Finish setting up',

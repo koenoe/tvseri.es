@@ -20,7 +20,7 @@ import {
 
 import { appError, appRoute } from '../../_lib/appRoute';
 import { activityAnswer } from '../../_lib/settings/connectionDetail';
-import { plexCardAnswer } from '../../_lib/settings/plexAnswer';
+import { loadPlexReads, plexCardAnswer } from '../../_lib/settings/plexAnswer';
 
 /**
  * Plex in the app: its open card's activity, and its writes, the web's
@@ -33,7 +33,9 @@ const replyFor = async ({
   accessToken,
 }: Pick<ViewerContext, 'accessToken'>): Promise<AppPlexReply> => {
   const status = await loadPlexStatus(accessToken);
-  return { plex: status && plexCardAnswer(status) };
+  return {
+    plex: status && plexCardAnswer(status, await loadPlexReads(status)),
+  };
 };
 
 /**

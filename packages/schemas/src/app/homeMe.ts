@@ -6,6 +6,7 @@ import {
   AppHomeSectionSchema,
   AppHomeTileSchema,
 } from './home';
+import { AppBrandColoursSchema, AppPassPosterSchema } from './lineParts';
 import { AppFactSchema } from './parts';
 import { AppContinueItemSchema, AppThisWeekItemSchema } from './profileParts';
 import { AppSetupSchema } from './welcome';
@@ -53,6 +54,31 @@ const AppSyncNoteSchema = v.strictObject({
   parts: v.array(AppSyncNotePartSchema),
   /** `need`: a service needs the viewer (white, a warning glyph) */
   tone: v.picklist(['calm', 'need']),
+});
+
+/**
+ * A first sync on Home, at the top of the column, below Continue watching
+ * (in its place without it): the pass's own edge. `running` while the run
+ * is under way ("**Netflix** is bringing in your history" / "**9
+ * episodes** so far"), then `first-done` for the rest of that UTC day
+ * ("**Netflix** · first sync done" / "**12 episodes** from 3 series").
+ * Leads to the service's pass in Connected apps.
+ */
+const AppSyncStripSchema = v.strictObject({
+  colours: AppBrandColoursSchema,
+  /** The episodes it brought in: line 2's number, to roll */
+  count: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  kind: v.picklist(['first-done', 'running']),
+  /** Line 2: the bold count and the words after it */
+  line: v.array(AppSyncNotePartSchema),
+  logo: v.string(),
+  /** The series it brought in, newest first */
+  posters: v.array(AppPassPosterSchema),
+  /** When the run was asked for, while it runs: read Home again at the cards' pace until it ends; null once done */
+  running: v.nullable(v.number()),
+  service: ConnectionServiceSchema,
+  /** Line 1: the bold service and the words after it */
+  title: v.array(AppSyncNotePartSchema),
 });
 
 /**
@@ -142,6 +168,8 @@ export const AppHomeMeSchema = v.strictObject({
   startedIds: v.array(v.number()),
   /** Null with nothing linked, nothing to say, or no Continue watching (the note sits in its head) */
   syncNote: v.nullable(AppSyncNoteSchema),
+  /** A first sync running or done today; null otherwise, Continue watching or not */
+  syncStrip: v.nullable(AppSyncStripSchema),
   /** [] when nothing airs this week */
   thisWeek: v.array(AppThisWeekItemSchema),
   /** This week's read failed: its failed row, not an empty week */

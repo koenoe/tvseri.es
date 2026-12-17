@@ -15,7 +15,7 @@ import {
 } from '@tvseri.es/schemas';
 import { CONNECTION_PROVIDERS, generateTmdbImageUrl } from '@tvseri.es/utils';
 import { appNeedingYou } from '@/lib/connections/appNeedingYou';
-import { appSurface, STATE_DOT } from '@/lib/connections/appState';
+import { appSurface, passDot } from '@/lib/connections/appState';
 import { serviceCardPill } from '@/lib/connections/cardPill';
 import {
   CONNECT_AGAIN,
@@ -47,10 +47,16 @@ import {
 import { syncLine } from '@/lib/connections/serviceSync';
 import { connectedService } from '@/lib/connections/services';
 import { appService } from '@/lib/connections/services/app';
-import { SINCE_LINES, sinceDefinitions } from '@/lib/connections/syncScope';
+import { passColours } from '@/lib/connections/services/lit';
+import {
+  SINCE_LINES,
+  sinceDefinitions,
+  sinceLine,
+} from '@/lib/connections/syncScope';
 import { isSyncing, syncStopped } from '@/lib/connections/syncState';
 import { linkFailureText } from '@/lib/extension/extension';
 
+import type { PassReads } from './passReads';
 import { plexCardAnswer } from './plexAnswer';
 
 /**
@@ -80,6 +86,48 @@ export const MEDIA_SERVER_GROUP: AppConnectedApps['groups']['mediaServer'] = {
 
 const SYNC_TITLE = 'Sync';
 const SYNC_NOW = 'Sync now';
+
+/** A first sync's arrivals on its pass */
+const BROUGHT_IN = {
+  empty: 'Series it finds land here.',
+  title: 'Brought in',
+} as const;
+
+/** "Brought in · 3"; no number on a run from before series were counted */
+const broughtInTitle = (count: number | null) =>
+  count === null ? BROUGHT_IN.title : `${BROUGHT_IN.title} · ${count}`;
+
+/**
+ * The pass's status line in the app (`passes-spec` §4.1), where it differs
+ * from the web's card: a first sync under way says so, and a steady link
+ * leads with its last sync, the profile after the moment. Otherwise the
+ * web's words (`serviceStatusText`).
+ */
+const statusWords = (
+  service: ReturnType<typeof connectedService>,
+  state: AppConnectionCard['state'],
+  facts: Facts | null,
+  stopped: boolean,
+  firstRunning: boolean,
+): Pick<AppConnectionCard['status'], 'after' | 'at' | 'text'> => {
+  const profile = facts?.profileName ?? null;
+  if (firstRunning) {
+    return {
+      after: null,
+      at: null,
+      text: `Syncing your ${service.name} history now…`,
+    };
+  }
+  const at = state === 'on' ? (facts?.lastSyncedAt ?? null) : null;
+  if (state === 'on' && !stopped && !isManualSync(service.id)) {
+    return { after: profile && ` · ${profile}`, at, text: 'Last sync ' };
+  }
+  return {
+    after: null,
+    at,
+    text: serviceStatusText(service, state, profile, stopped),
+  };
+};
 
 const GROUPS: AppConnectedApps['groups'] = {
   mediaServer: MEDIA_SERVER_GROUP,
@@ -162,6 +210,8 @@ export const cardOf = (
   id: ConnectionService,
   summary: ConnectionSummary | undefined,
   role: string | undefined,
+  /** Its status's reads, where it is linked and they answered */
+  reads?: PassReads | null,
 ): AppConnectionCard => {
   const signIn = appSignIn(id);
   const service = appWorded(id, signIn !== null);
@@ -192,6 +242,10 @@ export const cardOf = (
   // Only a first sync not yet started asks how far back
   const asks =
     syncNow && summary.lastSyncedAt === null && summary.sync === null;
+  // The first sync under way: the pass shows the run and what it brings in
+  const firstRunning = state === 'wait' && isSyncing(sync);
+  const firstSince = firstRunning ? sync?.since : undefined;
+  const series = sync?.series ?? null;
   const line = facts
     ? syncLine(
         service,
@@ -202,8 +256,18 @@ export const cardOf = (
     : null;
   const { profileTitle } = service.copy;
   const disconnect = disconnectWords(service.name);
+  // A pass's pill is only Connected or Unavailable: its status line says a fault
+  const pill = serviceCardPill(unavailable ? 'unavailable' : state, sync);
   return {
-    colours,
+    broughtIn: firstRunning
+      ? {
+          count: series,
+          empty: BROUGHT_IN.empty,
+          posters: [...(reads?.posters ?? [])],
+          title: broughtInTitle(series),
+        }
+      : null,
+    colours: passColours(colours),
     // Only where the app can sign in: no sign-in, no Connect
     connect:
       signIn === null
@@ -223,10 +287,14 @@ export const cardOf = (
       ? { short: MANUAL_SYNC_PILL.short, word: MANUAL_SYNC_PILL.word }
       : null,
     id,
+    lastWatched:
+      state === 'on' || state === 'signed-out'
+        ? (reads?.lastWatched ?? null)
+        : null,
     logo: generateTmdbImageUrl(CONNECTION_PROVIDERS[id].logoPath, 'w154'),
     name: service.name,
     note: unavailable ? service.copy.unavailable : null,
-    pill: serviceCardPill(unavailable ? 'unavailable' : state, sync),
+    pill: pill?.tone === 'warning' ? null : pill,
     profile:
       facts && profileTitle !== null
         ? { line: profileLine(facts), title: profileTitle }
@@ -237,6 +305,8 @@ export const cardOf = (
         : extensionOnly
           ? service.copy.syncFailed['signed-out']
           : app.reconnect,
+    // The open entries, as the web's "N to review": overflow is told, never listed
+    review: summary?.unresolvedCount ?? 0,
     scope: asks
       ? scopeOf(service.name, summary, service.copy.everything)
       : null,
@@ -244,16 +314,12 @@ export const cardOf = (
     signIn: state === 'none' || relink ? signIn : null,
     state,
     status: {
-      // `on`'s words end where the last sync's moment goes
-      at: state === 'on' ? (facts?.lastSyncedAt ?? null) : null,
-      dot: STATE_DOT[look],
+      ...statusWords(service, state, facts, stopped, firstRunning),
+      dot: passDot(look, {
+        need: state === 'signed-out',
+        running: isSyncing(sync),
+      }),
       strong: state === 'on' && !stopped,
-      text: serviceStatusText(
-        service,
-        state,
-        facts?.profileName ?? null,
-        stopped,
-      ),
     },
     steps: state === 'none' && !extensionOnly ? [...app.steps] : [],
     surface: appSurface(look),
@@ -267,11 +333,30 @@ export const cardOf = (
         facts?.lastSyncedAt == null
           ? null
           : { at: facts.lastSyncedAt, prefix: 'Last sync ', style: 'at' },
-      lead: line.lead,
+      // Never "No sync has run yet." beside a last sync: the run's record is gone
+      lead: sync === null && facts?.lastSyncedAt != null ? null : line.lead,
       running: sync && isSyncing(sync) ? sync.requestedAt : null,
+      series,
+      since:
+        firstSince === undefined
+          ? null
+          : {
+              at: firstSince,
+              // As How far back worded the choice; a day is the app's to word
+              line:
+                firstSince === null
+                  ? sinceLine(
+                      { kind: 'everything' },
+                      null,
+                      summary?.total ?? null,
+                      service.copy.everything,
+                    )
+                  : SINCE_LINES.since,
+            },
       title: SYNC_TITLE,
     },
     syncNow: syncNow ? SYNC_NOW : null,
+    week: state === 'on' ? (reads?.week ?? null) : null,
   };
 };
 
@@ -284,6 +369,11 @@ export function connectionsAnswer(
   plex: WebhookStatus | null,
   /** The viewer's role: who may Sync now is `canSyncNow`'s call */
   role?: string,
+  /** Each linked pass's reads, and Plex's (`loadLinkedReads`, `loadPlexReads`) */
+  reads: Readonly<{
+    passes: Readonly<Partial<Record<ConnectionService, PassReads | null>>>;
+    plex: PassReads | null;
+  }> = { passes: {}, plex: null },
 ): AppConnectedApps {
   const linked = new Map(summaries.map((one) => [one.service, one]));
   const statuses: ServiceStatuses = Object.fromEntries(
@@ -294,13 +384,15 @@ export function connectionsAnswer(
   const summary = connectedAppsSummary(plex, statuses);
   const moment = connectedAppsMoment(summary, plex);
   return {
-    cards: order.map((id) => cardOf(id, linked.get(id), role)),
+    cards: order.map((id) =>
+      cardOf(id, linked.get(id), role, reads.passes[id]),
+    ),
     groups: GROUPS,
     howItWorks: HOW_IT_WORKS_APP,
     lede: CONNECTIONS_LEDE,
     more,
     opens: opens === '' || opens === 'plex' ? null : opens,
-    plex: plex && plexCardAnswer(plex),
+    plex: plex && plexCardAnswer(plex, reads.plex),
     summary: connectedAppsText(summary),
     summaryAt: moment && { ...moment, style: 'time-first' },
     words: WORDS,

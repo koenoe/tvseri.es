@@ -21,6 +21,19 @@ export const STATE_DOT: Readonly<Record<AppState, StatusDot>> = {
   wait: 'wait',
 };
 
+/** A pass's dot in the app: the web's, plus a run under way and a fault */
+export type PassDot = StatusDot | 'need' | 'running';
+
+/**
+ * The one rule for a pass's dot in the app (`passes-spec` §5): a pass that
+ * needs the member (signed out, a refused Plex URL) says so first, then a
+ * run under way pulses; the rest is the web's dot for its look.
+ */
+export const passDot = (
+  look: AppState,
+  { need, running }: Readonly<{ need: boolean; running: boolean }>,
+): PassDot => (need ? 'need' : running ? 'running' : STATE_DOT[look]);
+
 /** The tinted panel, the filled pill: something has arrived. */
 export const isLive = (state: AppState): boolean =>
   state === 'on' || state === 'paused';

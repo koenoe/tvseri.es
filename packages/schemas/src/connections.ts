@@ -327,6 +327,11 @@ export const ConnectionSyncRunSchema = v.object({
 const ConnectionSyncSummarySchema = v.object({
   ...ConnectionSyncRunSchema.entries,
   /**
+   * The series the run wrote episodes of, each once ("12 episodes from 3
+   * series"); absent on a run stored before they were counted
+   */
+  series: v.optional(v.number()),
+  /**
    * Quiet past the API's stale limit: the run is dead, and Sync now may start
    * the next one, which carries on from it
    */

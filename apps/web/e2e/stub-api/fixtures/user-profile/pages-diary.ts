@@ -1,10 +1,11 @@
 import {
   type HistoryPage,
+  isServiceSource,
   type StatsDaily,
   type StatsMonth,
   type StatsYears,
   type WatchedItem,
-  WatchSourceSchema,
+  WatchSourceFilterSchema,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { fakeId } from '../fakeId.ts';
@@ -221,7 +222,8 @@ const parseDate = (value: string | null): number | null | undefined => {
  * `limit` clamped to 1..100 (default 20), a range only when both
  * `start_date` and `end_date` are set (inclusive), the cursor valid with the
  * same range. The cursor here is an offset (the API's is opaque). `from`:
- * only that source's watches (a bad one is a 400, as the API's schema);
+ * only that source's watches, `services` every sync's and Plex's (a bad
+ * one is a 400, as the API's schema);
  * a filtered range's first page also says when the source's nearest
  * watches outside it are (`newer`, `older`).
  */
@@ -244,11 +246,15 @@ export const watchedPage = (
     return { error: 'Invalid cursor' };
   }
   const fromParam = query.get('from');
-  if (fromParam !== null && !v.is(WatchSourceSchema, fromParam)) {
+  if (fromParam !== null && !v.is(WatchSourceFilterSchema, fromParam)) {
     return { error: 'Invalid from' };
   }
   const sourced = fromParam
-    ? all.filter((item) => item.source === fromParam)
+    ? all.filter((item) =>
+        fromParam === 'services'
+          ? item.source !== undefined && isServiceSource(item.source)
+          : item.source === fromParam,
+      )
     : all;
   const bounded = start !== undefined && end !== undefined;
   const ranged = bounded

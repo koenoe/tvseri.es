@@ -141,7 +141,7 @@ export const writeImportBatch = async (
     });
   }
 
-  return result;
+  return { skipped: result.skipped, written: result.written };
 };
 
 /**

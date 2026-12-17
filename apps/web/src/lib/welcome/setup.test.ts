@@ -33,7 +33,7 @@ describe('setupAnswer', () => {
     expect(setup).toMatchObject({
       action: 'Add series',
       body: 'Mark where you’re up to in the series you’re watching. Their next episodes show on Home and in Up next.',
-      count: '2 of 5',
+      count: '2 of 5 done',
       doneCount: 2,
       heading: 'Say what you’re watching',
       line: 'What you’re watching next · 2 of 5 done',

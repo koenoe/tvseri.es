@@ -9,7 +9,6 @@ import {
   type ConnectionStatus,
   type ConnectionSummaryList,
   ConnectionSyncRequestSchema,
-  ConnectionSyncRunSchema,
   canSyncNow,
   isManualSync,
   LinkCodeCancelRequestSchema,
@@ -42,7 +41,7 @@ import {
   matchedTitles,
   rememberNotThisShow,
 } from '@/lib/db/connections/notThisShow';
-import { isSyncStalled } from '@/lib/db/connections/sync';
+import { isSyncStalled, runForCard } from '@/lib/db/connections/sync';
 import {
   closeUnresolved,
   countUnresolved,
@@ -236,12 +235,7 @@ app.get(SERVICE, serviceParam, async (c) => {
     status: connection.status,
     // `stalled` is the claim's own test, so the card offers Sync now exactly
     // when the claim would take it
-    sync: connection.sync
-      ? {
-          ...v.parse(ConnectionSyncRunSchema, connection.sync),
-          stalled: isSyncStalled(connection.sync),
-        }
-      : null,
+    sync: connection.sync ? runForCard(connection.sync) : null,
     total: connection.total,
     unresolvedCount,
     week: [...marks.week],
@@ -334,7 +328,7 @@ app.post(
       { watchProvider: READERS[service].watchProvider },
     );
     const closed = await closeUnresolved(user.id, service, keys, 'resolvedAt');
-    return c.json({ ...result, closed });
+    return c.json({ closed, skipped: result.skipped, written: result.written });
   },
 );
 

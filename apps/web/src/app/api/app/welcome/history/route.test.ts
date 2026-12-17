@@ -180,6 +180,11 @@ describe('GET /api/app/welcome/history', () => {
     expect(body.done).toBe(false);
     expect(body.plex).toMatchObject({ state: 'none' });
     expect(body.broughtIn).toEqual({ tiles: [], title: 'Brought in · 0' });
+    expect(body.foot).toEqual({
+      label: 'Skip to Home',
+      line: null,
+      primary: false,
+    });
     await expectContract('welcome-history', 'nothing-linked', body);
   });
 
@@ -194,6 +199,12 @@ describe('GET /api/app/welcome/history', () => {
     // How far back and Sync now are on its card
     expect(body.cards[0].scope?.words.title).toBe('How far back');
     expect(body.unconnectable).toBeNull();
+    // Sync now still leads: leaving is the quiet choice
+    expect(body.foot).toEqual({
+      label: 'Go to Home',
+      line: 'Nothing comes in until Sync now.',
+      primary: false,
+    });
     await expectContract('welcome-history', 'just-linked', body);
   });
 
@@ -223,7 +234,65 @@ describe('GET /api/app/welcome/history', () => {
     expect(body.broughtIn.title).toBe('Brought in · 1');
     expect(body.broughtIn.tiles).toHaveLength(1);
     expect(body.broughtIn.tiles[0]).toMatchObject({ seriesId: 136315 });
+    // Nothing left to press: Go to Home leads
+    expect(body.foot).toEqual({
+      label: 'Go to Home',
+      line: 'Your history keeps coming in.',
+      primary: true,
+    });
+    expect(body.cards[0].lastWatched).toMatchObject({ seriesId: 136315 });
     await expectContract('welcome-history', 'brought-in', body);
+  });
+
+  it('keeps Sync now leading after a first sync failed: nothing comes in yet', async () => {
+    pick([provider(CONNECTION_PROVIDERS.netflix)]);
+    answer({
+      links: [
+        summary('netflix', {
+          sync: {
+            error: 'failed',
+            films: 0,
+            finishedAt: LINKED_AT,
+            nightly: false,
+            notThisShow: 0,
+            requestedAt: LINKED_AT,
+            skipped: 0,
+            stalled: false,
+            state: 'failed',
+            unresolved: 0,
+            unresolvedOverflow: 0,
+            written: 0,
+          },
+        }),
+      ],
+      statuses: { netflix: status([]) },
+    });
+    expect((await (await read()).json()).foot).toEqual({
+      label: 'Go to Home',
+      line: 'Nothing comes in until Sync now.',
+      primary: false,
+    });
+  });
+
+  it('says her history keeps coming in once Plex alone is connected', async () => {
+    answer({
+      plex: {
+        connected: true,
+        createdAt: '2026-11-01T10:00:00.000Z',
+        lastAccount: null,
+        lastReceivedAt: null,
+        onlyAccount: null,
+        paused: false,
+        recent: [],
+        urlWorks: true,
+        week: [],
+      } as WebhookStatus,
+    });
+    expect((await (await read()).json()).foot).toEqual({
+      label: 'Go to Home',
+      line: 'Your history keeps coming in.',
+      primary: true,
+    });
   });
 
   it('is done once the setup says her history keeps itself, as the web’s Done', async () => {

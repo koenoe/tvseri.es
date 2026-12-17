@@ -62,7 +62,7 @@ export function setupAnswer(
     action: stepCopy.action,
     bars: progressBars(status),
     body: stepCopy.body,
-    count: fill(SETUP_COPY.count, values),
+    count: fill(SETUP_COPY.doneLabel, values),
     doneCount: status.doneCount,
     empty: {
       thisWeek: { ...SETUP_COPY.empty.thisWeek },

@@ -39,6 +39,8 @@ export const PLEX_WORDS = {
     hide: 'Hide',
     loadFailed: 'Couldn’t load your Plex URL. Try again.',
     show: 'Show',
+    /** The URL's heading on the pass */
+    title: 'Your URL',
   },
   who: {
     everyone: 'Everyone',

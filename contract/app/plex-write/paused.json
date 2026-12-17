@@ -20,9 +20,12 @@
       "pill": {
         "fill": "#e5a00d",
         "ink": "#1d1400"
-      }
+      },
+      "lit": 0.31,
+      "lit2": 0.16
     },
     "create": null,
+    "lastWatched": null,
     "name": "Plex",
     "options": {
       "pause": {
@@ -53,6 +56,7 @@
     },
     "state": "paused",
     "status": {
+      "after": null,
       "at": null,
       "dot": "paused",
       "strong": false,
@@ -69,8 +73,10 @@
         "copyFailed": "Couldn’t copy your Plex URL. Try again.",
         "hide": "Hide",
         "loadFailed": "Couldn’t load your Plex URL. Try again.",
-        "show": "Show"
+        "show": "Show",
+        "title": "Your URL"
       }
-    }
+    },
+    "week": null
   }
 }

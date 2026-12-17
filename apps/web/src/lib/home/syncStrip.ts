@@ -1,0 +1,107 @@
+import type { ConnectionService, ConnectionSummary } from '@tvseri.es/schemas';
+import { plural } from '@tvseri.es/utils';
+
+import { APP_NAMES } from '@/components/brand/appNames';
+import { isSyncing } from '@/lib/connections/syncState';
+
+import { orderConnections } from './syncNote';
+import type { SyncNotePart } from './syncNoteWords';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * A first sync on Home (`passes-spec` §1.5): the pass's own edge while the
+ * run brings the history in, then "first sync done" for the rest of that
+ * UTC day; after it, the sync note's "Last night" takes over. Only a first
+ * sync has a How far back (`since`), so a nightly run never shows here.
+ */
+export type SyncStripPlan = Readonly<{
+  /** The episodes it brought in so far */
+  count: number;
+  kind: 'first-done' | 'running';
+  /** When the run was asked for, while it runs; null once done */
+  running: number | null;
+  /** The series they're of; null on a run from before they were counted */
+  series: number | null;
+  service: ConnectionService;
+}>;
+
+type Sync = NonNullable<ConnectionSummary['sync']>;
+
+const isFirst = (sync: Sync) => sync.since !== undefined;
+
+const dayStart = (at: number) => at - (at % DAY_MS);
+
+const planOf = (
+  service: ConnectionService,
+  sync: Sync,
+  kind: SyncStripPlan['kind'],
+): SyncStripPlan => ({
+  count: sync.written,
+  kind,
+  running: kind === 'running' ? sync.requestedAt : null,
+  series: sync.series ?? null,
+  service,
+});
+
+export function planSyncStrip({
+  connections,
+  now,
+  providers = [],
+}: Readonly<{
+  connections: ReadonlyArray<ConnectionSummary>;
+  now: number;
+  /** Your services, in their order: the first of several wins */
+  providers?: ReadonlyArray<Readonly<{ id: number; name: string }>>;
+}>): SyncStripPlan | null {
+  const firsts = orderConnections(connections, providers).flatMap(
+    ({ service, sync }) => (sync && isFirst(sync) ? [{ service, sync }] : []),
+  );
+  const running = firsts.find(({ sync }) => isSyncing(sync));
+  if (running) {
+    return planOf(running.service, running.sync, 'running');
+  }
+  const today = dayStart(now);
+  const done = firsts.find(
+    ({ sync }) =>
+      sync.state === 'ok' &&
+      sync.finishedAt !== null &&
+      dayStart(sync.finishedAt) === today,
+  );
+  return done ? planOf(done.service, done.sync, 'first-done') : null;
+}
+
+/** The strip's two lines: the service and where its first sync stands, then what it brought in */
+export function syncStripParts(plan: SyncStripPlan): Readonly<{
+  line: ReadonlyArray<SyncNotePart>;
+  title: ReadonlyArray<SyncNotePart>;
+}> {
+  const name = APP_NAMES[plan.service];
+  const episodes: SyncNotePart = {
+    kind: 'strong',
+    text: plural(plan.count, 'episode'),
+  };
+  if (plan.kind === 'running') {
+    return {
+      line: [episodes, { kind: 'text', text: ' so far' }],
+      title: [
+        { kind: 'strong', text: name },
+        { kind: 'text', text: ' is bringing in your history' },
+      ],
+    };
+  }
+  return {
+    line:
+      plan.series === null
+        ? [episodes]
+        : [
+            episodes,
+            { kind: 'text', text: ` from ${plural(plan.series, 'series')}` },
+          ],
+    title: [
+      { kind: 'strong', text: name },
+      { kind: 'sep', text: ' · ' },
+      { kind: 'text', text: 'first sync done' },
+    ],
+  };
+}

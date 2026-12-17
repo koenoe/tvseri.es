@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { appSurface, isLive, plexLook, STATE_DOT } from './appState';
+import { appSurface, isLive, passDot, plexLook, STATE_DOT } from './appState';
 
 describe('app states', () => {
   it('keeps Plex’s five as they were', () => {
@@ -32,5 +32,27 @@ describe('plexLook', () => {
     expect(plexLook('wait', false)).toBe('wait');
     expect(plexLook('broken', false)).toBe('broken');
     expect(plexLook('none', false)).toBe('none');
+  });
+});
+
+describe('passDot', () => {
+  const calm = { need: false, running: false } as const;
+
+  it('marks a pass that needs the member, before anything else', () => {
+    expect(passDot('none', { need: true, running: true })).toBe('need');
+    expect(passDot('broken', { ...calm, need: true })).toBe('need');
+  });
+
+  it('marks a run under way', () => {
+    expect(passDot('wait', { ...calm, running: true })).toBe('running');
+    expect(passDot('on', { ...calm, running: true })).toBe('running');
+  });
+
+  it('marks the rest by the look, as the web’s line does', () => {
+    expect(passDot('on', calm)).toBe('receiving');
+    expect(passDot('wait', calm)).toBe('wait');
+    expect(passDot('paused', calm)).toBe('paused');
+    expect(passDot('none', calm)).toBe('none');
+    expect(passDot('unavailable', calm)).toBe('dash');
   });
 });

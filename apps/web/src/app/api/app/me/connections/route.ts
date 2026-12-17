@@ -8,12 +8,16 @@ import { loadPlexStatus } from '@/lib/connections/loadPlex';
 
 import { appRoute } from '../../_lib/appRoute';
 import { connectionsAnswer } from '../../_lib/settings/connectionsAnswer';
+import { loadLinkedReads } from '../../_lib/settings/passReads';
+import { loadPlexReads } from '../../_lib/settings/plexAnswer';
 
 /**
  * `GET /api/app/me/connections`: Connected apps, the web's page in one
  * answer, every service's card in its order. One read of the viewer's
- * links, never one per service. Read when the page shows and after each of
- * its writes.
+ * links for the cards, then a status per linked pass only (its last
+ * watched, week and arrivals), as the welcome's step reads them; nothing
+ * linked, nothing more. Read when the page shows, after each of its
+ * writes, and while a run is under way.
  */
 export const GET = appRoute(async (viewer): Promise<AppConnectedApps> => {
   const [user, { connections }, plex] = await Promise.all([
@@ -26,6 +30,13 @@ export const GET = appRoute(async (viewer): Promise<AppConnectedApps> => {
     // null card, never "not connected"
     loadPlexStatus(viewer.accessToken),
   ]);
+  const [{ passes }, plexReads] = await Promise.all([
+    loadLinkedReads(
+      viewer.accessToken,
+      connections.map(({ service }) => service),
+    ),
+    loadPlexReads(plex),
+  ]);
   // No member found is no services, as Home's and the overview's answers
   // take it; a deleted account already threw AccountGone
   return connectionsAnswer(
@@ -33,5 +44,6 @@ export const GET = appRoute(async (viewer): Promise<AppConnectedApps> => {
     connections,
     plex,
     user?.role,
+    { passes, plex: plexReads },
   );
 });

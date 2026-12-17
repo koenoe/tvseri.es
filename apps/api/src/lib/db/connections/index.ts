@@ -30,7 +30,7 @@ import {
   SERVICE_PREFIX,
   syncKey,
 } from './keys';
-import { isSyncStalled } from './sync';
+import { runForCard } from './sync';
 
 /**
  * A viewer's linked streaming services and their link codes, kept apart from
@@ -124,6 +124,12 @@ const StoredSyncSchema = v.pipe(
     /** Set once the history is read: the review re-check's cursor (null: from the first) */
     recheckFrom: v.optional(v.nullable(v.string())),
     runId: v.string(),
+    /**
+     * The series this chain wrote episodes of, each once: the card's
+     * `series`. Absent on a chain begun before they were counted, which
+     * then counts none rather than a part
+     */
+    seriesIds: v.optional(v.array(v.number())),
     /**
      * A catalogue sweep's shows (the service's own ids) the member played
      * lately, each with its latest play: asked about whole on the nights
@@ -600,11 +606,7 @@ export const listConnectionSummaries = async (
         service,
         status: row.status,
         sync: sync
-          ? {
-              ...v.parse(ConnectionSyncRunSchema, sync),
-              nightly: Boolean(sync.nightly),
-              stalled: isSyncStalled(sync),
-            }
+          ? { ...runForCard(sync), nightly: Boolean(sync.nightly) }
           : null,
         total: row.total,
         unresolvedCount: counts.get(service) ?? 0,

@@ -159,12 +159,18 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         /// The line's mark (the web's `STATE_DOT`)
         public enum Dot: String, Decodable, Sendable {
             case dash
+            /// Signed out, or a refused Plex URL
+            case need
             case none
             case paused
             case receiving
+            /// A run under way
+            case running
             case wait
         }
 
+        /// Words after the moment (" · Robin"); nil for none
+        public let after: String?
         /// The last sync, worded after `text` on the device's clock
         /// (`RelativeDate.moment`); nil for none
         public let at: Double?
@@ -177,7 +183,7 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         /// service's card and Plex's alike)
         public func line(now: Date, timeZone: TimeZone = .current) -> String {
             guard let at else { return text }
-            return text + RelativeDate.moment(Date(timeIntervalSince1970: at / 1000), now: now, timeZone: timeZone)
+            return text + RelativeDate.moment(Date(timeIntervalSince1970: at / 1000), now: now, timeZone: timeZone) + (after ?? "")
         }
     }
 

@@ -6,7 +6,11 @@ import {
   ConnectionStorageSchema,
 } from '../connections';
 import { AppConnectionReviewSchema } from './connectionReview';
-import { AppMomentSchema, ColourSchema } from './lineParts';
+import {
+  AppBrandColoursSchema,
+  AppMomentSchema,
+  AppPassPosterSchema,
+} from './lineParts';
 
 /**
  * Connected apps in the native app: the web's page (`settings/connected-apps`)
@@ -114,24 +118,61 @@ const AppSinceScopeSchema = v.strictObject({
 
 /** A card's status line, under its name */
 const AppStatusLineSchema = v.strictObject({
+  /** Words after the moment (" · Robin"); null for none */
+  after: v.nullable(v.string()),
   /** The moment worded after `text` on the app's clock (`at` style); null for none */
   at: v.nullable(v.number()),
   /**
    * The mark before the text: a ring (`none`), a dashed ring (`wait`),
    * the brand's dot (`receiving`), a stop square (`paused`), a short bar
-   * (`dash`, can't connect here)
+   * (`dash`, can't connect here), the brand's dot pulsing (`running`, a
+   * run under way) and the fault's mark (`need`: signed out, a refused
+   * Plex URL); one rule, `passDot`
    */
-  dot: v.picklist(['dash', 'none', 'paused', 'receiving', 'wait']),
+  dot: v.picklist([
+    'dash',
+    'need',
+    'none',
+    'paused',
+    'receiving',
+    'running',
+    'wait',
+  ]),
   /** White while data flows as it should; quiet otherwise */
   strong: v.boolean(),
   text: v.string(),
 });
 
-/** A brand's colours as values (`ConnectedService.colours`) */
-const AppBrandColoursSchema = v.strictObject({
-  brand: ColourSchema,
-  ground: ColourSchema,
-  pill: v.strictObject({ fill: ColourSchema, ink: ColourSchema }),
+/**
+ * A pass's last watched (Plex's last scrobble): the newest episode it
+ * marked, with its series' poster. On a signed-out pass it is the line
+ * "{heading} · {title} · {at}"
+ */
+const AppPassLastWatchedSchema = v.strictObject({
+  /** `day-first`: "Today, 11:00" */
+  at: AppMomentSchema,
+  /** "S01E03"; null where the service named no episode */
+  code: v.nullable(v.string()),
+  /** With `season`, the episode `code` words; null with no code */
+  episode: v.nullable(v.number()),
+  episodeTitle: v.nullable(v.string()),
+  /** The overline: "Last watched", "Last scrobble" */
+  heading: v.string(),
+  poster: v.nullable(v.string()),
+  season: v.nullable(v.number()),
+  seriesId: v.nullable(v.number()),
+  title: v.string(),
+});
+
+/**
+ * A live pass's week: every mark of the last eight days, newest first, as
+ * instants the client buckets into the seven days ending today on its own
+ * calendar (`contract/rules/week-bars/`)
+ */
+const AppPassWeekSchema = v.strictObject({
+  marks: v.array(v.number()),
+  /** "Your week on Netflix" */
+  title: v.string(),
 });
 
 /** A destructive action behind a question, and its toast once done */
@@ -160,6 +201,8 @@ export const AppPlexCardSchema = v.strictObject({
   colours: AppBrandColoursSchema,
   /** Create my Plex URL and its toast, while not connected */
   create: v.nullable(v.strictObject({ label: v.string(), toast: v.string() })),
+  /** The last scrobble, once one arrived */
+  lastWatched: v.nullable(AppPassLastWatchedSchema),
   name: v.string(),
   /** Pause and whose plays count, while connected */
   options: v.nullable(
@@ -210,15 +253,33 @@ export const AppPlexCardSchema = v.strictObject({
         hide: v.string(),
         loadFailed: v.string(),
         show: v.string(),
+        /** The URL's heading on the pass: "Your URL" */
+        title: v.string(),
       }),
     }),
   ),
+  /** The week's scrobbles, once one arrived */
+  week: v.nullable(AppPassWeekSchema),
 });
 
 export type AppPlexCard = v.InferOutput<typeof AppPlexCardSchema>;
 
 /** A service's card (`ServicePanel` on the web) */
 export const AppConnectionCardSchema = v.strictObject({
+  /**
+   * The series a first sync brought in so far, while it runs: "Brought in
+   * · {n}" (`count` null on a run from before series were counted: the
+   * title says no number), the newest posters, and `empty` before the
+   * first lands (`count` 0)
+   */
+  broughtIn: v.nullable(
+    v.strictObject({
+      count: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0))),
+      empty: v.string(),
+      posters: v.array(AppPassPosterSchema),
+      title: v.string(),
+    }),
+  ),
   /** The brand's colours (`ConnectedService.colours`) */
   colours: AppBrandColoursSchema,
   /**
@@ -249,6 +310,11 @@ export const AppConnectionCardSchema = v.strictObject({
   /** A fact the state doesn't change ("Manual sync only"; `short` where room is tight) */
   fact: v.nullable(v.strictObject({ short: v.string(), word: v.string() })),
   id: ConnectionServiceSchema,
+  /**
+   * The newest episode its syncs marked; on a signed-out pass, the newest
+   * the link read. Null when none, or when its status couldn't be read
+   */
+  lastWatched: v.nullable(AppPassLastWatchedSchema),
   /** TMDB's logo, as Settings' services carry it */
   logo: v.string(),
   name: v.string(),
@@ -262,6 +328,8 @@ export const AppConnectionCardSchema = v.strictObject({
   profile: v.nullable(v.strictObject({ line: v.string(), title: v.string() })),
   /** Above the connected body once the service signed the session out */
   reconnect: v.nullable(v.string()),
+  /** Entries the sync couldn't settle, left to review: the page's count capsule */
+  review: v.pipe(v.number(), v.integer(), v.minValue(0)),
   /** How far back, while the first sync is still to start; null otherwise */
   scope: v.nullable(AppSinceScopeSchema),
   /** Connect's sign-in in the app; null for a service the app can't sign in to */
@@ -296,11 +364,23 @@ export const AppConnectionCardSchema = v.strictObject({
       lead: v.nullable(v.string()),
       /** When the run under way was asked for, while it waits or runs: the app reads the page again until it ends */
       running: v.nullable(v.number()),
+      /** The series the last run wrote episodes of; null before they were counted */
+      series: v.nullable(v.number()),
+      /**
+       * A first sync under way, how far back it reads: `line` with `{day}`
+       * the day `at` written out ("From {day} to today."), or Everything's
+       * line (`at` null); null otherwise
+       */
+      since: v.nullable(
+        v.strictObject({ at: v.nullable(v.number()), line: v.string() }),
+      ),
       title: v.string(),
     }),
   ),
   /** Sync now's label where the member may; null otherwise */
   syncNow: v.nullable(v.string()),
+  /** The week on a live pass; null otherwise */
+  week: v.nullable(AppPassWeekSchema),
 });
 
 /** A build step of How it works' drawing: its parts appear in this order */
@@ -614,13 +694,7 @@ export type AppPlexUrl = v.InferOutput<typeof AppPlexUrlSchema>;
 export const AppWelcomeHistorySchema = v.strictObject({
   /** "Brought in · {n}", filled, and its posters, newest first (up to 12) */
   broughtIn: v.strictObject({
-    tiles: v.array(
-      v.strictObject({
-        poster: v.nullable(v.string()),
-        seriesId: v.number(),
-        title: v.string(),
-      }),
-    ),
+    tiles: v.array(AppPassPosterSchema),
     title: v.string(),
   }),
   cards: v.array(AppConnectionCardSchema),
@@ -633,6 +707,17 @@ export const AppWelcomeHistorySchema = v.strictObject({
   done: v.boolean(),
   /** Fold the cards past `shown`: "More services · {n}" and "Fewer services"; null with none past it */
   expand: v.nullable(v.strictObject({ fewer: v.string(), more: v.string() })),
+  /**
+   * The step's foot: its one action, leaving for Home ("Skip to Home"
+   * with nothing connected, "Go to Home" after), the line beside it while
+   * something is connected, and whether it is the step's primary (nothing
+   * left to press on a pass: no first sync waiting for Sync now)
+   */
+  foot: v.strictObject({
+    label: v.string(),
+    line: v.nullable(v.string()),
+    primary: v.boolean(),
+  }),
   /** The headings; the welcome has no order line */
   groups: v.strictObject({
     mediaServer: v.strictObject({ note: v.string(), title: v.string() }),

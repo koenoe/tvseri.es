@@ -183,6 +183,25 @@ describe('Came from filters the diary (?from=)', () => {
     },
   );
 
+  it('services: every streaming sync’s rows and Plex’s together, newest first (Brought in)', async () => {
+    seedCases();
+
+    const { items, nextCursor } = await history('from=services&limit=100');
+
+    expect(items.map((item) => item.episodeNumber)).toEqual([
+      11, 8, 6, 4, 3, 2,
+    ]);
+    expect(items.map((item) => item.source)).toEqual([
+      'netflix-sync',
+      'bbc-sync',
+      'plex',
+      'prime-sync',
+      'netflix-sync',
+      'plex',
+    ]);
+    expect(nextCursor).toBeNull();
+  });
+
   it('fills each page from further back, and pages on without repeats', async () => {
     seedUser();
     db.seed(

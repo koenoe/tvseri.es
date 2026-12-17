@@ -146,7 +146,7 @@ describe('getSetup (properties, home-32)', () => {
           Array.from({ length: 5 }, (_, index) => index < done),
         );
         expect(new Set(setup?.bars.map((bar) => bar.part)).size).toBe(5);
-        expect(setup?.count).toBe(`${status.doneCount} of 5`);
+        expect(setup?.count).toBe(`${status.doneCount} of 5 done`);
       }),
       RUNS,
     );

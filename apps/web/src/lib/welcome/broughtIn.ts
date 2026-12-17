@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { ConnectionStatus } from '@tvseri.es/schemas';
+import type { ConnectionStatus, RecentScrobble } from '@tvseri.es/schemas';
 
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 
@@ -15,11 +15,9 @@ export type BroughtInTile = Readonly<{
 
 /** Deduplicates synced `recent` episodes into newest-first unique series */
 function recentSeriesFrom(
-  statuses: ReadonlyArray<ConnectionStatus | null>,
+  recent: ReadonlyArray<RecentScrobble>,
 ): ReadonlyArray<Readonly<{ seriesId: number; title: string }>> {
-  const entries = statuses
-    .flatMap((status) => (status?.connected ? status.recent : []))
-    .sort((a, b) => b.watchedAt - a.watchedAt);
+  const entries = [...recent].sort((a, b) => b.watchedAt - a.watchedAt);
   const seen = new Set<number>();
   const unique: Array<Readonly<{ seriesId: number; title: string }>> = [];
   for (const entry of entries) {
@@ -36,14 +34,14 @@ function recentSeriesFrom(
 }
 
 /**
- * The series a member's services brought in, newest first, up to 12, with
- * their posters: the welcome's connect step, on the web and in the app
+ * The series in these marks, newest first, up to 12, with their posters: a
+ * pass's arrivals, and the welcome's across its services
  */
-export async function loadBroughtIn(
-  statuses: ReadonlyArray<ConnectionStatus | null>,
+export async function loadSeriesTiles(
+  recent: ReadonlyArray<RecentScrobble>,
 ): Promise<ReadonlyArray<BroughtInTile>> {
   return Promise.all(
-    recentSeriesFrom(statuses).map(async ({ seriesId, title }) => {
+    recentSeriesFrom(recent).map(async ({ seriesId, title }) => {
       const series = await loadSeriesOrNull(seriesId);
       return {
         poster: series?.posterImage ?? null,
@@ -53,3 +51,14 @@ export async function loadBroughtIn(
     }),
   );
 }
+
+/**
+ * The series a member's services brought in, newest first, up to 12, with
+ * their posters: the welcome's connect step, on the web and in the app
+ */
+export const loadBroughtIn = (
+  statuses: ReadonlyArray<ConnectionStatus | null>,
+): Promise<ReadonlyArray<BroughtInTile>> =>
+  loadSeriesTiles(
+    statuses.flatMap((status) => (status?.connected ? status.recent : [])),
+  );

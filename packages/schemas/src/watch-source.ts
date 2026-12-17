@@ -30,6 +30,16 @@ export const WATCH_SOURCES: ReadonlyArray<WatchSource> = [
 export const WatchSourceSchema = v.picklist(WATCH_SOURCES);
 
 /**
+ * What History's `?from=` reads: one source, or `services`, every
+ * streaming sync's and Plex's together (Connected apps' Brought in)
+ */
+export const WatchSourceFilterSchema = v.picklist([
+  ...WATCH_SOURCES,
+  'services',
+]);
+export type WatchSourceFilter = v.InferOutput<typeof WatchSourceFilterSchema>;
+
+/**
  * `GET /user/:id/watched/sources`: the Came from list's counts, for the
  * owner and members alike. Regular episodes, undated ones too: the
  * population of the header's count (`/watched/count`), so `unknown` is what
@@ -47,6 +57,13 @@ export const serviceOfSource = (
 ): ConnectionService | null =>
   CONNECTION_SERVICES.find((service) => syncSourceOf(service) === source) ??
   null;
+
+/**
+ * A source that brings watches in by itself (`?from=services`, Brought in):
+ * a streaming service's sync or Plex, never an import or a mark made here
+ */
+export const isServiceSource = (source: WatchSource): boolean =>
+  source === 'plex' || serviceOfSource(source) !== null;
 
 /**
  * An import's id as a request names it: the API mints a UUID per import

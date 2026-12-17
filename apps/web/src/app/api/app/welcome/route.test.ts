@@ -74,7 +74,10 @@ describe('GET /api/app/welcome', () => {
       'history',
     ]);
     expect(body.username.current).toBe('nina');
-    expect(body.setup).toMatchObject({ count: '0 of 5', next: 'services' });
+    expect(body.setup).toMatchObject({
+      count: '0 of 5 done',
+      next: 'services',
+    });
     // no service picked: Home's Spotlight pick, worded for the region
     expect(body.top?.label).toBe('Today’s top series');
     // the app's step connects in place: the web's words where it does too

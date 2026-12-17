@@ -1,4 +1,9 @@
-import type { ConnectionSummary, WebhookStatus } from '@tvseri.es/schemas';
+import type {
+  ConnectionStatus,
+  ConnectionSummary,
+  RecentScrobble,
+  WebhookStatus,
+} from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -38,11 +43,13 @@ const NO_PLEX: WebhookStatus = {
 
 /**
  * The API's one list of the viewer's links, and Plex's status beside it;
- * every read it answers counted
+ * every read it answers counted. A linked service's own status answers only
+ * where given: else it fails, and its pass goes without its reads.
  */
 const answerLinks = (
   connections: ReadonlyArray<ConnectionSummary>,
   plex: WebhookStatus | 'down' = NO_PLEX,
+  statuses: Readonly<Record<string, ConnectionStatus>> = {},
 ) => {
   const asked: string[] = [];
   answerApiReads(
@@ -54,8 +61,12 @@ const answerLinks = (
           ? Response.json({ message: 'down' }, { status: 503 })
           : Response.json(plex);
       }
-      return pathname === '/me/connections'
-        ? Response.json({ connections })
+      if (pathname === '/me/connections') {
+        return Response.json({ connections });
+      }
+      const one = statuses[pathname.replace('/me/connections/', '')];
+      return one
+        ? Response.json(one)
         : Response.json({ error: 'not asked' }, { status: 500 });
     },
   );
@@ -73,6 +84,50 @@ const netflix = (
   unresolvedCount: 0,
   ...overrides,
 });
+
+/** A first sync under way: the run as the API answers it */
+const RUNNING: NonNullable<ConnectionSummary['sync']> = {
+  error: null,
+  films: 0,
+  finishedAt: null,
+  nightly: false,
+  notThisShow: 0,
+  requestedAt: LAST_SYNC,
+  skipped: 0,
+  stalled: false,
+  state: 'running',
+  unresolved: 0,
+  unresolvedOverflow: 0,
+  written: 0,
+};
+
+/** An episode a sync wrote, of a series the stub's TMDB knows */
+const mark = (watchedAt: number, episodeNumber: number): RecentScrobble => ({
+  episodeNumber,
+  episodeTitle: 'System',
+  seasonNumber: 1,
+  seriesId: 136315,
+  title: 'The Bear',
+  watchedAt,
+});
+
+/** A linked service's own status: its marks, newest first */
+const linkedStatus = (
+  recent: ReadonlyArray<RecentScrobble>,
+): ConnectionStatus =>
+  ({
+    connected: true,
+    lastSyncedAt: LAST_SYNC,
+    latest: recent[0] ?? null,
+    profileName: 'Robin',
+    recent: [...recent],
+    resumeFrom: null,
+    status: 'ok',
+    sync: null,
+    total: null,
+    unresolvedCount: 0,
+    week: [...recent],
+  }) as unknown as ConnectionStatus;
 
 describe('GET /api/app/me/connections', () => {
   it('words every card from one read of the viewer’s links', async () => {
@@ -194,7 +249,9 @@ describe('GET /api/app/me/connections', () => {
   });
 
   it('shows a live link with its profile, the last sync’s moment and the brand’s pill', async () => {
-    answerLinks([netflix({ total: 1203 })]);
+    answerLinks([netflix({ total: 1203 })], NO_PLEX, {
+      netflix: linkedStatus([mark(LAST_SYNC - 1000, 2)]),
+    });
     const body = await (await read()).json();
     expect(body.summary).toBe('Netflix connected');
     expect(body.cards[0]).toMatchObject({
@@ -217,11 +274,13 @@ describe('GET /api/app/me/connections', () => {
         title: 'Netflix profile',
       },
       state: 'on',
+      // The app leads with the moment; the profile follows it
       status: {
+        after: ' · Robin',
         at: LAST_SYNC,
         dot: 'receiving',
         strong: true,
-        text: 'Syncing · Robin · last sync ',
+        text: 'Last sync ',
       },
       steps: [],
       surface: 'connected',
@@ -285,25 +344,33 @@ describe('GET /api/app/me/connections', () => {
 
   it('shows a first sync under way with its counts, and asks no more', async () => {
     const requestedAt = LAST_SYNC + 60_000;
-    answerLinks([
-      netflix({
-        lastSyncedAt: null,
-        sync: {
-          error: null,
-          films: 0,
-          finishedAt: null,
-          nightly: false,
-          notThisShow: 0,
-          requestedAt,
-          skipped: 3,
-          stalled: false,
-          state: 'running',
-          unresolved: 0,
-          unresolvedOverflow: 0,
-          written: 12,
-        },
-      }),
-    ]);
+    answerLinks(
+      [
+        netflix({
+          lastSyncedAt: null,
+          sync: {
+            error: null,
+            films: 0,
+            finishedAt: null,
+            nightly: false,
+            notThisShow: 0,
+            requestedAt,
+            series: 1,
+            since: Date.UTC(2026, 8, 11),
+            skipped: 3,
+            stalled: false,
+            state: 'running',
+            unresolved: 0,
+            unresolvedOverflow: 0,
+            written: 12,
+          },
+        }),
+      ],
+      NO_PLEX,
+      {
+        netflix: linkedStatus([mark(LAST_SYNC, 2)]),
+      },
+    );
     const body = await (await read()).json();
     const [card] = body.cards;
     expect(card.scope).toBeNull();
@@ -316,6 +383,133 @@ describe('GET /api/app/me/connections', () => {
     await expectContract('connections', 'syncing', body);
   });
 
+  it('shows a first sync’s pass: what it brought in so far, counted by series, and how far back it reads', async () => {
+    const since = Date.UTC(2026, 8, 11);
+    answerLinks(
+      [
+        netflix({
+          lastSyncedAt: null,
+          sync: { ...RUNNING, series: 1, since, written: 2 },
+        }),
+      ],
+      NO_PLEX,
+      {
+        netflix: linkedStatus([
+          mark(LAST_SYNC - 1000, 2),
+          mark(LAST_SYNC - 2000, 1),
+        ]),
+      },
+    );
+    const [card] = (await (await read()).json()).cards;
+    expect(card).toMatchObject({
+      broughtIn: {
+        count: 1,
+        empty: 'Series it finds land here.',
+        posters: [{ seriesId: 136315 }],
+        title: 'Brought in · 1',
+      },
+      pill: null,
+      review: 0,
+      state: 'wait',
+      status: {
+        after: null,
+        at: null,
+        dot: 'running',
+        text: 'Syncing your Netflix history now…',
+      },
+      sync: { since: { at: since, line: 'From {day} to today.' } },
+      week: null,
+    });
+  });
+
+  it('says a first sync reads everything, and counts no series on a run from before they were counted', async () => {
+    answerLinks(
+      [netflix({ lastSyncedAt: null, sync: { ...RUNNING, since: null } })],
+      NO_PLEX,
+      { netflix: linkedStatus([]) },
+    );
+    const [card] = (await (await read()).json()).cards;
+    expect(card.sync.since).toEqual({
+      at: null,
+      line: 'Your whole history, in one go.',
+    });
+    expect(card.broughtIn).toEqual({
+      count: null,
+      empty: 'Series it finds land here.',
+      posters: [],
+      title: 'Brought in',
+    });
+  });
+
+  it('shows a live pass’s last watched with its series’ poster, its week and what’s left to review', async () => {
+    const newest = mark(LAST_SYNC - 1000, 2);
+    answerLinks([netflix({ unresolvedCount: 2 })], NO_PLEX, {
+      netflix: linkedStatus([newest, mark(LAST_SYNC - 2000, 1)]),
+    });
+    const [card] = (await (await read()).json()).cards;
+    expect(card.broughtIn).toBeNull();
+    expect(card.review).toBe(2);
+    expect(card.sync.since).toBeNull();
+    expect(card.lastWatched).toMatchObject({
+      at: { at: newest.watchedAt, prefix: '', style: 'day-first' },
+      code: 'S01E02',
+      episode: 2,
+      episodeTitle: 'System',
+      heading: 'Last watched',
+      seriesId: 136315,
+    });
+    expect(card.lastWatched.poster).toEqual(expect.any(String));
+    expect(card.week).toEqual({
+      marks: [newest.watchedAt, LAST_SYNC - 2000],
+      title: expect.stringMatching(/Netflix/),
+    });
+  });
+
+  it('leaves a pass without its reads when its status doesn’t answer, and still answers', async () => {
+    answerLinks([netflix()]);
+    const res = await read();
+    expect(res.status).toBe(200);
+    const [card] = (await res.json()).cards;
+    expect(card).toMatchObject({ lastWatched: null, state: 'on', week: null });
+  });
+
+  it('carries a finished run’s series beside its counts, none on a run from before they were counted', async () => {
+    const done = { ...RUNNING, finishedAt: LAST_SYNC, state: 'ok' as const };
+    answerLinks([netflix({ sync: { ...done, series: 3, written: 12 } })]);
+    expect((await (await read()).json()).cards[0].sync.series).toBe(3);
+    answerLinks([netflix({ sync: done })]);
+    expect((await (await read()).json()).cards[0].sync.series).toBeNull();
+  });
+
+  it('falls back to the newest entry the link read when no sync wrote a mark: no code, no poster', async () => {
+    const latest = {
+      episodeTitle: 'Woe’s Hollow',
+      title: 'Severance',
+      watchedAt: LAST_SYNC - 5000,
+    };
+    answerLinks([netflix({ status: 'signed-out' })], NO_PLEX, {
+      netflix: { ...linkedStatus([]), latest } as ConnectionStatus,
+    });
+    const [card] = (await (await read()).json()).cards;
+    expect(card.lastWatched).toEqual({
+      at: { at: latest.watchedAt, prefix: '', style: 'day-first' },
+      code: null,
+      episode: null,
+      episodeTitle: 'Woe’s Hollow',
+      heading: 'Last watched',
+      poster: null,
+      season: null,
+      seriesId: null,
+      title: 'Severance',
+    });
+  });
+
+  it('never says no sync has run beside a last sync whose run is gone', async () => {
+    answerLinks([netflix({ sync: null })]);
+    const [card] = (await (await read()).json()).cards;
+    expect(card.sync.lead).toBeNull();
+  });
+
   it('offers no Sync now once the first sync ran: the nightly takes it from there', async () => {
     answerLinks([netflix()]);
     const [card] = (await (await read()).json()).cards;
@@ -324,17 +518,22 @@ describe('GET /api/app/me/connections', () => {
   });
 
   it('opens a link the service signed out, first, asking to connect again', async () => {
-    answerLinks([netflix({ status: 'signed-out' })]);
+    answerLinks([netflix({ status: 'signed-out' })], NO_PLEX, {
+      netflix: linkedStatus([mark(LAST_SYNC - 1000, 2)]),
+    });
     const body = await (await read()).json();
     expect(body.opens).toBe('netflix');
+    // what it last brought in stays on the pass
+    expect(body.cards[0].lastWatched).toMatchObject({ code: 'S01E02' });
     expect(body.cards[0]).toMatchObject({
       connect: 'Connect again',
       // A cancelled subscription, most likely: taking it out leads
       disconnect: { remove: { first: true } },
       id: 'netflix',
-      pill: { tone: 'warning', word: 'Needs you' },
+      // A pass's pill only says Connected: its status line says the fault
+      pill: null,
       state: 'signed-out',
-      status: { dot: 'none', strong: false },
+      status: { dot: 'need', strong: false },
       surface: 'available',
     });
     expect(body.cards[0].reconnect).toContain('Press Connect again');
@@ -365,7 +564,7 @@ describe('GET /api/app/me/connections', () => {
     expect(body.opens).toBe('netflix');
     expect(card).toMatchObject({
       connect: 'Connect again',
-      pill: { tone: 'warning', word: 'Needs you' },
+      pill: null,
       signIn: { words: { title: 'Connect Netflix' } },
       state: 'on',
       status: { strong: false, text: 'Sync stopped · last full sync ' },
@@ -426,7 +625,7 @@ describe('GET /api/app/me/connections', () => {
     expect(body.summary).toBe('Netflix sync stopped');
     expect(body.cards[0]).toMatchObject({
       connect: null,
-      pill: { tone: 'warning', word: 'Sync stopped' },
+      pill: null,
       signIn: null,
       status: { dot: 'receiving', text: 'Sync stopped · last full sync ' },
       surface: 'connected',
@@ -443,9 +642,9 @@ describe('GET /api/app/me/connections', () => {
       lastReceivedAt: received,
       onlyAccount: null,
       paused: false,
-      recent: [],
+      recent: [mark(received, 3)],
       urlWorks: true,
-      week: [],
+      week: [mark(received, 3)],
     });
     const body = await (await read()).json();
     expect(body.summary).toBe('Plex receiving');
@@ -567,6 +766,7 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
       surface: 'connected',
     });
     expect(card.options.who.me).toEqual({ accountId: 1, label: 'Only Robin' });
+    expect(card.url.words.title).toBe('Your URL');
     expect(card.options.who.lines).toEqual({
       all: 'Every play on your server marks your history.',
       me: 'Plays by other Plex users on your server are ignored.',
@@ -578,6 +778,24 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
         'Your current URL stops working straight away. You’ll paste the new one into Plex.',
       toast: 'New URL created: paste it into Plex. It works within a minute.',
     });
+  });
+
+  it('shows its last scrobble with the series’ poster, and its week, once a play arrived', async () => {
+    const play = mark(RECEIVED, 3);
+    const card = await cardOf(
+      plex({ lastReceivedAt: RECEIVED, recent: [play], week: [play] }),
+    );
+    expect(card.lastWatched).toMatchObject({
+      code: 'S01E03',
+      heading: 'Last scrobble',
+      seriesId: 136315,
+    });
+    expect(card.lastWatched.poster).toEqual(expect.any(String));
+    expect(card.week).toEqual({
+      marks: [RECEIVED],
+      title: expect.stringMatching(/Plex/),
+    });
+    expect(card.colours).toMatchObject({ lit: 0.31, lit2: 0.16 });
   });
 
   it('is paused: its own line, still in the brand’s colours, with one account only', async () => {
@@ -640,11 +858,11 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
       plex({ lastReceivedAt: RECEIVED, urlWorks: false }),
     );
     expect(card).toMatchObject({
-      pill: { tone: 'warning', word: 'Needs you' },
+      pill: null,
       state: 'broken',
       status: {
         at: null,
-        dot: 'none',
+        dot: 'need',
         text: 'This URL isn’t working · create a new URL',
       },
       surface: 'available',

@@ -85,6 +85,7 @@
     ],
     "tone": "calm"
   },
+  "syncStrip": null,
   "thisWeek": [],
   "thisWeekFailed": false,
   "thisWeekHead": {

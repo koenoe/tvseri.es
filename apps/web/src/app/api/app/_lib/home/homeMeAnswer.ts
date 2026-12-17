@@ -57,6 +57,7 @@ import { optionalProfileRead } from '../profile/profileUser';
 import { connectedByOf } from './homeMoments';
 import { appSections, pickTile } from './homeSections';
 import { appSyncNoteOf } from './homeSyncNote';
+import { loadSyncStrip } from './homeSyncStrip';
 import { factsOf, tile } from './homeTile';
 import { continueItemOf, thisWeekItemOf } from './itemMappers';
 
@@ -79,6 +80,18 @@ export async function answerHomeMe(
   // One read: the sync note draws it, and Finish setting up asks the API
   // only while it doesn't say the card is closed, as the web's Home does
   const connectionsRead = getHomeConnections(viewer.accessToken);
+  // Shown with Continue watching or in its place: a first sync's own edge,
+  // read beside the rest once the links are in
+  const syncStripRead = connectionsRead.then((connections) =>
+    connections && user
+      ? loadSyncStrip(
+          viewer.accessToken,
+          connections,
+          user.watchProviders ?? [],
+          now,
+        )
+      : null,
+  );
 
   const [
     setup,
@@ -89,6 +102,7 @@ export async function answerHomeMe(
     library,
     spotlightRaw,
     connections,
+    syncStrip,
   ] = await Promise.all([
     user
       ? connectionsRead.then((connections) =>
@@ -130,6 +144,7 @@ export async function answerHomeMe(
     ),
     // null on failure: the note is secondary, as on the web's Home
     connectionsRead,
+    syncStripRead,
   ]);
 
   let continueWatching: AppHomeMe['continueWatching'] = null;
@@ -375,6 +390,7 @@ export async function answerHomeMe(
     spotlightLines,
     startedIds,
     syncNote: syncNote ? appSyncNoteOf(syncNote) : null,
+    syncStrip,
     thisWeek,
     thisWeekFailed,
     thisWeekHead: {

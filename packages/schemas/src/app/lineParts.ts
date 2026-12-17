@@ -20,3 +20,26 @@ export const AppMomentSchema = v.strictObject({
   prefix: v.string(),
   style: v.picklist(['at', 'day', 'day-first', 'time-first']),
 });
+
+/** A share of the brand mixed into the ground, 0 to 1 */
+const MixSchema = v.pipe(v.number(), v.minValue(0), v.maxValue(1));
+
+/**
+ * A brand's colours as values (`ConnectedService.colours`), with its pass's
+ * glows: `lit` in the top-left corner, `lit2` at the bottom right, each the
+ * most the ground takes while its lines keep 4.5:1 (`litOf`)
+ */
+export const AppBrandColoursSchema = v.strictObject({
+  brand: ColourSchema,
+  ground: ColourSchema,
+  lit: MixSchema,
+  lit2: MixSchema,
+  pill: v.strictObject({ fill: ColourSchema, ink: ColourSchema }),
+});
+
+/** A series' poster in a pass's row of them, newest first */
+export const AppPassPosterSchema = v.strictObject({
+  poster: v.nullable(v.string()),
+  seriesId: v.number(),
+  title: v.string(),
+});

@@ -381,6 +381,116 @@ describe('GET /api/app/home/me', () => {
     expect(body.syncNote).toBeNull();
   });
 
+  describe('a first sync’s strip', () => {
+    const run = (overrides: Record<string, unknown>) => ({
+      error: null,
+      films: 0,
+      finishedAt: null,
+      nightly: false,
+      notThisShow: 0,
+      requestedAt: Date.now() - 60_000,
+      since: null,
+      skipped: 0,
+      stalled: false,
+      state: 'running',
+      unresolved: 0,
+      unresolvedOverflow: 0,
+      written: 9,
+      ...overrides,
+    });
+    const linked = (sync: Record<string, unknown>, recent: unknown[] = []) => {
+      const connection = {
+        lastSyncedAt: null,
+        profileName: 'Robin',
+        service: 'netflix',
+        status: 'ok',
+        sync,
+        unresolvedCount: 0,
+      };
+      const reads: string[] = [];
+      answerApiReads([/^\/me\/connections(\/.*)?$/], ({ pathname }) => {
+        reads.push(pathname);
+        return pathname === '/me/connections'
+          ? Response.json({ connections: [connection] })
+          : Response.json({
+              ...connection,
+              connected: true,
+              latest: null,
+              recent,
+              resumeFrom: null,
+              total: null,
+              week: recent,
+            });
+      });
+      return reads;
+    };
+
+    it('shows a first sync under way in the pass’s colours, with the series so far, beside Continue watching', async () => {
+      const reads = linked(run({}), [
+        {
+          episodeNumber: 2,
+          episodeTitle: 'Hands',
+          seasonNumber: 1,
+          seriesId: 136315,
+          title: 'The Bear',
+          watchedAt: Date.now() - 3_600_000,
+        },
+      ]);
+      const body = await (await GET(appRequest('/home/me'), undefined)).json();
+      expect(reads).toContain('/me/connections/netflix');
+      expect(body.continueWatching).not.toBeNull();
+      expect(body.syncStrip).toMatchObject({
+        colours: { brand: '#e50914', lit: 0.46, lit2: 0.16 },
+        count: 9,
+        kind: 'running',
+        line: [
+          { at: null, kind: 'strong', text: '9 episodes' },
+          { at: null, kind: 'text', text: ' so far' },
+        ],
+        posters: [{ seriesId: 136315 }],
+        service: 'netflix',
+        title: [
+          { at: null, kind: 'strong', text: 'Netflix' },
+          { at: null, kind: 'text', text: ' is bringing in your history' },
+        ],
+      });
+      expect(body.syncStrip.running).toEqual(expect.any(Number));
+      await expectContract('home-me', 'member-first-sync', body);
+    });
+
+    it('says the first sync is done for the rest of the day, with its series', async () => {
+      linked(
+        run({
+          finishedAt: Date.now() - 60_000,
+          series: 3,
+          state: 'ok',
+          written: 12,
+        }),
+      );
+      const { syncStrip } = await (
+        await GET(appRequest('/home/me'), undefined)
+      ).json();
+      expect(syncStrip).toMatchObject({
+        kind: 'first-done',
+        line: [
+          { kind: 'strong', text: '12 episodes' },
+          { kind: 'text', text: ' from 3 series' },
+        ],
+        posters: [],
+        running: null,
+      });
+    });
+
+    it('reads no status and sends no strip without a first sync', async () => {
+      const reads = linked(
+        run({ finishedAt: Date.now(), since: undefined, state: 'ok' }),
+      );
+      const body = await (await GET(appRequest('/home/me'), undefined)).json();
+      expect(body.syncStrip).toBeNull();
+      expect(reads).toEqual(['/me/connections']);
+    });
+  });
+
   it('includes library.started and excludes watchlist-only series from startedIds', async () => {
     const stub = vi.mocked(fetch).getMockImplementation();
     vi.mocked(fetch).mockImplementation(async (input, init) => {

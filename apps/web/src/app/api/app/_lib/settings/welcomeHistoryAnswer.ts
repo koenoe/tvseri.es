@@ -1,7 +1,9 @@
 import 'server-only';
 
 import type {
+  AppConnectionCard,
   AppWelcomeHistory,
+  ConnectionService,
   ConnectionSummary,
   WatchProvider,
   WebhookStatus,
@@ -17,7 +19,43 @@ import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 import { unconnectableLine } from '@/lib/welcome/unconnectable';
 
 import { CARD_WORDS, cardOf, MEDIA_SERVER_GROUP } from './connectionsAnswer';
+import type { PassReads } from './passReads';
 import { plexCardAnswer } from './plexAnswer';
+
+/** The step's foot (`passes-spec` §4.1): leaving for Home, and what comes in meanwhile */
+const FOOT = {
+  home: 'Go to Home',
+  keepsComing: 'Your history keeps coming in.',
+  skip: 'Skip to Home',
+  waiting: 'Nothing comes in until Sync now.',
+} as const;
+
+/**
+ * Skip to Home before anything is connected; after, Go to Home, with
+ * whether anything comes in yet. It leads the step once history comes in
+ * and no pass is left to press: no first sync waiting for its Sync now
+ */
+const footOf = (
+  cards: ReadonlyArray<AppConnectionCard>,
+  plexConnected: boolean,
+): AppWelcomeHistory['foot'] => {
+  const linked = cards.filter(({ state }) => state !== 'none');
+  if (linked.length === 0 && !plexConnected) {
+    return { label: FOOT.skip, line: null, primary: false };
+  }
+  const flowing =
+    plexConnected ||
+    linked.some(
+      ({ state, sync }) => state === 'on' || (sync?.running ?? null) !== null,
+    );
+  return {
+    label: FOOT.home,
+    line: flowing ? FOOT.keepsComing : FOOT.waiting,
+    // Never beside "Nothing comes in until Sync now.": a failed first run
+    // asks no How far back, yet nothing comes in
+    primary: flowing && !cards.some(({ scope }) => scope !== null),
+  };
+};
 
 const GROUPS: AppWelcomeHistory['groups'] = {
   mediaServer: MEDIA_SERVER_GROUP,
@@ -40,6 +78,7 @@ export function welcomeHistoryAnswer({
   done,
   picked,
   plex,
+  reads = { passes: {}, plex: null },
   role,
   summaries,
 }: Readonly<{
@@ -50,6 +89,11 @@ export function welcomeHistoryAnswer({
   picked: ReadonlyArray<Pick<WatchProvider, 'id' | 'name'>>;
   /** Plex's status; null when it didn't answer */
   plex: WebhookStatus | null;
+  /** Each linked pass's reads, and Plex's */
+  reads?: Readonly<{
+    passes: Readonly<Partial<Record<ConnectionService, PassReads | null>>>;
+    plex: PassReads | null;
+  }>;
   role: string | undefined;
   summaries: ReadonlyArray<ConnectionSummary>;
 }>): AppWelcomeHistory {
@@ -58,21 +102,25 @@ export function welcomeHistoryAnswer({
   const order = welcomeOrder(picked);
   const past = order.length - copy.shown;
   const opens = welcomeNeedingYou(order, (id) => factsOf(linked.get(id)));
+  const cards = order.map((id) =>
+    cardOf(id, linked.get(id), role, reads.passes[id]),
+  );
   return {
     broughtIn: {
       tiles: [...broughtIn],
       title: fill(copy.broughtIn, { n: broughtIn.length }),
     },
-    cards: order.map((id) => cardOf(id, linked.get(id), role)),
+    cards,
     done,
     expand:
       past > 0
         ? { fewer: copy.fewer, more: fill(copy.more, { n: past }) }
         : null,
+    foot: footOf(cards, plex?.connected ?? false),
     groups: GROUPS,
     howItWorks: HOW_IT_WORKS_APP,
     opens: opens === '' ? null : opens,
-    plex: plex && plexCardAnswer(plex),
+    plex: plex && plexCardAnswer(plex, reads.plex),
     shown: copy.shown,
     unconnectable: unconnectableLine(picked),
     words: CARD_WORDS,

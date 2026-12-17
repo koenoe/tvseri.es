@@ -14,7 +14,7 @@ extension WindowSuites {
     struct PassFramesTests {
         @Test(arguments: [
             "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9", "w10", "w11", "w12", "sc2",
-            "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11",
+            "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s11-since",
             "p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9",
             "x1", "x2", "x3", "x4", "x5", "x6",
         ])
@@ -277,6 +277,36 @@ extension WindowSuites {
             #expect(window.rootViewController?.presentedViewController == nil, "the sign-in opened instead")
         }
 
+        /// A live pass's page says how far back its first sync read, read
+        /// only: a day written out, or Everything's line; never the picker
+        @Test(arguments: ["linked-since", "linked-everything"])
+        func aLivePassSaysHowFarBackReadOnly(_ file: String) async throws {
+            let page = try Self.json("connections/\(file).json")
+            let netflix = try Self.card("connections/\(file).json", "netflix")
+            let since = try #require((netflix["sync"] as? [String: Any])?["since"] as? [String: Any])
+            let title = try #require(since["title"] as? String)
+            let line = try #require(since["line"] as? String)
+            let model = DemoServices.model(.signedIn, answers: [Self.connections: try Self.text(page)])
+            await model.refresh()
+            var navigation = SettingsNavigation()
+            navigation.open(.connectedApps)
+            navigation.openPass("netflix")
+            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: SnapshotWindow.closed.bar).environment(model), in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            AccessibilityTree.enable()
+            let shown = await SnapshotWindow.frames(until: { AccessibilityTree.first(in: window) { $0.hasPrefix(title) } != nil }, limit: 300)
+            #expect(shown, "no \(title) row")
+            let row = AccessibilityTree.first(in: window) { $0.hasPrefix(title) }?.accessibilityLabel ?? ""
+            if since["at"] is NSNull {
+                #expect(row.contains(line), "Everything's line missing: \(row)")
+            } else {
+                #expect(!row.contains("{day}") && row.contains("to today"), "the day isn't written out: \(row)")
+            }
+            let scope = try #require(try Self.card("connections/first-sync.json", "netflix")["scope"] as? [String: Any])
+            let words = try #require(scope["words"] as? [String: Any])
+            #expect(AccessibilityTree.first(in: window) { $0.hasPrefix(words["everything"] as? String ?? "\u{0}") } == nil, "the picker shows on a live pass")
+        }
+
         private static func settings(_ page: [String: Any]) async throws -> UIWindow {
             let model = DemoServices.model(.signedIn, answers: [connections: try text(page)])
             await model.refresh()
@@ -412,6 +442,8 @@ extension WindowSuites {
             case "s9": return try settings(wallet(with(with(none, live), retarget(scope, to: none, "prime")), ["netflix", "prime"], front: "netflix"), scroll: "pass-")
             case "s10", "x1": return try settings(twoLive)
             case "s11", "x4": return try settings(twoLive, open: "netflix")
+            // No board frame: s11 with How far back read only (linked-since)
+            case "s11-since": return try settings(json("connections/linked-since.json"), open: "netflix")
             case "p1": return try welcome(nothing, scroll: "plex-group")
             case "p2": return try settings(with(none, live), scroll: "plex-group")
             case "p3":

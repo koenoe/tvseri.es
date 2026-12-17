@@ -71,9 +71,9 @@ struct PassPage: View {
                     PassScopeRow(scope: scope, pick: $pick, now: now)
                         .overlay(alignment: .top) { if card.profile != nil { hairline } }
                         .transition(.opacity.combined(with: .move(edge: .top)))
-                } else if card.state == .on, let since = card.sync?.since, let title = since.title {
+                } else if card.state == .on, let since = card.sync?.since {
                     // Once the first sync has read: what it read, no picker
-                    PassPageRow(title: title, line: since.written)
+                    PassPageRow(title: since.title, line: since.written)
                         .overlay(alignment: .top) { if card.profile != nil { hairline } }
                 }
                 if let sync = card.sync {

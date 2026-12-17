@@ -282,7 +282,7 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
             public let at: Double?
             public let line: String
             /// "How far back", the page's row title once the first sync read
-            public let title: String?
+            public let title: String
 
             /// The line with its day on the phone's calendar
             public var written: String {

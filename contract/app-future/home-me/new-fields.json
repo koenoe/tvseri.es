@@ -52,6 +52,7 @@
   },
   "startedIds": [136315],
   "syncNote": {
+    "connectedApp": null,
     "history": {
       "from": "bbc-sync"
     },

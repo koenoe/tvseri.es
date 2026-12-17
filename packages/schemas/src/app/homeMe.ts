@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import { ConnectionServiceSchema } from '../connection-service';
 import { WatchSourceSchema } from '../watch-source';
 import {
   AppConnectedBySchema,
@@ -38,11 +39,21 @@ const AppSyncNotePartSchema = v.strictObject({
  */
 const AppSyncNoteSchema = v.strictObject({
   /**
-   * Leads to the viewer's own History instead, filtered by `from` (null for
-   * everything); null when it leads to the web
+   * Leads to that service's card on Connected apps (a review, a service that
+   * needs the viewer); null when it leads to History
+   */
+  connectedApp: v.nullable(
+    v.strictObject({ service: ConnectionServiceSchema }),
+  ),
+  /**
+   * Leads to the viewer's own History, filtered by `from` (null for
+   * everything); null when it leads to Connected apps
    */
   history: v.nullable(v.strictObject({ from: v.nullable(WatchSourceSchema) })),
-  /** The web page it leads to ("/settings/connected-apps?app=bbc") */
+  /**
+   * The web page it leads to ("/settings/connected-apps?app=bbc"): what
+   * builds before `connectedApp` open; goes once none are left
+   */
   href: v.string(),
   parts: v.array(AppSyncNotePartSchema),
   /** `need`: a service needs the viewer (white, a warning glyph) */

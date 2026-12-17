@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  answerApiReads,
   appRequest,
   failApiReads,
   useStubApi,
@@ -281,6 +282,7 @@ describe('GET /api/app/home/me', () => {
     const body = await (await GET(appRequest('/home/me'), undefined)).json();
 
     expect(body.syncNote).toEqual({
+      connectedApp: null,
       history: { from: 'bbc-sync' },
       href: '/u/alex/history?from=bbc-sync',
       parts: [
@@ -306,6 +308,32 @@ describe('GET /api/app/home/me', () => {
       recentSyncService: null,
     });
     await expectContract('home-me', 'member-synced', body);
+  });
+
+  it('leads a service that needs the viewer to its Connected apps card', async () => {
+    const at = Date.now() - 4 * 3_600_000;
+    answerApiReads(['/me/connections'], () =>
+      Response.json({
+        connections: [
+          {
+            lastSyncedAt: at,
+            profileName: null,
+            service: 'netflix',
+            status: 'signed-out',
+            sync: null,
+            unresolvedCount: 0,
+          },
+        ],
+      }),
+    );
+    const body = await (await GET(appRequest('/home/me'), undefined)).json();
+
+    expect(body.syncNote).toMatchObject({
+      connectedApp: { service: 'netflix' },
+      history: null,
+      tone: 'need',
+    });
+    await expectContract('home-me', 'member-service-needs-you', body);
   });
 
   it('sends no sync note without Continue watching: the note sits in its head', async () => {

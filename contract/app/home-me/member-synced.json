@@ -2166,6 +2166,7 @@
     991036
   ],
   "syncNote": {
+    "connectedApp": null,
     "history": {
       "from": "bbc-sync"
     },

@@ -15,6 +15,7 @@ describe('appSyncNoteOf: the sync note as the app reads it', () => {
         writtenTotal: 1,
       }),
     ).toEqual({
+      connectedApp: null,
       history: { from: 'bbc-sync' },
       href: '/u/koen/history?from=bbc-sync',
       parts: [
@@ -47,7 +48,7 @@ describe('appSyncNoteOf: the sync note as the app reads it', () => {
     expect(quiet.parts[1]).toEqual({ at: AT, kind: 'clock', text: '' });
   });
 
-  it('leads a review or a service that needs the viewer to the web', () => {
+  it('leads a review or a service that needs the viewer to its Connected apps card', () => {
     const problem = appSyncNoteOf({
       href: '/settings/connected-apps?app=netflix',
       kind: 'problem',
@@ -56,16 +57,25 @@ describe('appSyncNoteOf: the sync note as the app reads it', () => {
       tone: 'need',
     });
     expect(problem.history).toBeNull();
-    expect(problem.href).toBe('/settings/connected-apps?app=netflix');
+    expect(problem.connectedApp).toEqual({ service: 'netflix' });
     expect(problem.tone).toBe('need');
+    const review = appSyncNoteOf({
+      href: '/settings/connected-apps?app=prime',
+      kind: 'review',
+      reviewTotal: 3,
+      serviceNames: 'Prime Video',
+      tone: 'calm',
+    });
+    expect(review.history).toBeNull();
+    expect(review.connectedApp).toEqual({ service: 'prime' });
     expect(
       appSyncNoteOf({
-        href: '/settings/connected-apps?app=prime',
-        kind: 'review',
-        reviewTotal: 3,
-        serviceNames: 'Prime Video',
-        tone: 'calm',
-      }).history,
-    ).toBeNull();
+        count: 2,
+        firstName: 'BBC iPlayer',
+        href: '/settings/connected-apps?app=bbc',
+        kind: 'multiple-need-you',
+        tone: 'need',
+      }).connectedApp,
+    ).toEqual({ service: 'bbc' });
   });
 });

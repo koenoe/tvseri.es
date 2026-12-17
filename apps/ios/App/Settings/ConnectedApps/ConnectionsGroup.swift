@@ -1,8 +1,9 @@
 import Core
 import SwiftUI
 
-/// A group of Connected apps' rows (spec, closed `s2`): its title, its note
-/// beside it (under it where it doesn't fit), then the rows 16 below.
+/// A group of Connected apps' rows (spec, closed `s2`, `p1`): its title, its
+/// note a fact pill 10 beside it (under it where it doesn't fit), then the
+/// rows 16 below.
 struct ConnectionsGroup<Content: View>: View {
     let title: String
     /// Beside the title: what the group needs ("Needs Plex Pass")
@@ -12,9 +13,8 @@ struct ConnectionsGroup<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: Spacing.s16) {
+                HStack(spacing: 10) {
                     heading
-                    Spacer(minLength: 0)
                     noteText
                 }
                 VStack(alignment: .leading, spacing: Spacing.s4) {
@@ -37,10 +37,7 @@ struct ConnectionsGroup<Content: View>: View {
     @ViewBuilder
     private var noteText: some View {
         if let note {
-            Text(verbatim: note)
-                .kitFont(.meta)
-                .foregroundStyle(.white.opacity(0.6))
-                .fixedSize(horizontal: false, vertical: true)
+            BadgePill(text: note, variant: .fact)
         }
     }
 }

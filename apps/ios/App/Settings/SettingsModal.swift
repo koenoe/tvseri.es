@@ -153,15 +153,12 @@ struct SettingsModal: View {
         SettingsRows(signedIn: model.phase == .signedIn, config: model.config)
     }
 
-    private var title: String {
+    /// None on a pass's page: the pass on top is its title (frames s5, s11)
+    private var title: String? {
+        if case .pass = navigation.page(split: split) { return nil }
         if case let .licence(id) = navigation.page(split: split),
            let item = Acknowledgement.all.first(where: { $0.id == id }) {
             return item.name
-        }
-        if case let .pass(id) = navigation.page(split: split), let page = data.connectedApps {
-            // A service's pass by its card, Plex's by its own answer
-            if let card = page.cards.first(where: { $0.id == id }) { return card.name }
-            if id == PassFace.plex, let plex = page.plex { return plex.name }
         }
         if case .howItWorks = navigation.page(split: split), let words = data.connectedApps?.howItWorks {
             return words.title

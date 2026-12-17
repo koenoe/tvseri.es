@@ -97,9 +97,9 @@ struct PassArrival: View {
     let size: CGSize
 
     var body: some View {
-        // A 43 poster is too small to letter a missing one: its ground alone
-        Picture(poster.poster ?? "", .poster, radius: 6, title: size.width < 60 ? "" : poster.title)
+        Picture(poster.poster ?? "", .poster, radius: 6, title: poster.title)
             .frame(width: size.width, height: size.height)
+            .clipShape(.rect(cornerRadius: 6))
             .transition(.passArrival)
             .accessibilityLabel(Text(verbatim: poster.title))
     }

@@ -103,7 +103,9 @@ struct PlexPassBody: View {
                     .foregroundStyle(.white.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
                 Button { asking = .newURL(actions.newUrl) } label: {
-                    CapsuleLabel(verbatim: actions.newUrl.label, glyph: .history16, size: .pass)
+                    // The fix in full, "Create a new URL" (spec §1.1); the
+                    // page's row keeps the short "New URL"
+                    CapsuleLabel(verbatim: actions.newUrl.confirm, glyph: .refresh18, size: .pass)
                 }
                 .buttonStyle(PrimaryCapsule(size: .pass, leadingIcon: true, fullWidth: false))
                 .flashOnce(when: true, in: Capsule())

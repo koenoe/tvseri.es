@@ -12,7 +12,8 @@ struct SettingsHeader: View {
         let toggle: () -> Void
     }
 
-    let title: String
+    /// None where the page's own top names it (a pass's page)
+    let title: String?
     let leading: SettingsNavigation.Leading
     /// Open wide, the list's button beside the leading circle
     var sidebar: Sidebar?
@@ -26,12 +27,14 @@ struct SettingsHeader: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Text(title)
-                    .kitFont(.body, weight: .semibold)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .padding(.horizontal, 68)
-                    .accessibilityAddTraits(.isHeader)
+                if let title {
+                    Text(title)
+                        .kitFont(.body, weight: .semibold)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .padding(.horizontal, 68)
+                        .accessibilityAddTraits(.isHeader)
+                }
 
                 HStack(spacing: Spacing.s8) {
                     if let cancel = formActions?.cancel {

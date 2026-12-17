@@ -9,20 +9,34 @@ struct ConnectionSignInStatus: View {
     let words: ConnectionCard.SignIn.Words
 
     var body: some View {
-        HStack(spacing: Spacing.s8) {
+        // The frames' hint (closed `w2`, `s3`): a white/8 box at radius 16,
+        // 16 in from the sides, its info mark (a spinner while it links)
+        // 10 before the words
+        HStack(alignment: .top, spacing: 10) {
             if stage == .linking {
                 ProgressView()
                     .controlSize(.small)
+                    .frame(width: 16, height: 20)
+            } else {
+                GlyphIcon(glyph: .info14, size: 16)
+                    .foregroundStyle(refused ? Color(.danger) : .white.opacity(0.8))
+                    .frame(height: 20)
+                    .accessibilityHidden(true)
             }
             Text(verbatim: line)
                 .kitFont(.meta)
-                .foregroundStyle(refused ? Color(.danger) : .white.opacity(0.8))
+                .foregroundStyle(refused ? Color(.danger) : .white.opacity(0.85))
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .background(.white.opacity(0.08), in: .rect(cornerRadius: 16))
         .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, Spacing.s12)
+        .padding(.bottom, Spacing.s8)
+        // The page never shows round the box: the bar's own ground
+        .frame(maxWidth: .infinity)
         .background(.bar)
         .animation(.snappy(duration: 0.2), value: line)
         .accessibilityElement(children: .combine)

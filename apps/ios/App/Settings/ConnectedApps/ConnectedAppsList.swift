@@ -146,7 +146,9 @@ struct ConnectedAppsList: View {
     private var allGroups: some View {
         let now = Date.now
         return VStack(alignment: .leading, spacing: Spacing.s32) {
-            passes(now: now)
+            // No wallet, no room for one: an empty stack still takes the
+            // stack's spacing
+            if frontPass != nil { passes(now: now) }
             ConnectionsGroup(title: streamingTitle) {
                 VStack(alignment: .leading, spacing: Spacing.s16) {
                     ConnectionRows(rows: shownRows.map { card in PassRow(card: card, now: now) { connect(card) } })
@@ -158,8 +160,9 @@ struct ConnectedAppsList: View {
                     }
                     // Only while there is something past the fold
                     if let fold = content.fold, rowCards.count > fold.shown - passCards.count {
-                        FoldPill(label: fold.words.more, openLabel: fold.words.fewer, expanded: $expanded.animation(reduceMotion ? nil : .snappy(duration: 0.24)), compact: true)
-                            .frame(maxWidth: .infinity)
+                        FoldPill(label: fold.words.more, openLabel: fold.words.fewer, expanded: $expanded.animation(reduceMotion ? nil : .snappy(duration: 0.24)), row: true)
+                            // 8 under the rows, as the frames draw it
+                            .padding(.top, Spacing.s8 - Spacing.s16)
                     }
                 }
             }
@@ -173,8 +176,10 @@ struct ConnectedAppsList: View {
                 ConnectionsGroup(title: content.groups.mediaServer.title, note: content.groups.mediaServer.note) {
                     ConnectionRows(rows: [PassRow(plex: plex, now: now) { createPlexURL(plex) }])
                 }
+                .recordsSnapshotFrame("plex-group")
             }
         }
+        .passPrewarm(rowCards.first.map { PassFace(card: $0, now: now) })
         .recordsSnapshotFrame("connected-apps")
     }
 
@@ -254,7 +259,6 @@ struct ConnectedAppsList: View {
                 }
             }
         }
-        .passPrewarm(rowCards.first.map { PassFace(card: $0, now: now) })
     }
 
     /// The pass's page (spec §1.3, closed): the pass on top, lifted, then

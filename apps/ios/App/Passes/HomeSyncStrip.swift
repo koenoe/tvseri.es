@@ -73,9 +73,11 @@ struct HomeSyncStrip: View {
     private func posters(ground: Color) -> some View {
         HStack(spacing: -10) {
             ForEach(strip.posters.prefix(4)) { poster in
-                // Too small to letter a missing poster: its ground alone
-                Picture(poster.poster ?? "", .poster, radius: 4, title: "")
+                Picture(poster.poster ?? "", .poster, radius: 4, title: poster.title)
                     .frame(width: 32, height: 48)
+                    // The missing-art placeholder lays out wider than 32:
+                    // held to the poster's own box
+                    .clipShape(.rect(cornerRadius: 4))
                     .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(ground, lineWidth: 1.5) }
                     .transition(.passArrival)
             }

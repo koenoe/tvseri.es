@@ -7,6 +7,9 @@ struct BadgePill: View {
         case count
         case relation
         case code(minWidth: CGFloat = 56, height: CGFloat = 24)
+        /// A group's fact beside its title ("Needs Plex Pass"): 24 tall,
+        /// 10 in, white/8, caption 500 in white/85 (the passes' `.fact`)
+        case fact
     }
 
     let text: String
@@ -35,6 +38,15 @@ struct BadgePill: View {
                 .padding(.horizontal, Spacing.s8)
                 .frame(height: 22)
                 .background(.white.opacity(0.1), in: .rect(cornerRadius: 6))
+        case .fact:
+            Text(text)
+                .kitFont(.caption, weight: .medium)
+                .foregroundStyle(.white.opacity(0.85))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 24)
+                .background(.white.opacity(0.08), in: .capsule)
         case let .code(minWidth, height):
             // `CodeBadge`: caption 500 at every size but the poster tile's
             // (`tile`: no min width, `text-[11px] font-semibold`, 5 in).

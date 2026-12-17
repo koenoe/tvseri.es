@@ -8,6 +8,10 @@ import SwiftUI
 /// - A toggle ("Show all 12" or the place's own words, then "Show fewer"),
 ///   with the 15 pt chevron turning once open.
 /// - An action ("Show 10 more", "Back to 2025"), busy while it loads.
+///
+/// `row`: the passes' More services (spec, closed `w1`, `p1`), a list row
+/// rather than a pill: full width, 52 tall, white/5 at radius 16, the words
+/// in `bodySm` 500 white and no chevron; it sits among rows, so it reads as one.
 struct FoldPill: View {
     private enum Mode {
         case toggle(label: String, openLabel: String?, expanded: Binding<Bool>)
@@ -16,6 +20,7 @@ struct FoldPill: View {
 
     private let mode: Mode
     private let compact: Bool
+    private var row = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -26,9 +31,10 @@ struct FoldPill: View {
 
     /// The place's own words folded ("Show all 10 episodes"), then its own
     /// open (the server's "Fewer services") or "Show fewer".
-    init(label: String, openLabel: String? = nil, expanded: Binding<Bool>, compact: Bool = false) {
+    init(label: String, openLabel: String? = nil, expanded: Binding<Bool>, compact: Bool = false, row: Bool = false) {
         self.mode = .toggle(label: label, openLabel: openLabel, expanded: expanded)
         self.compact = compact
+        self.row = row
     }
 
     init(title: String, isLoading: Bool = false, compact: Bool = false, action: @escaping () -> Void) {
@@ -37,6 +43,23 @@ struct FoldPill: View {
     }
 
     var body: some View {
+        if row {
+            Button(action: press) {
+                Text(verbatim: title)
+                    .kitFont(.bodySm, weight: .medium)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(.white.opacity(0.05), in: .rect(cornerRadius: 16))
+                    .contentShape(.rect(cornerRadius: 16))
+            }
+            .buttonStyle(PassPress(scale: 0.98))
+            .accessibilityValue(Text(isExpanded ? String(localized: .expanded) : String(localized: .collapsed)))
+        } else {
+            pill
+        }
+    }
+
+    private var pill: some View {
         Button(action: press) {
             HStack(spacing: compact ? Spacing.s6 : Spacing.s8) {
                 if isLoading {

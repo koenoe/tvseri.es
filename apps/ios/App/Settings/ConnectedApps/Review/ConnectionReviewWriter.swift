@@ -1,10 +1,10 @@
 import Core
 
 /// The review list's writes (the web's `useServiceReview`): a fix or Skip
-/// closes its item at the tap and rolls it back, with the error, if the
-/// server refused; the server's answer then settles the list (what
-/// closed, what it asks again) and says the toast. A write that stopped
-/// part-way brings back what didn't close.
+/// closes its item at the tap (held unseen) and brings it back, with the
+/// error, if the server refused; the server's answer then settles the
+/// list (what closed, what it asks again in its own place) and says the
+/// toast. A write that stopped part-way brings back what didn't close.
 @MainActor
 struct ConnectionReviewWriter {
     let service: String
@@ -15,33 +15,34 @@ struct ConnectionReviewWriter {
     let unreachable: String?
 
     func fix(_ item: ConnectionReview.Item, pick: ConnectionReview.Pick, label: String?) {
-        guard let before = data.connectionDetails[service]?.review else { return }
-        data.updateReview(service) { $0.closing(item) }
-        Task {
-            do throws(LoadError) {
-                let reply = try await model.resolveReview(service, entries: item.entries, pick: pick, label: label)
-                // Part-way: what didn't close comes back where it was
-                if reply.failed != nil { data.restoreReview(before, service: service) }
-                data.updateReview(service) { $0.settling(closed: reply.closed, open: reply.open) }
-                said(reply.toast, failed: reply.failed)
-            } catch {
-                data.restoreReview(before, service: service)
-                failed(error)
-            }
+        write(item) { () throws(LoadError) in
+            let reply = try await model.resolveReview(service, entries: item.entries, pick: pick, label: label)
+            return (reply.closed, reply.open, reply.toast, reply.failed)
         }
     }
 
     func skip(_ item: ConnectionReview.Item) {
-        guard let before = data.connectionDetails[service]?.review else { return }
+        write(item) { () throws(LoadError) in
+            let reply = try await model.dismissReview(service, keys: item.entries.map(\.key), title: item.title)
+            return (reply.closed, [], reply.toast, reply.failed)
+        }
+    }
+
+    /// The item closes at the tap; the answer settles it, what it didn't
+    /// close back where it was, what it asks again in its own place
+    private func write(
+        _ item: ConnectionReview.Item,
+        _ send: @escaping () async throws(LoadError) -> (closed: [String], open: [ConnectionReview.Group], toast: String?, failed: String?)
+    ) {
+        guard data.connectionDetails[service]?.review != nil else { return }
         data.updateReview(service) { $0.closing(item) }
         Task {
             do throws(LoadError) {
-                let reply = try await model.dismissReview(service, keys: item.entries.map(\.key), title: item.title)
-                if reply.failed != nil { data.restoreReview(before, service: service) }
-                data.updateReview(service) { $0.settling(closed: reply.closed) }
+                let reply = try await send()
+                data.updateReview(service) { $0.settling(closed: reply.closed, open: reply.open, reopening: item.entries) }
                 said(reply.toast, failed: reply.failed)
             } catch {
-                data.restoreReview(before, service: service)
+                data.updateReview(service) { $0.reopening(item) }
                 failed(error)
             }
         }

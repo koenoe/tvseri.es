@@ -55,7 +55,7 @@ struct ConnectedAppsTests {
 
     @Test func everyPageAnswerDecodes() throws {
         let files = try Contract.files("app", "connections")
-        #expect(files.map(\.lastPathComponent) == ["disney-extension.json", "first-sync.json", "linked.json", "none.json", "plex-receiving.json", "profile-changed.json", "signed-out.json", "stopped.json", "syncing.json"])
+        #expect(files.map(\.lastPathComponent) == ["disney-extension.json", "first-sync.json", "linked.json", "none.json", "plex-broken.json", "plex-paused-before-play.json", "plex-paused.json", "plex-receiving.json", "plex-wait.json", "profile-changed.json", "signed-out.json", "stopped.json", "syncing.json"])
         for file in files {
             #expect(throws: Never.self, "\(file.lastPathComponent)") {
                 try Self.decoder.decode(ConnectedApps.self, from: Data(contentsOf: file))
@@ -81,7 +81,7 @@ struct ConnectedAppsTests {
         let at = try #require(card.status.at)
         let london = try #require(TimeZone(identifier: "Europe/London"))
         let now = Date(timeIntervalSince1970: at / 1000 + 3600)
-        #expect(card.statusLine(now: now, timeZone: london) == "Syncing · Robin · last sync today at 21:14")
+        #expect(card.status.line(now: now, timeZone: london) == "Syncing · Robin · last sync today at 21:14")
         #expect(card.sync?.last?.line(now: now, timeZone: london) == "Last sync today at 21:14")
         #expect(page.groups.streaming.title == "Streaming services")
     }
@@ -351,15 +351,41 @@ struct ConnectedAppsTests {
         guard case .mark(_, _, _, .episode) = looks.ask else { Issue.record("not a mark"); return }
     }
 
-    /// A fix's answer: the picked entry closes, the other is asked again
-    /// in Not found; the item they sat in leaves, the new one goes last
-    @Test func aPartialFixClosesOneAndAsksTheOtherAgain() throws {
+    /// A fix as the card runs it: closed at the tap, then the answer. The
+    /// picked entry closes; the other is asked again in Not found in its
+    /// own place in the list (before the not-found entries that came after
+    /// it), never last
+    @Test func aPartialFixClosesOneAndAsksTheOtherAgainInItsPlace() throws {
         let resolved = try Self.decoder.decode(ReviewResolved.self, from: Contract.data("app/connection-review-resolve/partial.json"))
-        let review = try Self.review().settling(closed: resolved.closed, open: resolved.open)
-        #expect(review.groups.first { $0.id == .ambiguous }?.items.isEmpty == true)
-        #expect(review.groups.first { $0.id == .notFound }?.items.contains { $0.key == "en:8103" } == true)
-        #expect(review.count == 59)
-        #expect(review.loaded == 5)
+        let review = try Self.review()
+        let item = try #require(review.groups.first { $0.id == .ambiguous }?.items.first)
+        let tapped = review.closing(item)
+        #expect(tapped.shownCount == review.count - item.entries.count)
+        #expect(tapped.groups.first { $0.id == .ambiguous }?.items.contains { $0.key == item.key } == false)
+        let settled = tapped.settling(closed: resolved.closed, open: resolved.open, reopening: item.entries)
+        #expect(settled.groups.first { $0.id == .ambiguous }?.items.isEmpty == true)
+        #expect(settled.groups.first { $0.id == .notFound }?.items.map(\.key) == ["sn:kingdom of dreams", "en:8103", "en:8104"])
+        #expect(settled.count == 59)
+        #expect(settled.shownCount == 59)
+        #expect(settled.loaded == 5)
+    }
+
+    /// Refused: the item back where it was, the count with it
+    @Test func aRefusedFixComesBackWhereItWas() throws {
+        let review = try Self.review()
+        let item = try #require(review.groups.first { $0.id == .notFound }?.items.first)
+        let back = review.closing(item).reopening(item)
+        #expect(back.groups == review.groups)
+        #expect(back.shownCount == review.count)
+    }
+
+    /// The resolve sends each entry's key, row and watchedAt: `label` is
+    /// the app's own
+    @Test func aFixSendsTheEntriesWithoutTheirLabels() throws {
+        let review = try Self.review()
+        let entry = try #require(review.groups.first?.items.first?.entries.first)
+        let sent = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(entry)) as? [String: Any])
+        #expect(sent.keys.sorted() == ["key", "row", "watchedAt"])
     }
 
     /// Closed at the tap, then the server's answer: counted off once
@@ -367,8 +393,9 @@ struct ConnectedAppsTests {
         let skipped = try Self.decoder.decode(ReviewDismissed.self, from: Contract.data("app/connection-review-dismiss/skipped.json"))
         let review = try Self.review()
         let item = try #require(review.groups.first { $0.id == .notFound }?.items.first)
-        let settled = review.closing(item).settling(closed: skipped.closed)
+        let settled = review.closing(item).settling(closed: skipped.closed, reopening: item.entries)
         #expect(settled.count == 58)
+        #expect(settled.shownCount == 58)
         #expect(settled.groups.first { $0.id == .notFound }?.items.map(\.key) == ["en:8104"])
     }
 

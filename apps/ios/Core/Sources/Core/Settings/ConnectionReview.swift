@@ -254,7 +254,12 @@ public struct ConnectionReview: Decodable, Sendable, Equatable {
     /// The line under the heading: "{n} entries the sync couldn't settle ·
     /// fix them here, or skip"
     public var countLine: String {
-        (count == 1 ? words.count : words.counts).replacing("{n}", with: "\(count)")
+        (shownCount == 1 ? words.count : words.counts).replacing("{n}", with: "\(shownCount)")
+    }
+
+    /// The server's count less what was closed at the tap
+    public var shownCount: Int {
+        max(0, count - list.hidden.intersection(list.keys).count)
     }
 
     /// An item's count: "1 entry", "3 entries"
@@ -268,8 +273,8 @@ public struct ConnectionReview: Decodable, Sendable, Equatable {
     }
 
     /// Show more stays while the server holds more than the list
-    public var hasMore: Bool { count > loaded }
+    public var hasMore: Bool { shownCount > loaded }
 
     /// Nothing left to list or tell
-    public var isEmpty: Bool { loaded == 0 && count == 0 && overflow == nil }
+    public var isEmpty: Bool { loaded == 0 && shownCount == 0 && overflow == nil }
 }

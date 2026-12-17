@@ -40,6 +40,9 @@ public struct ReviewList: Sendable, Equatable {
 
     private(set) var placed: [Placed]
     private var heads: [Head]
+    /// Entries closed at the tap, still held until the server answers: a
+    /// re-asked one comes back in its own place, a refused one where it was
+    private(set) var hidden: Set<String> = []
 
     /// The list an answer holds: its groups and its entries' order
     public init(groups: [ConnectionReview.Group], order: [String]) {
@@ -52,7 +55,7 @@ public struct ReviewList: Sendable, Equatable {
         heads.map { head in
             var items: [ConnectionReview.Item] = []
             var index: [String: Int] = [:]
-            for place in placed where place.group == head.id {
+            for place in placed where place.group == head.id && !hidden.contains(place.entry.key) {
                 if let at = index[place.item.key] {
                     items[at].entries.append(place.entry)
                 } else {
@@ -71,8 +74,18 @@ public struct ReviewList: Sendable, Equatable {
         }
     }
 
-    /// The entries listed now
+    /// The entries held, those closed at the tap too
     public var keys: Set<String> { Set(placed.map(\.entry.key)) }
+
+    /// Closed at the tap: drawn no more, held until the answer
+    public mutating func hide(_ keys: [String]) {
+        hidden.formUnion(keys)
+    }
+
+    /// Back where they were: a refusal, or what a write didn't close
+    public mutating func unhide(_ keys: [String]) {
+        hidden.subtract(keys)
+    }
 
     /// A later page
     public mutating func add(groups incoming: [ConnectionReview.Group], order: [String]) {
@@ -83,7 +96,9 @@ public struct ReviewList: Sendable, Equatable {
     /// A write's answer: `closed` leave, `open` asked again
     public mutating func write(closed: Set<String>, open: [ConnectionReview.Group]) {
         placed.removeAll { closed.contains($0.entry.key) }
+        hidden.subtract(closed)
         for asked in Self.placed(open, order: []) {
+            hidden.remove(asked.entry.key)
             if let at = placed.firstIndex(where: { $0.entry.key == asked.entry.key }) {
                 placed[at] = asked
             } else {
@@ -95,6 +110,7 @@ public struct ReviewList: Sendable, Equatable {
     /// Skip all: the group's entries leave
     public mutating func clear(_ group: ConnectionReview.Group.Kind) {
         placed.removeAll { $0.group == group }
+        hidden.formIntersection(keys)
     }
 
     /// The groups' entries in `order`; any it doesn't name after, as listed
@@ -136,13 +152,15 @@ extension ConnectionReview {
         return next
     }
 
-    /// A write's answer: `closed` leave, `open` asked again. The server's
-    /// count drops by the closed keys still listed, so an item already
-    /// closed at the tap isn't counted off twice
-    public func settling(closed: [String], open: [Group] = []) -> ConnectionReview {
+    /// A write's answer: `closed` leave, `open` asked again, each in its
+    /// own place; `reopening` (the tapped item's entries) come back unless
+    /// closed, as a write that stopped part-way leaves them. The count
+    /// drops by the closed keys still held, so nothing is counted off twice
+    public func settling(closed: [String], open: [Group] = [], reopening: [Entry] = []) -> ConnectionReview {
         var next = self
         let keys = Set(closed)
         next.count = max(0, count - keys.intersection(list.keys).count)
+        next.list.unhide(reopening.map(\.key))
         next.list.write(closed: keys, open: open)
         return next
     }
@@ -156,9 +174,19 @@ extension ConnectionReview {
     }
 
     /// One item's entries closed before the server answered (Skip and a
-    /// fix close at once, the web's optimistic close)
+    /// fix close at once, the web's optimistic close): drawn no more,
+    /// counted off, held for the answer
     public func closing(_ item: Item) -> ConnectionReview {
-        settling(closed: item.entries.map(\.key))
+        var next = self
+        next.list.hide(item.entries.map(\.key))
+        return next
+    }
+
+    /// Refused: the item back where it was
+    public func reopening(_ item: Item) -> ConnectionReview {
+        var next = self
+        next.list.unhide(item.entries.map(\.key))
+        return next
     }
 }
 

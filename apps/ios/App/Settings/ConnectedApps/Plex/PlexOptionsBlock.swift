@@ -50,16 +50,15 @@ struct PlexOptionsBlock: View {
 
     private var who: some View {
         // The API refuses an account no play named: until one has, the
-        // switch rests on Everyone, off (a segmented picker can't turn off
-        // one segment), and the line says why
-        return Picker(selection: Binding(get: { onlyMe }, set: onOnlyMe)) {
-            Text(verbatim: options.who.me.label).tag(true)
-            Text(verbatim: options.who.all).tag(false)
-        } label: {
-            Text(verbatim: options.who.title)
+        // switch rests on Everyone and can't be pressed, and the line says why
+        SegmentedSwitch(
+            items: [.init(id: "all", label: options.who.all), .init(id: "me", label: options.who.me.label)],
+            selection: onlyMe ? "me" : "all",
+            label: options.who.title,
+            look: .inset(width: 188, text: .caption)
+        ) { id in
+            onOnlyMe(id == "me")
         }
-        .pickerStyle(.segmented)
-        .fixedSize()
         .disabled(options.who.me.accountId == nil)
     }
 

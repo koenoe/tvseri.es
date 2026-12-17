@@ -24,14 +24,14 @@ struct PassScopeZone: View {
                     .foregroundStyle(.white)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: Spacing.s8)
-                Picker(selection: everything) {
-                    Text(verbatim: scope.words.since).tag(false)
-                    Text(verbatim: scope.words.everything).tag(true)
-                } label: {
-                    Text(verbatim: scope.words.title)
+                SegmentedSwitch(
+                    items: [.init(id: "since", label: scope.words.since), .init(id: "everything", label: scope.words.everything)],
+                    selection: shown == .everything ? "everything" : "since",
+                    label: scope.words.title,
+                    look: .inset(width: 176)
+                ) { id in
+                    pick = id == "everything" ? .everything : .since(since)
                 }
-                .pickerStyle(.segmented)
-                .frame(width: 176)
             }
             .frame(height: 32)
             Text(verbatim: SyncScope.line(shown, scope: scope))
@@ -96,13 +96,6 @@ struct PassScopeZone: View {
         return SyncScope.defaultSince(scope, now: now)
     }
 
-    private var everything: Binding<Bool> {
-        Binding {
-            shown == .everything
-        } set: { isEverything in
-            pick = isEverything ? .everything : .since(since)
-        }
-    }
 }
 
 /// The passes' press (spec §3): capsules and chips scale to .96, 140 ms

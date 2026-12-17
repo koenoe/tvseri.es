@@ -1,14 +1,12 @@
 import type { SeriesCandidate } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 import type { ImportProblem } from '@/lib/import/contract';
+import { problemGroups, rowLabel, unmatchedLines } from '@/lib/import/problems';
 import {
   candidateLabel,
   episodeChipLabel,
-  problemGroups,
-  rowLabel,
-  unmatchedLines,
   whichEpisodeLine,
-} from '@/lib/import/problems';
+} from '@/lib/import/problemWords';
 
 const candidate = (
   id: number,

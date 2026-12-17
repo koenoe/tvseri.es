@@ -1,11 +1,8 @@
 import type { SeriesCandidate } from '@tvseri.es/schemas';
 import SwapIn from '@/components/motion/SwapIn';
 import Button from '@/components/ui/button/Button';
-import {
-  candidateLabel,
-  PROBLEM_ITEM_WORDS,
-  type ProblemItem,
-} from '@/lib/import/problems';
+import type { ProblemItem } from '@/lib/import/problems';
+import { candidateLabel, PROBLEM_ITEM_WORDS } from '@/lib/import/problemWords';
 import FixDone, { FixStatus } from './FixDone';
 import type { Fix } from './fix';
 import { keepFocusInItem } from './itemFocus';

@@ -4,12 +4,12 @@ import type { SeriesCandidate } from '@tvseri.es/schemas';
 import { AnimatePresence } from 'motion/react';
 import type { ReactNode } from 'react';
 import LeavingItem from '@/components/motion/LeavingItem';
+import type { ProblemItem } from '@/lib/import/problems';
 import {
   ITEM_COUNT,
   PROBLEM_GROUP_WORDS,
-  type ProblemItem,
   type ProblemUnit,
-} from '@/lib/import/problems';
+} from '@/lib/import/problemWords';
 import AmbiguousItem from './AmbiguousItem';
 import type { Fix } from './fix';
 import NotFoundItem, { type NotFoundHandlers } from './NotFoundItem';

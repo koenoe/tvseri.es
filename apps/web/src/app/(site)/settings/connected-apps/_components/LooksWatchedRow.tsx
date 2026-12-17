@@ -6,7 +6,7 @@ import {
   REVIEW_WORDS,
   skipLabel,
 } from '@/lib/connections/review/words';
-import { ITEM_COUNT, PROBLEM_ITEM_WORDS } from '@/lib/import/problems';
+import { ITEM_COUNT, PROBLEM_ITEM_WORDS } from '@/lib/import/problemWords';
 import { keepFocusInItem } from '../../_components/problems/itemFocus';
 import { ProblemItemFrame } from '../../_components/problems/ProblemGroup';
 import { SMALL_BUTTON } from '../../_components/problems/styles';

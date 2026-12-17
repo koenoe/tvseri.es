@@ -1,7 +1,7 @@
 import type { MouseEvent, Ref } from 'react';
 
 import Button from '@/components/ui/button/Button';
-import { PROBLEM_ITEM_WORDS, skipAllLabel } from '@/lib/import/problems';
+import { PROBLEM_ITEM_WORDS, skipAllLabel } from '@/lib/import/problemWords';
 
 import { SMALL_BUTTON } from './styles';
 

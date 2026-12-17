@@ -10,7 +10,8 @@ import type {
   ReviewItem,
 } from '@/lib/connections/review/serviceReview';
 import { REVIEW_WORDS } from '@/lib/connections/review/words';
-import { PROBLEM_GROUP_WORDS, type ProblemGroups } from '@/lib/import/problems';
+import type { ProblemGroups } from '@/lib/import/problems';
+import { PROBLEM_GROUP_WORDS } from '@/lib/import/problemWords';
 import {
   AmbiguousProblems,
   NotFoundProblems,

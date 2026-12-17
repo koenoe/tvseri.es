@@ -101,6 +101,7 @@ const MODULES = {
   'lib/home/whatsOn': () => import('@/lib/home/whatsOn'),
   'lib/home/whereSetCopy': () => import('@/lib/home/whereSetCopy'),
   'lib/import/problems': () => import('@/lib/import/problems'),
+  'lib/import/problemWords': () => import('@/lib/import/problemWords'),
   'lib/library/shelfCopy': () => import('@/lib/library/shelfCopy'),
   'lib/marking/controlState': () => import('@/lib/marking/controlState'),
   'lib/marking/copy': () => import('@/lib/marking/copy'),

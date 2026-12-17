@@ -67,6 +67,7 @@ export * from './preferred-images';
 export * from './profile-page';
 export * from './rating';
 export * from './return-estimate';
+export * from './review-input';
 export * from './scrobble';
 export * from './search';
 export * from './series-facts';

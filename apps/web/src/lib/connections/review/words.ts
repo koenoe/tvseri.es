@@ -3,7 +3,7 @@ import { formatGrouped, plural } from '@tvseri.es/utils';
 /**
  * A sync's review list in words: the web's card and the native app's answer
  * say the same. The groups shared with the import are in
- * `@/lib/import/problems` (`PROBLEM_GROUP_WORDS`, `PROBLEM_ITEM_WORDS`).
+ * `@/lib/import/problemWords` (`PROBLEM_GROUP_WORDS`, `PROBLEM_ITEM_WORDS`).
  */
 
 export const REVIEW_WORDS = {

@@ -9,12 +9,12 @@ import SwapIn from '@/components/motion/SwapIn';
 import Button from '@/components/ui/button/Button';
 import { refreshGlyph, searchGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import type { ProblemItem } from '@/lib/import/problems';
 import {
   episodeChipLabel,
   PROBLEM_ITEM_WORDS,
-  type ProblemItem,
   whichEpisodeLine,
-} from '@/lib/import/problems';
+} from '@/lib/import/problemWords';
 import type { SearchShow } from '@/lib/search/searchView';
 import FixDone, { FixStatus } from './FixDone';
 import type { Fix } from './fix';

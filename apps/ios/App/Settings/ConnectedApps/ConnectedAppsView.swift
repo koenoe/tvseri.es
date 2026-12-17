@@ -63,14 +63,6 @@ struct ConnectedAppsView: View {
             guard !data.connectedAppsFresh else { return }
             await data.loadConnectedApps(model)
         }
-        // WebKit started once the page has come to rest, not at Connect's
-        // tap, where it held the cover's slide
-        .task {
-            try? await Task.sleep(for: .milliseconds(600))
-            guard !Task.isCancelled else { return }
-            ConnectionWebPage.prewarm()
-        }
-        .onDisappear { if connecting == nil { ConnectionWebPage.dropWarm() } }
         .connectionSyncPoll(running: running) {
             await data.loadConnectedApps(model, joining: false)
         }

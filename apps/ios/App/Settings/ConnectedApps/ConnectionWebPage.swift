@@ -20,31 +20,7 @@ final class ConnectionWebPage {
     /// In memory only: nothing of the session is written to the phone
     @ObservationIgnored let store: WKWebsiteDataStore
 
-    /// WebKit's first start in a launch, on a page of its own: its store
-    /// and its first load cost the main thread a few hundred milliseconds
-    /// (simulator, 17 Dec: 220 ms for the first store, 449 ms for the first
-    /// page with its load; 5 ms after), which at Connect's tap held the
-    /// cover's slide. Made once Connected apps has come to rest and dropped
-    /// as the sign-in's own page is made: a blank page on a store of its
-    /// own, so the sign-in still starts on a fresh, empty one.
-    private static var warm: WebPage?
-
-    static func prewarm() {
-        guard warm == nil else { return }
-        var configuration = WebPage.Configuration()
-        configuration.websiteDataStore = .nonPersistent()
-        let page = WebPage(configuration: configuration)
-        _ = page.load(URLRequest(url: URL(string: "about:blank")!))
-        warm = page
-    }
-
-    /// The page that asked for it went away without a sign-in
-    static func dropWarm() {
-        warm = nil
-    }
-
     init(signIn: ConnectionCard.SignIn) {
-        Self.warm = nil
         let store = WKWebsiteDataStore.nonPersistent()
         self.store = store
         var configuration = WebPage.Configuration()

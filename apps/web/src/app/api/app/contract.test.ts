@@ -51,6 +51,7 @@ const NO_OLD_BUILDS: ReadonlySet<string> = new Set([
   'connection-review-dismiss-all',
   'connection-review-resolve',
   'plex',
+  'plex-url',
   'plex-write',
   'connections',
   'connections-disconnect',

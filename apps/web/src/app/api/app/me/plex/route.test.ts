@@ -198,13 +198,16 @@ describe('the Plex writes', () => {
     const body = await (await call(DELETE, 'DELETE')).json();
     expect(asked).toEqual(['DELETE']);
     expect(body.plex).toMatchObject({ actions: null, state: 'none' });
+    await expectContract('plex-write', 'disconnected', body);
   });
 
   it('answers no card when the status can’t be read again: the write went through', async () => {
     answerPlex(Response.json({ message: 'down' }, { status: 503 }));
     const res = await call(POST, 'POST');
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ plex: null });
+    const body = await res.json();
+    expect(body).toEqual({ plex: null });
+    await expectContract('plex-write', 'unread', body);
   });
 
   it('is a failed write when the API refuses it, and passes AccountGone through', async () => {

@@ -22,7 +22,8 @@ export const GET = appRoute(async (viewer): Promise<AppConnectedApps> => {
       accessToken: viewer.accessToken,
       schema: ConnectionSummaryListSchema,
     }),
-    // Only for the Settings line: a Plex that doesn't answer is left out
+    // Plex's card and the Settings line: a Plex that doesn't answer is a
+    // null card, never "not connected"
     loadPlexStatus(viewer.accessToken),
   ]);
   // No member found is no services, as Home's and the overview's answers

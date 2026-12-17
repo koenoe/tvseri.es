@@ -6,6 +6,7 @@ import {
   useStubApi,
   verifyStubToken,
 } from '../../../_lib/testing/appCall';
+import { expectContract } from '../../../_lib/testing/contract';
 
 const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
 vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
@@ -38,9 +39,11 @@ describe('POST /api/app/me/plex/url', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('private, no-store');
     expect(res.headers.get('ETag')).toBeNull();
-    expect(await res.json()).toEqual({
+    const body = await res.json();
+    expect(body).toEqual({
       url: `https://www.tvseri.es/api/webhooks/scrobble/plex?token=${TOKEN}`,
     });
+    await expectContract('plex-url', 'url', body);
   });
 
   it('is a 404 before a URL was created', async () => {

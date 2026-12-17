@@ -627,6 +627,12 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
       surface: 'available',
     });
     expect(card.steps[0]).toMatch(/^Copy your URL/);
+    answerLinks([], plex({ paused: true }));
+    await expectContract(
+      'connections',
+      'plex-paused-before-play',
+      await (await read()).json(),
+    );
   });
 
   it('needs a new URL when the edge refuses this one', async () => {

@@ -5,6 +5,7 @@ import {
 } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
 
+import { seasonName } from '@/lib/series/episodes/panelRows';
 import { seriesLabel } from '@/lib/series/showLabelOf';
 
 import { hasName, type ProblemItem, rowCount } from './problems';
@@ -74,7 +75,10 @@ export const whichEpisodeLine = (
 ): string => {
   const { series } = item;
   const name = series ? seriesLabel(series.title, series.year) : item.query;
-  const where = item.season ? ` · ${item.season}` : '';
+  const season = item.season.trim();
+  // Apple TV+, Disney+ and HBO Max send a bare number; Netflix and BBC a name
+  const label = /^\d+$/.test(season) ? seasonName(Number(season)) : season;
+  const where = label ? ` · ${label}` : '';
   return `${name}${where}: which episode was it?`;
 };
 

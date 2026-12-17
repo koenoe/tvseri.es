@@ -284,6 +284,26 @@ describe('an item’s words', () => {
     expect(
       whichEpisodeLine({ query: 'Wednesday', season: '', series: null }),
     ).toBe('Wednesday: which episode was it?');
+  });
+
+  // Apple TV+, Disney+ and HBO Max rows carry the season as a bare number
+  it('names a bare season number as a season', () => {
+    expect(
+      whichEpisodeLine({ query: 'Wednesday', season: '2', series: null }),
+    ).toBe('Wednesday · Season 2: which episode was it?');
+    expect(
+      whichEpisodeLine({ query: 'Wednesday', season: ' 02 ', series: null }),
+    ).toBe('Wednesday · Season 2: which episode was it?');
+    expect(
+      whichEpisodeLine({
+        query: 'Taskmaster',
+        season: 'Series 4',
+        series: null,
+      }),
+    ).toBe('Taskmaster · Series 4: which episode was it?');
+  });
+
+  it('labels an episode chip by its code and title', () => {
     expect(
       episodeChipLabel({ episodeNumber: 1, seasonNumber: 2, title: 'Pilot' }),
     ).toBe('E01 · Pilot');

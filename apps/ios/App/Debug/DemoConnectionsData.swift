@@ -401,10 +401,6 @@ nonisolated enum DemoConnectionsData {
       "title": "Media server"
     },
     "streaming": {
-      "hint": {
-        "lead": "Problems first, then in the order of your",
-        "link": "streaming services"
-      },
       "title": "Streaming services"
     }
   },
@@ -714,7 +710,6 @@ nonisolated enum DemoConnectionsData {
     "title": "How it works"
   },
   "lede": "Your streaming services and media server mark episodes watched here.",
-  "more": 4,
   "opens": null,
   "wallet": {"front": null, "order": []},
   "plex": {

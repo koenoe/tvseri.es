@@ -186,7 +186,7 @@ extension HomeScreen {
             // neither there is no This week row, failed or not.
             let weekHead = me?.thisWeekHead ?? model.homeViewer.slotHint.thisWeekHead
             let setup = me?.setup
-            let hasContinueSlot = me?.continueWatching != nil || continueFailed
+            let hasContinueSlot = me?.continueWatching != nil || me?.syncStrip != nil || continueFailed
             let hasTopHeroCard = setup != nil || hasContinueSlot
             // Finish setting up above the slot while any part is open (the
             // web's `SetupRow` in `ContinueWatchingSlot`).
@@ -219,6 +219,7 @@ extension HomeScreen {
                     ContinueWatchingSection(
                         continueWatching: me.continueWatching,
                         syncNote: me.syncNote,
+                        syncStrip: me.syncStrip,
                         onOpenLibrary: onOpenLibrary,
                         onOpenSyncNote: { openSyncNote($0) },
                         onOpenRemote: { item, anchor in

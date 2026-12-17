@@ -19,6 +19,9 @@ struct ContinueWatchingSection: View {
     let continueWatching: HomeMe.ContinueWatching?
     /// The title row's sync note: open wide only (the web's from `md`).
     var syncNote: HomeMe.SyncNote? = nil
+    /// A first sync's strip, under the title (spec §1.5); alone, in the
+    /// section's place, while nothing is in progress
+    var syncStrip: HomeMe.SyncStrip? = nil
     var onOpenLibrary: (LibraryDestination) -> Void = { _ in }
     var onOpenSyncNote: (HomeMe.SyncNote.Destination) -> Void = { _ in }
     var onOpenRemote: (HomeMe.ContinueItem, CGRect) -> Void = { _, _ in }
@@ -30,6 +33,9 @@ struct ContinueWatchingSection: View {
         // progress draws nothing.
         if let continueWatching, let head = continueWatching.items.first {
             continueSection(head: head, data: continueWatching)
+        } else if let syncStrip {
+            HomeSyncStrip(strip: syncStrip) { onOpenSyncNote(.connectedApp(service: syncStrip.service)) }
+                .padding(.horizontal, Spacing.page)
         }
     }
 
@@ -48,6 +54,9 @@ struct ContinueWatchingSection: View {
                 }
             } link: {
                 HeaderLinkButton(title: "Your profile") { onOpenLibrary(.overview) }
+            }
+            if let syncStrip {
+                HomeSyncStrip(strip: syncStrip) { onOpenSyncNote(.connectedApp(service: syncStrip.service)) }
             }
 
             ContinueWatchingPanes(

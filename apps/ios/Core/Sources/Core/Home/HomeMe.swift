@@ -304,6 +304,9 @@ public struct HomeMe: Decodable, Sendable, Equatable {
     /// Continue watching's line about the viewer's streaming syncs; nil
     /// with nothing to say.
     public var syncNote: SyncNote?
+    /// A first sync's strip, shown even without Continue watching, in its
+    /// place; nil without one
+    public var syncStrip: SyncStrip?
     public var thisWeek: [ThisWeekItem]
     /// This week's read failed: its failed card, never an empty week.
     public var thisWeekFailed: Bool
@@ -318,7 +321,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case becauseYouWatched, continueWatching, continueWatchingFailed, day, hiddenIds
-        case ifYouLiked, inProgressIds, moreGenre, sections, setup, spotlightLines, startedIds, syncNote, thisWeek
+        case ifYouLiked, inProgressIds, moreGenre, sections, setup, spotlightLines, startedIds, syncNote, syncStrip, thisWeek
         case thisWeekFailed, thisWeekHead, upToDateIds, watchedIds, watchlistIds
     }
 
@@ -341,6 +344,7 @@ public struct HomeMe: Decodable, Sendable, Equatable {
         setup = c.section(AppSetup.self, forKey: .setup)
         spotlightLines = c.section([String: String].self, forKey: .spotlightLines) ?? [:]
         syncNote = c.section(SyncNote.self, forKey: .syncNote)
+        syncStrip = c.section(SyncStrip.self, forKey: .syncStrip)
         thisWeek = c.lossySection([ThisWeekItem].self, forKey: .thisWeek) ?? []
         continueWatchingFailed = c.section(Bool.self, forKey: .continueWatchingFailed) ?? false
         thisWeekFailed = c.section(Bool.self, forKey: .thisWeekFailed) ?? false

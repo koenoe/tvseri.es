@@ -43,28 +43,7 @@ struct ContinueSyncNote: View {
     /// The parts as one string with their own looks: the line truncates
     /// as one label, as the web's `truncate` span.
     private var words: AttributedString {
-        var line = AttributedString()
-        for part in note.parts {
-            var run = AttributedString(part.words(in: .current))
-            switch part.kind {
-            case .strong:
-                run.foregroundColor = .white
-                run.font = Font(KitFont.uiFont(
-                    face: .inter,
-                    size: 14,
-                    weight: .semibold,
-                    textStyle: .subheadline,
-                    typeSize: typeSize,
-                    legibility: legibility
-                ))
-            case .sep:
-                run.foregroundColor = .white.opacity(0.4)
-            case .text, .clock, .unknown:
-                break
-            }
-            line += run
-        }
-        return line
+        note.parts.attributed(typeSize: typeSize, legibility: legibility)
     }
 }
 
@@ -96,5 +75,35 @@ struct ContinueSyncNoteGhost: View {
         .frame(height: 36)
         .padding(.vertical, -6)
         .accessibilityHidden(true)
+    }
+}
+
+extension [HomeMe.SyncNote.Part] {
+    /// Server parts as one line: strong ones white in 600 at `size`, the
+    /// separators quieter, the clock on the device's (the sync note, Home's
+    /// first-sync strip)
+    func attributed(size: CGFloat = 14, typeSize: DynamicTypeSize, legibility: LegibilityWeight?) -> AttributedString {
+        var line = AttributedString()
+        for part in self {
+            var run = AttributedString(part.words(in: .current))
+            switch part.kind {
+            case .strong:
+                run.foregroundColor = .white
+                run.font = Font(KitFont.uiFont(
+                    face: .inter,
+                    size: size,
+                    weight: .semibold,
+                    textStyle: .subheadline,
+                    typeSize: typeSize,
+                    legibility: legibility
+                ))
+            case .sep:
+                run.foregroundColor = .white.opacity(0.4)
+            case .text, .clock, .unknown:
+                break
+            }
+            line += run
+        }
+        return line
     }
 }

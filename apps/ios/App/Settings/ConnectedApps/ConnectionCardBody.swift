@@ -28,7 +28,7 @@ struct ConnectionCardBody: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !card.steps.isEmpty {
-                steps
+                NumberedSteps(lines: card.steps)
             }
             if let note = card.note {
                 Text(verbatim: note)
@@ -62,27 +62,6 @@ struct ConnectionCardBody: View {
         .padding(.horizontal, Spacing.s24)
         .padding(.bottom, Spacing.s24)
         .animation(.snappy(duration: 0.24), value: card.scope == nil)
-    }
-
-    private var steps: some View {
-        VStack(alignment: .leading, spacing: Spacing.s12) {
-            ForEach(Array(card.steps.enumerated()), id: \.offset) { index, step in
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.s12) {
-                    Text(verbatim: "\(index + 1)")
-                        .kitFont(.caption)
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
-                        .frame(width: 24, height: 24)
-                        .background(.white.opacity(0.1), in: .circle)
-                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 7 }
-                    Text(verbatim: step)
-                        .kitFont(.bodySm)
-                        .foregroundStyle(.white.opacity(0.8))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityElement(children: .combine)
-            }
-        }
     }
 
     @ViewBuilder

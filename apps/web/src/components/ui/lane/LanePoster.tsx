@@ -17,9 +17,12 @@ export default function LanePoster({
     className,
   );
   const style = { height, width };
-  // Empty, or once it fails: the box alone, never a broken image
+  // Empty, or once it fails: the box alone, never a broken image. A block,
+  // as preflight draws the image: a plain span in an inline link (a
+  // visitor's also-watching row) drops its height
+  const boxClasses = cn('block', classes);
   const placeholder = (
-    <span aria-hidden="true" className={classes} style={style} />
+    <span aria-hidden="true" className={boxClasses} style={style} />
   );
   return src ? (
     <FallbackImage

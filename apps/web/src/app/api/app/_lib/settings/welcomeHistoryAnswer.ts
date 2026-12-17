@@ -41,12 +41,15 @@ export const welcomeOrder = (
  */
 export function welcomeHistoryAnswer({
   broughtIn,
+  done,
   picked,
   plex,
   role,
   summaries,
 }: Readonly<{
   broughtIn: ReadonlyArray<BroughtInTile>;
+  /** Whether the step needs nothing more (`historySettled`) */
+  done: boolean;
   /** The member's services as saved, in their order */
   picked: ReadonlyArray<Pick<WatchProvider, 'id' | 'name'>>;
   /** Plex's status; null when it didn't answer */
@@ -65,6 +68,7 @@ export function welcomeHistoryAnswer({
       title: fill(copy.broughtIn, { n: broughtIn.length }),
     },
     cards: order.map((id) => cardOf(id, linked.get(id), role)),
+    done,
     expand:
       past > 0
         ? { fewer: copy.fewer, more: fill(copy.more, { n: past }) }

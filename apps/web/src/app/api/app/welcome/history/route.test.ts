@@ -177,6 +177,7 @@ describe('GET /api/app/welcome/history', () => {
       'Now TV can’t be connected yet. Mark what you watch there by hand in the steps before.',
     );
     expect(body.opens).toBeNull();
+    expect(body.done).toBe(false);
     expect(body.plex).toMatchObject({ state: 'none' });
     expect(body.broughtIn).toEqual({ tiles: [], title: 'Brought in · 0' });
     await expectContract('welcome-history', 'nothing-linked', body);
@@ -223,6 +224,40 @@ describe('GET /api/app/welcome/history', () => {
     expect(body.broughtIn.tiles).toHaveLength(1);
     expect(body.broughtIn.tiles[0]).toMatchObject({ seriesId: 136315 });
     await expectContract('welcome-history', 'brought-in', body);
+  });
+
+  it('is done once the setup says her history keeps itself, as the web’s Done', async () => {
+    pick([provider(CONNECTION_PROVIDERS.netflix)]);
+    answer({
+      links: [summary('netflix', { lastSyncedAt: LINKED_AT })],
+      statuses: { netflix: status([]) },
+    });
+    // stacked on the reads above: only the setup answers differently
+    answerApiReads(['/me/setup'], () =>
+      Response.json({
+        doneCount: 3,
+        hidden: true,
+        parts: {
+          history: true,
+          services: true,
+          username: false,
+          watched: false,
+          watching: true,
+        },
+        welcomeSeen: true,
+      }),
+    );
+    expect((await (await read()).json()).done).toBe(true);
+  });
+
+  it('is not done when the setup can’t be read: the step still offers to connect', async () => {
+    answer();
+    answerApiReads(['/me/setup'], () =>
+      Response.json({ message: 'down' }, { status: 503 }),
+    );
+    const res = await read();
+    expect(res.status).toBe(200);
+    expect((await res.json()).done).toBe(false);
   });
 
   it('still answers when a linked service’s status or Plex’s doesn’t: nothing brought in, no Plex card', async () => {

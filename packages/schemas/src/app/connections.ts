@@ -637,6 +637,13 @@ export const AppWelcomeHistorySchema = v.strictObject({
     title: v.string(),
   }),
   cards: v.array(AppConnectionCardSchema),
+  /**
+   * The step needs nothing more, as the server says: a service or Plex
+   * connected now or once, or setup closed for good (the web's
+   * `historyDone`): Done in place of Finish without connecting. False when
+   * the setup couldn't be read
+   */
+  done: v.boolean(),
   /** Fold the cards past `shown`: "More services · {n}" and "Fewer services"; null with none past it */
   expand: v.nullable(v.strictObject({ fewer: v.string(), more: v.string() })),
   /** The headings; the welcome has no order line */

@@ -302,6 +302,7 @@
       "syncNow": null
     }
   ],
+  "done": false,
   "expand": {
     "fewer": "Fewer services",
     "more": "More services · 3"

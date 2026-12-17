@@ -597,7 +597,8 @@ extension WindowSuites {
             // Counted from the slide's start: before it the cover is made
             // (its navigation bar and bottom bar, 60 to 110 ms on the
             // simulator, 17 Dec; a bare cover slides at 20), which a display
-            // tick lands in or not by chance. That wait is recorded below
+            // tick lands in or not by chance. That wait has its own line,
+            // `slideStartBudget`
             let frames = FrameGaps()
             // Stopped in the slide's own completion: the attach comes a turn
             // after it, so a frame it holds is the attach's, not the slide's
@@ -627,6 +628,7 @@ extension WindowSuites {
             #expect(slide.frames > 0)
             #expect(slide.dropped == 0, "\(slide.dropped) frames dropped in the slide (longest \(slide.longest.ms) ms)")
             #expect(attach < Self.attachBudget, "the page's start grew to \(attach.ms) ms")
+            #expect(sliding < Self.slideStartBudget, "the slide started \(sliding.ms) ms after the tap")
         }
 
         /// What the slide's own completion saw
@@ -657,6 +659,13 @@ extension WindowSuites {
         /// thread (80 to 125 ms measured), which no setting of ours shortens
         /// and no animation shares; a rise past this line fails.
         static let attachBudget = Duration.milliseconds(200)
+
+        /// From the tap to the slide running: the cover made with its
+        /// navigation bar and bottom bar first. 74 to 156 ms measured on the
+        /// simulator (17 Dec, under load too); the line sits just above, so a
+        /// heavier cover fails here. How it feels from the tap is for the
+        /// device: flagged to the owner to try.
+        static let slideStartBudget = Duration.milliseconds(175)
 
         // MARK: Helpers
 

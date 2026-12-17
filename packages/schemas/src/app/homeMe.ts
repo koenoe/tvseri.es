@@ -50,11 +50,6 @@ const AppSyncNoteSchema = v.strictObject({
    * everything); null when it leads to Connected apps
    */
   history: v.nullable(v.strictObject({ from: v.nullable(WatchSourceSchema) })),
-  /**
-   * The web page it leads to ("/settings/connected-apps?app=bbc"): what
-   * builds before `connectedApp` open; goes once none are left
-   */
-  href: v.string(),
   parts: v.array(AppSyncNotePartSchema),
   /** `need`: a service needs the viewer (white, a warning glyph) */
   tone: v.picklist(['calm', 'need']),

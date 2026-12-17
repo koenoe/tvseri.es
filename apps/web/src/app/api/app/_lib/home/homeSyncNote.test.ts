@@ -17,7 +17,6 @@ describe('appSyncNoteOf: the sync note as the app reads it', () => {
     ).toEqual({
       connectedApp: null,
       history: { from: 'bbc-sync' },
-      href: '/u/koen/history?from=bbc-sync',
       parts: [
         { at: null, kind: 'text', text: 'Last night' },
         { at: null, kind: 'sep', text: ' · ' },

@@ -284,7 +284,6 @@ describe('GET /api/app/home/me', () => {
     expect(body.syncNote).toEqual({
       connectedApp: null,
       history: { from: 'bbc-sync' },
-      href: '/u/alex/history?from=bbc-sync',
       parts: [
         { at: null, kind: 'text', text: 'Last night' },
         { at: null, kind: 'sep', text: ' · ' },

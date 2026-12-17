@@ -109,7 +109,7 @@ export default function HistoryStep({
       <ElsewhereBody
         connections={connections}
         device={device}
-        path={WELCOME_COPY.history.computer.path}
+        path={welcome.history.link.path}
         siteUrl={siteUrl}
       />
     );

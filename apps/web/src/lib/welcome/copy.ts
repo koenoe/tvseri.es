@@ -37,7 +37,6 @@ export const WELCOME_COPY = {
     showMore: 'Show more',
   },
   history: {
-    /** Where the step connects: web Chromium and the app */
     body: 'Connect a service and every episode you’ve watched there comes in, with its date, and keeps coming in. Optional: you can do it any time in Settings.',
     /** Web Chromium and the app: rail of series synced from connected services */
     broughtIn: 'Brought in · {n}',
@@ -48,17 +47,25 @@ export const WELCOME_COPY = {
       browserPhone: 'With Chrome on a computer',
       copied: 'Link copied',
       copy: 'Copy the link',
-      /** Settings → Connected apps, on the site */
-      path: '/settings/connected-apps',
       /** The button that opens Settings → Connected apps here */
       settings: 'Connected apps',
       title: 'Bring in your history on a computer',
       waits: 'It waits for you in Finish setting up.',
     },
     fewer: 'Fewer services',
-    /** Web phones and other browsers: connecting needs a computer */
+    /** Phones and the app: connecting needs a computer */
     laterBody:
       'Your history on your services can come in too, but only from a computer. Do it later: it waits for you in Finish setting up.',
+    /**
+     * The app's step until it connects in place (`/api/app/welcome/history`):
+     * one link to the website; goes with the app's own connect step
+     */
+    link: {
+      path: '/settings/connected-apps',
+      subtitle:
+        'On a computer, on tvseri.es. It waits for you in Finish setting up.',
+      title: 'Bring in your watch history',
+    },
     more: 'More services · {n}',
     /** Web non-Chromium: rail of picks made in the steps before */
     onProfile: 'On your profile so far · {n}',

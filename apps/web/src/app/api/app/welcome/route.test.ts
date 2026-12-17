@@ -75,8 +75,8 @@ describe('GET /api/app/welcome', () => {
     expect(body.setup).toMatchObject({ count: '0 of 5', next: 'services' });
     // no service picked: Home's Spotlight pick, worded for the region
     expect(body.top?.label).toBe('Today’s top series');
-    // the app's connect step connects, as the web's on a computer
-    expect(body.history.body).toMatch(/^Connect a service/);
+    // the history step names no services in the app (App Review)
+    expect(body.history.link.path).toBe('/settings/connected-apps');
     await expectContract('welcome', 'new-member', body);
   });
 

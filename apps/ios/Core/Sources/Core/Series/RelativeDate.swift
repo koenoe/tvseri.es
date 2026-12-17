@@ -61,16 +61,23 @@ public enum RelativeDate {
         return words == "yesterday" ? "last night" : words
     }
 
-    /// `formatMoment`'s `at` style: "today at 21:14", "yesterday at 22:40",
-    /// "Wed at 21:05", "Nov 8 at 21:05", "Jan 8, 2025 at 21:05". A status
-    /// line's moment (Connected apps' last sync): the day and the 24-hour
-    /// clock are the viewer's own zone's.
-    public static func moment(_ date: Date, now: Date, timeZone: TimeZone = .current) -> String {
+    /// `formatMoment`: a moment in its answer's style, the day and the
+    /// 24-hour clock in the viewer's own zone. `at` "today at 21:14", "Nov 8
+    /// at 21:05" (a status line); `day` the day alone, "today", "Oct 2";
+    /// `dayFirst` "Today, 21:14" (lists); `timeFirst` "21:14 today" (a
+    /// nav line).
+    public static func moment(_ date: Date, now: Date, style: Moment.Style = .at, timeZone: TimeZone = .current) -> String {
         var calendar = utc
         calendar.timeZone = timeZone
         let time = calendar.dateComponents([.hour, .minute], from: date)
         let clock = String(format: "%02d:%02d", time.hour ?? 0, time.minute ?? 0)
-        return "\(when(date, now: now, capital: false, timeZone: timeZone)) at \(clock)"
+        let label = when(date, now: now, capital: style == .dayFirst, timeZone: timeZone)
+        switch style {
+        case .day: return label
+        case .at: return "\(label) at \(clock)"
+        case .timeFirst: return "\(clock) \(label)"
+        case .dayFirst: return "\(label), \(clock)"
+        }
     }
 
     /// Formats an optional Unix millisecond timestamp using `when(_:now:capital:)`,

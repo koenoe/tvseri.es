@@ -201,6 +201,17 @@ struct SettingsTests {
         #expect(navigation.leading(split: true) == .close)
     }
 
+    /// Home's sync note asks for a card; the list's own row asks for none
+    @Test func aCardAskedForOpensConnectedAppsOnIt() {
+        var navigation = SettingsNavigation()
+        navigation.openConnectedApp("bbc")
+        #expect(navigation.page(split: false) == .section(.connectedApps))
+        #expect(navigation.askedApp == "bbc")
+
+        navigation.open(.connectedApps)
+        #expect(navigation.askedApp == nil)
+    }
+
     @Test func howItWorksStacksOnConnectedAppsInEveryPose() {
         var navigation = SettingsNavigation()
         navigation.openHowItWorks()

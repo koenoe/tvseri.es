@@ -79,17 +79,13 @@ struct ContinueWatchingWordsTests {
         #expect(note.destination == .history(from: nil))
     }
 
-    @Test func aServiceThatNeedsYouLeadsToTheWeb() throws {
-        let note = try Self.note(#"""
-        {"history":null,"href":"/settings/connected-apps?app=netflix","parts":[
-          {"at":null,"kind":"strong","text":"Netflix signed you out"},
-          {"at":null,"kind":"sep","text":" · "},
-          {"at":null,"kind":"text","text":"reconnect"}],"tone":"need"}
-        """#)
+    @Test func aServiceThatNeedsYouOpensItsCardInTheApp() throws {
+        let home = try JSONDecoder().decode(HomeMe.self, from: Contract.data("app/home-me/member-service-needs-you.json"))
+        let note = try #require(home.syncNote)
 
         #expect(note.tone == .need)
         #expect(note.text(in: .gmt) == "Netflix signed you out · reconnect")
-        #expect(note.destination == .web(path: "/settings/connected-apps?app=netflix"))
+        #expect(note.destination == .connectedApp(service: "netflix"))
     }
 
     @Test func aPartOfANewKindIsLeftOut() throws {

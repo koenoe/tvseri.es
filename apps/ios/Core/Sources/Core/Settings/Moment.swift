@@ -17,12 +17,11 @@ public struct Moment: Decodable, Sendable, Equatable {
     public let prefix: String
     public let style: Style
 
-    /// `prefix` and the instant; nil for a style whose rule the device
-    /// doesn't have yet (only `at`'s is in `contract/rules/relative-date/
-    /// formatMoment.json`; the others come with Plex and the activity), so
-    /// a place falls back to words of its own rather than guess.
-    public func line(now: Date, timeZone: TimeZone = .current) -> String? {
-        guard style == .at else { return nil }
-        return prefix + RelativeDate.moment(Date(timeIntervalSince1970: at / 1000), now: now, timeZone: timeZone)
+    /// `prefix` and the instant in its style
+    /// (`contract/rules/relative-date/formatMoment.json`)
+    public func line(now: Date, timeZone: TimeZone = .current) -> String {
+        prefix + RelativeDate.moment(date, now: now, style: style, timeZone: timeZone)
     }
+
+    public var date: Date { Date(timeIntervalSince1970: at / 1000) }
 }

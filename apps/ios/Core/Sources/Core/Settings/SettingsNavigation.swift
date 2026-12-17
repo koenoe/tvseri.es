@@ -25,6 +25,9 @@ public struct SettingsNavigation: Equatable, Sendable {
     public private(set) var selected: SettingsSection?
     public private(set) var licence: String?
     public private(set) var howItWorks = false
+    /// The card Connected apps opens on, asked from elsewhere (Home's sync
+    /// note: the web's `?app=`); the answer's own pick otherwise
+    public private(set) var askedApp: String?
     /// Open wide, the list put away for the section's room: open on every
     /// opening of Settings, and only its button moves it
     public private(set) var sidebarHidden = false
@@ -40,6 +43,13 @@ public struct SettingsNavigation: Equatable, Sendable {
         selected = section
         licence = nil
         howItWorks = false
+        askedApp = nil
+    }
+
+    /// Connected apps with `service`'s card open
+    public mutating func openConnectedApp(_ service: String) {
+        open(.connectedApps)
+        askedApp = service
     }
 
     public mutating func openLicence(_ name: String) {

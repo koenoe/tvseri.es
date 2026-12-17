@@ -27,6 +27,7 @@ struct RelativeDateTests {
         let at: Double
         let expected: String
         let now: Double
+        let style: Moment.Style
         let zone: String
     }
 
@@ -77,7 +78,7 @@ struct RelativeDateTests {
     @Test func formatMomentMatchesTheWeb() throws {
         for c in try cases("formatMoment", as: MomentCase.self) {
             let zone = try #require(TimeZone(identifier: c.zone))
-            #expect(RelativeDate.moment(date(c.at), now: date(c.now), timeZone: zone) == c.expected, "at \(c.at), now \(c.now), \(c.zone)")
+            #expect(RelativeDate.moment(date(c.at), now: date(c.now), style: c.style, timeZone: zone) == c.expected, "\(c.style) at \(c.at), now \(c.now), \(c.zone)")
         }
     }
 

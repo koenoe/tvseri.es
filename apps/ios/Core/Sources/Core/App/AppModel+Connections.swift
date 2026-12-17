@@ -20,20 +20,53 @@ extension AppModel {
         let reply = try await sendProfileRequest(ConnectionLinkReply.self) {
             try await services.client.post("/api/app/me/connections/\(service)/link", json: Payload(cookies: cookies))
         }
-        if reply.ok { connectionsChanged() }
+        if reply.ok { connectionsChanged(service) }
         return reply
     }
 
     /// Disconnects `service` (`DELETE /api/app/me/connections/:service`):
-    /// the stored session goes, what it marked stays.
-    public func disconnectConnection(_ service: String) async throws(LoadError) {
+    /// the stored session goes, what it marked stays. `removeFromServices`
+    /// also takes it out of Your services; the answer says where it stood,
+    /// for Undo (`keepConnectionService`).
+    public func disconnectConnection(_ service: String, removeFromServices: Bool) async throws(LoadError) -> ConnectionDisconnected {
+        let query: KeyValuePairs<String, String> = removeFromServices ? ["remove": "services"] : [:]
+        let reply = try await sendProfileRequest(ConnectionDisconnected.self) {
+            try await services.client.delete("/api/app/me/connections/\(service)", query: query)
+        }
+        connectionsChanged(service)
+        if reply.removedAt != nil { servicesChanged() }
+        return reply
+    }
+
+    /// Undo of "Also remove from Your services"
+    /// (`POST /api/app/me/connections/:service/keep`): back where it stood.
+    public func keepConnectionService(_ service: String, at: Int) async throws(LoadError) {
+        struct Payload: Encodable { let at: Int }
         do {
-            _ = try await services.client.delete("/api/app/me/connections/\(service)")
+            _ = try await services.client.post("/api/app/me/connections/\(service)/keep", json: Payload(at: at))
         } catch {
             await handle(error)
             throw .api(error)
         }
-        connectionsChanged()
+        connectionsChanged(service)
+        servicesChanged()
+    }
+
+    /// An open card's detail
+    public func loadConnectionDetail(_ service: String, joining: Bool = true) async throws(LoadError) -> ConnectionDetail {
+        try await load(ConnectionDetail.screen(service), joining: joining)
+    }
+
+    /// Forget (`DELETE …/not-this-show?seriesId=&title=`): the next sync may
+    /// match that title to the series again.
+    public func forgetNotThisShow(_ service: String, seriesId: Int, title: String) async throws(LoadError) {
+        do {
+            _ = try await services.client.delete("/api/app/me/connections/\(service)/not-this-show", query: ["seriesId": String(seriesId), "title": title])
+        } catch {
+            await handle(error)
+            throw .api(error)
+        }
+        services.screens.remove(ConnectionDetail.screen(service))
     }
 
     /// Sync now (`POST /api/app/me/connections/:service/sync`). `scope` is
@@ -63,7 +96,7 @@ extension AppModel {
             await handle(error)
             throw .api(error)
         }
-        connectionsChanged()
+        connectionsChanged(service)
     }
 
     /// A run seen to end on Connected apps: what it marked watched moves
@@ -74,8 +107,15 @@ extension AppModel {
 
     /// A link or a disconnect: the kept page is stale, and Home's Get
     /// started and sync note read the links too.
-    private func connectionsChanged() {
+    /// Your services changed on the server: the kept Streaming services
+    /// page is stale
+    private func servicesChanged() {
+        services.screens.remove(Screen<SettingsServices>.settingsServices())
+    }
+
+    private func connectionsChanged(_ service: String) {
         services.screens.remove(ConnectedApps.connectedApps)
+        services.screens.remove(ConnectionDetail.screen(service))
         homeViewer.scheduleReloadAfterWrite(model: self)
     }
 }

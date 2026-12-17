@@ -259,4 +259,36 @@ struct ConnectedAppsTests {
         #expect(MiddleDot.keptWithPartBefore("Syncing · Robin · last sync today") == "Syncing\u{00A0}· Robin\u{00A0}· last sync today")
         #expect(MiddleDot.keptWithPartBefore("Not connected") == "Not connected")
     }
+
+    @Test func everyDetailAnswerDecodes() throws {
+        let files = try Contract.files("app", "connection-detail")
+        #expect(!files.isEmpty)
+        for file in files {
+            #expect(throws: Never.self, "\(file.lastPathComponent)") {
+                try Self.decoder.decode(ConnectionDetail.self, from: Data(contentsOf: file))
+            }
+        }
+    }
+
+    /// The live list's marks are `day-first`, worded on the device's clock
+    @Test func aLiveCardsActivityReadsWithItsMarks() throws {
+        let detail = try Self.decoder.decode(ConnectionDetail.self, from: Contract.data("app/connection-detail/live.json"))
+        let activity = try #require(detail.activity)
+        #expect(activity.marks.count >= activity.latestCount)
+        #expect(activity.words.onDay("Fri Nov 13") == "Netflix marks on Fri Nov 13")
+        let first = try #require(activity.marks.first)
+        #expect(first.at.style == .dayFirst)
+        let london = try #require(TimeZone(identifier: "Europe/London"))
+        #expect(first.at.line(now: first.at.date, timeZone: london).hasPrefix("Today, "))
+    }
+
+    /// Disconnect's two answers: plain, and also out of Your services with Undo
+    @Test func aDisconnectSaysWhatItDidAndWhetherItCanBeUndone() throws {
+        let plain = try Self.decoder.decode(ConnectionDisconnected.self, from: Contract.data("app/connections-disconnect/disconnected.json"))
+        #expect(plain.removedAt == nil)
+        #expect(plain.toast.undo == nil)
+        let removed = try Self.decoder.decode(ConnectionDisconnected.self, from: Contract.data("app/connections-disconnect/removed.json"))
+        #expect(removed.removedAt == 2)
+        #expect(removed.toast.undo == "Undo")
+    }
 }

@@ -425,7 +425,11 @@ test.describe('at 1440', () => {
       'href',
       '/settings/connected-apps?app=netflix',
     );
-    // beside the tile, level with its top
+    // beside the tile, level with its top: measured once the row is shown.
+    // A streamed row sits hidden until React swaps it for the placeholder,
+    // and the text checks above pass on it there; boundingBox doesn't wait
+    await expect(tile(page)).toBeVisible();
+    await expect(strip(page)).toBeVisible();
     const [stripBox, tileBox] = await Promise.all([
       strip(page).boundingBox(),
       tile(page).boundingBox(),
@@ -503,6 +507,7 @@ test.describe('at 390', () => {
     await stubFirstSync('kit', 'running');
     await page.goto('/');
     await expect(strip(page)).toBeVisible();
+    await expect(tile(page)).toBeVisible();
     const [stripBox, tileBox] = await Promise.all([
       strip(page).boundingBox(),
       tile(page).boundingBox(),

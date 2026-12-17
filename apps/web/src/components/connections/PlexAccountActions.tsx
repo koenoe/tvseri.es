@@ -11,6 +11,7 @@ import { showToast } from '@/components/ui/toast/showToast';
 import { createPlexUrl, disconnectPlex } from '@/lib/connections/actions';
 import { DANGER_BUTTON, MD_BUTTON } from '@/lib/connections/appButtons';
 import { PLEX_ERROR_TEXT } from '@/lib/connections/plexCopy';
+import { PLEX_WORDS } from '@/lib/connections/plexWords';
 
 const DANGER_CLASSES = `${DANGER_BUTTON} ${MD_BUTTON}`;
 
@@ -45,16 +46,11 @@ export default function PlexAccountActions({
   const regenTrigger = trigger('regen');
   const revokeTrigger = trigger('revoke');
   const regen = () =>
-    run(
-      createPlexUrl,
-      'New URL created: paste it into Plex. It works within a minute.',
-      onRegenerated,
-      'trigger',
-    );
+    run(createPlexUrl, PLEX_WORDS.newUrl.toast, onRegenerated, 'trigger');
   const revoke = () =>
     run(
       disconnectPlex,
-      'Plex disconnected: the URL no longer works',
+      PLEX_WORDS.disconnect.toast,
       onDisconnected,
       // the card goes back to setting up: its actions leave
       { id: appToggleId('plex') },
@@ -69,7 +65,7 @@ export default function PlexAccountActions({
           ref={regenTrigger}
           variant="tonal"
         >
-          New URL
+          {PLEX_WORDS.newUrl.label}
         </Button>
         <Button
           className={DANGER_CLASSES}
@@ -78,33 +74,32 @@ export default function PlexAccountActions({
           ref={revokeTrigger}
           variant="tonal"
         >
-          Disconnect
+          {PLEX_WORDS.disconnect.label}
         </Button>
       </div>
       <AnimatePresence initial={false}>
         {asking === 'regen' ? (
           <ConfirmRow
-            confirm="Create a new URL"
+            confirm={PLEX_WORDS.newUrl.confirm}
             key="regen"
             onCancel={cancel}
             onConfirm={regen}
             pending={pending}
             tone="danger"
           >
-            Your current URL stops working straight away. You’ll paste the new
-            one into Plex.
+            {PLEX_WORDS.newUrl.message}
           </ConfirmRow>
         ) : null}
         {asking === 'revoke' ? (
           <ConfirmRow
-            confirm="Disconnect Plex"
+            confirm={PLEX_WORDS.disconnect.confirm}
             key="revoke"
             onCancel={cancel}
             onConfirm={revoke}
             pending={pending}
             tone="danger"
           >
-            Plex stops marking episodes here. What’s already marked stays.
+            {PLEX_WORDS.disconnect.message}
           </ConfirmRow>
         ) : null}
       </AnimatePresence>

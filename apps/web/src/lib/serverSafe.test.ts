@@ -26,6 +26,8 @@ const MODULES = {
     import('@/lib/connections/connectOrder'),
   'lib/connections/copy': () => import('@/lib/connections/copy'),
   'lib/connections/notThisShow': () => import('@/lib/connections/notThisShow'),
+  'lib/connections/plexCopy': () => import('@/lib/connections/plexCopy'),
+  'lib/connections/plexWords': () => import('@/lib/connections/plexWords'),
   'lib/connections/review/serviceReview': () =>
     import('@/lib/connections/review/serviceReview'),
   'lib/connections/review/words': () =>

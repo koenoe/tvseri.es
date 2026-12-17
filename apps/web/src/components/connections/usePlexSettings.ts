@@ -5,6 +5,7 @@ import { useOptimistic, useTransition } from 'react';
 import { showToast } from '@/components/ui/toast/showToast';
 import { updatePlex } from '@/lib/connections/actions';
 import { PLEX_ERROR_TEXT } from '@/lib/connections/plexCopy';
+import { PLEX_WORDS } from '@/lib/connections/plexWords';
 
 type Settings = Readonly<{ onlyAccountId: number | null; paused: boolean }>;
 
@@ -36,8 +37,8 @@ export default function usePlexSettings(saved: Settings) {
     const undo = () => save({ paused: !paused });
     save({ paused }, () =>
       showToast({
-        action: { label: 'Undo', onClick: undo },
-        title: paused ? 'Scrobbling paused' : 'Scrobbling resumed',
+        action: { label: PLEX_WORDS.pause.undo, onClick: undo },
+        title: paused ? PLEX_WORDS.pause.paused : PLEX_WORDS.pause.resumed,
       }),
     );
   };

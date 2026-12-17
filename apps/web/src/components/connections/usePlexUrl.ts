@@ -5,6 +5,7 @@ import { useRef, useState, useTransition } from 'react';
 import { showToast } from '@/components/ui/toast/showToast';
 import { revealPlexUrl } from '@/lib/connections/actions';
 import { PLEX_ERROR_TEXT } from '@/lib/connections/plexCopy';
+import { PLEX_WORDS } from '@/lib/connections/plexWords';
 
 /**
  * The webhook URL, fetched only when the viewer asks (Show, Copy) and kept in
@@ -24,7 +25,7 @@ export default function usePlexUrl() {
         if (!result.ok) {
           const title =
             result.error === 'failed'
-              ? 'Couldn’t load your Plex URL. Try again.'
+              ? PLEX_WORDS.url.loadFailed
               : PLEX_ERROR_TEXT[result.error];
           showToast({ title, tone: 'error' });
           return null;

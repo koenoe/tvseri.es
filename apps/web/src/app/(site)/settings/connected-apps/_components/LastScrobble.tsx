@@ -12,6 +12,7 @@ import MomentLabel from '@/components/ui/title/MomentLabel';
 import TitleArt, { TitleArtShade } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 import type { LastShow } from '@/lib/connections/lastShow';
+import { PLEX_WORDS } from '@/lib/connections/plexWords';
 
 const { backdrop: CARD_BACKDROP } = titleArt({ variant: 'card' });
 
@@ -38,7 +39,7 @@ const PANEL =
 export default function LastScrobble({
   episode,
   episodeTitle,
-  heading = 'Last scrobble',
+  heading = PLEX_WORDS.activityHeading,
   season,
   show,
   watchedAt,

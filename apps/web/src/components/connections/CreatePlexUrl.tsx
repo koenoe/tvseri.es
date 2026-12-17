@@ -8,6 +8,7 @@ import { showToast } from '@/components/ui/toast/showToast';
 import { createPlexUrl } from '@/lib/connections/actions';
 import { PRIMARY_BUTTON } from '@/lib/connections/appButtons';
 import { PLEX_ERROR_TEXT } from '@/lib/connections/plexCopy';
+import { PLEX_WORDS } from '@/lib/connections/plexWords';
 
 export default function CreatePlexUrl() {
   const [pending, startTransition] = useTransition();
@@ -17,8 +18,7 @@ export default function CreatePlexUrl() {
       showToast(
         result.ok
           ? {
-              title:
-                'Created your webhook URL: paste it into Plex. It works within a minute.',
+              title: PLEX_WORDS.create.toast,
             }
           : { title: PLEX_ERROR_TEXT[result.error], tone: 'error' },
       );
@@ -32,7 +32,7 @@ export default function CreatePlexUrl() {
         pending={pending}
         variant="primary"
       >
-        Create my Plex URL
+        {PLEX_WORDS.create.label}
       </Button>
     </div>
   );

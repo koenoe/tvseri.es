@@ -3,7 +3,6 @@
 import type { ScrobbleAccount } from '@tvseri.es/schemas';
 import {
   OPTIONS_CLASS,
-  PAUSE_LINE,
   SEGMENT_CLASS,
   SEGMENTED_CLASS,
 } from '@/components/connections/layout';
@@ -11,6 +10,7 @@ import OptionRow from '@/components/connections/OptionRow';
 import { Segmented, SegmentedItem } from '@/components/ui/button/Segmented';
 import cn from '@/lib/cn';
 import { whoChoiceOf, whoLine } from '@/lib/connections/plexCopy';
+import { onlyLabel, PLEX_WORDS } from '@/lib/connections/plexWords';
 import Switch from './Switch';
 
 /**
@@ -44,29 +44,32 @@ export default function PlexOptions({
   const everyone = choice === 'all';
   return (
     <div className={classes}>
-      <OptionRow description={PAUSE_LINE} title="Pause scrobbling">
+      <OptionRow
+        description={PLEX_WORDS.pause.line}
+        title={PLEX_WORDS.pause.title}
+      >
         <Switch
-          aria-label="Pause scrobbling"
+          aria-label={PLEX_WORDS.pause.title}
           checked={paused}
           onClick={togglePause}
         />
       </OptionRow>
-      <OptionRow description={line} title="Whose plays count">
-        <Segmented className={SEGMENTED_CLASS} label="Whose plays count">
+      <OptionRow description={line} title={PLEX_WORDS.who.title}>
+        <Segmented className={SEGMENTED_CLASS} label={PLEX_WORDS.who.title}>
           <SegmentedItem
             className={SEGMENT_CLASS}
             disabled={noAccount}
             onClick={pickMe}
             pressed={onlyMe}
           >
-            {account ? `Only ${account.title}` : 'Only you'}
+            {onlyLabel(account)}
           </SegmentedItem>
           <SegmentedItem
             className={SEGMENT_CLASS}
             onClick={pickAll}
             pressed={everyone}
           >
-            Everyone
+            {PLEX_WORDS.who.everyone}
           </SegmentedItem>
         </Segmented>
       </OptionRow>

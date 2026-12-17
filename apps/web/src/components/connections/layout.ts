@@ -70,10 +70,6 @@ export const SEGMENTED_CLASS =
 export const SEGMENT_CLASS =
   'h-7.5 rounded-[7px] aria-pressed:before:bg-white/16';
 
-/** The pause row's description: the same for everyone */
-export const PAUSE_LINE =
-  'While paused, plays aren’t marked. Handy when someone else watches on your account.';
-
 /** The week's bars: tallest bar per breakpoint, in px */
 export const WEEK_BAR_MAX = { desktop: 56, phone: 40 } as const;
 

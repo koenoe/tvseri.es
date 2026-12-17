@@ -10,6 +10,7 @@ import { eyeGlyph, eyeOffGlyph } from '@/components/ui/icon/glyphs';
 import IconSwap from '@/components/ui/icon/IconSwap';
 import cn from '@/lib/cn';
 import { SM_BUTTON } from '@/lib/connections/appButtons';
+import { PLEX_WORDS } from '@/lib/connections/plexWords';
 import { TOKEN_MASK } from '@/lib/connections/webhookUrl';
 
 /**
@@ -56,15 +57,15 @@ export default function UrlField({
         variant="quiet"
       >
         <IconSwap glyph={revealGlyph} size={16} />
-        {revealed ? 'Hide' : 'Show'}
+        {revealed ? PLEX_WORDS.url.hide : PLEX_WORDS.url.show}
       </Button>
       <CopyButton
         className={SM_BUTTON}
-        copied="Copied your Plex webhook URL"
-        failed="Couldn’t copy your Plex URL. Try again."
+        copied={PLEX_WORDS.url.copied}
+        failed={PLEX_WORDS.url.copyFailed}
         text={onCopy}
       >
-        Copy
+        {PLEX_WORDS.url.copy}
       </CopyButton>
     </div>
   );

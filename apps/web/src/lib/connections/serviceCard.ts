@@ -77,6 +77,21 @@ export const isLiveStatus = (
 ): boolean => isLive(serviceLook(serviceStateFrom(status, false, 'present')));
 
 /**
+ * Whether a service has a review list to show: open entries, or ones the
+ * last sync couldn't keep (told, never listed); the web's card and the
+ * app's detail alike
+ */
+export const reviewPlanOf = (
+  status: Pick<ConnectionStatus, 'connected' | 'sync' | 'unresolvedCount'>,
+): ServiceReviewPlan | null => {
+  const overflow = status.sync?.unresolvedOverflow ?? 0;
+  const count = status.unresolvedCount;
+  return status.connected && (count > 0 || overflow > 0)
+    ? { count, overflow, readPage: count > 0 }
+    : null;
+};
+
+/**
  * A service card's server decisions, pure so they're tested without the
  * async card. The spotlight is the newest synced episode, never the link's
  * newest entry (which may be a film).
@@ -88,15 +103,9 @@ export function serviceCardPlan(
   facts: BrowserFacts,
 ): ServiceCardPlan {
   const live = isLiveStatus(status);
-  const overflow = status.sync?.unresolvedOverflow ?? 0;
-  const count = status.unresolvedCount;
-  const review =
-    status.connected && (count > 0 || overflow > 0)
-      ? { count, overflow, readPage: count > 0 }
-      : null;
   return {
     browser: browserSupport(facts),
-    review,
+    review: reviewPlanOf(status),
     spotlight: live ? (status.recent[0] ?? null) : null,
     status: toCardStatus(status),
     syncNow: status.connected && canSyncNow(role, status.lastSyncedAt, service),

@@ -22,17 +22,25 @@ export const privateJson = (body: unknown, status = 200): Response =>
   });
 
 /**
+ * Whether the API refused the viewer (`AccountGone`, a token it refused):
+ * answered as a 401 however far the work had come, so the client signs out
+ * or refreshes its token rather than read it as a failed write
+ */
+export const refusesViewer = (error: unknown): boolean =>
+  isAccountGone(error) || (error instanceof ApiError && error.status === 401);
+
+/**
  * A failed read's answer: the API's `AccountGone` passes through as it is
  * (the browser then forgets the viewer, `forgetViewer`), any other 401 is a
  * 401, everything else a 502.
  */
 export function failed(error: unknown): Response {
   unstable_rethrow(error);
-  if (isAccountGone(error)) {
-    return privateJson({ error: ACCOUNT_GONE }, 401);
-  }
-  if (error instanceof ApiError && error.status === 401) {
-    return privateJson({ error: 'Unauthorized' }, 401);
+  if (refusesViewer(error)) {
+    return privateJson(
+      { error: isAccountGone(error) ? ACCOUNT_GONE : 'Unauthorized' },
+      401,
+    );
   }
   if (!(error instanceof ApiError)) {
     console.error('[api] route failed', error);

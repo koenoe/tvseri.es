@@ -81,3 +81,18 @@ export const whichEpisodeLine = (
 /** An episode's chip: "E01 · Pilot" */
 export const episodeChipLabel = (episode: EpisodeOption): string =>
   `${shortCode(episode.episodeNumber)} · ${episode.title}`;
+
+/** Search manually's box, the import's and a sync's alike */
+export const MANUAL_SEARCH_WORDS = {
+  failed: 'Search isn’t answering. Try again in a moment.',
+  placeholder: 'Search for the series',
+  searching: 'Searching…',
+} as const;
+
+/** "“Gladiator” · no series. tvseri.es tracks series, so films can’t come in." */
+export const noSeriesLine = (query: string): string =>
+  `“${query.trim()}” · no series. tvseri.es tracks series, so films can’t come in.`;
+
+/** "3 series found" */
+export const seriesFoundLine = (count: number): string =>
+  `${plural(count, 'series')} found`;

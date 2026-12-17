@@ -1,6 +1,5 @@
 'use client';
 
-import { plural } from '@tvseri.es/utils';
 import {
   type ChangeEvent,
   type Ref,
@@ -16,6 +15,11 @@ import {
 } from '@/components/ui/field/smallInput';
 import { searchGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import {
+  MANUAL_SEARCH_WORDS,
+  noSeriesLine,
+  seriesFoundLine,
+} from '@/lib/import/problemWords';
 import { createSearchClient } from '@/lib/search/fetchSearch';
 import { searchKey } from '@/lib/search/searchKey';
 import type { SearchShow } from '@/lib/search/searchView';
@@ -33,11 +37,6 @@ type Answer = Readonly<
   | { key: string; failed: true }
 >;
 
-const FAILED_LINE = 'Search isn’t answering. Try again in a moment.';
-
-const noSeriesLine = (query: string) =>
-  `“${query.trim()}” · no series. tvseri.es tracks series, so films can’t come in.`;
-
 /** What a search came to, for screen readers; nothing while it searches */
 const spokenOf = (
   failed: boolean,
@@ -45,14 +44,14 @@ const spokenOf = (
   query: string,
 ) => {
   if (failed) {
-    return FAILED_LINE;
+    return MANUAL_SEARCH_WORDS.failed;
   }
   if (series === null) {
     return '';
   }
   return series.length === 0
     ? noSeriesLine(query)
-    : `${plural(series.length, 'series')} found`;
+    : seriesFoundLine(series.length);
 };
 
 /**
@@ -122,12 +121,12 @@ export default function ManualSearch({
       <div className="flex items-center gap-2">
         <label className="flex min-w-0 flex-1 items-center gap-2">
           <Icon className="shrink-0" glyph={searchGlyph} size={13} />
-          <span className="sr-only">Search for the series</span>
+          <span className="sr-only">{MANUAL_SEARCH_WORDS.placeholder}</span>
           <span className={QUERY_SLOT}>
             <input
               className={SMALL_INPUT}
               onChange={onChange}
-              placeholder="Search for the series"
+              placeholder={MANUAL_SEARCH_WORDS.placeholder}
               ref={inputRef}
               type="search"
               value={query}
@@ -169,10 +168,10 @@ function SearchResults({
   series: ReadonlyArray<SearchShow> | null;
 }>) {
   if (failed) {
-    return <span>{FAILED_LINE}</span>;
+    return <span>{MANUAL_SEARCH_WORDS.failed}</span>;
   }
   if (series === null) {
-    return <span>Searching…</span>;
+    return <span>{MANUAL_SEARCH_WORDS.searching}</span>;
   }
   if (series.length === 0) {
     const line = noSeriesLine(query);

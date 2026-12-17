@@ -1,4 +1,5 @@
 import { watchRequests } from './helpers/network';
+import { routeStubImages } from './helpers/png';
 import {
   releaseHeld,
   setLibraryHint,
@@ -411,6 +412,8 @@ test.describe('at 1440', () => {
     page,
   }) => {
     await stubFirstSync('kit', 'running');
+    // the rig's artwork never loads: its poster would fall back to the box
+    await routeStubImages(page.context());
     await page.goto('/');
     await expect(strip(page)).toContainText(
       'Netflix is bringing in your history',

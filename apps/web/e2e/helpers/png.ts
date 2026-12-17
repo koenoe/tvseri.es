@@ -81,3 +81,15 @@ export async function routeImages(context: BrowserContext) {
     route.fulfill({ body: pixel, contentType: 'image/png' }),
   );
 }
+
+/**
+ * A 2:3 PNG for the fixtures' own artwork (`STUB_ASSETS_URL/img/<name>`, the
+ * auth stub's folder, empty on the rig), so a poster that must draw as an
+ * image doesn't fail into its placeholder box
+ */
+export async function routeStubImages(context: BrowserContext) {
+  const poster = png(2, 3);
+  await context.route(/^http:\/\/localhost:\d+\/img\/[^/]+$/, (route) =>
+    route.fulfill({ body: poster, contentType: 'image/png' }),
+  );
+}

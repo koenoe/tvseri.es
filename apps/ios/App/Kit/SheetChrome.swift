@@ -30,14 +30,26 @@ private struct DuoSheetPlacement: ViewModifier {
 }
 
 private struct SheetChrome: ViewModifier {
+    @Environment(\.pose) private var pose
+
     func body(content: Content) -> some View {
         if #available(iOS 27.2, *) {
-            content
-                .toolbarTitleAlignment(.center)
-                .toolbarVerticalBehavior(.disabled)
+            keptAcross(content.toolbarTitleAlignment(.center))
         } else {
+            keptAcross(content)
+        }
+    }
+
+    /// Held tall and open wide the Duo would move a sheet's items into its
+    /// vertical bar; closed there is none to keep them from, and turning it
+    /// off there packed Close, the title and Done at the bar's leading
+    /// side, the title cut off (Connect's cover, 17 Dec)
+    @ViewBuilder
+    private func keptAcross(_ content: some View) -> some View {
+        if pose == .closed {
             content
-                .toolbarVerticalBehavior(.disabled)
+        } else {
+            content.toolbarVerticalBehavior(.disabled)
         }
     }
 }

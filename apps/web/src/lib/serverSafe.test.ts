@@ -37,6 +37,8 @@ const MODULES = {
   'lib/connections/serviceOrder': () =>
     import('@/lib/connections/serviceOrder'),
   'lib/connections/syncState': () => import('@/lib/connections/syncState'),
+  'lib/connections/welcomeNeedingYou': () =>
+    import('@/lib/connections/welcomeNeedingYou'),
   'lib/countries': () => import('@/lib/countries'),
   'lib/discover/country/dotMap/grid': () =>
     import('@/lib/discover/country/dotMap/grid'),

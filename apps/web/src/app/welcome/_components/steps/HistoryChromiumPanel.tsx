@@ -1,6 +1,6 @@
 'use client';
 
-import type { ConnectionService, WatchProvider } from '@tvseri.es/schemas';
+import type { WatchProvider } from '@tvseri.es/schemas';
 import { connectionServiceOf } from '@tvseri.es/utils';
 import { useMemo, useState } from 'react';
 
@@ -16,6 +16,7 @@ import ExpandButton, {
 import { CONNECTIONS_COPY } from '@/lib/connections/copy';
 import type { ServiceCardStatus } from '@/lib/connections/serviceCard';
 import { serviceOrder } from '@/lib/connections/serviceOrder';
+import { welcomeNeedingYou } from '@/lib/connections/welcomeNeedingYou';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 
 import type { WelcomeConnections } from '../../_lib/types';
@@ -85,16 +86,10 @@ export default function HistoryChromiumPanel({
     [picked],
   );
 
-  // Auto-open a service that just paired and is waiting for its first sync
-  const needsYou: ConnectionService | '' =
-    all.find((service) => {
-      const entry = connections.services[service];
-      return (
-        entry?.status.connected &&
-        entry.status.lastSyncedAt === null &&
-        entry.status.sync === null
-      );
-    }) ?? '';
+  const needsYou = welcomeNeedingYou(
+    all,
+    (service) => connections.services[service]?.status,
+  );
 
   const moreLabel = fill(WELCOME_COPY.history.more, { n: more.length });
   const toggleMore = () => setExpanded((value) => !value);

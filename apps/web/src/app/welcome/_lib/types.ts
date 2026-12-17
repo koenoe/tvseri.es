@@ -6,15 +6,9 @@ import type {
 
 import type { PlexPanelStatus } from '@/lib/connections/plexCard';
 import type { ServiceCardStatus } from '@/lib/connections/serviceCard';
+import type { BroughtInTile } from '@/lib/welcome/broughtIn';
 
 import type { WelcomeDevice } from '../_data/loadWelcome';
-
-/** One poster in Step 5's "Brought in · n" rail */
-export type BroughtInTile = Readonly<{
-  poster: string | null;
-  seriesId: number;
-  title: string;
-}>;
 
 /** What Welcome's inline ServicePanel needs for one streaming service */
 export type WelcomeConnection = Readonly<{

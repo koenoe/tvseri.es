@@ -15,6 +15,17 @@ struct StatusDot: View {
         case paused
         /// Can't connect here: a short bar
         case dash
+        /// A pass waiting (spec §1.1): a hollow ring, white/80
+        case hollow
+        /// A pass on: white, still
+        case on
+        /// A pass whose run is under way: white, a ring breathing out of
+        /// it, the only thing on a pass that moves at rest
+        case running
+        /// A pass's Plex paused: two bars
+        case pauseBars
+        /// A pass that needs the member (signed out): the warning red
+        case need
     }
 
     enum Size {
@@ -57,6 +68,39 @@ struct StatusDot: View {
             RoundedRectangle(cornerRadius: 2).fill(.white.opacity(0.45))
         case .dash:
             Rectangle().fill(.white.opacity(0.5)).frame(height: 2)
+        case .hollow:
+            Circle().strokeBorder(.white.opacity(0.8), lineWidth: 1.5)
+        case .on:
+            Circle().fill(.white)
+        case .running:
+            Circle().fill(.white).background { RunningPulse() }
+        case .pauseBars:
+            HStack(spacing: 2) {
+                Capsule().fill(.white)
+                Capsule().fill(.white)
+            }
+            .padding(.horizontal, 1)
+        case .need:
+            Circle().fill(Color(.danger))
+        }
+    }
+}
+
+/// The running dot's ring: scale 1 → 2.6 and opacity .55 → 0, 1.4 s
+/// ease-out, looped while a run is under way. Reduce Motion: none.
+private struct RunningPulse: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var out = false
+
+    var body: some View {
+        if !reduceMotion {
+            Circle()
+                .fill(.white)
+                .scaleEffect(out ? 2.6 : 1)
+                .opacity(out ? 0 : 0.55)
+                .onAppear {
+                    withAnimation(.timingCurve(0.23, 1, 0.32, 1, duration: 1.4).repeatForever(autoreverses: false)) { out = true }
+                }
         }
     }
 }

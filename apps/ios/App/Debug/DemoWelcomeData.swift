@@ -11,7 +11,6 @@ nonisolated enum DemoWelcomeData {
         "continueWith": "Continue with {n}",
         "done": "Done",
         "doneForNow": "Done for now",
-        "finishWithoutConnecting": "Skip & finish",
         "later": "Set up later",
         "offline": "You’re offline. Reconnect to save your picks.",
         "skip": "Skip this step",

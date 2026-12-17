@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The history step still to come: the head and the website link's card,
-/// over the foot with Skip & finish.
+/// over the foot with its line and Skip to Home.
 struct WelcomeHistorySkeleton: View {
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
@@ -31,7 +31,7 @@ struct WelcomeHistorySkeleton: View {
         .padding(.bottom, Spacing.s24)
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .safeAreaBar(edge: .bottom) { WelcomeSkeletonFoot(leading: .dismiss) }
+        .safeAreaBar(edge: .bottom) { WelcomeSkeletonFoot(leading: .line) }
         .ghostPulse()
         .accessibilityHidden(true)
     }

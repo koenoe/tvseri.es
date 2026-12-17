@@ -2,18 +2,18 @@ import Core
 import SwiftUI
 
 /// The floating foot still to come: the grids' search, or the history
-/// step's Skip & finish, beside the step's primary capsule.
+/// step's line, beside the step's primary capsule.
 struct WelcomeSkeletonFoot: View {
     enum Leading {
         case none
         case search
-        case dismiss
+        case line
 
         /// The start step's foot: what its skeleton draws beside the primary.
         init(_ part: SetupPart?) {
             self = switch part {
             case .watching, .watched: .search
-            case .history: .dismiss
+            case .history: .line
             case .services, .username, .unknown, nil: .none
             }
         }
@@ -57,15 +57,10 @@ struct WelcomeSkeletonFoot: View {
             Ghost(shape: Capsule())
                 .frame(height: barHeight)
                 .frame(maxWidth: WelcomeLayout.searchMaxWidth(kitWide: kitWide))
-        case .dismiss:
-            HStack(spacing: Spacing.s6) {
-                Ghost(shape: Circle())
-                    .frame(width: 14, height: 14)
-                GhostLine(.bodySm, width: .points(88))
-            }
-            .padding(.horizontal, Spacing.s6)
-            .frame(height: 44)
-            Spacer(minLength: 0)
+        case .line:
+            // The foot's line (`foot.line`), at the start
+            GhostLine(.meta, width: .points(160))
+                .frame(maxWidth: .infinity, alignment: .leading)
         case .none:
             Spacer(minLength: 0)
         }

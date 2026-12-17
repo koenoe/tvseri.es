@@ -4,8 +4,9 @@ import SwiftUI
 /// A service pass's page under its pass (spec §1.3, closed `s11`): To
 /// review while there are entries, the latest marks (before the first sync,
 /// the newest entry the link read), the titles a sync won't match, then the
-/// account: the profile it reads, How far back while the first sync is
-/// still to start, the Sync row, and Disconnect with what it means.
+/// account: the profile it reads, How far back (asked while the first
+/// sync is still to start, read only after it), the Sync row, and
+/// Disconnect with what it means.
 struct PassPage: View {
     let card: ConnectionCard
     /// Its marks or newest entry, Not this show and To review; nil until read
@@ -70,6 +71,10 @@ struct PassPage: View {
                     PassScopeRow(scope: scope, pick: $pick, now: now)
                         .overlay(alignment: .top) { if card.profile != nil { hairline } }
                         .transition(.opacity.combined(with: .move(edge: .top)))
+                } else if card.state == .on, let since = card.sync?.since, let title = since.title {
+                    // Once the first sync has read: what it read, no picker
+                    PassPageRow(title: title, line: since.written)
+                        .overlay(alignment: .top) { if card.profile != nil { hairline } }
                 }
                 if let sync = card.sync {
                     ConnectionSyncRow(row: sync, now: now, syncNow: card.syncNow, pending: syncing) {

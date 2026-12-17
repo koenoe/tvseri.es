@@ -215,6 +215,10 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     public let name: String
     /// In place of the steps: why the app can't connect it (the extension does)
     public let note: String?
+    /// The titles its syncs won't match again (Not this series), linked or
+    /// not: while not linked and above 0, its row opens to that list and
+    /// Connect
+    public let notThisShow: Int
     public let pill: Pill?
     /// The profile the sync reads, where the service has them
     public let profile: Profile?
@@ -268,14 +272,23 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         /// The series the run has brought in so far; nil drops "from n
         /// series" (W, 17 Dec)
         public let series: Int?
-        /// A first sync under way, how far back it reads: `line` with
-        /// `{day}` for `at` written out, or Everything's line (`at` nil)
+        /// How far back the first sync reads (under way) or read (after,
+        /// read only): `line` with `{day}` for `at` written out, or
+        /// Everything's line (`at` nil)
         public let since: Since?
         public let title: String
 
         public struct Since: Decodable, Sendable, Equatable {
             public let at: Double?
             public let line: String
+            /// "How far back", the page's row title once the first sync read
+            public let title: String?
+
+            /// The line with its day on the phone's calendar
+            public var written: String {
+                guard let at else { return line }
+                return line.replacing("{day}", with: SyncScope.dayWords(Date(timeIntervalSince1970: at / 1000)))
+            }
         }
 
         /// The line as one string, as VoiceOver hears it

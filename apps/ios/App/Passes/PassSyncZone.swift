@@ -37,9 +37,7 @@ struct PassSyncZone: View {
 
     /// "From {day} to today.", the day on the phone's calendar
     private var sinceLine: String? {
-        guard let since = sync.since else { return nil }
-        guard let at = since.at else { return since.line }
-        return since.line.replacing("{day}", with: SyncScope.dayWords(Date(timeIntervalSince1970: at / 1000)))
+        sync.since?.written
     }
 
     private var counts: some View {

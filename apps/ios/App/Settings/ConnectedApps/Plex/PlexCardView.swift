@@ -17,9 +17,9 @@ struct PlexCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ConnectionCardHeader(head: ConnectionHead(plex: plex), isOpen: isOpen, now: now, onToggle: onToggle)
-            if isOpen {
+            // Folds as a service card's body does
+            FoldAway(shown: isOpen) {
                 PlexCardBody(plex: plex, detail: detail, now: now, writer: writer)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .background { ConnectionCardSurface(colours: plex.colours, surface: plex.surface, tint: .plex) }

@@ -781,6 +781,12 @@
   },
   "summary": "Plex paused",
   "summaryAt": null,
+  "wallet": {
+    "front": "plex",
+    "order": [
+      "plex"
+    ]
+  },
   "words": {
     "done": "Done",
     "more": "More you can connect",

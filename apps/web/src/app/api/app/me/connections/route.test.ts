@@ -286,6 +286,7 @@ describe('GET /api/app/me/connections', () => {
       surface: 'connected',
       sync: { last: { at: LAST_SYNC, prefix: 'Last sync ', style: 'at' } },
     });
+    expect(body.wallet).toEqual({ front: 'netflix', order: ['netflix'] });
     await expectContract('connections', 'linked', body);
   });
 

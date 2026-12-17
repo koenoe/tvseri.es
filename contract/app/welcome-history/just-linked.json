@@ -761,6 +761,12 @@
   },
   "shown": 3,
   "unconnectable": null,
+  "wallet": {
+    "front": "netflix",
+    "order": [
+      "netflix"
+    ]
+  },
   "words": {
     "done": "Done",
     "unreachable": "Couldn’t reach tvseri.es. Check your connection and try again."

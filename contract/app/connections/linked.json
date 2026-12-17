@@ -767,6 +767,12 @@
   },
   "summary": "Netflix connected",
   "summaryAt": null,
+  "wallet": {
+    "front": "netflix",
+    "order": [
+      "netflix"
+    ]
+  },
   "words": {
     "done": "Done",
     "more": "More you can connect",

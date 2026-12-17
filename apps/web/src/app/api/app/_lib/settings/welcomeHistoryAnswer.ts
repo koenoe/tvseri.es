@@ -18,7 +18,12 @@ import type { BroughtInTile } from '@/lib/welcome/broughtIn';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 import { unconnectableLine } from '@/lib/welcome/unconnectable';
 
-import { CARD_WORDS, cardOf, MEDIA_SERVER_GROUP } from './connectionsAnswer';
+import {
+  CARD_WORDS,
+  cardOf,
+  MEDIA_SERVER_GROUP,
+  walletAnswer,
+} from './connectionsAnswer';
 import type { PassReads } from './passReads';
 import { plexCardAnswer } from './plexAnswer';
 
@@ -123,6 +128,7 @@ export function welcomeHistoryAnswer({
     plex: plex && plexCardAnswer(plex, reads.plex),
     shown: copy.shown,
     unconnectable: unconnectableLine(picked),
+    wallet: walletAnswer(order, linked, plex),
     words: CARD_WORDS,
   };
 }

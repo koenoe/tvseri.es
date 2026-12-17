@@ -516,6 +516,7 @@ export async function* linkedConnections(): AsyncGenerator<LinkedConnection> {
 }
 
 const SummaryServiceRowSchema = v.object({
+  createdAt: v.optional(v.nullable(v.number()), null),
   lastSyncedAt: v.optional(v.nullable(v.number()), null),
   profileName: v.optional(v.nullable(v.string()), null),
   service: ConnectionServiceSchema,
@@ -547,7 +548,7 @@ export const listConnectionSummaries = async (
       }),
       KeyConditionExpression: 'pk = :pk AND sk BETWEEN :from AND :to',
       ProjectionExpression:
-        'sk, service, #status, lastSyncedAt, profileName, sync, syncedThrough, #total',
+        'sk, service, #status, createdAt, lastSyncedAt, profileName, sync, syncedThrough, #total',
       TableName: table(),
     }),
     queryAll<{ sk?: unknown; open?: unknown }>({
@@ -599,6 +600,7 @@ export const listConnectionSummaries = async (
     return [
       {
         lastSyncedAt: row.lastSyncedAt,
+        linkedAt: row.createdAt,
         profileName: row.profileName,
         // As the card's status: only before the first sync on a link made again
         resumeFrom:

@@ -799,6 +799,12 @@
   },
   "summary": "Netflix · first sync to start",
   "summaryAt": null,
+  "wallet": {
+    "front": "netflix",
+    "order": [
+      "netflix"
+    ]
+  },
   "words": {
     "done": "Done",
     "more": "More you can connect",

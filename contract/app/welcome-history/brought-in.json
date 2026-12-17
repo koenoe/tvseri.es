@@ -153,7 +153,7 @@
       "state": "on",
       "status": {
         "after": " · Nina",
-        "at": 1797759000000,
+        "at": 1797755400000,
         "text": "Last sync ",
         "dot": "receiving",
         "strong": true
@@ -163,7 +163,7 @@
       "sync": {
         "counts": [],
         "last": {
-          "at": 1797759000000,
+          "at": 1797755400000,
           "prefix": "Last sync ",
           "style": "at"
         },
@@ -766,6 +766,13 @@
   },
   "shown": 3,
   "unconnectable": null,
+  "wallet": {
+    "front": "netflix",
+    "order": [
+      "prime",
+      "netflix"
+    ]
+  },
   "words": {
     "done": "Done",
     "unreachable": "Couldn’t reach tvseri.es. Check your connection and try again."

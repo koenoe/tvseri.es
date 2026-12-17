@@ -174,6 +174,7 @@ const NOT_CONNECTED: ConnectionStatus = {
   connected: false,
   lastSyncedAt: null,
   latest: null,
+  linkedAt: null,
   profileName: null,
   recent: [],
   resumeFrom: null,
@@ -226,6 +227,7 @@ app.get(SERVICE, serviceParam, async (c) => {
             watchedAt: connection.latestWatchedAt,
           }
         : null,
+    linkedAt: connection.createdAt,
     profileName: connection.profileName,
     recent: [...marks.recent],
     resumeFrom:

@@ -451,6 +451,16 @@ const AppHowItWorksSchema = v.strictObject({
   title: v.string(),
 });
 
+/**
+ * The stack (`passes-spec` §1.2): the linked passes, Plex included, in the
+ * order they were connected, and the one in front, the newest activity.
+ * `cards` keeps the shared order Streaming services uses
+ */
+const AppWalletSchema = v.strictObject({
+  front: v.nullable(v.string()),
+  order: v.array(v.string()),
+});
+
 /** `GET /api/app/me/connections`: the page, in the cards' order */
 export const AppConnectedAppsSchema = v.strictObject({
   cards: v.array(AppConnectionCardSchema),
@@ -482,6 +492,7 @@ export const AppConnectedAppsSchema = v.strictObject({
   summary: v.string(),
   /** In place of `summary` where the line ends with a moment ("Plex receiving · 21:14 today"); null otherwise */
   summaryAt: v.nullable(AppMomentSchema),
+  wallet: AppWalletSchema,
   words: v.strictObject({
     /** Done in the sign-in, which hands the session over */
     done: v.string(),
@@ -735,6 +746,7 @@ export const AppWelcomeHistorySchema = v.strictObject({
   shown: v.pipe(v.number(), v.integer(), v.minValue(1)),
   /** The member's services that can't connect yet, worded; null for none */
   unconnectable: v.nullable(v.string()),
+  wallet: AppWalletSchema,
   /** The cards' words, as Settings' (the step has no "More you can connect") */
   words: v.strictObject({ done: v.string(), unreachable: v.string() }),
 });

@@ -984,6 +984,7 @@ describe('GET /me/connections/netflix', () => {
       connected: false,
       lastSyncedAt: null,
       latest: null,
+      linkedAt: null,
       profileName: null,
       recent: [],
       resumeFrom: null,
@@ -1015,6 +1016,7 @@ describe('GET /me/connections/netflix', () => {
         title: 'Dark',
         watchedAt: 1763000000000,
       },
+      linkedAt: expect.any(Number),
       profileName: 'Alex',
       recent: [],
       resumeFrom: null,
@@ -1471,6 +1473,7 @@ describe('GET /me/connections', () => {
     const body = JSON.parse(rawText) as {
       connections: Array<{
         service: string;
+        linkedAt: number | null;
         profileName: string | null;
         status: string;
         unresolvedCount: number;
@@ -1484,6 +1487,11 @@ describe('GET /me/connections', () => {
       }>;
     };
     expect(body.connections.map((c) => c.service)).toEqual(['netflix', 'bbc']);
+    // When each was linked, for the wallet's order
+    expect(body.connections.map((c) => c.linkedAt)).toEqual([
+      now - 20_000,
+      now - 10_000,
+    ]);
     expect(body.connections[0]).toMatchObject({
       profileName: 'Alex',
       service: 'netflix',

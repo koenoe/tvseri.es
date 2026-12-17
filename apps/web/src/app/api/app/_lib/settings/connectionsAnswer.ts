@@ -54,6 +54,7 @@ import {
   sinceLine,
 } from '@/lib/connections/syncScope';
 import { isSyncing, syncStopped } from '@/lib/connections/syncState';
+import { walletOf } from '@/lib/connections/wallet';
 import { linkFailureText } from '@/lib/extension/extension';
 
 import type { PassReads } from './passReads';
@@ -360,6 +361,25 @@ export const cardOf = (
   };
 };
 
+/**
+ * The stack (`walletOf`): the linked services in the page's order, so links
+ * of no known time stack as the web's do, and Plex while linked
+ */
+export const walletAnswer = (
+  order: ReadonlyArray<ConnectionService>,
+  linked: ReadonlyMap<ConnectionService, ConnectionSummary>,
+  plex: WebhookStatus | null,
+): AppConnectedApps['wallet'] => {
+  const wallet = walletOf(
+    order.flatMap((id) => {
+      const summary = linked.get(id);
+      return summary ? [[id, summary] as const] : [];
+    }),
+    plex?.connected ? plex : null,
+  );
+  return { front: wallet.front, order: [...wallet.order] };
+};
+
 /** The page's answer, from the member's services and their links */
 export function connectionsAnswer(
   /** The member's services (Your services), in their order */
@@ -395,6 +415,7 @@ export function connectionsAnswer(
     plex: plex && plexCardAnswer(plex, reads.plex),
     summary: connectedAppsText(summary),
     summaryAt: moment && { ...moment, style: 'time-first' },
+    wallet: walletAnswer(order, linked, plex),
     words: WORDS,
   };
 }

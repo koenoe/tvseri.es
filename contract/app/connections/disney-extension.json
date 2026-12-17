@@ -757,6 +757,12 @@
   },
   "summary": "Disney+ signed out",
   "summaryAt": null,
+  "wallet": {
+    "front": "disney",
+    "order": [
+      "disney"
+    ]
+  },
   "words": {
     "done": "Done",
     "more": "More you can connect",

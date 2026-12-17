@@ -803,6 +803,12 @@
     "prefix": "Plex receiving · ",
     "style": "time-first"
   },
+  "wallet": {
+    "front": "plex",
+    "order": [
+      "plex"
+    ]
+  },
   "words": {
     "done": "Done",
     "more": "More you can connect",

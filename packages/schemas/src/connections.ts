@@ -347,6 +347,8 @@ const ConnectionSummarySyncSchema = v.object({
 /** One linked service's summary for Home (`GET /me/connections`) */
 export const ConnectionSummarySchema = v.object({
   lastSyncedAt: v.nullable(v.number()),
+  /** When this link was made (a relink starts again); null from an older API */
+  linkedAt: v.optional(v.nullable(v.number())),
   profileName: v.nullable(v.string()),
   /** Before the first sync on a connection linked again: where the last one reached */
   resumeFrom: v.optional(v.nullable(v.number())),
@@ -372,6 +374,8 @@ export const ConnectionStatusSchema = v.object({
   /** When the sync last ran to the end; null until the first sync */
   lastSyncedAt: v.nullable(v.number()),
   latest: v.nullable(ConnectionLatestSchema),
+  /** When this link was made (a relink starts again); null while not linked */
+  linkedAt: v.optional(v.nullable(v.number())),
   profileName: v.nullable(v.string()),
   /**
    * The latest episodes the sync wrote, newest first (≤ 5); CSV imports

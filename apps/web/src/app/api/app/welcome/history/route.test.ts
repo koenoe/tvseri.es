@@ -66,6 +66,8 @@ const NOT_CONNECTED = {
 } as WebhookStatus;
 
 const LINKED_AT = Date.UTC(2026, 11, 20, 9, 30);
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
 
 const summary = (
   service: ConnectionSummary['service'],
@@ -214,9 +216,16 @@ describe('GET /api/app/welcome/history', () => {
       provider(CONNECTION_PROVIDERS.prime),
     ]);
     const asked = answer({
+      // Prime linked first, Netflix synced last
       links: [
-        summary('netflix', { lastSyncedAt: LINKED_AT }),
-        summary('prime', { lastSyncedAt: LINKED_AT }),
+        summary('netflix', {
+          lastSyncedAt: LINKED_AT,
+          linkedAt: LINKED_AT - 2 * DAY,
+        }),
+        summary('prime', {
+          lastSyncedAt: LINKED_AT - HOUR,
+          linkedAt: LINKED_AT - 5 * DAY,
+        }),
       ],
       statuses: {
         netflix: status([mark(LINKED_AT - 1000), mark(LINKED_AT - 2000)]),
@@ -241,6 +250,16 @@ describe('GET /api/app/welcome/history', () => {
       primary: true,
     });
     expect(body.cards[0].lastWatched).toMatchObject({ seriesId: 136315 });
+    // The stack: as they were linked, the newest sync in front; the cards
+    // keep the services' order
+    expect(body.wallet).toEqual({
+      front: 'netflix',
+      order: ['prime', 'netflix'],
+    });
+    expect(body.cards.slice(0, 2).map(({ id }: { id: string }) => id)).toEqual([
+      'netflix',
+      'prime',
+    ]);
     await expectContract('welcome-history', 'brought-in', body);
   });
 

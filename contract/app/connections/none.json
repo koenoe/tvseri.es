@@ -737,6 +737,10 @@
   },
   "summary": "Netflix, Prime Video and more",
   "summaryAt": null,
+  "wallet": {
+    "front": null,
+    "order": []
+  },
   "words": {
     "done": "Done",
     "more": "More you can connect",

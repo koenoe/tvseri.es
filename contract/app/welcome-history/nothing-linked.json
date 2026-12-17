@@ -699,6 +699,10 @@
   },
   "shown": 3,
   "unconnectable": "Now TV can’t be connected yet. Mark what you watch there by hand in the steps before.",
+  "wallet": {
+    "front": null,
+    "order": []
+  },
   "words": {
     "done": "Done",
     "unreachable": "Couldn’t reach tvseri.es. Check your connection and try again."

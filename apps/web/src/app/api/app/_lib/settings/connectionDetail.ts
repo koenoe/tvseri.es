@@ -35,7 +35,7 @@ const dayFirst = (at: number) =>
  * mark once for the week (`scrobbleMarks`), and the words its bars and list
  * are named by. Null without a mark, as the web draws nothing then.
  */
-export function activityAnswer(
+function activityAnswer(
   name: string,
   heading: string,
   { recent, week }: Pick<ConnectionStatus, 'recent' | 'week'>,

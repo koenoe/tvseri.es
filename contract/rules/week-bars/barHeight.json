@@ -1,0 +1,102 @@
+{
+  "cases": [
+    {
+      "busiest": 0,
+      "count": 0,
+      "expected": 3,
+      "tallest": 56
+    },
+    {
+      "busiest": 5,
+      "count": 0,
+      "expected": 3,
+      "tallest": 56
+    },
+    {
+      "busiest": 1,
+      "count": 1,
+      "expected": 56,
+      "tallest": 56
+    },
+    {
+      "busiest": 5,
+      "count": 1,
+      "expected": 11,
+      "tallest": 56
+    },
+    {
+      "busiest": 40,
+      "count": 1,
+      "expected": 8,
+      "tallest": 56
+    },
+    {
+      "busiest": 5,
+      "count": 3,
+      "expected": 34,
+      "tallest": 56
+    },
+    {
+      "busiest": 5,
+      "count": 5,
+      "expected": 56,
+      "tallest": 56
+    },
+    {
+      "busiest": 40,
+      "count": 12,
+      "expected": 17,
+      "tallest": 56
+    },
+    {
+      "busiest": 0,
+      "count": 0,
+      "expected": 3,
+      "tallest": 40
+    },
+    {
+      "busiest": 5,
+      "count": 0,
+      "expected": 3,
+      "tallest": 40
+    },
+    {
+      "busiest": 1,
+      "count": 1,
+      "expected": 40,
+      "tallest": 40
+    },
+    {
+      "busiest": 5,
+      "count": 1,
+      "expected": 8,
+      "tallest": 40
+    },
+    {
+      "busiest": 40,
+      "count": 1,
+      "expected": 8,
+      "tallest": 40
+    },
+    {
+      "busiest": 5,
+      "count": 3,
+      "expected": 24,
+      "tallest": 40
+    },
+    {
+      "busiest": 5,
+      "count": 5,
+      "expected": 40,
+      "tallest": 40
+    },
+    {
+      "busiest": 40,
+      "count": 12,
+      "expected": 12,
+      "tallest": 40
+    }
+  ],
+  "description": "A bar's height in points: count scaled to the busiest day's (tallest), rounded, never under 8 for a day with marks; a day without marks is a 3-point stub. The web draws tallest 56 on desktop and 40 on a phone.",
+  "rule": "barHeight"
+}

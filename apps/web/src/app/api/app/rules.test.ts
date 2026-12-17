@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { isFirstSignIn } from '@/auth/firstSignIn';
 import { syncedWhen } from '@/components/up-next/upNextCopy';
 import { formatMoment } from '@/lib/connections/relativeTime';
+import { barHeight, dayName, weekOf } from '@/lib/connections/scrobbleWeek';
 import { countdownOf } from '@/lib/format/countdown';
 import { formatWhen } from '@/lib/format/when';
 import { memberSince } from '@/lib/profile/memberSince';
@@ -255,6 +256,104 @@ describe('contract/rules/welcome-standing', () => {
       'The words a picked tile shows (null unpicked), each a template in the welcome answer filled with the state’s label: "label" its own label where it counts; "onWatched" (watching.onWatched) on Watching for a series that counts on Watched; "onWatching" (watched.onWatching) on Watched for a series that counts on Watching, which Watched’s suggestions leave out.',
       cases,
       'welcome-standing',
+    );
+  });
+});
+
+describe('contract/rules/week-bars', () => {
+  const marksAt = (...isos: ReadonlyArray<string>) =>
+    isos.map((iso) => ({ watchedAt: at(iso) }));
+  /** Its height as each layout draws it: the web's tallest bars */
+  const TALLEST = { desktop: 56, phone: 40 } as const;
+
+  it('weekOf: the seven days ending today on the viewer’s calendar, with each day’s marks', async () => {
+    const table: ReadonlyArray<
+      readonly [ReadonlyArray<{ watchedAt: number }>, string, string]
+    > = [
+      // nothing this week
+      [[], '2026-11-15', 'UTC'],
+      // 23:30 UTC on Fri 13 Nov: Sat in Tokyo, Fri in New York
+      [marksAt('2026-11-13T23:30:00Z'), '2026-11-15', 'Asia/Tokyo'],
+      [marksAt('2026-11-13T23:30:00Z'), '2026-11-15', 'America/New_York'],
+      // a busy day beside a quiet one, and a mark from before the week
+      [
+        marksAt(
+          '2026-11-15T20:00:00Z',
+          '2026-11-15T21:00:00Z',
+          '2026-11-15T22:00:00Z',
+          '2026-11-12T20:00:00Z',
+          '2026-11-08T20:00:00Z',
+        ),
+        '2026-11-15',
+        'Europe/London',
+      ],
+      // the clocks go back in London on Sun 25 Oct: still seven days
+      [
+        marksAt('2026-10-25T00:30:00Z', '2026-10-25T23:30:00Z'),
+        '2026-10-27',
+        'Europe/London',
+      ],
+      // across the year's end
+      [marksAt('2026-12-31T23:00:00Z'), '2027-01-02', 'Europe/Amsterdam'],
+    ];
+    await expectRule(
+      'weekOf',
+      "The live card's week: the seven calendar days ending on today, oldest first, stepping by calendar date (a week with a clock change still has seven days). today is the phone's own local calendar day (YYYY-MM-DD), not the UTC day the relative-date rules use; each mark (watchedAt, epoch ms) counts on its day in zone (IANA). key is YYYY-MM-DD, label \"Fri Nov 13\" (a pressed day's list: \"{day}\" in the answer's marks label), letter the weekday's first letter.",
+      table.map(([marks, today, zone]) => ({
+        expected: weekOf(marks, today, zone),
+        marks: marks.map(({ watchedAt }) => watchedAt),
+        today,
+        zone,
+      })),
+      'week-bars',
+    );
+  });
+
+  it('barHeight: a day’s bar against the busiest day', async () => {
+    const table: ReadonlyArray<readonly [number, number]> = [
+      [0, 0],
+      [0, 5],
+      [1, 1],
+      [1, 5],
+      [1, 40],
+      [3, 5],
+      [5, 5],
+      [12, 40],
+    ];
+    await expectRule(
+      'barHeight',
+      "A bar's height in points: count scaled to the busiest day's (tallest), rounded, never under 8 for a day with marks; a day without marks is a 3-point stub. The web draws tallest 56 on desktop and 40 on a phone.",
+      Object.values(TALLEST).flatMap((tallest) =>
+        table.map(([count, busiest]) => ({
+          busiest,
+          count,
+          expected: barHeight(count, busiest, tallest),
+          tallest,
+        })),
+      ),
+      'week-bars',
+    );
+  });
+
+  it('dayName: a bar’s name for assistive tech', async () => {
+    const days = weekOf(
+      marksAt(
+        '2026-11-13T20:00:00Z',
+        '2026-11-14T20:00:00Z',
+        '2026-11-14T21:00:00Z',
+      ),
+      '2026-11-15',
+      'UTC',
+    );
+    await expectRule(
+      'dayName',
+      '"Fri Nov 13: 1 episode", "Sat Nov 14: 2 episodes", "Sun Nov 15: no episodes": the day\'s label (weekOf) and its count.',
+      days.slice(-3).map((day) => ({
+        count: day.count,
+        expected: dayName(day),
+        label: day.label,
+      })),
+      'week-bars',
     );
   });
 });

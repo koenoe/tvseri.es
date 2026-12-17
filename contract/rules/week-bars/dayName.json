@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "count": 1,
+      "expected": "Fri Nov 13: 1 episode",
+      "label": "Fri Nov 13"
+    },
+    {
+      "count": 2,
+      "expected": "Sat Nov 14: 2 episodes",
+      "label": "Sat Nov 14"
+    },
+    {
+      "count": 0,
+      "expected": "Sun Nov 15: no episodes",
+      "label": "Sun Nov 15"
+    }
+  ],
+  "description": "\"Fri Nov 13: 1 episode\", \"Sat Nov 14: 2 episodes\", \"Sun Nov 15: no episodes\": the day's label (weekOf) and its count.",
+  "rule": "dayName"
+}

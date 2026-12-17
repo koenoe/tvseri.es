@@ -1,0 +1,357 @@
+{
+  "cases": [
+    {
+      "expected": [
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-09",
+          "label": "Mon Nov 9",
+          "letter": "M"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-10",
+          "label": "Tue Nov 10",
+          "letter": "T"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-11",
+          "label": "Wed Nov 11",
+          "letter": "W"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-12",
+          "label": "Thu Nov 12",
+          "letter": "T"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-13",
+          "label": "Fri Nov 13",
+          "letter": "F"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-14",
+          "label": "Sat Nov 14",
+          "letter": "S"
+        },
+        {
+          "count": 0,
+          "isToday": true,
+          "key": "2026-11-15",
+          "label": "Sun Nov 15",
+          "letter": "S"
+        }
+      ],
+      "marks": [],
+      "today": "2026-11-15",
+      "zone": "UTC"
+    },
+    {
+      "expected": [
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-09",
+          "label": "Mon Nov 9",
+          "letter": "M"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-10",
+          "label": "Tue Nov 10",
+          "letter": "T"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-11",
+          "label": "Wed Nov 11",
+          "letter": "W"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-12",
+          "label": "Thu Nov 12",
+          "letter": "T"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-13",
+          "label": "Fri Nov 13",
+          "letter": "F"
+        },
+        {
+          "count": 1,
+          "isToday": false,
+          "key": "2026-11-14",
+          "label": "Sat Nov 14",
+          "letter": "S"
+        },
+        {
+          "count": 0,
+          "isToday": true,
+          "key": "2026-11-15",
+          "label": "Sun Nov 15",
+          "letter": "S"
+        }
+      ],
+      "marks": [
+        1794612600000
+      ],
+      "today": "2026-11-15",
+      "zone": "Asia/Tokyo"
+    },
+    {
+      "expected": [
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-09",
+          "label": "Mon Nov 9",
+          "letter": "M"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-10",
+          "label": "Tue Nov 10",
+          "letter": "T"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-11",
+          "label": "Wed Nov 11",
+          "letter": "W"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-12",
+          "label": "Thu Nov 12",
+          "letter": "T"
+        },
+        {
+          "count": 1,
+          "isToday": false,
+          "key": "2026-11-13",
+          "label": "Fri Nov 13",
+          "letter": "F"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-14",
+          "label": "Sat Nov 14",
+          "letter": "S"
+        },
+        {
+          "count": 0,
+          "isToday": true,
+          "key": "2026-11-15",
+          "label": "Sun Nov 15",
+          "letter": "S"
+        }
+      ],
+      "marks": [
+        1794612600000
+      ],
+      "today": "2026-11-15",
+      "zone": "America/New_York"
+    },
+    {
+      "expected": [
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-09",
+          "label": "Mon Nov 9",
+          "letter": "M"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-10",
+          "label": "Tue Nov 10",
+          "letter": "T"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-11",
+          "label": "Wed Nov 11",
+          "letter": "W"
+        },
+        {
+          "count": 1,
+          "isToday": false,
+          "key": "2026-11-12",
+          "label": "Thu Nov 12",
+          "letter": "T"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-13",
+          "label": "Fri Nov 13",
+          "letter": "F"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-11-14",
+          "label": "Sat Nov 14",
+          "letter": "S"
+        },
+        {
+          "count": 3,
+          "isToday": true,
+          "key": "2026-11-15",
+          "label": "Sun Nov 15",
+          "letter": "S"
+        }
+      ],
+      "marks": [
+        1794772800000,
+        1794776400000,
+        1794780000000,
+        1794513600000,
+        1794168000000
+      ],
+      "today": "2026-11-15",
+      "zone": "Europe/London"
+    },
+    {
+      "expected": [
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-10-21",
+          "label": "Wed Oct 21",
+          "letter": "W"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-10-22",
+          "label": "Thu Oct 22",
+          "letter": "T"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-10-23",
+          "label": "Fri Oct 23",
+          "letter": "F"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-10-24",
+          "label": "Sat Oct 24",
+          "letter": "S"
+        },
+        {
+          "count": 2,
+          "isToday": false,
+          "key": "2026-10-25",
+          "label": "Sun Oct 25",
+          "letter": "S"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-10-26",
+          "label": "Mon Oct 26",
+          "letter": "M"
+        },
+        {
+          "count": 0,
+          "isToday": true,
+          "key": "2026-10-27",
+          "label": "Tue Oct 27",
+          "letter": "T"
+        }
+      ],
+      "marks": [
+        1792888200000,
+        1792971000000
+      ],
+      "today": "2026-10-27",
+      "zone": "Europe/London"
+    },
+    {
+      "expected": [
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-12-27",
+          "label": "Sun Dec 27",
+          "letter": "S"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-12-28",
+          "label": "Mon Dec 28",
+          "letter": "M"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-12-29",
+          "label": "Tue Dec 29",
+          "letter": "T"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-12-30",
+          "label": "Wed Dec 30",
+          "letter": "W"
+        },
+        {
+          "count": 0,
+          "isToday": false,
+          "key": "2026-12-31",
+          "label": "Thu Dec 31",
+          "letter": "T"
+        },
+        {
+          "count": 1,
+          "isToday": false,
+          "key": "2027-01-01",
+          "label": "Fri Jan 1",
+          "letter": "F"
+        },
+        {
+          "count": 0,
+          "isToday": true,
+          "key": "2027-01-02",
+          "label": "Sat Jan 2",
+          "letter": "S"
+        }
+      ],
+      "marks": [
+        1798758000000
+      ],
+      "today": "2027-01-02",
+      "zone": "Europe/Amsterdam"
+    }
+  ],
+  "description": "The live card's week: the seven calendar days ending on today, oldest first, stepping by calendar date (a week with a clock change still has seven days). today is the phone's own local calendar day (YYYY-MM-DD), not the UTC day the relative-date rules use; each mark (watchedAt, epoch ms) counts on its day in zone (IANA). key is YYYY-MM-DD, label \"Fri Nov 13\" (a pressed day's list: \"{day}\" in the answer's marks label), letter the weekday's first letter.",
+  "rule": "weekOf"
+}

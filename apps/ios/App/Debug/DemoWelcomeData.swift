@@ -25,13 +25,9 @@ nonisolated enum DemoWelcomeData {
         "showMore": "Show more"
       },
       "history": {
-        "body": "Your history on your services can come in too, but only from a computer. Do it later: it waits for you in Finish setting up.",
-        "link": {
-          "path": "/settings/connected-apps",
-          "subtitle": "On a computer, on tvseri.es. It waits for you in Finish setting up.",
-          "title": "Bring in your watch history"
-        },
+        "body": "Connect a service and every episode you’ve watched there comes in, with its date, and keeps coming in. Optional: you can do it any time in Settings.",
         "onProfile": "On your profile so far · {n}",
+        "shown": 3,
         "title": "Bring in the rest"
       },
       "intro": {

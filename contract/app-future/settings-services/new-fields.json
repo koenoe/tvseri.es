@@ -44,26 +44,5 @@
       "name": "Netflix"
     }
   ],
-  "syncNote": {
-    "lead": "Connected services stay in your list while they sync. To remove one, disconnect it in",
-    "link": "connected apps"
-  },
-  "syncRows": [
-    {
-      "card": "netflix",
-      "connect": null,
-      "id": 8,
-      "line": {
-        "brand": "#e50914",
-        "danger": false,
-        "dot": "receiving",
-        "moment": null,
-        "tail": "",
-        "text": "Syncing · Robin"
-      },
-      "manage": "Manage Netflix in Connected apps",
-      "removable": false
-    }
-  ],
   "syncs": ["netflix"]
 }

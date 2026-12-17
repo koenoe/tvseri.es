@@ -1,0 +1,40 @@
+{
+  "note": {
+    "lead": "Connected services stay in your list while they sync. To remove one, disconnect it in",
+    "link": "connected apps"
+  },
+  "order": "sync-first",
+  "rows": [
+    {
+      "badge": "New",
+      "card": "netflix",
+      "connect": null,
+      "id": 8,
+      "line": {
+        "brand": "#e50914",
+        "danger": false,
+        "dot": "receiving",
+        "moment": null,
+        "tail": "",
+        "text": "Syncing · Robin"
+      },
+      "manage": "Manage Netflix in Connected apps",
+      "removable": false
+    },
+    {
+      "card": "bbc",
+      "connect": null,
+      "id": 38,
+      "line": {
+        "brand": "#ff4c98",
+        "danger": true,
+        "dot": "none",
+        "moment": null,
+        "tail": "",
+        "text": "Signed out · reconnect"
+      },
+      "manage": "Manage BBC iPlayer in Connected apps",
+      "removable": false
+    }
+  ]
+}

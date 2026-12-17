@@ -178,6 +178,8 @@ private struct DemoTransport: HTTPTransport {
             return (DemoSettingsData.usernameCheck(url), Self.response(url, 200))
         case ("GET", "/api/app/me/watch-providers"):
             return (DemoSettingsData.services(), Self.response(url, 200))
+        case ("GET", "/api/app/me/watch-providers/sync"):
+            return (DemoSettingsData.servicesSync(), Self.response(url, 200))
         case ("PUT", "/api/app/me/region"):
             return (DemoSettingsData.region(request.httpBody), Self.response(url, 200))
         case ("GET", "/api/app/me/series-states"):

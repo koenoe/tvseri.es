@@ -33,7 +33,13 @@ struct StreamingServicesView: View {
             }
         }
         // Back from Connected apps: a row's line and ↗ follow its links
-        .task { await data.refreshStaleServices(model) }
+        .task { await data.refreshStaleServicesSync(model) }
+        // Another country: its services, and where each row is listed
+        .onChange(of: data.services?.region.code) { old, new in
+            guard old != nil, old != new else { return }
+            data.servicesSyncChanged()
+            Task { await data.refreshStaleServicesSync(model) }
+        }
     }
 
     private func content(_ page: SettingsServices) -> some View {
@@ -43,8 +49,9 @@ struct StreamingServicesView: View {
             YourServicesSection(
                 services: page.selected,
                 regionInSentence: page.region.inSentence,
-                syncRows: page.syncRows,
-                note: page.showsSyncNote ? page.syncNote : nil,
+                sync: data.servicesSync,
+                syncPending: data.servicesSync == nil && !data.servicesSyncFailed,
+                note: page.showsSyncNote ? data.servicesSync?.note : nil,
                 onChange: { save($0, toast: nil) },
                 onRemove: remove,
                 onOpenCard: onOpenCard,
@@ -77,17 +84,14 @@ struct StreamingServicesView: View {
 }
 
 extension SettingsServices {
-    /// The page's skeleton: the real components on a stand-in answer. Its
-    /// rows are plain, the note under them drawn, as most lists have one
-    /// (the web's `ServicesSkeleton`).
+    /// The page's skeleton: the real components on a stand-in answer.
     static let placeholder: SettingsServices = {
-        let services = (1...10).map { StreamingService(connection: $0 == 1 ? "netflix" : nil, id: -$0, logo: "", name: "Service name") }
+        let services = (1...10).map { StreamingService(connection: nil, id: -$0, logo: "", name: "Service name") }
         return SettingsServices(
             countries: [],
             providers: services,
             region: Region(chosen: false, code: "GB", inSentence: "the United Kingdom", line: "Detected from your location · decides which services and release dates you see", name: "United Kingdom"),
-            selected: Array(services.prefix(3)),
-            syncNote: SyncNote(lead: "Connected services stay in your list while they sync. To remove one, disconnect it in", link: "connected apps")
+            selected: Array(services.prefix(3))
         )
     }()
 }

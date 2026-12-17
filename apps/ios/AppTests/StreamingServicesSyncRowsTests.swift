@@ -5,9 +5,9 @@ import UIKit
 @testable import tvseries
 
 extension WindowSuites {
-    /// Settings' Streaming services on the contract's answer with links
-    /// (`settings-services/synced`): each row that can sync says where it
-    /// stands and leads to its card, as the web's `RowSync`.
+    /// Settings' Streaming services on the contract's answers, the rows
+    /// with links (`settings-services-sync/synced`): each row that can sync
+    /// says where it stands and leads to its card, as the web's `RowSync`.
     @MainActor
     struct StreamingServicesSyncRowsTests {
         /// Linked: its line under the name and ↗, never ×; Plex keeps ×;
@@ -60,28 +60,45 @@ extension WindowSuites {
             #expect(abs(linked - plain) < 0.5, "Netflix's row \(linked), ITVX's \(plain)")
         }
 
-        /// After a Connected apps write the page reads again as it shows,
-        /// never a read that left before; otherwise it reads nothing more.
-        @Test func thePageReadsAgainOnlyAfterConnectedAppsChanged() async throws {
+        /// While the rows are read, a service that can sync holds a ghost
+        /// line and no × (it may turn out linked); one that can't keeps ×
+        @Test func aRowThatCanSyncHoldsItsPlaceWhileTheRowsAreRead() async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let window = try await show(pose: pose, hanging: ["/api/app/me/watch-providers/sync"])
+            defer { window.isHidden = true }
+            #expect(await element(in: window) { $0 == "Remove ITVX" } != nil, "the services never showed")
+            #expect(AccessibilityTree.first(in: window) { $0 == "Remove Netflix" } == nil, "× showed before the rows said it's there")
+            #expect(AccessibilityTree.first(in: window) { $0.hasPrefix("Manage") } == nil)
+        }
+
+        /// After a Connected apps write the rows read again as the page
+        /// shows, never a read that left before; otherwise nothing more.
+        /// The services themselves never read for it.
+        @Test func theRowsReadAgainOnlyAfterConnectedAppsChanged() async throws {
             let log = RequestLog()
             let model = AppModel(services: DemoServices.services(.signedIn, log: log))
             await model.refresh()
             let data = SettingsData()
-            let reads = { log.all.filter { $0.hasPrefix("/api/app/me/watch-providers") }.count }
+            let reads = { log.all.filter { $0 == "/api/app/me/watch-providers/sync" }.count }
 
-            await data.loadServices(model)
-            await data.refreshStaleServices(model)
+            await data.loadServicesSync(model)
+            await data.refreshStaleServicesSync(model)
             #expect(reads() == 1)
 
             await data.loadConnectedApps(model, joining: false)
-            await data.refreshStaleServices(model)
+            await data.refreshStaleServicesSync(model)
             #expect(reads() == 2)
-            await data.refreshStaleServices(model)
+            await data.refreshStaleServicesSync(model)
             #expect(reads() == 2)
+            #expect(!log.all.contains("/api/app/me/watch-providers"))
         }
 
-        private func show(pose: SnapshotWindow.Pose, typeSize: DynamicTypeSize = .large) async throws -> UIWindow {
-            let model = DemoServices.model(.signedIn, answers: ["/api/app/me/watch-providers": try Self.contract("settings-services/synced.json")])
+        private func show(pose: SnapshotWindow.Pose, typeSize: DynamicTypeSize = .large, hanging: Set<String> = []) async throws -> UIWindow {
+            let answers = [
+                "/api/app/me/watch-providers": try Self.servicesWithPlex(),
+                "/api/app/me/watch-providers/sync": try Self.contract("settings-services-sync/synced.json"),
+            ]
+            let model = DemoServices.model(.signedIn, hanging: hanging, answers: answers)
             await model.refresh()
             var navigation = SettingsNavigation()
             navigation.open(.services)
@@ -92,6 +109,15 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(host, in: pose)
             AccessibilityTree.enable()
             return window
+        }
+
+        /// rae's services with Plex among them, as the rows' answer has it
+        private static func servicesWithPlex() throws -> String {
+            let page = try #require(try JSONSerialization.jsonObject(with: Data(contract("settings-services/member.json").utf8)) as? [String: Any])
+            var next = page
+            let selected = page["selected"] as? [[String: Any]] ?? []
+            next["selected"] = selected + [["connection": NSNull(), "id": 538, "logo": "", "name": "Plex"]]
+            return String(decoding: try JSONSerialization.data(withJSONObject: next), as: UTF8.self)
         }
 
         private static func contract(_ path: String) throws -> String {

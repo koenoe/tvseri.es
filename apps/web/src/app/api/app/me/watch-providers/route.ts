@@ -22,11 +22,7 @@ export const GET = appRoute(
     if (!user) {
       throw new ApiError(404, 'UserNotFound');
     }
-    return servicesAnswer(
-      user,
-      req.nextUrl.searchParams.get('region'),
-      viewer.accessToken,
-    );
+    return servicesAnswer(user, req.nextUrl.searchParams.get('region'));
   },
 );
 

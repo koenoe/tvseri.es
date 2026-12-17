@@ -17,7 +17,11 @@ struct ServiceOrderRow: View {
     let place: Int
     let moves: [ServicesShelf.Move]
     /// Its line and actions; nil for a plain row
-    let sync: SettingsServices.SyncRow?
+    let sync: ServicesSync.Row?
+    /// A service that can sync whose row is still being read: a ghost
+    /// line, and its actions' room held blank, so no × shows that would
+    /// turn out not to be there (the web's `RowAction`)
+    let syncPending: Bool
     /// Every row's height, the tallest's: the drag's steps are one row
     let height: CGFloat
     /// Picked up and following the finger.
@@ -86,6 +90,8 @@ struct ServiceOrderRow: View {
                 .lineLimit(1)
             if let sync {
                 ServiceSyncLine(line: sync.line)
+            } else if syncPending {
+                ServiceSyncLine.ghost
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -93,6 +99,12 @@ struct ServiceOrderRow: View {
 
     @ViewBuilder
     private var actions: some View {
+        if syncPending {
+            // The widest the actions can be: Connect to sync and ×
+            Color.clear
+                .frame(width: 88, height: 44)
+                .accessibilityHidden(true)
+        }
         if let sync, let manage = sync.manage {
             Button { onOpenCard(sync.card) } label: {
                 GlyphIcon(glyph: .external16)
@@ -118,7 +130,7 @@ struct ServiceOrderRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Text(verbatim: "\(connect), \(service.name)"))
         }
-        if sync?.removable ?? true {
+        if !syncPending, sync?.removable ?? true {
             Button(action: onRemove) {
                 GlyphIcon(glyph: .close16)
                     .foregroundStyle(.white.opacity(0.6))
@@ -161,7 +173,15 @@ struct ServiceOrderRow: View {
 /// an ellipsis, the moment worded on this device's clock; its box held
 /// empty while the service isn't linked.
 private struct ServiceSyncLine: View {
-    let line: SettingsServices.SyncRow.Line?
+    let line: ServicesSync.Row.Line?
+
+    /// While the row is read: the line's own box, a bar in it
+    static var ghost: some View {
+        Text(verbatim: "Syncing · Profile")
+            .kitFont(.caption)
+            .lineLimit(1)
+            .placeholderState()
+    }
 
     var body: some View {
         Group {
@@ -176,11 +196,11 @@ private struct ServiceSyncLine: View {
     }
 
     /// A problem's dot is filled red, as its words are (the web's `danger` tone)
-    private func dot(_ line: SettingsServices.SyncRow.Line) -> StatusDot.Kind {
+    private func dot(_ line: ServicesSync.Row.Line) -> StatusDot.Kind {
         line.danger ? .receiving(Color(.danger)) : StatusDot.Kind(line.dot, brand: line.brand)
     }
 
-    private func colour(_ line: SettingsServices.SyncRow.Line) -> Color {
+    private func colour(_ line: ServicesSync.Row.Line) -> Color {
         line.danger ? Color(.danger) : .white.opacity(0.6)
     }
 }

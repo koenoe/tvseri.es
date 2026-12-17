@@ -1,0 +1,108 @@
+{
+  "note": {
+    "lead": "Connected services stay in your list while they sync. To remove one, disconnect it in",
+    "link": "connected apps"
+  },
+  "rows": [
+    {
+      "card": "netflix",
+      "id": 8,
+      "connect": null,
+      "line": {
+        "brand": "#e50914",
+        "danger": false,
+        "dot": "receiving",
+        "moment": null,
+        "tail": "",
+        "text": "Syncing · Robin"
+      },
+      "manage": "Manage Netflix in Connected apps",
+      "removable": false
+    },
+    {
+      "card": "bbc",
+      "id": 38,
+      "connect": null,
+      "line": {
+        "brand": "#ff4c98",
+        "danger": true,
+        "dot": "none",
+        "moment": null,
+        "tail": "",
+        "text": "Signed out · reconnect"
+      },
+      "manage": "Manage BBC iPlayer in Connected apps",
+      "removable": false
+    },
+    {
+      "card": "appletv",
+      "id": 350,
+      "connect": "Connect to sync",
+      "line": null,
+      "manage": null,
+      "removable": true
+    },
+    {
+      "card": "prime",
+      "id": 9,
+      "connect": "Connect to sync",
+      "line": null,
+      "manage": null,
+      "removable": true
+    },
+    {
+      "card": "disney",
+      "id": 337,
+      "connect": null,
+      "line": {
+        "brand": "#0ca7b7",
+        "danger": false,
+        "dot": "none",
+        "moment": {
+          "at": 1794431640000,
+          "prefix": "",
+          "style": "day"
+        },
+        "tail": " · manual sync",
+        "text": "Synced "
+      },
+      "manage": "Manage Disney+ in Connected apps",
+      "removable": false
+    },
+    {
+      "card": "plex",
+      "id": 538,
+      "connect": null,
+      "line": {
+        "brand": "#e5a00d",
+        "danger": false,
+        "dot": "receiving",
+        "moment": {
+          "at": 1794431640000,
+          "prefix": "",
+          "style": "day"
+        },
+        "tail": "",
+        "text": "Receiving · last scrobble "
+      },
+      "manage": "Manage Plex in Connected apps",
+      "removable": true
+    },
+    {
+      "card": "paramount",
+      "id": 582,
+      "connect": "Connect to sync",
+      "line": null,
+      "manage": null,
+      "removable": true
+    },
+    {
+      "card": "hbomax",
+      "id": 1899,
+      "connect": "Connect to sync",
+      "line": null,
+      "manage": null,
+      "removable": true
+    }
+  ]
+}

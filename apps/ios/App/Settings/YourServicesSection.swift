@@ -11,10 +11,13 @@ import SwiftUI
 struct YourServicesSection: View {
     let services: [StreamingService]
     let regionInSentence: String
-    /// The rows that can sync, by service (`SettingsServices.syncRows`)
-    var syncRows: [SettingsServices.SyncRow] = []
+    /// The rows that can sync (`ServicesSync`); nil while they're read
+    /// or when they didn't load
+    var sync: ServicesSync?
+    /// Being read: a service that can sync holds a ghost line
+    var syncPending = false
     /// Under the list, while one of the services can sync
-    var note: SettingsServices.SyncNote?
+    var note: ServicesSync.Note?
     let onChange: ([StreamingService]) -> Void
     let onRemove: (StreamingService) -> Void
     /// Connected apps with a service's card open
@@ -71,7 +74,8 @@ struct YourServicesSection: View {
             service: service,
             place: index + 1,
             moves: ServicesShelf.moves(at: index, count: services.count),
-            sync: syncRows.first { $0.id == service.id },
+            sync: sync?.row(for: service),
+            syncPending: syncPending && service.connection != nil,
             height: rowHeight,
             lifted: lifted,
             onMove: { move in onChange(ServicesShelf.moved(services, from: index, move)) },

@@ -17,6 +17,11 @@ struct SettingsSectionsTests {
     }
 
     @Test(arguments: ["app", "app-future"])
+    func everyServicesSyncAnswerDecodes(_ generation: String) throws {
+        try decodeAll(ServicesSync.self, generation, "settings-services-sync")
+    }
+
+    @Test(arguments: ["app", "app-future"])
     func everyServicesAnswerDecodes(_ generation: String) throws {
         try decodeAll(SettingsServices.self, generation, "settings-services")
     }
@@ -51,9 +56,10 @@ struct SettingsSectionsTests {
     }
 
     @Test func eachRowThatCanSyncReadsAsTheServerDecidedIt() throws {
-        let services = try decode(SettingsServices.self, "app/settings-services/synced.json")
+        let sync = try decode(ServicesSync.self, "app/settings-services-sync/synced.json")
+        let services = try decode(SettingsServices.self, "app/settings-services/member.json")
         let netflix = try #require(services.selected.first { $0.id == 8 })
-        let row = try #require(services.syncRow(for: netflix))
+        let row = try #require(sync.row(for: netflix))
         // Linked: ↗ to its card, no ×
         #expect(row.card == "netflix")
         #expect(row.manage == "Manage Netflix in Connected apps")
@@ -63,27 +69,27 @@ struct SettingsSectionsTests {
         #expect(row.line?.words(now: .now) == "Syncing · Robin")
 
         // A manual sync's date on the device's clock, then its words
-        let disney = try #require(services.syncRows.first { $0.card == "disney" }?.line)
+        let disney = try #require(sync.rows.first { $0.card == "disney" }?.line)
         let synced = Date(timeIntervalSince1970: (disney.moment?.at ?? 0) / 1000)
         #expect(disney.words(now: synced, timeZone: .gmt) == "Synced today · manual sync")
 
         // Plex keeps ×; a service that can't sync has no row
-        #expect(services.syncRows.first { $0.card == "plex" }?.removable == true)
+        #expect(sync.rows.first { $0.card == "plex" }?.removable == true)
         let itvx = try #require(services.selected.first { $0.id == 41 })
-        #expect(services.syncRow(for: itvx) == nil)
-        #expect(services.showsSyncNote)
-        #expect(services.syncNote.link == "connected apps")
+        #expect(sync.row(for: itvx) == nil)
+        #expect(sync.note.link == "connected apps")
 
         // Not linked: Connect to sync beside ×
-        let member = try decode(SettingsServices.self, "app/settings-services/member.json")
-        let unlinked = try #require(member.syncRow(for: netflix))
+        let member = try decode(ServicesSync.self, "app/settings-services-sync/member.json")
+        let unlinked = try #require(member.row(for: netflix))
         #expect(unlinked.connect == "Connect to sync")
         #expect(unlinked.removable)
         #expect(unlinked.line == nil)
     }
 
     @Test func theNoteShowsOnlyWhileAServiceThatCanSyncIsListed() throws {
-        var services = try decode(SettingsServices.self, "app/settings-services/synced.json")
+        var services = try decode(SettingsServices.self, "app/settings-services/member.json")
+        #expect(services.showsSyncNote)
         services.selected = services.selected.filter { $0.connection == nil }
         #expect(!services.showsSyncNote)
     }
@@ -350,23 +356,6 @@ struct SettingsSectionsTests {
         #expect(model.stored(.settingsServices(region: "GB"))?.region.code == "GB")
     }
 
-    // The page is kept re-encoded after a save: its rows' lines must survive it
-    @Test func savingServicesKeepsEachRowsSyncLine() async throws {
-        let h = Harness()
-        try await h.signIn()
-        let page = try Contract.data("app/settings-services/synced.json")
-        let updated = try Contract.data("app/profile-watch-providers/updated.json")
-        await h.server.answerAPI { request in (200, [:], request.httpMethod == "PUT" ? updated : page) }
-        let model = h.model()
-        let read = try await model.load(.settingsServices(region: "GB"))
-
-        _ = try await model.saveWatchProviders([8, 337], region: "GB")
-
-        let kept = try #require(model.stored(.settingsServices(region: "GB")))
-        #expect(kept.syncRows == read.syncRows)
-        #expect(kept.syncNote == read.syncNote)
-    }
-
     @Test func savingServicesNamesThePicksFromWhereThePhoneIs() async throws {
         let h = Harness()
         try await h.signIn()
@@ -388,6 +377,15 @@ struct SettingsSectionsTests {
         #expect(services.path == "/api/app/me/watch-providers")
         #expect(services.queryItems == [URLQueryItem(name: "region", value: "NL")])
         #expect(services.key == "settings-services-NL")
+    }
+
+    // Its own answer: the welcome's step reads the services alone and
+    // never waits on the member's links
+    @Test func theRowsThatCanSyncAreTheirOwnScreen() {
+        let sync = Screen<ServicesSync>.servicesSync(region: "nl")
+        #expect(sync.path == "/api/app/me/watch-providers/sync")
+        #expect(sync.queryItems == [URLQueryItem(name: "region", value: "NL")])
+        #expect(sync.key == "settings-services-sync-NL")
     }
 
     // MARK: Helpers

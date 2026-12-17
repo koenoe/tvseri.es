@@ -13,10 +13,14 @@ import Observation
 final class SettingsData {
     var services: SettingsServices?
     private(set) var servicesFailed = false
-    /// Connected apps changed since the page was read (a link, a
-    /// disconnect, Plex, a sync's run): its rows' lines and actions follow
-    /// the links, so the page reads again as it shows
-    private(set) var servicesStale = false
+    /// Streaming services' rows that can sync, read beside the page (its
+    /// own answer: the welcome never waits on the member's links)
+    private(set) var servicesSync: ServicesSync?
+    /// The rows didn't load: every row is a plain one with ×, as the web's
+    private(set) var servicesSyncFailed = false
+    /// Connected apps changed since the rows were read (a link, a
+    /// disconnect, Plex, a sync's run): they read again as the page shows
+    private(set) var servicesSyncStale = false
     /// The member's passkeys; a write's answer replaces them.
     var passkeys: Passkeys?
     private(set) var passkeysFailed = false
@@ -46,6 +50,7 @@ final class SettingsData {
     /// The answers kept in memory, for the first frame.
     func paint(_ model: AppModel) {
         if services == nil { services = model.cached(.settingsServices()) }
+        if servicesSync == nil { servicesSync = model.cached(.servicesSync()) }
         if counts == nil { counts = model.cached(.settingsCounts) }
         if passkeys == nil { passkeys = model.cached(.passkeys) }
         if connectedApps == nil { connectedApps = model.cached(ConnectedApps.connectedApps) }
@@ -61,10 +66,11 @@ final class SettingsData {
     func load(_ model: AppModel) async {
         guard model.phase == .signedIn else { return }
         async let services: Void = loadServices(model)
+        async let sync: Void = loadServicesSync(model)
         async let counts: Void = loadCounts(model)
         async let me: Void = loadMe(model)
         async let apps: Void = loadConnectedApps(model)
-        _ = await (services, counts, me, apps)
+        _ = await (services, sync, counts, me, apps)
     }
 
     /// Reads the member when none is held (the app read it at launch).
@@ -82,21 +88,39 @@ final class SettingsData {
             await show(kept)
         }
         do {
-            // Read after Connected apps changed: never a read that left before
-            let stale = servicesStale
-            await show(try await model.load(.settingsServices(), joining: !stale))
-            if stale { servicesStale = false }
+            await show(try await model.load(.settingsServices()))
             servicesFailed = false
         } catch {
             servicesFailed = services == nil
         }
     }
 
-    /// The page as it shows: read again only when Connected apps changed
-    /// since (Settings read it as it opened)
-    func refreshStaleServices(_ model: AppModel) async {
-        guard servicesStale, model.phase == .signedIn else { return }
-        await loadServices(model)
+    /// The rows that can sync: the kept answer first, then the server's.
+    /// After Connected apps changed, never a read that left before.
+    func loadServicesSync(_ model: AppModel) async {
+        guard model.phase == .signedIn else { return }
+        if servicesSync == nil { servicesSync = await model.restore(.servicesSync()) }
+        let stale = servicesSyncStale
+        do {
+            let sync = try await model.load(.servicesSync(), joining: !stale)
+            if stale { servicesSyncStale = false }
+            if sync != servicesSync { servicesSync = sync }
+            servicesSyncFailed = false
+        } catch {
+            servicesSyncFailed = servicesSync == nil
+        }
+    }
+
+    /// What the rows follow changed (the region): the next read is fresh
+    func servicesSyncChanged() {
+        servicesSyncStale = true
+    }
+
+    /// As Streaming services shows: the rows read again only when
+    /// Connected apps changed since (Settings read them as it opened)
+    func refreshStaleServicesSync(_ model: AppModel) async {
+        guard servicesSyncStale else { return }
+        await loadServicesSync(model)
     }
 
     /// An answer, its logos warmed first (`ServiceLogoWarm`).
@@ -139,7 +163,7 @@ extension SettingsData {
             connectedApps = kept
         }
         // A write's read (`joining: false`): the services' rows follow it
-        if !joining { servicesStale = true }
+        if !joining { servicesSyncStale = true }
         do {
             let page = try await model.loadConnectedApps(joining: joining)
             // An unchanged answer (a poll's 304) draws nothing
@@ -184,7 +208,7 @@ extension SettingsData {
     /// follows Plex's state, "Plex waiting", "Plex paused")
     func plexWritten(_ reply: PlexReply) {
         guard let plex = reply.plex else { return }
-        servicesStale = true
+        servicesSyncStale = true
         if connectedApps != nil { connectedApps?.plex = plex }
         if welcomeHistory != nil { welcomeHistory?.plex = plex }
     }

@@ -104,20 +104,32 @@ export const AppSettingsServicesSchema = v.strictObject({
   }),
   /** The member's services, in their order */
   selected: v.array(AppSettingsServiceSchema),
-  /**
-   * Under the list while one of the member's services can sync
-   * (`connection` set): `lead`, then `link` to Connected apps
-   */
-  syncNote: v.strictObject({ lead: v.string(), link: v.string() }),
-  /**
-   * The rows that can sync, of every service listed here (the member's and
-   * the region's, so one just added has its row too)
-   */
-  syncRows: v.array(AppServiceSyncSchema),
 });
 
 export type AppSettingsServices = v.InferOutput<
   typeof AppSettingsServicesSchema
+>;
+
+/**
+ * `GET /api/app/me/watch-providers/sync`: Your services' rows that can
+ * sync, apart from the services answer so the welcome never waits on the
+ * viewer's links (the web's page streams them in after its list)
+ */
+export const AppSettingsServicesSyncSchema = v.strictObject({
+  /**
+   * Under the list while one of the member's services can sync
+   * (`connection` set): `lead`, then `link` to Connected apps
+   */
+  note: v.strictObject({ lead: v.string(), link: v.string() }),
+  /**
+   * The rows of every service the services answer lists for the region
+   * (the member's and the region's, so one just added has its row too)
+   */
+  rows: v.array(AppServiceSyncSchema),
+});
+
+export type AppSettingsServicesSync = v.InferOutput<
+  typeof AppSettingsServicesSyncSchema
 >;
 
 /**

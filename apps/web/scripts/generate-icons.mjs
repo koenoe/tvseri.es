@@ -42,13 +42,11 @@ export const target = path.join(
 // compass and settings: the iOS app's Discover tab and You's gear (Lucide),
 // kept out of the web's set until the web uses them; filter: the iOS
 // Library's Filter item (three lines, shortening), likewise; panel-left: the
-// iOS Library's panel button open wide; list-order: the iOS Connected apps'
-// order hint, gone from the web's passes.
+// iOS Library's panel button open wide.
 const SKIP = new Set([
   'compass',
   'filter',
   'layout-grid',
-  'list-order',
   'panel-left',
   'pause',
   'settings',
@@ -63,7 +61,6 @@ const COMMENTS = {
     "Brand marks, drawn as line icons: a person's socials (web and app)",
   library:
     'Books on a shelf, one leaning: the Library tab (the iOS app\'s books.vertical); the TV stays "a series"',
-  'list-order': 'A numbered list: an order the member set',
   pending:
     "The pending ring spins inside its own drawing, so the svg's transform\nstays free for an icon swap's scale (`IconSwap`)",
   phone: 'A phone held upright: the iPhone app',
@@ -263,8 +260,6 @@ const IOS_GLYPHS = [
   // Home's feature labels at 14 (subheadline) and Binge's "Another series"
   // circle at 18: Did you know, One season in stills, Binge calculator.
   ['info', 14],
-  // Connected apps' order hint, as the web's beside it at 14.
-  ['list-order', 14],
   ['variant-film-strip', 14],
   ['variant-hourglass', 14],
   ['refresh', 18],

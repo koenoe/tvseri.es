@@ -4,13 +4,19 @@ import SwiftUI
 /// How it works, a page over Connected apps (the web's `HowItWorksDialog`):
 /// the drawing, its caption and the link to the code, every word the
 /// server's. Pushed inside Settings, as a licence is over Acknowledgements.
+/// The welcome's connect step shows it in a sheet.
 struct HowItWorksView: View {
-    let data: SettingsData
+    let words: HowItWorks
+    /// The services' logos the drawing names, by service
+    let logos: [String: String]
+
+    init(words: HowItWorks, cards: [ConnectionCard]) {
+        self.words = words
+        logos = Dictionary(cards.map { ($0.id, $0.logo) }, uniquingKeysWith: { first, _ in first })
+    }
 
     var body: some View {
-        if let page = data.connectedApps {
-            content(page.howItWorks, logos: Dictionary(page.cards.map { ($0.id, $0.logo) }, uniquingKeysWith: { first, _ in first }))
-        }
+        content(words, logos: logos)
     }
 
     private func content(_ words: HowItWorks, logos: [String: String]) -> some View {

@@ -30,7 +30,6 @@ struct WelcomeCopyContractTests {
         #expect(w.search.result == "1 result")
         #expect(Welcome.fill(w.search.results, ["n": "3"]) == "3 results")
         #expect(Welcome.fill(w.watched.seasons, ["title": "Severance"]) == "Severance: seen up to a season")
-        #expect(w.history.onProfile.contains("{n}"))
         #expect(w.username.address == "tvseri.es/u/")
         #expect(!w.username.nothingPicked.isEmpty && !w.username.taken.isEmpty)
         #expect(w.username.picked.watching.contains("{n}"))

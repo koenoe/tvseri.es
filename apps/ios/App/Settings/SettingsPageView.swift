@@ -29,7 +29,9 @@ struct SettingsPageView: View {
         case .section(.acknowledgements):
             AcknowledgementsView(onOpen: onOpenLicence)
         case .howItWorks:
-            HowItWorksView(data: data)
+            if let page = data.connectedApps {
+                HowItWorksView(words: page.howItWorks, cards: page.cards)
+            }
         case let .licence(id):
             if let item = Acknowledgement.all.first(where: { $0.id == id }) {
                 LicenceView(item: item)

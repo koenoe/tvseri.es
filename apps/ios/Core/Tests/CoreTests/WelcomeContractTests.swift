@@ -42,7 +42,6 @@ struct WelcomeContractTests {
         #expect(welcome.watched.tabs.map(\.list) == [.topRated, .trending])
         #expect(welcome.watched.onWatching == "Watching · {label}")
         #expect(welcome.watching.answers.upTo == "I’m up to…")
-        #expect(welcome.history.link.path == "/settings/connected-apps")
         let setup = try #require(welcome.setup)
         #expect(setup.next == .services)
         #expect(setup.bars.map(\.part) == [.services, .watching, .watched, .username, .history])

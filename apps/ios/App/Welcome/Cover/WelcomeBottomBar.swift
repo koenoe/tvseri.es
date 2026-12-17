@@ -45,7 +45,8 @@ struct WelcomeBottomBar: View {
                     .frame(maxWidth: WelcomeLayout.searchMaxWidth(kitWide: kitWide))
                     .recordsSnapshotFrame("welcome-foot-search")
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .leading)))
-                } else if part == .history {
+                } else if part == .history, run.settings.welcomeHistory?.done != true {
+                    // Done takes its place once the step needs nothing more
                     finishButton
                     Spacer(minLength: 0)
                 } else {
@@ -92,7 +93,10 @@ struct WelcomeBottomBar: View {
         case .services: run.settings.services?.selected.count ?? 0
         case .watching: session.count(.watching)
         case .watched: session.count(.watched)
-        case .username, .history, .unknown, nil: 0
+        // The server's: a sync or Plex connected now or once, or setup
+        // closed for good, makes the last step's primary Done
+        case .history: run.settings.welcomeHistory?.done == true ? 1 : 0
+        case .username, .unknown, nil: 0
         }
     }
 

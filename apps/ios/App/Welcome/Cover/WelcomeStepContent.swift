@@ -27,7 +27,7 @@ struct WelcomeStepContent: View {
             case .username:
                 WelcomeUsernameStep(welcome: welcome, session: session, action: run.usernameAction, onSaved: onAdvance)
             case .history:
-                WelcomeHistoryStep(welcome: welcome, session: session)
+                WelcomeHistoryStep(welcome: welcome, data: run.settings)
             case .unknown, nil:
                 Color.clear
             }

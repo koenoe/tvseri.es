@@ -8,10 +8,11 @@ import UIKit
 @MainActor
 struct PlexWriter {
     let model: AppModel
-    let data: SettingsData
     let toast: ToastCenter?
     /// The page's error words ("couldn't reach …")
     let unreachable: String?
+    /// The answer in place, then the place's own answer read again
+    let apply: (PlexReply) async -> Void
 
     /// Create my Plex URL, or New URL; `said` is the card's own toast
     func create(said: String) async -> Bool {
@@ -61,7 +62,7 @@ struct PlexWriter {
         do throws(LoadError) {
             let reply = try await send()
             if let said { toast?.show(said, isError: false) }
-            await data.plexWritten(reply, model: model)
+            await apply(reply)
             return true
         } catch {
             if error.endedSession {

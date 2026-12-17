@@ -30,6 +30,9 @@ final class SettingsData {
     private(set) var connectionDetails: [String: ConnectionDetail] = [:]
     /// Plex's open card's activity, kept the same way
     private(set) var plexDetail: PlexDetail?
+    /// The welcome's connect step (`GET /api/app/welcome/history`)
+    private(set) var welcomeHistory: WelcomeHistory?
+    private(set) var welcomeHistoryFailed = false
     /// The member (`/me`) didn't load and none is kept: the profile says so
     /// with Try again (the web's `ProfilePage`), not a ghost for good.
     private(set) var meFailed = false
@@ -160,12 +163,28 @@ extension SettingsData {
         plexDetail = detail
     }
 
-    /// A Plex write's answer: its card in place at once, then the page
-    /// read again for Settings' row line, which follows Plex's state
-    /// ("Plex waiting", "Plex paused")
-    func plexWritten(_ reply: PlexReply, model: AppModel) async {
-        if let plex = reply.plex, connectedApps != nil { connectedApps?.plex = plex }
-        await loadConnectedApps(model, joining: false)
+    /// A Plex write's answer: its card in place at once, on whichever
+    /// answer holds it (the caller reads that again: Settings' row line
+    /// follows Plex's state, "Plex waiting", "Plex paused")
+    func plexWritten(_ reply: PlexReply) {
+        guard let plex = reply.plex else { return }
+        if connectedApps != nil { connectedApps?.plex = plex }
+        if welcomeHistory != nil { welcomeHistory?.plex = plex }
+    }
+
+    /// The welcome's connect step: read as it shows and after each write
+    func loadWelcomeHistory(_ model: AppModel, joining: Bool = true) async {
+        guard model.phase == .signedIn else { return }
+        if welcomeHistory == nil, let kept = await model.restore(WelcomeHistory.screen) {
+            welcomeHistory = kept
+        }
+        do {
+            let history = try await model.loadWelcomeHistory(joining: joining)
+            welcomeHistoryFailed = false
+            if history != welcomeHistory { welcomeHistory = history }
+        } catch {
+            welcomeHistoryFailed = welcomeHistory == nil
+        }
     }
 
     /// Forget took a row away: the kept detail without it, at once

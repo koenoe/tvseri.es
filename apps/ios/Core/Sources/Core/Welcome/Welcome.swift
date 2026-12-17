@@ -32,18 +32,8 @@ public struct Welcome: Decodable, Sendable, Equatable {
     }
 
     public struct History: Decodable, Sendable, Equatable {
-        public struct Link: Decodable, Sendable, Equatable {
-            public var path: String
-            public var subtitle: String
-            public var title: String
-        }
-
         public var title: String
         public var body: String
-        /// The website's link: the app names no services.
-        public var link: Link
-        /// "On your profile so far · {n}": the rail of what the steps picked.
-        public var onProfile: String
     }
 
     /// Where the member is (`code`, ISO 3166-1 alpha-2: what the

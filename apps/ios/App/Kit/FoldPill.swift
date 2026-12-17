@@ -10,7 +10,7 @@ import SwiftUI
 /// - An action ("Show 10 more", "Back to 2025"), busy while it loads.
 struct FoldPill: View {
     private enum Mode {
-        case toggle(label: String, expanded: Binding<Bool>)
+        case toggle(label: String, openLabel: String?, expanded: Binding<Bool>)
         case action(title: String, isLoading: Bool, handler: () -> Void)
     }
 
@@ -24,9 +24,10 @@ struct FoldPill: View {
         self.init(label: "Show all \(totalCount)", expanded: expanded, compact: compact)
     }
 
-    /// The place's own words folded ("Show all 10 episodes"), then "Show fewer".
-    init(label: String, expanded: Binding<Bool>, compact: Bool = false) {
-        self.mode = .toggle(label: label, expanded: expanded)
+    /// The place's own words folded ("Show all 10 episodes"), then its own
+    /// open (the server's "Fewer services") or "Show fewer".
+    init(label: String, openLabel: String? = nil, expanded: Binding<Bool>, compact: Bool = false) {
+        self.mode = .toggle(label: label, openLabel: openLabel, expanded: expanded)
         self.compact = compact
     }
 
@@ -64,13 +65,13 @@ struct FoldPill: View {
 
     private var title: String {
         switch mode {
-        case let .toggle(label, expanded): expanded.wrappedValue ? String(localized: .showFewer) : label
+        case let .toggle(label, openLabel, expanded): expanded.wrappedValue ? openLabel ?? String(localized: .showFewer) : label
         case let .action(title, _, _): title
         }
     }
 
     private var isExpanded: Bool {
-        if case let .toggle(_, expanded) = mode { return expanded.wrappedValue }
+        if case let .toggle(_, _, expanded) = mode { return expanded.wrappedValue }
         return false
     }
 
@@ -81,7 +82,7 @@ struct FoldPill: View {
 
     private func press() {
         switch mode {
-        case let .toggle(_, expanded):
+        case let .toggle(_, _, expanded):
             withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
                 expanded.wrappedValue.toggle()
             }

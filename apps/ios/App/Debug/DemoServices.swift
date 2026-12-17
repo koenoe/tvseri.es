@@ -214,6 +214,8 @@ private struct DemoTransport: HTTPTransport {
             return (Data(DemoConnectionsData.disconnected.utf8), Self.response(url, 200))
         case let ("GET", path) where path.hasPrefix("/api/app/me/connections/"):
             return (Data(DemoConnectionsData.detail.utf8), Self.response(url, 200))
+        case ("GET", "/api/app/welcome/history"):
+            return (Data(DemoConnectionsData.welcomeHistory.utf8), Self.response(url, 200))
         case ("GET", "/api/app/me/plex"):
             return (Data(DemoConnectionsData.plexDetail.utf8), Self.response(url, 200))
         case ("POST", "/api/app/me/plex/url"):

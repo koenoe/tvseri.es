@@ -615,3 +615,49 @@ export type AppPlexReply = v.InferOutput<typeof AppPlexReplySchema>;
 export const AppPlexUrlSchema = v.strictObject({ url: v.string() });
 
 export type AppPlexUrl = v.InferOutput<typeof AppPlexUrlSchema>;
+
+/**
+ * `GET /api/app/welcome/history`: the welcome's connect step ("Bring in the
+ * rest"), the web's `HistoryChromiumPanel` in one answer. The member's own
+ * services that sync by themselves, in Your services' order and never
+ * reranked, each the Settings card; Plex's card; the series brought in.
+ * Read when the step shows and after each of its writes: the services are
+ * the ones saved by then.
+ */
+export const AppWelcomeHistorySchema = v.strictObject({
+  /** "Brought in · {n}", filled, and its posters, newest first (up to 12) */
+  broughtIn: v.strictObject({
+    tiles: v.array(
+      v.strictObject({
+        poster: v.nullable(v.string()),
+        seriesId: v.number(),
+        title: v.string(),
+      }),
+    ),
+    title: v.string(),
+  }),
+  cards: v.array(AppConnectionCardSchema),
+  /** Fold the cards past `shown`: "More services · {n}" and "Fewer services"; null with none past it */
+  expand: v.nullable(v.strictObject({ fewer: v.string(), more: v.string() })),
+  /** The headings; the welcome has no order line */
+  groups: v.strictObject({
+    mediaServer: v.strictObject({ note: v.string(), title: v.string() }),
+    streaming: v.strictObject({ title: v.string() }),
+  }),
+  howItWorks: AppHowItWorksSchema,
+  /**
+   * The card that opens on its own: one just linked, waiting for its first
+   * sync. Settings' `opens` differs on purpose: this step connects, it
+   * doesn't repair
+   */
+  opens: v.nullable(ConnectionServiceSchema),
+  plex: v.nullable(AppPlexCardSchema),
+  /** Cards shown before More */
+  shown: v.pipe(v.number(), v.integer(), v.minValue(1)),
+  /** The member's services that can't connect yet, worded; null for none */
+  unconnectable: v.nullable(v.string()),
+  /** The cards' words, as Settings' (the step has no "More you can connect") */
+  words: v.strictObject({ done: v.string(), unreachable: v.string() }),
+});
+
+export type AppWelcomeHistory = v.InferOutput<typeof AppWelcomeHistorySchema>;

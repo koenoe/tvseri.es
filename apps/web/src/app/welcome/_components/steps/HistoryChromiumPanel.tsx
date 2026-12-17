@@ -1,7 +1,6 @@
 'use client';
 
 import type { WatchProvider } from '@tvseri.es/schemas';
-import { connectionServiceOf } from '@tvseri.es/utils';
 import { useMemo, useState } from 'react';
 
 import AppGroup from '@/components/connections/AppGroup';
@@ -18,6 +17,7 @@ import type { ServiceCardStatus } from '@/lib/connections/serviceCard';
 import { serviceOrder } from '@/lib/connections/serviceOrder';
 import { welcomeNeedingYou } from '@/lib/connections/welcomeNeedingYou';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
+import { unconnectableLine } from '@/lib/welcome/unconnectable';
 
 import type { WelcomeConnections } from '../../_lib/types';
 import useConnections from '../../_lib/useConnections';
@@ -78,13 +78,7 @@ export default function HistoryChromiumPanel({
   );
   const more = all.slice(Math.min(fit, all.length));
 
-  const unconnectable = useMemo(
-    () =>
-      picked
-        .filter((provider) => connectionServiceOf(provider) === null)
-        .map((provider) => provider.name),
-    [picked],
-  );
+  const unconnectableNote = useMemo(() => unconnectableLine(picked), [picked]);
 
   const needsYou = welcomeNeedingYou(
     all,
@@ -93,12 +87,6 @@ export default function HistoryChromiumPanel({
 
   const moreLabel = fill(WELCOME_COPY.history.more, { n: more.length });
   const toggleMore = () => setExpanded((value) => !value);
-  const unconnectableNote =
-    unconnectable.length > 0
-      ? fill(WELCOME_COPY.history.unconnectable, {
-          services: unconnectable.join(', '),
-        })
-      : null;
   const broughtInHeading = fill(WELCOME_COPY.history.broughtIn, {
     n: connections.broughtIn.length,
   });

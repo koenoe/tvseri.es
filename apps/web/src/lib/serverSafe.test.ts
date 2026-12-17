@@ -203,6 +203,7 @@ const MODULES = {
   'lib/welcome/state': () => import('@/lib/welcome/state'),
   'lib/welcome/suggestionsQuery': () =>
     import('@/lib/welcome/suggestionsQuery'),
+  'lib/welcome/unconnectable': () => import('@/lib/welcome/unconnectable'),
   'lib/welcome/words': () => import('@/lib/welcome/words'),
 } as const;
 

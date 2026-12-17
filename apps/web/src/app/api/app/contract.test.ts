@@ -53,6 +53,7 @@ const NO_OLD_BUILDS: ReadonlySet<string> = new Set([
   'plex',
   'plex-url',
   'plex-write',
+  'welcome-history',
   'connections',
   'connections-disconnect',
   'connections-link',

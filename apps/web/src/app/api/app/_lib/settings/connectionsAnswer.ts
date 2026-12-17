@@ -59,20 +59,29 @@ import { plexCardAnswer } from './plexAnswer';
  * per service: the closed cards need nothing more.
  */
 
-const WORDS: AppConnectedApps['words'] = {
+/** The cards' own words, in Settings and the welcome alike */
+export const CARD_WORDS = {
   done: 'Done',
-  more: 'More you can connect',
   unreachable: 'Couldn’t reach tvseri.es. Check your connection and try again.',
+} as const;
+
+const WORDS: AppConnectedApps['words'] = {
+  done: CARD_WORDS.done,
+  more: 'More you can connect',
+  unreachable: CARD_WORDS.unreachable,
+};
+
+/** Plex's group, in Settings and the welcome alike */
+export const MEDIA_SERVER_GROUP: AppConnectedApps['groups']['mediaServer'] = {
+  note: PLEX_WORDS.note,
+  title: CONNECTIONS_COPY.groups.mediaServer,
 };
 
 const SYNC_TITLE = 'Sync';
 const SYNC_NOW = 'Sync now';
 
 const GROUPS: AppConnectedApps['groups'] = {
-  mediaServer: {
-    note: PLEX_WORDS.note,
-    title: CONNECTIONS_COPY.groups.mediaServer,
-  },
+  mediaServer: MEDIA_SERVER_GROUP,
   streaming: {
     hint: ORDER_HINT_COPY,
     title: CONNECTIONS_COPY.groups.streaming,
@@ -118,7 +127,7 @@ const scopeOf = (
 };
 
 /** A linked service's facts, from its summary; none when it isn't linked */
-const factsOf = (summary: ConnectionSummary | undefined) =>
+export const factsOf = (summary: ConnectionSummary | undefined) =>
   summary
     ? {
         connected: true,
@@ -161,7 +170,7 @@ const appWorded = (id: ConnectionService, signs: boolean) => {
   };
 };
 
-const cardOf = (
+export const cardOf = (
   id: ConnectionService,
   summary: ConnectionSummary | undefined,
   role: string | undefined,

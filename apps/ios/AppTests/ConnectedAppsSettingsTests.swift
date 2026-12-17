@@ -276,7 +276,9 @@ extension WindowSuites {
                 let close = try #require(AccessibilityTree.first(in: window) { $0 == String(localized: .close) }, "\(poseName): no ×")
                 let frame = AccessibilityTree.frame(of: close, in: window)
                 #expect(frame.minX >= card.minX - 1 && frame.maxX <= card.maxX + 1, "\(poseName): × at \(frame) outside the card \(card)")
-                if let rows = SnapshotFrames.frames["settings-rows"] {
+                // Put away, the list stays made in its closed column, out
+                // of the card by design
+                if !poseName.hasSuffix("collapsed"), let rows = SnapshotFrames.frames["settings-rows"] {
                     #expect(rows.minX >= card.minX - 1, "\(poseName): the list at \(rows) starts left of the card \(card)")
                 }
                 let page = try #require(SnapshotFrames.frames["connected-apps"])

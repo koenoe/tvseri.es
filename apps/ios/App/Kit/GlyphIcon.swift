@@ -15,7 +15,7 @@ extension Glyph {
             .calendarDays18, .history18, .library18, .overview18, .stats18,
             .bookmark13, .check13, .check16, .chevronRight13, .close16,
             .complete13, .complete16, .eye16, .eyeFilled16, .flag13, .flag16,
-            .heart13, .heart16, .heartFilled16, .history13, .inbox16, .onAir13, .onAir16,
+            .heart13, .heart16, .heartFilled16, .history13, .inbox16, .onAir13, .onAir16, .copy16, .eyeOff16, .history16,
             .pauseCircle16, .play16, .progress13, .ring13, .show13,
             .sparkle10, .sparkle13, .stop13, .stop16, .users13, .users16,
             .database18, .downloadLine18, .info18, .plug18, .share18, .shield18, .userRound18, .logOut16, .external16, .trash16,
@@ -78,7 +78,7 @@ extension Glyph {
             .pin13, .briefcase13, .award13, .mic13, .film13, .variantGridFilm13: 13
         case .info14, .listOrder14, .variantFilmStrip14, .variantHourglass14, .instagram14, .tiktok14, .x14, .youtube14: 14
         case .chevronDown15, .userCheck15, .userPlus15, .users15: 15
-        case .variantDice16, .swap16, .shuffle16, .link16, .chevronRight16, .chevronLeft16, .chevronDown16, .arrowRight16, .tv16, .pin16, .check16, .close16, .complete16, .eye16, .eyeFilled16, .flag16, .heart16, .heartFilled16, .inbox16, .onAir16, .pauseCircle16, .play16, .stop16, .users16, .logOut16, .external16, .trash16,
+        case .variantDice16, .swap16, .shuffle16, .link16, .chevronRight16, .chevronLeft16, .chevronDown16, .arrowRight16, .tv16, .pin16, .check16, .close16, .complete16, .eye16, .eyeFilled16, .flag16, .heart16, .heartFilled16, .inbox16, .onAir16, .pauseCircle16, .play16, .stop16, .users16, .logOut16, .external16, .trash16, .copy16, .eyeOff16, .history16,
             .lock16, .grip16, .moveTop16, .arrowUp16, .arrowDown16, .moveBottom16, .search16: 16
         case .calendarDays18, .history18, .library18, .overview18, .refresh18, .stats18,
             .database18, .downloadLine18, .info18, .plug18, .share18, .shield18, .userRound18, .tv18,

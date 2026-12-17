@@ -47,6 +47,9 @@ private struct PassPrewarm: View {
                     try? await Task.sleep(for: .milliseconds(34))
                     withAnimation(next == .done ? nil : PassMotion.hero) { stage = next }
                 }
+                #if DEBUG
+                PassPrewarmRuns.finished += 1
+                #endif
             }
         }
     }
@@ -84,5 +87,7 @@ private struct PassPrewarm: View {
 @MainActor
 enum PassPrewarmRuns {
     static var count = 0
+    /// Prewarms that reached their end
+    static var finished = 0
 }
 #endif

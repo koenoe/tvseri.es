@@ -121,10 +121,15 @@ extension WindowSuites {
             let none = try Self.json("connections/none.json")
             let live = try Self.card("connections/linked.json", "netflix")
             let page = Self.with(Self.with(none, live), Self.retarget(live, to: none, "prime"))
+            let prewarms = PassPrewarmRuns.finished
             let window = try await Self.settings(page)
             defer { window.isHidden = true }
             _ = await SnapshotWindow.frames(until: { SnapshotFrames.frames.keys.filter { $0.hasPrefix("pass-") && !$0.hasPrefix("pass-status") }.count >= 2 }, limit: 300)
             _ = await SnapshotWindow.settle()
+            // At rest, the page's prewarm done: a lift pressed inside it
+            // paid the cold wallet's 29 ms (17 Dec); after, 16 ms each time
+            let warmed = await SnapshotWindow.frames(until: { PassPrewarmRuns.finished > prewarms }, limit: 120)
+            #expect(warmed, "the page's pass prewarm never finished")
             // The topmost pass is behind: its head, a button
             let passes = SnapshotFrames.frames.filter { $0.key.hasPrefix("pass-") && !$0.key.hasPrefix("pass-status") && $0.key != "pass-page" }
             let behind = try #require(passes.min { $0.value.minY < $1.value.minY })
@@ -135,11 +140,14 @@ extension WindowSuites {
                 $0.accessibilityTraits.contains(.button) && headBand.contains(CGPoint(x: $0.accessibilityFrame.midX, y: $0.accessibilityFrame.midY))
             }, "no head on \(behind.key)")
             let frames = FrameGaps()
+            let clock = ContinuousClock()
+            let start = clock.now
             _ = head.accessibilityActivate()
+            let activation = start.duration(to: clock.now)
             await SnapshotWindow.frames(60)
             let report = frames.stop()
             let lifted = SnapshotFrames.frames[behind.key].map { $0.minY > behind.value.minY } ?? false
-            Measures.record("pass lift closed: \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped, longest \(report.longest.ms) ms at \(report.longestAt); drops [\(report.dropsLine)]")
+            Measures.record("pass lift closed: \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped, longest \(report.longest.ms) ms at \(report.longestAt); drops [\(report.dropsLine)]; the activation call itself \(activation.ms) ms")
             #expect(lifted, "\(behind.key) never came to the front")
             #expect(report.droppedAfterFirst == 0, "\(report.droppedAfterFirst) dropped as the pass lifted (longest \(report.longest.ms) ms at \(report.longestAt))")
         }
@@ -200,17 +208,30 @@ extension WindowSuites {
         /// Home's answer landing with the strip against the same landing
         /// without it: the strip may add no missed frame to Home's own
         @Test func theHomeStripLandsWithoutADroppedFrame() async throws {
-            let plain = try await homeLanding("home-me/member-synced.json", until: nil)
-            let strip = try await homeLanding("home-me/member-first-sync.json", until: "home-sync-strip")
+            // One answer, with its strip and without: the other answers'
+            // Continue watching lands at its own cost, which hid or faked
+            // the strip's (157 against 154 ms, then 37 against 126, 17 Dec)
+            let answer = "home-me/member-first-sync.json"
+            let plain = try await homeLanding(answer, until: nil, strip: false)
+            let strip = try await homeLanding(answer, until: "home-sync-strip")
+            let first = { (report: FrameGaps.Report) in report.drops.first { $0.at == 0 }?.ms ?? 16 }
             Measures.record("home landing closed, without the strip: \(plain.frames) frames, \(plain.droppedAfterFirst) dropped, drops [\(plain.dropsLine)]; with it: \(strip.frames) frames, \(strip.droppedAfterFirst) dropped, drops [\(strip.dropsLine)]")
             #expect(strip.droppedAfterFirst <= plain.droppedAfterFirst, "the strip added missed frames to Home's landing: \(strip.dropsLine) against \(plain.dropsLine)")
+            // Within two frames of Home without it, on its landing frame
+            #expect(first(strip) <= first(plain) + 33, "the strip's landing frame: \(first(strip)) ms against \(first(plain)) ms")
         }
 
-        private func homeLanding(_ answer: String, until frame: String?) async throws -> FrameGaps.Report {
+        private func homeLanding(_ answer: String, until frame: String?, strip: Bool = true) async throws -> FrameGaps.Report {
             SnapshotFrames.frames = [:]
             let home = "/api/app/home/me"
             let gate = DemoGate([home])
-            let model = DemoServices.model(.signedIn, gates: [gate], answers: [home: try Self.contract(answer)])
+            var text = try Self.contract(answer)
+            if !strip {
+                var me = try Self.json(answer)
+                me["syncStrip"] = NSNull()
+                text = try Self.text(me)
+            }
+            let model = DemoServices.model(.signedIn, gates: [gate], answers: [home: text])
             await model.refresh()
             let window = try SnapshotWindow.show(ShellView(initialTab: .home).environment(model), in: SnapshotWindow.closed)
             defer { window.isHidden = true }

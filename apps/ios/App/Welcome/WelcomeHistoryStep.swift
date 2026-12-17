@@ -31,6 +31,7 @@ struct WelcomeHistoryStep: View {
         }
         .scrollIndicators(.hidden)
         .defaultScrollAnchor(.center, for: .alignment)
+        .welcomeFootClear()
         .task { await data.loadWelcomeHistory(model) }
     }
 

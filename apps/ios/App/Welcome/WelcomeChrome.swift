@@ -160,6 +160,16 @@ extension View {
     func welcomeFootFrame() -> some View {
         modifier(WelcomeFootFrame())
     }
+
+    /// A step whose foot holds plain words (the history step's line): its
+    /// scroll fades out over the 32 above the foot and is gone under it, as
+    /// the web's welcome masks its steps (`--welcome-clear`), so the line
+    /// only ever sits on the cover's ground. The system's soft edge alone
+    /// left a heading readable under it (w4, 17 Dec). Glass controls need
+    /// none of this, so the other steps keep the soft edge only.
+    func welcomeFootClear() -> some View {
+        modifier(WelcomeFootClear())
+    }
 }
 
 private struct WelcomeFootFrame: ViewModifier {
@@ -172,5 +182,41 @@ private struct WelcomeFootFrame: ViewModifier {
             .frame(maxWidth: .infinity)
             .padding(.top, Spacing.s8)
             .padding(.bottom, Spacing.s12)
+    }
+}
+
+/// The scroll's own numbers: its height and its bottom inset, the foot's
+/// bar included (a GeometryReader in the mask read no inset there)
+private struct WelcomeFootClear: ViewModifier {
+    @State private var room = Room()
+
+    private struct Room: Equatable {
+        var height: CGFloat = 0
+        var inset: CGFloat = 0
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Room.self) { Room(height: $0.containerSize.height, inset: $0.contentInsets.bottom) } action: { _, new in
+                room = new
+            }
+            .mask {
+                if room.height > 0, room.inset > 0 {
+                    let foot = max(0, room.height - room.inset) / room.height
+                    LinearGradient(
+                        stops: [
+                            .init(color: .black, location: 0),
+                            .init(color: .black, location: max(0, foot - 32 / room.height)),
+                            .init(color: .clear, location: foot),
+                            .init(color: .clear, location: 1),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .ignoresSafeArea()
+                } else {
+                    Color.black.ignoresSafeArea()
+                }
+            }
     }
 }

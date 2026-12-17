@@ -2,6 +2,7 @@ import type { ToyKind } from '@tvseri.es/utils';
 import type { ReactNode } from 'react';
 import SetupRowGhost from '@/components/setup/SetupRowGhost';
 import PageDotsGhost from '@/components/ui/dots/PageDotsGhost';
+import { PULSE } from '@/components/ui/ghost/ghosts';
 import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import { GHOST_LOOK, type GhostCaption } from '@/components/ui/row/RowGhosts';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
@@ -16,7 +17,12 @@ import BingeGhost from './feature/binge/BingeGhost';
 import DidYouKnowGhost from './feature/didYouKnow/DidYouKnowGhost';
 import StillsGhost from './feature/stills/StillsGhost';
 import ContinueGhost from './personal/ContinueGhost';
+import {
+  SYNC_STRIP_ALONE,
+  SYNC_STRIP_ALONE_WIDTH,
+} from './personal/continueLayout';
 import { ThisWeekEmptyGhost } from './personal/SetupEmpty';
+import SyncStripGhost from './personal/SyncStripGhost';
 import ThisWeekGhost from './personal/ThisWeekGhost';
 import CountdownGhost from './premieres/CountdownGhost';
 import {
@@ -175,13 +181,28 @@ export const SetupSkeleton = () => <SetupRowGhost className={PAGE_COLUMN} />;
 /**
  * What the slot drew on the viewer's last visit here (`htmlHints.ts`; else as
  * their library says), shown before the first paint: Continue watching, or
- * nothing (an empty Up next, and everyone signed out).
+ * nothing (an empty Up next, and everyone signed out), but a first sync's
+ * strip alone (`data-home-strip`).
  */
+const STRIP_ALONE_GHOST = cn(SYNC_STRIP_ALONE_WIDTH, PULSE);
+
 export function ContinueSkeleton() {
   return (
-    <div className="hidden [html[data-home-slot=continue]_&]:block">
-      <ContinueGhost />
-    </div>
+    <>
+      <div className="hidden [html[data-home-slot=continue]_&]:block">
+        <ContinueGhost />
+      </div>
+      {/* without the row, a first sync's strip in its place */}
+      <div
+        aria-hidden
+        className="hidden [html[data-home-slot=none][data-home-strip]_&]:block"
+        data-placeholder="sync-strip-alone"
+      >
+        <div className={SYNC_STRIP_ALONE}>
+          <SyncStripGhost className={STRIP_ALONE_GHOST} />
+        </div>
+      </div>
+    </>
   );
 }
 

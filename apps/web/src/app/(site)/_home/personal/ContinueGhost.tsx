@@ -21,6 +21,10 @@ import {
   CONTINUE_SECTION,
   CONTINUE_TITLE,
   continueGrid,
+  GHOST_LANE_UNDER_STRIP,
+  GHOST_STRIP_CELL,
+  GHOST_STRIP_ROWS,
+  GHOST_TILE_BESIDE_STRIP,
   IN_PROGRESS_ROW,
   IN_PROGRESS_ROW_GHOST,
   LANE_GHOST_BODY,
@@ -36,6 +40,7 @@ import {
   PROFILE_LABEL,
   SYNC_NOTE_ICON,
 } from './continueLayout';
+import SyncStripGhost from './SyncStripGhost';
 
 /**
  * The grid pulses as one layer, so the ghosts inside carry the fill only. The
@@ -62,10 +67,12 @@ const ROW_FACTS = <Line className="h-5" width="w-24" />;
 const ROW_REMOTE_CIRCLE = ghostCircle(LANE_REMOTE);
 const ROW_REMOTE = <span className={ROW_REMOTE_CIRCLE} />;
 
+const LANE_GHOST_CLASS = cn(LANE_GHOST_HEIGHT, GHOST_LANE_UNDER_STRIP);
+
 function LaneGhost() {
   return (
     <BaseLaneGhost
-      className={LANE_GHOST_HEIGHT}
+      className={LANE_GHOST_CLASS}
       count={COUNT}
       dot={DOT}
       look={HOME_LANE}
@@ -96,7 +103,7 @@ function LaneGhost() {
   );
 }
 
-const GRID = cn(continueGrid(true), PULSE);
+const GRID = cn(continueGrid(true), GHOST_STRIP_ROWS, PULSE);
 
 const SYNC_NOTE_HEAD_GHOST =
   'hidden shrink-0 items-center [html[data-home-sync]_&]:md:inline-flex [html[data-home-sync]_&]:md:animate-ghost md:-my-1.5 md:-mr-1 md:h-9 md:gap-2 md:px-3';
@@ -122,7 +129,11 @@ export default function ContinueGhost() {
         </ButtonFace>
       </div>
       <div className={GRID}>
-        <UpNextCardGhost actions={CARD_ACTION} />
+        <SyncStripGhost className={GHOST_STRIP_CELL} />
+        <UpNextCardGhost
+          actions={CARD_ACTION}
+          className={GHOST_TILE_BESIDE_STRIP}
+        />
         <LaneGhost />
         <ButtonFace className={PROFILE_BUTTON_PHONE} icon={userGlyph}>
           {PROFILE_LABEL}

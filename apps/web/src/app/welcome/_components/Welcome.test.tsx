@@ -7,7 +7,11 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import type { AppWelcome, WatchProvider } from '@tvseri.es/schemas';
+import type {
+  AppWelcome,
+  ConnectionStatus,
+  WatchProvider,
+} from '@tvseri.es/schemas';
 import { MotionGlobalConfig } from 'motion/react';
 import { useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
@@ -24,11 +28,14 @@ import {
 
 import { USER_DISPLAY_COOKIE_NAME } from '@/auth/cookies';
 import Toaster from '@/components/ui/toast/Toaster';
-import { SAVE_FAILED } from '@/lib/actions/saveFailed';
+import { webCardOf } from '@/lib/connections/passCard';
+import { plexCardAnswer } from '@/lib/connections/plexPass';
+import { toCardStatus } from '@/lib/connections/serviceCard';
 import MarkingProvider from '@/lib/marking/MarkingProvider';
 import { SETUP_HINT_KEY } from '@/lib/viewer/setupHintKey';
 import { welcomeAnswer } from '@/lib/welcome/answer';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
+import { historyFoot } from '@/lib/welcome/historyFoot';
 
 import {
   EMPTY_WELCOME_CONNECTIONS,
@@ -77,12 +84,11 @@ vi.mock('next/navigation', () => ({
     ),
 }));
 
-const { dismissWelcome, keepUsername, updateProfile } = vi.hoisted(() => ({
-  dismissWelcome: vi.fn(),
+const { keepUsername, updateProfile } = vi.hoisted(() => ({
   keepUsername: vi.fn(),
   updateProfile: vi.fn(),
 }));
-vi.mock('@/lib/welcome/actions', () => ({ dismissWelcome, keepUsername }));
+vi.mock('@/lib/welcome/actions', () => ({ keepUsername }));
 vi.mock('@/lib/account/updateProfile', () => ({ updateProfile }));
 vi.mock('@/lib/watchProviders/actions', () => ({
   updateCountry: vi.fn(),
@@ -134,16 +140,79 @@ const WELCOME: AppWelcome = {
 
 const PLEX_IDLE: WelcomeConnections = {
   broughtIn: [],
+  foot: historyFoot([], false),
   plex: {
-    account: null,
-    connected: false,
+    card: plexCardAnswer({ connected: false }),
+    createdAt: null,
     lastReceivedAt: null,
-    onlyAccountId: null,
-    paused: false,
-    urlWorks: true,
   },
-  plexPrefix: 'https://api.tvseri.es/scrobble/plex/',
   services: {},
+};
+
+/** Plex sending plays: the foot leads with Go to Home */
+const PLEX_ON_AT = 1_762_000_000_000;
+const PLEX_ON: WelcomeConnections = {
+  ...PLEX_IDLE,
+  foot: historyFoot([], true),
+  plex: {
+    card: plexCardAnswer({
+      connected: true,
+      createdAt: '2025-02-01T10:00:00.000Z',
+      lastAccount: null,
+      lastReceivedAt: PLEX_ON_AT,
+      onlyAccount: null,
+      paused: false,
+      recent: [],
+      urlWorks: true,
+      week: [],
+    }),
+    createdAt: '2025-02-01T10:00:00.000Z',
+    lastReceivedAt: PLEX_ON_AT,
+  },
+};
+
+/** Netflix linked, its first sync still to start: a pass above the list */
+const NETFLIX_STATUS: ConnectionStatus = {
+  connected: true,
+  lastSyncedAt: null,
+  latest: null,
+  profileName: 'Robin',
+  recent: [],
+  resumeFrom: null,
+  status: 'ok',
+  sync: null,
+  total: 0,
+  unresolvedCount: 0,
+  week: [],
+};
+const NETFLIX_LINKED: WelcomeConnections = {
+  ...EMPTY_WELCOME_CONNECTIONS,
+  foot: historyFoot(
+    [webCardOf('netflix', NETFLIX_STATUS, undefined, null)],
+    false,
+  ),
+  services: {
+    netflix: {
+      card: webCardOf('netflix', NETFLIX_STATUS, undefined, {
+        lastWatched: null,
+        posters: [],
+        week: { marks: [], title: 'This week' },
+      }),
+      status: toCardStatus(NETFLIX_STATUS),
+    },
+    prime: { card: webCardOf('prime', null, undefined, null), status: null },
+  },
+};
+
+/** Netflix not linked yet: a row in the list, as the server reads it */
+const NETFLIX_ROW: WelcomeConnections = {
+  ...EMPTY_WELCOME_CONNECTIONS,
+  services: {
+    netflix: {
+      card: webCardOf('netflix', null, undefined, null),
+      status: null,
+    },
+  },
 };
 
 type Overrides = Readonly<{
@@ -219,7 +288,6 @@ afterAll(() => {
 beforeEach(() => {
   push.mockReset();
   refresh.mockReset();
-  dismissWelcome.mockReset().mockResolvedValue({ data: undefined, ok: true });
   keepUsername.mockReset().mockResolvedValue({ data: undefined, ok: true });
   updateProfile.mockReset();
   answers = {};
@@ -375,12 +443,13 @@ describe('Welcome flow', () => {
     );
   });
 
-  it('draws the services’ cards on Chromium, and says Done for now until something connects', async () => {
+  it('draws the services’ rows on Chromium, and says Skip to Home until something connects', async () => {
     setSearch('step=history');
     // The cards wait on the streamed connections (`use`): act lets React
     // retry them once the promise is in
     await act(async () => {
       renderWelcome({
+        connections: NETFLIX_ROW,
         device: 'chromium',
         picked: [
           PROVIDERS[0]!,
@@ -393,65 +462,72 @@ describe('Welcome flow', () => {
         ],
       });
     });
-    const openNetflix = await screen.findByRole('button', {
-      name: 'Open Netflix',
-    });
-    fireEvent.click(openNetflix);
-    expect(openNetflix.getAttribute('aria-expanded')).toBe('true');
+    expect(await screen.findByText('Netflix')).toBeTruthy();
+    expect(screen.getByText('Not connected')).toBeTruthy();
     expect(
       screen.getByText(
         'Crunchyroll can’t be connected yet. Mark what you watch there by hand in the steps before.',
       ),
     ).toBeTruthy();
-    expect(button(WELCOME_COPY.actions.doneForNow)).toBeTruthy();
-    expect(button(WELCOME_COPY.actions.finishWithoutConnecting)).toBeTruthy();
+    expect(button('Skip to Home')).toBeTruthy();
+    // Setup closes for good on Home's card now (`passes-spec` §1.9)
+    expect(screen.queryByRole('button', { name: 'Skip & finish' })).toBeNull();
   });
 
-  it('says Done on a phone once the server has a service connected', async () => {
+  it('draws a linked service as its pass above the list, with no wallet to lift it', async () => {
+    setSearch('step=history');
+    await act(async () => {
+      renderWelcome({
+        connections: NETFLIX_LINKED,
+        device: 'chromium',
+        picked: [PROVIDERS[0]!],
+      });
+    });
+    const head = await screen.findByRole('heading', {
+      level: 3,
+      name: 'Netflix',
+    });
+    const streaming = screen.getByRole('heading', {
+      name: 'Streaming services',
+    });
+    // The pass comes before the list's heading
+    expect(
+      head.compareDocumentPosition(streaming) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { expanded: false, name: /Netflix/ }),
+    ).toBeNull();
+    expect(screen.getByText('Prime Video')).toBeTruthy();
+    expect(button('Go to Home')).toBeTruthy();
+  });
+
+  it('says Go to Home on a phone once the server has a service connected', async () => {
     setSearch('step=history');
     renderWelcome({
-      connections: PLEX_IDLE,
+      connections: PLEX_ON,
       device: 'phone',
       historyDone: true,
     });
     expect(heading(WELCOME_COPY.history.computer.title)).toBeTruthy();
+    // Linked, Plex is its pass, as on Connected apps: no Media server row
+    expect(await screen.findByRole('heading', { name: 'Plex' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Media server' })).toBeNull();
+    expect(
+      await screen.findByRole('button', { name: 'Go to Home' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Your history keeps coming in.')).toBeTruthy();
+  });
+
+  it('draws Plex unlinked as its row under Media server, on any device', async () => {
+    setSearch('step=history');
+    renderWelcome({ connections: PLEX_IDLE, device: 'phone' });
     expect(
       await screen.findByRole('heading', { name: 'Media server' }),
     ).toBeTruthy();
-    expect(button(WELCOME_COPY.actions.done)).toBeTruthy();
-    expect(
-      screen.queryByRole('button', {
-        name: WELCOME_COPY.actions.finishWithoutConnecting,
-      }),
-    ).toBeNull();
-  });
-
-  it('closes setup with Skip & finish, and Home holds no card', async () => {
-    localStorage.setItem(
-      SETUP_HINT_KEY,
-      JSON.stringify({ c: '3 of 5', n: 'history', u: 'nina', v: 1 }),
-    );
-    setSearch('step=history');
-    renderWelcome({ connections: PLEX_IDLE, device: 'phone' });
-    await act(async () => {
-      fireEvent.click(button(WELCOME_COPY.actions.finishWithoutConnecting));
-    });
-    expect(dismissWelcome).toHaveBeenCalledTimes(1);
-    expect(storedHint()).toEqual({ u: 'nina', v: 1 });
-    expect(push).toHaveBeenCalledWith('/');
-  });
-
-  it('stays, says so and can try again when Skip & finish fails', async () => {
-    dismissWelcome.mockResolvedValue({ error: 'failed', ok: false });
-    setSearch('step=history');
-    renderWelcome({ connections: PLEX_IDLE, device: 'phone' });
-    const skip = button(WELCOME_COPY.actions.finishWithoutConnecting);
-    await act(async () => {
-      fireEvent.click(skip);
-    });
-    expect(await screen.findByText(SAVE_FAILED)).toBeTruthy();
-    expect(push).not.toHaveBeenCalled();
-    expect((skip as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByText('Needs Plex Pass')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Plex/ })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Plex' })).toBeNull();
   });
 
   it('reads Finish setting up again on the last step, and leaves without deriving it', async () => {
@@ -468,7 +544,9 @@ describe('Welcome flow', () => {
       }),
     );
 
-    fireEvent.click(button(WELCOME_COPY.actions.doneForNow));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Skip to Home' }),
+    );
     expect(push).toHaveBeenCalledWith('/');
     expect(storedHint()).toEqual({
       c: '4 of 5',
@@ -506,16 +584,23 @@ describe('Welcome flow', () => {
     setSearch('step=history');
     const view = { connections: PLEX_IDLE, device: 'phone' } as const;
     const { rerender } = renderWelcome(view);
-    expect(button(WELCOME_COPY.actions.doneForNow)).toBeTruthy();
-
-    rerender(welcomeTree({ ...view, historyDone: true }));
-
-    expect(button(WELCOME_COPY.actions.done)).toBeTruthy();
     expect(
-      screen.queryByRole('button', {
-        name: WELCOME_COPY.actions.finishWithoutConnecting,
-      }),
-    ).toBeNull();
+      await screen.findByRole('button', { name: 'Skip to Home' }),
+    ).toBeTruthy();
+
+    await act(async () => {
+      rerender(
+        welcomeTree({
+          connections: PLEX_ON,
+          device: 'phone',
+          historyDone: true,
+        }),
+      );
+    });
+
+    expect(
+      await screen.findByRole('button', { name: 'Go to Home' }),
+    ).toBeTruthy();
   });
 
   it('leaves to next on Set up later', () => {

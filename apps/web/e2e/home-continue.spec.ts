@@ -47,6 +47,75 @@ const below = async (page: Page) => {
   return (await title.boundingBox())?.y ?? Number.NaN;
 };
 
+/**
+ * A first sync of Netflix (Home's strip, `SyncStrip`): under way since a
+ * minute ago, or done an hour ago (the strip's day). Its card's status
+ * answers the same run, with the series it found (the strip's posters), so
+ * the page's poll sees nothing new and never refreshes mid-test.
+ */
+const stubFirstSync = async (viewer: 'kit', kind: 'done' | 'running') => {
+  const now = Date.now();
+  const sync = {
+    error: null,
+    films: 0,
+    finishedAt: kind === 'done' ? now - 3_600_000 : null,
+    notThisShow: 0,
+    requestedAt: now - (kind === 'done' ? 3_660_000 : 60_000),
+    series: kind === 'done' ? 3 : 2,
+    since: now - 90 * 86_400_000,
+    skipped: 0,
+    stalled: false,
+    state: kind === 'done' ? 'ok' : 'running',
+    unresolved: 0,
+    unresolvedOverflow: 0,
+    written: kind === 'done' ? 12 : 9,
+  };
+  await stubFault(viewer, {
+    body: {
+      connections: [
+        {
+          lastSyncedAt: null,
+          profileName: 'Robin',
+          service: 'netflix',
+          status: 'ok',
+          sync: { ...sync, nightly: false },
+          unresolvedCount: 0,
+        },
+      ],
+    },
+    mode: 'answer',
+    path: '/me/connections',
+  });
+  await stubFault(viewer, {
+    body: {
+      connected: true,
+      lastSyncedAt: sync.finishedAt,
+      latest: null,
+      profileName: 'Robin',
+      recent: [
+        {
+          episodeNumber: 4,
+          seasonNumber: 1,
+          seriesId: 136315,
+          title: 'The Bear',
+          watchedAt: now - 86_400_000,
+        },
+      ],
+      resumeFrom: null,
+      status: 'ok',
+      sync,
+      total: null,
+      unresolvedCount: 0,
+      week: [],
+    },
+    mode: 'answer',
+    path: '/me/connections/netflix',
+  });
+};
+
+const strip = (page: Page) => row(page).locator('[data-slot="sync-strip"]');
+const tile = (page: Page) => row(page).locator('[data-slot="up-next-card"]');
+
 test.describe('at 1440', () => {
   test.use({ viewport: { height: 900, width: 1440 } });
 
@@ -338,10 +407,107 @@ test.describe('at 1440', () => {
     await expect(syncGhost).toBeVisible();
     await expect(row(page).locator('[data-slot="sync-note"]')).toBeVisible();
   });
+  test('a first sync’s strip heads the side column, leads to its pass, and holds its place on the next visit', async ({
+    page,
+  }) => {
+    await stubFirstSync('kit', 'running');
+    await page.goto('/');
+    await expect(strip(page)).toContainText(
+      'Netflix is bringing in your history',
+    );
+    // the series it found so far
+    await expect(strip(page).locator('img')).toHaveCount(1);
+    await expect(strip(page)).toContainText('9 episodes so far');
+    await expect(strip(page)).toHaveAttribute(
+      'href',
+      '/settings/connected-apps?app=netflix',
+    );
+    // beside the tile, level with its top
+    const [stripBox, tileBox] = await Promise.all([
+      strip(page).boundingBox(),
+      tile(page).boundingBox(),
+    ]);
+    if (!stripBox || !tileBox) throw new Error('expected the strip and tile');
+    expect(stripBox.x).toBeGreaterThan(tileBox.x + tileBox.width);
+    expect(Math.abs(stripBox.y - tileBox.y)).toBeLessThan(2);
+    expect(stripBox.height).toBe(116);
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          window.localStorage.getItem('tvseries:home-slot-hint'),
+        ),
+      )
+      .toContain('"p":1');
+
+    // the next visit's placeholder holds the strip's place
+    await stubFault('kit', {
+      ...UP_NEXT,
+      delayMs: 2500,
+      mode: 'slow',
+      times: 1,
+    });
+    await page.reload({ waitUntil: 'commit' });
+    await expect(
+      placeholder(page).locator('[data-placeholder="sync-strip"]'),
+    ).toBeVisible();
+    await expect(strip(page)).toBeVisible();
+  });
+  test('a first sync done today says so; without Continue watching the strip takes its place', async ({
+    page,
+  }) => {
+    await stubFirstSync('kit', 'done');
+    await page.goto('/');
+    await expect(strip(page)).toContainText('first sync done');
+    await expect(strip(page)).toContainText('12 episodes from 3 series');
+
+    const overview = (await (
+      await stubApiAs('kit', '/me/overview?view=up-next')
+    ).json()) as Record<string, unknown>;
+    // an empty Up next, on this load and (late) on the next
+    const empty = { ...UP_NEXT, body: { ...overview, upNext: [] } } as const;
+    await stubFault('kit', { ...empty, mode: 'answer', times: 1 });
+    await page.reload();
+    const alone = page.locator('[data-slot="sync-strip-alone"]');
+    await expect(alone.locator('[data-slot="sync-strip"]')).toContainText(
+      'first sync done',
+    );
+    await expect(row(page)).toHaveCount(0);
+    // the next visit holds the strip alone, not the row
+    await stubFault('kit', {
+      ...empty,
+      delayMs: 2500,
+      mode: 'answer',
+      times: 1,
+    });
+    await page.reload({ waitUntil: 'commit' });
+    await expect(
+      page.locator('[data-placeholder="sync-strip-alone"]'),
+    ).toBeVisible();
+    await expect(placeholder(page)).toBeHidden();
+    await expect(alone).toBeVisible();
+  });
 });
 
 test.describe('at 390', () => {
   test.use({ viewport: { height: 844, width: 390 } });
+
+  test('a first sync’s strip sits under the title, above the tile', async ({
+    context,
+    page,
+  }) => {
+    await signInAs(context, 'kit');
+    await setLibraryHint(context, 'kit', [136315]);
+    await stubFirstSync('kit', 'running');
+    await page.goto('/');
+    await expect(strip(page)).toBeVisible();
+    const [stripBox, tileBox] = await Promise.all([
+      strip(page).boundingBox(),
+      tile(page).boundingBox(),
+    ]);
+    if (!stripBox || !tileBox) throw new Error('expected the strip and tile');
+    expect(stripBox.y + stripBox.height).toBeLessThan(tileBox.y);
+    expect(stripBox.width).toBe(tileBox.width);
+  });
 
   test('hides the sync note link on mobile', async ({ context, page }) => {
     const now = Date.now();

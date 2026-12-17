@@ -38,10 +38,9 @@ export function serviceCardPill(
   return state === 'on' ? CONNECTED : null;
 }
 
-/** Plex's: a refused URL needs a new one; live says Connected */
-export function plexCardPill(look: PlexState): CardPill {
-  if (look === 'broken') {
-    return NEEDS_YOU;
-  }
-  return isLive(look) ? CONNECTED : null;
-}
+/**
+ * Plex's: Connected while live. A refused URL has none: its status line
+ * says it (`passes-spec` §1.7)
+ */
+export const plexCardPill = (look: PlexState): CardPill =>
+  isLive(look) ? CONNECTED : null;

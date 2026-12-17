@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { appSurface, isLive, passDot, plexLook, STATE_DOT } from './appState';
+import { appSurface, isLive, passDot, plexLook } from './appState';
 
 describe('app states', () => {
-  it('keeps Plex’s five as they were', () => {
-    expect(STATE_DOT).toMatchObject({
-      broken: 'none',
-      none: 'none',
-      on: 'receiving',
-      paused: 'paused',
-      wait: 'wait',
-    });
+  const calm = { need: false, running: false };
+
+  it('dots Plex’s five as they were', () => {
+    expect(
+      (['broken', 'none', 'on', 'paused', 'wait'] as const).map((look) =>
+        passDot(look, calm),
+      ),
+    ).toEqual(['none', 'none', 'receiving', 'paused', 'wait']);
   });
 
   it('adds unavailable: a dash, never live', () => {
-    expect(STATE_DOT.unavailable).toBe('dash');
+    expect(passDot('unavailable', calm)).toBe('dash');
     expect(isLive('unavailable')).toBe(false);
   });
 });

@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 
 import { ButtonFace, TextGhost } from '@/components/ui/ghost/ghosts';
 import { arrowLeftGlyph, arrowRightGlyph } from '@/components/ui/icon/glyphs';
-import { GHOST_FILL, GHOST_FILL_OVER } from '@/components/ui/row/RowGhosts';
+import { GHOST_FILL_OVER } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
+import { footBeforeRead } from '@/lib/welcome/historyFoot';
 
 import {
   ACTION_BAR_BUTTONS,
@@ -15,8 +16,7 @@ import {
   HEAD_TITLE,
 } from '../layout';
 
-/** A text line's ghost on the page, and on a card (`BAR_OVER`) */
-const BAR = cn('block rounded-4', GHOST_FILL);
+/** A text line's ghost on a card */
 export const BAR_OVER = cn('block rounded-4', GHOST_FILL_OVER);
 
 /**
@@ -42,25 +42,22 @@ export function HeadGhost({
   );
 }
 
-/** The action bar (`ActionBar`): Back, the primary, the last step's quiet way out */
+/** History's leave before anything is read: Skip to Home, on glass (`HistoryFootBar`) */
+const SHELL_FOOT = footBeforeRead(false);
+
+/** The action bar (`ActionBar`): Back and the primary */
 export function FootGhost({
   last = false,
   withBack = true,
 }: Readonly<{ last?: boolean; withBack?: boolean }>) {
-  const barClass = actionBarClass('absolute', last);
+  // Before anything is read, the last step's foot says no line
+  const barClass = actionBarClass('absolute', false);
   return (
     <div
       aria-hidden="true"
       className={barClass}
       data-placeholder="welcome-foot"
-      data-shell-quiet={last ? '' : undefined}
     >
-      {last ? (
-        <span className="-ml-1.5 inline-flex h-11 items-center gap-1.5 px-1.5">
-          <span className={cn(BAR, 'size-3.5 rounded-full')} />
-          <span className={cn(BAR, 'h-3.5 w-22')} />
-        </span>
-      ) : null}
       <div className={ACTION_BAR_BUTTONS}>
         {withBack ? (
           <ButtonFace icon={arrowLeftGlyph} size="lg" variant="glass">
@@ -73,9 +70,9 @@ export function FootGhost({
           className={ACTION_BAR_PRIMARY}
           size="lg"
           trailingIcon={last ? undefined : arrowRightGlyph}
-          variant="primary"
+          variant={last ? 'glass' : 'primary'}
         >
-          {last ? WELCOME_COPY.actions.doneForNow : WELCOME_COPY.actions.skip}
+          {last ? SHELL_FOOT.label : WELCOME_COPY.actions.skip}
         </ButtonFace>
       </div>
     </div>

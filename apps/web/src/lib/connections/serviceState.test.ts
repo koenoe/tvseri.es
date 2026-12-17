@@ -2,6 +2,7 @@ import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 import { isLive } from './appState';
 import {
+  passStatusLine,
   serviceLook,
   serviceStateFrom,
   serviceStatusText,
@@ -125,5 +126,53 @@ describe('serviceStatusText for a manual-sync service', () => {
     expect(serviceStatusText(DISNEY_PLUS, 'on', 'Robin', true)).toBe(
       'Sync stopped · last full sync ',
     );
+  });
+});
+
+describe('passStatusLine', () => {
+  const calm = {
+    firstRunning: false,
+    lastSyncedAt: 5,
+    profile: 'Robin',
+    stopped: false,
+  } as const;
+
+  it('leads a steady pass with its last sync, the profile after the moment', () => {
+    expect(passStatusLine(NETFLIX, 'on', calm)).toEqual({
+      after: ' · Robin',
+      at: 5,
+      text: 'Last sync ',
+    });
+    expect(passStatusLine(NETFLIX, 'on', { ...calm, profile: null })).toEqual({
+      after: null,
+      at: 5,
+      text: 'Last sync ',
+    });
+  });
+
+  it('says a first sync under way, before anything else', () => {
+    expect(
+      passStatusLine(NETFLIX, 'wait', { ...calm, firstRunning: true }),
+    ).toEqual({
+      after: null,
+      at: null,
+      text: 'Syncing your Netflix history now…',
+    });
+  });
+
+  it('keeps the card’s words otherwise: a stop, a manual sync, a wait', () => {
+    expect(passStatusLine(NETFLIX, 'on', { ...calm, stopped: true })).toEqual({
+      after: null,
+      at: 5,
+      text: 'Sync stopped · last full sync ',
+    });
+    expect(passStatusLine(DISNEY_PLUS, 'on', calm).text).toBe(
+      'Robin · last synced ',
+    );
+    expect(passStatusLine(NETFLIX, 'wait', calm)).toEqual({
+      after: null,
+      at: null,
+      text: 'Waiting for the first sync · Robin',
+    });
   });
 });

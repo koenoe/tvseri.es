@@ -220,7 +220,7 @@ export const SetupStatusSchema = v.object({
   doneCount: v.number(),
   /**
    * Gone for good: an app (a streaming service or Plex) connected now or
-   * once (`appConnectedAt`), or Skip & finish (`welcomeDismissedAt`). A
+   * once (`appConnectedAt`), or its card closed (`welcomeDismissedAt`). A
    * hidden status's parts may be unread
    */
   hidden: v.boolean(),

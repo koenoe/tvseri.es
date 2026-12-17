@@ -188,9 +188,10 @@ test('services at 768×1024: the two-line title holds its place', async ({
 // Owner rule 16 Dec 2026: the last step shows the services that fit above
 // the bar with More and Plex's group (`historyFitCount`), two at least, the
 // answer's three at most, and the ghost shows the same on frame 0
+// (900: passes-spec w1, three with Plex's row above the bar)
 for (const [height, cards] of [
   [800, 2],
-  [1200, 3],
+  [900, 3],
 ] as const) {
   test(`history at 1440×${height}: ${cards} services, the ghost's count`, async ({
     baseURL,

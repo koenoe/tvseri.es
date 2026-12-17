@@ -94,6 +94,40 @@ describe('Disconnect: Also remove … from Your services', () => {
   });
 });
 
+// The group's line and the confirm's question are one warning: asking, the
+// group gives way to the confirm, so it reads once
+describe('Disconnect: its warning', () => {
+  const WARNING =
+    'Your Netflix history stops syncing here. What’s already marked stays.';
+
+  it('describes the button while it rests', () => {
+    render(
+      <ServiceProvider service="netflix">
+        <ServiceAccountActions onDisconnected={vi.fn()} signedOut={false} />
+      </ServiceProvider>,
+    );
+    const button = screen.getByRole('button', { name: 'Disconnect' });
+    const described = document.getElementById(
+      button.getAttribute('aria-describedby') ?? '',
+    );
+    expect(described?.textContent).toBe(WARNING);
+  });
+
+  it('shows once while its confirm is open, as the confirm’s question', () => {
+    open(false);
+    expect(screen.getAllByText(WARNING)).toHaveLength(1);
+    expect(screen.getByRole('group', { name: WARNING })).toBeTruthy();
+  });
+
+  it('comes back on the button after Cancel, which takes focus', () => {
+    open(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    const button = screen.getByRole('button', { name: 'Disconnect' });
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute('aria-describedby')).toBeTruthy();
+  });
+});
+
 describe('Disconnect: focus', () => {
   it('goes to the card’s toggle once the Disconnect is done: the row and its trigger leave', async () => {
     disconnectConnection.mockResolvedValue({

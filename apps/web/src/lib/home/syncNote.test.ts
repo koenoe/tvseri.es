@@ -313,3 +313,52 @@ describe('planSyncNote', () => {
     ).toBeNull();
   });
 });
+
+describe('planSyncNote beside a first sync’s strip', () => {
+  const since = Date.UTC(2026, 8, 1);
+
+  it('says nothing while a first sync runs: the strip speaks for it', () => {
+    const running = connection('netflix', {
+      sync: okSync({
+        finishedAt: null,
+        nightly: false,
+        since,
+        state: 'running',
+        written: 9,
+      }),
+    });
+    expect(
+      planSyncNote({ connections: [running], now: NOW, username: USERNAME }),
+    ).toBeNull();
+    // a problem elsewhere still says so: the strip doesn't
+    expect(
+      planSyncNote({
+        connections: [running, connection('bbc', { status: 'signed-out' })],
+        now: NOW,
+        username: USERNAME,
+      })?.kind,
+    ).toBe('problem');
+  });
+
+  it('says nothing on the day a first sync finished, and takes over the next day', () => {
+    const firstDone = connection('netflix', {
+      sync: okSync({
+        finishedAt: NOW - 60 * 60 * 1000,
+        nightly: false,
+        since,
+        written: 12,
+      }),
+    });
+    expect(
+      planSyncNote({ connections: [firstDone], now: NOW, username: USERNAME }),
+    ).toBeNull();
+    // 05:00 the next UTC day, inside the 24 hours "Last night" covers
+    expect(
+      planSyncNote({
+        connections: [firstDone],
+        now: NOW + 20 * 60 * 60 * 1000,
+        username: USERNAME,
+      }),
+    ).toMatchObject({ kind: 'synced', writtenTotal: 12 });
+  });
+});

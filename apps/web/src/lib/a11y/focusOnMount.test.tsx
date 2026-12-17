@@ -3,7 +3,11 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { Activity } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { focusOnMount, focusOnMountInPlace } from './focusOnMount';
+import {
+  focusOnMount,
+  focusOnMountIfLost,
+  focusOnMountInPlace,
+} from './focusOnMount';
 
 afterEach(cleanup);
 
@@ -39,5 +43,23 @@ describe.each([
     rerender(confirm('visible', ref));
     expect(focus).not.toHaveBeenCalled();
     focus.mockRestore();
+  });
+});
+
+describe('focusOnMountIfLost', () => {
+  it('takes focus that was lost, as what held it left', () => {
+    render(confirm('visible', focusOnMountIfLost));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Cancel' }),
+    );
+  });
+
+  it('leaves focus the viewer has elsewhere', () => {
+    const elsewhere = document.createElement('button');
+    document.body.append(elsewhere);
+    elsewhere.focus();
+    render(confirm('visible', focusOnMountIfLost));
+    expect(document.activeElement).toBe(elsewhere);
+    elsewhere.remove();
   });
 });

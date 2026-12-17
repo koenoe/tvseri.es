@@ -143,14 +143,9 @@ describe('GET /api/app/me/connections', () => {
     // Nothing connected invites, as the web's Settings row does
     expect(body.summary).toBe('Netflix, Prime Video and more');
     expect(body.summaryAt).toBeNull();
-    expect(body.opens).toBeNull();
-    expect(body.groups.streaming).toEqual({
-      hint: {
-        lead: 'Problems first, then in the order of your',
-        link: 'streaming services',
-      },
-      title: 'Streaming services',
-    });
+    // No app opens a card on arrival any more: the answer doesn't say which
+    expect(body).not.toHaveProperty('opens');
+    expect(body.groups.streaming).toEqual({ title: 'Streaming services' });
     const card = body.cards.find(({ id }: { id: string }) => id === 'netflix');
     expect(card).toMatchObject({
       connect: 'Connect Netflix',
@@ -563,12 +558,11 @@ describe('GET /api/app/me/connections', () => {
     expect(card.scope).toBeNull();
   });
 
-  it('opens a link the service signed out, first, asking to connect again', async () => {
+  it('words a link the service signed out, asking to connect again', async () => {
     answerLinks([netflix({ status: 'signed-out' })], NO_PLEX, {
       netflix: linkedStatus([mark(LAST_SYNC - 1000, 2)]),
     });
     const body = await (await read()).json();
-    expect(body.opens).toBe('netflix');
     // what it last brought in stays on the pass
     expect(body.cards[0].lastWatched).toMatchObject({ code: 'S01E02' });
     expect(body.cards[0]).toMatchObject({
@@ -607,7 +601,6 @@ describe('GET /api/app/me/connections', () => {
     ]);
     const body = await (await read()).json();
     const [card] = body.cards;
-    expect(body.opens).toBe('netflix');
     expect(card).toMatchObject({
       connect: 'Connect again',
       pill: null,

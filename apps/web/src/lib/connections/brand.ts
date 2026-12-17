@@ -1,17 +1,9 @@
 import type { AppTileLook } from '@/components/brand/appTiles';
 
 /**
- * One literal class each for every app, read from the variables its `surface`
- * sets (Tailwind can't see a class built at runtime).
+ * The brands' tint strengths, as literal classes (Tailwind can't see a
+ * class built at runtime)
  */
-
-/** Available: neutral ground, a 2px top edge in the brand's colour */
-export const AVAILABLE_SURFACE =
-  'shadow-[inset_0_2px_0_var(--card-brand),inset_0_0_0_1px_rgb(255_255_255/0.07)]';
-
-/** Connected: the brand-tinted panel, at the card's tint strengths */
-export const CONNECTED_SURFACE =
-  'bg-(color:--card-ground) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--card-brand)_var(--card-tint-top),transparent)_0%,color-mix(in_srgb,var(--card-brand)_var(--card-tint-mid),transparent)_28%,color-mix(in_srgb,var(--card-brand)_var(--card-tint-end),transparent)_100%)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--card-brand)_var(--card-tint-edge),transparent)]';
 
 /** A coloured brand's tint */
 export const BRAND_TINT =

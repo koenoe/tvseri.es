@@ -3,8 +3,7 @@
 import type { AppWelcome, WatchProvider } from '@tvseri.es/schemas';
 import { Suspense, useMemo } from 'react';
 
-import AppGroup from '@/components/connections/AppGroup';
-import { AppsAccordion } from '@/components/connections/AppsAccordion';
+import RowsGroup from '@/components/connections/RowsGroup';
 import { CONNECTIONS_COPY } from '@/lib/connections/copy';
 import { createLoader } from '@/lib/lazy/createLoader';
 import { useLoader } from '@/lib/lazy/useLoader';
@@ -20,7 +19,7 @@ import StepHead from '../StepHead';
 import WelcomeScroll from '../WelcomeScroll';
 import ComputerCard from './ComputerCard';
 import HistoryGhost, { HISTORY_GROUPS, PlexGroupGhost } from './HistoryGhost';
-import WelcomePlex from './WelcomePlex';
+import WelcomePlex, { WelcomePlexWallet } from './WelcomePlex';
 
 const chromiumPanelLoader = createLoader(() =>
   import('./HistoryChromiumPanel').then((module) => module.default),
@@ -31,9 +30,14 @@ const PLEX_GHOST = <PlexGroupGhost pulse />;
 
 type Source = WelcomeConnections | Promise<WelcomeConnections>;
 
-/** Plex once the connections stream in */
+/** Plex's row under Media server once the connections stream in */
 function StreamedPlex({ connections }: Readonly<{ connections: Source }>) {
   return <WelcomePlex connections={useConnections(connections)} />;
+}
+
+/** Plex's pass above the services once linked, as on Connected apps */
+function StreamedPlexPass({ connections }: Readonly<{ connections: Source }>) {
+  return <WelcomePlexWallet connections={useConnections(connections)} />;
 }
 
 /** Off desktop Chromium: services on a computer, Plex here, the picks so far */
@@ -61,16 +65,17 @@ function ElsewhereBody({
   });
   return (
     <>
-      <AppsAccordion needsYou="">
-        <div className={HISTORY_GROUPS} data-slot="welcome-history">
-          <AppGroup note={null} title={CONNECTIONS_COPY.groups.streaming}>
-            <ComputerCard device={device} path={path} siteUrl={siteUrl} />
-          </AppGroup>
-          <Suspense fallback={PLEX_GHOST}>
-            <StreamedPlex connections={connections} />
-          </Suspense>
-        </div>
-      </AppsAccordion>
+      <div className={HISTORY_GROUPS} data-slot="welcome-history">
+        <Suspense fallback={null}>
+          <StreamedPlexPass connections={connections} />
+        </Suspense>
+        <RowsGroup title={CONNECTIONS_COPY.groups.streaming}>
+          <ComputerCard device={device} path={path} siteUrl={siteUrl} />
+        </RowsGroup>
+        <Suspense fallback={PLEX_GHOST}>
+          <StreamedPlex connections={connections} />
+        </Suspense>
+      </div>
       <RailSection heading={heading} tiles={pickedTiles} />
     </>
   );

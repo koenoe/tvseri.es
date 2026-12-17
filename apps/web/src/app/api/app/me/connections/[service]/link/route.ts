@@ -8,12 +8,10 @@ import {
 import * as v from 'valibot';
 
 import { ApiError, apiFetch } from '@/lib/api/client';
-
+import { appSignIn } from '@/lib/connections/passCard';
 import { appError, appRoute } from '../../../../_lib/appRoute';
-import {
-  appSignIn,
-  linkRefusal,
-} from '../../../../_lib/settings/connectionsAnswer';
+
+import { linkRefusal } from '../../../../_lib/settings/connectionsAnswer';
 
 /**
  * The API's test read has 11 seconds, its function 15: past the read's

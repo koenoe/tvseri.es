@@ -20,6 +20,7 @@ const upNext = (path: string, viewer = 'kit') => {
   const root = document.createElement('html');
   applyHtmlHints({
     cardYear: 2025,
+    extensionMissing: false,
     keys: HINT_KEYS,
     newAccount: false,
     path,

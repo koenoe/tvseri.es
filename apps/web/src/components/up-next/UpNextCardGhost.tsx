@@ -35,12 +35,16 @@ const PILL = cn(GHOST_FILL, 'h-7 w-52 max-w-full rounded-full md:h-8');
  */
 export default function UpNextCardGhost({
   actions,
+  className,
 }: Readonly<{
   /** The controls' ghosts, top right (`ghostCircle`) */
   actions?: ReactNode;
+  /** Its place in a grid (Home's, beside a first sync's strip) */
+  className?: string;
 }>) {
+  const box = cn(BOX, className);
   return (
-    <div className={BOX} data-placeholder="up-next-card">
+    <div className={box} data-placeholder="up-next-card">
       <div className={UP_NEXT_BODY}>
         <span className={LOGO} />
         <MetaRow className={UP_NEXT_FACTS} fit="drop">

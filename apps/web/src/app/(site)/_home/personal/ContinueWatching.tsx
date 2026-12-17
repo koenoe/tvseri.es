@@ -7,6 +7,7 @@ import ButtonLink from '@/components/ui/button/ButtonLink';
 import { userGlyph } from '@/components/ui/icon/glyphs';
 import type { UpNextArt } from '@/components/up-next/UpNextItemCard';
 import useFinishHold from '@/components/up-next/useFinishHold';
+import cn from '@/lib/cn';
 import { HOME_TITLE } from '@/lib/home/homeCopy';
 import { useLiveUpNext } from '@/lib/marking/hooks';
 import profilePath from '@/lib/routing/profilePath';
@@ -15,13 +16,17 @@ import {
   CONTINUE_SECTION,
   CONTINUE_TITLE,
   continueGrid,
+  LANE_UNDER_STRIP,
   PROFILE_BUTTON_HEAD,
   PROFILE_BUTTON_PHONE,
   PROFILE_LABEL,
+  STRIP_CELL,
+  TILE_BESIDE_STRIP,
 } from './continueLayout';
 import HomeHint from './HomeHint';
 import InProgressLane from './InProgressLane';
 import liveContinue from './liveContinue';
+import SyncStripAlone from './SyncStripAlone';
 import UpNextTile from './UpNextTile';
 
 /**
@@ -36,6 +41,8 @@ type Props = Readonly<{
   first: UpNextArt | null;
   /** Whether the viewer had a sync note on this render (undefined if connections failed) */
   hasSyncNote?: boolean;
+  /** Whether a first sync's strip showed on this render (undefined if connections failed) */
+  hasSyncStrip?: boolean;
   /** the second item's, for when the first leaves (caught up after a mark) */
   second?: UpNextArt | null;
   /** the viewer's Up next, most recent first (at most 8) */
@@ -45,6 +52,8 @@ type Props = Readonly<{
   /** the clock for "yesterday" and "Next Sun Nov 15" (the server's, or the preview's) */
   now: number;
   syncNote?: ReactNode;
+  /** A first sync's strip (`SyncStrip`): the side column's top, or the row's place without it */
+  syncStrip?: ReactNode;
   username: string;
 }>;
 
@@ -68,10 +77,12 @@ export default function ContinueWatching({
   count: serverCount,
   first,
   hasSyncNote,
+  hasSyncStrip,
   items: serverItems,
   now,
   second = null,
   syncNote = null,
+  syncStrip = null,
   username,
 }: Props) {
   const live = useLiveUpNext(serverItems);
@@ -80,8 +91,14 @@ export default function ContinueWatching({
   const { finishing, shown: head } = useFinishHold(live[0]);
   if (!head) {
     // caught up: nothing, the sync note with it (its place is the row's
-    // head); the next visit's slot holds nothing (`HomeHint`)
-    return <HomeHint slot="none" syncNote={hasSyncNote} />;
+    // head), but a first sync's strip, alone; the next visit's slot holds
+    // nothing but that strip (`HomeHint`)
+    return (
+      <>
+        {syncStrip ? <SyncStripAlone>{syncStrip}</SyncStripAlone> : null}
+        <HomeHint slot="none" syncNote={hasSyncNote} syncStrip={hasSyncStrip} />
+      </>
+    );
   }
   const items = finishing
     ? [head, ...live.filter((item) => item.seriesId !== head.seriesId)]
@@ -98,7 +115,10 @@ export default function ContinueWatching({
     items.length,
   );
   const profileHref = profilePath(username);
-  const grid = continueGrid(hasLane);
+  const hasStrip = syncStrip !== null;
+  const grid = continueGrid(hasLane, hasStrip);
+  const tileFrame = cn(TILE_FRAME, hasStrip && TILE_BESIDE_STRIP);
+  const laneClass = hasStrip ? LANE_UNDER_STRIP : undefined;
   // one string, so the pill truncates it as one label
   const phoneProfileLabel = hasLane
     ? `${PROFILE_LABEL} · ${count} in progress`
@@ -109,7 +129,12 @@ export default function ContinueWatching({
       className={CONTINUE_SECTION}
       data-slot="continue"
     >
-      <HomeHint laneRows={laneRows} slot="continue" syncNote={hasSyncNote} />
+      <HomeHint
+        laneRows={laneRows}
+        slot="continue"
+        syncNote={hasSyncNote}
+        syncStrip={hasSyncStrip}
+      />
       <div className={CONTINUE_HEAD}>
         <h2 className={CONTINUE_TITLE} id="continue-watching-title">
           {HOME_TITLE['continue-watching']}
@@ -126,15 +151,21 @@ export default function ContinueWatching({
         </ButtonLink>
       </div>
       <div className={grid}>
+        {hasStrip ? <div className={STRIP_CELL}>{syncStrip}</div> : null}
         <CrossFade
           className={TILE_LAYER}
-          frame={TILE_FRAME}
+          frame={tileFrame}
           swapKey={head.seriesId}
         >
           <UpNextTile finishing={finishing} item={head} now={now} show={art} />
         </CrossFade>
         {hasLane ? (
-          <InProgressLane count={laneCount} items={items} now={now} />
+          <InProgressLane
+            className={laneClass}
+            count={laneCount}
+            items={items}
+            now={now}
+          />
         ) : null}
         <ButtonLink
           className={PROFILE_BUTTON_PHONE}

@@ -17,7 +17,8 @@ import useStepNav from '../_lib/useStepNav';
 import useTravel from '../_lib/useTravel';
 import useUsernameForm, { USERNAME_FORM } from '../_lib/useUsernameForm';
 import useWelcomeUrl from '../_lib/useWelcomeUrl';
-import ActionBar, { type PrimaryAction, type QuietAction } from './ActionBar';
+import ActionBar, { type PrimaryAction } from './ActionBar';
+import HistoryFootBar from './HistoryFootBar';
 import StepBody from './StepBody';
 import StepIndicator from './StepIndicator';
 import { StepArrival } from './StepTitle';
@@ -34,7 +35,7 @@ function WelcomeStage(view: WelcomeView) {
   const picked = usePickedCounts();
   const username = useUsernameForm(view.saved, welcome.username);
   const { art, changeTop, setArt, top } = useStageArt(welcome.top);
-  const { dismiss, dismissing, leave } = useFinish(next);
+  const { leave } = useFinish(next);
 
   const { back, forward, index, last, start } = useStepNav({
     go,
@@ -45,10 +46,7 @@ function WelcomeStage(view: WelcomeView) {
   });
   const direction = useTravel(index);
 
-  // Bring in your history is the server's: a sync or Plex connected (a
-  // connect refreshes the page), or setup closed for good
   const counts: Readonly<Record<string, number>> = {
-    history: view.historyDone ? 1 : 0,
     services: services.selected.length,
     watched: picked.watched,
     watching: picked.watching,
@@ -69,28 +67,28 @@ function WelcomeStage(view: WelcomeView) {
         total={steps.length}
       />
     );
-  const quiet: QuietAction | null =
-    step === 'history' && !view.historyDone
-      ? {
-          busy: dismissing,
-          label: WELCOME_COPY.actions.finishWithoutConnecting,
-          onClick: dismiss,
-        }
-      : null;
   const isUsername = step === 'username';
   const { submit } = username;
   const submitUsername = useCallback(() => submit(forward), [forward, submit]);
   const hint = useMemo(() => setupHintOf(welcome.setup), [welcome.setup]);
 
+  // History's leave and line are the server's, read with its passes
   const bar =
-    step === 'intro' ? null : (
+    step === 'intro' ? null : step === 'history' ? (
+      <HistoryFootBar
+        connections={view.connections}
+        done={view.historyDone}
+        last={last}
+        onBack={back}
+        primary={forward}
+      />
+    ) : (
       <ActionBar
         disabled={isUsername && username.blocked}
         label={label}
         last={last}
         onBack={back}
         primary={isUsername ? SUBMIT_USERNAME : forward}
-        quiet={quiet}
       />
     );
   const later = last ? null : <LaterButton onLater={leave} />;

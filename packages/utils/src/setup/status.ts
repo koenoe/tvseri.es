@@ -53,7 +53,7 @@ export type SetupFacts = Readonly<{
 /**
  * Finish setting up, the one rule for the API and its stub (owner decision
  * 15 Dec 2026): shown to every member without a connected app, whatever the
- * account's age, until they connect one (a sync or Plex) or Skip & finish
+ * account's age, until they connect one (a sync or Plex) or close its card
  * (`welcomeDismissedAt`). Both are for good: the first connection is stamped
  * (`appConnectedAt`), so a disconnect doesn't bring the card back (owner
  * rule 16 Dec 2026). A hidden status is drawn nowhere, so a caller may leave

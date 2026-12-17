@@ -1,12 +1,13 @@
 import type { AppSetup } from '@tvseri.es/schemas';
 import Link from 'next/link';
-
 import { buttonStyles } from '@/components/ui/button/buttonStyles';
 import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 import { fill, SETUP_COPY } from '@/lib/welcome/copy';
 import { welcomePath } from '@/lib/welcome/link';
+import SetupClosable from './SetupClosable';
+import SetupCloseButton from './SetupCloseButton';
 import { SetupAura, SetupStage } from './SetupPreview';
 import {
   SETUP_BARS,
@@ -53,64 +54,69 @@ export default function SetupRow({
   const sectionClass = cn('@container', SETUP_HELD_BACK, className);
 
   return (
-    <section
-      aria-label={setup.title}
-      className={sectionClass}
-      data-slot={SETUP_SLOT}
-    >
-      <div className={SETUP_CARD}>
-        <SetupAura next={setup.next} posters={setup.posters} />
+    <SetupClosable setup={setup}>
+      <section
+        aria-label={setup.title}
+        className={sectionClass}
+        data-slot={SETUP_SLOT}
+      >
+        <div className={SETUP_CARD}>
+          <SetupAura next={setup.next} posters={setup.posters} />
 
-        <div className={SETUP_LEFT}>
-          <div className={SETUP_EYEBROW}>
-            <span className="inline-flex items-center gap-2.5 text-title-3 whitespace-nowrap text-white">
-              <span
-                aria-hidden="true"
-                className="size-2 shrink-0 rounded-full bg-cyan shadow-[0_0_9px_rgb(0_255_255/0.75)]"
+          <div className={SETUP_LEFT}>
+            <div className={SETUP_EYEBROW}>
+              <span className="inline-flex items-center gap-2.5 text-title-3 whitespace-nowrap text-white">
+                <span
+                  aria-hidden="true"
+                  className="size-2 shrink-0 rounded-full bg-cyan shadow-[0_0_9px_rgb(0_255_255/0.75)]"
+                />
+                {setup.title}
+              </span>
+              <span className={SETUP_COUNT}>{doneLabel}</span>
+              <span aria-hidden="true" className={SETUP_BARS}>
+                {setup.bars.map((bar) => {
+                  const isNext = !bar.done && bar.part === setup.next;
+                  const barClass = setupBar(bar.done, isNext);
+                  const barState = bar.done ? 'done' : isNext ? 'next' : 'open';
+                  return (
+                    <span
+                      className={barClass}
+                      data-bar={barState}
+                      key={bar.part}
+                    />
+                  );
+                })}
+              </span>
+            </div>
+
+            <div className={SETUP_COPY_WRAP}>
+              <h2 className={SETUP_HEADING}>{setup.heading}</h2>
+              <p className={SETUP_BODY}>{setup.body}</p>
+            </div>
+
+            <Link className={CTA_CLASS} href={href}>
+              <span>{setup.action}</span>
+              <Icon
+                className="transition-transform duration-150 ease-out group-hover:translate-x-0.5"
+                glyph={arrowRightGlyph}
+                size={14}
               />
-              {setup.title}
-            </span>
-            <span className={SETUP_COUNT}>{doneLabel}</span>
-            <span aria-hidden="true" className={SETUP_BARS}>
-              {setup.bars.map((bar) => {
-                const isNext = !bar.done && bar.part === setup.next;
-                const barClass = setupBar(bar.done, isNext);
-                const barState = bar.done ? 'done' : isNext ? 'next' : 'open';
-                return (
-                  <span
-                    className={barClass}
-                    data-bar={barState}
-                    key={bar.part}
-                  />
-                );
-              })}
-            </span>
+            </Link>
           </div>
 
-          <div className={SETUP_COPY_WRAP}>
-            <h2 className={SETUP_HEADING}>{setup.heading}</h2>
-            <p className={SETUP_BODY}>{setup.body}</p>
-          </div>
-
-          <Link className={CTA_CLASS} href={href}>
-            <span>{setup.action}</span>
-            <Icon
-              className="transition-transform duration-150 ease-out group-hover:translate-x-0.5"
-              glyph={arrowRightGlyph}
-              size={14}
+          <div aria-hidden="true" className={SETUP_STAGE}>
+            <SetupStage
+              handle={setup.handle}
+              next={setup.next}
+              posters={setup.posters}
+              services={setup.preview.services}
             />
-          </Link>
+          </div>
+          {/* After the CTA in reading and focus order (the stage is hidden
+            from both); placed top right on the card */}
+          <SetupCloseButton label={setup.close.label} />
         </div>
-
-        <div aria-hidden="true" className={SETUP_STAGE}>
-          <SetupStage
-            handle={setup.handle}
-            next={setup.next}
-            posters={setup.posters}
-            services={setup.preview.services}
-          />
-        </div>
-      </div>
-    </section>
+      </section>
+    </SetupClosable>
   );
 }

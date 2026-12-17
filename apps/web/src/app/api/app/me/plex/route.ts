@@ -7,20 +7,16 @@ import * as v from 'valibot';
 
 import type { ViewerContext } from '@/auth/viewerContext';
 import { isLive, plexLook } from '@/lib/connections/appState';
-import { loadLastShow } from '@/lib/connections/lastShow';
 import { loadPlexStatus, readPlexStatus } from '@/lib/connections/loadPlex';
-import { plexCardPlan } from '@/lib/connections/plexCard';
+import { loadPlexReads, plexCardAnswer } from '@/lib/connections/plexPass';
 import { plexStateOf } from '@/lib/connections/plexState';
-import { PLEX_WORDS } from '@/lib/connections/plexWords';
 import {
   createPlexUrlFor,
   disconnectPlexFor,
   updatePlexFor,
 } from '@/lib/connections/writes';
-
 import { appError, appRoute } from '../../_lib/appRoute';
 import { activityAnswer } from '../../_lib/settings/connectionDetail';
-import { loadPlexReads, plexCardAnswer } from '../../_lib/settings/plexAnswer';
 
 /**
  * Plex in the app: its open card's activity, and its writes, the web's
@@ -39,25 +35,16 @@ const replyFor = async ({
 };
 
 /**
- * `GET /api/app/me/plex`: the live activity (Last scrobble, the week, the
- * latest marks) once a play arrived and while live, as the web's card
- * folds it in. The status must answer.
+ * `GET /api/app/me/plex`: the page's latest marks once a play arrived and
+ * while live. The status must answer.
  */
 export const GET = appRoute(async (viewer): Promise<AppPlexDetail> => {
   const status = await readPlexStatus(viewer.accessToken);
-  const { spotlight } = plexCardPlan(status);
   const live =
     status.connected &&
     isLive(plexLook(plexStateOf(status), status.lastReceivedAt !== null));
-  const show =
-    live && spotlight
-      ? await loadLastShow(spotlight.seriesId, spotlight.title)
-      : null;
   return {
-    activity:
-      status.connected && show
-        ? activityAnswer('Plex', PLEX_WORDS.activityHeading, status, show)
-        : null,
+    activity: status.connected && live ? activityAnswer('Plex', status) : null,
   };
 });
 

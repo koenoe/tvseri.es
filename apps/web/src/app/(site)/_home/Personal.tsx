@@ -4,8 +4,11 @@ import { cookieViewer } from '@/auth/viewerContext';
 import SetupHint from '@/components/setup/SetupHint';
 import SetupRow from '@/components/setup/SetupRow';
 import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
+import { connectedAppHref } from '@/lib/connections/connectedAppHref';
+import { passVars } from '@/lib/connections/passVars';
 import { resolveRegion } from '@/lib/geo';
 import { getHomeConnections } from '@/lib/home/homeConnections';
+import { type HomeSyncStrip, loadSyncStrip } from '@/lib/home/loadSyncStrip';
 import { planSyncNote } from '@/lib/home/syncNote';
 import { setupHintOf } from '@/lib/welcome/setupHint';
 import {
@@ -22,6 +25,8 @@ import HomeHint from './personal/HomeHint';
 import MoreGenreRow from './personal/MoreGenreRow';
 import { ThisWeekEmpty } from './personal/SetupEmpty';
 import SyncNoteLink from './personal/SyncNoteLink';
+import SyncStrip from './personal/SyncStrip';
+import SyncStripAlone from './personal/SyncStripAlone';
 import ThisWeekRow from './personal/ThisWeekRow';
 
 /**
@@ -77,12 +82,35 @@ export async function SetupSlot() {
   );
 }
 
+/** The strip's client props: the pass's colours as CSS, the run only while it runs (the poll's) */
+function syncStripNode({ colours, parts, plan, posters, sync }: HomeSyncStrip) {
+  const posterProps = posters.map(({ poster, seriesId }) => ({
+    poster,
+    seriesId,
+  }));
+  return (
+    <SyncStrip
+      count={plan.count}
+      href={connectedAppHref(plan.service)}
+      kind={plan.kind}
+      line={parts.line}
+      posters={posterProps}
+      service={plan.service}
+      sync={plan.kind === 'running' ? sync : null}
+      title={parts.title}
+      vars={passVars(colours)}
+    />
+  );
+}
+
 /**
  * Continue watching: its tile and lane, else nothing: the sync note has
  * its place in the row's head, never alone. The row's reads start at once from the token, side by side with
  * the profile (`GET /me`), instead of one after the other. What it drew is
  * the next visit's placeholder (`HomeHint`; Continue watching keeps its
- * own, as marks can empty it).
+ * own, as marks can empty it). A first sync's strip heads its side column,
+ * or takes the row's place without it; its status read starts once the
+ * links and the profile are in, beside the row's.
  */
 export async function ContinueWatchingSlot() {
   const ctx = await cookieViewer();
@@ -97,8 +125,25 @@ export async function ContinueWatchingSlot() {
   if (!viewer) {
     return null;
   }
-  const [data, summary] = await Promise.all([continueWatching, connections]);
   const now = Date.now();
+  const stripRead = connections
+    .then((summary) =>
+      summary
+        ? loadSyncStrip(
+            ctx.accessToken,
+            summary,
+            viewer.user.watchProviders ?? [],
+            now,
+          )
+        : null,
+    )
+    // the strip never fails the row
+    .catch(() => null);
+  const [data, summary, strip] = await Promise.all([
+    continueWatching,
+    connections,
+    stripRead,
+  ]);
   const syncNote = summary
     ? planSyncNote({
         connections: summary,
@@ -108,8 +153,15 @@ export async function ContinueWatchingSlot() {
       })
     : null;
   const hasSyncNote = summary === null ? undefined : Boolean(syncNote);
+  const hasSyncStrip = summary === null ? undefined : Boolean(strip);
+  const syncStrip = strip ? syncStripNode(strip) : null;
   if (!data) {
-    return <HomeHint slot="none" syncNote={hasSyncNote} />;
+    return (
+      <>
+        {syncStrip ? <SyncStripAlone>{syncStrip}</SyncStripAlone> : null}
+        <HomeHint slot="none" syncNote={hasSyncNote} syncStrip={hasSyncStrip} />
+      </>
+    );
   }
   const syncNoteNode = syncNote ? <SyncNoteLink note={syncNote} /> : null;
   return (
@@ -117,10 +169,12 @@ export async function ContinueWatchingSlot() {
       count={data.count}
       first={data.first}
       hasSyncNote={hasSyncNote}
+      hasSyncStrip={hasSyncStrip}
       items={data.items}
       now={now}
       second={data.second}
       syncNote={syncNoteNode}
+      syncStrip={syncStrip}
       username={viewer.user.username}
     />
   );

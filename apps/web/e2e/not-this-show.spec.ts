@@ -1,11 +1,12 @@
 import { open } from './helpers';
-import { signInAs } from './helpers/session';
+import { signInAs, stubFault } from './helpers/session';
 import { expect, test } from './helpers/test';
+import { linkedStatus } from './stub-api/fixtures/settings/connectionStatus';
 
 /**
  * Not this show (HS States 4): a sync matched the wrong show; unmarking
  * what it wrote offers Not this show in the toast, which remembers it, and
- * Connected apps lists it under the service, with Forget. Stub viewer
+ * Connected apps lists it on the service's page, with Forget. Stub viewer
  * `alex`: The Bear's S02E06 was written by a Netflix sync.
  */
 test('unmark a synced episode, say Wrong series, then forget it in Connected apps', async ({
@@ -27,8 +28,16 @@ test('unmark a synced episode, say Wrong series, then forget it in Connected app
   ).toBeVisible();
   await expect(toast.getByRole('button', { name: 'Undo' })).toBeVisible();
 
-  // a History tag's link: Netflix's card opens on arrival
+  // a History tag's link: Netflix's pass, linked, opens its page on arrival
+  await stubFault('alex', {
+    body: linkedStatus(),
+    mode: 'answer',
+    path: '/me/connections/netflix',
+  });
   await page.goto('/settings/connected-apps?app=netflix');
+  await expect(
+    page.getByRole('button', { exact: true, name: 'Netflix' }),
+  ).toHaveAttribute('aria-expanded', 'true');
   const list = page.getByRole('region', { name: /^Wrong series 1/ });
   await expect(list.getByText(/^“The Bear” isn’t The Bear/)).toBeVisible();
   await list.getByRole('button', { name: /^Forget / }).click();

@@ -1,10 +1,10 @@
 import type { ConnectionService, ConnectionSummary } from '@tvseri.es/schemas';
-import { plural } from '@tvseri.es/utils';
+import { formatGrouped, plural } from '@tvseri.es/utils';
 
 import { APP_NAMES } from '@/components/brand/appNames';
 import { isSyncing } from '@/lib/connections/syncState';
 
-import { orderConnections } from './syncNote';
+import { orderConnections } from './connectionOrder';
 import type { SyncNotePart } from './syncNoteWords';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -104,4 +104,13 @@ export function syncStripParts(plan: SyncStripPlan): Readonly<{
       { kind: 'text', text: 'first sync done' },
     ],
   };
+}
+
+/**
+ * The words after the count in a part that starts with it ("9 episodes" →
+ * " episodes"), so a client rolls the number alone; null for any other part
+ */
+export function countTail(text: string, count: number): string | null {
+  const lead = `${formatGrouped(count)} `;
+  return text.startsWith(lead) ? text.slice(lead.length - 1) : null;
 }

@@ -3,12 +3,11 @@
 import type { ConnectionUnresolvedPage } from '@tvseri.es/schemas';
 import { pluralNoun } from '@tvseri.es/utils';
 import { useId, useMemo, useRef } from 'react';
-import { appToggleId } from '@/components/connections/AppsAccordion';
+import { appToggleId } from '@/components/connections/appToggleId';
 import {
   OPTION_LINE_CLASS,
   OPTION_TITLE_CLASS,
 } from '@/components/connections/layout';
-import { usePublishReviewCount } from '@/components/connections/reviewCount';
 import { useConnectedService } from '@/components/connections/ServiceContext';
 import RollingCount from '@/components/motion/RollingCount';
 import Button from '@/components/ui/button/Button';
@@ -58,8 +57,6 @@ export default function ServiceReview({
     () => looksWatchedItems(entries, closed),
     [closed, entries],
   );
-  // The sync row above says "N to review" from this, as it changes
-  usePublishReviewCount(service.id, remaining + overflow);
   if (remaining === 0 && overflow === 0) {
     return null;
   }

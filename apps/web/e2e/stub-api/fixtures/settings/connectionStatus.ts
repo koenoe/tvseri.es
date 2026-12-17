@@ -18,3 +18,29 @@ export const NOT_CONNECTED: ConnectionStatus = {
   unresolvedCount: 0,
   week: [],
 };
+
+/** A link that synced an hour ago, its last run done */
+export const linkedStatus = (): ConnectionStatus => {
+  const finishedAt = Date.now() - 3_600_000;
+  return {
+    ...NOT_CONNECTED,
+    connected: true,
+    lastSyncedAt: finishedAt,
+    profileName: 'Sam',
+    status: 'ok',
+    sync: {
+      error: null,
+      films: 0,
+      finishedAt,
+      notThisShow: 0,
+      requestedAt: finishedAt - 100_000,
+      skipped: 0,
+      stalled: false,
+      state: 'ok',
+      unresolved: 0,
+      unresolvedOverflow: 0,
+      written: 3,
+    },
+    total: 120,
+  };
+};

@@ -2,12 +2,11 @@ import type { ReactNode } from 'react';
 
 import cn from '@/lib/cn';
 import type { AppSurface } from '@/lib/connections/appState';
-import type { CardPill } from '@/lib/connections/cardPill';
 import { type AppBrand, brandOf } from '@/lib/connections/services';
 
-/** A header pill's box (the placeholder draws the same) */
-export const APP_PILL_CLASS =
-  'inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-caption font-medium';
+/** A pass's status pill (`passes-spec` §1.1: 24 tall, `caption` 600, padded 10) */
+const APP_PILL_CLASS =
+  'inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-caption font-semibold';
 
 /**
  * A state pill's fill and words fade to the new state's (200ms); the words
@@ -57,16 +56,4 @@ export default function AppPill({
       </span>
     </span>
   );
-}
-
-/** A card's pill from its plan (`cardPill`), or nothing */
-export function StatePill({
-  brand,
-  pill,
-}: Readonly<{ brand: AppBrand; pill: CardPill }>) {
-  return pill ? (
-    <AppPill brand={brand} variant={pill.tone}>
-      {pill.word}
-    </AppPill>
-  ) : null;
 }

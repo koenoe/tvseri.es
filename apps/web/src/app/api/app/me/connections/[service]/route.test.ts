@@ -217,7 +217,7 @@ describe('GET /api/app/me/connections/:service', () => {
     await expectContract('connection-detail', 'waiting', body);
   });
 
-  it('draws the live activity: the spotlight on its show, every mark once for the week', async () => {
+  it('lists the page’s marks: every mark once for the week', async () => {
     const newest = mark(3, NOW - HOUR);
     const older = mark(2, NOW - 26 * HOUR, { episodeTitle: undefined });
     const weekOnly = mark(1, NOW - 50 * HOUR);
@@ -235,20 +235,9 @@ describe('GET /api/app/me/connections/:service', () => {
     const body = await (await detail()).json();
     expect(body.latest).toBeNull();
     expect(body.activity).toMatchObject({
-      heading: 'Last watched',
       latestCount: 2,
-      spotlight: {
-        at: { at: newest.watchedAt, prefix: '', style: 'day-first' },
-        code: 'S01E03',
-        episodeTitle: 'Episode 3',
-      },
-      words: {
-        latest: 'Latest Netflix marks',
-        onDay: 'Netflix marks on {day}',
-        week: 'Your week on Netflix',
-      },
+      words: { latest: 'Latest Netflix marks' },
     });
-    expect(body.activity.show.title).toBe('The Bear');
     expect(
       body.activity.marks.map(
         ({ at, code }: { at: { at: number }; code: string }) => [code, at.at],

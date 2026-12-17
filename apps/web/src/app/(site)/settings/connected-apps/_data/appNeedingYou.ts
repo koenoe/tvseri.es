@@ -23,14 +23,14 @@ type SearchParams = Promise<
 >;
 
 /**
- * The card that opens on arrival: the one a link asked for (`?app=`, it
- * flashes as the one that needs the viewer does), else `loadAppNeedingYou`.
- * Never rejects; read inside each card's boundary, so the page shell never
- * waits on the query.
+ * The pass in front on arrival: the one a link asked for (`?app=`, a
+ * History tag's link), which also opens its page, else the one that needs
+ * the viewer (its face already says why). Never rejects; read inside the
+ * services' boundary, so the page shell never waits on the query.
  */
 export async function loadOpenApp(
   searchParams: SearchParams,
-): Promise<AppBrand | ''> {
-  const asked = appAsked((await searchParams).app);
-  return asked ?? loadAppNeedingYou();
+): Promise<Readonly<{ asked: AppBrand | null; needing: AppBrand | '' }>> {
+  const asked = appAsked((await searchParams).app) ?? null;
+  return { asked, needing: asked === null ? await loadAppNeedingYou() : '' };
 }

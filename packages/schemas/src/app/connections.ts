@@ -184,7 +184,7 @@ const AppConfirmedActionSchema = v.strictObject({
 });
 
 /**
- * Plex's card (`PlexPanel`): a webhook URL the member pastes into Plex,
+ * Plex's card (`PlexPass`, `PlexRow`): a webhook URL the member pastes into Plex,
  * never the token itself (`POST /api/app/me/plex/url` reads it, uncached).
  * `state` words the status line; the surface, pill and steps follow the
  * web's look, where a pause before any play looks like waiting. A write
@@ -480,21 +480,10 @@ export const AppConnectedAppsSchema = v.strictObject({
   groups: v.strictObject({
     /** Plex's group: its heading and what Plex needs ("Needs Plex Pass") */
     mediaServer: v.strictObject({ note: v.string(), title: v.string() }),
-    streaming: v.strictObject({
-      /**
-       * Under the title: "Problems first, then in the order of your
-       * streaming services", the link's words opening Streaming services
-       */
-      hint: v.strictObject({ lead: v.string(), link: v.string() }),
-      title: v.string(),
-    }),
+    streaming: v.strictObject({ title: v.string() }),
   }),
   howItWorks: AppHowItWorksSchema,
   lede: v.string(),
-  /** Where "More you can connect" starts: the first card under it; the count when none is */
-  more: v.pipe(v.number(), v.integer(), v.minValue(0)),
-  /** The card that opens on arrival: the first one the member has to act on; null when none */
-  opens: v.nullable(ConnectionServiceSchema),
   /** Plex's card; null when its status couldn't be read (never "not connected") */
   plex: v.nullable(AppPlexCardSchema),
   /**
@@ -584,13 +573,6 @@ export const AppConnectionKeepInputSchema = v.strictObject({
   at: v.pipe(v.number(), v.integer(), v.minValue(0)),
 });
 
-/** The show behind the latest mark: its art ('' where TMDB has none) */
-const AppLastShowSchema = v.strictObject({
-  backdrop: v.string(),
-  logo: v.string(),
-  title: v.string(),
-});
-
 /** One mark in the live list: "Severance S02E03 · Today, 21:14" */
 const AppConnectionMarkSchema = v.strictObject({
   /** `day-first`; its `at` is what the week buckets */
@@ -603,32 +585,18 @@ const AppConnectionMarkSchema = v.strictObject({
 });
 
 /**
- * A live card's activity (the web's `LiveActivity`): the spotlight on the
- * newest mark over its show's art, the week's bars and the list under them.
- * The phone buckets `marks` into the seven days ending today on its own
- * calendar (`contract/rules/week-bars/`); a pressed day lists its marks,
- * else the first `latestCount`.
+ * A live pass's marks for its page's Latest list, the first `latestCount`
+ * of them (the pass's face carries the last watched and the week). The
+ * phone buckets `marks` into the seven days ending today on its own
+ * calendar (`contract/rules/week-bars/`).
  */
 const AppConnectionActivitySchema = v.strictObject({
-  /** The spotlight's overline: "Last watched" */
-  heading: v.string(),
   latestCount: v.pipe(v.number(), v.integer(), v.minValue(1)),
   /** Newest first, each once: the latest, then the rest of the last 8 days */
   marks: v.pipe(v.array(AppConnectionMarkSchema), v.minLength(1)),
-  show: AppLastShowSchema,
-  spotlight: v.strictObject({
-    /** `day-first`: "Today, 21:14" */
-    at: AppMomentSchema,
-    code: v.string(),
-    episodeTitle: v.nullable(v.string()),
-  }),
   words: v.strictObject({
-    /** The list's label with no day pressed: "Latest Netflix marks" */
+    /** The list's label: "Latest Netflix marks" */
     latest: v.string(),
-    /** A pressed day's list: "Netflix marks on {day}", the day's label */
-    onDay: v.string(),
-    /** The bars' group: "Your week on Netflix" */
-    week: v.string(),
   }),
 });
 
@@ -715,19 +683,7 @@ export type AppPlexUrl = v.InferOutput<typeof AppPlexUrlSchema>;
  * the ones saved by then.
  */
 export const AppWelcomeHistorySchema = v.strictObject({
-  /** "Brought in · {n}", filled, and its posters, newest first (up to 12) */
-  broughtIn: v.strictObject({
-    tiles: v.array(AppPassPosterSchema),
-    title: v.string(),
-  }),
   cards: v.array(AppConnectionCardSchema),
-  /**
-   * The step needs nothing more, as the server says: a service or Plex
-   * connected now or once, or setup closed for good (the web's
-   * `historyDone`): Done in place of Finish without connecting. False when
-   * the setup couldn't be read
-   */
-  done: v.boolean(),
   /** Fold the cards past `shown`: "More services · {n}" and "Fewer services"; null with none past it */
   expand: v.nullable(v.strictObject({ fewer: v.string(), more: v.string() })),
   /**
@@ -746,11 +702,10 @@ export const AppWelcomeHistorySchema = v.strictObject({
     mediaServer: v.strictObject({ note: v.string(), title: v.string() }),
     streaming: v.strictObject({ title: v.string() }),
   }),
-  howItWorks: AppHowItWorksSchema,
   /**
    * The card that opens on its own: one just linked, waiting for its first
-   * sync. Settings' `opens` differs on purpose: this step connects, it
-   * doesn't repair
+   * sync. Settings' card that opens (`appNeedingYou`) differs on purpose:
+   * this step connects, it doesn't repair
    */
   opens: v.nullable(ConnectionServiceSchema),
   plex: v.nullable(AppPlexCardSchema),

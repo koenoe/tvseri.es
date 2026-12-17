@@ -52,6 +52,8 @@ function run(
     year?: number;
     /** The newest year with a share card (`lastCardYear`) */
     cardYear?: number;
+    /** No extension can answer this page (`readRuntime` is null) */
+    extensionMissing?: boolean;
   }> = {},
 ) {
   const attributes = new Map<string, string>();
@@ -89,6 +91,7 @@ function run(
         };
   applyHtmlHints({
     cardYear: options.cardYear ?? 2025,
+    extensionMissing: options.extensionMissing ?? false,
     keys: HINT_KEYS,
     newAccount: options.newAccount ?? false,
     path,
@@ -658,5 +661,31 @@ describe('This week for you hint', () => {
 
   it('says nothing off Home', () => {
     expect(run('/discover', { week: week(0) }).attributes).toEqual({});
+  });
+});
+
+// The ping can't answer before the first paint, but a browser that has no
+// way to reach an extension is known to be missing it there: the extension
+// card's ghost is the missing card, so nothing under it moves when the
+// answer comes (the rail's Brought in jumped down by the card's growth)
+describe('Extension card hint', () => {
+  it('says missing on Connected apps when no extension can answer', () => {
+    expect(
+      run('/settings/connected-apps', { extensionMissing: true }).attributes,
+    ).toEqual({ 'data-extension': 'missing' });
+  });
+
+  it('says nothing when one can, or on another route', () => {
+    expect(run('/settings/connected-apps').attributes).toEqual({});
+    expect(
+      run('/settings/profile', { extensionMissing: true }).attributes,
+    ).toEqual({});
+  });
+
+  it('does not lean on storage', () => {
+    expect(
+      run('/settings/connected-apps', { extensionMissing: true, throws: true })
+        .attributes,
+    ).toEqual({ 'data-extension': 'missing' });
   });
 });

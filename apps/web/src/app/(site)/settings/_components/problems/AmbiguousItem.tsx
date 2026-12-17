@@ -49,7 +49,7 @@ export default function AmbiguousItem({
           <FixDone fix={fix} onUndo={undo} />
         ) : (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-caption text-white/60 max-md:basis-full">
+            <span className="mr-1 text-caption text-white/60 @max-2xl:basis-full">
               {PROBLEM_ITEM_WORDS.pickSeries}
             </span>
             {item.candidates.map((candidate) => (

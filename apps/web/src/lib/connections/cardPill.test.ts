@@ -72,8 +72,8 @@ describe('serviceCardPill: what a closed card’s pill says', () => {
 });
 
 describe('plexCardPill', () => {
-  it('flags a URL the edge refuses, says Connected while live', () => {
-    expect(plexCardPill('broken')).toEqual(NEEDS_YOU);
+  it('says Connected while live, nothing for a URL the edge refuses', () => {
+    expect(plexCardPill('broken')).toBeNull();
     expect(plexCardPill('on')).toEqual({
       tone: 'connected',
       word: 'Connected',

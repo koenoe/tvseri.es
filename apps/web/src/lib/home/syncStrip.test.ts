@@ -2,7 +2,7 @@ import type { ConnectionService, ConnectionSummary } from '@tvseri.es/schemas';
 import { CONNECTION_PROVIDERS } from '@tvseri.es/utils';
 import { describe, expect, it } from 'vitest';
 
-import { planSyncStrip, syncStripParts } from './syncStrip';
+import { countTail, planSyncStrip, syncStripParts } from './syncStrip';
 
 const NOW = Date.UTC(2026, 11, 8, 15, 0);
 const HOUR = 60 * 60 * 1000;
@@ -155,5 +155,18 @@ describe('syncStripParts', () => {
     expect(syncStripParts({ ...plan, count: 1, series: null }).line).toEqual([
       { kind: 'strong', text: '1 episode' },
     ]);
+  });
+});
+
+describe('countTail', () => {
+  it('gives the words after the count, so the count alone can roll', () => {
+    expect(countTail('9 episodes', 9)).toBe(' episodes');
+    expect(countTail('1,204 episodes', 1204)).toBe(' episodes');
+  });
+
+  it('gives null for a part that doesn’t start with the count', () => {
+    expect(countTail('Netflix', 9)).toBeNull();
+    expect(countTail('19 episodes', 9)).toBeNull();
+    expect(countTail('9', 9)).toBeNull();
   });
 });

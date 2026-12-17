@@ -1,16 +1,13 @@
-import {
-  CONNECTION_SERVICES,
-  type ConnectionService,
-  type ConnectionSummary,
-  isManualSync,
-} from '@tvseri.es/schemas';
-import { connectionServiceOf } from '@tvseri.es/utils';
+import { type ConnectionSummary, isManualSync } from '@tvseri.es/schemas';
 
 import { APP_NAMES } from '@/components/brand/appNames';
 import { connectedAppHref } from '@/lib/connections/connectedAppHref';
 import { syncStopped } from '@/lib/connections/syncState';
 import { andList } from '@/lib/format/list';
 import profilePath from '@/lib/routing/profilePath';
+
+import { orderConnections } from './connectionOrder';
+import { planSyncStrip } from './syncStrip';
 
 /** Runs older than this aren't summarised as "last night" on Home. */
 export const RECENT_SYNC_MS = 24 * 60 * 60 * 1000;
@@ -86,20 +83,6 @@ const problemOf = (connection: ConnectionSummary): SyncProblemKind | null => {
     : 'sync-stopped';
 };
 
-export const orderConnections = (
-  connections: ReadonlyArray<ConnectionSummary>,
-  providers: ReadonlyArray<Readonly<{ id: number; name: string }>>,
-): ReadonlyArray<ConnectionSummary> => {
-  const yours = providers.flatMap(
-    (provider) => connectionServiceOf(provider) ?? [],
-  );
-  const rank = (service: ConnectionService) => {
-    const at = yours.indexOf(service);
-    return at === -1 ? yours.length + CONNECTION_SERVICES.indexOf(service) : at;
-  };
-  return [...connections].sort((a, b) => rank(a.service) - rank(b.service));
-};
-
 const didSyncRecently = (connection: ConnectionSummary, now: number) =>
   connection.sync !== null &&
   connection.sync.state === 'ok' &&
@@ -114,7 +97,9 @@ const namesList = (list: ReadonlyArray<ConnectionSummary>) =>
  * Summarises linked connections into one line for Home's Continue watching
  * title row: problems needing action go first (in Connected apps page order),
  * then episodes brought in over the last 24h and open review counts, then a
- * quiet automatic sync.
+ * quiet automatic sync. Nothing but a problem while a first sync's strip shows (its run,
+ * and the rest of the UTC day it ended: `planSyncStrip`): the note takes
+ * over the next day, on the web and in the app alike.
  */
 export function planSyncNote({
   connections,
@@ -152,6 +137,11 @@ export function planSyncNote({
       serviceName,
       tone: 'need',
     };
+  }
+  // A first sync's strip speaks for the services until its day ends; a
+  // problem still says so, as the strip doesn't
+  if (planSyncStrip({ connections, now, providers })) {
+    return null;
   }
 
   const withReview = ordered.filter(

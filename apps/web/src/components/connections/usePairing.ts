@@ -24,13 +24,14 @@ import {
   linkFailureText,
   type RequestAnswer,
   readRequestState,
-  readRuntime,
   sendLinkCode,
 } from '@/lib/extension/extension';
+import { readRuntime } from '@/lib/extension/runtime';
 import { formatClock } from '@/lib/format/clock';
 import { pad2 } from '@/lib/format/pad2';
-import { appToggleId } from './AppsAccordion';
+import { appToggleId, oweAppFocus } from './appToggleId';
 import { announceCodeMinted, onCodeMinted } from './codeMinted';
+import { expectArrival } from './pass/arrival';
 import { readStatus } from './readStatus';
 
 const POLL_MS = 3000;
@@ -87,6 +88,18 @@ const mintCode = async (
 /** Where focus goes when the pairing's own controls leave */
 const focusToggle = (service: ConnectionService) =>
   document.getElementById(appToggleId(service))?.focus();
+
+/**
+ * A link landing: its button takes focus, or (a row, no button while its
+ * code was out) the pass that takes its place in the wallet does
+ */
+const focusLanded = (service: ConnectionService) => {
+  const toggle = document.getElementById(appToggleId(service));
+  toggle?.focus();
+  if (document.activeElement !== toggle) {
+    oweAppFocus(service);
+  }
+};
 
 /**
  * Best effort: the code expires on its own within minutes anyway. Only this
@@ -219,11 +232,13 @@ export default function usePairing(
       // A Sync now's link is the one on screen: the refresh shows its run
       if (connecting) {
         setLinked(toCardStatus(found));
+        // The refresh brings its pass: it rises to the wallet's front (s4)
+        expectArrival(service, { open: false });
       }
       drop();
       router.refresh();
       if (lost) {
-        focusToggle(service);
+        focusLanded(service);
       }
       if (connecting) {
         showToast({ title: `${connectedService(service).name} connected` });

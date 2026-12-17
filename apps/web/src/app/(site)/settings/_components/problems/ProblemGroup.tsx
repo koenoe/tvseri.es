@@ -42,28 +42,28 @@ export default function ProblemGroup({
   const controls = open ? bodyId : undefined;
   return (
     <div
-      className="overflow-hidden rounded-16 bg-white/3.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)]"
+      className="@container overflow-hidden rounded-16 bg-white/3.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)]"
       data-problem-group=""
     >
       <div className="flex flex-wrap items-center">
         <button
           aria-controls={controls}
           aria-expanded={open}
-          className="group/toggle grid min-h-14 min-w-0 flex-1 cursor-pointer grid-cols-[16px_auto_auto_minmax(0,1fr)] items-center gap-3 px-6 text-left focus-visible:outline-2 focus-visible:outline-white focus-visible:-outline-offset-2 max-md:grid-cols-[16px_minmax(0,1fr)_auto] max-md:gap-y-1 max-md:px-4 max-md:py-3"
+          className="group/toggle grid min-h-14 min-w-0 flex-1 cursor-pointer grid-cols-[16px_auto_auto_minmax(0,1fr)] items-center gap-3 px-6 text-left focus-visible:outline-2 focus-visible:outline-white focus-visible:-outline-offset-2 @max-2xl:grid-cols-[16px_minmax(0,1fr)_auto] @max-2xl:gap-y-1 @max-2xl:px-4 @max-2xl:py-3"
           onClick={onToggle}
           type="button"
         >
           <Icon className={chevronClass} glyph={chevronRightGlyph} size={16} />
           <b className="whitespace-nowrap text-body-sm font-semibold">{name}</b>
-          <span className="inline-flex h-5.5 items-center justify-self-start rounded-full bg-white/10 px-2 text-caption font-medium tabular-nums max-md:justify-self-end">
+          <span className="inline-flex h-5.5 items-center justify-self-start rounded-full bg-white/10 px-2 text-caption font-medium tabular-nums @max-2xl:justify-self-end">
             <RollingCount value={count} />
           </span>
-          <span className="justify-self-end truncate text-meta leading-5 text-white/60 max-md:col-start-2 max-md:col-end-[-1] max-md:justify-self-start max-md:whitespace-normal">
+          <span className="justify-self-end truncate text-meta leading-5 text-white/60 @max-2xl:col-start-2 @max-2xl:col-end-[-1] @max-2xl:justify-self-start @max-2xl:whitespace-normal">
             {what}
           </span>
         </button>
         {action ? (
-          <div className="px-6 py-2 has-[[data-asking]]:basis-full has-[[data-asking]]:pt-0 has-[[data-asking]]:pb-3 max-md:w-full max-md:px-4 max-md:pt-0 max-md:pb-3">
+          <div className="px-6 py-2 has-[[data-asking]]:basis-full has-[[data-asking]]:pt-0 has-[[data-asking]]:pb-3 @max-2xl:w-full @max-2xl:px-4 @max-2xl:pt-0 @max-2xl:pb-3">
             {action}
           </div>
         ) : null}
@@ -72,7 +72,7 @@ export default function ProblemGroup({
         {open ? (
           <FoldPresence key="body">
             <div
-              className="flex flex-col px-6 pb-2 max-md:px-4"
+              className="flex flex-col px-6 pb-2 @max-2xl:px-4"
               data-problem-list=""
               id={bodyId}
             >

@@ -4,7 +4,7 @@ import type { TvSeries } from '@tvseri.es/schemas';
 
 import type { StubRoute } from '../types.ts';
 import { settingsRoute as me, type SettingsViewer } from './settings/http.ts';
-import { plexMarks, stubPlexUrlWorks } from './settings/store.ts';
+import { plexStatusOf } from './settings/store.ts';
 import { img, imgPath } from './show/catalog.ts';
 import { fail, isRecord, ok } from './show/http.ts';
 
@@ -24,22 +24,6 @@ const stampAppConnected = (state: SettingsViewer['state']) => {
     ...state.user,
     appConnectedAt: state.user.appConnectedAt ?? Date.now(),
   };
-};
-
-const status = (viewer: SettingsViewer) => {
-  const plex = viewer.state.plex;
-  return plex
-    ? {
-        connected: true,
-        createdAt: plex.createdAt,
-        lastAccount: plex.lastAccount,
-        lastReceivedAt: plex.lastReceivedAt,
-        onlyAccount: plex.onlyAccount,
-        paused: plex.paused,
-        ...plexMarks(plex),
-        urlWorks: stubPlexUrlWorks(),
-      }
-    : { connected: false };
 };
 
 /** The show behind Plex's last scrobble (the Last scrobble panel's backdrop and logo). */
@@ -158,7 +142,7 @@ export const routes: readonly StubRoute[] = [
       } else if (onlyAccountId !== undefined) {
         plex.onlyAccount = plex.lastAccount;
       }
-      return ok(status(viewer));
+      return ok(plexStatusOf(viewer.state.plex));
     }),
     method: 'PATCH',
     path: '/webhook/type/:type',

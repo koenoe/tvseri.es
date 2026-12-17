@@ -12,7 +12,7 @@ import type {
 } from '@tvseri.es/schemas';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { appToggleId } from '@/components/connections/AppsAccordion';
+import { appToggleId } from '@/components/connections/appToggleId';
 import { ServiceProvider } from '@/components/connections/ServiceContext';
 import { spokenLine } from '@/test/spoken';
 import ServiceReview from './ServiceReview';

@@ -109,7 +109,7 @@ export default function ToastCard({
     <div className={card} {...pauseHandlers}>
       <span className={iconClasses}>{icon}</span>
       <p
-        className="line-clamp-2 min-w-0 flex-1 text-body-sm font-medium max-[600px]:leading-5"
+        className="line-clamp-3 min-w-0 flex-1 text-body-sm font-medium max-[600px]:leading-5"
         title={title}
       >
         {title}

@@ -9,8 +9,8 @@ import {
   type ExtensionFound,
   handles,
   pingExtension,
-  readRuntime,
 } from './extension';
+import { readRuntime } from './runtime';
 
 /** `unsupported` is the server's call; `found` is null when nothing answered */
 export type ExtensionPing =

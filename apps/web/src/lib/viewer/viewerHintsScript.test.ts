@@ -53,7 +53,7 @@ afterEach(() => {
 });
 
 describe('the pre-paint script (inlined in every document)', () => {
-  it('stays small: 4,716 bytes minified (SWC, as a production build)', async () => {
+  it('stays small: 4,913 bytes minified (SWC, as a production build)', async () => {
     const swc = await import('next/dist/build/swc');
     await swc.loadBindings();
     const { code } = await swc.minify(viewerHintsScript, {
@@ -78,15 +78,17 @@ describe('the pre-paint script (inlined in every document)', () => {
     // Stats' Share placeholder 191 (`lastCardYear` embedded, its attribute,
     // its clearing, and the owner username check: only the profile owner sees
     // Share), Home's sync-note flag (`data-home-sync`, piggybacked on `slot`)
-    // 58, its In progress rows (`data-home-lane`, the same) 77, Finish setting
+    // 58, a first sync's strip (`data-home-strip`, the same) 56, its In progress rows (`data-home-lane`, the same) 77, Finish setting
     // up's hint 163 (its key in both lists, the read on Home and profiles, the
     // attribute and its clearing; Get started's slot value gone), the one
     // owner check both profile rules share (`profileRole`) 62, the overview's
     // up-next hint (`data-up-next`: its key in both lists, the read, the
-    // attribute and its clearing) 195. The welcome's step
+    // attribute and its clearing) 195, Connected apps' extension hint
+    // (`data-extension`: the runtime check, the attribute and its
+    // clearing) 141. The welcome's step
     // (`data-welcome-step`) is its own page's script (`welcomeStep.ts`), not
     // every document's.
-    expect(code.length).toBeLessThanOrEqual(4720);
+    expect(code.length).toBeLessThanOrEqual(4917);
     // self-contained: no import of a module the embedded source would need
     // (`!important` in its CSS is fine)
     expect(viewerHintsScript).not.toMatch(/\bimport\b|__vite_ssr_import/);

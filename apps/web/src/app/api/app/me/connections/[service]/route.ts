@@ -6,11 +6,10 @@ import {
 import * as v from 'valibot';
 
 import { disconnectWords } from '@/lib/connections/cardWords';
-import { loadLastShow } from '@/lib/connections/lastShow';
 import { loadNotThisShow } from '@/lib/connections/loadNotThisShow';
 import { loadConnectionStatus } from '@/lib/connections/loadStatuses';
 import { loadConnectionUnresolved } from '@/lib/connections/review/loadUnresolved';
-import { isLiveStatus, reviewPlanOf } from '@/lib/connections/serviceCard';
+import { reviewPlanOf } from '@/lib/connections/serviceCard';
 import { connectedService } from '@/lib/connections/services';
 import { disconnectService } from '@/lib/connections/writes';
 
@@ -44,15 +43,13 @@ export const GET = appRoute(
     const remembered = loadNotThisShow(accessToken, service);
     const unresolved = loadConnectionUnresolved(accessToken, service);
     const status = await loadConnectionStatus(accessToken, service);
-    const spotlight = isLiveStatus(status) ? status.recent[0] : undefined;
     const plan = reviewPlanOf(status);
-    const [show, notThisShow, page] = await Promise.all([
-      spotlight ? loadLastShow(spotlight.seriesId, spotlight.title) : null,
+    const [notThisShow, page] = await Promise.all([
       remembered,
       plan?.readPage ? unresolved : null,
     ]);
     return {
-      ...connectionDetailAnswer(service, status, show, notThisShow),
+      ...connectionDetailAnswer(service, status, notThisShow),
       review: connectionReviewAnswer(plan, page),
     };
   },

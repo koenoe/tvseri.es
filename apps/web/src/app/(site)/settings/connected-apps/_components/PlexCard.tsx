@@ -1,19 +1,17 @@
 import 'server-only';
 
-import PlexPanel from '@/components/connections/PlexPanel';
-import { loadLastShow } from '@/lib/connections/lastShow';
+import PlexPass from '@/components/connections/pass/PlexPass';
 import { loadPlexStatus } from '@/lib/connections/loadPlex';
-import { plexCardPlan } from '@/lib/connections/plexCard';
-import { webhookUrlPrefix } from '@/lib/connections/webhookUrl';
-import getBaseUrl from '@/lib/getBaseUrl';
+import { loadPlexReads, plexCardAnswer } from '@/lib/connections/plexPass';
+import { isLinkedPlexCard } from '@/lib/connections/plexPassView';
 import { getSettingsViewer } from '../../_data/session';
-import LiveActivity from './LiveActivity';
 
 /**
- * The Plex card's hole, per user and never cached. Never the webhook token:
- * it is a bearer secret, fetched only on Show or Copy (`revealPlexUrl`). A
- * failed status read throws to the error boundary rather than claim "Not
- * connected".
+ * Plex's pass in the wallet, per user and never cached: the app's card
+ * (`plexCardAnswer`, one rule for both), with its last scrobble's poster
+ * and its week. Never the webhook token: it is a bearer secret, fetched
+ * only on Show or Copy (`revealPlexUrl`). A failed status read throws to
+ * its boundary rather than claim anything.
  */
 export default async function PlexCard() {
   const { accessToken } = await getSettingsViewer();
@@ -21,19 +19,12 @@ export default async function PlexCard() {
   if (!status) {
     throw new Error('Plex status unavailable');
   }
-  const { panel, spotlight } = plexCardPlan(status);
-  const prefix = webhookUrlPrefix(getBaseUrl(), 'plex');
-  const show = spotlight
-    ? await loadLastShow(spotlight.seriesId, spotlight.title)
-    : null;
-  const scrobbles =
-    show && status.connected ? (
-      <LiveActivity
-        app="plex"
-        recent={status.recent}
-        show={show}
-        week={status.week}
-      />
-    ) : null;
-  return <PlexPanel {...panel} prefix={prefix} scrobbles={scrobbles} />;
+  if (!status.connected) {
+    // Unlinked since the wallet was ordered: its row under Media server says so
+    return null;
+  }
+  const card = plexCardAnswer(status, await loadPlexReads(status));
+  return isLinkedPlexCard(card) ? (
+    <PlexPass card={card} lastReceivedAt={status.lastReceivedAt} />
+  ) : null;
 }

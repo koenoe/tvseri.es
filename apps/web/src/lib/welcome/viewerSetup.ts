@@ -27,7 +27,7 @@ export type SetupFacts = Readonly<{
 
 /**
  * Finish setting up is known to be closed for good without asking the API,
- * by the API's own rule (`setupStatusOf`): dismissed (Skip & finish), an app
+ * by the API's own rule (`setupStatusOf`): dismissed (its card closed), an app
  * connected once (`appConnectedAt`), or a streaming service connected now
  * (any stored connection, signed out or not, as the API's `hasLinkedService`
  * counts it). One way only: an open answer is always the API's, and Plex,

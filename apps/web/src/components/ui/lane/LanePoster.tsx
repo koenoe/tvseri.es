@@ -1,8 +1,7 @@
-import Image from 'next/image';
-
 import cn from '@/lib/cn';
+import FallbackImage from '../picture/FallbackImage';
 
-/** A lane row's 2:3 poster (34px in Out now, 40px in a visitor's also-watching row and the calendar's undated tiles, 48px in You both watch, 56px on the airing tickets (Coming up, This week for you)) */
+/** A lane row's 2:3 poster (34px in Out now, 36px in Brought in, 40px in a visitor's also-watching row and the calendar's undated tiles, 48px in You both watch, 56px on the airing tickets (Coming up, This week for you)) */
 export default function LanePoster({
   className,
   src,
@@ -10,7 +9,7 @@ export default function LanePoster({
 }: Readonly<{
   className?: string;
   src: string;
-  width: 34 | 40 | 48 | 56;
+  width: 34 | 36 | 40 | 48 | 56;
 }>) {
   const height = Math.round((width * 3) / 2);
   const classes = cn(
@@ -18,16 +17,21 @@ export default function LanePoster({
     className,
   );
   const style = { height, width };
+  // Empty, or once it fails: the box alone, never a broken image
+  const placeholder = (
+    <span aria-hidden="true" className={classes} style={style} />
+  );
   return src ? (
-    <Image
+    <FallbackImage
       alt=""
       className={classes}
+      fallback={placeholder}
       height={height}
       src={src}
       style={style}
       width={width}
     />
   ) : (
-    <span aria-hidden="true" className={classes} style={style} />
+    placeholder
   );
 }

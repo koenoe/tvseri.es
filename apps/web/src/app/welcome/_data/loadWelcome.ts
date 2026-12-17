@@ -18,6 +18,7 @@ import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import { streamingServices } from '@/lib/watchProviders/streamingServices';
 import { readSetup } from '@/lib/welcome/account';
 import { welcomeAnswer } from '@/lib/welcome/answer';
+import { footBeforeRead } from '@/lib/welcome/historyFoot';
 import { historySettled, setupAnswer } from '@/lib/welcome/setup';
 import { loadWelcomeTop } from '@/lib/welcome/suggestions';
 
@@ -68,11 +69,19 @@ export async function loadWelcome(): Promise<WelcomeData> {
   const picked = user.watchProviders ?? [];
   const facts = browserFactsFrom(headerStore);
   const device = browserDevice(facts);
+  const setup = readSetup(accessToken).catch(() => null);
+  // A failed read still leaves as the page knew: Go to Home once connected
   const connections = loadWelcomeConnections(accessToken, user.role, {
     includeServices: device === 'chromium',
-  }).catch(() => EMPTY_WELCOME_CONNECTIONS);
+  }).catch(async () => {
+    const known = await setup;
+    return {
+      ...EMPTY_WELCOME_CONNECTIONS,
+      foot: footBeforeRead(known ? historySettled(known) : false),
+    };
+  });
   const [status, top, providers] = await Promise.all([
-    readSetup(accessToken).catch(() => null),
+    setup,
     loadWelcomeTop(picked, region).catch(() => null),
     loadRegionProviders(region)
       .then(streamingServices)

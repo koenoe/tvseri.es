@@ -135,11 +135,13 @@ describe('viewportFit CSS ↔ JS parity', () => {
 describe('historyFitCount', () => {
   // Owner rule 16 Dec 2026: the services that fit above the bar with More
   // and Plex's group, at most the answer's three, never one alone
-  it('shows two on a short window and three where Plex still fits under them', () => {
+  it('shows two rows on a short window and three where Plex still fits under them', () => {
     expect(historyFitCount(600, 1440, 3)).toBe(2);
-    expect(historyFitCount(700, 1440, 3)).toBe(2);
     expect(historyFitCount(800, 1440, 3)).toBe(2);
-    expect(historyFitCount(1000, 1440, 3)).toBe(2);
+    expect(historyFitCount(875, 1440, 3)).toBe(2);
+    expect(historyFitCount(876, 1440, 3)).toBe(3);
+    // passes-spec w1: three at 1440×900
+    expect(historyFitCount(900, 1440, 3)).toBe(3);
     expect(historyFitCount(1400, 1440, 3)).toBe(3);
   });
 

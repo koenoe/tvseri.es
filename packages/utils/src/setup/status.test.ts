@@ -35,7 +35,7 @@ describe('setupStatusOf', () => {
   });
 
   // Owner decision 15 Dec: shown to every member without a connected app,
-  // whatever their age, until they connect one or Skip & finish
+  // whatever their age, until they connect one or close its card
   it('hides once connected, and counts the connection as the history', () => {
     expect(
       setupStatusOf(member(), { ...NOTHING, connected: true }),

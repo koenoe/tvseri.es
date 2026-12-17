@@ -4,7 +4,7 @@ import type {
   WebhookStatus,
 } from '@tvseri.es/schemas';
 
-export type PlexPanelStatus = Readonly<{
+type PlexPanelStatus = Readonly<{
   /** The account "Only …" names: the saved one, else the last scrobble's */
   account: ScrobbleAccount | null;
   connected: boolean;

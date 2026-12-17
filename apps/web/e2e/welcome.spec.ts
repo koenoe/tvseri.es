@@ -72,7 +72,9 @@ test.describe('welcome (/welcome)', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Bring in the rest' }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Done for now' }).click();
+    // Nothing linked: the foot leaves as things stand, so Home still
+    // offers Finish setting up (its card's × would close setup for good)
+    await page.getByRole('button', { name: 'Skip to Home' }).click();
 
     await page.waitForURL((url) => url.pathname === '/');
     await expect(page.locator('[data-slot="setup"]')).toBeVisible();

@@ -8,7 +8,6 @@ import {
   type RecentScrobble,
 } from '@tvseri.es/schemas';
 
-import type { LastShow } from '@/lib/connections/lastShow';
 import type { NotThisShowRow } from '@/lib/connections/loadNotThisShow';
 import {
   forgetLabel,
@@ -20,7 +19,6 @@ import {
   markKey,
   marksLabel,
   scrobbleMarks,
-  weekLabel,
 } from '@/lib/connections/scrobbleWeek';
 import { isLiveStatus } from '@/lib/connections/serviceCard';
 import { connectedService } from '@/lib/connections/services';
@@ -32,14 +30,12 @@ const dayFirst = (at: number) =>
   ({ at, prefix: '', style: 'day-first' }) as const;
 
 /**
- * The web's `LiveActivity` as data: the spotlight on the newest mark, every
- * mark once for the week (`scrobbleMarks`), and the words its bars and list
- * are named by. Null without a mark, as the web draws nothing then. A
- * service's card and Plex's alike.
+ * A pass's marks for its page: every mark once for the week
+ * (`scrobbleMarks`) and the list's label. Null without a mark. A service's
+ * pass and Plex's alike.
  */
 export function activityAnswer(
   name: string,
-  heading: string,
   {
     recent,
     week,
@@ -47,14 +43,11 @@ export function activityAnswer(
     recent: ReadonlyArray<RecentScrobble>;
     week: ReadonlyArray<RecentScrobble>;
   }>,
-  show: LastShow,
 ): Activity | null {
-  const latest = recent[0];
-  if (!latest) {
+  if (recent.length === 0) {
     return null;
   }
   return {
-    heading,
     latestCount: recent.length,
     marks: scrobbleMarks(recent, week).map((mark) => ({
       at: dayFirst(mark.watchedAt),
@@ -62,44 +55,25 @@ export function activityAnswer(
       key: markKey(mark),
       title: mark.title,
     })),
-    show: {
-      backdrop: show.backdrop ?? '',
-      logo: show.logo ?? '',
-      title: show.title,
-    },
-    spotlight: {
-      at: dayFirst(latest.watchedAt),
-      code: episodeCode(latest),
-      episodeTitle: latest.episodeTitle ?? null,
-    },
-    words: {
-      latest: marksLabel(name, null),
-      onDay: marksLabel(name, '{day}'),
-      week: weekLabel(name),
-    },
+    words: { latest: marksLabel(name, null) },
   };
 }
 
 /**
- * An open service card's detail, as the web's `ServiceCard` reads it:
- * the live activity once the first sync landed (`show` loaded for its
- * spotlight), else the link's newest entry; the remembered wrong matches
- * whenever there are any. The review list is `connectionReviewAnswer`'s.
+ * An open pass's page: its marks once the first sync landed, else the
+ * link's newest entry; the remembered wrong matches whenever there are
+ * any. The review list is `connectionReviewAnswer`'s.
  */
 export function connectionDetailAnswer(
   service: ConnectionService,
   status: ConnectionStatus,
-  show: LastShow | null,
   notThisShow: ReadonlyArray<NotThisShowRow>,
 ): Omit<AppConnectionDetail, 'review'> {
-  const { copy, name } = connectedService(service);
+  const { name } = connectedService(service);
   const live = isLiveStatus(status);
   const { latest } = status;
   return {
-    activity:
-      live && show
-        ? activityAnswer(name, copy.activityHeading, status, show)
-        : null,
+    activity: live ? activityAnswer(name, status) : null,
     latest:
       !live && latest
         ? {

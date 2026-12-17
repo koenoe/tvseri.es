@@ -9,6 +9,7 @@ import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
 import { EXTENSION_STORE_URL } from '@/lib/extension/extension';
+import { EXTENSION_WORDS } from '@/lib/extension/extensionWords';
 import { useExtensionPing } from '@/lib/extension/useExtension';
 
 import LineSkeleton from './LineSkeleton';
@@ -44,15 +45,15 @@ export default function ExtensionStatusLine({
     state = <LineSkeleton className="w-40" />;
     answer = 'checking';
   } else if (ping.state === 'unsupported') {
-    state = 'Needs Chrome on a computer';
+    state = EXTENSION_WORDS.needsChrome;
     answer = 'unsupported';
   } else if (ping.found) {
-    state = `Installed · ${ping.found.version}`;
+    state = EXTENSION_WORDS.installed(ping.found.version);
     answer = 'installed';
   } else {
     state = (
       <>
-        Not installed ·{' '}
+        {EXTENSION_WORDS.notInstalled} ·{' '}
         <a
           className={LINK}
           href={EXTENSION_STORE_URL}
@@ -72,7 +73,7 @@ export default function ExtensionStatusLine({
       </span>
       <span className={TEXT}>
         <Link className={LINK} href="/extension">
-          Chrome extension
+          {EXTENSION_WORDS.name}
         </Link>
         <span className={EXTENSION_NOTE_DOT}> · </span>
         <span className={answerClass} key={answer}>

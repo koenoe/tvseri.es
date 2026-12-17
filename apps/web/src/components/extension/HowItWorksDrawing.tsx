@@ -24,6 +24,8 @@ const LABEL =
 
 const ACROSS_DRAWING = cn(ACROSS, 'h-auto', styles.build);
 const DOWN_DRAWING = cn(DOWN, 'h-auto', styles.build, styles.phone);
+/** A column's own drawing at any viewport: top to bottom, its full width */
+const COLUMN_DRAWING = cn('block h-auto w-full', styles.build);
 
 const MUTED = 'rgba(255,255,255,.62)';
 const SOFT = 'rgba(255,255,255,.8)';
@@ -307,14 +309,26 @@ function Drawing({
  * Drawn twice, not scaled: across on a computer, top to bottom on a tablet
  * or a phone. Marker ids come from useId, so it may render more than once a
  * page. `late`: mounted after the dialog settled (its chunk came in after
- * the open), so the build starts at once.
+ * the open), so the build starts at once. `column`: a narrow column at any
+ * viewport (Connected apps' rail), top to bottom only.
  */
 export default function HowItWorksDrawing({
+  column = false,
   late = false,
-}: Readonly<{ late?: boolean }>) {
+}: Readonly<{ column?: boolean; late?: boolean }>) {
   const lateMark = late ? '' : undefined;
   // A prefix safe in `url(#…)`: React's ids may carry characters it isn't
   const ids = useId().replace(/[^\w-]/g, '');
+  if (column) {
+    return (
+      <Drawing
+        className={COLUMN_DRAWING}
+        ids={ids}
+        late={lateMark}
+        layout={DOWN_LAYOUT}
+      />
+    );
+  }
   return (
     <>
       <Drawing

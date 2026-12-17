@@ -62,7 +62,6 @@ export function welcomeAnswer({
       continueWith: copy.actions.continueWith,
       done: copy.actions.done,
       doneForNow: copy.actions.doneForNow,
-      finishWithoutConnecting: copy.actions.finishWithoutConnecting,
       later: copy.actions.later,
       offline: copy.actions.offline,
       skip: copy.actions.skip,

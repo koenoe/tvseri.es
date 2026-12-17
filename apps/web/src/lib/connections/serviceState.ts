@@ -119,3 +119,43 @@ export function serviceStatusText(
       return `${named('Syncing')} · last sync `;
   }
 }
+
+/**
+ * A pass's status line (`passes-spec` §4.1), the web's and the app's: a
+ * first sync under way says so, and a steady link leads with its last sync,
+ * the profile after the moment (`at`, worded by the client). Otherwise the
+ * card's words (`serviceStatusText`), the moment only while on.
+ */
+export function passStatusLine(
+  service: ConnectedService,
+  state: ServiceState,
+  {
+    firstRunning,
+    lastSyncedAt,
+    profile,
+    stopped,
+  }: Readonly<{
+    /** A first sync is under way */
+    firstRunning: boolean;
+    lastSyncedAt: number | null;
+    profile: string | null;
+    stopped: boolean;
+  }>,
+): Readonly<{ after: string | null; at: number | null; text: string }> {
+  if (firstRunning) {
+    return {
+      after: null,
+      at: null,
+      text: `Syncing your ${service.name} history now…`,
+    };
+  }
+  const at = state === 'on' ? lastSyncedAt : null;
+  if (state === 'on' && !stopped && !isManualSync(service.id)) {
+    return { after: profile && ` · ${profile}`, at, text: 'Last sync ' };
+  }
+  return {
+    after: null,
+    at,
+    text: serviceStatusText(service, state, profile, stopped),
+  };
+}

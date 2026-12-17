@@ -1,0 +1,94 @@
+/*
+ * Home's first-sync strip: the pass's own ground (`passes-spec` §1.1, the
+ * lit corner drawn wider for the short strip, 130% × 120%) from the
+ * `--pass-*` properties the server sets (`passVars`).
+ */
+.ground {
+  background:
+    radial-gradient(
+      130% 120% at 0% 0%,
+      color-mix(in srgb, var(--pass-brand) var(--pass-lit), transparent) 0%,
+      transparent 62%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--pass-ground), white 7%) 0%,
+      var(--pass-ground) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 10px 24px -14px rgb(0 0 0 / 0.8);
+}
+
+/*
+ * A series the run found since the page drew: it lands from above on the
+ * `move` spring (0.30 s, critically damped, as `linear()`). A transition
+ * from its starting style, so reduced motion keeps the fade alone (the
+ * global rule drops the travel), at the crossfade's pace.
+ */
+.land {
+  transition:
+    translate 368ms var(--spring-move),
+    scale 368ms var(--spring-move),
+    opacity 368ms var(--spring-move);
+  --spring-move: linear(
+    0,
+    0.085 6.25%,
+    0.251 12.5%,
+    0.424 18.75%,
+    0.574 25%,
+    0.693 31.25%,
+    0.784 37.5%,
+    0.85 43.75%,
+    0.897 50%,
+    0.93 56.25%,
+    0.953 62.5%,
+    0.969 68.75%,
+    0.979 75%,
+    0.986 81.25%,
+    0.991 87.5%,
+    0.996 93.75%,
+    1
+  );
+}
+
+@starting-style {
+  .land {
+    opacity: 0;
+    translate: 0 -28px;
+    scale: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .land {
+    transition-duration: 220ms;
+    transition-timing-function: var(--ease-out);
+  }
+}
+
+/*
+ * A run under way: the one thing on the strip that moves at rest, and only
+ * while it runs. Reduced motion ends the ring at once (the global rule), so
+ * the dot stays still.
+ */
+.running::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: white;
+  opacity: 0;
+  animation: run-pulse 1.4s var(--ease-out) infinite;
+}
+
+@keyframes run-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}

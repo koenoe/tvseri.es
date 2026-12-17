@@ -1,25 +1,19 @@
 'use client';
 
-import { AnimatePresence } from 'motion/react';
 import { useState, useTransition } from 'react';
 
-import Button from '@/components/ui/button/Button';
 import Checkbox from '@/components/ui/field/Checkbox';
-import { closeGlyph } from '@/components/ui/icon/glyphs';
 import { showToast } from '@/components/ui/toast/showToast';
 import {
   disconnectConnection,
   keepInServices,
 } from '@/lib/connections/actions';
-import { DANGER_BUTTON, MD_BUTTON } from '@/lib/connections/appButtons';
 import { appErrorText } from '@/lib/connections/appState';
 import { disconnectWords } from '@/lib/connections/cardWords';
-import { appToggleId } from './AppsAccordion';
-import ConfirmRow from './ConfirmRow';
+import { appToggleId, oweAppFocus } from './appToggleId';
+import DangerGroup from './pass/DangerGroup';
 import { useConnectedService } from './ServiceContext';
 import useConfirm from './useConfirm';
-
-const DANGER_CLASSES = `${DANGER_BUTTON} ${MD_BUTTON}`;
 
 /**
  * Disconnect, behind the same confirm row as Plex's. A connected service is
@@ -60,8 +54,11 @@ export default function ServiceAccountActions({
         showToast({ title: appErrorText(name)[result.error], tone: 'error' });
         return;
       }
-      // the card goes back to connecting: its actions leave
+      // the card goes back to connecting: its actions leave. The pass's
+      // head holds focus until the refresh draws the service as a row,
+      // whose button takes it then
       close({ id: appToggleId(id) });
+      oweAppFocus(id);
       onDisconnected();
       const { removedAt } = result.data;
       showToast(
@@ -81,34 +78,23 @@ export default function ServiceAccountActions({
       {words.alsoRemove}
     </Checkbox>
   );
+  const confirm =
+    asking === 'disconnect'
+      ? {
+          choice,
+          label: words.confirm,
+          onCancel: cancel,
+          onConfirm: disconnect,
+          pending,
+        }
+      : null;
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          className={DANGER_CLASSES}
-          icon={closeGlyph}
-          onClick={askDisconnect}
-          ref={disconnectTrigger}
-          variant="tonal"
-        >
-          {words.label}
-        </Button>
-      </div>
-      <AnimatePresence initial={false}>
-        {asking === 'disconnect' ? (
-          <ConfirmRow
-            choice={choice}
-            confirm={words.confirm}
-            key="disconnect"
-            onCancel={cancel}
-            onConfirm={disconnect}
-            pending={pending}
-            tone="danger"
-          >
-            {words.warning}
-          </ConfirmRow>
-        ) : null}
-      </AnimatePresence>
-    </>
+    <DangerGroup
+      confirm={confirm}
+      label={words.label}
+      line={words.warning}
+      onPress={askDisconnect}
+      ref={disconnectTrigger}
+    />
   );
 }

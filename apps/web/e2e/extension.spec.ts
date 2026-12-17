@@ -1,3 +1,4 @@
+import { expectHydrated } from './helpers';
 import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
 import { findOverflow, formatProblems } from './helpers/overflow';
@@ -112,23 +113,34 @@ test.describe('/extension on a phone', () => {
   });
 });
 
+// Once anything is connected (rae: Plex), How it works is a row at the
+// wallet's end that opens the drawing in place, on Settings
+test('How it works opens the drawing in place under the wallet', async ({
+  context,
+  page,
+}) => {
+  await signInAs(context, 'rae');
+  await page.goto('/settings/connected-apps');
+  const row = page.getByRole('button', { exact: true, name: 'How it works' });
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+  await expectHydrated(row);
+  await row.click();
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  const panelId = await row.getAttribute('aria-controls');
+  await expect(
+    page
+      .locator(`[id="${panelId}"]`)
+      .getByRole('img', { name: /How a sign-in moves/ }),
+  ).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/settings/connected-apps');
+  await row.click();
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+});
+
 test.describe('/extension from Connected apps', () => {
   test.beforeEach(async ({ context }) => {
     // nina has no service connected
     await signInAs(context, 'nina');
-  });
-
-  test('a card’s How it works opens the drawing over Settings', async ({
-    page,
-  }) => {
-    await page.goto('/settings/connected-apps');
-    await page.getByRole('button', { name: 'Open Netflix' }).click();
-    await page
-      .getByRole('button', { name: /^How it works\s*\(the extension\)$/ })
-      .click();
-    await expect(howItWorks(page)).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe('/settings/connected-apps');
-    expect(new URL(page.url()).hash).toBe('#how-it-works');
   });
 
   test('the extension’s status line is an instant way to /extension', async ({

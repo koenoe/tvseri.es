@@ -1,6 +1,5 @@
 {
   "activity": {
-    "heading": "Last watched",
     "latestCount": 1,
     "marks": [
       {
@@ -14,24 +13,8 @@
         "title": "The Bear"
       }
     ],
-    "show": {
-      "backdrop": "https://assets.test/img/ep_bear_bd.jpg",
-      "logo": "https://assets.test/img/ep_bear_logo.png",
-      "title": "The Bear"
-    },
-    "spotlight": {
-      "at": {
-        "at": 1794740400000,
-        "prefix": "",
-        "style": "day-first"
-      },
-      "code": "S01E03",
-      "episodeTitle": "Episode 3"
-    },
     "words": {
-      "latest": "Latest Netflix marks",
-      "onDay": "Netflix marks on {day}",
-      "week": "Your week on Netflix"
+      "latest": "Latest Netflix marks"
     }
   },
   "latest": null,

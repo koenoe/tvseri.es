@@ -45,7 +45,7 @@ export function nextSetupPart(status: SetupStatus): SetupPart {
  * Finish setting up, worded: the card on Home and the profile, the account
  * menu's item and the empty states that lead back into the welcome. One
  * builder for the web and the app's answers. null once the API says hidden
- * (a connected app, or Skip & finish: `setupStatusOf`).
+ * (a connected app, or its card closed: `setupStatusOf`).
  */
 export function setupAnswer(
   status: SetupStatus,

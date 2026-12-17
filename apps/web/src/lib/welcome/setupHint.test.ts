@@ -26,6 +26,7 @@ const held = (path: string) => {
   const root = document.createElement('html');
   applyHtmlHints({
     cardYear: 2025,
+    extensionMissing: false,
     keys: HINT_KEYS,
     newAccount: false,
     path,

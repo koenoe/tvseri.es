@@ -1,0 +1,72 @@
+import {
+  formatSinceDay,
+  HOW_FAR_BACK,
+  SINCE_LINES,
+  sinceLine,
+} from './syncScope';
+
+/**
+ * A pass's own words (`passes-spec` §1.1, §4.1), the web's and the app's:
+ * a first sync's arrivals and how far back it reads.
+ */
+export const PASS_WORDS = {
+  broughtIn: {
+    empty: 'Series it finds land here.',
+    title: 'Brought in',
+  },
+  /** The first sync's scope: its row before it, the page's row after */
+  /** A row whose service this extension's version can't link yet */
+  needsUpdate: 'Needs the extension’s update',
+  notConnected: 'Not connected',
+  /** A code is with the extension: the member confirms in its popup */
+  waiting: 'Waiting for you in the extension',
+} as const;
+
+/** The pass while its link lands, before the server shows it */
+export const issuingLine = (name: string) => `Connecting ${name}…`;
+
+/** "Brought in · 3"; no number on a run from before series were counted */
+export const broughtInTitle = (count: number | null) =>
+  count === null
+    ? PASS_WORDS.broughtIn.title
+    : `${PASS_WORDS.broughtIn.title} · ${count}`;
+
+/**
+ * A first sync under way, how far back it reads: the day (`at`, worded by
+ * the client into `{day}`) or Everything's line, as How far back worded the
+ * choice; null for a run that isn't a first sync
+ */
+export function firstSyncSince(
+  sync: Readonly<{ since?: number | null }>,
+  {
+    everything,
+    total,
+  }: Readonly<{ everything: string | undefined; total: number | null }>,
+): Readonly<{ at: number | null; line: string; title: string }> | null {
+  if (sync.since === undefined) {
+    return null;
+  }
+  return {
+    at: sync.since,
+    line:
+      sync.since === null
+        ? sinceLine({ kind: 'everything' }, null, total, everything)
+        : SINCE_LINES.since,
+    title: HOW_FAR_BACK,
+  };
+}
+
+/** "From {day} to today." with the day on this clock; Everything's line as sent */
+export const sinceText = (
+  since: Readonly<{ at: number | null; line: string }>,
+) =>
+  since.at === null
+    ? since.line
+    : since.line.replace('{day}', formatSinceDay(since.at));
+
+/** Never "No sync has run yet." beside a last sync whose run's record is gone */
+export const syncLead = (
+  lead: string | null,
+  sync: unknown,
+  lastSyncedAt: number | null | undefined,
+) => (sync === null && lastSyncedAt != null ? null : lead);

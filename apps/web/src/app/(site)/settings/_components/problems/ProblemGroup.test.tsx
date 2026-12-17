@@ -124,6 +124,30 @@ describe('ProblemGroup', () => {
       'items',
     );
   });
+  // In a pass's page the group is the wallet's 420 wide on a computer: laid
+  // out by the window, its header kept one row and the line overlapped the
+  // name and count. It stacks by its own width instead
+  it('lays its header out by its own width, never the window’s', () => {
+    const { container } = render(
+      <ProblemGroup
+        bodyId="import-group-ambiguous"
+        count={1}
+        name="Which series?"
+        onToggle={vi.fn()}
+        open
+        what="Pick the right one and its episodes come in"
+      >
+        <p>items</p>
+      </ProblemGroup>,
+    );
+    const group = container.querySelector('[data-problem-group]');
+    expect(group?.classList).toContain('@container');
+    expect(group?.innerHTML).not.toMatch(/\bmax-md:/);
+    const header = screen.getByRole('button', { name: /Which series\?/ });
+    expect(header.className).toContain(
+      '@max-2xl:grid-cols-[16px_minmax(0,1fr)_auto]',
+    );
+  });
 });
 
 describe('AmbiguousItem', () => {

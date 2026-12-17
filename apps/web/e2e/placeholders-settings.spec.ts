@@ -1,4 +1,3 @@
-import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { expectHydrated, open } from './helpers';
 import { watchRequests } from './helpers/network';
 import {
@@ -11,7 +10,10 @@ import { measureNoScriptParity } from './helpers/placeholders';
 import { prefetched } from './helpers/prefetched';
 import { releaseHeld, signInAs, stubFault } from './helpers/session';
 import { expect, type Locator, test } from './helpers/test';
-import { NOT_CONNECTED } from './stub-api/fixtures/settings/connectionStatus';
+import {
+  linkedStatus,
+  NOT_CONNECTED,
+} from './stub-api/fixtures/settings/connectionStatus';
 
 // Shell mechanism: JavaScript off (`helpers/placeholders.ts`): the fallback depends on viewer hints a pre-paint script sets, so it is read raw.
 
@@ -68,32 +70,6 @@ for (const viewport of SIZES) {
   });
 }
 
-/** A Netflix link that synced an hour ago (its row: a line and ↗) */
-const linked = (): ConnectionStatus => {
-  const finishedAt = Date.now() - 3_600_000;
-  return {
-    ...NOT_CONNECTED,
-    connected: true,
-    lastSyncedAt: finishedAt,
-    profileName: 'Sam',
-    status: 'ok',
-    sync: {
-      error: null,
-      films: 0,
-      finishedAt,
-      notThisShow: 0,
-      requestedAt: finishedAt - 100_000,
-      skipped: 0,
-      stalled: false,
-      state: 'ok',
-      unresolved: 0,
-      unresolvedOverflow: 0,
-      written: 3,
-    },
-    total: 120,
-  };
-};
-
 const box = async (locator: Locator) => {
   const rect = await locator.boundingBox();
   expect(rect, 'the row’s name has no box').not.toBeNull();
@@ -137,7 +113,7 @@ for (const width of [390]) {
       await fetches.settled();
       // its status is held back until the ghosts have been read
       await stubFault('alex', {
-        body: world === 'linked' ? linked() : NOT_CONNECTED,
+        body: world === 'linked' ? linkedStatus() : NOT_CONNECTED,
         held: true,
         mode: 'answer',
         path: '/me/connections/netflix',

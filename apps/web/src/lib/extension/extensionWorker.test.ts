@@ -8,7 +8,8 @@ import {
   vi,
 } from 'vitest';
 
-import { type ChromeRuntime, readRequestState } from './extension';
+import { readRequestState } from './extension';
+import type { ChromeRuntime } from './runtime';
 
 /**
  * The extension's service worker (apps/extension/background.js), run as

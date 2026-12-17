@@ -21,6 +21,7 @@ const home = () => {
   const root = document.createElement('html');
   applyHtmlHints({
     cardYear: 2025,
+    extensionMissing: false,
     keys: HINT_KEYS,
     newAccount: false,
     path: '/',
@@ -102,6 +103,50 @@ describe('persistHomeHint: Continue watching’s slot', () => {
       sync: false,
       week: null,
     });
+  });
+});
+
+describe('persistHomeHint: a first sync’s strip', () => {
+  /** Whether the pre-paint script holds the strip's place */
+  const strip = () => {
+    const root = document.createElement('html');
+    applyHtmlHints({
+      cardYear: 2025,
+      extensionMissing: false,
+      keys: HINT_KEYS,
+      newAccount: false,
+      path: '/',
+      role: profileRole,
+      root,
+      storage: window.localStorage,
+      user: 'kit',
+      viewerKeys: VIEWER_HINT_KEYS,
+      year: 2026,
+    });
+    return root.hasAttribute('data-home-strip');
+  };
+
+  it('holds the strip’s place after a visit that drew it, with or without the row', () => {
+    persistHomeHint('kit', { slot: 'continue', syncStrip: true });
+    expect(strip()).toBe(true);
+    persistHomeHint('kit', { slot: 'none', syncStrip: true });
+    expect(strip()).toBe(true);
+    expect(home().slot).toBe('none');
+  });
+
+  it('drops it once a visit drew none, and keeps it when the links weren’t read', () => {
+    persistHomeHint('kit', { slot: 'continue', syncStrip: true });
+    persistHomeHint('kit', { slot: 'continue' });
+    expect(strip()).toBe(true);
+    persistHomeHint('kit', { slot: 'continue', syncStrip: false });
+    expect(strip()).toBe(false);
+  });
+
+  it('keeps the sync note beside it', () => {
+    persistHomeHint('kit', { slot: 'continue', syncNote: true });
+    persistHomeHint('kit', { slot: 'continue', syncStrip: true });
+    expect(home().sync).toBe(true);
+    expect(strip()).toBe(true);
   });
 });
 

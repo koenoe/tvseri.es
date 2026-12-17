@@ -154,8 +154,32 @@ export function syncLine(
   }
 }
 
-const countText = ({ count, words }: SyncCount): string =>
+const countText = ({ count, words }: Pick<SyncCount, 'count' | 'words'>) =>
   count === null ? words : `${formatGrouped(count)} ${words}`;
+
+type LineCount = Pick<SyncCount, 'count' | 'words'> &
+  Readonly<{ key?: string }>;
+
+/**
+ * A run's counts as one line: "12 new episodes from 3 series · 1,203
+ * already watched"; the page's Sync group under the last sync, and what a
+ * reader hears. `series`: the run's (`card.sync.series`), null before they
+ * were counted
+ */
+export const countsLine = (
+  counts: ReadonlyArray<LineCount>,
+  series: number | null = null,
+): string =>
+  counts
+    .map((count) =>
+      count.key === 'written' &&
+      count.count !== null &&
+      series !== null &&
+      series > 0
+        ? `${countText(count)} from ${formatGrouped(series)} series`
+        : countText(count),
+    )
+    .join(' · ');
 
 /** The sync line as one string (what a screen reader hears) */
 export function syncResultLine(
@@ -165,5 +189,5 @@ export function syncResultLine(
   toReview?: number,
 ): string {
   const { counts, lead } = syncLine(service, sync, reconnecting, toReview);
-  return [lead, ...counts.map(countText)].filter(Boolean).join(' · ');
+  return [lead, countsLine(counts)].filter(Boolean).join(' · ');
 }

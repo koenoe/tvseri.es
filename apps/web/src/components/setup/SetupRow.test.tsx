@@ -1,14 +1,33 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { SETUP_PARTS, type SetupStatus } from '@tvseri.es/schemas';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { showToast } from '@/components/ui/toast/showToast';
+import { SAVE_FAILED } from '@/lib/actions/saveFailed';
+import { dismissWelcome } from '@/lib/welcome/actions';
 
 import { setupAnswer } from '@/lib/welcome/setup';
 
 import SetupRow from './SetupRow';
 
-afterEach(cleanup);
+vi.mock('@/lib/welcome/actions', () => ({
+  dismissWelcome: vi.fn(async () => ({ data: undefined, ok: true })),
+}));
+vi.mock('@/components/ui/toast/showToast', () => ({ showToast: vi.fn() }));
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
 const status = (done: ReadonlyArray<string>): SetupStatus => ({
   doneCount: done.length,
@@ -134,5 +153,59 @@ describe('SetupRow', () => {
     cleanup();
     const bare = draw(history);
     expect(bare.querySelectorAll('img')).toHaveLength(0);
+  });
+});
+
+// `passes-spec` §1.9: the × closes setup for good, with Undo in its toast
+describe('SetupRow’s close', () => {
+  const card = () =>
+    screen.queryByRole('region', { name: 'Finish setting up' });
+
+  it('comes after the CTA, named for what it closes', () => {
+    const row = draw(['services']);
+    const cta = within(row).getByRole('link', { name: /./ });
+    const close = within(row).getByRole('button', {
+      name: 'Close Finish setting up',
+    });
+    expect(
+      cta.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('closes setup for good, says so with Undo, and Undo brings it back', async () => {
+    draw(['services']);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Close Finish setting up' }),
+      );
+    });
+    expect(dismissWelcome).toHaveBeenCalledWith(true);
+    const [[toast]] = vi.mocked(showToast).mock.calls as unknown as [
+      [{ action: { label: string; onClick: () => void }; title: string }],
+    ];
+    expect(toast.title).toBe(
+      'Setup closed. You can connect a service any time in Settings.',
+    );
+    expect(toast.action.label).toBe('Undo');
+    await act(async () => toast.action.onClick());
+    expect(dismissWelcome).toHaveBeenLastCalledWith(false);
+    expect(card()).not.toBeNull();
+  });
+
+  it('comes back, saying so, when the close didn’t save', async () => {
+    vi.mocked(dismissWelcome).mockResolvedValueOnce({
+      error: 'unavailable',
+      ok: false,
+    } as never);
+    draw(['services']);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Close Finish setting up' }),
+      );
+    });
+    expect(card()).not.toBeNull();
+    expect(vi.mocked(showToast)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: SAVE_FAILED, tone: 'error' }),
+    );
   });
 });

@@ -8,9 +8,10 @@ import {
   extensionGlyph,
   historyGlyph,
 } from '@/components/ui/icon/glyphs';
-import { focusOnMount } from '@/lib/a11y/focusOnMount';
+import { focusOnMountIfLost } from '@/lib/a11y/focusOnMount';
 import { ignoreKeyRepeat } from '@/lib/a11y/ignoreKeyRepeat';
 import { MD_BUTTON } from '@/lib/connections/appButtons';
+import { EXTENSION_WORDS } from '@/lib/extension/extensionWords';
 import ConfirmInExtension from './ConfirmInExtension';
 import HowItWorks from './HowItWorks';
 import LinkCodeField from './LinkCodeField';
@@ -49,6 +50,7 @@ function PairingLead({
         className={LEAD_BUTTON}
         icon={historyGlyph}
         onClick={onRenew}
+        ref={focusOnMountIfLost}
         variant="tonal"
       >
         Get a new code
@@ -62,7 +64,7 @@ function PairingLead({
       onClick={onReopen}
       variant="tonal"
     >
-      Open the extension
+      {EXTENSION_WORDS.open}
     </Button>
   ) : null;
 }
@@ -96,19 +98,12 @@ export default function ServicePairingBody({
   onReopen: () => void;
 }>) {
   const { copy } = useConnectedService();
-  // An expired code's notice no longer applies: a new code is the way on
+  // An expired code's notice no longer applies: a new code is the way on.
+  // Said aloud by the pairing's own live region (`PassPairing`), which
+  // outlives this body
   const shown = expired ? null : notice;
-  // Empty, it is out of the flow (no gap) but stays in the tree, so its
-  // first words are announced
+  // Empty, it is out of the flow (no gap)
   const noticeClass = shown ? 'text-meta text-white/80' : 'sr-only';
-  // The confirm block takes the code's place silently, and the strike on
-  // an expired code is drawn: say each once here
-  let spoken = shown;
-  if (expired) {
-    spoken = 'Code expired. Get a new code.';
-  } else if (!shown && confirming) {
-    spoken = 'Confirm in the extension, top right of Chrome';
-  }
   const group = confirming ? CODE_GROUP : CODE_GROUP_BEFORE_STEPS;
   return (
     <>
@@ -124,13 +119,11 @@ export default function ServicePairingBody({
             />
           )}
         </SwapIn>
-        <p aria-live="polite" className={noticeClass}>
-          {spoken}
-        </p>
+        <p className={noticeClass}>{shown}</p>
       </div>
       {confirming ? null : <SetupSteps lines={copy.steps} />}
-      {/* Focus arrives on Cancel from a press (Connect, Get a new code):
-          Enter held there mustn't press it too */}
+      {/* Focus can arrive here under a held Enter (the card it was in
+          swapped for this one): a repeat mustn't press what it reached */}
       <div
         className="flex flex-wrap items-center gap-2"
         data-pairing=""
@@ -142,14 +135,15 @@ export default function ServicePairingBody({
           onRenew={onRenew}
           onReopen={onReopen}
         />
-        {/* Keyed by the code: each new code (Connect, Get a new code)
-            puts focus here, where the button pressed has gone */}
+        {/* This body takes the rail card's place as its code runs out or
+            the extension refuses it: focus that left with that card comes
+            here (Get a new code first), never from elsewhere */}
         <Button
           className={MD_BUTTON}
           icon={closeGlyph}
           key={code}
           onClick={onCancel}
-          ref={focusOnMount}
+          ref={focusOnMountIfLost}
           variant={expired || confirming ? 'quiet' : 'tonal'}
         >
           Cancel

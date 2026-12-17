@@ -17,7 +17,8 @@ export const SETUP_CARD = cn(
 export const SETUP_LEFT =
   'relative z-2 flex min-w-0 flex-col items-start justify-center gap-4';
 
-export const SETUP_EYEBROW = 'flex flex-wrap items-center gap-x-3 gap-y-2';
+/** 36 clear on its right: the title, count and bars wrap before the × */
+export const SETUP_EYEBROW = 'flex flex-wrap items-center gap-x-3 gap-y-2 pr-9';
 
 export const SETUP_COPY_WRAP = 'flex flex-col gap-1.5';
 /** The step's heading, its body and the done count: the card's and its ghost's */

@@ -3,42 +3,21 @@
 import { type ReactNode, useId } from 'react';
 
 import AddToChrome from '@/components/extension/AddToChrome';
+import UpdateExtension from '@/components/extension/UpdateExtension';
 import Button from '@/components/ui/button/Button';
-import ButtonLink from '@/components/ui/button/ButtonLink';
 import { ButtonFace } from '@/components/ui/ghost/ghosts';
-import {
-  plugGlyph,
-  refreshGlyph,
-  updateGlyph,
-} from '@/components/ui/icon/glyphs';
+import { plugGlyph, refreshGlyph } from '@/components/ui/icon/glyphs';
 import { PRIMARY_BUTTON } from '@/lib/connections/appButtons';
 import type { ExtensionCheck } from '@/lib/extension/extension';
-import FlashTarget from './motion/NeedsYouFlash';
+import {
+  type ExtensionVerb,
+  waitingReasons,
+} from '@/lib/extension/extensionWords';
 import { useConnectedService } from './ServiceContext';
 
 const ROW = 'flex flex-wrap items-center gap-2';
 
-/**
- * What the extension is needed for: a Connect, or a manual-sync service's
- * Sync now (Disney+), which goes through it each time
- */
-type Verb = 'connect' | 'sync';
-
 const GLYPH = { connect: plugGlyph, sync: refreshGlyph } as const;
-
-/** Why the action waits, while the extension can't take it */
-const reasonsFor = (verb: Verb, name: string, unavailable: string) =>
-  verb === 'connect'
-    ? {
-        missing: 'Add the extension to Chrome first, then connect here.',
-        outdated: `This version of the extension can’t connect ${name} yet. Update it first.`,
-        unsupported: unavailable,
-      }
-    : {
-        missing: 'Add the extension to Chrome first, then sync here.',
-        outdated: `This version of the extension can’t sync ${name} yet. Update it first.`,
-        unsupported: 'Sync it from Chrome on a computer.',
-      };
 
 /**
  * Connect, once the extension is installed. Without it (or with one too old
@@ -62,18 +41,20 @@ export default function ServiceConnectActions({
   label: string;
   onConnect: () => void;
   pending: boolean;
-  verb?: Verb;
+  verb?: ExtensionVerb;
 }>) {
   const { copy, name } = useConnectedService();
   const reasonId = useId();
-  const reasons = reasonsFor(verb, name, copy.unavailable);
+  const reasons = waitingReasons(verb, name);
+  const unsupported =
+    verb === 'connect'
+      ? copy.unavailable
+      : 'Sync it from Chrome on a computer.';
   const glyph = GLYPH[verb];
   if (extension === 'unsupported') {
     return (
       <>
-        <p className="text-meta text-pretty text-white/80">
-          {reasons.unsupported}
-        </p>
+        <p className="text-meta text-pretty text-white/80">{unsupported}</p>
         {children ? <div className={ROW}>{children}</div> : null}
       </>
     );
@@ -98,17 +79,15 @@ export default function ServiceConnectActions({
   if (extension === 'present') {
     return (
       <div className={ROW}>
-        <FlashTarget>
-          <Button
-            className={PRIMARY_BUTTON}
-            icon={glyph}
-            onClick={onConnect}
-            pending={pending}
-            variant="primary"
-          >
-            {label}
-          </Button>
-        </FlashTarget>
+        <Button
+          className={PRIMARY_BUTTON}
+          icon={glyph}
+          onClick={onConnect}
+          pending={pending}
+          variant="primary"
+        >
+          {label}
+        </Button>
         {children}
       </div>
     );
@@ -117,20 +96,11 @@ export default function ServiceConnectActions({
   return (
     <div className="flex flex-col gap-3">
       <div className={ROW}>
-        <FlashTarget>
-          {extension === 'outdated' ? (
-            <ButtonLink
-              className={PRIMARY_BUTTON}
-              href="/extension"
-              icon={updateGlyph}
-              variant="primary"
-            >
-              Update the extension
-            </ButtonLink>
-          ) : (
-            <AddToChrome className={PRIMARY_BUTTON} />
-          )}
-        </FlashTarget>
+        {extension === 'outdated' ? (
+          <UpdateExtension className={PRIMARY_BUTTON} />
+        ) : (
+          <AddToChrome className={PRIMARY_BUTTON} />
+        )}
         <Button
           aria-describedby={reasonId}
           disabled

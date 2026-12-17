@@ -1,7 +1,7 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 import { isSyncing, syncStopped } from '@/lib/connections/syncState';
-import { pollDelay, syncLine, syncResultLine } from './serviceSync';
+import { countsLine, pollDelay, syncLine, syncResultLine } from './serviceSync';
 import { BBC_IPLAYER } from './services/bbc';
 import { DISNEY_PLUS } from './services/disney';
 import { NETFLIX } from './services/netflix';
@@ -219,5 +219,46 @@ describe('a run whose token ran out', () => {
     expect(syncResultLine(DISNEY_PLUS, expired)).toBe(
       'Disney+’s sign-in ran out before this sync finished. Press Sync now to sync again: it picks up where it stopped.',
     );
+  });
+});
+
+describe('countsLine', () => {
+  it('joins a run’s counts, grouping their numbers', () => {
+    expect(
+      countsLine([
+        { count: 12, words: 'new episodes' },
+        { count: 1203, words: 'already watched' },
+      ]),
+    ).toBe('12 new episodes · 1,203 already watched');
+  });
+
+  it('says a count with no number by its words alone', () => {
+    expect(countsLine([{ count: null, words: 'No new episodes' }])).toBe(
+      'No new episodes',
+    );
+  });
+
+  it('is empty for no counts', () => {
+    expect(countsLine([])).toBe('');
+  });
+
+  // A finished run's series (`card.sync.series`), on the new episodes only
+  it('says how many series the new episodes came from', () => {
+    const counts = [
+      { count: 12, key: 'written', words: 'new episodes' },
+      { count: 1203, key: 'skipped', words: 'already watched' },
+    ] as const;
+    expect(countsLine(counts, 3)).toBe(
+      '12 new episodes from 3 series · 1,203 already watched',
+    );
+    expect(countsLine(counts, null)).toBe(
+      '12 new episodes · 1,203 already watched',
+    );
+    expect(
+      countsLine(
+        [{ count: null, key: 'written', words: 'No new episodes' }],
+        0,
+      ),
+    ).toBe('No new episodes');
   });
 });

@@ -1,9 +1,6 @@
 import type { CSSProperties } from 'react';
 
-import { EASE_OUT, SHEET_EASE } from '@/components/motion/ease';
-
 import { clampLeft, type Size } from '../popover/place';
-import type { PanelMotion } from './dialogMotion';
 
 /**
  * A dialog opened from a control sits by it on desktop (phones keep the
@@ -31,23 +28,3 @@ export const atPointVars = (point: Point) =>
     '--at-left': `${point.left}px`,
     '--at-top': `${point.top}px`,
   }) as CSSProperties;
-
-/**
- * Its motion on desktop: it grows from the control's corner (`origin`, from the
- * panel's top left). Phones keep the sheet's rise. With reduced motion the
- * scale snaps and the fade stays.
- */
-export const atPointMotion = (origin: Point): PanelMotion => ({
-  animate: {
-    opacity: 1,
-    scale: 1,
-    transition: { duration: 0.2, ease: SHEET_EASE },
-  },
-  exit: {
-    opacity: 0,
-    scale: 0.96,
-    transition: { duration: 0.12, ease: EASE_OUT },
-  },
-  initial: { opacity: 0, scale: 0.96 },
-  style: { originX: `${origin.left}px`, originY: `${origin.top}px` },
-});

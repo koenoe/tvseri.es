@@ -23,15 +23,14 @@ const MASK_GRADIENT =
   'h-full [mask-image:linear-gradient(to_bottom,transparent_0,transparent_calc(var(--welcome-top)-16px),#000_calc(var(--welcome-top)+24px),#000_calc(100%-var(--welcome-foot)),transparent_calc(100%-var(--welcome-clear,0px)))]';
 
 /**
- * The bar's quiet action (`data-quiet`) has no surface of its own: stacked
- * over Back and the primary on phones, at the bar's left from md, where the
+ * The bar's line (`data-quiet`) has no surface of its own: stacked over
+ * Back and the primary on phones, at the bar's left from md, where the
  * column runs under it until ~1240px. Content is gone (`--welcome-clear`)
- * before it reaches the bar's row, and on phones the room under the last row
- * grows by it. The static shell holds every step's ghost, so its quiet ghost
- * (`data-shell-quiet`) counts only on the last step, the one it is on
+ * before it reaches the bar's row, and on phones the room under the last
+ * row grows by it
  */
 const QUIET_FOOT =
-  '[:root:is(:has([data-quiet]),[data-welcome-step=history]:has([data-shell-quiet]))_&]:[--welcome-foot:176px] [:root:is(:has([data-quiet]),[data-welcome-step=history]:has([data-shell-quiet]))_&]:[--welcome-clear:120px] md:[:root:is(:has([data-quiet]),[data-welcome-step=history]:has([data-shell-quiet]))_&]:[--welcome-foot:144px] md:[:root:is(:has([data-quiet]),[data-welcome-step=history]:has([data-shell-quiet]))_&]:[--welcome-clear:96px]';
+  '[:root:has([data-quiet])_&]:[--welcome-foot:176px] [:root:has([data-quiet])_&]:[--welcome-clear:120px] md:[:root:has([data-quiet])_&]:[--welcome-foot:144px] md:[:root:has([data-quiet])_&]:[--welcome-clear:96px]';
 
 export const SCROLL_MASK = cn(
   MASK_GRADIENT,
@@ -49,7 +48,7 @@ const COLUMN =
 
 /** Room under the last row for the pinned bottom pills and fade */
 const FOOT_ROOM =
-  'pb-32 md:pb-36 max-md:[:root:is(:has([data-quiet]),[data-welcome-step=history]:has([data-shell-quiet]))_&]:pb-[184px]';
+  'pb-32 md:pb-36 max-md:[:root:has([data-quiet])_&]:pb-[184px]';
 
 /** Short steps (Services, Username, History) centre vertically when they fit */
 const CENTERED = cn('min-h-full justify-center', FOOT_ROOM);

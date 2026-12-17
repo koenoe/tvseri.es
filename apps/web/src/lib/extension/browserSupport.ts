@@ -46,8 +46,11 @@ export function browserDevice({
     : 'computer';
 }
 
+export const supportOn = (device: BrowserDevice): BrowserSupport =>
+  device === 'chromium' ? 'supported' : 'unsupported';
+
 export const browserSupport = (facts: BrowserFacts): BrowserSupport =>
-  browserDevice(facts) === 'chromium' ? 'supported' : 'unsupported';
+  supportOn(browserDevice(facts));
 
 type HeaderReader = Readonly<{ get: (name: string) => string | null }>;
 

@@ -1,6 +1,8 @@
 import {
   CONNECTION_SERVICES,
   type ConnectionService,
+  type ConnectionStatus,
+  type ConnectionUnresolved,
   type NotThisShow,
   type User,
   type WebhookStatus,
@@ -17,10 +19,10 @@ import { providerInputs } from './settings/providerInput.ts';
 import {
   allSettingsUsers,
   meOf,
-  plexMarks,
+  plexStatusOf,
   providersFor,
   settingsOf,
-  stubPlexUrlWorks,
+  stagePlex,
 } from './settings/store.ts';
 import { findShow } from './show/catalog.ts';
 import { fail, isRecord, isResponse, ok, requireViewer } from './show/http.ts';
@@ -34,6 +36,17 @@ import { fail, isRecord, isResponse, ok, requireViewer } from './show/http.ts';
 
 /** The services each viewer linked in this run (the native app's Connect) */
 const linked = new Map<string, Set<ConnectionService>>();
+
+/**
+ * Statuses a screenshot run set (`POST /__stub/connections`), for every
+ * viewer: the e2e world otherwise never links a service
+ */
+const staged = new Map<ConnectionService, ConnectionStatus>();
+/** Review items a screenshot run set beside them (`unresolved`) */
+const stagedUnresolved = new Map<
+  ConnectionService,
+  ReadonlyArray<ConnectionUnresolved>
+>();
 
 /** Not this show, per `<viewer id>:<service>`, newest first */
 const remembered = new Map<string, ReadonlyArray<NotThisShow>>();
@@ -86,23 +99,6 @@ const publicUser = (user: User) => ({
 });
 
 const userState = (id: string) => settingsOf(id);
-
-const plexStatus = (viewer: SettingsViewer): WebhookStatus => {
-  const plex = viewer.state.plex;
-  if (!plex) {
-    return { connected: false };
-  }
-  return {
-    connected: true,
-    createdAt: plex.createdAt,
-    lastAccount: plex.lastAccount,
-    lastReceivedAt: plex.lastReceivedAt,
-    onlyAccount: plex.onlyAccount,
-    paused: plex.paused,
-    ...plexMarks(plex),
-    urlWorks: stubPlexUrlWorks(),
-  };
-};
 
 /**
  * The viewer's own account (`GET`/`PUT /me`, services) and the region's
@@ -221,21 +217,36 @@ export const routes: readonly StubRoute[] = [
   },
   {
     handle: me(({ params }, viewer) =>
-      params.type === 'plex' ? ok(plexStatus(viewer)) : fail(404, 'Not found'),
+      params.type === 'plex'
+        ? ok(plexStatusOf(viewer.state.plex))
+        : fail(404, 'Not found'),
     ),
     path: '/webhook/type/:type/status',
   },
   {
     handle: me((_, viewer) =>
       ok({
-        connections: [...(linked.get(viewer.id) ?? [])].map((service) => ({
-          lastSyncedAt: null,
-          profileName: 'Robin',
-          service,
-          status: 'ok',
-          sync: null,
-          unresolvedCount: 0,
-        })),
+        connections: [
+          ...[...(linked.get(viewer.id) ?? [])].map((service) => ({
+            lastSyncedAt: null,
+            profileName: 'Robin',
+            service,
+            status: 'ok',
+            sync: null,
+            unresolvedCount: 0,
+          })),
+          ...[...staged].map(([service, status]) => ({
+            ...(status.firstSince !== undefined && {
+              firstSince: status.firstSince,
+            }),
+            lastSyncedAt: status.lastSyncedAt,
+            profileName: status.profileName,
+            service,
+            status: status.status ?? 'ok',
+            sync: status.sync,
+            unresolvedCount: status.unresolvedCount,
+          })),
+        ],
       }),
     ),
     path: '/me/connections',
@@ -278,19 +289,62 @@ export const routes: readonly StubRoute[] = [
     path: '/me/connections/:service',
   },
   {
-    // Every service card's status: never linked in the e2e world
-    handle: (request) =>
-      isConnectionService(request.params.service)
-        ? me(() => ok(NOT_CONNECTED))(request)
-        : undefined,
+    // Every service card's status: never linked in the e2e world, unless
+    // a screenshot run staged one
+    handle: (request) => {
+      const service = request.params.service;
+      return isConnectionService(service)
+        ? me(() => ok(staged.get(service) ?? NOT_CONNECTED))(request)
+        : undefined;
+    },
     path: '/me/connections/:service',
   },
   {
-    // Never linked, so nothing to review
-    handle: (request) =>
-      isConnectionService(request.params.service)
-        ? me(() => ok({ items: [], nextCursor: null }))(request)
-        : undefined,
+    // Test-only: stage services' statuses (`{ statuses: { netflix: … } }`),
+    // their review items (`{ unresolved: { netflix: [...] } }`) and Plex's
+    // (`{ plex: WebhookStatus }`); an empty object clears them
+    handle: (request) => {
+      const body = isRecord(request.body) ? request.body : {};
+      const statuses = isRecord(body.statuses) ? body.statuses : {};
+      const unresolved = isRecord(body.unresolved) ? body.unresolved : {};
+      staged.clear();
+      stagedUnresolved.clear();
+      for (const [service, items] of Object.entries(unresolved)) {
+        if (isConnectionService(service) && Array.isArray(items)) {
+          stagedUnresolved.set(service, items as ConnectionUnresolved[]);
+        }
+      }
+      stagePlex(
+        isRecord(body.plex) && typeof body.plex.connected === 'boolean'
+          ? (body.plex as WebhookStatus)
+          : null,
+      );
+      for (const [service, status] of Object.entries(statuses)) {
+        if (isConnectionService(service) && isRecord(status)) {
+          staged.set(service, {
+            ...NOT_CONNECTED,
+            ...status,
+          } as ConnectionStatus);
+        }
+      }
+      return ok({ message: 'OK' });
+    },
+    method: 'POST',
+    path: '/__stub/connections',
+  },
+  {
+    // Nothing to review, unless a screenshot run staged items
+    handle: (request) => {
+      const service = request.params.service;
+      return isConnectionService(service)
+        ? me(() =>
+            ok({
+              items: stagedUnresolved.get(service) ?? [],
+              nextCursor: null,
+            }),
+          )(request)
+        : undefined;
+    },
     path: '/me/connections/:service/unresolved',
   },
   // Not this show: remembered per viewer and service (this test's copy)

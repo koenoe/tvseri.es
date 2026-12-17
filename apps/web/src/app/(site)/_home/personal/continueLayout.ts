@@ -44,11 +44,51 @@ export const PROFILE_BUTTON_PHONE = 'justify-self-start tabular-nums md:hidden';
  * never their content (an implicit `auto` column would take a long nowrap
  * title's width)
  */
-export const continueGrid = (hasLane: boolean) =>
+export const continueGrid = (hasLane: boolean, hasStrip = false) =>
   cn(
     'grid grid-cols-1 gap-3 md:gap-6',
-    hasLane && 'lg:grid-cols-[minmax(0,1fr)_440px] lg:items-stretch',
+    (hasLane || hasStrip) &&
+      'lg:grid-cols-[minmax(0,1fr)_440px] lg:items-stretch',
+    hasStrip && 'lg:grid-rows-[auto_1fr]',
   );
+
+/**
+ * A first sync's strip (`SyncStrip`) heads the side column on desktop, the
+ * lane under it and the tile down both rows; first in the grid, so below
+ * `lg` it sits under the title, above the tile. The placeholder takes the
+ * same places while the hint says a strip showed (`data-home-strip`).
+ */
+export const STRIP_CELL = 'lg:col-start-2 lg:row-start-1';
+
+export const TILE_BESIDE_STRIP = 'lg:col-start-1 lg:row-span-2 lg:row-start-1';
+
+export const LANE_UNDER_STRIP = 'lg:col-start-2 lg:row-start-2';
+
+/** The strip's box, shared with its placeholder: 116px tall, two rows */
+export const SYNC_STRIP_BOX =
+  'relative grid grid-cols-[36px_minmax(0,1fr)_14px] grid-rows-[36px_48px] items-center gap-x-3 gap-y-1.5 rounded-16 pt-3 pr-3 pb-3.5 pl-3.5';
+
+/** Its second line: the posters and the count, from under the first line's start */
+export const SYNC_STRIP_LINE_2 =
+  'col-span-2 col-start-2 row-start-2 flex min-w-0 items-center gap-3';
+
+/** Without Continue watching the strip heads Home's column alone, at the side column's width */
+export const SYNC_STRIP_ALONE = cn(PAGE_COLUMN, 'flex flex-col md:items-start');
+
+export const SYNC_STRIP_ALONE_WIDTH = 'w-full md:w-[440px]';
+
+/** The placeholder's places while the hint says a strip showed */
+export const GHOST_STRIP_ROWS =
+  '[html[data-home-strip]_&]:lg:grid-rows-[auto_1fr]';
+
+export const GHOST_STRIP_CELL =
+  'hidden [html[data-home-strip]_&]:grid lg:col-start-2 lg:row-start-1';
+
+export const GHOST_TILE_BESIDE_STRIP =
+  '[html[data-home-strip]_&]:lg:col-start-1 [html[data-home-strip]_&]:lg:row-span-2 [html[data-home-strip]_&]:lg:row-start-1';
+
+export const GHOST_LANE_UNDER_STRIP =
+  '[html[data-home-strip]_&]:lg:col-start-2 [html[data-home-strip]_&]:lg:row-start-2';
 
 /** The lane shows three compact rows under its head; the phone one */
 export const LANE_ROWS = 3;

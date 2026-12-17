@@ -24,11 +24,13 @@ const renderCard = (
 describe('ToastCard', () => {
   // On every phone the signed-out toast read "Sign in to keep track of w…"
   // (405864439): one fixed line had no room for the message
-  it('lets the message take a second line instead of cutting it on one', () => {
+  // and Setup's close cut on a phone, beside Undo and ✕, after two lines
+  // ("…connect a service any ti…")
+  it('lets the message take more lines instead of cutting it short', () => {
     renderCard({ action: { label: 'Sign in', onClick: ignore } });
 
     const message = screen.getByText(/^Please sign in/);
-    expect(message.classList).toContain('line-clamp-2');
+    expect(message.classList).toContain('line-clamp-3');
     expect(message.classList).not.toContain('truncate');
     expect(message.classList).not.toContain('whitespace-nowrap');
   });

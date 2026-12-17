@@ -1,0 +1,66 @@
+/*
+ * Brought in while a pass is open (`passes-spec` §1.4): the other services'
+ * rows step back, only when the open pass has rows here (an open Plex with
+ * none dims nothing). Opacity only, so nothing moves. The page carries
+ * `data-connected-apps`, the open pass's page `data-open-pass`. One rule per
+ * service (`CONNECTION_SERVICES` and Plex; `broughtIn.test.ts` checks).
+ */
+.row {
+  transition: opacity 200ms var(--ease-out);
+}
+
+[data-connected-apps]:has([data-open-pass="netflix"]):has(
+    .row[data-service="netflix"]
+  )
+  .row:not([data-service="netflix"]) {
+  opacity: 0.55;
+}
+
+[data-connected-apps]:has([data-open-pass="prime"]):has(
+    .row[data-service="prime"]
+  )
+  .row:not([data-service="prime"]) {
+  opacity: 0.55;
+}
+
+[data-connected-apps]:has([data-open-pass="disney"]):has(
+    .row[data-service="disney"]
+  )
+  .row:not([data-service="disney"]) {
+  opacity: 0.55;
+}
+
+[data-connected-apps]:has([data-open-pass="hbomax"]):has(
+    .row[data-service="hbomax"]
+  )
+  .row:not([data-service="hbomax"]) {
+  opacity: 0.55;
+}
+
+[data-connected-apps]:has([data-open-pass="paramount"]):has(
+    .row[data-service="paramount"]
+  )
+  .row:not([data-service="paramount"]) {
+  opacity: 0.55;
+}
+
+[data-connected-apps]:has([data-open-pass="appletv"]):has(
+    .row[data-service="appletv"]
+  )
+  .row:not([data-service="appletv"]) {
+  opacity: 0.55;
+}
+
+[data-connected-apps]:has([data-open-pass="bbc"]):has(
+    .row[data-service="bbc"]
+  )
+  .row:not([data-service="bbc"]) {
+  opacity: 0.55;
+}
+
+[data-connected-apps]:has([data-open-pass="plex"]):has(
+    .row[data-service="plex"]
+  )
+  .row:not([data-service="plex"]) {
+  opacity: 0.55;
+}

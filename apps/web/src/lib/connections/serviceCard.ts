@@ -23,6 +23,7 @@ export type ServiceCardStatus = Readonly<
     | 'connected'
     | 'lastSyncedAt'
     | 'latest'
+    | 'linkedAt'
     | 'profileName'
     | 'resumeFrom'
     | 'status'
@@ -60,6 +61,7 @@ export const toCardStatus = (status: ConnectionStatus): ServiceCardStatus => ({
   connected: status.connected,
   lastSyncedAt: status.lastSyncedAt,
   latest: status.latest,
+  linkedAt: status.linkedAt,
   profileName: status.profileName,
   resumeFrom: status.resumeFrom,
   status: status.status,

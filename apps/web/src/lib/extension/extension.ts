@@ -4,6 +4,7 @@ import {
   isManualSync,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
+import type { ChromeRuntime } from './runtime';
 
 /**
  * Talking to the extension from the page (its `externally_connectable` lets
@@ -32,29 +33,6 @@ export type ExtensionCheck =
   | 'missing'
   | 'outdated'
   | 'present';
-
-type SendMessage = (
-  extensionId: string,
-  message: unknown,
-  reply: (answer: unknown) => void,
-) => void;
-
-/** Typed by hand, as far as the page uses it: no dependency */
-export type ChromeRuntime = Readonly<{
-  lastError?: unknown;
-  sendMessage: SendMessage;
-}>;
-
-/** Only Chromium has one, and only with an extension that lets the page in */
-export const readRuntime = (): ChromeRuntime | null => {
-  const chrome = (
-    globalThis as { chrome?: { runtime?: Partial<ChromeRuntime> } }
-  ).chrome;
-  const runtime = chrome?.runtime;
-  return typeof runtime?.sendMessage === 'function'
-    ? (runtime as ChromeRuntime)
-    : null;
-};
 
 /** A ping is instant when installed; past this, it isn't */
 const PING_TIMEOUT_MS = 1500;

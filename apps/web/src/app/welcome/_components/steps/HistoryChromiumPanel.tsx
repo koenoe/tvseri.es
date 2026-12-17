@@ -1,50 +1,45 @@
 'use client';
 
-import type { WatchProvider } from '@tvseri.es/schemas';
+import type { ConnectionService, WatchProvider } from '@tvseri.es/schemas';
 import { useMemo, useState } from 'react';
 
-import AppGroup from '@/components/connections/AppGroup';
-import { AppsAccordion } from '@/components/connections/AppsAccordion';
 import ExtensionStatusLine from '@/components/connections/ExtensionStatusLine';
-import ServicePanel from '@/components/connections/ServicePanel';
-import { HowItWorksDialog } from '@/components/extension/HowItWorks';
+import PlexPass from '@/components/connections/pass/PlexPass';
+import ServicePass from '@/components/connections/pass/ServicePass';
+import Wallet from '@/components/connections/pass/Wallet';
+import RowsGroup from '@/components/connections/RowsGroup';
+import { SERVICE_ROWS } from '@/components/connections/serviceRows';
 import { HIT_Y } from '@/components/ui/button/hitArea';
 import ExpandButton, {
   type ExpandLayout,
 } from '@/components/ui/fold/ExpandButton';
 import { CONNECTIONS_COPY } from '@/lib/connections/copy';
-import type { ServiceCardStatus } from '@/lib/connections/serviceCard';
 import { serviceOrder } from '@/lib/connections/serviceOrder';
-import { welcomeNeedingYou } from '@/lib/connections/welcomeNeedingYou';
+import { walletOrder } from '@/lib/connections/walletOrder';
 import { fill, WELCOME_COPY } from '@/lib/welcome/copy';
 import { unconnectableLine } from '@/lib/welcome/unconnectable';
 
-import type { WelcomeConnections } from '../../_lib/types';
+import type { WelcomeConnection, WelcomeConnections } from '../../_lib/types';
 import useConnections from '../../_lib/useConnections';
 import { useViewportFit } from '../../_lib/useViewportFit';
 import { RailSection } from '../ProfileRail';
 import { historyFitCount, historySlotClass } from '../viewportFit';
-import { HISTORY_GROUPS, HISTORY_MORE } from './HistoryGhost';
-import WelcomePlex from './WelcomePlex';
+import { HISTORY_GROUPS, HISTORY_MORE, HISTORY_ROWS } from './HistoryGhost';
+import WelcomePlex, { linkedPlexOf } from './WelcomePlex';
 
 const MORE_LAYOUT: ExpandLayout = {
   button: `${HIT_Y[4]} relative mx-auto inline-flex h-9 cursor-pointer select-none items-center gap-1.5 rounded-full bg-white/8 px-4 text-body-sm font-medium text-white/80 transition-[background-color,color,scale] duration-150 ease-out hover:bg-white/14 hover:text-white active:scale-96`,
   chevron: 13,
 };
 
-const EXTENSION_NOTE = <ExtensionStatusLine browser="supported" />;
+/** Above the passes and the list (`passes-spec` w5), not on the heading's row */
+const EXTENSION_LINE = <ExtensionStatusLine browser="supported" />;
 
-const IDLE_STATUS: ServiceCardStatus = {
-  connected: false,
-  lastSyncedAt: null,
-  latest: null,
-  profileName: null,
-  resumeFrom: null,
-  status: null,
-  sync: null,
-  total: null,
-  unresolvedCount: 0,
-};
+/** A service as Connected apps draws it: its pass once linked, else its row (no wallet here: no lift) */
+function WelcomePass({ entry }: Readonly<{ entry: WelcomeConnection }>) {
+  const status = entry.status?.connected ? entry.status : null;
+  return <ServicePass browser="supported" card={entry.card} status={status} />;
+}
 
 type Props = Readonly<{
   connections: WelcomeConnections | Promise<WelcomeConnections>;
@@ -56,8 +51,11 @@ type Props = Readonly<{
 /**
  * Desktop Chromium body for Step 5 (lazy-loaded so phones and non-Chromium
  * browsers never download the streaming-services extension bundle). Unwraps
- * the streamed connections promise via `use()` and mirrors Settings →
- * Connected apps 1:1 with Streaming services and Media server (Plex).
+ * the streamed connections promise via `use()` and draws the services as
+ * Connected apps does (`ServicePass`): the linked ones as passes above the
+ * list, laid across the 640 column, Plex's among them once linked, the rest
+ * as rows in it (the viewport's fit and More), then Media server (Plex's
+ * row). A still wallet: a pass doesn't lift, and has no page.
  */
 export default function HistoryChromiumPanel({
   connections: source,
@@ -67,23 +65,53 @@ export default function HistoryChromiumPanel({
   const connections = useConnections(source);
   const [expanded, setExpanded] = useState(false);
 
-  // Settings' order without the services that sync only by hand; the
-  // statuses don't rank here, so no card moves while the step is open
+  // Settings' order without the services that sync only by hand; a link
+  // (a refresh) moves a service from the list to the passes above it
   const all = useMemo(
     () => serviceOrder({}, picked, { manual: false }).order,
     [picked],
   );
+  const statuses = useMemo(
+    () =>
+      Object.fromEntries(
+        all.map((service) => [
+          service,
+          connections.services[service]?.status ?? null,
+        ]),
+      ),
+    [all, connections.services],
+  );
+  // Settings' wallet: the newest activity in front (`walletOrder`), Plex's
+  // pass among them once linked
+  const plex = linkedPlexOf(connections);
+  const wallet = walletOrder(all, statuses, plex);
+  const entryOf = (service: ConnectionService) =>
+    connections.services[service] ?? null;
+  const passes = wallet.ids.flatMap((id) => {
+    if (id === 'plex') {
+      return plex
+        ? [
+            <PlexPass
+              card={plex.card}
+              key={id}
+              lastReceivedAt={plex.lastReceivedAt}
+            />,
+          ]
+        : [];
+    }
+    const entry = entryOf(id);
+    return entry ? [<WelcomePass entry={entry} key={entry.card.id} />] : [];
+  });
+  const rows = wallet.rows.flatMap((service) => {
+    const entry = entryOf(service);
+    return entry ? [entry] : [];
+  });
   const fit = useViewportFit((width, height) =>
     historyFitCount(height, width, shown),
   );
-  const more = all.slice(Math.min(fit, all.length));
+  const more = rows.slice(Math.min(fit, rows.length));
 
   const unconnectableNote = useMemo(() => unconnectableLine(picked), [picked]);
-
-  const needsYou = welcomeNeedingYou(
-    all,
-    (service) => connections.services[service]?.status,
-  );
 
   const moreLabel = fill(WELCOME_COPY.history.more, { n: more.length });
   const toggleMore = () => setExpanded((value) => !value);
@@ -93,36 +121,33 @@ export default function HistoryChromiumPanel({
 
   return (
     <>
-      <AppsAccordion needsYou={needsYou}>
-        <div className={HISTORY_GROUPS} data-slot="welcome-history">
-          <AppGroup
-            note={EXTENSION_NOTE}
-            title={CONNECTIONS_COPY.groups.streaming}
-          >
-            {all.map((service, index) => {
-              const entry = connections.services[service];
-              // the fit's own CSS, so frame 0 is the ghost's count; kept
-              // mounted past it (an open card keeps its state)
-              const slotClass = expanded
-                ? undefined
-                : historySlotClass(index, shown);
-              const status = entry?.status ?? IDLE_STATUS;
-              const syncNow = entry?.syncNow ?? false;
-              return (
-                <div
-                  className={slotClass}
-                  data-slot="welcome-service"
-                  key={service}
-                >
-                  <ServicePanel
-                    browser="supported"
-                    service={service}
-                    status={status}
-                    syncNow={syncNow}
-                  />
-                </div>
-              );
-            })}
+      <div className={HISTORY_GROUPS} data-slot="welcome-history">
+        {EXTENSION_LINE}
+        {wallet.front !== null && passes.length > 0 ? (
+          <Wallet front={wallet.front} ids={wallet.ids} still>
+            {passes}
+          </Wallet>
+        ) : null}
+        <RowsGroup title={CONNECTIONS_COPY.groups.streaming}>
+          <div className={HISTORY_ROWS}>
+            <div className={SERVICE_ROWS}>
+              {rows.map((entry, index) => {
+                // the fit's own CSS, so frame 0 is the ghost's count; kept
+                // mounted past it (a code out keeps its state)
+                const slotClass = expanded
+                  ? undefined
+                  : historySlotClass(index, shown);
+                return (
+                  <div
+                    className={slotClass}
+                    data-slot="welcome-service"
+                    key={entry.card.id}
+                  >
+                    <WelcomePass entry={entry} />
+                  </div>
+                );
+              })}
+            </div>
             {unconnectableNote ? (
               <p className="text-meta text-white/60">{unconnectableNote}</p>
             ) : null}
@@ -137,12 +162,11 @@ export default function HistoryChromiumPanel({
                 />
               </div>
             ) : null}
-          </AppGroup>
-          <WelcomePlex connections={connections} />
-        </div>
-      </AppsAccordion>
+          </div>
+        </RowsGroup>
+        <WelcomePlex connections={connections} />
+      </div>
       <RailSection heading={broughtInHeading} tiles={connections.broughtIn} />
-      <HowItWorksDialog />
     </>
   );
 }

@@ -40,6 +40,3 @@ export const SWAP_ARRIVE =
  * picture), with the property it moves.
  */
 export const TINT_TIMING = 'duration-360 ease-out';
-
-/** Colour means data is flowing, so it arrives and drains slowly. */
-export const TINT_FADE = `transition-opacity ${TINT_TIMING}`;

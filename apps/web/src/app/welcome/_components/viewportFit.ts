@@ -164,17 +164,23 @@ export function posterSlotClass(index: number): string {
 // most the answer's `history.shown` and never fewer than 2 (one card reads
 // as "we support one service"). A phone's page scrolls: all `shown` there.
 //
-// On md and up the groups end at 593 + 124n px for n cards, as measured at
-// 1440 (the head a line of title and two of body; each card 108 and its
-// 16px gap; More and the Media server group with Plex under them), and the
-// bar's top is 104px above the window's foot: n cards fit where
-// 593 + 124n <= height - 104. A window tall enough to centre the column
-// leaves more room under it than the bar takes.
+// On md and up the groups end at 580 + 64n px for n rows, worked from the
+// cards' measure at 1440 (593 with the head, More and the Media server
+// group under them): Plex a 64 row, not its 108 card (-44); the
+// extension's line on its own row above the groups (+52); the rows' one
+// box after a 16px gap, each row 64 (`ServiceRow`, hairlines inside);
+// then Connected apps' headings (`RowsGroup`, 12 to the rows: -4) and
+// Media server only the groups' gap under More, no rule (-33). The
+// bar's top is 104px above the window's foot: n rows fit where
+// 580 + 64n <= height - 104. Linked
+// services' passes sit above the list and scroll; they don't count. A
+// window tall enough to centre the column leaves more room under it than
+// the bar takes. Re-measure in the browser when the rows change.
 // ---------------------------------------------------------------------------
 
 const HISTORY_LEAST = 2;
-const HISTORY_FIXED = 697;
-const HISTORY_CARD = 124;
+const HISTORY_FIXED = 684;
+const HISTORY_CARD = 64;
 
 export function historyFitCount(
   height: number,
@@ -194,15 +200,15 @@ export function historyFitCount(
 /**
  * The static shell's count of the same rule, card by card: the first two
  * always, the rest on phones and from the height `historyFitCount` gives
- * them (697 + 124 × cards). Literal strings, so Tailwind finds them.
+ * them (684 + 64 × rows). Literal strings, so Tailwind finds them.
  */
 const HISTORY_FROM_HEIGHT: ReadonlyArray<string> = [
   '',
   '',
-  'hidden max-md:block [@media(min-height:1069px)]:block',
-  'hidden max-md:block [@media(min-height:1193px)]:block',
-  'hidden max-md:block [@media(min-height:1317px)]:block',
-  'hidden max-md:block [@media(min-height:1441px)]:block',
+  'hidden max-md:block [@media(min-height:876px)]:block',
+  'hidden max-md:block [@media(min-height:940px)]:block',
+  'hidden max-md:block [@media(min-height:1004px)]:block',
+  'hidden max-md:block [@media(min-height:1068px)]:block',
 ];
 
 /** A collapsed card's class at `index`: hidden past `shown`, else by height */

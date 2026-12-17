@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { ChromeRuntime } from './runtime';
+
 const NETFLIX = { name: 'Netflix', site: 'netflix.com' } as const;
 
 import {
-  type ChromeRuntime,
   EXTENSION_IDS,
   linkFailureText,
   pingExtension,

@@ -19,6 +19,8 @@ const MODULES = {
   'lib/account/usernameHint': () => import('@/lib/account/usernameHint'),
   'lib/connections/appNeedingYou': () =>
     import('@/lib/connections/appNeedingYou'),
+  'lib/connections/broughtInDays': () =>
+    import('@/lib/connections/broughtInDays'),
   'lib/connections/cardWords': () => import('@/lib/connections/cardWords'),
   'lib/connections/connectedAppHref': () =>
     import('@/lib/connections/connectedAppHref'),
@@ -26,7 +28,11 @@ const MODULES = {
     import('@/lib/connections/connectOrder'),
   'lib/connections/copy': () => import('@/lib/connections/copy'),
   'lib/connections/notThisShow': () => import('@/lib/connections/notThisShow'),
+  'lib/connections/passVars': () => import('@/lib/connections/passVars'),
+  'lib/connections/passWords': () => import('@/lib/connections/passWords'),
   'lib/connections/plexCopy': () => import('@/lib/connections/plexCopy'),
+  'lib/connections/plexPassView': () =>
+    import('@/lib/connections/plexPassView'),
   'lib/connections/plexWords': () => import('@/lib/connections/plexWords'),
   'lib/connections/review/serviceReview': () =>
     import('@/lib/connections/review/serviceReview'),
@@ -83,11 +89,15 @@ const MODULES = {
     import('@/lib/discover/network/sinceLine'),
   'lib/discover/theme/themeCopy': () =>
     import('@/lib/discover/theme/themeCopy'),
+  'lib/extension/extensionCard': () => import('@/lib/extension/extensionCard'),
+  'lib/extension/extensionWords': () =>
+    import('@/lib/extension/extensionWords'),
   'lib/home/archiveLine': () => import('@/lib/home/archiveLine'),
   'lib/home/bingeChoices': () => import('@/lib/home/bingeChoices'),
   'lib/home/bingeCopy': () => import('@/lib/home/bingeCopy'),
   'lib/home/bingePlan': () => import('@/lib/home/bingePlan'),
   'lib/home/connectedByCopy': () => import('@/lib/home/connectedByCopy'),
+  'lib/home/connectionOrder': () => import('@/lib/home/connectionOrder'),
   'lib/home/didYouKnowFacts': () => import('@/lib/home/didYouKnowFacts'),
   'lib/home/genres': () => import('@/lib/home/genres'),
   'lib/home/homeCopy': () => import('@/lib/home/homeCopy'),
@@ -200,6 +210,7 @@ const MODULES = {
   'lib/welcome/card': () => import('@/lib/welcome/card'),
   'lib/welcome/copy': () => import('@/lib/welcome/copy'),
   'lib/welcome/flow': () => import('@/lib/welcome/flow'),
+  'lib/welcome/historyFoot': () => import('@/lib/welcome/historyFoot'),
   'lib/welcome/link': () => import('@/lib/welcome/link'),
   'lib/welcome/merge': () => import('@/lib/welcome/merge'),
   'lib/welcome/rank': () => import('@/lib/welcome/rank'),

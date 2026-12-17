@@ -41,3 +41,15 @@ export const focusOnMount = (node: HTMLElement | null) => {
 export const focusOnMountInPlace = (node: HTMLElement | null) => {
   focusOnce(node, { preventScroll: true });
 };
+
+/**
+ * The same, only where focus was lost: the control that held it left with
+ * what this replaced (a code that ran out, a link the extension refused).
+ * Focus elsewhere on the page stays where the viewer has it.
+ */
+export const focusOnMountIfLost = (node: HTMLElement | null) => {
+  const active = document.activeElement;
+  if (firstAttach(node) && (active === null || active === document.body)) {
+    node.focus();
+  }
+};

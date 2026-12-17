@@ -1,28 +1,26 @@
-import { type ConnectionService, isManualSync } from '@tvseri.es/schemas';
-import AppHeaderGhost, {
-  APP_CARD_GHOST_CLASS,
-} from '@/components/connections/AppHeaderGhost';
-import { MANUAL_SYNC_PILL } from '@/lib/connections/cardWords';
-import { connectedService } from '@/lib/connections/services';
+import {
+  PassGhost,
+  ServiceRowGhost,
+} from '@/components/connections/pass/PassGhosts';
+import type { AppBrand } from '@/lib/connections/services';
 
 /**
- * The header only, since the card starts closed. The status line is a ghost,
- * not "Not connected": the state is what's loading.
+ * One service (or Plex) while its read streams: a pass's head in the wallet, a row in
+ * the list (`ServiceCards` knows which from the page's statuses). Under an
+ * error card the pass's ghost stays unplaced: the card takes its size
  */
 export default function ServiceSkeleton({
+  pass,
+  placed = true,
   service,
-}: Readonly<{ service: ConnectionService }>) {
-  const { name } = connectedService(service);
-  // No state pill: a card that turns out connected draws one in the same
-  // row. A manual-sync service's fact is known already
-  const pills: ReadonlyArray<string> = isManualSync(service)
-    ? [MANUAL_SYNC_PILL.word]
-    : [];
+}: Readonly<{ pass: boolean; placed?: boolean; service: AppBrand }>) {
   return (
     <div aria-hidden="true" inert>
-      <div className={APP_CARD_GHOST_CLASS}>
-        <AppHeaderGhost name={name} pills={pills} />
-      </div>
+      {pass ? (
+        <PassGhost placed={placed} service={service} />
+      ) : (
+        <ServiceRowGhost service={service} />
+      )}
     </div>
   );
 }

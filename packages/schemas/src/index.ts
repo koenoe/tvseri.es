@@ -8,6 +8,7 @@ export * from './app/episode';
 export * from './app/error';
 export * from './app/home';
 export * from './app/homeMe';
+export type { AppBrandColours } from './app/lineParts';
 export * from './app/marks';
 export * from './app/me';
 export type { AppIcon } from './app/parts';

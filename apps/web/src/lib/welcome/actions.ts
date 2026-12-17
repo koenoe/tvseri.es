@@ -1,6 +1,5 @@
 'use server';
 
-import { refresh } from 'next/cache';
 import { cookieViewer } from '@/auth/viewerContext';
 import { type ActionResult, actionError, okResult } from '@/lib/actions/result';
 
@@ -20,9 +19,9 @@ export async function keepUsername(): Promise<ActionResult> {
 }
 
 /**
- * Explicitly finishes onboarding without connecting services: stamps
- * `welcomeDismissedAt` once so Finish setting up stays hidden on Home and
- * Profile overview. `dismissed: false` is the close's Undo: the card is back.
+ * Home's setup card closed (`SetupClosable`): stamps `welcomeDismissedAt`
+ * once so Finish setting up stays hidden on Home and Profile overview.
+ * `dismissed: false` is the close's Undo: the card is back.
  */
 export async function dismissWelcome(
   dismissed: boolean = true,
@@ -31,9 +30,7 @@ export async function dismissWelcome(
   if (!ctx) {
     return actionError('unauthenticated');
   }
+  // No refresh: the card closed (or came back) where it was pressed
   const result = await stampWelcomeFor(ctx, { dismissed });
-  if (result.ok) {
-    refresh();
-  }
   return result.ok ? okResult(undefined) : result;
 }

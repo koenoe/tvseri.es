@@ -42,11 +42,13 @@ export const target = path.join(
 // compass and settings: the iOS app's Discover tab and You's gear (Lucide),
 // kept out of the web's set until the web uses them; filter: the iOS
 // Library's Filter item (three lines, shortening), likewise; panel-left: the
-// iOS Library's panel button open wide.
+// iOS Library's panel button open wide; list-order: the iOS Connected apps'
+// order hint, gone from the web's passes.
 const SKIP = new Set([
   'compass',
   'filter',
   'layout-grid',
+  'list-order',
   'panel-left',
   'pause',
   'settings',

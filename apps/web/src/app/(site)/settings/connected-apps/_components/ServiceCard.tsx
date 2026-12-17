@@ -2,26 +2,25 @@ import 'server-only';
 
 import type { ConnectionService } from '@tvseri.es/schemas';
 import { headers } from 'next/headers';
-import ServicePanel from '@/components/connections/ServicePanel';
-import { loadLastShow } from '@/lib/connections/lastShow';
+import ServicePass from '@/components/connections/pass/ServicePass';
 import { loadNotThisShow } from '@/lib/connections/loadNotThisShow';
 import { loadConnectionStatus } from '@/lib/connections/loadStatuses';
+import { loadWebPass } from '@/lib/connections/loadWebPass';
 import { loadConnectionUnresolved } from '@/lib/connections/review/loadUnresolved';
 import { serviceCardPlan } from '@/lib/connections/serviceCard';
-import { connectedService } from '@/lib/connections/services';
 import { browserFactsFrom } from '@/lib/extension/browserSupport';
 import { getSettingsViewer } from '../../_data/session';
-import LiveActivity from './LiveActivity';
 import ServiceNotThisShow from './ServiceNotThisShow';
 import ServiceReview from './ServiceReview';
 
 const EMPTY_PAGE = { items: [], nextCursor: null };
 
 /**
- * Read on the server so the first paint shows the real state. The request's
- * headers decide whether this browser can run the extension; the hole is per
- * viewer and never cached, so reading them costs nothing. A failed read throws
- * to the error boundary rather than claim "Not connected".
+ * One service, read on the server so the first paint shows the real state:
+ * its pass (`webCardOf`, the app's card in the web's words) or its row. The
+ * request's headers decide whether this browser can run the extension; the
+ * hole is per viewer and never cached. A failed read throws to the error
+ * boundary rather than claim "Not connected".
  */
 export default async function ServiceCard({
   service,
@@ -41,22 +40,12 @@ export default async function ServiceCard({
     role,
     browserFactsFrom(request),
   );
-  const { review: reviewPlan, spotlight } = plan;
-  const [show, page, notThisShowItems] = await Promise.all([
-    spotlight ? loadLastShow(spotlight.seriesId, spotlight.title) : null,
+  const { review: reviewPlan } = plan;
+  const [card, page, notThisShowItems] = await Promise.all([
+    loadWebPass(service, loaded, role),
     reviewPlan?.readPage ? unresolved : null,
     remembered,
   ]);
-  const { copy } = connectedService(service);
-  const activity = show ? (
-    <LiveActivity
-      app={service}
-      heading={copy.activityHeading}
-      recent={loaded.recent}
-      show={show}
-      week={loaded.week}
-    />
-  ) : null;
   // A page that couldn't be read leaves the list out; overflow alone needs none
   const reviewPage = reviewPlan?.readPage ? page : EMPTY_PAGE;
   const review =
@@ -73,14 +62,12 @@ export default async function ServiceCard({
       <ServiceNotThisShow items={notThisShowItems} />
     ) : null;
   return (
-    <ServicePanel
-      activity={activity}
+    <ServicePass
       browser={plan.browser}
+      card={card}
       notThisShow={notThisShow}
       review={review}
-      service={service}
-      status={plan.status}
-      syncNow={plan.syncNow}
+      status={loaded.connected ? plan.status : null}
     />
   );
 }

@@ -594,7 +594,7 @@ describe('GET /api/app/home/me', () => {
         throw new Error('nina has no settings state');
       }
       const user = settings.user;
-      // what `GET /me` answers: Skip & finish
+      // what `GET /me` answers: setup closed on its card
       settings.user = { ...user, welcomeDismissedAt: Date.now() };
       try {
         const body = await read();

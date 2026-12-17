@@ -1,8 +1,10 @@
+import { expectHydrated } from './helpers';
 import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
 import { prefetched } from './helpers/prefetched';
-import { signInAs } from './helpers/session';
+import { signInAs, stubFault } from './helpers/session';
 import { devices, expect, test } from './helpers/test';
+import { linkedStatus } from './stub-api/fixtures/settings/connectionStatus';
 
 /**
  * Settings: per user, so the frame (header, section
@@ -214,62 +216,165 @@ test.describe('settings show counts', () => {
   });
 });
 
-// Every card starts closed: its whole header row is the toggle's to press.
-// A real press (down, then up): a press scale once shrank the reach under
-// the pointer mid-press, so the release missed and nothing opened
-test('Connected apps: a press anywhere on a card’s header opens and closes it', async ({
-  context,
-  page,
-}) => {
-  await signInAs(context, 'nina');
-  await page.goto('/settings/connected-apps');
-  const toggle = page.getByRole('button', { name: 'Open Prime Video' });
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  // A real press on the name, far from the button: the button's reach
-  // covers it (Playwright's own click would refuse a covered element)
-  const name = await page
-    .getByText('Prime Video', { exact: true })
-    .first()
-    .boundingBox();
-  expect(name).toBeTruthy();
-  const pressName = () =>
-    page.mouse.click(
-      (name?.x ?? 0) + (name?.width ?? 0) / 2,
-      (name?.y ?? 0) + (name?.height ?? 0) / 2,
-    );
-  await pressName();
-  const hide = page.getByRole('button', { name: 'Hide Prime Video' });
-  await expect(hide).toHaveAttribute('aria-expanded', 'true');
-  await pressName();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-});
-
-// The Last scrobble card's week (rae's stub week: a 12-episode binge, two
-// empty days): a day's bar filters the list under the card, pressed again
-// the latest marks come back
-test('Plex week: pressing a day filters the list', async ({
+// Plex linked (rae: receiving) is a pass in the wallet. Its whole head is
+// the toggle's to press, and the page opens in place under the wallet, the
+// URL and the options on it. A real press (down, then up) on the status
+// line, far from the name: a press scale once shrank the reach under the
+// pointer mid-press, so the release missed and nothing opened
+test('Plex: a press anywhere on its pass’s head opens its page in place', async ({
   context,
   page,
 }) => {
   await page.setViewportSize({ height: 844, width: 390 });
   await signInAs(context, 'rae');
   await page.goto('/settings/connected-apps');
-  // Every card starts closed unless a service needs the viewer
-  await page.getByRole('button', { name: 'Open Plex' }).click();
-  const week = page.getByRole('group', { name: 'Your week on Plex' });
-  const days = week.getByRole('button');
-  await expect(days).toHaveCount(7);
-  await expect(week.getByRole('button', { disabled: true })).toHaveCount(2);
-  const latest = page.getByRole('list', { name: 'Latest Plex marks' });
-  await expect(latest.getByRole('listitem')).toHaveCount(5);
+  const head = page.getByRole('button', { exact: true, name: 'Plex' });
+  await expect(head).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByText('Your week on Plex')).toBeVisible();
+  await expectHydrated(head);
+  // The head's button covers the status line (Playwright's own click would
+  // refuse a covered element)
+  const line = await head
+    .locator('..')
+    .getByText(/^Receiving/)
+    .boundingBox();
+  expect(line).toBeTruthy();
+  const pressLine = () =>
+    page.mouse.click(
+      (line?.x ?? 0) + 8,
+      (line?.y ?? 0) + (line?.height ?? 0) / 2,
+    );
+  await pressLine();
+  await expect(head).toHaveAttribute('aria-expanded', 'true');
+  const pageId = await head.getAttribute('aria-controls');
+  const passPage = page.locator(`[id="${pageId}"]`);
+  await expect(passPage).toHaveAttribute('data-open-pass', 'plex');
+  await expect(passPage.getByText('Your URL', { exact: true })).toBeVisible();
+  await expect(
+    passPage.getByRole('group', { name: 'Whose plays count' }),
+  ).toBeVisible();
+  // Linked, Plex has no row under Media server
+  await expect(page.getByText('Needs Plex Pass')).toHaveCount(0);
+  await pressLine();
+  await expect(head).toHaveAttribute('aria-expanded', 'false');
+  await expect(passPage).toBeHidden();
+});
 
-  const binge = week.getByRole('button', { name: /: 12 episodes$/ });
-  await binge.click();
-  await expect(binge).toHaveAttribute('aria-pressed', 'true');
-  const day = page.getByRole('list', { name: /^Plex marks on / });
-  await expect(day.getByRole('listitem')).toHaveCount(12);
+/**
+ * Layout shift on Connected apps (owner, 17 Dec): once the wallet paints,
+ * nothing moves as the rest streams in (the front pass comes as one piece,
+ * the passes behind into their ghosts' places); and a reorder slides what's
+ * under the wallet on `move` instead of jumping it in a frame.
+ */
+test('Connected apps: nothing shifts once the wallet paints, nor jumps as it reorders', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ height: 900, width: 1440 });
+  await signInAs(context, 'alex');
+  // Netflix live; BBC signed out, so in front (a fault), its face shorter
+  await stubFault('alex', {
+    body: linkedStatus(),
+    mode: 'answer',
+    path: '/me/connections/netflix',
+  });
+  await stubFault('alex', {
+    body: { ...linkedStatus(), status: 'signed-out' },
+    mode: 'answer',
+    path: '/me/connections/bbc',
+  });
+  await page.addInitScript(() => {
+    const seen = {
+      shifts: [] as Array<{ at: number; moved: string[]; value: number }>,
+      wallet: -1,
+    };
+    // What moved, for the report: its test id, placeholder or slot, or text
+    const named = (node: Node | null) => {
+      if (!(node instanceof Element)) return 'text';
+      const label =
+        node.getAttribute('data-testid') ??
+        node.getAttribute('data-placeholder') ??
+        node.getAttribute('data-slot') ??
+        node.textContent?.trim().slice(0, 40);
+      return `${node.tagName.toLowerCase()}(${label ?? ''})`;
+    };
+    Object.assign(window, { __cls: seen });
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as Array<
+        PerformanceEntry & {
+          hadRecentInput: boolean;
+          sources?: Array<{ node: Node | null }>;
+          value: number;
+        }
+      >) {
+        if (!entry.hadRecentInput) {
+          seen.shifts.push({
+            at: entry.startTime,
+            moved: (entry.sources ?? []).map((source) => named(source.node)),
+            value: entry.value,
+          });
+        }
+      }
+    }).observe({ buffered: true, type: 'layout-shift' });
+    new MutationObserver((_, observer) => {
+      if (document.querySelector('[data-wallet]')) {
+        seen.wallet = performance.now();
+        observer.disconnect();
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto('/settings/connected-apps');
+  const netflix = page.getByRole('button', { exact: true, name: 'Netflix' });
+  // `goto` waits for the load: the document, every hole in it, has streamed
+  await expectHydrated(netflix);
+  const late = await page.evaluate(() => {
+    const { shifts, wallet } = (
+      window as unknown as {
+        __cls: {
+          shifts: Array<{ at: number; moved: string[]; value: number }>;
+          wallet: number;
+        };
+      }
+    ).__cls;
+    return shifts.filter((shift) => wallet >= 0 && shift.at >= wallet);
+  });
+  const after = late.reduce((sum, shift) => sum + shift.value, 0);
+  expect(
+    after,
+    `layout shift after the wallet painted: ${JSON.stringify(late)}`,
+  ).toBeLessThan(0.01);
 
-  await binge.click();
-  await expect(binge).toHaveAttribute('aria-pressed', 'false');
-  await expect(latest.getByRole('listitem')).toHaveCount(5);
+  // Netflix to the front: How it works, under the wallet, slides there
+  const below = page.getByRole('button', { name: 'How it works' });
+  const tops = page.evaluate(
+    (ms) =>
+      new Promise<number[]>((resolve) => {
+        const row = [...document.querySelectorAll('button')].find((button) =>
+          button.textContent?.includes('How it works'),
+        );
+        const out: number[] = [];
+        const start = performance.now();
+        const frame = () => {
+          out.push(row?.getBoundingClientRect().top ?? 0);
+          if (performance.now() - start < ms) {
+            requestAnimationFrame(frame);
+          } else {
+            resolve(out);
+          }
+        };
+        requestAnimationFrame(frame);
+      }),
+    700,
+  );
+  await netflix.click();
+  const drawn = await tops;
+  await expect(below).toBeVisible();
+  const travel = Math.abs((drawn.at(-1) ?? 0) - (drawn[0] ?? 0));
+  expect(travel, 'the fronts differ in height').toBeGreaterThan(8);
+  const steps = drawn
+    .slice(1)
+    .map((top, index) => Math.abs(top - (drawn[index] ?? top)));
+  expect(Math.max(...steps), 'no frame jumps the whole way').toBeLessThan(
+    travel * 0.6,
+  );
 });

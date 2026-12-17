@@ -3,6 +3,7 @@ import RollingCount from '@/components/motion/RollingCount';
 import Dot from '@/components/ui/lane/Dot';
 import Lane from '@/components/ui/lane/Lane';
 import { HOME_LANE } from '@/components/ui/lane/laneLooks';
+import cn from '@/lib/cn';
 
 import {
   LANE_ROW_PHONE_HIDDEN,
@@ -23,10 +24,13 @@ const DOT = <Dot tone="cyan" />;
  * beside it; with fewer than 3 it hugs its rows.
  */
 export default function InProgressLane({
+  className,
   count,
   items,
   now,
 }: Readonly<{
+  /** its place beside a first sync's strip (`LANE_UNDER_STRIP`) */
+  className?: string;
   /** the shows in progress besides the Up next one, the ones not drawn too */
   count: number;
   items: ReadonlyArray<UpNextItem>;
@@ -34,7 +38,7 @@ export default function InProgressLane({
 }>) {
   const rows = items.slice(1, 1 + LANE_ROWS);
   const stretched = laneStretches(rows.length);
-  const heightClass = laneHeight(stretched);
+  const heightClass = cn(laneHeight(stretched), className);
   const bodyClass = laneBody(stretched);
   // it rolls as marks here move it, as the profile's counts do
   const pill = <RollingCount value={count} />;

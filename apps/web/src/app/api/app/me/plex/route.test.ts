@@ -86,7 +86,7 @@ const call = (handler: typeof POST, method: string, body?: unknown) =>
   );
 
 describe('GET /api/app/me/plex', () => {
-  it('draws the live activity once a play arrived: Last scrobble, the week, the latest marks', async () => {
+  it('lists the latest marks once a play arrived', async () => {
     const newest = mark(3, NOW - HOUR);
     const older = mark(2, NOW - 26 * HOUR);
     answerPlex(
@@ -101,16 +101,9 @@ describe('GET /api/app/me/plex', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.activity).toMatchObject({
-      heading: 'Last scrobble',
       latestCount: 2,
-      spotlight: { code: 'S01E03', episodeTitle: 'Episode 3' },
-      words: {
-        latest: 'Latest Plex marks',
-        onDay: 'Plex marks on {day}',
-        week: 'Your week on Plex',
-      },
+      words: { latest: 'Latest Plex marks' },
     });
-    expect(body.activity.show.title).toBe('The Bear');
     await expectContract('plex', 'live', body);
   });
 

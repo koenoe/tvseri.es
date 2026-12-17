@@ -58,13 +58,8 @@ test.describe('hydration', () => {
     const errors = consoleErrors(page);
     await page.goto('/settings/connected-apps');
     await settle(page);
-    // The closed card keeps its body mounted: the week hydrates unseen
-    await expect(
-      page.getByRole('group', {
-        includeHidden: true,
-        name: 'Your week on Plex',
-      }),
-    ).toBeAttached();
+    // Plex's pass draws its week on its face, on this clock
+    await expect(page.getByText('Your week on Plex')).toBeVisible();
     expect(errors.filter((text) => HYDRATION.test(text))).toEqual([]);
   });
 });

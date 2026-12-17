@@ -1,26 +1,22 @@
 import { CONNECTION_SERVICES } from '@tvseri.es/schemas';
-import AppHeaderGhost, {
-  APP_CARD_GHOST_CLASS,
-} from '@/components/connections/AppHeaderGhost';
-import { APP_CARDS_CLASS } from '@/components/connections/layout';
+
+import { ServiceRowGhost } from '@/components/connections/pass/PassGhosts';
+import { SERVICE_ROWS } from '@/components/connections/serviceRows';
 import { TextLine } from '@/components/ui/ghost/ghosts';
 
-const NO_PILLS: ReadonlyArray<string> = [];
-
-const NAME = <TextLine className="text-title-3" width="w-32" />;
-
 /**
- * None named, as the order (problems first) is what's loading. Every card has
- * the same height, so nothing moves when they arrive in their order.
+ * Before the statuses: the list's title and a row per service, none named,
+ * as the order (and what's linked) is what's loading
  */
 export default function ServicesSkeleton() {
   return (
-    <div aria-hidden="true" className={APP_CARDS_CLASS} inert>
-      {CONNECTION_SERVICES.map((service) => (
-        <div className={APP_CARD_GHOST_CLASS} key={service}>
-          <AppHeaderGhost name={NAME} pills={NO_PILLS} />
-        </div>
-      ))}
+    <div aria-hidden="true" className="flex flex-col gap-3" inert>
+      <TextLine className="text-title-3" width="w-44" />
+      <div className={SERVICE_ROWS}>
+        {CONNECTION_SERVICES.map((service) => (
+          <ServiceRowGhost key={service} />
+        ))}
+      </div>
     </div>
   );
 }

@@ -29,6 +29,7 @@ const signOut = () => setCookie('__tvseries_user=; path=/; max-age=0');
 const newDocument = async () => {
   applyHtmlHints({
     cardYear: 2025,
+    extensionMissing: false,
     keys: HINT_KEYS,
     newAccount: false,
     path: '/',

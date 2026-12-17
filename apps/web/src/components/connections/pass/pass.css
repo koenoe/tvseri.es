@@ -1,0 +1,222 @@
+/*
+ * The pass (`passes-spec` §1.1): a service's card in its brand from the
+ * moment it is issued. Its colours arrive as variables the server worked out
+ * (`passColours`): `--pass-brand`, `--pass-ground`, and the lit corner's
+ * `--pass-lit` / `--pass-lit2`, the most brand the ground takes while white
+ * text on it keeps 4.5:1.
+ */
+
+/* The `move` spring (response 0.30, damping 1.0) as a curve, 368ms: the
+   same points as `MOVE_EASE_CSS` (`components/motion/ease.ts`, tested) */
+@theme {
+  --ease-move: linear(
+    0,
+    0.085,
+    0.251,
+    0.424,
+    0.574,
+    0.693,
+    0.784,
+    0.85,
+    0.897,
+    0.93,
+    0.953,
+    0.969,
+    0.979,
+    0.986,
+    0.991,
+    0.994,
+    1
+  );
+}
+
+@utility pass-ground {
+  background:
+    radial-gradient(
+      130% 75% at 0% 0%,
+      color-mix(in srgb, var(--pass-brand) var(--pass-lit), transparent) 0%,
+      transparent 62%
+    ),
+    radial-gradient(
+      90% 60% at 100% 100%,
+      color-mix(in srgb, var(--pass-brand) var(--pass-lit2), transparent) 0%,
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--pass-ground), white 7%) 0%,
+      var(--pass-ground) 100%
+    );
+}
+
+/* Depth: the front pass, one behind it (only its head shows), one lifted */
+@utility pass-front {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 2px 4px rgb(0 0 0 / 0.35),
+    0 22px 44px -18px rgb(0 0 0 / 0.85),
+    0 -10px 24px -14px rgb(0 0 0 / 0.55);
+}
+
+@utility pass-behind {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 -10px 24px -14px rgb(0 0 0 / 0.55);
+}
+
+@utility pass-lifted {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 30px 60px -18px rgb(0 0 0 / 0.95),
+    0 18px 48px -20px color-mix(in srgb, var(--pass-brand) 55%, transparent);
+}
+
+/* Only a run under way moves at rest: a ring breathes out of its dot */
+@utility pass-pulse {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pass-pulse 1.4s var(--ease-out) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+      opacity: 0;
+    }
+  }
+}
+
+@keyframes pass-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+/* An indeterminate 3px bar: a third of it slides across */
+@utility pass-bar-slide {
+  animation: pass-slide 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
+}
+
+@keyframes pass-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+/* Being issued: the logo breathes and a light sweeps the face */
+@utility pass-breathe {
+  animation: pass-breathe 1.6s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes pass-breathe {
+  to {
+    transform: scale(1.05);
+  }
+}
+
+@utility pass-sweep {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 0.09),
+    transparent
+  );
+  transform: translateX(-120%) skewX(-12deg);
+  animation: pass-sweep 1.8s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+@keyframes pass-sweep {
+  to {
+    transform: translateX(320%) skewX(-12deg);
+  }
+}
+
+/*
+ * Issued (`passes-spec` §3, "Light across the face"): one light crosses the
+ * face as the pass rises into the wallet (`PassPlace`), 42% into its `hero`
+ * rise. It rests unseen before and after; reduced motion has none.
+ */
+@utility pass-light {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 0.14),
+    transparent
+  );
+  opacity: 0;
+  transform: translateX(-120%) skewX(-14deg);
+  animation: pass-light 760ms var(--ease-out) 164ms both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes pass-light {
+  from {
+    opacity: 0;
+    transform: translateX(-120%) skewX(-14deg);
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(330%) skewX(-14deg);
+  }
+}
+
+/*
+ * While a pass's page is open (`passes-spec` §1.3, s11), the page's other
+ * groups (the rows, the media server) step aside: the page is what's read
+ */
+[data-connected-apps]:has([data-open-pass]) [data-wallet-hides] {
+  display: none;
+}
+
+/*
+ * Connected apps on a phone (`page.tsx`): the services' ghost holds the
+ * wallet's place; with no wallet (nothing connected), How it works in full
+ * goes last, after Plex
+ */
+[data-connected-apps] {
+  @variant max-lg {
+    & [data-placeholder='services'] {
+      order: 2;
+    }
+
+    &:not(:has([data-wallet])) [data-rail-brought-in] {
+      order: 7;
+    }
+  }
+}

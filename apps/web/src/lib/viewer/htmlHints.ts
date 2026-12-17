@@ -41,6 +41,11 @@ import { SETUP_HINT, SETUP_HINT_KEY } from './setupHintKey';
  *   Continue watching's slot had a sync note on their last visit (`SLOT_HINT_KEY`
  *   carries `y: 1`), so its ghost reserves the note on desktop before the
  *   stream lands.
+ * - `data-home-strip` on Home, for a signed-in viewer: present when
+ *   Continue watching's slot drew a first sync's strip on their last visit
+ *   (`p: 1` in `SLOT_HINT_KEY`), so its placeholder holds the strip's
+ *   place: the side column's top on desktop, above the tile below it, or
+ *   alone without the row.
  * - `data-home-lane="1|2"` on Home, for a signed-in viewer: how many In
  *   progress rows Continue watching drew on their last visit here (`l` in
  *   `SLOT_HINT_KEY`), only when fewer than three. Its placeholder draws
@@ -77,6 +82,10 @@ import { SETUP_HINT, SETUP_HINT_KEY } from './setupHintKey';
  * - `data-plex="none|wait|on|paused"` on `/settings/connected-apps`, for a
  *   signed-in viewer whose Plex hint is on this browser: the closed card's
  *   placeholder says the viewer's last known state.
+ * - `data-extension="missing"` on `/settings/connected-apps`, for a
+ *   signed-in viewer whose browser has no way to reach an extension (no
+ *   `chrome.runtime.sendMessage`): the extension card's ghost is the
+ *   missing card the ping will answer, so nothing under it moves.
  * - `data-up-next="empty"` on a profile's overview, for a signed-in viewer:
  *   its Watching now (your own Up next) was the empty line when it loaded
  *   here last (`UP_NEXT_HINT_KEY`), so its placeholder is that line, not
@@ -112,7 +121,7 @@ export const PLEX_HINT_VERSION = 1;
 export const WEEK_HINT_KEY = 'tvseries:week-hint';
 export const WEEK_HINT_VERSION = 2;
 
-/** What Home's Continue watching slot drew last, `{ v, u, s, y?, l?, p? }` (`persistHomeHint`), one entry per browser. */
+/** What Home's Continue watching slot drew last, `{ v, u, s, y?, l?, p? }` (`persistHomeHint`; `p`: a first sync's strip), one entry per browser. */
 export const SLOT_HINT_KEY = 'tvseries:home-slot-hint';
 export const SLOT_HINT_VERSION = 1;
 
@@ -197,6 +206,7 @@ export const HINT_KEYS: HintKeys = {
  */
 export function applyHtmlHints({
   cardYear,
+  extensionMissing,
   keys,
   newAccount,
   path,
@@ -223,12 +233,16 @@ export function applyHtmlHints({
   year: number;
   /** the newest year with a share card (`lastCardYear`) */
   cardYear: number;
+  /** no extension can answer this page (`readRuntime` is null) */
+  extensionMissing: boolean;
 }>): void {
   try {
     for (const name of [
+      'extension',
       'home',
       'home-slot',
       'home-sync',
+      'home-strip',
       'home-lane',
       'home-week',
       'show-prompt',
@@ -278,6 +292,7 @@ export function applyHtmlHints({
       return;
     }
     if (/^\/settings\/connected-apps\/?$/.test(path)) {
+      extensionMissing && root.setAttribute('data-extension', 'missing');
       const plex = read(keys.plex, user);
       if (plex && ['none', 'wait', 'on', 'paused'].indexOf(plex.s) > -1) {
         root.setAttribute('data-plex', plex.s);
@@ -336,9 +351,9 @@ export function applyHtmlHints({
             ? 'none'
             : 'continue',
       );
-      if (slotHint?.y) {
-        root.setAttribute('data-home-sync', '');
-      }
+      // the sync note in its head (`y`), a first sync's strip (`p`)
+      slotHint?.y && root.setAttribute('data-home-sync', '');
+      slotHint?.p && root.setAttribute('data-home-strip', '');
       // the In progress rows it drew, when fewer than three
       if (slotHint?.l === 1 || slotHint?.l === 2) {
         root.setAttribute('data-home-lane', String(slotHint.l));

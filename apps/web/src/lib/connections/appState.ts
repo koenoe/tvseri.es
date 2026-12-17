@@ -12,7 +12,8 @@ export type AppState = PlexState | 'unavailable';
 
 export type StatusDot = 'dash' | 'none' | 'paused' | 'receiving' | 'wait';
 
-export const STATE_DOT: Readonly<Record<AppState, StatusDot>> = {
+/** Each look's dot, `passDot`'s table: no client reads it on its own */
+const STATE_DOT: Readonly<Record<AppState, StatusDot>> = {
   broken: 'none',
   none: 'none',
   on: 'receiving',

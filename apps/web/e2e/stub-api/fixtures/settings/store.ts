@@ -4,6 +4,7 @@ import type {
   ScrobbleAccount,
   User,
   WatchProvider,
+  WebhookStatus,
 } from '@tvseri.es/schemas';
 
 import { img, imgPath } from '../show/catalog.ts';
@@ -139,6 +140,35 @@ export const plexMarks = (plex: StubPlex) => {
     recent: plex.recent.slice(0, 5),
     week: plex.recent.filter((mark) => mark.watchedAt >= since).slice(0, 200),
   };
+};
+
+/**
+ * Plex's status as the API answers it (`GET /webhook/type/plex/status`,
+ * and a `PATCH`'s answer); a screenshot run may stage one for every viewer
+ * (`POST /__stub/connections`)
+ */
+let stagedPlex: WebhookStatus | null = null;
+
+export const stagePlex = (status: WebhookStatus | null) => {
+  stagedPlex = status;
+};
+
+export const plexStatusOf = (plex: StubPlex | null): WebhookStatus => {
+  if (stagedPlex) {
+    return stagedPlex;
+  }
+  return plex
+    ? {
+        connected: true,
+        createdAt: plex.createdAt,
+        lastAccount: plex.lastAccount,
+        lastReceivedAt: plex.lastReceivedAt,
+        onlyAccount: plex.onlyAccount,
+        paused: plex.paused,
+        ...plexMarks(plex),
+        urlWorks: stubPlexUrlWorks(),
+      }
+    : { connected: false };
 };
 
 /**

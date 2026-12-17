@@ -5,11 +5,10 @@ import {
 
 import { apiFetch } from '@/lib/api/client';
 import { loadPlexStatus } from '@/lib/connections/loadPlex';
-
+import { loadLinkedReads } from '@/lib/connections/passReads';
+import { loadPlexReads } from '@/lib/connections/plexPass';
 import { appRoute } from '../../_lib/appRoute';
 import { connectionsAnswer } from '../../_lib/settings/connectionsAnswer';
-import { loadLinkedReads } from '../../_lib/settings/passReads';
-import { loadPlexReads } from '../../_lib/settings/plexAnswer';
 
 /**
  * `GET /api/app/me/connections`: Connected apps, the web's page in one

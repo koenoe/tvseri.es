@@ -1,36 +1,51 @@
 import type {
+  AppPlexCard,
   AppWelcome,
   ConnectionService,
   WatchProvider,
 } from '@tvseri.es/schemas';
 
-import type { PlexPanelStatus } from '@/lib/connections/plexCard';
+import type { WebPassCard } from '@/components/connections/pass/ServicePass';
 import type { ServiceCardStatus } from '@/lib/connections/serviceCard';
 import type { BroughtInTile } from '@/lib/welcome/broughtIn';
+import { type HistoryFoot, historyFoot } from '@/lib/welcome/historyFoot';
 
 import type { WelcomeDevice } from '../_data/loadWelcome';
 
-/** What Welcome's inline ServicePanel needs for one streaming service */
+/** One streaming service as the step draws it (`ServicePass`): a row, or its pass */
 export type WelcomeConnection = Readonly<{
-  status: ServiceCardStatus;
-  syncNow: boolean;
+  /** The server's card (`loadWebPass`), as Connected apps draws it */
+  card: WebPassCard;
+  /** The link's scalars; null when its status didn't answer */
+  status: ServiceCardStatus | null;
+}>;
+
+/** Plex's card, when its URL was made and its last scrobble (null before any) */
+export type WelcomePlexCard = Readonly<{
+  card: AppPlexCard;
+  createdAt: string | null;
+  lastReceivedAt: number | null;
 }>;
 
 export type WelcomeConnections = Readonly<{
   /** Synced series brought in across connected services (newest first, up to 12) */
   broughtIn: ReadonlyArray<BroughtInTile>;
-  /** Plex webhook card state (works on every browser, no extension needed) */
-  plex: PlexPanelStatus | null;
-  /** Webhook URL prefix up to the token for `PlexPanel` */
-  plexPrefix: string;
-  /** Per-service scalar status for inline ServicePanel cards */
+  /** The step's foot (`historyFoot`): Skip to Home or Go to Home, and its line */
+  foot: HistoryFoot;
+  /**
+   * Plex's card as Connected apps draws it (`plexCardAnswer`): its row, or
+   * its pass once linked (every browser, no extension). Null when its
+   * status didn't answer
+   */
+  plex: WelcomePlexCard | null;
+  /** Each syncable service's card and status (desktop Chromium) */
   services: Readonly<Partial<Record<ConnectionService, WelcomeConnection>>>;
 }>;
 
 export const EMPTY_WELCOME_CONNECTIONS: WelcomeConnections = {
   broughtIn: [],
+  foot: historyFoot([], false),
   plex: null,
-  plexPrefix: '',
   services: {},
 };
 

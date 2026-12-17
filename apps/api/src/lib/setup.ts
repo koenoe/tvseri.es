@@ -13,7 +13,7 @@ const UNREAD: SetupFacts = { connected: false, shelves: [] };
 
 /**
  * Finish setting up, by `setupStatusOf`'s rule (owner decision 15 Dec 2026),
- * read cheapest first: Skip & finish or a stamped first connection
+ * read cheapest first: its card closed or a stamped first connection
  * (`appConnectedAt`) reads nothing, a connection (a sync or Plex) one Query
  * each, and only a member with none of them the Library. Watching and
  * watched follow its shelves, as the Library counts them (a stop is a pref,

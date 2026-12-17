@@ -26,7 +26,7 @@ const pageAddress = () =>
   `${window.location.origin}${window.location.pathname}`;
 
 /**
- * Copy, on the tonal pill: writes `text` to the clipboard and answers twice,
+ * Copy, on the tonal pill (or the primary, as a card's one action): writes `text` to the clipboard and answers twice,
  * where the eye is (the copy icon turns into a cyan check for a moment) and
  * in a toast, which the toaster's live region reads out. For that moment
  * the label says Copied, cross-fading in the button's one width.
@@ -41,6 +41,7 @@ export default function CopyButton({
   disabled,
   failed = 'Couldn’t copy. Select it and copy it.',
   text,
+  variant = 'tonal',
 }: Readonly<{
   children: ReactNode;
   className?: string;
@@ -54,6 +55,8 @@ export default function CopyButton({
    * fetched on the press (null: nothing to copy, and it said why itself)
    */
   text?: string | (() => Promise<string | null>);
+  /** `primary`: the card's one action (the computer card's Copy the link) */
+  variant?: 'primary' | 'tonal';
 }>) {
   const [done, setDone] = useState(false);
   const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -85,7 +88,7 @@ export default function CopyButton({
       className={className}
       disabled={disabled}
       onClick={copy}
-      variant="tonal"
+      variant={variant}
     >
       <IconSwap className={tint} glyph={glyph} size={iconSize} />
       <span className="grid min-w-0">

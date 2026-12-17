@@ -37,7 +37,7 @@ export type AppSetupService = v.InferOutput<typeof AppSetupServiceSchema>;
 
 /**
  * Finish setting up, while the member has no connected app (a sync or
- * Plex) and hasn't chosen Skip & finish: the row on Home and the profile,
+ * Plex) and hasn’t closed it: the row on Home and the profile,
  * the account menu's item and the empty states that lead back into the
  * welcome. null once hidden.
  */
@@ -209,8 +209,6 @@ export const AppWelcomeSchema = v.strictObject({
     done: v.string(),
     /** "Done for now": the last step's primary with nothing connected */
     doneForNow: v.string(),
-    /** "Skip & finish": ends the welcome for good without connecting */
-    finishWithoutConnecting: v.string(),
     later: v.string(),
     /** Over the steps while the device is offline */
     offline: v.string(),

@@ -1,12 +1,7 @@
 'use client';
 
 import Button from '@/components/ui/button/Button';
-import {
-  arrowLeftGlyph,
-  arrowRightGlyph,
-  checkGlyph,
-} from '@/components/ui/icon/glyphs';
-import Icon from '@/components/ui/icon/Icon';
+import { arrowLeftGlyph, arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import { clearToastOverPageBar } from '@/components/ui/toast/clearToast';
 import cn from '@/lib/cn';
 import { WELCOME_COPY } from '@/lib/welcome/copy';
@@ -17,43 +12,42 @@ import {
   actionBarClass,
 } from './layout';
 
-/** `-ml-1.5` takes back its padding: the check lines up with the logo's edge */
-const QUIET_CLASS =
-  'pointer-events-auto -ml-1.5 inline-flex h-11 cursor-pointer items-center gap-1.5 px-1.5 text-body-sm font-medium whitespace-nowrap text-white/60 transition-colors hover:text-white disabled:pointer-events-none disabled:opacity-50';
-
-/** The bar's quiet way out on the left (the last step's Skip & finish) */
-export type QuietAction = Readonly<{
-  busy: boolean;
-  label: string;
-  onClick: () => void;
-}>;
+/** The left slot's words: what the step's foot says meanwhile */
+const NOTE_CLASS = 'min-h-11 content-center text-body-sm text-white/60';
 
 /** What the primary does: a click, or submitting the step's form (`form` id) */
 export type PrimaryAction = (() => void) | Readonly<{ form: string }>;
 
 /**
  * The welcome's bottom bar, rendered once outside the sliding page: Back on
- * glass beside the step's primary at one place on every step, and an
- * optional quiet action on the left. The toast sits above it.
+ * glass beside the step's primary at one place on every step, and a line
+ * on the left (`note`). The toast sits
+ * above it. The history step's leave stays on glass until it leads
+ * (`historyFoot`): a pass may still wait for its Sync now.
  */
 export default function ActionBar({
   disabled = false,
+  emphasis = 'primary',
   label,
   last = false,
+  note = null,
   onBack,
   primary,
-  quiet = null,
 }: Readonly<{
   disabled?: boolean;
+  emphasis?: 'glass' | 'primary';
   label: string;
   last?: boolean;
+  /** The left slot's line */
+  note?: string | null;
   onBack: (() => void) | null;
   primary: PrimaryAction;
-  quiet?: QuietAction | null;
 }>) {
   const blocked = disabled || undefined;
   const trailing = last ? undefined : arrowRightGlyph;
-  const barClass = actionBarClass('fixed', quiet !== null);
+  // The line fills the left slot, which stacks over the buttons on a phone
+  const withLeft = note !== null;
+  const barClass = actionBarClass('fixed', withLeft);
   const buttonsClass = cn('pointer-events-auto', ACTION_BAR_BUTTONS);
   const primaryClass = cn(ACTION_BAR_PRIMARY, 'shadow-tile-deep');
   // A form's own submit checks it can go: the button only says it can't
@@ -62,21 +56,11 @@ export default function ActionBar({
   return (
     <div
       className={barClass}
-      data-quiet={quiet ? '' : undefined}
+      data-quiet={withLeft ? '' : undefined}
       data-slot="welcome-foot"
       ref={clearToastOverPageBar}
     >
-      {quiet ? (
-        <button
-          className={QUIET_CLASS}
-          disabled={quiet.busy}
-          onClick={quiet.onClick}
-          type="button"
-        >
-          <Icon className="shrink-0 opacity-75" glyph={checkGlyph} size={14} />
-          <span>{quiet.label}</span>
-        </button>
-      ) : null}
+      {note === null ? null : <p className={NOTE_CLASS}>{note}</p>}
       <div className={buttonsClass}>
         {onBack ? (
           <Button
@@ -101,7 +85,7 @@ export default function ActionBar({
           size="lg"
           trailingIcon={trailing}
           type={submits ? 'submit' : 'button'}
-          variant="primary"
+          variant={emphasis}
         >
           <span className="truncate tabular-nums">{label}</span>
         </Button>

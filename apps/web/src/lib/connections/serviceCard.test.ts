@@ -119,6 +119,7 @@ describe('serviceCardPlan', () => {
       'connected',
       'lastSyncedAt',
       'latest',
+      'linkedAt',
       'profileName',
       'resumeFrom',
       'status',

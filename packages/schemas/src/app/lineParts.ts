@@ -37,6 +37,8 @@ export const AppBrandColoursSchema = v.strictObject({
   pill: v.strictObject({ fill: ColourSchema, ink: ColourSchema }),
 });
 
+export type AppBrandColours = v.InferOutput<typeof AppBrandColoursSchema>;
+
 /** A series' poster in a pass's row of them, newest first */
 export const AppPassPosterSchema = v.strictObject({
   poster: v.nullable(v.string()),

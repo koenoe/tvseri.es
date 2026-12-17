@@ -57,7 +57,7 @@ import { optionalProfileRead } from '../profile/profileUser';
 import { connectedByOf } from './homeMoments';
 import { appSections, pickTile } from './homeSections';
 import { appSyncNoteOf } from './homeSyncNote';
-import { loadSyncStrip } from './homeSyncStrip';
+import { loadAppSyncStrip } from './homeSyncStrip';
 import { factsOf, tile } from './homeTile';
 import { continueItemOf, thisWeekItemOf } from './itemMappers';
 
@@ -84,7 +84,7 @@ export async function answerHomeMe(
   // read beside the rest once the links are in
   const syncStripRead = connectionsRead.then((connections) =>
     connections && user
-      ? loadSyncStrip(
+      ? loadAppSyncStrip(
           viewer.accessToken,
           connections,
           user.watchProviders ?? [],

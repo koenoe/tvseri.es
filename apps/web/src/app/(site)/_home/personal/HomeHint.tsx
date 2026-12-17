@@ -15,15 +15,16 @@ import { type HomeHintValue, persistHomeHint } from './persistHomeHint';
 export default function HomeHint(props: HomeHintValue) {
   const slot = 'slot' in props ? props.slot : null;
   const syncNote = 'slot' in props ? props.syncNote : undefined;
+  const syncStrip = 'slot' in props ? props.syncStrip : undefined;
   const laneRows = 'slot' in props ? props.laneRows : undefined;
   const weekCount = 'weekCount' in props ? props.weekCount : null;
   useEffect(() => {
     const username = readDisplayUsername(document.cookie);
     if (slot !== null) {
-      persistHomeHint(username, { laneRows, slot, syncNote });
+      persistHomeHint(username, { laneRows, slot, syncNote, syncStrip });
     } else if (weekCount !== null) {
       persistHomeHint(username, { weekCount });
     }
-  }, [laneRows, slot, syncNote, weekCount]);
+  }, [laneRows, slot, syncNote, syncStrip, weekCount]);
   return null;
 }

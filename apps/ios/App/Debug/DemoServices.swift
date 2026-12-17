@@ -45,10 +45,11 @@ enum DemoServices {
         hanging: Set<String> = [],
         gates: [DemoGate] = [],
         answers: [String: String] = [:],
+        book: DemoBook? = nil,
         failures: [String: Int] = [:],
         outages: DemoOutages = DemoOutages()
     ) -> AppModel {
-        AppModel(services: services(mode, latency: latency, hanging: hanging, gates: gates, answers: answers, failures: failures, outages: outages))
+        AppModel(services: services(mode, latency: latency, hanging: hanging, gates: gates, answers: answers, book: book, failures: failures, outages: outages))
     }
 
     /// - Parameter log: records every request the app sends (AppTests).
@@ -59,6 +60,7 @@ enum DemoServices {
         hanging: Set<String> = [],
         gates: [DemoGate] = [],
         answers: [String: String] = [:],
+        book: DemoBook? = nil,
         failures: [String: Int] = [:],
         outages: DemoOutages = DemoOutages()
     ) -> AppServices {
@@ -84,10 +86,23 @@ enum DemoServices {
                 hanging: hanging,
                 gates: gates,
                 answers: answers,
+                book: book,
                 failures: failures,
                 outages: outages
             )
         )
+    }
+}
+
+/// Answers a test changes while its page is up (a run counting on, a write
+/// that lands): read before `answers`, a path's latest body each request.
+nonisolated final class DemoBook: @unchecked Sendable {
+    private let lock = NSLock()
+    private var bodies: [String: String] = [:]
+
+    subscript(path: String) -> String? {
+        get { lock.withLock { bodies[path] } }
+        set { lock.withLock { bodies[path] = newValue } }
     }
 }
 
@@ -134,6 +149,7 @@ private struct DemoTransport: HTTPTransport {
     var hanging: Set<String> = []
     var gates: [DemoGate] = []
     var answers: [String: String] = [:]
+    var book: DemoBook?
     var failures: [String: Int] = [:]
     var outages = DemoOutages()
 
@@ -156,7 +172,7 @@ private struct DemoTransport: HTTPTransport {
         if let status = failures["\(method) \(url.path())"] {
             return (Data(#"{"error":"Demo"}"#.utf8), Self.response(url, status))
         }
-        if let answer = answers[url.path()] {
+        if let answer = book?[url.path()] ?? answers[url.path()] {
             return (Data(answer.utf8), Self.response(url, 200))
         }
         if let outage = outages.answer(request) {

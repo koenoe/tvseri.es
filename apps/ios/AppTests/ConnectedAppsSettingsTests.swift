@@ -30,7 +30,7 @@ extension WindowSuites {
             let elapsed = clock.now - started
             let longest = watch.stop()
             #expect(shown, "\(poseName): Netflix's pass never showed")
-            Self.record("connected apps \(poseName): first pass \(elapsed.ms) ms, longest main-thread wait \(longest.ms) ms")
+            Measures.record("connected apps \(poseName): first pass \(elapsed.ms) ms, longest main-thread wait \(longest.ms) ms")
             #expect(longest < Self.budget, "\(poseName): the main thread stalled \(longest.ms) ms")
 
             let status = await element(in: window) { $0.contains("Last sync ") && $0.contains(" · Robin") }
@@ -94,10 +94,16 @@ extension WindowSuites {
             let runs = PassPrewarmRuns.count
             let frames = FrameGaps()
             _ = row.accessibilityActivate()
-            // The push, then the prewarm's stages at rest
-            await SnapshotWindow.frames(90)
+            // The push, then the prewarm's stages at rest: its unseen
+            // Netflix pass never reaches VoiceOver beside the real row
+            var heard = 0
+            await SnapshotWindow.frames(until: {
+                heard = max(heard, AccessibilityTree.elements(in: window) { $0.hasPrefix("Netflix") }.count)
+                return false
+            }, limit: 90)
             let report = frames.stop()
-            Self.record("connected apps push \(poseName): \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped, longest \(report.longest.ms) ms at \(report.longestAt)")
+            #expect(heard <= 1, "\(poseName): the prewarm's pass reached VoiceOver (\(heard) Netflix elements)")
+            Measures.record("connected apps push \(poseName): \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped, longest \(report.longest.ms) ms at \(report.longestAt)")
             #expect(PassPrewarmRuns.count == runs + 1, "\(poseName): the prewarm ran \(PassPrewarmRuns.count - runs)×")
             #expect(report.droppedAfterFirst == 0, "\(poseName): \(report.droppedAfterFirst) dropped pushing in and prewarming (longest \(report.longest.ms) ms at \(report.longestAt))")
         }
@@ -193,7 +199,7 @@ extension WindowSuites {
                 let c = try Self.pixel(glass, at: point)
                 let shift = zip(a, b).map { abs(Int($0) - Int($1)) }.max() ?? 0
                 let tinge = (b.max() ?? 0) - (b.min() ?? 0)
-                Self.record("settings card \(poseName) at \(Int(point.x)),\(Int(point.y)): over the ground \(a), over art \(b); the plain glass over art \(c)")
+                Measures.record("settings card \(poseName) at \(Int(point.x)),\(Int(point.y)): over the ground \(a), over art \(b); the plain glass over art \(c)")
                 // Glass, so the art may shift it, faintly: a near-black grey
                 #expect(shift <= 16, "\(poseName): the art shows through at \(point): \(a) over the ground, \(b) over art")
                 #expect(tinge <= 16, "\(poseName): the art tinges it at \(point): \(b)")
@@ -248,7 +254,7 @@ extension WindowSuites {
             // re-evaluated the list and every card (now pass) under it
             #expect(list == 0 && cards == 0, "putting the sidebar away re-evaluated the list \(list)× and the passes \(cards)×")
             #expect(sidebar == 0, "putting the sidebar away re-evaluated its own rows \(sidebar)×")
-            Self.record("settings sidebar collapse: the tap's main-thread work \(tapWork.ms) ms; \(collapse.frames) frames at \(Int(collapse.rate)) Hz, \(collapse.droppedAfterFirst) dropped after the tap's frame, longest \(collapse.longest.ms) ms at frame \(collapse.longestAt)")
+            Measures.record("settings sidebar collapse: the tap's main-thread work \(tapWork.ms) ms; \(collapse.frames) frames at \(Int(collapse.rate)) Hz, \(collapse.droppedAfterFirst) dropped after the tap's frame, longest \(collapse.longest.ms) ms at frame \(collapse.longestAt)")
             #expect(show != nil, "no Show menu once collapsed")
             #expect(AccessibilityTree.first(in: window, where: { $0.hasPrefix("Profile") }) == nil, "the list stayed")
             // The slide itself, from the frame after the tap's: none missed
@@ -383,9 +389,9 @@ extension WindowSuites {
                 let last = try #require(plex.lastWatched)
                 #expect(await element(in: window) { $0.contains(last.title) } != nil, "\(poseName): no last scrobble on the pass")
                 try await openPass("Plex", in: window)
-                // Its page is titled by Plex's own answer, never Settings'
+                // No header title on a pass's page: the pass is its title
                 if poseName == "closed" {
-                    #expect(AccessibilityTree.first(in: window) { $0 == String(localized: .settings) } == nil, "Plex's page titled Settings")
+                    #expect(AccessibilityTree.first(in: window) { $0 == String(localized: .settings) } == nil, "a pass's page titled Settings")
                 }
                 let options = try #require(plex.options)
                 #expect(await element(in: window) { $0.hasPrefix(options.pause.title) } != nil, "no Pause")
@@ -593,7 +599,7 @@ extension WindowSuites {
             let upright = start.height > start.width
             let shape: UIInterfaceOrientationMask = pose.size.height > pose.size.width ? .portrait : .landscapeRight
             try #require(try await SceneOrientation.turn(scene, to: shape), "\(poseName): the scene didn't turn")
-            Self.record("sign-in bars \(poseName): scene \(scene.effectiveGeometry.coordinateSpace.bounds.size), window \(pose.size)")
+            Measures.record("sign-in bars \(poseName): scene \(scene.effectiveGeometry.coordinateSpace.bounds.size), window \(pose.size)")
             let model = DemoServices.model(.signedIn)
             await model.refresh()
             let signIn = try Self.blankSignIn()
@@ -677,12 +683,14 @@ extension WindowSuites {
             // tick lands in or not by chance. That wait has its own line,
             // `slideStartBudget`
             let frames = FrameGaps()
+            let inSlide = MainThreadWatch("sign-in slide")
             // Stopped in the slide's own completion: the attach comes a turn
             // after it, so a frame it holds is the attach's, not the slide's
             let transition = try #require(coordinator, "the cover never slid")
             let atRest: SlideEnd = await withCheckedContinuation { done in
                 transition.animate(alongsideTransition: nil) { _ in
-                    done.resume(returning: SlideEnd(frames: frames.stop(), wait: watch.stop(), waitStart: watch.longestStart, attached: Self.webView(in: window) != nil))
+                    let report = frames.stop()
+                    done.resume(returning: SlideEnd(frames: report, wait: watch.stop(), waitStart: watch.longestStart, slideWait: inSlide.stop(), slideWaitStart: inSlide.longestStart, attached: Self.webView(in: window) != nil))
                 }
             }
             let rested = tapped.duration(to: clock.now)
@@ -699,8 +707,8 @@ extension WindowSuites {
 
             // Where the main thread's longest wait fell: before the first
             // frame is the cover's build on the tap, inside the slide a stall
-            Self.record("sign-in timeline from the tap: first frame at \(slide.firstFrame.ms) ms, the slide seen running at \(sliding.ms) ms, at rest at \(rested.ms) ms; the longest main-thread wait (\(atRest.wait.ms) ms) began at \(atRest.waitStart.ms) ms")
-            Self.record("sign-in slide: \(slide.frames) frames at \(Int(slide.rate)) Hz, \(slide.dropped) dropped, longest frame \(slide.longest.ms) ms, longest main-thread wait \(slideWait.ms) ms; the page made and attached after the slide, its start \(attach.ms) ms")
+            Measures.record("sign-in timeline from the tap: first frame at \(slide.firstFrame.ms) ms, the slide seen running at \(sliding.ms) ms, at rest at \(rested.ms) ms; the longest main-thread wait (\(atRest.wait.ms) ms) began at \(atRest.waitStart.ms) ms")
+            Measures.record("sign-in slide: \(slide.frames) frames at \(Int(slide.rate)) Hz, \(slide.dropped) dropped, longest frame \(slide.longest.ms) ms at frame \(slide.longestAt), longest main-thread wait \(slideWait.ms) ms; inside the slide the longest wait \(atRest.slideWait.ms) ms from \(atRest.slideWaitStart.ms) ms into it; the page made and attached after the slide, its start \(attach.ms) ms")
             #expect(!attachedEarly, "the page attached inside the slide")
             #expect(slide.frames > 0)
             #expect(slide.dropped == 0, "\(slide.dropped) frames dropped in the slide (longest \(slide.longest.ms) ms)")
@@ -713,6 +721,8 @@ extension WindowSuites {
             let frames: FrameGaps.Report
             let wait: Duration
             let waitStart: Duration
+            let slideWait: Duration
+            let slideWaitStart: Duration
             let attached: Bool
         }
 
@@ -753,14 +763,6 @@ extension WindowSuites {
             var top = window.rootViewController
             while let next = top?.presentedViewController { top = next }
             return top
-        }
-
-        /// Numbers beside the screenshots, for the report.
-        private static func record(_ line: String) {
-            guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
-            let file = URL(filePath: folder).appending(path: "measures.txt")
-            let old = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
-            try? (old + line + "\n").write(to: file, atomically: true, encoding: .utf8)
         }
 
         private func show(pose: SnapshotWindow.Pose, answer: String, more: [String: String] = [:], failures: [String: Int] = [:], section: SettingsSection = .connectedApps, overArt: Bool = false, collapsed: Bool = false) async throws -> UIWindow {

@@ -12,6 +12,7 @@ import {
   type Icon,
   type Layout,
   type Pill as PillData,
+  SERVICE_BOX,
   type Step,
   type Zone as ZoneData,
 } from './howItWorksData';
@@ -210,10 +211,10 @@ function Service({ service }: Readonly<{ service: Layout['service'] }>) {
         y={y}
       />
       <text fill="#fff" fontSize="12.5" fontWeight="600" x={textX} y={titleY}>
-        Watch history
+        {SERVICE_BOX.title}
       </text>
       <text fill={MUTED} fontSize="11" x={textX} y={lineY}>
-        on the service
+        {SERVICE_BOX.line}
       </text>
       <WatchHistoryLogos x={textX} y={logosY} />
     </g>

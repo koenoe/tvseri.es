@@ -264,6 +264,15 @@ const AppHowItWorksLayoutSchema = v.strictObject({
       step: HowItWorksStepSchema,
     }),
   ),
+  /**
+   * The watch history on the service: a box with its title and line, then
+   * the logos in two rows of three
+   */
+  service: v.strictObject({
+    line: v.string(),
+    logos: v.array(ConnectionServiceSchema),
+    title: v.string(),
+  }),
   /** The dashed boxes round where each part runs: the app, tvseri.es on AWS, the service */
   zones: v.array(
     v.strictObject({ label: v.string(), sub: v.nullable(v.string()) }),

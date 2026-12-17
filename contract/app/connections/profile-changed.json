@@ -483,6 +483,18 @@
           "step": 6
         }
       ],
+      "service": {
+        "line": "on the service",
+        "logos": [
+          "netflix",
+          "prime",
+          "bbc",
+          "hbomax",
+          "paramount",
+          "appletv"
+        ],
+        "title": "Watch history"
+      },
       "zones": [
         {
           "label": "THE APP",
@@ -615,6 +627,18 @@
           "step": 5
         }
       ],
+      "service": {
+        "line": "on the service",
+        "logos": [
+          "netflix",
+          "prime",
+          "bbc",
+          "hbomax",
+          "paramount",
+          "appletv"
+        ],
+        "title": "Watch history"
+      },
       "zones": [
         {
           "label": "THE APP",

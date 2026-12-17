@@ -4,7 +4,25 @@
  * drawing.module.css); cyan marks the path only the sync job takes.
  */
 
+import type { ConnectionService } from '@tvseri.es/schemas';
+
 export type Step = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+/**
+ * The watch history on the service: the box with logos in place of lines,
+ * the same in both drawings (and the native app's). Disney+ is left out:
+ * it syncs only when the member presses Sync now.
+ */
+export const SERVICE_BOX = {
+  line: 'on the service',
+  /** Two balanced rows of three, BBC iPlayer third in the first */
+  logos: ['netflix', 'prime', 'bbc', 'hbomax', 'paramount', 'appletv'],
+  title: 'Watch history',
+} as const satisfies Readonly<{
+  line: string;
+  logos: ReadonlyArray<Exclude<ConnectionService, 'disney'>>;
+  title: string;
+}>;
 
 export type Icon = 'browser' | 'api' | 'key' | 'database' | 'lock' | 'history';
 

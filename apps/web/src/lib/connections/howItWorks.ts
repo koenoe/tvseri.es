@@ -6,6 +6,7 @@ import {
   ACROSS_LAYOUT,
   DOWN_LAYOUT,
   type Layout,
+  SERVICE_BOX,
 } from '@/components/extension/howItWorksData';
 import { HOW_IT_WORKS } from '@/components/extension/howItWorksWords';
 import { REPO_URL } from '@/lib/repoUrl';
@@ -46,6 +47,11 @@ const layoutOf = ({ nodes, pills, zones }: Layout) => ({
     lines: appLines(lines),
     step,
   })),
+  service: {
+    line: SERVICE_BOX.line,
+    logos: [...SERVICE_BOX.logos],
+    title: SERVICE_BOX.title,
+  },
   zones: zones.map(({ label, sub }) => ({
     label: appWord(label),
     sub: sub ?? null,

@@ -1,5 +1,3 @@
-import type { ConnectionService } from '@tvseri.es/schemas';
-
 import type { ComponentType } from 'react';
 
 import AppleTvLogo from '@/components/brand/logos/AppleTvLogo';
@@ -9,20 +7,9 @@ import NetflixLogo from '@/components/brand/logos/NetflixLogo';
 import ParamountPlusLogo from '@/components/brand/logos/ParamountPlusLogo';
 import PrimeVideoLogo from '@/components/brand/logos/PrimeVideoLogo';
 
-type DiagramService = Exclude<ConnectionService, 'disney'>;
+import { SERVICE_BOX } from './howItWorksData';
 
-/**
- * The automated-sync services shown in the How it works diagram: two balanced
- * rows of three (BBC iPlayer in the third slot of row 1, Disney+ excluded).
- */
-const DIAGRAM_SERVICES: ReadonlyArray<DiagramService> = [
-  'netflix',
-  'prime',
-  'bbc',
-  'hbomax',
-  'paramount',
-  'appletv',
-];
+type DiagramService = (typeof SERVICE_BOX.logos)[number];
 
 /**
  * Columns step by a wordmark's width plus the 10px gap the logos always had,
@@ -103,7 +90,7 @@ export default function WatchHistoryLogos({
   x,
   y,
 }: Readonly<{ x: number; y: number }>) {
-  return DIAGRAM_SERVICES.map((id, index) => {
+  return SERVICE_BOX.logos.map((id, index) => {
     const { dy, height, ink, Logo, width } = GLYPHS[id];
     const column = index % PER_ROW;
     const row = Math.floor(index / PER_ROW);

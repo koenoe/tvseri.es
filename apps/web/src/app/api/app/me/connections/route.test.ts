@@ -141,6 +141,12 @@ describe('GET /api/app/me/connections', () => {
       expect(
         layout.nodes.filter(({ accent }: { accent: boolean }) => accent),
       ).toEqual([expect.objectContaining({ icon: 'lock' })]);
+      // The service's box, as the web draws it: Disney+ syncs only by hand
+      expect(layout.service).toEqual({
+        line: 'on the service',
+        logos: ['netflix', 'prime', 'bbc', 'hbomax', 'paramount', 'appletv'],
+        title: 'Watch history',
+      });
     }
     // The web's drawing in the same order: the app keeps the geometry
     expect(howItWorks.across.pills).toHaveLength(8);

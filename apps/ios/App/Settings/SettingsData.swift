@@ -152,6 +152,17 @@ extension SettingsData {
         connectionDetails[service] = connectionDetails[service]?.forgetting(seriesId: seriesId, title: title)
     }
 
+    /// A card's review list, changed in place (a fix, Skip, a page)
+    func updateReview(_ service: String, _ change: (ConnectionReview) -> ConnectionReview) {
+        guard let review = connectionDetails[service]?.review else { return }
+        connectionDetails[service]?.review = change(review)
+    }
+
+    /// A refused write: the list as it was
+    func restoreReview(_ review: ConnectionReview, service: String) {
+        connectionDetails[service]?.review = review
+    }
+
     /// Forget was refused: the row comes back
     func restore(_ detail: ConnectionDetail, service: String) {
         connectionDetails[service] = detail

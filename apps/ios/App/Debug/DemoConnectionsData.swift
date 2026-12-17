@@ -3,7 +3,7 @@ import Foundation
 
 /// Connected apps' demo answers: the App API's contract fixtures as they
 /// are (`contract/app/connections*`): nothing connected yet, a link that
-/// works, Sync now queued, a card with no detail, and a Disconnect. Generated from the fixtures; regenerate
+/// works, Sync now queued, a card with no detail, the review's writes, and a Disconnect. Generated from the fixtures; regenerate
 /// rather than edit.
 nonisolated enum DemoConnectionsData {
     /// `GET /api/app/me/connections`
@@ -662,7 +662,153 @@ nonisolated enum DemoConnectionsData {
 {
   "activity": null,
   "latest": null,
-  "notThisShow": null
+  "notThisShow": null,
+  "review": null
+}
+"""#
+
+    /// `POST …/review/resolve`
+    static let resolved = #"""
+{
+  "closed": [
+    "8101"
+  ],
+  "failed": null,
+  "open": [
+    {
+      "id": "ambiguous",
+      "items": [],
+      "name": "Which series?",
+      "skipAll": {
+        "confirm": "Skip all",
+        "label": "Skip all in Which series?",
+        "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+      },
+      "what": "Pick the right one and its episodes come in"
+    },
+    {
+      "id": "not-found",
+      "items": [
+        {
+          "ask": {
+            "episodes": [
+              {
+                "episodeNumber": 1,
+                "label": "E01 · One",
+                "seasonNumber": 1,
+                "toast": "Top Boy S01E01"
+              },
+              {
+                "episodeNumber": 2,
+                "label": "E02 · Two",
+                "seasonNumber": 1,
+                "toast": "Top Boy S01E02"
+              }
+            ],
+            "kind": "episode",
+            "prompt": "Top Boy (2019) · Season 1: which episode was it?",
+            "seriesId": 7
+          },
+          "entries": [
+            {
+              "key": "8103",
+              "row": {
+                "episode": "Episode 9",
+                "season": "Season 1",
+                "title": "Top Boy"
+              },
+              "watchedAt": 1790971200000
+            }
+          ],
+          "key": "en:8103",
+          "query": "Top Boy",
+          "title": "Top Boy: Season 1: Episode 9",
+          "why": "Could not find episode “Episode 9”"
+        }
+      ],
+      "name": "Not found",
+      "skipAll": {
+        "confirm": "Skip all",
+        "label": "Skip all in Not found",
+        "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+      },
+      "what": "No series or episode by that name on TMDB"
+    },
+    {
+      "id": "looks-watched",
+      "items": [],
+      "name": "Looks watched",
+      "skipAll": {
+        "confirm": "Skip all",
+        "label": "Skip all in Looks watched",
+        "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+      },
+      "what": "Mark the ones you did finish"
+    }
+  ],
+  "toast": "Marked 1 episode of Top Boy (2019)"
+}
+"""#
+
+    /// `POST …/review/dismiss`
+    static let dismissed = #"""
+{
+  "closed": [
+    "8102",
+    "8106"
+  ],
+  "failed": null,
+  "toast": "Skipped Kingdom of Dreams"
+}
+"""#
+
+    /// `POST …/review/dismiss-all`
+    static let dismissedAll = #"""
+{
+  "closed": 12,
+  "toast": "Skipped 12 entries"
+}
+"""#
+
+    /// `GET …/review?cursor=`
+    static let reviewPage = #"""
+{
+  "groups": [
+    {
+      "id": "ambiguous",
+      "items": [],
+      "name": "Which series?",
+      "skipAll": {
+        "confirm": "Skip all",
+        "label": "Skip all in Which series?",
+        "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+      },
+      "what": "Pick the right one and its episodes come in"
+    },
+    {
+      "id": "not-found",
+      "items": [],
+      "name": "Not found",
+      "skipAll": {
+        "confirm": "Skip all",
+        "label": "Skip all in Not found",
+        "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+      },
+      "what": "No series or episode by that name on TMDB"
+    },
+    {
+      "id": "looks-watched",
+      "items": [],
+      "name": "Looks watched",
+      "skipAll": {
+        "confirm": "Skip all",
+        "label": "Skip all in Looks watched",
+        "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+      },
+      "what": "Mark the ones you did finish"
+    }
+  ],
+  "nextCursor": null
 }
 """#
 

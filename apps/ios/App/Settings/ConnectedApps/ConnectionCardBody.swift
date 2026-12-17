@@ -20,6 +20,8 @@ struct ConnectionCardBody: View {
     let onHowItWorks: () -> Void
     let onDisconnect: () -> Void
     let onForget: (ConnectionDetail.NotThisShow.Item) -> Void
+    /// The review list's fixes and skips
+    let review: ConnectionReviewWriter
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -74,6 +76,7 @@ struct ConnectionCardBody: View {
                 notThisShow
             } else {
                 notThisShow
+                reviewList
                 actions
             }
         }
@@ -83,6 +86,7 @@ struct ConnectionCardBody: View {
         .animation(.snappy(duration: 0.24), value: detail?.activity == nil)
         .animation(.snappy(duration: 0.24), value: detail?.latest == nil)
         .animation(.snappy(duration: 0.24), value: detail?.notThisShow == nil)
+        .animation(.snappy(duration: 0.24), value: detail?.review?.isEmpty ?? true)
     }
 
     /// The first sync turns the link's newest entry into the activity, the
@@ -95,6 +99,16 @@ struct ConnectionCardBody: View {
         } else if let latest = detail?.latest {
             ConnectionLatestRow(latest: latest, now: now)
                 .transition(Swap.transition(reduceMotion: reduceMotion))
+        }
+    }
+
+    /// "To review", under Not this show (the web's order), gone once
+    /// nothing is left to fix or tell
+    @ViewBuilder
+    private var reviewList: some View {
+        if let list = detail?.review, !list.isEmpty {
+            ConnectionReviewSection(review: list, writer: review)
+                .transition(.opacity)
         }
     }
 

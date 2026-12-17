@@ -17,6 +17,7 @@ struct ConnectionCardView: View {
     let onHowItWorks: () -> Void
     let onDisconnect: () -> Void
     let onForget: (ConnectionDetail.NotThisShow.Item) -> Void
+    let review: ConnectionReviewWriter
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -33,7 +34,8 @@ struct ConnectionCardView: View {
                     onSyncNow: onSyncNow,
                     onHowItWorks: onHowItWorks,
                     onDisconnect: onDisconnect,
-                    onForget: onForget
+                    onForget: onForget,
+                    review: review
                 )
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }

@@ -176,7 +176,8 @@ struct ConnectedAppsView: View {
                 disconnecting = card
                 isDisconnecting = true
             },
-            onForget: { item in forget(item, card: card) }
+            onForget: { item in forget(item, card: card) },
+            review: ConnectionReviewWriter(service: card.id, model: model, data: data, toast: toast, unreachable: data.connectedApps?.words.unreachable)
         )
     }
 

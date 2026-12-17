@@ -99,6 +99,66 @@ extension AppModel {
         connectionsChanged(service)
     }
 
+    // MARK: Review
+
+    /// The review's next page (`GET …/review?cursor=`); no cursor reads the
+    /// first again (what a sync added since)
+    public func loadReviewPage(_ service: String, cursor: String?) async throws(LoadError) -> ConnectionReview.Page {
+        let query: KeyValuePairs<String, String> = cursor.map { ["cursor": $0] } ?? [:]
+        return try await sendProfileRequest(ConnectionReview.Page.self) {
+            try await services.client.get("/api/app/me/connections/\(service)/review", query: query)
+        }
+    }
+
+    /// A pick for one item's entries (`POST …/review/resolve`); `label` the
+    /// chip's toast name, nil for a series found by search
+    public func resolveReview(_ service: String, entries: [ConnectionReview.Entry], pick: ConnectionReview.Pick, label: String?) async throws(LoadError) -> ReviewResolved {
+        struct Payload: Encodable {
+            let entries: [ConnectionReview.Entry]
+            let label: String?
+            let pick: ConnectionReview.Pick
+        }
+        let reply = try await sendProfileRequest(ReviewResolved.self) {
+            try await services.client.post("/api/app/me/connections/\(service)/review/resolve", json: Payload(entries: entries, label: label, pick: pick))
+        }
+        reviewChanged(service)
+        return reply
+    }
+
+    /// Skip (`POST …/review/dismiss`): one item's keys, its title for the toast
+    public func dismissReview(_ service: String, keys: [String], title: String) async throws(LoadError) -> ReviewDismissed {
+        struct Payload: Encodable {
+            let keys: [String]
+            let title: String
+        }
+        let reply = try await sendProfileRequest(ReviewDismissed.self) {
+            try await services.client.post("/api/app/me/connections/\(service)/review/dismiss", json: Payload(keys: keys, title: title))
+        }
+        reviewChanged(service)
+        return reply
+    }
+
+    /// Skip all (`POST …/review/dismiss-all`): the group's entries, those
+    /// not loaded yet too
+    public func dismissAllReview(_ service: String, group: ConnectionReview.Group.Kind) async throws(LoadError) -> ReviewDismissedAll {
+        struct Payload: Encodable {
+            let group: String
+        }
+        let reply = try await sendProfileRequest(ReviewDismissedAll.self) {
+            try await services.client.post("/api/app/me/connections/\(service)/review/dismiss-all", json: Payload(group: group.rawValue))
+        }
+        reviewChanged(service)
+        return reply
+    }
+
+    /// A review write: the kept detail and page are stale (the card's
+    /// "to review" count), and a fix marks episodes Home shows
+    private func reviewChanged(_ service: String) {
+        services.screens.remove(ConnectionDetail.screen(service))
+        services.screens.remove(ConnectedApps.connectedApps)
+        homeViewer.scheduleReloadAfterWrite(model: self)
+    }
+
     /// A run seen to end on Connected apps: what it marked watched moves
     /// Home's Continue watching and sync note, so Home reads them again.
     public func connectionRunEnded() {

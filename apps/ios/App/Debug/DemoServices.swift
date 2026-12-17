@@ -198,6 +198,14 @@ private struct DemoTransport: HTTPTransport {
             return (Data(DemoConnectionsData.linked.utf8), Self.response(url, 200))
         case let ("POST", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/sync"):
             return (Data(DemoConnectionsData.queued.utf8), Self.response(url, 200))
+        case let ("POST", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/review/resolve"):
+            return (Data(DemoConnectionsData.resolved.utf8), Self.response(url, 200))
+        case let ("POST", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/review/dismiss"):
+            return (Data(DemoConnectionsData.dismissed.utf8), Self.response(url, 200))
+        case let ("POST", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/review/dismiss-all"):
+            return (Data(DemoConnectionsData.dismissedAll.utf8), Self.response(url, 200))
+        case let ("GET", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/review"):
+            return (Data(DemoConnectionsData.reviewPage.utf8), Self.response(url, 200))
         case let ("POST", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/keep"):
             return (Data(), Self.response(url, 204))
         case let ("DELETE", path) where path.hasPrefix("/api/app/me/connections/") && path.hasSuffix("/not-this-show"):

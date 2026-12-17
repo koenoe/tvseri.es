@@ -257,7 +257,7 @@ extension WindowSuites {
             if poseName.hasPrefix("wide") {
                 let card = try #require(SnapshotFrames.frames["overlay-surface"], "no card")
                 let close = try #require(AccessibilityTree.first(in: window) { $0 == String(localized: .close) }, "\(poseName): no ×")
-                let frame = close.accessibilityFrame
+                let frame = AccessibilityTree.frame(of: close, in: window)
                 #expect(frame.minX >= card.minX - 1 && frame.maxX <= card.maxX + 1, "\(poseName): × at \(frame) outside the card \(card)")
                 if let rows = SnapshotFrames.frames["settings-rows"] {
                     #expect(rows.minX >= card.minX - 1, "\(poseName): the list at \(rows) starts left of the card \(card)")
@@ -313,6 +313,37 @@ extension WindowSuites {
             _ = await SnapshotWindow.settle()
             let still = AccessibilityTree.first(in: window) { $0 == item.forgetLabel } != nil
             #expect(still == refused, refused ? "a refused Forget lost its row" : "Forget kept its row")
+        }
+
+        /// To review: the groups and their asks; Skip takes its item away
+        /// as the server agrees, a fix too, its toast said
+        @Test(arguments: ["closed", "tall", "wide"])
+        func theReviewListsItsGroupsAndSkipTakesAnItemAway(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let answer = try Self.contract("connection-detail/review.json")
+            let review = try #require(try JSONDecoder().decode(ConnectionDetail.self, from: Data(answer.utf8)).review)
+            let window = try await show(pose: pose, answer: Self.contract("connections/linked.json"), more: ["/api/app/me/connections/netflix": answer])
+            defer { window.isHidden = true }
+            let netflix = try #require(await element(in: window) { $0.hasPrefix("Netflix") }, "no Netflix card")
+            _ = netflix.accessibilityActivate()
+            #expect(await element(in: window) { $0 == review.title } != nil, "\(poseName): no To review")
+            for group in review.groups where !group.items.isEmpty {
+                #expect(await element(in: window) { $0.hasPrefix(group.name) } != nil, "\(poseName): no \(group.name)")
+            }
+            let item = try #require(review.groups.first { $0.id == .notFound }?.items.first)
+            #expect(await element(in: window) { $0.hasPrefix(item.title) } != nil, "\(poseName): no \(item.title)")
+            _ = await SnapshotWindow.settle()
+            Self.shoot(window, "settings-connected-apps-review-\(poseName)")
+
+            // The item's own Skip: the nearest under its title
+            let title = try #require(AccessibilityTree.first(in: window) { $0.hasPrefix(item.title) })
+            let top = AccessibilityTree.frame(of: title, in: window).maxY
+            let skips = AccessibilityTree.elements(in: window) { $0 == review.words.skip }
+                .map { ($0, AccessibilityTree.frame(of: $0, in: window).minY - top) }
+                .filter { $0.1 > 0 }
+            let skip = try #require(skips.min { $0.1 < $1.1 }?.0, "\(poseName): no Skip under \(item.title)")
+            _ = skip.accessibilityActivate()
+            #expect(await gone(in: window) { $0.hasPrefix(item.title) }, "\(poseName): Skip kept \(item.title)")
         }
 
         /// The fixture's instants moved so its newest is a minute ago

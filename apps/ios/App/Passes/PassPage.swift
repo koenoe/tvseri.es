@@ -1,12 +1,12 @@
 import Core
 import SwiftUI
 
-/// A service pass's page under its pass (spec §1.3, closed `s11`): To
-/// review while there are entries, the latest marks (before the first sync,
-/// the newest entry the link read), the titles a sync won't match, then the
-/// account: the profile it reads, How far back (asked while the first
-/// sync is still to start, read only after it), the Sync row, and
-/// Disconnect with what it means.
+/// A service pass's page under its pass, in §1.3's order, as the web's:
+/// To review while there are entries (what needs the member leads), the
+/// Sync row with How far back (asked while the first sync is still to
+/// start, read only after it), the latest marks (before the first sync,
+/// the newest entry the link read), the titles a sync won't match, then
+/// the account: the profile it reads, and Disconnect with what it means.
 struct PassPage: View {
     let card: ConnectionCard
     /// Its marks or newest entry, Not this show and To review; nil until read
@@ -29,12 +29,16 @@ struct PassPage: View {
                 ConnectionReviewSection(review: list, writer: review)
                     .transition(.opacity)
             }
+            sync
             marks
             if let list = detail?.notThisShow {
                 ConnectionNotThisShow(list: list, now: now, onForget: onForget)
                     .transition(.opacity)
             }
-            account
+            if let profile = card.profile {
+                PassPageRow(title: profile.title, line: profile.line)
+                    .passGroup()
+            }
             if let disconnect = card.disconnect {
                 PassDisconnectRow(label: disconnect.label, message: disconnect.message, action: onDisconnect)
             }
@@ -59,23 +63,12 @@ struct PassPage: View {
         }
     }
 
-    /// The profile, How far back and the Sync row in one card, on hairlines
+    /// The Sync row, then How far back, in one card on a hairline
     @ViewBuilder
-    private var account: some View {
-        if card.profile != nil || card.scope != nil || card.sync != nil {
+    private var sync: some View {
+        let since = card.scope == nil && card.state == .on ? card.sync?.since : nil
+        if card.sync != nil || card.scope != nil || since != nil {
             VStack(alignment: .leading, spacing: 0) {
-                if let profile = card.profile {
-                    PassPageRow(title: profile.title, line: profile.line)
-                }
-                if let scope = card.scope {
-                    PassScopeRow(scope: scope, pick: $pick, now: now)
-                        .overlay(alignment: .top) { if card.profile != nil { hairline } }
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                } else if card.state == .on, let since = card.sync?.since {
-                    // Once the first sync has read: what it read, no picker
-                    PassPageRow(title: since.title, line: since.written)
-                        .overlay(alignment: .top) { if card.profile != nil { hairline } }
-                }
                 if let sync = card.sync {
                     ConnectionSyncRow(row: sync, now: now, syncNow: card.syncNow, pending: syncing) {
                         // Only a first sync still to start asks how far back
@@ -84,7 +77,15 @@ struct PassPage: View {
                     }
                     .frame(minHeight: 64 - 20)
                     .padding(.vertical, 10)
-                    .overlay(alignment: .top) { if card.profile != nil || card.scope != nil { hairline } }
+                }
+                if let scope = card.scope {
+                    PassScopeRow(scope: scope, pick: $pick, now: now)
+                        .overlay(alignment: .top) { if card.sync != nil { hairline } }
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                } else if let since {
+                    // Once the first sync has read: what it read, no picker
+                    PassPageRow(title: since.title, line: since.written)
+                        .overlay(alignment: .top) { if card.sync != nil { hairline } }
                 }
             }
             .passGroup()

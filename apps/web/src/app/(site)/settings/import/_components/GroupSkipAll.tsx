@@ -2,10 +2,9 @@
 
 import { plural } from '@tvseri.es/utils';
 import type { MouseEvent } from 'react';
-
+import type { ProblemItem } from '@/lib/import/problems';
 import { focusGroupHeader } from '../../_components/problems/itemFocus';
 import { rowsIn } from '../../_components/problems/problemRows';
-import type { ProblemItem } from '../../_components/problems/problems';
 import SkipAll from '../../_components/problems/SkipAll';
 import type { Importer } from '../_lib/useImporter';
 

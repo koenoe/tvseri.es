@@ -1,27 +1,17 @@
 import type { SeriesCandidate } from '@tvseri.es/schemas';
 import SwapIn from '@/components/motion/SwapIn';
 import Button from '@/components/ui/button/Button';
+import {
+  candidateLabel,
+  PROBLEM_ITEM_WORDS,
+  type ProblemItem,
+} from '@/lib/import/problems';
 import FixDone, { FixStatus } from './FixDone';
 import type { Fix } from './fix';
 import { keepFocusInItem } from './itemFocus';
 import OptionChip from './OptionChip';
 import { ProblemItemFrame } from './ProblemGroup';
-import { hasName, type ProblemItem } from './problems';
 import { SMALL_BUTTON } from './styles';
-
-/**
- * "2019 · Netflix" for a series with the show's name; one with another name
- * (TMDB's closest) leads with its own: "WWII in Colour · 2009 · History".
- * A series with nothing else known is its name alone.
- */
-const candidateLabel = (candidate: SeriesCandidate, name: string) =>
-  [
-    hasName(candidate, name) ? null : candidate.title,
-    candidate.year,
-    candidate.network,
-  ]
-    .filter(Boolean)
-    .join(' · ') || candidate.title;
 
 /**
  * Picking one sends its rows again with that series; nothing doubtful is ever
@@ -63,7 +53,7 @@ export default function AmbiguousItem({
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-1 text-caption text-white/60 max-md:basis-full">
-              Which one?
+              {PROBLEM_ITEM_WORDS.pickSeries}
             </span>
             {item.candidates.map((candidate) => (
               <OptionChip key={candidate.id} onPick={pick} value={candidate}>
@@ -76,7 +66,7 @@ export default function AmbiguousItem({
               size="xs"
               variant="quiet"
             >
-              <span className="text-body-sm">Skip</span>
+              <span className="text-body-sm">{PROBLEM_ITEM_WORDS.skip}</span>
             </Button>
           </div>
         )}

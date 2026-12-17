@@ -1,6 +1,7 @@
 import type { MouseEvent, Ref } from 'react';
 
 import Button from '@/components/ui/button/Button';
+import { PROBLEM_ITEM_WORDS, skipAllLabel } from '@/lib/import/problems';
 
 import { SMALL_BUTTON } from './styles';
 
@@ -17,7 +18,7 @@ export default function SkipAll({
   onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   ref?: Ref<HTMLButtonElement>;
 }>) {
-  const label = `Skip all in ${groupName}`;
+  const label = skipAllLabel(groupName);
   return (
     <Button
       aria-label={label}
@@ -27,7 +28,7 @@ export default function SkipAll({
       size="xs"
       variant="tonal"
     >
-      <span className="text-body-sm">Skip all</span>
+      <span className="text-body-sm">{PROBLEM_ITEM_WORDS.skipAll}</span>
     </Button>
   );
 }

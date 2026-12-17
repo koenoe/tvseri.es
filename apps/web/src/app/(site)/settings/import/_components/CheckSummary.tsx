@@ -5,7 +5,7 @@ import FoldPresence from '@/components/motion/FoldPresence';
 import { helpGlyph, seasonGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 
-import type { UnmatchedLine } from '../../_components/problems/problems';
+import type { UnmatchedLine } from '@/lib/import/problems';
 import { LINK } from '../../_components/problems/styles';
 import { META_ITEM, META_ROW, STEP_FOLD, STEP_FOLD_GAP } from './styles';
 

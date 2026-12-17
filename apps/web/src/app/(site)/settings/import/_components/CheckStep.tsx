@@ -5,7 +5,7 @@ import { AnimatePresence } from 'motion/react';
 import { useMemo } from 'react';
 
 import FoldPresence from '@/components/motion/FoldPresence';
-import { unmatchedLines } from '../../_components/problems/problems';
+import { unmatchedLines } from '@/lib/import/problems';
 import type { ImportProvider } from '../_data/importer';
 import { isCombinedColumn } from '../_lib/columns';
 import { datesLine, readOrder, recognisedLine } from '../_lib/copy';

@@ -1,6 +1,7 @@
 'use client';
 
 import { formatGrouped } from '@tvseri.es/utils';
+import type { ProblemItem } from '@/lib/import/problems';
 import type { Fix } from '../../_components/problems/fix';
 import { NotFoundProblems } from '../../_components/problems/KindGroups';
 import type { NotFoundHandlers } from '../../_components/problems/NotFoundItem';
@@ -9,7 +10,6 @@ import {
   rowsIn,
   splitItems,
 } from '../../_components/problems/problemRows';
-import type { ProblemItem } from '../../_components/problems/problems';
 import type { Importer } from '../_lib/useImporter';
 import GroupSkipAll from './GroupSkipAll';
 import ProblemRest from './ProblemRest';

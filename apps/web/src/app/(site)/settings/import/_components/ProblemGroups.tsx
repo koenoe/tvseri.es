@@ -3,11 +3,11 @@
 import { pluralNoun } from '@tvseri.es/utils';
 import { useMemo, useState } from 'react';
 import RollingCount from '@/components/motion/RollingCount';
+import { rowCount } from '@/lib/import/problems';
 import ProblemGroup, {
   ProblemItemFrame,
 } from '../../_components/problems/ProblemGroup';
 import { openRows } from '../../_components/problems/problemRows';
-import { rowCount } from '../../_components/problems/problems';
 import type { ImportStep } from '../_lib/importState';
 import { groupsOf } from '../_lib/importState';
 import type { Importer } from '../_lib/useImporter';

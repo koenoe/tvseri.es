@@ -3,10 +3,9 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useCallback, useMemo, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
+import type { ProblemItem } from '@/lib/import/problems';
 import type { Fix } from '../../_components/problems/fix';
 import { openRows } from '../../_components/problems/problemRows';
-import type { ProblemItem } from '../../_components/problems/problems';
 import type { Importer, SkipRequest } from '../_lib/useImporter';
 import AmbiguousGroup from './AmbiguousGroup';
 import NotFoundGroup from './NotFoundGroup';

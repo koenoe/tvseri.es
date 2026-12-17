@@ -1,7 +1,6 @@
 'use client';
 
 import type { EpisodeOption } from '@tvseri.es/schemas';
-import { shortCode } from '@tvseri.es/schemas';
 import { AnimatePresence } from 'motion/react';
 import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -10,15 +9,19 @@ import SwapIn from '@/components/motion/SwapIn';
 import Button from '@/components/ui/button/Button';
 import { refreshGlyph, searchGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import {
+  episodeChipLabel,
+  PROBLEM_ITEM_WORDS,
+  type ProblemItem,
+  whichEpisodeLine,
+} from '@/lib/import/problems';
 import type { SearchShow } from '@/lib/search/searchView';
-import { seriesLabel } from '@/lib/series/showLabelOf';
 import FixDone, { FixStatus } from './FixDone';
 import type { Fix } from './fix';
 import { keepFocusInItem } from './itemFocus';
 import ManualSearch from './ManualSearch';
 import OptionChip from './OptionChip';
 import { ProblemItemFrame } from './ProblemGroup';
-import type { ProblemItem } from './problems';
 import { SMALL_BUTTON } from './styles';
 
 export type NotFoundHandlers = Readonly<{
@@ -137,7 +140,7 @@ function ItemActions({
           size="xs"
           variant="tonal"
         >
-          <span className="text-body-sm">Try again</span>
+          <span className="text-body-sm">{PROBLEM_ITEM_WORDS.retry}</span>
         </Button>
       ) : (
         <Button
@@ -148,7 +151,7 @@ function ItemActions({
           size="xs"
           variant="tonal"
         >
-          <span className="text-body-sm">Search manually</span>
+          <span className="text-body-sm">{PROBLEM_ITEM_WORDS.search}</span>
         </Button>
       )}
       <Button
@@ -157,7 +160,7 @@ function ItemActions({
         size="xs"
         variant="quiet"
       >
-        <span className="text-body-sm">Skip</span>
+        <span className="text-body-sm">{PROBLEM_ITEM_WORDS.skip}</span>
       </Button>
     </div>
   );
@@ -173,21 +176,19 @@ function EpisodePicker({
       keepFocusInItem(() => onPickEpisode(item, episode)),
     [onPickEpisode, item],
   );
-  const series = item.series;
-  const name = series ? seriesLabel(series.title, series.year) : item.query;
-  const where = item.season ? ` · ${item.season}` : '';
+  const prompt = whichEpisodeLine(item);
   return (
     <div className="flex flex-col gap-3 rounded-12 bg-black/22 px-4 py-3 text-meta leading-5 text-white/80">
       <span className="flex items-center gap-2">
         <Icon className="shrink-0" glyph={searchGlyph} size={13} />
-        {`${name}${where}: which episode was it?`}
+        {prompt}
       </span>
       <div className="flex flex-wrap gap-2">
         {item.episodes.map((episode) => {
           const episodeId = `${episode.seasonNumber}-${episode.episodeNumber}`;
           return (
             <OptionChip key={episodeId} onPick={pick} value={episode}>
-              {`${shortCode(episode.episodeNumber)} · ${episode.title}`}
+              {episodeChipLabel(episode)}
             </OptionChip>
           );
         })}

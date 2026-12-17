@@ -1,7 +1,14 @@
 import type { SeriesCandidate } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 import type { ImportProblem } from '@/lib/import/contract';
-import { problemGroups, rowLabel, unmatchedLines } from './problems';
+import {
+  candidateLabel,
+  episodeChipLabel,
+  problemGroups,
+  rowLabel,
+  unmatchedLines,
+  whichEpisodeLine,
+} from '@/lib/import/problems';
 
 const candidate = (
   id: number,
@@ -219,5 +226,68 @@ describe('problemGroups', () => {
   it('keys follow-up problems apart from the first ones', () => {
     const { notFound } = problemGroups([episodeNotFound(1)], 2);
     expect(notFound[0]?.key).toBe('en:1#2');
+  });
+});
+
+describe('an item’s words', () => {
+  it('labels a candidate by what tells it apart from the show’s name', () => {
+    expect(
+      candidateLabel(
+        {
+          id: 1,
+          network: 'Netflix',
+          posterImage: null,
+          title: 'Top Boy',
+          year: '2019',
+        },
+        'Top Boy',
+      ),
+    ).toBe('2019 · Netflix');
+    expect(
+      candidateLabel(
+        {
+          id: 2,
+          network: 'History',
+          posterImage: null,
+          title: 'WWII in Colour',
+          year: '2009',
+        },
+        'World War II in Colour',
+      ),
+    ).toBe('WWII in Colour · 2009 · History');
+    expect(
+      candidateLabel(
+        {
+          id: 3,
+          network: null,
+          posterImage: null,
+          title: 'Top Boy',
+          year: null,
+        },
+        'Top Boy',
+      ),
+    ).toBe('Top Boy');
+  });
+
+  it('asks which episode, by the series and the season as written', () => {
+    expect(
+      whichEpisodeLine({
+        query: 'Wednesday',
+        season: 'Season 2',
+        series: {
+          id: 1,
+          network: null,
+          posterImage: null,
+          title: 'Wednesday',
+          year: '2022',
+        },
+      }),
+    ).toBe('Wednesday (2022) · Season 2: which episode was it?');
+    expect(
+      whichEpisodeLine({ query: 'Wednesday', season: '', series: null }),
+    ).toBe('Wednesday: which episode was it?');
+    expect(
+      episodeChipLabel({ episodeNumber: 1, seasonNumber: 2, title: 'Pilot' }),
+    ).toBe('E01 · Pilot');
   });
 });

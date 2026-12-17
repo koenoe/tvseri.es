@@ -4,11 +4,8 @@ import type {
   ImportedShow,
   ImportProblem,
 } from '@/lib/import/contract';
+import { type ProblemGroups, problemGroups } from '@/lib/import/problems';
 import type { Fix } from '../../_components/problems/fix';
-import {
-  type ProblemGroups,
-  problemGroups,
-} from '../../_components/problems/problems';
 import type { ColumnMapping, DetectedSource } from './columns';
 import type { PreparedImport } from './prepareRows';
 import type { StopReason } from './runChunks';

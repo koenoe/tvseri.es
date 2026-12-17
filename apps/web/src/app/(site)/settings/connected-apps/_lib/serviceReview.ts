@@ -12,7 +12,7 @@ import {
   type ProblemItem,
   pickedEpisodeLabel,
   rowLabel,
-} from '../../_components/problems/problems';
+} from '@/lib/import/problems';
 
 /**
  * A service's review list's shapes, shared by the card and its actions:

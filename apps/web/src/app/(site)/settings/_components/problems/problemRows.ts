@@ -1,5 +1,5 @@
+import type { ProblemItem } from '@/lib/import/problems';
 import type { Fix } from './fix';
-import type { ProblemItem } from './problems';
 
 /** Items shown one by one before the rest is summed up. */
 const VISIBLE = 2;

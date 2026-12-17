@@ -96,6 +96,7 @@ const MODULES = {
   'lib/home/viewerPaths': () => import('@/lib/home/viewerPaths'),
   'lib/home/whatsOn': () => import('@/lib/home/whatsOn'),
   'lib/home/whereSetCopy': () => import('@/lib/home/whereSetCopy'),
+  'lib/import/problems': () => import('@/lib/import/problems'),
   'lib/library/shelfCopy': () => import('@/lib/library/shelfCopy'),
   'lib/marking/controlState': () => import('@/lib/marking/controlState'),
   'lib/marking/copy': () => import('@/lib/marking/copy'),

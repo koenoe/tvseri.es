@@ -12,7 +12,7 @@ import { usePublishReviewCount } from '@/components/connections/reviewCount';
 import { useConnectedService } from '@/components/connections/ServiceContext';
 import RollingCount from '@/components/motion/RollingCount';
 import Button from '@/components/ui/button/Button';
-import { problemGroups } from '../../_components/problems/problems';
+import { problemGroups } from '@/lib/import/problems';
 import { SMALL_BUTTON } from '../../_components/problems/styles';
 import {
   focusTargetAfter,

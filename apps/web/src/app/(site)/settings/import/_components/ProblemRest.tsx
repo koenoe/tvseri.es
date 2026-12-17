@@ -1,13 +1,9 @@
 'use client';
 
 import { useCallback } from 'react';
-
+import { type ProblemItem, rowCount } from '@/lib/import/problems';
 import type { Fix } from '../../_components/problems/fix';
 import { rowsIn } from '../../_components/problems/problemRows';
-import {
-  type ProblemItem,
-  rowCount,
-} from '../../_components/problems/problems';
 import RestItem from '../../_components/problems/RestItem';
 import type { Importer } from '../_lib/useImporter';
 

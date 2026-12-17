@@ -1,12 +1,12 @@
 import type { SeriesCandidate } from '@tvseri.es/schemas';
-import type { SearchShow } from '@/lib/search/searchView';
-import { seriesLabel } from '@/lib/series/showLabelOf';
-import type { NotFoundHandlers } from '../../_components/problems/NotFoundItem';
 import {
   type ProblemItem,
   pickedEpisodeLabel,
   pickedSeriesLabel,
-} from '../../_components/problems/problems';
+} from '@/lib/import/problems';
+import type { SearchShow } from '@/lib/search/searchView';
+import { seriesLabel } from '@/lib/series/showLabelOf';
+import type { NotFoundHandlers } from '../../_components/problems/NotFoundItem';
 import type { ReviewItem, ReviewPick } from './serviceReview';
 
 export type ReviewFixes = Readonly<{

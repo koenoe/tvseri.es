@@ -1,28 +1,19 @@
 'use client';
 
 import type { SeriesCandidate } from '@tvseri.es/schemas';
-import { plural } from '@tvseri.es/utils';
 import { AnimatePresence } from 'motion/react';
 import type { ReactNode } from 'react';
 import LeavingItem from '@/components/motion/LeavingItem';
+import {
+  ITEM_COUNT,
+  PROBLEM_GROUP_WORDS,
+  type ProblemItem,
+  type ProblemUnit,
+} from '@/lib/import/problems';
 import AmbiguousItem from './AmbiguousItem';
 import type { Fix } from './fix';
 import NotFoundItem, { type NotFoundHandlers } from './NotFoundItem';
 import ProblemGroup from './ProblemGroup';
-import { type ProblemItem, rowCount } from './problems';
-
-/** What an item stands for: the import's rows, or the sync's entries */
-type ProblemUnit = 'rows' | 'entries';
-
-const ITEM_COUNT: Readonly<Record<ProblemUnit, (count: number) => string>> = {
-  entries: (count) => plural(count, 'entry', 'entries'),
-  rows: rowCount,
-};
-
-const PICK_LINE: Readonly<Record<ProblemUnit, string>> = {
-  entries: 'Pick the right one and its episodes come in',
-  rows: 'Pick the right one and its rows come in',
-};
 
 type GroupProps = Readonly<{
   /** Beside the group's header (a sync's Skip all) */
@@ -73,10 +64,10 @@ export function AmbiguousProblems({
       action={action}
       bodyId={bodyId}
       count={count}
-      name="Which series?"
+      name={PROBLEM_GROUP_WORDS.ambiguous.name}
       onToggle={onToggle}
       open={open}
-      what={PICK_LINE[unit]}
+      what={PROBLEM_GROUP_WORDS.ambiguous.what[unit]}
     >
       <AnimatePresence
         custom={sweeping}
@@ -128,10 +119,10 @@ export function NotFoundProblems({
       action={action}
       bodyId={bodyId}
       count={count}
-      name="Not found"
+      name={PROBLEM_GROUP_WORDS.notFound.name}
       onToggle={onToggle}
       open={open}
-      what="No series or episode by that name on TMDB"
+      what={PROBLEM_GROUP_WORDS.notFound.what}
     >
       <AnimatePresence
         custom={sweeping}

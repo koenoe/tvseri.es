@@ -4,15 +4,15 @@ import type {
   SeriesCandidate,
 } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
-import type { SearchShow } from '@/lib/search/searchView';
-import { seriesLabel } from '@/lib/series/showLabelOf';
-import type { PickedFix } from '../../_components/problems/fix';
-import type { NotFoundHandlers } from '../../_components/problems/NotFoundItem';
 import {
   type ProblemItem,
   pickedEpisodeLabel,
   pickedSeriesLabel,
-} from '../../_components/problems/problems';
+} from '@/lib/import/problems';
+import type { SearchShow } from '@/lib/search/searchView';
+import { seriesLabel } from '@/lib/series/showLabelOf';
+import type { PickedFix } from '../../_components/problems/fix';
+import type { NotFoundHandlers } from '../../_components/problems/NotFoundItem';
 import type { ImportStep } from './importState';
 import type { Importer } from './useImporter';
 

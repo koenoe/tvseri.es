@@ -3,16 +3,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useCallback, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-
+import type { ProblemItem } from '@/lib/import/problems';
 import { spokenLine } from '@/test/spoken';
-
 import AmbiguousItem from './AmbiguousItem';
 import FixDone from './FixDone';
 import type { Fix } from './fix';
 import { AmbiguousProblems } from './KindGroups';
 import NotFoundItem, { type NotFoundHandlers } from './NotFoundItem';
 import ProblemGroup, { ProblemItemFrame } from './ProblemGroup';
-import type { ProblemItem } from './problems';
 import RestItem from './RestItem';
 
 const topBoy: ProblemItem = {

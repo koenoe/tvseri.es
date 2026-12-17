@@ -1,8 +1,8 @@
 import Core
 import SwiftUI
 
-/// Pause scrobbling and Whose plays count (the web's `PlexOptions`),
-/// between hairlines, the gold's while live. Each change shows at the tap
+/// Pause scrobbling and Whose plays count (the web's `PlexOptions`), in
+/// the cards' options block. Each change shows at the tap
 /// (`paused`, `onlyMe`: the card's own until the answer lands). "Only …"
 /// needs an account a play has named: until then it is off, and the line
 /// says why.
@@ -16,7 +16,7 @@ struct PlexOptionsBlock: View {
     let onOnlyMe: (Bool) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s16) {
+        ConnectionOptionsBlock(live: live, brand: brand) {
             Toggle(isOn: Binding(get: { paused }, set: onPause)) {
                 words(options.pause.title, options.pause.line)
             }
@@ -32,16 +32,6 @@ struct PlexOptionsBlock: View {
                 }
             }
         }
-        .padding(.vertical, Spacing.s16)
-        .overlay(alignment: .top) { hairline }
-        .overlay(alignment: .bottom) { hairline }
-    }
-
-    private var hairline: some View {
-        Rectangle()
-            .fill(live ? brand.opacity(0.18) : .white.opacity(0.07))
-            .frame(height: 1)
-            .accessibilityHidden(true)
     }
 
     private var whoWords: some View {

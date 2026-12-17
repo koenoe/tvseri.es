@@ -274,6 +274,34 @@ extension WindowSuites {
             #expect(await element(in: window, where: olderRow) != nil, "\(poseName): pressing again didn't bring the latest back")
         }
 
+        /// A link with no marks this week (production's Netflix and Apple
+        /// TV+): no activity panel and no empty week, the profile and the
+        /// Sync row between the options' hairlines, then Disconnect
+        @Test(arguments: ["closed", "wide"])
+        func aLinkWithNoRecentMarksDrawsNoActivity(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let answer = try Self.contract("connections/linked.json")
+            let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8))
+            let card = try #require(page.cards.first)
+            let profile = try #require(card.profile)
+            var detail = try JSONSerialization.jsonObject(with: Data(Self.contract("connection-detail/live.json").utf8)) as? [String: Any] ?? [:]
+            let heading = (detail["activity"] as? [String: Any])?["heading"] as? String ?? ""
+            detail["activity"] = NSNull()
+            let quiet = try String(decoding: JSONSerialization.data(withJSONObject: detail), as: UTF8.self)
+            let window = try await show(pose: pose, answer: answer, more: ["/api/app/me/connections/\(card.id)": quiet])
+            defer { window.isHidden = true }
+            let head = try #require(await element(in: window) { $0.hasPrefix(card.name) }, "no \(card.name) card")
+            if page.opens != card.id { _ = head.accessibilityActivate() }
+            #expect(await element(in: window) { $0.contains(profile.line) } != nil, "\(poseName): no profile row")
+            let disconnect = try #require(card.disconnect)
+            #expect(await element(in: window) { $0 == disconnect.label } != nil, "\(poseName): no Disconnect")
+            _ = await SnapshotWindow.settle()
+            #expect(AccessibilityTree.first(in: window) { $0.uppercased().contains(heading.uppercased()) } == nil, "\(poseName): an activity panel with nothing in it")
+            let days = WeekBars.week(marks: [], today: .now, zone: .current).map(WeekBars.dayName)
+            #expect(AccessibilityTree.first(in: window) { days.contains($0) } == nil, "\(poseName): a week with no marks")
+            Self.shoot(window, "settings-connected-apps-linked-quiet-\(poseName)")
+        }
+
         /// Plex under Media server: not connected its steps and Create;
         /// waiting the URL masked until Show, which reads it and shows it
         /// whole, the waiting steps and the options; live its activity

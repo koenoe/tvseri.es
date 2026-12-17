@@ -54,29 +54,7 @@ struct ConnectionCardBody: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             lead
-            if let profile = card.profile {
-                VStack(alignment: .leading, spacing: Spacing.s4) {
-                    Text(verbatim: profile.title)
-                        .kitFont(.bodySm, weight: .medium)
-                        .foregroundStyle(.white)
-                    Text(verbatim: profile.line)
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityElement(children: .combine)
-            }
-            if let scope = card.scope {
-                ConnectionScopeRow(scope: scope, pick: $pick, now: now)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-            if let sync = card.sync {
-                ConnectionSyncRow(row: sync, now: now, syncNow: card.syncNow, pending: syncing) {
-                    // Only a first sync still to start asks how far back
-                    guard let scope = card.scope else { return onSyncNow(nil) }
-                    onSyncNow(pick ?? .since(SyncScope.defaultSince(scope, now: .now)))
-                }
-            }
+            options
             // Not this show sits above the account's actions; on a card
             // still to connect, under Connect (the web's idle body)
             if card.disconnect == nil {
@@ -95,6 +73,39 @@ struct ConnectionCardBody: View {
         .animation(.snappy(duration: 0.24), value: detail?.latest == nil)
         .animation(.snappy(duration: 0.24), value: detail?.notThisShow == nil)
         .animation(.snappy(duration: 0.24), value: detail?.review?.isEmpty ?? true)
+    }
+
+    /// The profile it reads, How far back and the Sync row, between
+    /// hairlines (the web's options block); none on a card not linked
+    @ViewBuilder
+    private var options: some View {
+        if card.profile != nil || card.scope != nil || card.sync != nil {
+            ConnectionOptionsBlock(live: card.surface == .connected, brand: Color(hex: card.colours.brand, fallback: .white)) {
+                if let profile = card.profile {
+                    VStack(alignment: .leading, spacing: Spacing.s4) {
+                        Text(verbatim: profile.title)
+                            .kitFont(.bodySm, weight: .medium)
+                            .foregroundStyle(.white)
+                        Text(verbatim: profile.line)
+                            .kitFont(.meta)
+                            .foregroundStyle(.white.opacity(0.6))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                if let scope = card.scope {
+                    ConnectionScopeRow(scope: scope, pick: $pick, now: now)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+                if let sync = card.sync {
+                    ConnectionSyncRow(row: sync, now: now, syncNow: card.syncNow, pending: syncing) {
+                        // Only a first sync still to start asks how far back
+                        guard let scope = card.scope else { return onSyncNow(nil) }
+                        onSyncNow(pick ?? .since(SyncScope.defaultSince(scope, now: .now)))
+                    }
+                }
+            }
+        }
     }
 
     /// The first sync turns the link's newest entry into the activity, the
@@ -154,8 +165,14 @@ struct ConnectionCardBody: View {
                 .buttonStyle(BorderedCapsule(size: .sm))
             }
             if let disconnect = card.disconnect {
-                Button(role: .destructive, action: onDisconnect) { Text(verbatim: disconnect.label) }
-                    .buttonStyle(BorderedCapsule(size: .sm, leadingIcon: false))
+                // The web's `ServiceAccountActions`: its close glyph, as Plex's
+                Button(role: .destructive, action: onDisconnect) {
+                    HStack(spacing: Spacing.s6) {
+                        GlyphIcon(glyph: .close16, size: 16).accessibilityHidden(true)
+                        Text(verbatim: disconnect.label)
+                    }
+                }
+                .buttonStyle(BorderedCapsule(size: .sm))
             }
         }
     }

@@ -109,6 +109,23 @@ export async function keepServiceFor(
   return true;
 }
 
+/**
+ * Forget a Not this show: the service's next sync may match that title to
+ * the series again
+ */
+export async function forgetNotThisShowFor(
+  { accessToken }: Token,
+  service: ConnectionService,
+  { seriesId, title }: Readonly<{ seriesId: number; title: string }>,
+): Promise<void> {
+  await apiFetch('/me/connections/:service/not-this-show', {
+    accessToken,
+    method: 'DELETE',
+    params: { service },
+    query: { seriesId: String(seriesId), title },
+  });
+}
+
 /** Create my Plex URL / New URL: the previous URL stops working */
 export async function createPlexUrlFor({ accessToken }: Token): Promise<void> {
   await apiFetch('/webhook/type/:type', {

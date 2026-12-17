@@ -12,6 +12,7 @@ import { getViewer } from '@/auth/viewer';
 import { apiFailure } from '@/lib/actions/apiFailure';
 import { type ActionResult, actionError, okResult } from '@/lib/actions/result';
 import { apiFetch } from '@/lib/api/client';
+import { forgetNotThisShowFor } from '@/lib/connections/writes';
 import { showLabel } from '@/lib/series/showLabel';
 
 /**
@@ -69,12 +70,7 @@ export async function forgetNotThisShow(input: unknown): Promise<ActionResult> {
   }
   const { seriesId, service, title } = parsed.output;
   try {
-    await apiFetch(PATH, {
-      accessToken: viewer.accessToken,
-      method: 'DELETE',
-      params: { service },
-      query: { seriesId: String(seriesId), title },
-    });
+    await forgetNotThisShowFor(viewer, service, { seriesId, title });
   } catch (error) {
     return apiFailure(service, error);
   }

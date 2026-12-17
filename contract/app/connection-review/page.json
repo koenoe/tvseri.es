@@ -1,0 +1,167 @@
+{
+  "groups": [
+    {
+      "id": "ambiguous",
+      "items": [
+        {
+          "ask": {
+            "candidates": [
+              {
+                "id": 7,
+                "label": "2019 · Netflix",
+                "toast": "Top Boy (2019)"
+              },
+              {
+                "id": 8,
+                "label": "2011 · Channel 4",
+                "toast": "Top Boy (2011)"
+              }
+            ],
+            "kind": "series",
+            "prompt": "Which one?"
+          },
+          "entries": [
+            {
+              "key": "8101",
+              "row": {
+                "episode": "Episode 1",
+                "season": "Season 1",
+                "title": "Top Boy"
+              },
+              "watchedAt": 1790971200000
+            },
+            {
+              "key": "8103",
+              "row": {
+                "episode": "Episode 2",
+                "season": "Season 1",
+                "title": "Top Boy"
+              },
+              "watchedAt": 1790971200000
+            }
+          ],
+          "key": "amb:top boy",
+          "query": "Top Boy",
+          "title": "Top Boy",
+          "why": "Two series have this name."
+        }
+      ],
+      "name": "Which series?",
+      "skipAll": {
+        "label": "Skip all in Which series?",
+        "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+      },
+      "what": "Pick the right one and its episodes come in"
+    },
+    {
+      "id": "not-found",
+      "items": [
+        {
+          "ask": {
+            "kind": "search"
+          },
+          "entries": [
+            {
+              "key": "8102",
+              "row": {
+                "episode": "Chapter 1",
+                "season": "Season 1",
+                "title": "Kingdom of Dreams"
+              },
+              "watchedAt": 1790971200000
+            },
+            {
+              "key": "8106",
+              "row": {
+                "episode": "Chapter 2",
+                "season": "Season 1",
+                "title": "Kingdom of Dreams"
+              },
+              "watchedAt": 1790971200000
+            }
+          ],
+          "key": "sn:kingdom of dreams",
+          "query": "Kingdom of Dreams",
+          "title": "Kingdom of Dreams",
+          "why": "Could not find series “Kingdom of Dreams”"
+        },
+        {
+          "ask": {
+            "episodes": [
+              {
+                "episodeNumber": 1,
+                "label": "E01 · Pilot",
+                "seasonNumber": 2,
+                "toast": "Wednesday S02E01"
+              }
+            ],
+            "kind": "episode",
+            "prompt": "Wednesday (2022) · Season 2: which episode was it?",
+            "seriesId": 119051
+          },
+          "entries": [
+            {
+              "key": "8104",
+              "row": {
+                "episode": "Part 1 Recap",
+                "season": "Season 2",
+                "title": "Wednesday"
+              },
+              "watchedAt": 1790971200000
+            }
+          ],
+          "key": "en:8104",
+          "query": "Wednesday",
+          "title": "Wednesday: Season 2: Part 1 Recap",
+          "why": "Could not find episode “Part 1 Recap”"
+        }
+      ],
+      "name": "Not found",
+      "skipAll": {
+        "label": "Skip all in Not found",
+        "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+      },
+      "what": "No series or episode by that name on TMDB"
+    },
+    {
+      "id": "looks-watched",
+      "items": [
+        {
+          "ask": {
+            "kind": "mark",
+            "markLabel": "Mark watched: Severance · S02E02",
+            "pick": {
+              "episodeNumber": 2,
+              "seasonNumber": 2,
+              "seriesId": 95396
+            },
+            "skipLabel": "Skip: Severance · S02E02",
+            "toast": "Severance S02E02"
+          },
+          "entries": [
+            {
+              "key": "8105",
+              "row": {
+                "episode": "Goodbye, Mrs. Selvig",
+                "season": "Season 2",
+                "title": "Severance"
+              },
+              "watchedAt": 1790971200000
+            }
+          ],
+          "key": "lw:8105",
+          "query": "Severance",
+          "title": "Severance · S02E02",
+          "why": "Looks watched: you started episode 3 after it"
+        }
+      ],
+      "name": "Looks watched",
+      "skipAll": {
+        "label": "Skip all in Looks watched",
+        "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+      },
+      "what": "Mark the ones you did finish"
+    }
+  ],
+  "nextCursor": "8106"
+}

@@ -9,21 +9,24 @@ import { disconnectWords } from '@/lib/connections/cardWords';
 import { loadLastShow } from '@/lib/connections/lastShow';
 import { loadNotThisShow } from '@/lib/connections/loadNotThisShow';
 import { loadConnectionStatus } from '@/lib/connections/loadStatuses';
-import { isLiveStatus } from '@/lib/connections/serviceCard';
+import { loadConnectionUnresolved } from '@/lib/connections/review/loadUnresolved';
+import { isLiveStatus, reviewPlanOf } from '@/lib/connections/serviceCard';
 import { connectedService } from '@/lib/connections/services';
 import { disconnectService } from '@/lib/connections/writes';
 
 import { appError, appRoute } from '../../../_lib/appRoute';
 import { connectionDetailAnswer } from '../../../_lib/settings/connectionDetail';
+import { connectionReviewAnswer } from '../../../_lib/settings/connectionReview';
 
 type Context = Readonly<{ params: Promise<{ service: string }> }>;
 
 /**
  * `GET /api/app/me/connections/:service`: an open card's detail, the web's
  * `ServiceCard` reads (the card's status, its remembered wrong matches, the
- * spotlight's show), read when the card opens and again with the page. The
- * status must answer (a failed read, AccountGone the sign-out); the others
- * leave their part out when they can't.
+ * spotlight's show, the review list's first page), read when the card
+ * opens and again with the page. The status must answer (a failed read,
+ * AccountGone the sign-out); the others leave their part out when they
+ * can't.
  */
 export const GET = appRoute(
   async (
@@ -36,15 +39,22 @@ export const GET = appRoute(
       return appError('NotFound', 404);
     }
     const { accessToken } = viewer;
-    // Started beside the status; it never rejects
+    // Started beside the status; they never reject, so leaving the review's
+    // page unread (nothing to review) is safe
     const remembered = loadNotThisShow(accessToken, service);
+    const unresolved = loadConnectionUnresolved(accessToken, service);
     const status = await loadConnectionStatus(accessToken, service);
     const spotlight = isLiveStatus(status) ? status.recent[0] : undefined;
-    const [show, notThisShow] = await Promise.all([
+    const plan = reviewPlanOf(status);
+    const [show, notThisShow, page] = await Promise.all([
       spotlight ? loadLastShow(spotlight.seriesId, spotlight.title) : null,
       remembered,
+      plan?.readPage ? unresolved : null,
     ]);
-    return connectionDetailAnswer(service, status, show, notThisShow);
+    return {
+      ...connectionDetailAnswer(service, status, show, notThisShow),
+      review: connectionReviewAnswer(plan, page),
+    };
   },
 );
 

@@ -46,6 +46,10 @@ const label = ({ file }: Case) => path.relative(CONTRACT_DIR, file);
  */
 const NO_OLD_BUILDS: ReadonlySet<string> = new Set([
   'connection-detail',
+  'connection-review',
+  'connection-review-dismiss',
+  'connection-review-dismiss-all',
+  'connection-review-resolve',
   'connections',
   'connections-disconnect',
   'connections-link',

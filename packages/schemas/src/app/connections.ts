@@ -5,6 +5,7 @@ import {
   ConnectionCookieSchema,
   ConnectionStorageSchema,
 } from '../connections';
+import { AppConnectionReviewSchema } from './connectionReview';
 
 /**
  * Connected apps in the native app: the web's page (`settings/connected-apps`)
@@ -492,6 +493,8 @@ export const AppConnectionDetailSchema = v.strictObject({
     }),
   ),
   notThisShow: v.nullable(AppNotThisShowSchema),
+  /** The sync's review list; null when there's nothing to review */
+  review: v.nullable(AppConnectionReviewSchema),
 });
 
 export type AppConnectionDetail = v.InferOutput<

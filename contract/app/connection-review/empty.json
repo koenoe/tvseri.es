@@ -1,0 +1,35 @@
+{
+  "groups": [
+    {
+      "id": "ambiguous",
+      "items": [],
+      "name": "Which series?",
+      "skipAll": {
+        "label": "Skip all in Which series?",
+        "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+      },
+      "what": "Pick the right one and its episodes come in"
+    },
+    {
+      "id": "not-found",
+      "items": [],
+      "name": "Not found",
+      "skipAll": {
+        "label": "Skip all in Not found",
+        "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+      },
+      "what": "No series or episode by that name on TMDB"
+    },
+    {
+      "id": "looks-watched",
+      "items": [],
+      "name": "Looks watched",
+      "skipAll": {
+        "label": "Skip all in Looks watched",
+        "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+      },
+      "what": "Mark the ones you did finish"
+    }
+  ],
+  "nextCursor": null
+}

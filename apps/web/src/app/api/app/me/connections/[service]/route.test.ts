@@ -1,5 +1,6 @@
 import type {
   ConnectionStatus,
+  ConnectionUnresolvedPage,
   NotThisShow,
   RecentScrobble,
 } from '@tvseri.es/schemas';
@@ -13,6 +14,7 @@ import {
   verifyStubToken,
 } from '../../../_lib/testing/appCall';
 import { expectContract } from '../../../_lib/testing/contract';
+import { REVIEW_PAGE } from '../../../_lib/testing/reviewEntries';
 
 const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
 vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
@@ -137,10 +139,11 @@ const mark = (
   ...overrides,
 });
 
-/** The API's card status and remembered titles; every read counted */
+/** The API's card status, remembered titles and review page; every read counted */
 const answerCard = (
   card: ConnectionStatus | Response,
   remembered: ReadonlyArray<NotThisShow> = [],
+  review: ConnectionUnresolvedPage | Response = { items: [], nextCursor: null },
 ) => {
   const asked: string[] = [];
   answerApiReads([/^\/me\/connections\/netflix/], ({ pathname }) => {
@@ -148,10 +151,28 @@ const answerCard = (
     if (pathname.endsWith('/not-this-show')) {
       return Response.json({ items: remembered });
     }
+    if (pathname.endsWith('/unresolved')) {
+      return review instanceof Response ? review : Response.json(review);
+    }
     return card instanceof Response ? card : Response.json(card);
   });
   return asked;
 };
+
+/** The last sync, finished, with `overflow` entries the list couldn't keep */
+const syncRun = (overflow: number): ConnectionStatus['sync'] => ({
+  error: null,
+  films: 0,
+  finishedAt: NOW - HOUR,
+  notThisShow: 0,
+  requestedAt: NOW - 2 * HOUR,
+  skipped: 0,
+  stalled: false,
+  state: 'ok',
+  unresolved: 0,
+  unresolvedOverflow: overflow,
+  written: 0,
+});
 
 const detail = (service = 'netflix') =>
   GET(appRequest(`/me/connections/${service}`), paramsOf({ service }));
@@ -162,10 +183,17 @@ describe('GET /api/app/me/connections/:service', () => {
     const res = await detail();
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toEqual({ activity: null, latest: null, notThisShow: null });
+    expect(body).toEqual({
+      activity: null,
+      latest: null,
+      notThisShow: null,
+      review: null,
+    });
+    // the review's page is read beside the status, whatever it then says
     expect([...asked].sort()).toEqual([
       '/me/connections/netflix',
       '/me/connections/netflix/not-this-show',
+      '/me/connections/netflix/unresolved',
     ]);
     await expectContract('connection-detail', 'not-connected', body);
   });
@@ -253,6 +281,81 @@ describe('GET /api/app/me/connections/:service', () => {
     expect(item.line).toMatch(/^“Bear” isn’t The Bear/);
     expect(item.forgetLabel).toBe(`Forget ${item.line}`);
     await expectContract('connection-detail', 'not-this-show', body);
+  });
+
+  it('lists what the sync couldn’t settle, its first page in the card’s groups, and what didn’t fit', async () => {
+    answerCard(
+      status({
+        connected: true,
+        lastSyncedAt: NOW - HOUR,
+        status: 'ok',
+        sync: syncRun(12),
+        unresolvedCount: 60,
+      }),
+      [],
+      { items: [...REVIEW_PAGE], nextCursor: '8106' },
+    );
+    const body = await (await detail()).json();
+    expect(body.review).toMatchObject({
+      count: 60,
+      nextCursor: '8106',
+      overflow: '12 more weren’t kept: the list was full',
+      title: 'To review',
+      words: {
+        count: '{n} entry the sync couldn’t settle · fix them here, or skip',
+        counts: '{n} entries the sync couldn’t settle · fix them here, or skip',
+        item: '{n} entry',
+        items: '{n} entries',
+        search: {
+          found: '{n} series found',
+          none: '“{query}” · no series. tvseri.es tracks series, so films can’t come in.',
+        },
+      },
+    });
+    expect(
+      body.review.groups.map(
+        ({ id, items }: { id: string; items: unknown[] }) => [id, items.length],
+      ),
+    ).toEqual([
+      ['ambiguous', 1],
+      ['not-found', 2],
+      ['looks-watched', 1],
+    ]);
+    await expectContract('connection-detail', 'review', body);
+  });
+
+  it('tells the overflow alone without reading a page, and leaves an unreadable page out', async () => {
+    const synced = {
+      connected: true,
+      lastSyncedAt: NOW - HOUR,
+      status: 'ok',
+    } as const;
+    const asked = answerCard(
+      status({
+        ...synced,
+        sync: syncRun(1),
+      }),
+    );
+    const overflowOnly = (await (await detail()).json()).review;
+    expect(overflowOnly).toMatchObject({
+      count: 0,
+      nextCursor: null,
+      overflow: '1 more wasn’t kept: the list was full',
+    });
+    expect(
+      overflowOnly.groups.flatMap(({ items }: { items: unknown[] }) => items),
+    ).toEqual([]);
+    expect(asked.filter((path) => path.endsWith('/unresolved'))).toHaveLength(
+      1,
+    );
+    answerCard(
+      status({ ...synced, unresolvedCount: 3 }),
+      [],
+      Response.json({ message: 'down' }, { status: 503 }),
+    );
+    const res = await detail();
+    expect(res.status).toBe(200);
+    expect((await res.json()).review).toBeNull();
   });
 
   it('is a failed read when the card’s status can’t be read, and passes AccountGone through', async () => {

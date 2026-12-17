@@ -1,0 +1,76 @@
+{
+  "closed": [
+    "8101"
+  ],
+  "failed": null,
+  "open": [
+    {
+      "id": "ambiguous",
+      "items": [],
+      "name": "Which series?",
+      "skipAll": {
+        "label": "Skip all in Which series?",
+        "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+      },
+      "what": "Pick the right one and its episodes come in"
+    },
+    {
+      "id": "not-found",
+      "items": [
+        {
+          "ask": {
+            "episodes": [
+              {
+                "episodeNumber": 1,
+                "label": "E01 · One",
+                "seasonNumber": 1,
+                "toast": "Top Boy S01E01"
+              },
+              {
+                "episodeNumber": 2,
+                "label": "E02 · Two",
+                "seasonNumber": 1,
+                "toast": "Top Boy S01E02"
+              }
+            ],
+            "kind": "episode",
+            "prompt": "Top Boy (2019) · Season 1: which episode was it?",
+            "seriesId": 7
+          },
+          "entries": [
+            {
+              "key": "8103",
+              "row": {
+                "episode": "Episode 9",
+                "season": "Season 1",
+                "title": "Top Boy"
+              },
+              "watchedAt": 1790971200000
+            }
+          ],
+          "key": "en:8103",
+          "query": "Top Boy",
+          "title": "Top Boy: Season 1: Episode 9",
+          "why": "Could not find episode “Episode 9”"
+        }
+      ],
+      "name": "Not found",
+      "skipAll": {
+        "label": "Skip all in Not found",
+        "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+      },
+      "what": "No series or episode by that name on TMDB"
+    },
+    {
+      "id": "looks-watched",
+      "items": [],
+      "name": "Looks watched",
+      "skipAll": {
+        "label": "Skip all in Looks watched",
+        "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+      },
+      "what": "Mark the ones you did finish"
+    }
+  ],
+  "toast": "Marked 1 episode of Top Boy (2019)"
+}

@@ -76,14 +76,14 @@ function activityAnswer(
  * An open service card's detail, as the web's `ServiceCard` reads it:
  * the live activity once the first sync landed (`show` loaded for its
  * spotlight), else the link's newest entry; the remembered wrong matches
- * whenever there are any.
+ * whenever there are any. The review list is `connectionReviewAnswer`'s.
  */
 export function connectionDetailAnswer(
   service: ConnectionService,
   status: ConnectionStatus,
   show: LastShow | null,
   notThisShow: ReadonlyArray<NotThisShowRow>,
-): AppConnectionDetail {
+): Omit<AppConnectionDetail, 'review'> {
   const { copy, name } = connectedService(service);
   const live = isLiveStatus(status);
   const { latest } = status;

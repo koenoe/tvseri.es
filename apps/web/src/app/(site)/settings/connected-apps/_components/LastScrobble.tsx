@@ -11,12 +11,7 @@ import { PICTURE_LAYER } from '@/components/ui/picture/pictureSurface';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import TitleArt, { TitleArtShade } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
-
-export type LastShow = Readonly<{
-  backdrop: string | null;
-  logo: string | null;
-  title: string;
-}>;
+import type { LastShow } from '@/lib/connections/lastShow';
 
 const { backdrop: CARD_BACKDROP } = titleArt({ variant: 'card' });
 

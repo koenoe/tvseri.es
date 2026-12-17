@@ -10,10 +10,14 @@ import {
   useMemo,
   useState,
 } from 'react';
+import {
+  marksLabel,
+  type WeekDay,
+  weekOf,
+} from '@/lib/connections/scrobbleWeek';
 import { type AppBrand, brandOf } from '@/lib/connections/services';
 import { localDay } from '@/lib/viewer/dayClock';
 import { useLocalDay } from '@/lib/viewer/useLocalDay';
-import { type WeekDay, weekOf } from '../_lib/scrobbleWeek';
 import RecentList from './RecentList';
 
 type ScrobbleWeekValue = Readonly<{
@@ -102,7 +106,7 @@ export function WeekMarks() {
     return null;
   }
   const { name } = brandOf(app);
-  const label = day ? `${name} marks on ${day.label}` : `Latest ${name} marks`;
+  const label = marksLabel(name, day ? day.label : null);
   // A new list for each choice, so its rows rise in anew
   return (
     <RecentList

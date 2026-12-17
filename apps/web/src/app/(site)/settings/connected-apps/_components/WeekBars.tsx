@@ -12,8 +12,13 @@ import {
 } from '@/components/connections/layout';
 import { SHEET_EASE } from '@/components/motion/ease';
 import cn from '@/lib/cn';
+import {
+  barHeight,
+  dayName,
+  type WeekDay,
+  weekLabel,
+} from '@/lib/connections/scrobbleWeek';
 import { brandOf } from '@/lib/connections/services';
-import { barHeight, dayName, type WeekDay } from '../_lib/scrobbleWeek';
 import { useScrobbleWeek } from './ScrobbleWeek';
 
 const DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
@@ -116,7 +121,7 @@ export default function WeekBars() {
     return RESERVED;
   }
   const busiest = Math.max(...days.map(({ count }) => count));
-  const label = `Your week on ${brandOf(app).name}`;
+  const label = weekLabel(brandOf(app).name);
   return (
     <div aria-label={label} className={WEEK_CLASS} role="group">
       {days.map((day, index) => {

@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { barHeight, dayName, weekOf } from './scrobbleWeek';
+import {
+  barHeight,
+  dayName,
+  marksLabel,
+  weekLabel,
+  weekOf,
+} from './scrobbleWeek';
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -139,5 +145,26 @@ describe('dayName', () => {
     expect(dayName(day)).toBe('Fri Nov 13: 3 episodes');
     expect(dayName({ ...day, count: 1 })).toBe('Fri Nov 13: 1 episode');
     expect(dayName({ ...day, count: 0 })).toBe('Fri Nov 13: no episodes');
+  });
+});
+
+describe('weekOf in a given zone', () => {
+  it('counts a mark on the day it was in that zone, whatever the runtime’s', () => {
+    // 23:30 UTC on Fri 13 Nov is Sat 14 Nov in Tokyo and Fri in New York
+    const marks = [{ watchedAt: at('2026-11-13T23:30:00Z') }];
+    const counted = (timeZone: string) =>
+      weekOf(marks, '2026-11-15', timeZone)
+        .filter(({ count }) => count > 0)
+        .map(({ key }) => key);
+    expect(counted('Asia/Tokyo')).toEqual(['2026-11-14']);
+    expect(counted('America/New_York')).toEqual(['2026-11-13']);
+  });
+});
+
+describe('the week’s labels', () => {
+  it('names the group, the latest marks and a pressed day’s', () => {
+    expect(weekLabel('Netflix')).toBe('Your week on Netflix');
+    expect(marksLabel('Netflix', null)).toBe('Latest Netflix marks');
+    expect(marksLabel('Plex', 'Fri Nov 13')).toBe('Plex marks on Fri Nov 13');
   });
 });

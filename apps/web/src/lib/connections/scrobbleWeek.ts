@@ -1,3 +1,4 @@
+import type { RecentScrobble } from '@tvseri.es/schemas';
 import { DAY_MS, plural } from '@tvseri.es/utils';
 import { utcParts, weekdayDayMonth } from '@/lib/format/date';
 import { WEEKDAY_NAMES } from '@/lib/format/months';
@@ -5,9 +6,11 @@ import { scaledHeight } from '@/lib/scaledHeight';
 import { localDay } from '@/lib/viewer/dayClock';
 
 /**
- * The Last scrobble card's week: seven calendar days ending today in the
- * viewer's time zone. `today` is an argument because the zone is only known
- * after hydration.
+ * An app card's live week (Plex's Last scrobble, a service's Last watched):
+ * seven calendar days ending today in the viewer's time zone, and the marks
+ * listed under it. `today` is an argument because the zone is only known
+ * after hydration. The native app buckets the marks itself, on the phone's
+ * calendar, by `contract/rules/week-bars/` (written from these functions).
  */
 
 /** The bars' stub for a day without marks, and the least a day with one gets */
@@ -33,10 +36,12 @@ export type WeekDay = Readonly<{
 export function weekOf(
   marks: ReadonlyArray<Readonly<{ watchedAt: number }>>,
   today: string,
+  /** The viewer's IANA zone; the runtime's own by default (a browser) */
+  timeZone?: string,
 ): ReadonlyArray<WeekDay> {
   const counts = new Map<string, number>();
   for (const { watchedAt } of marks) {
-    const key = localDay(watchedAt);
+    const key = localDay(watchedAt, timeZone);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   const [year, month, day] = today.split('-').map(Number);
@@ -73,3 +78,26 @@ export function barHeight(
 /** "Fri Nov 13: 3 episodes" (a bar's accessible name) */
 export const dayName = (day: WeekDay): string =>
   `${day.label}: ${day.count === 0 ? 'no episodes' : plural(day.count, 'episode')}`;
+
+/** The week's bars as one group, for assistive tech */
+export const weekLabel = (name: string): string => `Your week on ${name}`;
+
+/** The list under the card: the pressed day's marks, else the latest */
+export const marksLabel = (name: string, dayLabel: string | null): string =>
+  dayLabel === null ? `Latest ${name} marks` : `${name} marks on ${dayLabel}`;
+
+const keyOf = (mark: RecentScrobble) =>
+  `${mark.seriesId}-${mark.seasonNumber}-${mark.episodeNumber}-${mark.watchedAt}`;
+
+/**
+ * The status's latest marks and its week as one list, newest first, each
+ * mark once: the latest are the app's newest marks, so they are the list's
+ * first `recent.length`, and the week's marks follow.
+ */
+export function scrobbleMarks(
+  recent: ReadonlyArray<RecentScrobble>,
+  week: ReadonlyArray<RecentScrobble>,
+): ReadonlyArray<RecentScrobble> {
+  const seen = new Set(recent.map(keyOf));
+  return [...recent, ...week.filter((mark) => !seen.has(keyOf(mark)))];
+}

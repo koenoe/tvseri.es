@@ -13,10 +13,13 @@ import Badge from '@/components/ui/button/Badge';
 import Button from '@/components/ui/button/Button';
 import { showToast } from '@/components/ui/toast/showToast';
 import { appErrorText } from '@/lib/connections/appState';
+import type { NotThisShowRow } from '@/lib/connections/loadNotThisShow';
+import {
+  notThisShowLede,
+  notThisShowLine,
+} from '@/lib/connections/notThisShow';
 import { forgetNotThisShow } from '@/lib/marking/notThisShowActions';
 import { SMALL_BUTTON } from '../../_components/problems/styles';
-import type { NotThisShowRow } from '../_data/notThisShow';
-import { notThisShowLede, notThisShowLine } from '../_lib/notThisShow';
 
 const keyOf = (row: NotThisShowRow) => `${row.title}#${row.seriesId}`;
 

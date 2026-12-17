@@ -2,7 +2,12 @@ import 'server-only';
 
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 
-import type { LastShow } from '../_components/LastScrobble';
+/** The show behind an app card's latest mark, as its spotlight draws it */
+export type LastShow = Readonly<{
+  backdrop: string | null;
+  logo: string | null;
+  title: string;
+}>;
 
 /**
  * The show behind an app card's latest mark (Plex's last scrobble, Netflix's

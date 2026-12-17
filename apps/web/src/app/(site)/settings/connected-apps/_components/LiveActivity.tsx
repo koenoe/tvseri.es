@@ -1,7 +1,8 @@
 import type { RecentScrobble } from '@tvseri.es/schemas';
+import type { LastShow } from '@/lib/connections/lastShow';
+import { scrobbleMarks } from '@/lib/connections/scrobbleWeek';
 import type { AppBrand } from '@/lib/connections/services';
-import { scrobbleMarks } from '../_lib/scrobbleMarks';
-import LastScrobble, { type LastShow } from './LastScrobble';
+import LastScrobble from './LastScrobble';
 import { ScrobbleWeek, WeekMarks } from './ScrobbleWeek';
 import WeekBars from './WeekBars';
 

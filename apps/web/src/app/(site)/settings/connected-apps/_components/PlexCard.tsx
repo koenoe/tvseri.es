@@ -1,12 +1,12 @@
 import 'server-only';
 
 import PlexPanel from '@/components/connections/PlexPanel';
+import { loadLastShow } from '@/lib/connections/lastShow';
 import { loadPlexStatus } from '@/lib/connections/loadPlex';
 import { plexCardPlan } from '@/lib/connections/plexCard';
 import { webhookUrlPrefix } from '@/lib/connections/webhookUrl';
 import getBaseUrl from '@/lib/getBaseUrl';
 import { getSettingsViewer } from '../../_data/session';
-import { loadLastShow } from '../_data/lastShow';
 import LiveActivity from './LiveActivity';
 
 /**

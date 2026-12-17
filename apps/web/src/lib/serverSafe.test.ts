@@ -25,6 +25,9 @@ const MODULES = {
   'lib/connections/connectOrder': () =>
     import('@/lib/connections/connectOrder'),
   'lib/connections/copy': () => import('@/lib/connections/copy'),
+  'lib/connections/notThisShow': () => import('@/lib/connections/notThisShow'),
+  'lib/connections/scrobbleWeek': () =>
+    import('@/lib/connections/scrobbleWeek'),
   'lib/connections/serviceOrder': () =>
     import('@/lib/connections/serviceOrder'),
   'lib/connections/syncState': () => import('@/lib/connections/syncState'),

@@ -142,13 +142,9 @@ private struct PlexCardBody: View {
                     }
                 }
                 .buttonStyle(BorderedCapsule(size: .sm))
-                Button(role: .destructive) { asking = .disconnect(actions.disconnect) } label: {
-                    HStack(spacing: Spacing.s6) {
-                        GlyphIcon(glyph: .close16, size: 16).accessibilityHidden(true)
-                        Text(verbatim: actions.disconnect.label)
-                    }
+                ConnectionDisconnectButton(label: actions.disconnect.label) {
+                    asking = .disconnect(actions.disconnect)
                 }
-                .buttonStyle(BorderedCapsule(size: .sm))
             }
         }
     }

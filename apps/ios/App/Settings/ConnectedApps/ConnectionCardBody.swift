@@ -165,14 +165,7 @@ struct ConnectionCardBody: View {
                 .buttonStyle(BorderedCapsule(size: .sm))
             }
             if let disconnect = card.disconnect {
-                // The web's `ServiceAccountActions`: its close glyph, as Plex's
-                Button(role: .destructive, action: onDisconnect) {
-                    HStack(spacing: Spacing.s6) {
-                        GlyphIcon(glyph: .close16, size: 16).accessibilityHidden(true)
-                        Text(verbatim: disconnect.label)
-                    }
-                }
-                .buttonStyle(BorderedCapsule(size: .sm))
+                ConnectionDisconnectButton(label: disconnect.label, action: onDisconnect)
             }
         }
     }

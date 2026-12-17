@@ -230,6 +230,37 @@ extension WindowSuites {
             Self.expectNoSteps(samples, label: "late rise")
         }
 
+        /// The series landing early in the rise, a frame or a few after the
+        /// sheet shows (a busy process: the full suite's order, 17 Dec,
+        /// 500 to 531 in one frame then a glide to 480), never steps it
+        /// either: released at `at` of the rise
+        @Test(arguments: [0.0, 0.1, 0.25])
+        func theSeriesLandingEarlyInTheRiseNeverSteps(at fraction: Double) async throws {
+            let gate = DemoGate(["/api/app/series/\(Self.tile.seriesId)"])
+            let (window, _) = try await Self.show(in: SnapshotWindow.tall, still: nil, gates: [gate])
+            defer { Self.hide(window) }
+
+            var samples: [SheetSample] = []
+            let shown = await SnapshotWindow.frames(until: { Self.sheetSample(in: window) != nil }, limit: 600)
+            try #require(shown, "the sheet never showed")
+            let presented = try #require(window.rootViewController?.presentedViewController)
+            let rise = try #require(presented.transitionCoordinator, "the sheet showed after its rise").transitionDuration
+            let release = CACurrentMediaTime() + rise * fraction
+            await SnapshotWindow.frames(until: {
+                if let sample = Self.sheetSample(in: window) { samples.append(sample) }
+                return CACurrentMediaTime() >= release
+            }, limit: 600)
+            await gate.open()
+            await SnapshotWindow.frames(untilStill: {
+                let sample = Self.sheetSample(in: window)
+                if let sample { samples.append(sample) }
+                return sample?.height ?? 0
+            }, quiet: 60)
+            #expect(await SnapshotWindow.frames(until: { Self.mounted("welcome-card-logo") || SnapshotFrames.frames["welcome-card-logo"] != nil }, limit: 300), "the series never landed")
+            Self.note("early rise \(fraction): \(samples.map { "\($0.height)/\($0.target)" }.joined(separator: " "))")
+            Self.expectNoSteps(samples, label: "early rise \(fraction)")
+        }
+
         /// The sheet each display frame for 1.5 s from `press`, the main
         /// thread blocked `stall` seconds after each.
         private static func sheetSamples(in window: UIWindow, label: String, stall: Double, press: () -> Void) async throws -> [SheetSample] {

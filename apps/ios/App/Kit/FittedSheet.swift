@@ -16,6 +16,10 @@ enum FittedSheet {
     /// constant 66 left every fitted sheet on the Duo 8 short (16 Dec).
     static let barEstimate: CGFloat = 74
 
+    /// The grabber's band over a sheet's content before its title bar is
+    /// in: a measure under it alone isn't the sheet's height
+    static let grabberBand: CGFloat = 16
+
     /// The detent that holds `content` points of content under `bar`.
     static func detent(content: CGFloat, bar: CGFloat) -> PresentationDetent {
         .height(content + bar)
@@ -59,7 +63,10 @@ extension View {
     /// it, as the scroll view lays them out, into `height` (none: measures
     /// for no one). Only once the bar is in: the passes before it lay the
     /// content out at no width (1,439 pt tall on the Duo's sign-in), then
-    /// without the bar, and each was a detent (16 Dec). Read by
+    /// without the bar, then under the grabber's band alone, and each was a
+    /// detent (16 Dec; 17 Dec: the welcome card's 408 under the band, then
+    /// 466 with the bar, flipped the detent mid-rise and SwiftUI dropped
+    /// the second, so the sheet stepped when the series landed). Read by
     /// `fittedSheetDetents`. Not with `defaultScrollAnchor(_:for:
     /// .alignment)`: it pads the top inset out to the sheet, so the measure
     /// read the sheet's own height and a spring's overshoot ran it to its
@@ -68,7 +75,7 @@ extension View {
     /// always been; the welcome card fits its exact height, as signed off.
     func measuresFittedSheet(_ height: Binding<CGFloat>?, wholePoints: Bool = false) -> some View {
         onScrollGeometryChange(for: CGFloat.self) { geometry in
-            guard geometry.contentInsets.top > 0 else { return 0 }
+            guard geometry.contentInsets.top > FittedSheet.grabberBand else { return 0 }
             let fit = geometry.contentSize.height + geometry.contentInsets.top
             return wholePoints ? fit.rounded(.up) : fit
         } action: { _, next in
@@ -93,11 +100,13 @@ extension View {
 /// two detents also stepped, and dropping the old one sent the sheet to
 /// its large height). So a change moves the sheet's own
 /// `UISheetPresentationController` first, in `resizing`, and only then
-/// hands SwiftUI the same height, which then moves nothing. Early in the
-/// rise SwiftUI's own change is taken into it, under the slide; later the
-/// sheet is all but still and SwiftUI's change shows as a step (16 Dec:
-/// 10 pt in one frame, the card's facts landing at the rise's end), so it
-/// waits for the rise to end and springs.
+/// hands SwiftUI the same height, which then moves nothing. A change
+/// while the sheet rises waits for the rise to end and springs: the sheet
+/// rises at its estimate and glides to its measure after (9bfbca758).
+/// SwiftUI's own change inside the rise stepped it, early as late (16 Dec:
+/// 10 pt in one frame, the card's facts landing at the rise's end; 17 Dec:
+/// 500 to 531 in one frame, the series landing early under a busy main
+/// thread, on main too).
 private struct FittedSheetDetents: ViewModifier {
     let measured: CGFloat
     let estimate: CGFloat
@@ -130,11 +139,6 @@ private struct FittedSheetDetents: ViewModifier {
                 // An animation of ours inside the rise broke it (16 Dec:
                 // 489 down to 431, up, then a snap to 478).
                 if let rise = controller.presentedViewController.transitionCoordinator {
-                    let elapsed = CACurrentMediaTime() - (sheet.shownAt ?? 0)
-                    guard elapsed >= rise.transitionDuration / 2 else {
-                        applied = next
-                        return
-                    }
                     let queued = sheet.waiting != nil
                     sheet.waiting = next
                     guard !queued else { return }
@@ -175,8 +179,6 @@ private struct FittedSheetDetents: ViewModifier {
 /// The sheet a fitted sheet's content sits in, once it's in a window.
 private final class SheetHandle {
     weak var controller: UISheetPresentationController?
-    /// When the sheet went on screen: its rise began.
-    var shownAt: CFTimeInterval?
     /// A height that came late in the rise, for its end.
     var waiting: CGFloat?
 }
@@ -209,7 +211,6 @@ private struct SheetFinder: UIViewRepresentable {
         override func didMoveToWindow() {
             super.didMoveToWindow()
             guard window != nil else { return }
-            handle.shownAt = CACurrentMediaTime()
             var responder: UIResponder? = self
             while let next = responder?.next {
                 if let controller = next as? UIViewController, let sheet = controller.sheetPresentationController {

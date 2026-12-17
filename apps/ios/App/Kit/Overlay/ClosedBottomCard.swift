@@ -491,8 +491,7 @@ enum GlassTint {
     case dense
 
     /// The ground's layer over the glass; none at all for the system's
-    /// own, so every other glass card draws as it did before (a layer at
-    /// 0 still made the welcome's held-tall sheet step as it rose, 17 Dec)
+    /// own, so every other glass card draws as it did before
     fileprivate var ground: Double? {
         switch self {
         case .clear: nil

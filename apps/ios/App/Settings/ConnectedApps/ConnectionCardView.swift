@@ -7,7 +7,6 @@ struct ConnectionCardView: View {
     let card: ConnectionCard
     let isOpen: Bool
     let now: Date
-    let disconnect: String
     let canConnect: Bool
     let syncing: Bool
     let onToggle: () -> Void
@@ -22,7 +21,6 @@ struct ConnectionCardView: View {
                 ConnectionCardBody(
                     card: card,
                     now: now,
-                    disconnect: disconnect,
                     canConnect: canConnect,
                     syncing: syncing,
                     onConnect: onConnect,
@@ -32,7 +30,7 @@ struct ConnectionCardView: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .background { ConnectionCardSurface(colours: card.colours, connected: card.isLinked) }
+        .background { ConnectionCardSurface(colours: card.colours, surface: card.surface) }
         .clipShape(.rect(cornerRadius: ConnectionCardSurface.radius))
         .recordsSnapshotFrame("connection-\(card.id)")
     }

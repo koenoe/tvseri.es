@@ -15,8 +15,6 @@ struct StatusDot: View {
         case paused
         /// Can't connect here: a short bar
         case dash
-        /// A problem: red, as the line's text
-        case danger
     }
 
     enum Size {
@@ -59,8 +57,6 @@ struct StatusDot: View {
             RoundedRectangle(cornerRadius: 2).fill(.white.opacity(0.45))
         case .dash:
             Rectangle().fill(.white.opacity(0.5)).frame(height: 2)
-        case .danger:
-            Circle().fill(Color(.danger))
         }
     }
 }

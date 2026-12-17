@@ -142,7 +142,8 @@ struct SettingsList: View {
             return (ServicesShelf.line(region: page.region.name, services: page.selected), false)
         case .connectedApps:
             guard let page = data.connectedApps else { return (nil, !data.connectedAppsFailed) }
-            return (page.summary, false)
+            // Plex's moment carries the summary in its prefix
+            return (page.summaryAt?.line(now: .now) ?? page.summary, false)
         case .yourData:
             return model.me == nil ? (nil, true) : (String(localized: .yourDataLine), false)
         case .acknowledgements:

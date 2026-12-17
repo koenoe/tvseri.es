@@ -55,7 +55,7 @@ struct ConnectedAppsTests {
 
     @Test func everyPageAnswerDecodes() throws {
         let files = try Contract.files("app", "connections")
-        #expect(files.map(\.lastPathComponent) == ["disney-extension.json", "first-sync.json", "linked.json", "none.json", "signed-out.json", "syncing.json"])
+        #expect(files.map(\.lastPathComponent) == ["disney-extension.json", "first-sync.json", "linked.json", "none.json", "plex-receiving.json", "profile-changed.json", "signed-out.json", "stopped.json", "syncing.json"])
         for file in files {
             #expect(throws: Never.self, "\(file.lastPathComponent)") {
                 try Self.decoder.decode(ConnectedApps.self, from: Data(contentsOf: file))
@@ -73,10 +73,37 @@ struct ConnectedAppsTests {
         #expect(card.isLinked)
         #expect(card.pill?.tone == .connected)
         #expect(card.pill?.word == "Connected")
-        #expect(card.profile?.name == "Robin")
+        #expect(card.profile?.line == "Robin · 1,203 episodes in its history")
+        #expect(card.surface == .connected)
+        #expect(card.status.dot == .receiving)
+        #expect(card.disconnect?.label == "Disconnect")
+        #expect(card.disconnect?.remove.first == false)
         let at = try #require(card.status.at)
         let london = try #require(TimeZone(identifier: "Europe/London"))
-        #expect(card.statusLine(now: Date(timeIntervalSince1970: at / 1000 + 3600), timeZone: london) == "Syncing · Robin · last sync today at 21:14")
+        let now = Date(timeIntervalSince1970: at / 1000 + 3600)
+        #expect(card.statusLine(now: now, timeZone: london) == "Syncing · Robin · last sync today at 21:14")
+        #expect(card.sync?.last?.line(now: now, timeZone: london) == "Last sync today at 21:14")
+        #expect(page.groups.streaming.title == "Streaming services")
+    }
+
+    /// Disney+ links through the extension: its card says so in a fact and
+    /// sits muted where the app can't connect it
+    @Test func aServiceTheAppCantConnectCarriesItsFact() throws {
+        let page = try Self.decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/linked.json"))
+        let disney = try #require(page.cards.first { $0.id == "disney" })
+        #expect(disney.surface == .unavailable)
+        #expect(disney.status.dot == .dash)
+        #expect(disney.fact?.short == "Manual")
+        #expect(disney.connect == nil)
+    }
+
+    /// A changed profile is linked and needs Connect again, with its sign-in
+    @Test func aChangedProfileOffersConnectAgain() throws {
+        let page = try Self.decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/profile-changed.json"))
+        let card = try #require(page.cards.first)
+        #expect(card.isLinked)
+        #expect(card.connect == "Connect again")
+        #expect(card.signIn != nil)
     }
 
     @Test func aServiceThatSignedTheSessionOutOpensFirstAndAsksToConnectAgain() throws {

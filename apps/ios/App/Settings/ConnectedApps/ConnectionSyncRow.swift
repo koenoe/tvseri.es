@@ -8,6 +8,7 @@ import SwiftUI
 /// one sentence, and a run's result once it lands.
 struct ConnectionSyncRow: View {
     let row: ConnectionCard.SyncRow
+    let now: Date
     let syncNow: String?
     let pending: Bool
     let onSyncNow: () -> Void
@@ -29,7 +30,7 @@ struct ConnectionSyncRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: row.title))
-            .accessibilityValue(Text(verbatim: row.spoken))
+            .accessibilityValue(Text(verbatim: spoken))
             if let syncNow {
                 Button(action: onSyncNow) {
                     HStack(spacing: Spacing.s6) {
@@ -53,10 +54,17 @@ struct ConnectionSyncRow: View {
 
     private var busy: Bool { pending || row.running != nil }
 
-    /// The lead on its own lines, then the counts ("12 new episodes · 3
+    private var spoken: String {
+        [row.last?.line(now: now), row.spoken].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ". ")
+    }
+
+    /// "Last sync {at}" once one ran, the lead on its own lines, then the counts ("12 new episodes · 3
     /// already watched"), wrapping between counts, each number rolling
     private var line: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
+            if let last = row.last?.line(now: now) {
+                Text(verbatim: last)
+            }
             if let lead = row.lead, !lead.isEmpty {
                 Text(verbatim: lead)
             }

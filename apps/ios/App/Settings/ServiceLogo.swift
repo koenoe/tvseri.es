@@ -12,6 +12,9 @@ struct ServiceLogo: View {
     /// The board's corner for the size unless a place sets its own (Finish
     /// setting up's stage keeps its tiles' 13 and 12).
     var cornerRadius: CGFloat?
+    /// A service the app can't connect: greyed and dimmed, as the web's
+    /// muted `AppTile`
+    private var isMuted = false
 
     init(service: StreamingService, size: CGFloat, cornerRadius: CGFloat? = nil) {
         self.init(logo: service.logo, name: service.name, size: size, cornerRadius: cornerRadius)
@@ -36,7 +39,15 @@ struct ServiceLogo: View {
         .frame(width: size, height: size)
         .background { Ghost(shape: Rectangle()) }
         .clipShape(.rect(cornerRadius: cornerRadius ?? Self.radius(size)))
+        .grayscale(isMuted ? 1 : 0)
+        .opacity(isMuted ? 0.5 : 1)
         .accessibilityHidden(true)
+    }
+
+    func muted(_ muted: Bool) -> Self {
+        var copy = self
+        copy.isMuted = muted
+        return copy
     }
 
     /// The board's corners: 6 at 24, 9 at 36, 14 at 56.

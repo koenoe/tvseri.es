@@ -14,16 +14,21 @@ struct ConnectionCardHeader: View {
         Button(action: onToggle) {
             HStack(alignment: .top, spacing: Spacing.s16) {
                 ServiceLogo(logo: card.logo, name: card.name, size: 48)
+                    .muted(card.surface == .unavailable)
                 VStack(alignment: .leading, spacing: Spacing.s8) {
                     Text(verbatim: card.name)
                         .kitFont(.title3)
                         .foregroundStyle(.white)
-                    Text(verbatim: MiddleDot.keptWithPartBefore(card.statusLine(now: now)))
-                        .kitFont(.meta)
-                        .foregroundStyle(.white.opacity(card.status.strong ? 1 : 0.6))
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let pill = card.pill {
-                        ConnectionPill(pill: pill, colours: card.colours.pill)
+                    ConnectionStatusLine(card: card, now: now)
+                    if card.pill != nil || card.fact != nil {
+                        HStack(spacing: Spacing.s8) {
+                            if let pill = card.pill {
+                                ConnectionPill(pill: pill, colours: card.colours.pill)
+                            }
+                            if let fact = card.fact {
+                                ConnectionPill(fact: fact)
+                            }
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

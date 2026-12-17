@@ -8,7 +8,6 @@ import SwiftUI
 struct ConnectionCardBody: View {
     let card: ConnectionCard
     let now: Date
-    let disconnect: String
     let canConnect: Bool
     /// A Sync now on its way to the server
     let syncing: Bool
@@ -37,21 +36,23 @@ struct ConnectionCardBody: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let profile = card.profile {
-                LabeledContent {
-                    Text(verbatim: profile.name)
-                        .foregroundStyle(.white)
-                } label: {
+                VStack(alignment: .leading, spacing: Spacing.s4) {
                     Text(verbatim: profile.title)
+                        .kitFont(.bodySm, weight: .medium)
+                        .foregroundStyle(.white)
+                    Text(verbatim: profile.line)
+                        .kitFont(.meta)
                         .foregroundStyle(.white.opacity(0.6))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .kitFont(.bodySm)
+                .accessibilityElement(children: .combine)
             }
             if let scope = card.scope {
                 ConnectionScopeRow(scope: scope, pick: $pick, now: now)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
             if let sync = card.sync {
-                ConnectionSyncRow(row: sync, syncNow: card.syncNow, pending: syncing) {
+                ConnectionSyncRow(row: sync, now: now, syncNow: card.syncNow, pending: syncing) {
                     // Only a first sync still to start asks how far back
                     guard let scope = card.scope else { return onSyncNow(nil) }
                     onSyncNow(pick ?? .since(SyncScope.defaultSince(scope, now: .now)))
@@ -72,8 +73,8 @@ struct ConnectionCardBody: View {
                     .buttonStyle(PrimaryCapsule(size: .sm, fullWidth: false))
                     .disabled(!canConnect)
             }
-            if card.isLinked {
-                Button(role: .destructive, action: onDisconnect) { Text(verbatim: disconnect) }
+            if let disconnect = card.disconnect {
+                Button(role: .destructive, action: onDisconnect) { Text(verbatim: disconnect.label) }
                     .buttonStyle(BorderedCapsule(size: .sm, leadingIcon: false))
             }
         }

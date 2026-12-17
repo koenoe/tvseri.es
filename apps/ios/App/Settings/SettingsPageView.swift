@@ -9,6 +9,7 @@ struct SettingsPageView: View {
     let identityFailed: Bool
     let data: SettingsData
     let onOpenLicence: (Acknowledgement) -> Void
+    let onOpen: (SettingsSection) -> Void
 
     var body: some View {
         switch page {
@@ -19,7 +20,7 @@ struct SettingsPageView: View {
         case .section(.services):
             StreamingServicesView(data: data)
         case .section(.connectedApps):
-            ConnectedAppsView(data: data)
+            ConnectedAppsView(data: data) { onOpen(.services) }
         case .section(.yourData):
             YourDataView(episodes: identity?.episodesCount, data: data)
         case .section(.acknowledgements):

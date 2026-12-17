@@ -1,15 +1,19 @@
 import Core
 import SwiftUI
 
-/// Settings' Connected apps, as the web's: every service's card in the
-/// server's order, the first one the member has to act on open, and "More
-/// you can connect" over the services they don't have. Connect opens the
+/// Settings' Connected apps, as the web's: every service's card under its
+/// group, in the server's order as first seen (`StableOrder`: a refresh
+/// never moves a card under the finger), the first one the member has to
+/// act on open, and "More you can connect" over the services they don't
+/// have. Connect opens the
 /// service's own sign-in in the app (`ConnectionSignInSheet`); Disconnect
 /// asks first. One read as the page shows and one after each write, and
 /// while a sync runs, the web's poll (`connectionSyncPoll`); the last
 /// answer kept paints the first frame.
 struct ConnectedAppsView: View {
     let data: SettingsData
+    /// The group's hint links to Streaming services, whose order it keeps
+    let onOpenServices: () -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
@@ -21,11 +25,19 @@ struct ConnectedAppsView: View {
     @State private var isDisconnecting = false
     /// Sync now on its way, by service
     @State private var syncing: Set<String> = []
+    /// The order the cards were first drawn in, this visit
+    @State private var firstSeen: [StableOrder.Item]
 
-    init(data: SettingsData) {
+    init(data: SettingsData, onOpenServices: @escaping () -> Void) {
         self.data = data
+        self.onOpenServices = onOpenServices
         // The kept answer's pick, so its first frame already has it open
         _open = State(initialValue: data.connectedApps?.opens)
+        _firstSeen = State(initialValue: data.connectedApps.map(Self.items) ?? [])
+    }
+
+    private static func items(_ page: ConnectedApps) -> [StableOrder.Item] {
+        StableOrder.items(cards: page.cards.map(\.id), more: page.more)
     }
 
     /// A sign-in under way: the service and what its sign-in needs
@@ -62,6 +74,9 @@ struct ConnectedAppsView: View {
         .onChange(of: data.connectedApps?.opens) { _, opens in
             if !picked { open = opens }
         }
+        .onChange(of: data.connectedApps == nil, initial: true) {
+            if firstSeen.isEmpty, let page = data.connectedApps { firstSeen = Self.items(page) }
+        }
         // Full screen, over Settings' own sheet: one sheet at a time, and a
         // sign-in wants the room
         .fullScreenCover(item: $connecting) { connecting in
@@ -82,60 +97,65 @@ struct ConnectedAppsView: View {
             presenting: disconnecting
         ) { card in
             Button(role: .destructive) { disconnect(card) } label: {
-                Text(verbatim: data.connectedApps?.words.disconnect.confirm ?? "")
+                Text(verbatim: card.disconnect?.confirm ?? "")
             }
-        } message: { _ in
-            Text(verbatim: data.connectedApps?.words.disconnect.message ?? "")
+        } message: { card in
+            Text(verbatim: card.disconnect?.message ?? "")
         }
     }
 
     @ViewBuilder
     private var content: some View {
         if let page = data.connectedApps {
-            cards(page)
+            group(page, order: firstSeen.isEmpty ? Self.items(page) : firstSeen)
         } else if data.connectedAppsFailed {
             RetryLine(message: "\(String(localized: .connectedApps)) didn\u{2019}t load.") {
                 await data.loadConnectedApps(model)
             }
         } else {
-            cards(.placeholder)
+            group(.placeholder, order: Self.items(.placeholder))
                 .placeholderState()
                 .allowsHitTesting(false)
         }
     }
 
-    private func cards(_ page: ConnectedApps) -> some View {
+    private func group(_ page: ConnectedApps, order: [StableOrder.Item]) -> some View {
         let now = Date.now
-        return VStack(alignment: .leading, spacing: Spacing.s12) {
-            ForEach(Array(page.cards.enumerated()), id: \.element.id) { index, card in
-                if index == page.more {
-                    Text(verbatim: page.words.more)
-                        .kitFont(.overline)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .padding(.top, Spacing.s12)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                ConnectionCardView(
-                    card: card,
-                    isOpen: open == card.id,
-                    now: now,
-                    disconnect: page.words.disconnect.label,
-                    canConnect: model.me != nil,
-                    syncing: syncing.contains(card.id),
-                    onToggle: { toggle(card) },
-                    onConnect: {
-                        guard let signIn = card.signIn else { return }
-                        connecting = Connecting(card: card, signIn: signIn, web: ConnectionWebPage(signIn: signIn))
-                    },
-                    onSyncNow: { scope in syncNow(card, scope: scope) },
-                    onDisconnect: {
-                        disconnecting = card
-                        isDisconnecting = true
+        let cards = Dictionary(page.cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let items = StableOrder.arrange(Self.items(page), firstSeen: order)
+        return ConnectionsGroup(group: page.groups.streaming, onOpenServices: onOpenServices) {
+            VStack(alignment: .leading, spacing: Spacing.s16) {
+                ForEach(items, id: \.self) { item in
+                    switch item {
+                    case .divider:
+                        ConnectionsDivider(title: page.words.more)
+                    case let .card(id):
+                        if let card = cards[id] { cardView(card, now: now) }
                     }
-                )
+                }
             }
         }
         .recordsSnapshotFrame("connected-apps")
+    }
+
+    private func cardView(_ card: ConnectionCard, now: Date) -> some View {
+        ConnectionCardView(
+            card: card,
+            isOpen: open == card.id,
+            now: now,
+            canConnect: model.me != nil,
+            syncing: syncing.contains(card.id),
+            onToggle: { toggle(card) },
+            onConnect: {
+                guard let signIn = card.signIn else { return }
+                connecting = Connecting(card: card, signIn: signIn, web: ConnectionWebPage(signIn: signIn))
+            },
+            onSyncNow: { scope in syncNow(card, scope: scope) },
+            onDisconnect: {
+                disconnecting = card
+                isDisconnecting = true
+            }
+        )
     }
 
     private func toggle(_ card: ConnectionCard) {

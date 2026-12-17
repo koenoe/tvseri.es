@@ -6,16 +6,6 @@ import Foundation
 /// viewer's links; read when the page shows and after each of its writes.
 public struct ConnectedApps: Decodable, Sendable, Equatable {
     public struct Words: Decodable, Sendable, Equatable {
-        public struct Disconnect: Decodable, Sendable, Equatable {
-            /// The confirmation dialog's destructive button
-            public let confirm: String
-            /// The card's button
-            public let label: String
-            /// The dialog's message: what stays and what stops
-            public let message: String
-        }
-
-        public let disconnect: Disconnect
         /// Done in the sign-in, which hands the session over
         public let done: String
         /// The heading over the services the member doesn't have
@@ -24,15 +14,37 @@ public struct ConnectedApps: Decodable, Sendable, Equatable {
         public let unreachable: String
     }
 
+    /// A group's heading (the web's `AppGroup`): a dot and its title, and
+    /// under it how the cards are ordered
+    public struct Groups: Decodable, Sendable, Equatable {
+        public struct Streaming: Decodable, Sendable, Equatable {
+            /// "Problems first, then in the order of your", then `link`,
+            /// which opens Settings' Streaming services
+            public struct Hint: Decodable, Sendable, Equatable {
+                public let lead: String
+                public let link: String
+            }
+
+            public let hint: Hint
+            public let title: String
+        }
+
+        public let streaming: Streaming
+    }
+
     public let cards: [ConnectionCard]
+    public let groups: Groups
+    public let howItWorks: HowItWorks
     public let lede: String
     /// Where "More you can connect" starts: the first card under it, or the
     /// count when none is
     public let more: Int
     /// The card open on arrival: the first one the member has to act on
     public let opens: String?
-    /// The Settings row's line ("Netflix connected"); nil when nothing is
-    public let summary: String?
+    /// The Settings row's line ("Netflix connected"; an invite when nothing is)
+    public let summary: String
+    /// Plex's moment after the line, while it alone receives
+    public let summaryAt: Moment?
     public let words: Words
 
     public static let connectedApps = Screen<ConnectedApps>(key: "settings-connected-apps", path: "/api/app/me/connections")
@@ -68,9 +80,40 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     }
 
     public struct Profile: Decodable, Sendable, Equatable {
-        public let name: String
+        /// "Robin · 1,203 episodes in its history"
+        public let line: String
         /// "Netflix profile"
         public let title: String
+    }
+
+    /// Disconnect's words: the card's button, the dialog's message and its
+    /// two ways (also out of Your services, first when signed out)
+    public struct Disconnect: Decodable, Sendable, Equatable {
+        public struct Remove: Decodable, Sendable, Equatable {
+            public let confirm: String
+            /// The default: the service signed the member out
+            public let first: Bool
+        }
+
+        public let confirm: String
+        public let label: String
+        public let message: String
+        public let remove: Remove
+    }
+
+    /// A fact the state doesn't change ("Manual sync only"), `short` where
+    /// room is tight
+    public struct Fact: Decodable, Sendable, Equatable {
+        public let short: String
+        public let word: String
+    }
+
+    /// The card's ground: colour means live
+    public enum Surface: String, Decodable, Sendable {
+        case available
+        case connected
+        /// The app can't connect it: muted, no brand edge
+        case unavailable
     }
 
     public enum State: String, Decodable, Sendable {
@@ -102,10 +145,20 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     }
 
     public struct Status: Decodable, Sendable, Equatable {
+        /// The line's mark (the web's `STATE_DOT`)
+        public enum Dot: String, Decodable, Sendable {
+            case dash
+            case none
+            case paused
+            case receiving
+            case wait
+        }
+
         /// The last sync, worded after `text` on the device's clock
         /// (`RelativeDate.moment`); nil for none
         public let at: Double?
         /// White while it syncs as it should; quiet otherwise
+        public let dot: Dot
         public let strong: Bool
         public let text: String
     }
@@ -113,6 +166,9 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     public let colours: Colours
     /// Connect's label ("Connect", "Connect again"); nil while connected and well
     public let connect: String?
+    /// While linked
+    public let disconnect: Disconnect?
+    public let fact: Fact?
     public let id: String
     /// TMDB's logo, as Settings' services carry it
     public let logo: String
@@ -132,6 +188,7 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     public let status: Status
     /// The setup steps while not connected
     public let steps: [String]
+    public let surface: Surface
     /// The Sync row while connected
     public let sync: SyncRow?
     /// Sync now's label where the member may
@@ -148,6 +205,8 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         }
 
         public let counts: [Count]
+        /// "Last sync {at}", once one has run
+        public let last: Moment?
         public let lead: String?
         /// When the run under way was asked for (epoch ms), while it waits
         /// or runs: the page reads itself again until it ends
@@ -170,4 +229,48 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         guard let at = status.at else { return status.text }
         return status.text + RelativeDate.moment(Date(timeIntervalSince1970: at / 1000), now: now, timeZone: timeZone)
     }
+}
+
+/// How it works: the sign-in's path drawn as a diagram, in the app's words
+/// (across open wide, down closed and held tall), its caption and the repo
+public struct HowItWorks: Decodable, Sendable, Equatable {
+    public struct Layout: Decodable, Sendable, Equatable {
+        public struct Node: Decodable, Sendable, Equatable {
+            public let accent: Bool
+            public let icon: String
+            public let lines: [String]
+            public let step: Int
+            public let title: String
+        }
+
+        public struct Pill: Decodable, Sendable, Equatable {
+            public let cyan: Bool
+            public let lines: [String]
+            public let step: Int
+        }
+
+        public struct Zone: Decodable, Sendable, Equatable {
+            public let label: String
+            public let sub: String?
+        }
+
+        public let nodes: [Node]
+        public let pills: [Pill]
+        public let zones: [Zone]
+    }
+
+    public struct Repo: Decodable, Sendable, Equatable {
+        public let label: String
+        public let url: String
+    }
+
+    public let across: Layout
+    public let caption: String
+    public let down: Layout
+    /// The diagram as VoiceOver hears it
+    public let label: String
+    /// The button that opens it
+    public let open: String
+    public let repo: Repo
+    public let title: String
 }

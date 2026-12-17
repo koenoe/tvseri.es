@@ -19,7 +19,9 @@ nonisolated enum DemoConnectionsData {
           "ink": "#ffffff"
         }
       },
-      "connect": "Connect",
+      "connect": "Connect Netflix",
+      "disconnect": null,
+      "fact": null,
       "id": "netflix",
       "logo": "https://image.tmdb.org/t/p/w154/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
       "name": "Netflix",
@@ -43,6 +45,7 @@ nonisolated enum DemoConnectionsData {
       "state": "none",
       "status": {
         "at": null,
+        "dot": "none",
         "strong": false,
         "text": "Not connected"
       },
@@ -51,6 +54,7 @@ nonisolated enum DemoConnectionsData {
         "Switch to the profile whose history you want here, then press Done.",
         "Your watched episodes sync from Netflix and show up here."
       ],
+      "surface": "available",
       "sync": null,
       "syncNow": null
     },
@@ -64,6 +68,11 @@ nonisolated enum DemoConnectionsData {
         }
       },
       "connect": null,
+      "disconnect": null,
+      "fact": {
+        "short": "Manual",
+        "word": "Manual sync only"
+      },
       "id": "disney",
       "logo": "https://image.tmdb.org/t/p/w154/97yvRBw1GzX7fXprcF80er19ot.jpg",
       "name": "Disney+",
@@ -79,10 +88,12 @@ nonisolated enum DemoConnectionsData {
       "state": "none",
       "status": {
         "at": null,
+        "dot": "dash",
         "strong": false,
         "text": "Not connected"
       },
       "steps": [],
+      "surface": "unavailable",
       "sync": null,
       "syncNow": null
     },
@@ -95,7 +106,9 @@ nonisolated enum DemoConnectionsData {
           "ink": "#000000"
         }
       },
-      "connect": "Connect",
+      "connect": "Connect Apple TV+",
+      "disconnect": null,
+      "fact": null,
       "id": "appletv",
       "logo": "https://image.tmdb.org/t/p/w154/mcbz1LgtErU9p4UdbZ0rG6RTWHX.jpg",
       "name": "Apple TV+",
@@ -119,6 +132,7 @@ nonisolated enum DemoConnectionsData {
       "state": "none",
       "status": {
         "at": null,
+        "dot": "none",
         "strong": false,
         "text": "Not connected"
       },
@@ -127,6 +141,7 @@ nonisolated enum DemoConnectionsData {
         "Press Done once you’re signed in.",
         "The first sync brings in your Apple TV+ viewing with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
       ],
+      "surface": "available",
       "sync": null,
       "syncNow": null
     },
@@ -139,7 +154,9 @@ nonisolated enum DemoConnectionsData {
           "ink": "#ffffff"
         }
       },
-      "connect": "Connect",
+      "connect": "Connect Paramount+",
+      "disconnect": null,
+      "fact": null,
       "id": "paramount",
       "logo": "https://image.tmdb.org/t/p/w154/h5DcR0J2EESLitnhR8xLG1QymTE.jpg",
       "name": "Paramount+",
@@ -163,6 +180,7 @@ nonisolated enum DemoConnectionsData {
       "state": "none",
       "status": {
         "at": null,
+        "dot": "none",
         "strong": false,
         "text": "Not connected"
       },
@@ -171,6 +189,7 @@ nonisolated enum DemoConnectionsData {
         "Switch to the profile whose history you want here, then press Done.",
         "The first sync takes a few minutes longer while it looks through Paramount+. After that, your watched episodes sync each night and show up here."
       ],
+      "surface": "available",
       "sync": null,
       "syncNow": null
     },
@@ -183,7 +202,9 @@ nonisolated enum DemoConnectionsData {
           "ink": "#00141c"
         }
       },
-      "connect": "Connect",
+      "connect": "Connect Prime Video",
+      "disconnect": null,
+      "fact": null,
       "id": "prime",
       "logo": "https://image.tmdb.org/t/p/w154/pvske1MyAoymrs5bguRfVqYiM9a.jpg",
       "name": "Prime Video",
@@ -207,6 +228,7 @@ nonisolated enum DemoConnectionsData {
       "state": "none",
       "status": {
         "at": null,
+        "dot": "none",
         "strong": false,
         "text": "Not connected"
       },
@@ -215,6 +237,7 @@ nonisolated enum DemoConnectionsData {
         "Switch to the profile whose history you want here, then press Done.",
         "Your watched episodes sync from Prime Video and show up here."
       ],
+      "surface": "available",
       "sync": null,
       "syncNow": null
     },
@@ -227,7 +250,9 @@ nonisolated enum DemoConnectionsData {
           "ink": "#000000"
         }
       },
-      "connect": "Connect",
+      "connect": "Connect HBO Max",
+      "disconnect": null,
+      "fact": null,
       "id": "hbomax",
       "logo": "https://image.tmdb.org/t/p/w154/jbe4gVSfRlbPTdESXhEKpornsfu.jpg",
       "name": "HBO Max",
@@ -251,6 +276,7 @@ nonisolated enum DemoConnectionsData {
       "state": "none",
       "status": {
         "at": null,
+        "dot": "none",
         "strong": false,
         "text": "Not connected"
       },
@@ -259,6 +285,7 @@ nonisolated enum DemoConnectionsData {
         "Switch to the profile whose history you want here, then press Done.",
         "The first sync takes a few minutes longer while it looks through HBO Max. After that, new episodes sync each night and show up here. A series you start and finish in one go can take up to a week to appear."
       ],
+      "surface": "available",
       "sync": null,
       "syncNow": null
     },
@@ -271,7 +298,9 @@ nonisolated enum DemoConnectionsData {
           "ink": "#1f0612"
         }
       },
-      "connect": "Connect",
+      "connect": "Connect BBC iPlayer",
+      "disconnect": null,
+      "fact": null,
       "id": "bbc",
       "logo": "https://image.tmdb.org/t/p/w154/nc8Tpsr8SqCbsTUogPDD06gGzB3.jpg",
       "name": "BBC iPlayer",
@@ -295,6 +324,7 @@ nonisolated enum DemoConnectionsData {
       "state": "none",
       "status": {
         "at": null,
+        "dot": "none",
         "strong": false,
         "text": "Not connected"
       },
@@ -303,20 +333,307 @@ nonisolated enum DemoConnectionsData {
         "Press Done once you’re signed in.",
         "The first sync brings in your iPlayer history with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
       ],
+      "surface": "available",
       "sync": null,
       "syncNow": null
     }
   ],
+  "groups": {
+    "streaming": {
+      "hint": {
+        "lead": "Problems first, then in the order of your",
+        "link": "streaming services"
+      },
+      "title": "Streaming services"
+    }
+  },
+  "howItWorks": {
+    "across": {
+      "nodes": [
+        {
+          "accent": false,
+          "icon": "browser",
+          "lines": [
+            "the service’s sign-in",
+            "on Done"
+          ],
+          "step": 0,
+          "title": "tvseri.es app"
+        },
+        {
+          "accent": false,
+          "icon": "api",
+          "lines": [
+            "checks it works",
+            "encrypts it"
+          ],
+          "step": 1,
+          "title": "tvseri.es API"
+        },
+        {
+          "accent": false,
+          "icon": "key",
+          "lines": [
+            "envelope encryption",
+            "tied to you + the service"
+          ],
+          "step": 2,
+          "title": "AWS KMS"
+        },
+        {
+          "accent": false,
+          "icon": "database",
+          "lines": [
+            "encrypted at rest",
+            "AES-256-GCM ciphertext",
+            "+ wrapped data key"
+          ],
+          "step": 3,
+          "title": "Database"
+        },
+        {
+          "accent": true,
+          "icon": "lock",
+          "lines": [
+            "nightly or Sync now",
+            "only it can decrypt"
+          ],
+          "step": 4,
+          "title": "Sync job"
+        },
+        {
+          "accent": false,
+          "icon": "history",
+          "lines": [
+            "on tvseri.es",
+            "tagged by service"
+          ],
+          "step": 6,
+          "title": "Your history"
+        }
+      ],
+      "pills": [
+        {
+          "cyan": false,
+          "lines": [
+            "HTTPS (TLS)",
+            "your account"
+          ],
+          "step": 1
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "new data key"
+          ],
+          "step": 2
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "stores it"
+          ],
+          "step": 3
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "after Connect",
+            "then again"
+          ],
+          "step": 4
+        },
+        {
+          "cyan": true,
+          "lines": [
+            "decrypt",
+            "only here"
+          ],
+          "step": 4
+        },
+        {
+          "cyan": true,
+          "lines": [
+            "reads"
+          ],
+          "step": 5
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "episodes"
+          ],
+          "step": 6
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "marks episodes watched"
+          ],
+          "step": 6
+        }
+      ],
+      "zones": [
+        {
+          "label": "THE APP",
+          "sub": null
+        },
+        {
+          "label": "TVSERI.ES · AWS",
+          "sub": "eu-west-2 (London)"
+        },
+        {
+          "label": "THE SERVICE",
+          "sub": null
+        }
+      ]
+    },
+    "caption": "Encrypted with a key held in AWS KMS (AES-256-GCM, tied to your account and the service). Only the sync job can decrypt it.",
+    "down": {
+      "nodes": [
+        {
+          "accent": false,
+          "icon": "browser",
+          "lines": [
+            "the service’s sign-in"
+          ],
+          "step": 0,
+          "title": "tvseri.es app"
+        },
+        {
+          "accent": false,
+          "icon": "api",
+          "lines": [
+            "checks it works",
+            "encrypts it"
+          ],
+          "step": 1,
+          "title": "tvseri.es API"
+        },
+        {
+          "accent": false,
+          "icon": "key",
+          "lines": [
+            "envelope encryption",
+            "tied to you",
+            "+ the service"
+          ],
+          "step": 2,
+          "title": "AWS KMS"
+        },
+        {
+          "accent": false,
+          "icon": "database",
+          "lines": [
+            "encrypted at rest",
+            "AES-256-GCM",
+            "+ wrapped data key"
+          ],
+          "step": 3,
+          "title": "Database"
+        },
+        {
+          "accent": true,
+          "icon": "lock",
+          "lines": [
+            "nightly or Sync now",
+            "only it can decrypt"
+          ],
+          "step": 4,
+          "title": "Sync job"
+        },
+        {
+          "accent": false,
+          "icon": "history",
+          "lines": [
+            "on tvseri.es"
+          ],
+          "step": 6,
+          "title": "Your history"
+        }
+      ],
+      "pills": [
+        {
+          "cyan": false,
+          "lines": [
+            "HTTPS (TLS)",
+            "your account"
+          ],
+          "step": 1
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "stores it"
+          ],
+          "step": 3
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "new data key"
+          ],
+          "step": 2
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "after Connect",
+            "then again"
+          ],
+          "step": 4
+        },
+        {
+          "cyan": true,
+          "lines": [
+            "decrypt"
+          ],
+          "step": 4
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "marks watched"
+          ],
+          "step": 6
+        },
+        {
+          "cyan": true,
+          "lines": [
+            "reads history"
+          ],
+          "step": 5
+        }
+      ],
+      "zones": [
+        {
+          "label": "THE APP",
+          "sub": null
+        },
+        {
+          "label": "TVSERI.ES · AWS",
+          "sub": "eu-west-2 (London)"
+        },
+        {
+          "label": "THE SERVICE",
+          "sub": null
+        }
+      ]
+    },
+    "label": "How a sign-in moves: when you press Done, the tvseri.es app sends the service’s sign-in over HTTPS, with your account, to the tvseri.es API, which checks it works and encrypts it with a key held in AWS KMS (envelope encryption, AES-256-GCM, tied to your account and the service), storing it in a database in London. Only the sync job can decrypt it; after you connect, then every night, it reads your watch history on the service and marks episodes watched in your tvseri.es history.",
+    "open": "How it works",
+    "repo": {
+      "label": "github.com/koenoe/tvseri.es",
+      "url": "https://github.com/koenoe/tvseri.es"
+    },
+    "title": "How it works"
+  },
   "lede": "Your streaming services mark episodes watched here.",
   "more": 4,
   "opens": null,
-  "summary": null,
+  "summary": "Netflix, Prime Video and more",
+  "summaryAt": null,
   "words": {
-    "disconnect": {
-      "confirm": "Disconnect",
-      "label": "Disconnect",
-      "message": "Your synced episodes stay. The sync stops until you connect again."
-    },
     "done": "Done",
     "more": "More you can connect",
     "unreachable": "Couldn’t reach tvseri.es. Check your connection and try again."

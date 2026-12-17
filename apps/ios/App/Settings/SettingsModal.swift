@@ -130,7 +130,8 @@ struct SettingsModal: View {
             identity: identity,
             identityFailed: identityFailed,
             data: data,
-            onOpenLicence: { item in move { navigation.openLicence(item.id) } }
+            onOpenLicence: { item in move { navigation.openLicence(item.id) } },
+            onOpen: { section in move { navigation.open(section) } }
         )
     }
 

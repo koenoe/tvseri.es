@@ -143,7 +143,7 @@ struct ShellView: View {
             .environment(\.openSearchWithQuery, { query in
                 openSearch(with: query)
             })
-            .environment(\.openSettings, OpenSettingsAction { openSettings(at: $0) })
+            .environment(\.openSettings, OpenSettingsAction(open: { openSettings(at: $0) }, openConnectedApp: { openSettings(at: .connectedApps, connectedApp: $0) }))
             .environment(\.openWelcome, OpenWelcomeAction(owner: ObjectIdentifier(overlays)) { openWelcome(at: $0) })
             // Settings' view types resolved before its first open.
             .background {
@@ -396,8 +396,8 @@ struct ShellView: View {
     }
 
     /// Settings from its list, or at `section` (Edit profile's Profile).
-    private func openSettings(at section: SettingsSection?) {
-        ShellOverlays.openSettings(at: section, navigation: &settingsNavigation, search: search, overlays: overlays, reduceMotion: reduceMotion)
+    private func openSettings(at section: SettingsSection?, connectedApp: String? = nil) {
+        ShellOverlays.openSettings(at: section, connectedApp: connectedApp, navigation: &settingsNavigation, search: search, overlays: overlays, reduceMotion: reduceMotion)
     }
 
     /// The Welcome cover, from its opening or at one of Finish setting up's steps.

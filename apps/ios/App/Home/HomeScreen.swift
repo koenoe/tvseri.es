@@ -33,7 +33,7 @@ struct HomeScreen: View {
     @Environment(\.pose) var pose
     /// The app's day: a premiere that aired since the answer leaves the page.
     @Environment(\.today) var today
-    @Environment(\.openURL) var openURL
+    @Environment(\.openSettings) var openSettings
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.kitWide) var kitWide
 
@@ -138,14 +138,14 @@ struct HomeScreen: View {
         overlays.open(.history(SeriesOverlayTarget(page: page, fallbackSeries: series)))
     }
 
-    /// The sync note's link: History in the Library, or the web's
-    /// Connected apps (the app leaves connections to the web).
+    /// The sync note's link: History in the Library, or a service's card
+    /// on Connected apps.
     func openSyncNote(_ destination: HomeMe.SyncNote.Destination) {
         switch destination {
         case let .history(source):
             onOpenHistory(source)
-        case let .web(path):
-            if let url = model.webURL(path) { openURL(url) }
+        case let .connectedApp(service):
+            openSettings.connectedApp(service)
         }
     }
 

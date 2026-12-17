@@ -9,6 +9,8 @@ struct SettingsPageView: View {
     let identityFailed: Bool
     let data: SettingsData
     let onOpenLicence: (Acknowledgement) -> Void
+    /// The card Connected apps opens on, asked from elsewhere
+    var askedApp: String? = nil
     let onOpen: (SettingsSection) -> Void
     let onHowItWorks: () -> Void
 
@@ -21,7 +23,7 @@ struct SettingsPageView: View {
         case .section(.services):
             StreamingServicesView(data: data)
         case .section(.connectedApps):
-            ConnectedAppsView(data: data, onOpenServices: { onOpen(.services) }, onHowItWorks: onHowItWorks)
+            ConnectedAppsView(data: data, asked: askedApp, onOpenServices: { onOpen(.services) }, onHowItWorks: onHowItWorks)
         case .section(.yourData):
             YourDataView(episodes: identity?.episodesCount, data: data)
         case .section(.acknowledgements):

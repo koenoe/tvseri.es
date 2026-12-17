@@ -9,9 +9,15 @@ import SwiftUI
 /// profile route never passed the action down and its default was empty).
 struct OpenSettingsAction {
     let open: @MainActor (SettingsSection?) -> Void
+    /// Connected apps with a service's card open (Home's sync note)
+    var openConnectedApp: @MainActor (String) -> Void = { _ in }
 
     @MainActor func callAsFunction(_ section: SettingsSection? = nil) {
         open(section)
+    }
+
+    @MainActor func connectedApp(_ service: String) {
+        openConnectedApp(service)
     }
 }
 

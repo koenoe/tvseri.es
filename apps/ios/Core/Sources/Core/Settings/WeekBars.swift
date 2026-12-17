@@ -34,12 +34,9 @@ public enum WeekBars {
 
     /// `today` as the rule gives it: a calendar day
     public static func week(marks: [Date], today: (year: Int, month: Int, day: Int), zone: TimeZone) -> [Day] {
-        var local = Calendar(identifier: .gregorian)
-        local.timeZone = zone
         var counts: [String: Int] = [:]
         for mark in marks {
-            let parts = local.dateComponents([.year, .month, .day], from: mark)
-            counts[key(parts.year ?? 0, parts.month ?? 0, parts.day ?? 0), default: 0] += 1
+            counts[dayKey(mark, zone: zone), default: 0] += 1
         }
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = .gmt
@@ -72,6 +69,15 @@ public enum WeekBars {
 
     public static func dayName(label: String, count: Int) -> String {
         "\(label): \(count == 0 ? "no episodes" : count == 1 ? "1 episode" : "\(count) episodes")"
+    }
+
+    /// The calendar day `date` falls on in `zone`, as a `Day`'s key: what a
+    /// pressed day's list filters by
+    public static func dayKey(_ date: Date, zone: TimeZone) -> String {
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = zone
+        let parts = local.dateComponents([.year, .month, .day], from: date)
+        return key(parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
     private static func key(_ year: Int, _ month: Int, _ day: Int) -> String {

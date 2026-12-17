@@ -18,6 +18,7 @@ enum ShellOverlays {
     /// Search goes first, and each opening starts `navigation` afresh.
     static func openSettings(
         at section: SettingsSection?,
+        connectedApp: String? = nil,
         navigation: inout SettingsNavigation,
         search: SearchState,
         overlays: OverlayPresenter<ShellSheet>,
@@ -29,7 +30,11 @@ enum ShellOverlays {
             }
         }
         var fresh = SettingsNavigation()
-        if let section { fresh.open(section) }
+        if let connectedApp {
+            fresh.openConnectedApp(connectedApp)
+        } else if let section {
+            fresh.open(section)
+        }
         navigation = fresh
         overlays.open(.settings)
     }

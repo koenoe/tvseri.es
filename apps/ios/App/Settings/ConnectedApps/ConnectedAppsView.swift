@@ -30,12 +30,15 @@ struct ConnectedAppsView: View {
     /// The order the cards were first drawn in, this visit
     @State private var firstSeen: [StableOrder.Item]
 
-    init(data: SettingsData, onOpenServices: @escaping () -> Void, onHowItWorks: @escaping () -> Void) {
+    /// `asked`: the card another place asked for (Home's sync note), open
+    /// over the answer's own pick
+    init(data: SettingsData, asked: String? = nil, onOpenServices: @escaping () -> Void, onHowItWorks: @escaping () -> Void) {
         self.data = data
         self.onOpenServices = onOpenServices
         self.onHowItWorks = onHowItWorks
         // The kept answer's pick, so its first frame already has it open
-        _open = State(initialValue: data.connectedApps?.opens)
+        _open = State(initialValue: asked ?? data.connectedApps?.opens)
+        _picked = State(initialValue: asked != nil)
         _firstSeen = State(initialValue: data.connectedApps.map(Self.items) ?? [])
     }
 
@@ -68,6 +71,11 @@ struct ConnectedAppsView: View {
         .connectionSyncPoll(running: running) {
             await data.loadConnectedApps(model, joining: false)
         }
+        .task(id: openDetailVersion) {
+            guard let open else { return }
+            data.paintDetail(model, service: open)
+            await data.loadConnectionDetail(model, service: open, joining: false)
+        }
         .onChange(of: running == nil) { wasNil, isNil in
             if !wasNil, isNil { model.connectionRunEnded() }
         }
@@ -97,8 +105,17 @@ struct ConnectedAppsView: View {
             titleVisibility: .visible,
             presenting: disconnecting
         ) { card in
-            Button(role: .destructive) { disconnect(card) } label: {
-                Text(verbatim: card.disconnect?.confirm ?? "")
+            if let words = card.disconnect {
+                // The web's "Also remove from Your services" box, as the
+                // dialog's two ways: its default first (ticked when the
+                // service signed the member out)
+                if words.remove.first {
+                    Button(role: .destructive) { disconnect(card, removeFromServices: true) } label: { Text(verbatim: words.remove.confirm) }
+                    Button(role: .destructive) { disconnect(card, removeFromServices: false) } label: { Text(verbatim: words.confirm) }
+                } else {
+                    Button(role: .destructive) { disconnect(card, removeFromServices: false) } label: { Text(verbatim: words.confirm) }
+                    Button(role: .destructive) { disconnect(card, removeFromServices: true) } label: { Text(verbatim: words.remove.confirm) }
+                }
             }
         } message: { card in
             Text(verbatim: card.disconnect?.message ?? "")
@@ -142,6 +159,7 @@ struct ConnectedAppsView: View {
     private func cardView(_ card: ConnectionCard, now: Date) -> some View {
         ConnectionCardView(
             card: card,
+            detail: data.connectionDetails[card.id],
             isOpen: open == card.id,
             now: now,
             howItWorks: data.connectedApps?.howItWorks.open,
@@ -157,12 +175,22 @@ struct ConnectedAppsView: View {
             onDisconnect: {
                 disconnecting = card
                 isDisconnecting = true
-            }
+            },
+            onForget: { item in forget(item, card: card) }
         )
+    }
+
+    /// The open card's detail: read as it opens, and again when its link
+    /// changes or a run lands (`detailVersion`), never on every poll
+    private var openDetailVersion: String? {
+        guard let open else { return nil }
+        return data.connectedApps?.cards.first { $0.id == open }?.detailVersion ?? open
     }
 
     private func toggle(_ card: ConnectionCard) {
         picked = true
+        // The kept detail in the frame the card opens in
+        if open != card.id { data.paintDetail(model, service: card.id) }
         withAnimation(.snappy(duration: 0.24)) {
             open = open == card.id ? nil : card.id
         }
@@ -184,11 +212,7 @@ struct ConnectedAppsView: View {
         case .cancelled:
             break
         case let .failed(error):
-            if error.endedSession {
-                toast?.showSignIn()
-            } else if let words = data.connectedApps?.words.unreachable {
-                toast?.show(words, isError: true)
-            }
+            failed(error)
         }
     }
 
@@ -203,27 +227,68 @@ struct ConnectedAppsView: View {
                 try await model.syncConnection(card.id, scope: scope)
                 await data.loadConnectedApps(model, joining: false)
             } catch {
-                if error.endedSession {
-                    toast?.showSignIn()
-                } else if let words = data.connectedApps?.words.unreachable {
-                    toast?.show(words, isError: true)
-                }
+                failed(error)
             }
         }
     }
 
-    private func disconnect(_ card: ConnectionCard) {
+    /// Disconnect, then the server's toast; Undo (when it also left Your
+    /// services) puts it back where it stood
+    private func disconnect(_ card: ConnectionCard, removeFromServices: Bool) {
         Task {
             do throws(LoadError) {
-                try await model.disconnectConnection(card.id)
+                let reply = try await model.disconnectConnection(card.id, removeFromServices: removeFromServices)
+                // The toast as the write lands; the page reads on under it
+                showToast(reply, card: card)
                 await data.loadConnectedApps(model, joining: false)
+                if reply.removedAt != nil { await data.loadServices(model) }
             } catch {
-                if error.endedSession {
-                    toast?.showSignIn()
-                } else if let words = data.connectedApps?.words.unreachable {
-                    toast?.show(words, isError: true)
-                }
+                failed(error)
             }
+        }
+    }
+
+    /// Undo only when the answer offers it and says where the service stood
+    private func showToast(_ reply: ConnectionDisconnected, card: ConnectionCard) {
+        guard let label = reply.toast.undo, let at = reply.removedAt else {
+            toast?.show(reply.toast.title, isError: false)
+            return
+        }
+        toast?.show(reply.toast.title, isError: false, undoLabel: label) {
+            await keep(card, at: at)
+        }
+    }
+
+    /// Forget's row leaves at once and comes back, with the error, if the
+    /// server refused (the web's `ServiceNotThisShow`)
+    private func forget(_ item: ConnectionDetail.NotThisShow.Item, card: ConnectionCard) {
+        guard let before = data.connectionDetails[card.id] else { return }
+        data.forgot(item.seriesId, title: item.title, service: card.id)
+        Task {
+            do throws(LoadError) {
+                try await model.forgetNotThisShow(card.id, seriesId: item.seriesId, title: item.title)
+            } catch {
+                data.restore(before, service: card.id)
+                failed(error)
+            }
+        }
+    }
+
+    private func keep(_ card: ConnectionCard, at: Int) async {
+        do throws(LoadError) {
+            try await model.keepConnectionService(card.id, at: at)
+            await data.loadConnectedApps(model, joining: false)
+            await data.loadServices(model)
+        } catch {
+            failed(error)
+        }
+    }
+
+    private func failed(_ error: LoadError) {
+        if error.endedSession {
+            toast?.showSignIn()
+        } else if let words = data.connectedApps?.words.unreachable {
+            toast?.show(words, isError: true)
         }
     }
 }

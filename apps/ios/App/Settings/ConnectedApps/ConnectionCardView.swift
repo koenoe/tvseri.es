@@ -5,6 +5,7 @@ import SwiftUI
 /// while open. Colour means live (`ConnectionCardSurface`).
 struct ConnectionCardView: View {
     let card: ConnectionCard
+    let detail: ConnectionDetail?
     let isOpen: Bool
     let now: Date
     let howItWorks: String?
@@ -15,6 +16,7 @@ struct ConnectionCardView: View {
     let onSyncNow: (SyncScopeChoice?) -> Void
     let onHowItWorks: () -> Void
     let onDisconnect: () -> Void
+    let onForget: (ConnectionDetail.NotThisShow.Item) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -22,6 +24,7 @@ struct ConnectionCardView: View {
             if isOpen {
                 ConnectionCardBody(
                     card: card,
+                    detail: detail,
                     now: now,
                     howItWorks: howItWorks,
                     canConnect: canConnect,
@@ -29,7 +32,8 @@ struct ConnectionCardView: View {
                     onConnect: onConnect,
                     onSyncNow: onSyncNow,
                     onHowItWorks: onHowItWorks,
-                    onDisconnect: onDisconnect
+                    onDisconnect: onDisconnect,
+                    onForget: onForget
                 )
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }

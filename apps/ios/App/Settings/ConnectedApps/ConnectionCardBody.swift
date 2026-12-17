@@ -7,6 +7,8 @@ import SwiftUI
 /// Disconnect; signed out by the service, why first, then Connect again.
 struct ConnectionCardBody: View {
     let card: ConnectionCard
+    /// Its activity or newest entry, and Not this show; nil until read
+    let detail: ConnectionDetail?
     let now: Date
     /// How it works' button, beside Connect while there are steps to follow
     let howItWorks: String?
@@ -17,6 +19,9 @@ struct ConnectionCardBody: View {
     let onSyncNow: (SyncScopeChoice?) -> Void
     let onHowItWorks: () -> Void
     let onDisconnect: () -> Void
+    let onForget: (ConnectionDetail.NotThisShow.Item) -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// How far back as the member set it; nil: the day first shown
     @State private var pick: SyncScopeChoice?
@@ -38,6 +43,7 @@ struct ConnectionCardBody: View {
                     .foregroundStyle(.white.opacity(0.8))
                     .fixedSize(horizontal: false, vertical: true)
             }
+            lead
             if let profile = card.profile {
                 VStack(alignment: .leading, spacing: Spacing.s4) {
                     Text(verbatim: profile.title)
@@ -61,11 +67,43 @@ struct ConnectionCardBody: View {
                     onSyncNow(pick ?? .since(SyncScope.defaultSince(scope, now: .now)))
                 }
             }
-            actions
+            // Not this show sits above the account's actions; on a card
+            // still to connect, under Connect (the web's idle body)
+            if card.disconnect == nil {
+                actions
+                notThisShow
+            } else {
+                notThisShow
+                actions
+            }
         }
         .padding(.horizontal, Spacing.s24)
         .padding(.bottom, Spacing.s24)
         .animation(.snappy(duration: 0.24), value: card.scope == nil)
+        .animation(.snappy(duration: 0.24), value: detail?.activity == nil)
+        .animation(.snappy(duration: 0.24), value: detail?.latest == nil)
+        .animation(.snappy(duration: 0.24), value: detail?.notThisShow == nil)
+    }
+
+    /// The first sync turns the link's newest entry into the activity, the
+    /// one swapped for the other in place
+    @ViewBuilder
+    private var lead: some View {
+        if let activity = detail?.activity {
+            ConnectionActivity(activity: activity, hairline: Color(hex: card.colours.brand, fallback: .white).opacity(0.18), now: now)
+                .transition(Swap.transition(reduceMotion: reduceMotion))
+        } else if let latest = detail?.latest {
+            ConnectionLatestRow(latest: latest, now: now)
+                .transition(Swap.transition(reduceMotion: reduceMotion))
+        }
+    }
+
+    @ViewBuilder
+    private var notThisShow: some View {
+        if let list = detail?.notThisShow {
+            ConnectionNotThisShow(list: list, now: now, onForget: onForget)
+                .transition(.opacity)
+        }
     }
 
     @ViewBuilder

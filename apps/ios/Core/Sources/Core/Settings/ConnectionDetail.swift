@@ -90,7 +90,18 @@ public struct ConnectionDetail: Decodable, Sendable, Equatable {
 
     public let activity: Activity?
     public let latest: Latest?
-    public let notThisShow: NotThisShow?
+    public private(set) var notThisShow: NotThisShow?
+
+    /// Without one remembered title: Forget's row leaves before the server
+    /// answers; the list goes once it's empty
+    public func forgetting(seriesId: Int, title: String) -> ConnectionDetail {
+        var next = self
+        if let list = notThisShow {
+            let items = list.items.filter { $0.seriesId != seriesId || $0.title != title }
+            next.notThisShow = items.isEmpty ? nil : NotThisShow(items: items, lede: list.lede, title: list.title, words: list.words)
+        }
+        return next
+    }
 
     public static func screen(_ service: String) -> Screen<ConnectionDetail> {
         Screen(key: "settings-connection-\(service)", path: "/api/app/me/connections/\(service)")

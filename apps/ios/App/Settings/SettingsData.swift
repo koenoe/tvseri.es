@@ -24,6 +24,10 @@ final class SettingsData {
     private(set) var connectedAppsFailed = false
     /// Read fresh since Settings opened, so opening the page reads nothing
     private(set) var connectedAppsFresh = false
+    /// Each opened card's detail (its activity, latest entry, Not this
+    /// show), by service: kept while Settings is up, so a card folded and
+    /// opened again paints at once
+    private(set) var connectionDetails: [String: ConnectionDetail] = [:]
     /// The member (`/me`) didn't load and none is kept: the profile says so
     /// with Try again (the web's `ProfilePage`), not a ghost for good.
     private(set) var meFailed = false
@@ -36,6 +40,13 @@ final class SettingsData {
         if counts == nil { counts = model.cached(.settingsCounts) }
         if passkeys == nil { passkeys = model.cached(.passkeys) }
         if connectedApps == nil { connectedApps = model.cached(ConnectedApps.connectedApps) }
+    }
+
+    /// A card's kept detail, for the frame it opens in
+    func paintDetail(_ model: AppModel, service: String) {
+        if connectionDetails[service] == nil, let kept = model.cached(ConnectionDetail.screen(service)) {
+            connectionDetails[service] = kept
+        }
     }
 
     func load(_ model: AppModel) async {
@@ -120,6 +131,30 @@ extension SettingsData {
         } catch {
             connectedAppsFailed = connectedApps == nil
         }
+    }
+
+    /// An opened card's detail: the kept answer first, then the server's.
+    /// A failed read keeps what was painted; a card without one simply has
+    /// no activity or list, as the web's card leaves out what didn't load.
+    func loadConnectionDetail(_ model: AppModel, service: String, joining: Bool = true) async {
+        guard model.phase == .signedIn else { return }
+        let screen = ConnectionDetail.screen(service)
+        if connectionDetails[service] == nil, let kept = await model.restore(screen) {
+            connectionDetails[service] = kept
+        }
+        guard let detail = try? await model.loadConnectionDetail(service, joining: joining),
+              detail != connectionDetails[service] else { return }
+        connectionDetails[service] = detail
+    }
+
+    /// Forget took a row away: the kept detail without it, at once
+    func forgot(_ seriesId: Int, title: String, service: String) {
+        connectionDetails[service] = connectionDetails[service]?.forgetting(seriesId: seriesId, title: title)
+    }
+
+    /// Forget was refused: the row comes back
+    func restore(_ detail: ConnectionDetail, service: String) {
+        connectionDetails[service] = detail
     }
 }
 

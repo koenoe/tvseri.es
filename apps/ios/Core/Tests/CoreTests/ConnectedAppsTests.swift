@@ -291,4 +291,28 @@ struct ConnectedAppsTests {
         #expect(removed.removedAt == 2)
         #expect(removed.toast.undo == "Undo")
     }
+
+    /// Forget's row leaves at once; the last one takes the list with it
+    @Test func forgettingATitleTakesItsRowAndTheLastTakesTheList() throws {
+        let detail = try Self.decoder.decode(ConnectionDetail.self, from: Contract.data("app/connection-detail/not-this-show.json"))
+        let item = try #require(detail.notThisShow?.items.first)
+        #expect(detail.forgetting(seriesId: item.seriesId, title: "other").notThisShow == detail.notThisShow)
+        #expect(detail.forgetting(seriesId: item.seriesId, title: item.title).notThisShow == nil)
+    }
+
+    /// The open card's detail is read again when a run lands or the link
+    /// changes, never on a poll that only moved the run along
+    @Test func theDetailIsReadAgainWhenARunLandsNotOnEveryPoll() throws {
+        func netflix(_ name: String) throws -> ConnectionCard {
+            let page = try Self.decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/\(name).json"))
+            return try #require(page.cards.first { $0.id == "netflix" })
+        }
+        let running = try netflix("syncing")
+        let waiting = try netflix("first-sync")
+        let landed = try netflix("linked")
+        let signedOut = try netflix("signed-out")
+        let gone = try netflix("none")
+        #expect(running.detailVersion == waiting.detailVersion)
+        #expect(Set([waiting, landed, signedOut, gone].map(\.detailVersion)).count == 4)
+    }
 }

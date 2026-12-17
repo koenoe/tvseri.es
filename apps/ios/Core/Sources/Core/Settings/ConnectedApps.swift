@@ -224,6 +224,13 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     /// Linked, whatever its sync is doing: Disconnect is there.
     public var isLinked: Bool { state != .none }
 
+    /// What the card's detail (`ConnectionDetail`) is read for: a link, a
+    /// Disconnect or a run that landed changes it; a poll mid-run doesn't,
+    /// so an open card isn't read again on every poll
+    public var detailVersion: String {
+        "\(id)|\(state.rawValue)|\(sync?.last?.at ?? 0)"
+    }
+
     /// The status line with its moment worded on this device's clock.
     public func statusLine(now: Date, timeZone: TimeZone = .current) -> String {
         guard let at = status.at else { return status.text }

@@ -131,6 +131,7 @@ struct SettingsModal: View {
             identityFailed: identityFailed,
             data: data,
             onOpenLicence: { item in move { navigation.openLicence(item.id) } },
+            askedApp: navigation.askedApp,
             onOpen: { section in move { navigation.open(section) } },
             onHowItWorks: { move { navigation.openHowItWorks() } }
         )

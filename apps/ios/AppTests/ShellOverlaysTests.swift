@@ -56,6 +56,26 @@ struct ShellOverlaysTests {
         }
     }
 
+    /// Home's sync note asks for a card: Settings opens on Connected apps
+    /// with that card asked for, Search closed first, and the next plain
+    /// opening asks for none.
+    @Test func aCardAskedForOpensSettingsOnItAndOnlyOnce() throws {
+        let overlays = OverlayPresenter<ShellSheet>(transitions: Finishing().transitions)
+        overlays.syncLayout(pose: .closed, wide: false)
+        let search = SearchState(defaults: try #require(UserDefaults(suiteName: "shell-overlays-\(UUID().uuidString)")))
+        search.open(focus: false)
+        var navigation = SettingsNavigation()
+
+        ShellOverlays.openSettings(at: .connectedApps, connectedApp: "netflix", navigation: &navigation, search: search, overlays: overlays, reduceMotion: false)
+        #expect(overlays.activeTarget == .settings)
+        #expect(!search.isOpen)
+        #expect(navigation.page(split: false) == .section(.connectedApps))
+        #expect(navigation.askedApp == "netflix")
+
+        ShellOverlays.openSettings(at: .connectedApps, navigation: &navigation, search: search, overlays: overlays, reduceMotion: false)
+        #expect(navigation.askedApp == nil)
+    }
+
     /// Holds each close's completion until `finish()`, as SwiftUI does until
     /// the removal's animation is done.
     @MainActor

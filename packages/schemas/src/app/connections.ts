@@ -363,3 +363,30 @@ export const AppConnectionSyncReplySchema = v.strictObject({
 export type AppConnectionSyncReply = v.InferOutput<
   typeof AppConnectionSyncReplySchema
 >;
+
+/**
+ * `DELETE /api/app/me/connections/:service[?remove=services]`: Disconnect.
+ * `removedAt` is where the service stood in Your services when the member
+ * also took it out (null otherwise): Undo sends it back
+ * (`AppConnectionKeepInputSchema`). `toast` is the web's toast: `undo` its
+ * action's label, only when there is something to undo.
+ */
+export const AppConnectionDisconnectedSchema = v.strictObject({
+  removedAt: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0))),
+  toast: v.strictObject({
+    title: v.string(),
+    undo: v.nullable(v.string()),
+  }),
+});
+
+export type AppConnectionDisconnected = v.InferOutput<
+  typeof AppConnectionDisconnectedSchema
+>;
+
+/**
+ * `POST /api/app/me/connections/:service/keep`: Undo of "Also remove … from
+ * Your services". `at` is the disconnect's `removedAt`.
+ */
+export const AppConnectionKeepInputSchema = v.strictObject({
+  at: v.pipe(v.number(), v.integer(), v.minValue(0)),
+});

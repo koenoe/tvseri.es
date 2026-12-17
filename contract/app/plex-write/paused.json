@@ -1,0 +1,76 @@
+{
+  "plex": {
+    "actions": {
+      "disconnect": {
+        "confirm": "Disconnect Plex",
+        "label": "Disconnect",
+        "message": "Plex stops marking episodes here. What’s already marked stays.",
+        "toast": "Plex disconnected: the URL no longer works"
+      },
+      "newUrl": {
+        "confirm": "Create a new URL",
+        "label": "New URL",
+        "message": "Your current URL stops working straight away. You’ll paste the new one into Plex.",
+        "toast": "New URL created: paste it into Plex. It works within a minute."
+      }
+    },
+    "colours": {
+      "brand": "#e5a00d",
+      "ground": "#1f2425",
+      "pill": {
+        "fill": "#e5a00d",
+        "ink": "#1d1400"
+      }
+    },
+    "create": null,
+    "name": "Plex",
+    "options": {
+      "pause": {
+        "line": "While paused, plays aren’t marked. Handy when someone else watches on your account.",
+        "paused": "Scrobbling paused",
+        "resumed": "Scrobbling resumed",
+        "title": "Pause scrobbling",
+        "undo": "Undo",
+        "on": true
+      },
+      "who": {
+        "all": "Everyone",
+        "choice": "all",
+        "lines": {
+          "all": "Every play on your server marks your history.",
+          "me": "Plays by other Plex users on your server are ignored."
+        },
+        "me": {
+          "accountId": 1,
+          "label": "Only Robin"
+        },
+        "title": "Whose plays count"
+      }
+    },
+    "pill": {
+      "tone": "connected",
+      "word": "Connected"
+    },
+    "state": "paused",
+    "status": {
+      "at": null,
+      "dot": "paused",
+      "strong": false,
+      "text": "Paused · Plex plays aren’t marked"
+    },
+    "steps": [],
+    "surface": "connected",
+    "url": {
+      "mask": "••••••••••••••••••••••••",
+      "prefix": "https://www.tvseri.es/api/webhooks/scrobble/plex?token=",
+      "words": {
+        "copied": "Copied your Plex webhook URL",
+        "copy": "Copy",
+        "copyFailed": "Couldn’t copy your Plex URL. Try again.",
+        "hide": "Hide",
+        "loadFailed": "Couldn’t load your Plex URL. Try again.",
+        "show": "Show"
+      }
+    }
+  }
+}

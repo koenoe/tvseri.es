@@ -5,6 +5,7 @@ import {
   type ConnectionService,
   type ConnectionStatus,
   episodeCode,
+  type RecentScrobble,
 } from '@tvseri.es/schemas';
 
 import type { LastShow } from '@/lib/connections/lastShow';
@@ -33,12 +34,19 @@ const dayFirst = (at: number) =>
 /**
  * The web's `LiveActivity` as data: the spotlight on the newest mark, every
  * mark once for the week (`scrobbleMarks`), and the words its bars and list
- * are named by. Null without a mark, as the web draws nothing then.
+ * are named by. Null without a mark, as the web draws nothing then. A
+ * service's card and Plex's alike.
  */
-function activityAnswer(
+export function activityAnswer(
   name: string,
   heading: string,
-  { recent, week }: Pick<ConnectionStatus, 'recent' | 'week'>,
+  {
+    recent,
+    week,
+  }: Readonly<{
+    recent: ReadonlyArray<RecentScrobble>;
+    week: ReadonlyArray<RecentScrobble>;
+  }>,
   show: LastShow,
 ): Activity | null {
   const latest = recent[0];

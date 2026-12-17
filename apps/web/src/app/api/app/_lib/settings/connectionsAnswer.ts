@@ -30,8 +30,13 @@ import {
   connectedAppsText,
   type ServiceStatuses,
 } from '@/lib/connections/connectedAppsLine';
-import { CONNECTIONS_COPY, ORDER_HINT_COPY } from '@/lib/connections/copy';
+import {
+  CONNECTIONS_COPY,
+  CONNECTIONS_LEDE,
+  ORDER_HINT_COPY,
+} from '@/lib/connections/copy';
 import { HOW_IT_WORKS_APP } from '@/lib/connections/howItWorks';
+import { PLEX_WORDS } from '@/lib/connections/plexWords';
 import { serviceOrder } from '@/lib/connections/serviceOrder';
 import {
   serviceLook,
@@ -45,14 +50,14 @@ import { SINCE_LINES, sinceDefinitions } from '@/lib/connections/syncScope';
 import { isSyncing, syncStopped } from '@/lib/connections/syncState';
 import { linkFailureText } from '@/lib/extension/extension';
 
+import { plexCardAnswer } from './plexAnswer';
+
 /**
  * Connected apps for the native app: the web page's rules (`ServiceCards`,
  * each `ServicePanel`), decided here and handed over worded. Read from the
  * API's one list of the viewer's links (`GET /me/connections`), not a status
  * per service: the closed cards need nothing more.
  */
-
-const LEDE = 'Your streaming services mark episodes watched here.';
 
 const WORDS: AppConnectedApps['words'] = {
   done: 'Done',
@@ -64,6 +69,10 @@ const SYNC_TITLE = 'Sync';
 const SYNC_NOW = 'Sync now';
 
 const GROUPS: AppConnectedApps['groups'] = {
+  mediaServer: {
+    note: PLEX_WORDS.note,
+    title: CONNECTIONS_COPY.groups.mediaServer,
+  },
   streaming: {
     hint: ORDER_HINT_COPY,
     title: CONNECTIONS_COPY.groups.streaming,
@@ -274,7 +283,7 @@ export function connectionsAnswer(
   /** The member's services (Your services), in their order */
   providers: ReadonlyArray<Readonly<{ id: number; name: string }>>,
   summaries: ReadonlyArray<ConnectionSummary>,
-  /** Plex's status, for the Settings line; null when it didn't answer */
+  /** Plex's status, for its card and the Settings line; null when it didn't answer */
   plex: WebhookStatus | null,
   /** The viewer's role: who may Sync now is `canSyncNow`'s call */
   role?: string,
@@ -291,9 +300,10 @@ export function connectionsAnswer(
     cards: order.map((id) => cardOf(id, linked.get(id), role)),
     groups: GROUPS,
     howItWorks: HOW_IT_WORKS_APP,
-    lede: LEDE,
+    lede: CONNECTIONS_LEDE,
     more,
     opens: opens === '' || opens === 'plex' ? null : opens,
+    plex: plex && plexCardAnswer(plex),
     summary: connectedAppsText(summary),
     summaryAt: moment && { ...moment, style: 'time-first' },
     words: WORDS,

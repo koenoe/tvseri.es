@@ -125,14 +125,115 @@ const AppSinceScopeSchema = v.strictObject({
   }),
 });
 
+/** A card's status line, under its name */
+const AppStatusLineSchema = v.strictObject({
+  /** The moment worded after `text` on the app's clock (`at` style); null for none */
+  at: v.nullable(v.number()),
+  /**
+   * The mark before the text: a ring (`none`), a dashed ring (`wait`),
+   * the brand's dot (`receiving`), a stop square (`paused`), a short bar
+   * (`dash`, can't connect here)
+   */
+  dot: v.picklist(['dash', 'none', 'paused', 'receiving', 'wait']),
+  /** White while data flows as it should; quiet otherwise */
+  strong: v.boolean(),
+  text: v.string(),
+});
+
+/** A brand's colours as values (`ConnectedService.colours`) */
+const AppBrandColoursSchema = v.strictObject({
+  brand: ColourSchema,
+  ground: ColourSchema,
+  pill: v.strictObject({ fill: ColourSchema, ink: ColourSchema }),
+});
+
+/** A destructive action behind a question, and its toast once done */
+const AppConfirmedActionSchema = v.strictObject({
+  confirm: v.string(),
+  label: v.string(),
+  message: v.string(),
+  toast: v.string(),
+});
+
+/**
+ * Plex's card (`PlexPanel`): a webhook URL the member pastes into Plex,
+ * never the token itself (`POST /api/app/me/plex/url` reads it, uncached).
+ * `state` words the status line; the surface, pill and steps follow the
+ * web's look, where a pause before any play looks like waiting. A write
+ * (`POST`, `PATCH`, `DELETE /api/app/me/plex`) answers the card again.
+ */
+export const AppPlexCardSchema = v.strictObject({
+  /** New URL and Disconnect, while connected */
+  actions: v.nullable(
+    v.strictObject({
+      disconnect: AppConfirmedActionSchema,
+      newUrl: AppConfirmedActionSchema,
+    }),
+  ),
+  colours: AppBrandColoursSchema,
+  /** Create my Plex URL and its toast, while not connected */
+  create: v.nullable(v.strictObject({ label: v.string(), toast: v.string() })),
+  name: v.string(),
+  /** Pause and whose plays count, while connected */
+  options: v.nullable(
+    v.strictObject({
+      pause: v.strictObject({
+        line: v.string(),
+        on: v.boolean(),
+        /** The toasts after a change; Undo sends the other value back, untoasted */
+        paused: v.string(),
+        resumed: v.string(),
+        title: v.string(),
+        undo: v.string(),
+      }),
+      who: v.strictObject({
+        /** Everyone's segment */
+        all: v.string(),
+        choice: v.picklist(['all', 'me']),
+        /** The line under it per choice, for the client's own optimistic choice */
+        lines: v.strictObject({ all: v.string(), me: v.string() }),
+        /**
+         * The other segment: "Only Robin", sending `accountId`; "Only you",
+         * off, until a play has named an account (`accountId` null)
+         */
+        me: v.strictObject({
+          accountId: v.nullable(v.number()),
+          label: v.string(),
+        }),
+        title: v.string(),
+      }),
+    }),
+  ),
+  pill: v.nullable(AppConnectionPillSchema),
+  state: v.picklist(['broken', 'none', 'on', 'paused', 'wait']),
+  /** `at` the last scrobble, while receiving */
+  status: AppStatusLineSchema,
+  /** The setup steps, or the waiting ones under the URL; none once live */
+  steps: v.array(v.string()),
+  surface: v.picklist(['available', 'connected', 'unavailable']),
+  /** The URL field, while connected: up to the token, then the mask until Show */
+  url: v.nullable(
+    v.strictObject({
+      mask: v.string(),
+      prefix: v.string(),
+      words: v.strictObject({
+        copied: v.string(),
+        copy: v.string(),
+        copyFailed: v.string(),
+        hide: v.string(),
+        loadFailed: v.string(),
+        show: v.string(),
+      }),
+    }),
+  ),
+});
+
+export type AppPlexCard = v.InferOutput<typeof AppPlexCardSchema>;
+
 /** A service's card (`ServicePanel` on the web) */
 export const AppConnectionCardSchema = v.strictObject({
   /** The brand's colours (`ConnectedService.colours`) */
-  colours: v.strictObject({
-    brand: ColourSchema,
-    ground: ColourSchema,
-    pill: v.strictObject({ fill: ColourSchema, ink: ColourSchema }),
-  }),
+  colours: AppBrandColoursSchema,
   /**
    * Connect's label ("Connect Netflix", "Connect again"); null while
    * connected and well. A changed profile has Connect again too: the
@@ -180,20 +281,8 @@ export const AppConnectionCardSchema = v.strictObject({
   signIn: v.nullable(AppConnectionSignInSchema),
   /** What the card shows: not connected, live, waiting for its first sync, or signed out by the service */
   state: v.picklist(['none', 'on', 'signed-out', 'wait']),
-  /** The status line under the name */
-  status: v.strictObject({
-    /** The last sync, worded after `text` on the app's clock (`at` style); null for none */
-    at: v.nullable(v.number()),
-    /**
-     * The mark before the text: a ring (`none`), a dashed ring (`wait`),
-     * the brand's dot (`receiving`), a stop square (`paused`), a short bar
-     * (`dash`, can't connect here)
-     */
-    dot: v.picklist(['dash', 'none', 'paused', 'receiving', 'wait']),
-    /** White while it syncs as it should; quiet otherwise */
-    strong: v.boolean(),
-    text: v.string(),
-  }),
+  /** The status line under the name; `at` the last sync */
+  status: AppStatusLineSchema,
   /** The setup steps while not connected */
   steps: v.array(v.string()),
   /**
@@ -300,6 +389,8 @@ export const AppConnectedAppsSchema = v.strictObject({
   cards: v.array(AppConnectionCardSchema),
   /** The groups' headings; the cards sit under `streaming` */
   groups: v.strictObject({
+    /** Plex's group: its heading and what Plex needs ("Needs Plex Pass") */
+    mediaServer: v.strictObject({ note: v.string(), title: v.string() }),
     streaming: v.strictObject({
       /**
        * Under the title: "Problems first, then in the order of your
@@ -315,6 +406,8 @@ export const AppConnectedAppsSchema = v.strictObject({
   more: v.pipe(v.number(), v.integer(), v.minValue(0)),
   /** The card that opens on arrival: the first one the member has to act on; null when none */
   opens: v.nullable(ConnectionServiceSchema),
+  /** Plex's card; null when its status couldn't be read (never "not connected") */
+  plex: v.nullable(AppPlexCardSchema),
   /**
    * The Settings row's line ("Netflix connected", "Plex receiving"; an
    * invite, "Netflix, Prime Video and more", when nothing is connected)
@@ -500,3 +593,25 @@ export const AppConnectionDetailSchema = v.strictObject({
 export type AppConnectionDetail = v.InferOutput<
   typeof AppConnectionDetailSchema
 >;
+
+/** `GET /api/app/me/plex`: Plex's open card, its live activity once a play arrived */
+export const AppPlexDetailSchema = v.strictObject({
+  activity: v.nullable(AppConnectionActivitySchema),
+});
+
+export type AppPlexDetail = v.InferOutput<typeof AppPlexDetailSchema>;
+
+/**
+ * `POST`, `PATCH` and `DELETE /api/app/me/plex`: the card after the write;
+ * null when it couldn't be read again (the app reads the page)
+ */
+export const AppPlexReplySchema = v.strictObject({
+  plex: v.nullable(AppPlexCardSchema),
+});
+
+export type AppPlexReply = v.InferOutput<typeof AppPlexReplySchema>;
+
+/** `POST /api/app/me/plex/url`: the whole webhook URL, a secret: never kept */
+export const AppPlexUrlSchema = v.strictObject({ url: v.string() });
+
+export type AppPlexUrl = v.InferOutput<typeof AppPlexUrlSchema>;

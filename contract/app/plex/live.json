@@ -1,0 +1,47 @@
+{
+  "activity": {
+    "heading": "Last scrobble",
+    "latestCount": 2,
+    "marks": [
+      {
+        "at": {
+          "at": 1794514440000,
+          "prefix": "",
+          "style": "day-first"
+        },
+        "code": "S01E03",
+        "key": "136315-1-3-1794514440000",
+        "title": "The Bear"
+      },
+      {
+        "at": {
+          "at": 1794424440000,
+          "prefix": "",
+          "style": "day-first"
+        },
+        "code": "S01E02",
+        "key": "136315-1-2-1794424440000",
+        "title": "The Bear"
+      }
+    ],
+    "show": {
+      "backdrop": "https://assets.test/img/ep_bear_bd.jpg",
+      "logo": "https://assets.test/img/ep_bear_logo.png",
+      "title": "The Bear"
+    },
+    "spotlight": {
+      "at": {
+        "at": 1794514440000,
+        "prefix": "",
+        "style": "day-first"
+      },
+      "code": "S01E03",
+      "episodeTitle": "Episode 3"
+    },
+    "words": {
+      "latest": "Latest Plex marks",
+      "onDay": "Plex marks on {day}",
+      "week": "Your week on Plex"
+    }
+  }
+}

@@ -21,6 +21,8 @@ const { GET } = await import('./route');
 beforeEach(async () => {
   await useStubApi();
   authClient.verify.mockImplementation(verifyStubToken);
+  // Plex's URL starts with the site's origin: the production one here
+  vi.stubEnv('SITE_URL', 'https://www.tvseri.es');
 });
 
 const read = () => GET(appRequest('/me/connections'), undefined);
@@ -436,10 +438,15 @@ describe('GET /api/app/me/connections', () => {
     const received = Date.UTC(2026, 10, 12, 21, 14);
     answerLinks([], {
       connected: true,
+      createdAt: '2026-11-01T10:00:00.000Z',
+      lastAccount: null,
       lastReceivedAt: received,
+      onlyAccount: null,
       paused: false,
+      recent: [],
       urlWorks: true,
-    } as WebhookStatus);
+      week: [],
+    });
     const body = await (await read()).json();
     expect(body.summary).toBe('Plex receiving');
     expect(body.summaryAt).toEqual({
@@ -450,11 +457,199 @@ describe('GET /api/app/me/connections', () => {
     await expectContract('connections', 'plex-receiving', body);
   });
 
-  it('leaves Plex out of the line when its status doesn’t answer, and still answers', async () => {
+  it('leaves Plex out of the line and its card out when its status doesn’t answer, and still answers', async () => {
     answerLinks([netflix()], 'down');
     const res = await read();
     expect(res.status).toBe(200);
-    expect((await res.json()).summary).toBe('Netflix connected');
+    const body = await res.json();
+    expect(body.summary).toBe('Netflix connected');
+    // never "Not connected": the app can't say how Plex stands
+    expect(body.plex).toBeNull();
+  });
+});
+
+describe('GET /api/app/me/connections: Plex’s card', () => {
+  const ROBIN = { id: 1, title: 'Robin' };
+  const RECEIVED = Date.UTC(2026, 10, 12, 21, 14);
+
+  /** A connected Plex's status, as the API answers it */
+  const plex = (overrides: Partial<WebhookStatus> = {}): WebhookStatus =>
+    ({
+      connected: true,
+      createdAt: '2026-11-01T10:00:00.000Z',
+      lastAccount: null,
+      lastReceivedAt: null,
+      onlyAccount: null,
+      paused: false,
+      recent: [],
+      urlWorks: true,
+      week: [],
+      ...overrides,
+    }) as WebhookStatus;
+
+  const cardOf = async (status: WebhookStatus) => {
+    answerLinks([], status);
+    return (await (await read()).json()).plex;
+  };
+
+  it('asks for a URL while not connected, under the Media server heading', async () => {
+    answerLinks([]);
+    const body = await (await read()).json();
+    expect(body.groups.mediaServer).toEqual({
+      note: 'Needs Plex Pass',
+      title: 'Media server',
+    });
+    expect(body.plex).toMatchObject({
+      actions: null,
+      create: {
+        label: 'Create my Plex URL',
+        toast:
+          'Created your webhook URL: paste it into Plex. It works within a minute.',
+      },
+      name: 'Plex',
+      options: null,
+      pill: null,
+      state: 'none',
+      status: { at: null, dot: 'none', strong: false, text: 'Not connected' },
+      surface: 'available',
+      url: null,
+    });
+    expect(body.plex.steps).toHaveLength(3);
+    expect(body.plex.steps[0]).toMatch(/^Create and copy your URL/);
+  });
+
+  it('waits for the first play under the URL, its steps folded in', async () => {
+    const card = await cardOf(plex());
+    expect(card).toMatchObject({
+      create: null,
+      pill: null,
+      state: 'wait',
+      status: { dot: 'wait', text: 'Waiting for the first scrobble' },
+      surface: 'available',
+      url: {
+        mask: '••••••••••••••••••••••••',
+        prefix: 'https://www.tvseri.es/api/webhooks/scrobble/plex?token=',
+      },
+    });
+    expect(card.steps[0]).toMatch(/^Copy your URL/);
+    // no play has named an account: "Only you" is off and says why
+    expect(card.options.who).toEqual({
+      all: 'Everyone',
+      choice: 'all',
+      lines: {
+        all: 'Once Plex has sent a play, you can limit it to that account.',
+        me: 'Once Plex has sent a play, you can limit it to that account.',
+      },
+      me: { accountId: null, label: 'Only you' },
+      title: 'Whose plays count',
+    });
+    await expectContract(
+      'connections',
+      'plex-wait',
+      await (await read()).json(),
+    );
+  });
+
+  it('receives: the brand’s pill and surface, the last play’s moment, no steps', async () => {
+    const card = await cardOf(
+      plex({ lastAccount: ROBIN, lastReceivedAt: RECEIVED }),
+    );
+    expect(card).toMatchObject({
+      pill: { tone: 'connected', word: 'Connected' },
+      state: 'on',
+      status: {
+        at: RECEIVED,
+        dot: 'receiving',
+        strong: true,
+        text: 'Receiving · last scrobble ',
+      },
+      steps: [],
+      surface: 'connected',
+    });
+    expect(card.options.who.me).toEqual({ accountId: 1, label: 'Only Robin' });
+    expect(card.options.who.lines).toEqual({
+      all: 'Every play on your server marks your history.',
+      me: 'Plays by other Plex users on your server are ignored.',
+    });
+    expect(card.actions.newUrl).toEqual({
+      confirm: 'Create a new URL',
+      label: 'New URL',
+      message:
+        'Your current URL stops working straight away. You’ll paste the new one into Plex.',
+      toast: 'New URL created: paste it into Plex. It works within a minute.',
+    });
+  });
+
+  it('is paused: its own line, still in the brand’s colours, with one account only', async () => {
+    const card = await cardOf(
+      plex({
+        lastAccount: ROBIN,
+        lastReceivedAt: RECEIVED,
+        onlyAccount: ROBIN,
+        paused: true,
+      }),
+    );
+    expect(card).toMatchObject({
+      options: { pause: { on: true }, who: { choice: 'me' } },
+      pill: { tone: 'connected', word: 'Connected' },
+      state: 'paused',
+      status: {
+        at: null,
+        dot: 'paused',
+        strong: false,
+        text: 'Paused · Plex plays aren’t marked',
+      },
+      steps: [],
+      surface: 'connected',
+    });
+    answerLinks(
+      [],
+      plex({
+        lastAccount: ROBIN,
+        lastReceivedAt: RECEIVED,
+        onlyAccount: ROBIN,
+        paused: true,
+      }),
+    );
+    await expectContract(
+      'connections',
+      'plex-paused',
+      await (await read()).json(),
+    );
+  });
+
+  it('paused before any play looks like waiting, though its line says paused', async () => {
+    const card = await cardOf(plex({ paused: true }));
+    expect(card).toMatchObject({
+      pill: null,
+      state: 'paused',
+      status: { dot: 'paused', text: 'Paused · Plex plays aren’t marked' },
+      surface: 'available',
+    });
+    expect(card.steps[0]).toMatch(/^Copy your URL/);
+  });
+
+  it('needs a new URL when the edge refuses this one', async () => {
+    const card = await cardOf(
+      plex({ lastReceivedAt: RECEIVED, urlWorks: false }),
+    );
+    expect(card).toMatchObject({
+      pill: { tone: 'warning', word: 'Needs you' },
+      state: 'broken',
+      status: {
+        at: null,
+        dot: 'none',
+        text: 'This URL isn’t working · create a new URL',
+      },
+      surface: 'available',
+    });
+    expect(card.steps[0]).toMatch(/^Copy your URL/);
+    answerLinks([], plex({ lastReceivedAt: RECEIVED, urlWorks: false }));
+    await expectContract(
+      'connections',
+      'plex-broken',
+      await (await read()).json(),
+    );
   });
 
   it('words the cards for a member the API can’t find, as with no services of theirs', async () => {

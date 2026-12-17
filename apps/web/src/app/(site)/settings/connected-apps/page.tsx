@@ -10,7 +10,11 @@ import { HowItWorksDialog } from '@/components/extension/HowItWorks';
 import { listOrderGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import StreamedSlot from '@/components/ui/StreamedSlot';
-import { CONNECTIONS_COPY, ORDER_HINT_COPY } from '@/lib/connections/copy';
+import {
+  CONNECTIONS_COPY,
+  CONNECTIONS_LEDE,
+  ORDER_HINT_COPY,
+} from '@/lib/connections/copy';
 import { NOTE_LINK } from '../_components/noteLink';
 import SectionErrorBoundary from '../_components/SectionErrorBoundary';
 import SectionHeader from '../_components/SectionHeader';
@@ -63,10 +67,7 @@ export default function Page({ searchParams }: Props) {
       className="flex flex-col gap-6"
       data-testid="route-settings-connected-apps"
     >
-      <SectionHeader
-        lede="Your streaming services and media server mark episodes watched here."
-        title="Connected apps"
-      />
+      <SectionHeader lede={CONNECTIONS_LEDE} title="Connected apps" />
       <AppsAccordion needsYou={needsYou}>
         <div className="flex flex-col gap-8">
           <AppGroup

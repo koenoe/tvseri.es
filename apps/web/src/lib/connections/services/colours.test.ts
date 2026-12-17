@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { CONNECTION_SERVICES } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { appService } from './app';
+import { PLEX_BRAND } from '../plexBrand';
+import { appService, PLEX_APP_COLOURS } from './app';
 import { connectedService } from './index';
 
 const THEME = readFileSync(
@@ -37,5 +38,16 @@ describe('a service’s colours as values', () => {
     expect(surface).toContain(`[--card-ground:${colours.ground}]`);
     expect(colourOf('bg', pill)).toBe(colours.pill.fill);
     expect(colourOf('text', pill)).toBe(colours.pill.ink);
+  });
+});
+
+describe('Plex’s colours as values', () => {
+  it('match its classes', () => {
+    const { pill, surface } = PLEX_BRAND;
+    const brand = /--card-brand:var\(--color-([a-z-]+)\)/.exec(surface)?.[1];
+    expect(brand && token(brand)).toBe(PLEX_APP_COLOURS.brand);
+    expect(surface).toContain(`[--card-ground:${PLEX_APP_COLOURS.ground}]`);
+    expect(colourOf('bg', pill)).toBe(PLEX_APP_COLOURS.pill.fill);
+    expect(colourOf('text', pill)).toBe(PLEX_APP_COLOURS.pill.ink);
   });
 });

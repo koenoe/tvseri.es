@@ -349,6 +349,10 @@
     }
   ],
   "groups": {
+    "mediaServer": {
+      "note": "Needs Plex Pass",
+      "title": "Media server"
+    },
     "streaming": {
       "hint": {
         "lead": "Problems first, then in the order of your",
@@ -662,9 +666,41 @@
     },
     "title": "How it works"
   },
-  "lede": "Your streaming services mark episodes watched here.",
+  "lede": "Your streaming services and media server mark episodes watched here.",
   "more": 4,
   "opens": "netflix",
+  "plex": {
+    "actions": null,
+    "colours": {
+      "brand": "#e5a00d",
+      "ground": "#1f2425",
+      "pill": {
+        "fill": "#e5a00d",
+        "ink": "#1d1400"
+      }
+    },
+    "create": {
+      "label": "Create my Plex URL",
+      "toast": "Created your webhook URL: paste it into Plex. It works within a minute."
+    },
+    "name": "Plex",
+    "options": null,
+    "pill": null,
+    "state": "none",
+    "status": {
+      "at": null,
+      "dot": "none",
+      "strong": false,
+      "text": "Not connected"
+    },
+    "steps": [
+      "Create and copy your URL. It’s yours alone: anyone with it can mark episodes on your profile.",
+      "In Plex: Settings → Webhooks (under your account) → Add Webhook.",
+      "Paste it, Save Changes, and finish any episode: it shows up here."
+    ],
+    "surface": "available",
+    "url": null
+  },
   "summary": "Netflix signed out",
   "summaryAt": null,
   "words": {

@@ -1,0 +1,733 @@
+{
+  "cards": [
+    {
+      "colours": {
+        "brand": "#e50914",
+        "ground": "#241618",
+        "pill": {
+          "fill": "#e50914",
+          "ink": "#ffffff"
+        }
+      },
+      "connect": "Connect Netflix",
+      "disconnect": null,
+      "fact": null,
+      "id": "netflix",
+      "logo": "https://image.tmdb.org/t/p/w154/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+      "name": "Netflix",
+      "note": null,
+      "pill": null,
+      "profile": null,
+      "reconnect": null,
+      "scope": null,
+      "signIn": {
+        "cookieDomain": "netflix.com",
+        "sessionCookie": "NetflixId",
+        "url": "https://www.netflix.com/",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15",
+        "words": {
+          "hint": "Sign in to Netflix and switch to your profile, then press Done.",
+          "linking": "Connecting Netflix…",
+          "notSignedIn": "You’re not signed in to Netflix yet. Sign in, then press Done.",
+          "title": "Connect Netflix"
+        }
+      },
+      "state": "none",
+      "status": {
+        "at": null,
+        "dot": "none",
+        "strong": false,
+        "text": "Not connected"
+      },
+      "steps": [
+        "Press Connect, then sign in to Netflix in the page that opens.",
+        "Switch to the profile whose history you want here, then press Done.",
+        "Your watched episodes sync from Netflix and show up here."
+      ],
+      "surface": "available",
+      "sync": null,
+      "syncNow": null
+    },
+    {
+      "colours": {
+        "brand": "#0ca7b7",
+        "ground": "#131722",
+        "pill": {
+          "fill": "#088092",
+          "ink": "#ffffff"
+        }
+      },
+      "connect": null,
+      "disconnect": null,
+      "fact": {
+        "short": "Manual",
+        "word": "Manual sync only"
+      },
+      "id": "disney",
+      "logo": "https://image.tmdb.org/t/p/w154/97yvRBw1GzX7fXprcF80er19ot.jpg",
+      "name": "Disney+",
+      "note": "Disney+ connects through the tvseri.es extension for Chrome on a computer.",
+      "pill": {
+        "tone": "unavailable",
+        "word": "Unavailable"
+      },
+      "profile": null,
+      "reconnect": null,
+      "scope": null,
+      "signIn": null,
+      "state": "none",
+      "status": {
+        "at": null,
+        "dot": "dash",
+        "strong": false,
+        "text": "Not connected"
+      },
+      "steps": [],
+      "surface": "unavailable",
+      "sync": null,
+      "syncNow": null
+    },
+    {
+      "colours": {
+        "brand": "#b0b0b8",
+        "ground": "#18181a",
+        "pill": {
+          "fill": "#b0b0b8",
+          "ink": "#000000"
+        }
+      },
+      "connect": "Connect Apple TV+",
+      "disconnect": null,
+      "fact": null,
+      "id": "appletv",
+      "logo": "https://image.tmdb.org/t/p/w154/mcbz1LgtErU9p4UdbZ0rG6RTWHX.jpg",
+      "name": "Apple TV+",
+      "note": null,
+      "pill": null,
+      "profile": null,
+      "reconnect": null,
+      "scope": null,
+      "signIn": {
+        "cookieDomain": "tv.apple.com",
+        "sessionCookie": "media-user-token",
+        "url": "https://tv.apple.com/",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15",
+        "words": {
+          "hint": "Sign in to Apple TV+, then press Done.",
+          "linking": "Connecting Apple TV+…",
+          "notSignedIn": "You’re not signed in to Apple TV+ yet. Sign in, then press Done.",
+          "title": "Connect Apple TV+"
+        }
+      },
+      "state": "none",
+      "status": {
+        "at": null,
+        "dot": "none",
+        "strong": false,
+        "text": "Not connected"
+      },
+      "steps": [
+        "Press Connect, then sign in to Apple TV+ in the page that opens.",
+        "Press Done once you’re signed in.",
+        "The first sync brings in your Apple TV+ viewing with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
+      ],
+      "surface": "available",
+      "sync": null,
+      "syncNow": null
+    },
+    {
+      "colours": {
+        "brand": "#2a76ff",
+        "ground": "#131a26",
+        "pill": {
+          "fill": "#0064ff",
+          "ink": "#ffffff"
+        }
+      },
+      "connect": "Connect Paramount+",
+      "disconnect": null,
+      "fact": null,
+      "id": "paramount",
+      "logo": "https://image.tmdb.org/t/p/w154/h5DcR0J2EESLitnhR8xLG1QymTE.jpg",
+      "name": "Paramount+",
+      "note": null,
+      "pill": null,
+      "profile": null,
+      "reconnect": null,
+      "scope": null,
+      "signIn": {
+        "cookieDomain": "www.paramountplus.com",
+        "sessionCookie": "CBS_COM",
+        "url": "https://www.paramountplus.com/",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15",
+        "words": {
+          "hint": "Sign in to Paramount+ and switch to your profile, then press Done.",
+          "linking": "Connecting Paramount+…",
+          "notSignedIn": "You’re not signed in to Paramount+ yet. Sign in, then press Done.",
+          "title": "Connect Paramount+"
+        }
+      },
+      "state": "none",
+      "status": {
+        "at": null,
+        "dot": "none",
+        "strong": false,
+        "text": "Not connected"
+      },
+      "steps": [
+        "Press Connect, then sign in to Paramount+ in the page that opens.",
+        "Switch to the profile whose history you want here, then press Done.",
+        "The first sync takes a few minutes longer while it looks through Paramount+. After that, your watched episodes sync each night and show up here."
+      ],
+      "surface": "available",
+      "sync": null,
+      "syncNow": null
+    },
+    {
+      "colours": {
+        "brand": "#00a8e1",
+        "ground": "#141d22",
+        "pill": {
+          "fill": "#00a8e1",
+          "ink": "#00141c"
+        }
+      },
+      "connect": "Connect Prime Video",
+      "disconnect": null,
+      "fact": null,
+      "id": "prime",
+      "logo": "https://image.tmdb.org/t/p/w154/pvske1MyAoymrs5bguRfVqYiM9a.jpg",
+      "name": "Prime Video",
+      "note": null,
+      "pill": null,
+      "profile": null,
+      "reconnect": null,
+      "scope": null,
+      "signIn": {
+        "cookieDomain": "primevideo.com",
+        "sessionCookie": "session-token",
+        "url": "https://www.primevideo.com/",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15",
+        "words": {
+          "hint": "Sign in to Prime Video and switch to your profile, then press Done.",
+          "linking": "Connecting Prime Video…",
+          "notSignedIn": "You’re not signed in to Prime Video yet. Sign in, then press Done.",
+          "title": "Connect Prime Video"
+        }
+      },
+      "state": "none",
+      "status": {
+        "at": null,
+        "dot": "none",
+        "strong": false,
+        "text": "Not connected"
+      },
+      "steps": [
+        "Press Connect, then sign in to Prime Video in the page that opens.",
+        "Switch to the profile whose history you want here, then press Done.",
+        "Your watched episodes sync from Prime Video and show up here."
+      ],
+      "surface": "available",
+      "sync": null,
+      "syncNow": null
+    },
+    {
+      "colours": {
+        "brand": "#ffffff",
+        "ground": "#18181a",
+        "pill": {
+          "fill": "#ffffff",
+          "ink": "#000000"
+        }
+      },
+      "connect": "Connect HBO Max",
+      "disconnect": null,
+      "fact": null,
+      "id": "hbomax",
+      "logo": "https://image.tmdb.org/t/p/w154/jbe4gVSfRlbPTdESXhEKpornsfu.jpg",
+      "name": "HBO Max",
+      "note": null,
+      "pill": null,
+      "profile": null,
+      "reconnect": null,
+      "scope": null,
+      "signIn": {
+        "cookieDomain": "api.hbomax.com",
+        "sessionCookie": "st",
+        "url": "https://www.hbomax.com/",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15",
+        "words": {
+          "hint": "Sign in to HBO Max and switch to your profile, then press Done.",
+          "linking": "Connecting HBO Max…",
+          "notSignedIn": "You’re not signed in to HBO Max yet. Sign in, then press Done.",
+          "title": "Connect HBO Max"
+        }
+      },
+      "state": "none",
+      "status": {
+        "at": null,
+        "dot": "none",
+        "strong": false,
+        "text": "Not connected"
+      },
+      "steps": [
+        "Press Connect, then sign in to HBO Max in the page that opens.",
+        "Switch to the profile whose history you want here, then press Done.",
+        "The first sync takes a few minutes longer while it looks through HBO Max. After that, new episodes sync each night and show up here. A series you start and finish in one go can take up to a week to appear."
+      ],
+      "surface": "available",
+      "sync": null,
+      "syncNow": null
+    },
+    {
+      "colours": {
+        "brand": "#ff4c98",
+        "ground": "#24161d",
+        "pill": {
+          "fill": "#ff4c98",
+          "ink": "#1f0612"
+        }
+      },
+      "connect": "Connect BBC iPlayer",
+      "disconnect": null,
+      "fact": null,
+      "id": "bbc",
+      "logo": "https://image.tmdb.org/t/p/w154/nc8Tpsr8SqCbsTUogPDD06gGzB3.jpg",
+      "name": "BBC iPlayer",
+      "note": null,
+      "pill": null,
+      "profile": null,
+      "reconnect": null,
+      "scope": null,
+      "signIn": {
+        "cookieDomain": "bbc.co.uk",
+        "sessionCookie": "ckns_id",
+        "url": "https://www.bbc.co.uk/iplayer",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15",
+        "words": {
+          "hint": "Sign in to BBC iPlayer, then press Done.",
+          "linking": "Connecting BBC iPlayer…",
+          "notSignedIn": "You’re not signed in to BBC iPlayer yet. Sign in, then press Done.",
+          "title": "Connect BBC iPlayer"
+        }
+      },
+      "state": "none",
+      "status": {
+        "at": null,
+        "dot": "none",
+        "strong": false,
+        "text": "Not connected"
+      },
+      "steps": [
+        "Press Connect, then sign in to BBC iPlayer in the page that opens.",
+        "Press Done once you’re signed in.",
+        "The first sync brings in your iPlayer history with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
+      ],
+      "surface": "available",
+      "sync": null,
+      "syncNow": null
+    }
+  ],
+  "groups": {
+    "mediaServer": {
+      "note": "Needs Plex Pass",
+      "title": "Media server"
+    },
+    "streaming": {
+      "hint": {
+        "lead": "Problems first, then in the order of your",
+        "link": "streaming services"
+      },
+      "title": "Streaming services"
+    }
+  },
+  "howItWorks": {
+    "across": {
+      "nodes": [
+        {
+          "accent": false,
+          "icon": "browser",
+          "lines": [
+            "the service’s sign-in",
+            "on Done"
+          ],
+          "step": 0,
+          "title": "tvseri.es app"
+        },
+        {
+          "accent": false,
+          "icon": "api",
+          "lines": [
+            "checks it works",
+            "encrypts it"
+          ],
+          "step": 1,
+          "title": "tvseri.es API"
+        },
+        {
+          "accent": false,
+          "icon": "key",
+          "lines": [
+            "envelope encryption",
+            "tied to you + the service"
+          ],
+          "step": 2,
+          "title": "AWS KMS"
+        },
+        {
+          "accent": false,
+          "icon": "database",
+          "lines": [
+            "encrypted at rest",
+            "AES-256-GCM ciphertext",
+            "+ wrapped data key"
+          ],
+          "step": 3,
+          "title": "Database"
+        },
+        {
+          "accent": true,
+          "icon": "lock",
+          "lines": [
+            "nightly or Sync now",
+            "only it can decrypt"
+          ],
+          "step": 4,
+          "title": "Sync job"
+        },
+        {
+          "accent": false,
+          "icon": "history",
+          "lines": [
+            "on tvseri.es",
+            "tagged by service"
+          ],
+          "step": 6,
+          "title": "Your history"
+        }
+      ],
+      "pills": [
+        {
+          "cyan": false,
+          "lines": [
+            "HTTPS (TLS)",
+            "your account"
+          ],
+          "step": 1
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "new data key"
+          ],
+          "step": 2
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "stores it"
+          ],
+          "step": 3
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "after Connect",
+            "then again"
+          ],
+          "step": 4
+        },
+        {
+          "cyan": true,
+          "lines": [
+            "decrypt",
+            "only here"
+          ],
+          "step": 4
+        },
+        {
+          "cyan": true,
+          "lines": [
+            "reads"
+          ],
+          "step": 5
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "episodes"
+          ],
+          "step": 6
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "marks episodes watched"
+          ],
+          "step": 6
+        }
+      ],
+      "service": {
+        "line": "on the service",
+        "logos": [
+          "netflix",
+          "prime",
+          "bbc",
+          "hbomax",
+          "paramount",
+          "appletv"
+        ],
+        "title": "Watch history"
+      },
+      "zones": [
+        {
+          "label": "THE APP",
+          "sub": null
+        },
+        {
+          "label": "TVSERI.ES · AWS",
+          "sub": "eu-west-2 (London)"
+        },
+        {
+          "label": "THE SERVICE",
+          "sub": null
+        }
+      ]
+    },
+    "caption": "Encrypted with a key held in AWS KMS (AES-256-GCM, tied to your account and the service). Only the sync job can decrypt it.",
+    "down": {
+      "nodes": [
+        {
+          "accent": false,
+          "icon": "browser",
+          "lines": [
+            "the service’s sign-in"
+          ],
+          "step": 0,
+          "title": "tvseri.es app"
+        },
+        {
+          "accent": false,
+          "icon": "api",
+          "lines": [
+            "checks it works",
+            "encrypts it"
+          ],
+          "step": 1,
+          "title": "tvseri.es API"
+        },
+        {
+          "accent": false,
+          "icon": "key",
+          "lines": [
+            "envelope encryption",
+            "tied to you",
+            "+ the service"
+          ],
+          "step": 2,
+          "title": "AWS KMS"
+        },
+        {
+          "accent": false,
+          "icon": "database",
+          "lines": [
+            "encrypted at rest",
+            "AES-256-GCM",
+            "+ wrapped data key"
+          ],
+          "step": 3,
+          "title": "Database"
+        },
+        {
+          "accent": true,
+          "icon": "lock",
+          "lines": [
+            "nightly or Sync now",
+            "only it can decrypt"
+          ],
+          "step": 4,
+          "title": "Sync job"
+        },
+        {
+          "accent": false,
+          "icon": "history",
+          "lines": [
+            "on tvseri.es"
+          ],
+          "step": 6,
+          "title": "Your history"
+        }
+      ],
+      "pills": [
+        {
+          "cyan": false,
+          "lines": [
+            "HTTPS (TLS)",
+            "your account"
+          ],
+          "step": 1
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "stores it"
+          ],
+          "step": 3
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "new data key"
+          ],
+          "step": 2
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "after Connect",
+            "then again"
+          ],
+          "step": 4
+        },
+        {
+          "cyan": true,
+          "lines": [
+            "decrypt"
+          ],
+          "step": 4
+        },
+        {
+          "cyan": false,
+          "lines": [
+            "marks watched"
+          ],
+          "step": 6
+        },
+        {
+          "cyan": true,
+          "lines": [
+            "reads history"
+          ],
+          "step": 5
+        }
+      ],
+      "service": {
+        "line": "on the service",
+        "logos": [
+          "netflix",
+          "prime",
+          "bbc",
+          "hbomax",
+          "paramount",
+          "appletv"
+        ],
+        "title": "Watch history"
+      },
+      "zones": [
+        {
+          "label": "THE APP",
+          "sub": null
+        },
+        {
+          "label": "TVSERI.ES · AWS",
+          "sub": "eu-west-2 (London)"
+        },
+        {
+          "label": "THE SERVICE",
+          "sub": null
+        }
+      ]
+    },
+    "label": "How a sign-in moves: when you press Done, the tvseri.es app sends the service’s sign-in over HTTPS, with your account, to the tvseri.es API, which checks it works and encrypts it with a key held in AWS KMS (envelope encryption, AES-256-GCM, tied to your account and the service), storing it in a database in London. Only the sync job can decrypt it; after you connect, then every night, it reads your watch history on the service and marks episodes watched in your tvseri.es history.",
+    "open": "How it works",
+    "repo": {
+      "label": "github.com/koenoe/tvseri.es",
+      "url": "https://github.com/koenoe/tvseri.es"
+    },
+    "title": "How it works"
+  },
+  "lede": "Your streaming services and media server mark episodes watched here.",
+  "more": 4,
+  "opens": null,
+  "plex": {
+    "actions": {
+      "disconnect": {
+        "confirm": "Disconnect Plex",
+        "label": "Disconnect",
+        "message": "Plex stops marking episodes here. What’s already marked stays.",
+        "toast": "Plex disconnected: the URL no longer works"
+      },
+      "newUrl": {
+        "confirm": "Create a new URL",
+        "label": "New URL",
+        "message": "Your current URL stops working straight away. You’ll paste the new one into Plex.",
+        "toast": "New URL created: paste it into Plex. It works within a minute."
+      }
+    },
+    "colours": {
+      "brand": "#e5a00d",
+      "ground": "#1f2425",
+      "pill": {
+        "fill": "#e5a00d",
+        "ink": "#1d1400"
+      }
+    },
+    "create": null,
+    "name": "Plex",
+    "options": {
+      "pause": {
+        "line": "While paused, plays aren’t marked. Handy when someone else watches on your account.",
+        "paused": "Scrobbling paused",
+        "resumed": "Scrobbling resumed",
+        "title": "Pause scrobbling",
+        "undo": "Undo",
+        "on": true
+      },
+      "who": {
+        "all": "Everyone",
+        "choice": "me",
+        "lines": {
+          "all": "Every play on your server marks your history.",
+          "me": "Plays by other Plex users on your server are ignored."
+        },
+        "me": {
+          "accountId": 1,
+          "label": "Only Robin"
+        },
+        "title": "Whose plays count"
+      }
+    },
+    "pill": {
+      "tone": "connected",
+      "word": "Connected"
+    },
+    "state": "paused",
+    "status": {
+      "at": null,
+      "dot": "paused",
+      "strong": false,
+      "text": "Paused · Plex plays aren’t marked"
+    },
+    "steps": [],
+    "surface": "connected",
+    "url": {
+      "mask": "••••••••••••••••••••••••",
+      "prefix": "https://www.tvseri.es/api/webhooks/scrobble/plex?token=",
+      "words": {
+        "copied": "Copied your Plex webhook URL",
+        "copy": "Copy",
+        "copyFailed": "Couldn’t copy your Plex URL. Try again.",
+        "hide": "Hide",
+        "loadFailed": "Couldn’t load your Plex URL. Try again.",
+        "show": "Show"
+      }
+    }
+  },
+  "summary": "Plex paused",
+  "summaryAt": null,
+  "words": {
+    "done": "Done",
+    "more": "More you can connect",
+    "unreachable": "Couldn’t reach tvseri.es. Check your connection and try again."
+  }
+}

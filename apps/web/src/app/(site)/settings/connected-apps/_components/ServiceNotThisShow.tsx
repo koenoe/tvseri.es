@@ -15,6 +15,8 @@ import { showToast } from '@/components/ui/toast/showToast';
 import { appErrorText } from '@/lib/connections/appState';
 import type { NotThisShowRow } from '@/lib/connections/loadNotThisShow';
 import {
+  forgetLabel,
+  NOT_THIS_SHOW_WORDS,
   notThisShowLede,
   notThisShowLine,
 } from '@/lib/connections/notThisShow';
@@ -67,7 +69,8 @@ export default function ServiceNotThisShow({
           className={`${OPTION_TITLE_CLASS} flex items-center gap-2`}
           id={headingId}
         >
-          Wrong series <Badge variant="count">{rows.length}</Badge>
+          {NOT_THIS_SHOW_WORDS.title}{' '}
+          <Badge variant="count">{rows.length}</Badge>
         </h3>
         <p className={OPTION_LINE_CLASS}>{notThisShowLede(name)}</p>
       </div>
@@ -92,7 +95,7 @@ function NotThisShowItem({
   row: NotThisShowRow;
 }>) {
   const line = notThisShowLine(row.serviceTitle, row.show);
-  const label = `Forget ${line}`;
+  const label = forgetLabel(line);
   const forget = useCallback(() => onForget(row), [onForget, row]);
   return (
     <div className="flex items-center gap-4 border-white/7 border-t py-2.5">
@@ -107,7 +110,7 @@ function NotThisShowItem({
         size="xs"
         variant="tonal"
       >
-        <span className="text-body-sm">Forget</span>
+        <span className="text-body-sm">{NOT_THIS_SHOW_WORDS.forget}</span>
       </Button>
     </div>
   );

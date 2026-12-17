@@ -11,26 +11,30 @@ import { cache } from 'react';
 import { apiFetch } from '@/lib/api/client';
 
 /**
- * Never cached. `null` when the API didn't answer, so the card fails to its
- * boundary instead of claiming "Not connected".
+ * Never cached. Throws when the API didn't answer, so an open card fails to
+ * its boundary (the app's door: a failed read, AccountGone the sign-out)
+ * instead of claiming "Not connected".
  */
 export const loadConnectionStatus = cache(
-  async (
+  (
     accessToken: string,
     service: ConnectionService,
-  ): Promise<ConnectionStatus | null> => {
-    try {
-      return await apiFetch('/me/connections/:service', {
-        accessToken,
-        params: { service },
-        schema: ConnectionStatusSchema,
-      });
-    } catch {
-      return null;
-    }
-  },
+  ): Promise<ConnectionStatus> =>
+    apiFetch('/me/connections/:service', {
+      accessToken,
+      params: { service },
+      schema: ConnectionStatusSchema,
+    }),
 );
 
+/** A list's read of one card: `null` when the API didn't answer */
+export const loadConnectionStatusOrNull = (
+  accessToken: string,
+  service: ConnectionService,
+): Promise<ConnectionStatus | null> =>
+  loadConnectionStatus(accessToken, service).catch(() => null);
+
+/** Every card's status; one that didn't answer is `null` */
 export const loadConnectionStatuses = cache(
   async (
     accessToken: string,
@@ -43,7 +47,7 @@ export const loadConnectionStatuses = cache(
           async (service) =>
             [
               service,
-              await loadConnectionStatus(accessToken, service),
+              await loadConnectionStatusOrNull(accessToken, service),
             ] as const,
         ),
       ),

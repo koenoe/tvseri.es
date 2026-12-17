@@ -86,7 +86,8 @@ export const weekLabel = (name: string): string => `Your week on ${name}`;
 export const marksLabel = (name: string, dayLabel: string | null): string =>
   dayLabel === null ? `Latest ${name} marks` : `${name} marks on ${dayLabel}`;
 
-const keyOf = (mark: RecentScrobble) =>
+/** A mark's identity: the episode and when it was watched */
+export const markKey = (mark: RecentScrobble): string =>
   `${mark.seriesId}-${mark.seasonNumber}-${mark.episodeNumber}-${mark.watchedAt}`;
 
 /**
@@ -98,6 +99,6 @@ export function scrobbleMarks(
   recent: ReadonlyArray<RecentScrobble>,
   week: ReadonlyArray<RecentScrobble>,
 ): ReadonlyArray<RecentScrobble> {
-  const seen = new Set(recent.map(keyOf));
-  return [...recent, ...week.filter((mark) => !seen.has(keyOf(mark)))];
+  const seen = new Set(recent.map(markKey));
+  return [...recent, ...week.filter((mark) => !seen.has(markKey(mark)))];
 }

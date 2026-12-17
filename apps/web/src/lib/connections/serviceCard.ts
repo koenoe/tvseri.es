@@ -69,6 +69,14 @@ export const toCardStatus = (status: ConnectionStatus): ServiceCardStatus => ({
 });
 
 /**
+ * Whether the card shows its live activity (the first sync landed). Linked
+ * states don't depend on the extension: any answer will do.
+ */
+export const isLiveStatus = (
+  status: Pick<ConnectionStatus, 'connected' | 'lastSyncedAt' | 'status'>,
+): boolean => isLive(serviceLook(serviceStateFrom(status, false, 'present')));
+
+/**
  * A service card's server decisions, pure so they're tested without the
  * async card. The spotlight is the newest synced episode, never the link's
  * newest entry (which may be a film).
@@ -79,8 +87,7 @@ export function serviceCardPlan(
   role: string | undefined,
   facts: BrowserFacts,
 ): ServiceCardPlan {
-  // Linked states don't depend on the extension: any answer will do
-  const live = isLive(serviceLook(serviceStateFrom(status, false, 'present')));
+  const live = isLiveStatus(status);
   const overflow = status.sync?.unresolvedOverflow ?? 0;
   const count = status.unresolvedCount;
   const review =

@@ -9,7 +9,7 @@ import {
 } from '@tvseri.es/schemas';
 
 import { loadPlexStatus } from '@/lib/connections/loadPlex';
-import { loadConnectionStatus } from '@/lib/connections/loadStatuses';
+import { loadConnectionStatusOrNull } from '@/lib/connections/loadStatuses';
 import { plexCardPlan } from '@/lib/connections/plexCard';
 import { toCardStatus } from '@/lib/connections/serviceCard';
 import { webhookUrlPrefix } from '@/lib/connections/webhookUrl';
@@ -68,7 +68,10 @@ export async function loadWelcomeConnections(
     Promise.all(
       syncable.map(
         async (service) =>
-          [service, await loadConnectionStatus(accessToken, service)] as const,
+          [
+            service,
+            await loadConnectionStatusOrNull(accessToken, service),
+          ] as const,
       ),
     ),
   ]);

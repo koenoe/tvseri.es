@@ -35,9 +35,6 @@ export default async function ServiceCard({
   const unresolved = loadConnectionUnresolved(accessToken, service);
   const remembered = loadNotThisShow(accessToken, service);
   const loaded = await loadConnectionStatus(accessToken, service);
-  if (!loaded) {
-    throw new Error(`${service} status unavailable`);
-  }
   const plan = serviceCardPlan(
     service,
     loaded,

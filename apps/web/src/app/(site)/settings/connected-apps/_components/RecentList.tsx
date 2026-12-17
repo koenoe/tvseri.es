@@ -8,6 +8,7 @@ import CodeBadge from '@/components/ui/button/CodeBadge';
 import { eyeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
+import { markKey } from '@/lib/connections/scrobbleWeek';
 import { type AppBrand, brandOf } from '@/lib/connections/services';
 
 /** Rows rise in as a swap does, 40ms apart; the fifth on with the fourth */
@@ -46,7 +47,7 @@ export default function RecentList({
   return (
     <ul aria-label={label} className="flex flex-col">
       {recent.map((scrobble, index) => {
-        const scrobbleId = `${scrobble.seriesId}-${scrobble.seasonNumber}-${scrobble.episodeNumber}-${scrobble.watchedAt}`;
+        const scrobbleId = markKey(scrobble);
         const code = episodeCode(scrobble);
         const risen = riseAt(index);
         return (

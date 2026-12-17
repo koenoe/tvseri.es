@@ -156,9 +156,9 @@ struct ConnectionCardBody: View {
             if card.reconnect == nil { connect }
             if let howItWorks, !card.steps.isEmpty {
                 Button(action: onHowItWorks) {
-                    CapsuleLabel(verbatim: howItWorks, glyph: .info14)
+                    ConnectionButton.label(howItWorks, glyph: .info14, .md)
                 }
-                .buttonStyle(BorderedCapsule(size: .sm))
+                .buttonStyle(ConnectionButton.style(.md))
             }
             if let disconnect = card.disconnect {
                 ConnectionDisconnectButton(label: disconnect.label, action: onDisconnect)

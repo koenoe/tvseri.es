@@ -23,6 +23,9 @@ struct ConnectionCardView: View {
     @State private var landed = 0
 
     var body: some View {
+        #if DEBUG
+        let _ = LayoutProbe.hit(.connectionCardBody)
+        #endif
         VStack(alignment: .leading, spacing: 0) {
             ConnectionCardHeader(head: ConnectionHead(card: card), isOpen: isOpen, now: now, onToggle: onToggle)
             // The web's `AppBody`: it folds open and shut as the calendar's

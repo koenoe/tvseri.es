@@ -10,6 +10,9 @@ enum LayoutProbe {
         case shellBody
         /// Home's Spotlight deck (`SearchOpenTests`).
         case spotlightBody
+        /// Connected apps' list and its cards (`ConnectedAppsSettingsTests`:
+        /// putting Settings' sidebar away re-evaluates none of them).
+        case connectedAppsBody, connectionCardBody
     }
 
     static var counts: [Event: Int] = [:]

@@ -73,6 +73,9 @@ struct ConnectedAppsList: View {
     }
 
     var body: some View {
+        #if DEBUG
+        let _ = LayoutProbe.hit(.connectedAppsBody)
+        #endif
         ScrollViewReader { proxy in
             groups
                 // Asked from elsewhere (Home's sync note), the card comes

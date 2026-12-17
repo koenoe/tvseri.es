@@ -132,9 +132,9 @@ private struct PlexCardBody: View {
         if let actions = plex.actions {
             HStack(spacing: Spacing.s12) {
                 Button { asking = .newURL(actions.newUrl) } label: {
-                    CapsuleLabel(verbatim: actions.newUrl.label, glyph: .history16)
+                    ConnectionButton.label(actions.newUrl.label, glyph: .history16, .md)
                 }
-                .buttonStyle(BorderedCapsule(size: .sm))
+                .buttonStyle(ConnectionButton.style(.md))
                 ConnectionDisconnectButton(label: actions.disconnect.label) {
                     asking = .disconnect(actions.disconnect)
                 }

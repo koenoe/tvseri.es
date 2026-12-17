@@ -66,7 +66,10 @@ struct ConnectionScopeRow: View {
         return Button {
             picking = true
         } label: {
-            CapsuleLabel(verbatim: words, glyph: .calendar13).monospacedDigit()
+            // Tighter than the web's MD_BUTTON (its 13 pt calendar 6 before
+            // the day, the capsule's own padding): closed, "Sep 17" beside
+            // Since and Everything otherwise cuts to "Sep…"
+            CapsuleLabel(verbatim: words, glyph: .calendar13, iconSize: 13, gap: Spacing.s6).monospacedDigit()
         }
         .buttonStyle(BorderedCapsule(size: .sm))
         .accessibilityLabel(Text(verbatim: scope.words.change.replacing("{day}", with: words)))

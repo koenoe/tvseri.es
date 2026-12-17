@@ -8,8 +8,8 @@ struct ConnectionDisconnectButton: View {
 
     var body: some View {
         Button(role: .destructive, action: action) {
-            CapsuleLabel(verbatim: label, glyph: .close16)
+            ConnectionButton.label(label, glyph: .close16, .md)
         }
-        .buttonStyle(BorderedCapsule(size: .sm))
+        .buttonStyle(ConnectionButton.style(.md))
     }
 }

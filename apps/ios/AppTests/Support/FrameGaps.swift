@@ -11,6 +11,9 @@ final class FrameGaps: NSObject {
         let rate: Double
         let dropped: Int
         let longest: Duration
+        /// Which gap was the longest, counted from the first: 0 is the
+        /// frame the change itself lands in
+        let longestAt: Int
         /// From `init` to the first frame: a main thread held before the
         /// first tick leaves no gap between two frames, so it is here
         let firstFrame: Duration
@@ -40,6 +43,7 @@ final class FrameGaps: NSObject {
             rate: 1 / frameDuration,
             dropped: gaps.filter { $0 > frameDuration * 1.5 }.count,
             longest: .nanoseconds(Int64(longest * 1_000_000_000)),
+            longestAt: gaps.firstIndex(of: longest) ?? 0,
             firstFrame: .nanoseconds(Int64(((firstTick ?? started) - started) * 1_000_000_000))
         )
     }

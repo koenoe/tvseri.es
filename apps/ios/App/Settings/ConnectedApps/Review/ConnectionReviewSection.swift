@@ -48,7 +48,7 @@ struct ConnectionReviewSection: View {
                         loadingMore = false
                     }
                 } label: { Text(verbatim: review.words.showMore) }
-                    .buttonStyle(BorderedCapsule(size: .xs, leadingIcon: false))
+                    .buttonStyle(ConnectionButton.style(.sm, icon: false))
                     .disabled(loadingMore)
             }
         }
@@ -88,7 +88,7 @@ private struct ReviewGroupView: View {
             .accessibilityValue(Text(verbatim: open ? "Expanded" : "Collapsed"))
             if group.items.count > 1 {
                 Button(action: onSkipAll) { Text(verbatim: review.words.skipAll) }
-                    .buttonStyle(BorderedCapsule(size: .xs, leadingIcon: false))
+                    .buttonStyle(ConnectionButton.style(.sm, icon: false))
                     .accessibilityLabel(Text(verbatim: group.skipAll.label))
                     .padding(.horizontal, Spacing.s16)
                     .padding(.bottom, Spacing.s12)
@@ -235,9 +235,9 @@ private struct ReviewItemView: View {
         case let .mark(markLabel, skipLabel, toast, pick):
             HStack(spacing: Spacing.s8) {
                 Button { writer.fix(item, pick: pick, label: toast) } label: {
-                    CapsuleLabel(verbatim: review.words.markWatched, glyph: .check16, size: .xs)
+                    ConnectionButton.label(review.words.markWatched, glyph: .check16, .sm)
                 }
-                .buttonStyle(BorderedCapsule(size: .xs))
+                .buttonStyle(ConnectionButton.style(.sm))
                 .accessibilityLabel(Text(verbatim: markLabel))
                 skip.accessibilityLabel(Text(verbatim: skipLabel))
             }
@@ -249,15 +249,15 @@ private struct ReviewItemView: View {
     private var searchOrSkip: some View {
         HStack(spacing: Spacing.s8) {
             Button { searching = true } label: {
-                CapsuleLabel(verbatim: review.words.searchManually, glyph: .search16, size: .xs)
+                ConnectionButton.label(review.words.searchManually, glyph: .search16, .sm)
             }
-            .buttonStyle(BorderedCapsule(size: .xs))
+            .buttonStyle(ConnectionButton.style(.sm))
             skip
         }
     }
 
     private var skip: some View {
         Button { writer.skip(item) } label: { Text(verbatim: review.words.skip) }
-            .buttonStyle(BorderedCapsule(size: .xs, leadingIcon: false))
+            .buttonStyle(ConnectionButton.style(.sm, icon: false))
     }
 }

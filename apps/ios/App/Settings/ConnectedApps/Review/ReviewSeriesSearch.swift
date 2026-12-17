@@ -34,7 +34,7 @@ struct ReviewSeriesSearch: View {
             HStack(spacing: Spacing.s8) {
                 ProfileLibraryFindField(title: words.placeholder, prompt: words.placeholder, query: $query, findFocus: $focused) { _ in }
                 Button(action: onSkip) { Text(verbatim: skipLabel) }
-                    .buttonStyle(BorderedCapsule(size: .xs, leadingIcon: false))
+                    .buttonStyle(ConnectionButton.style(.sm, icon: false))
             }
             results
         }

@@ -130,11 +130,12 @@ struct SettingsModal: View {
             identity: identity,
             identityFailed: identityFailed,
             data: data,
-            onOpenLicence: { item in move { navigation.openLicence(item.id) } },
+            onOpenLicence: { item in navigation.openLicence(item.id) },
             askedApp: navigation.askedApp,
-            onOpen: { section in move { navigation.open(section) } },
-            onHowItWorks: { move { navigation.openHowItWorks() } }
+            onOpen: { section in navigation.open(section) },
+            onHowItWorks: { navigation.openHowItWorks() }
         )
+        .equatable()
     }
 
     /// The stacked forms' column: the board's 28 in the closed card, the
@@ -187,7 +188,7 @@ struct SettingsModal: View {
     // MARK: Motion
 
     private func move(_ change: () -> Void) {
-        withAnimation(reduceMotion ? nil : .snappy(duration: 0.24), change)
+        SettingsMotion.move(reduceMotion: reduceMotion, change)
     }
 
     /// The page comes in from the trailing edge and the list steps aside
@@ -196,4 +197,11 @@ struct SettingsModal: View {
         reduceMotion ? .opacity : .move(edge: edge).combined(with: .opacity)
     }
 
+}
+
+/// How Settings moves between its pages: the modal's own and a page's.
+enum SettingsMotion {
+    static func move(reduceMotion: Bool, _ change: () -> Void) {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.24), change)
+    }
 }

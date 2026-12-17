@@ -30,13 +30,13 @@ struct PlexURLField: View {
                 // The mask isn't read out: the prefix, or the whole URL shown
                 .accessibilityLabel(Text(verbatim: shown ?? field.prefix))
             Button(action: onToggle) {
-                CapsuleLabel(
-                    verbatim: shown == nil ? field.words.show : field.words.hide,
+                ConnectionButton.label(
+                    shown == nil ? field.words.show : field.words.hide,
                     glyph: shown == nil ? .eye16 : .eyeOff16,
-                    size: .xs
+                    .sm
                 )
             }
-            .buttonStyle(BorderedCapsule(size: .xs))
+            .buttonStyle(ConnectionButton.style(.sm))
             .disabled(pending)
             Button {
                 Task {
@@ -46,14 +46,14 @@ struct PlexURLField: View {
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { copied = false }
                 }
             } label: {
-                HStack(spacing: Spacing.s6) {
-                    GlyphIcon(glyph: copied ? .check16 : .copy16, size: 16)
+                HStack(spacing: ConnectionButton.Kind.sm.gap) {
+                    GlyphIcon(glyph: copied ? .check16 : .copy16, size: ConnectionButton.Kind.sm.iconSize, weight: .medium)
                         .foregroundStyle(copied ? Color.cyan : .white.opacity(0.85))
                         .accessibilityHidden(true)
                     Text(verbatim: field.words.copy)
                 }
             }
-            .buttonStyle(BorderedCapsule(size: .xs))
+            .buttonStyle(ConnectionButton.style(.sm))
         }
         .padding(.leading, Spacing.s16)
         .padding(.trailing, Spacing.s8)

@@ -181,12 +181,27 @@ extension WindowSuites {
 
             let hide = try #require(await element(in: window) { $0 == "Hide menu" }, "no Hide menu")
             #expect(AccessibilityTree.first(in: window, where: { $0.hasPrefix("Profile") }) != nil)
+            // The shot and the walks above leave work behind: still again
+            // before counting, so the first frame counted is the toggle's
+            _ = await SnapshotWindow.settle()
+            let bodies = LayoutProbe.counts
             let frames = FrameGaps()
+            let watch = MainThreadWatch("sidebar collapse")
             _ = hide.accessibilityActivate()
+            // The column's spring and the list's removal at its end, with
+            // nothing of the test's own in those frames: the tree walk and
+            // the settle's reads ran in the first one (up to 7 ms more)
+            await SnapshotWindow.frames(40)
+            let collapse = frames.stop()
+            let wait = watch.stop()
             let show = await element(in: window) { $0 == "Show menu" }
             _ = await SnapshotWindow.settle()
-            let collapse = frames.stop()
-            Self.record("settings sidebar collapse: \(collapse.frames) frames at \(Int(collapse.rate)) Hz, \(collapse.dropped) dropped, longest \(collapse.longest.ms) ms")
+            let list = (LayoutProbe.counts[.connectedAppsBody] ?? 0) - (bodies[.connectedAppsBody] ?? 0)
+            let cards = (LayoutProbe.counts[.connectionCardBody] ?? 0) - (bodies[.connectionCardBody] ?? 0)
+            // The cause of a dropped first frame (17 Dec): the toggle
+            // re-evaluated the list and every card under it
+            #expect(list == 0 && cards == 0, "putting the sidebar away re-evaluated the list \(list)× and the cards \(cards)×")
+            Self.record("settings sidebar collapse: \(collapse.frames) frames at \(Int(collapse.rate)) Hz, \(collapse.dropped) dropped, longest \(collapse.longest.ms) ms at frame \(collapse.longestAt); main thread's longest wait \(wait.ms) ms from \(watch.longestStart.ms) ms")
             #expect(show != nil, "no Show menu once collapsed")
             #expect(AccessibilityTree.first(in: window, where: { $0.hasPrefix("Profile") }) == nil, "the list stayed")
             #expect(collapse.dropped == 0, "\(collapse.dropped) frames dropped (longest \(collapse.longest.ms) ms)")

@@ -3,7 +3,14 @@ import SwiftUI
 
 /// What a Settings page draws: pushed over the list (closed, held tall) or
 /// beside it (open wide).
-struct SettingsPageView: View {
+///
+/// Equal while its answers are: the modal's body runs again for every
+/// change to the navigation (putting the sidebar away open wide), and a
+/// page that compared unequal re-evaluated every card under it in the
+/// sidebar's first frame, a dropped frame on the Duo. Its actions are left
+/// out of `==`: they only write the shell's navigation through its binding,
+/// and the motion is read here when they run.
+struct SettingsPageView: View, Equatable {
     let page: SettingsNavigation.Page
     let identity: ProfileIdentity?
     let identityFailed: Bool
@@ -14,6 +21,13 @@ struct SettingsPageView: View {
     let onOpen: (SettingsSection) -> Void
     let onHowItWorks: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.page == rhs.page && lhs.identity == rhs.identity && lhs.identityFailed == rhs.identityFailed
+            && lhs.data === rhs.data && lhs.askedApp == rhs.askedApp
+    }
+
     var body: some View {
         switch page {
         case .section(.profile):
@@ -23,11 +37,16 @@ struct SettingsPageView: View {
         case .section(.services):
             StreamingServicesView(data: data)
         case .section(.connectedApps):
-            ConnectedAppsView(data: data, asked: askedApp, onOpenServices: { onOpen(.services) }, onHowItWorks: onHowItWorks)
+            ConnectedAppsView(
+                data: data,
+                asked: askedApp,
+                onOpenServices: { move { onOpen(.services) } },
+                onHowItWorks: { move(onHowItWorks) }
+            )
         case .section(.yourData):
             YourDataView(episodes: identity?.episodesCount, data: data)
         case .section(.acknowledgements):
-            AcknowledgementsView(onOpen: onOpenLicence)
+            AcknowledgementsView(onOpen: { item in move { onOpenLicence(item) } })
         case .howItWorks:
             if let page = data.connectedApps {
                 HowItWorksView(words: page.howItWorks, cards: page.cards)
@@ -37,5 +56,9 @@ struct SettingsPageView: View {
                 LicenceView(item: item)
             }
         }
+    }
+
+    private func move(_ change: () -> Void) {
+        SettingsMotion.move(reduceMotion: reduceMotion, change)
     }
 }

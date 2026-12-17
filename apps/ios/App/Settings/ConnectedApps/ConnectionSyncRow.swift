@@ -33,16 +33,16 @@ struct ConnectionSyncRow: View {
             .accessibilityValue(Text(verbatim: spoken))
             if let syncNow {
                 Button(action: onSyncNow) {
-                    HStack(spacing: Spacing.s6) {
+                    HStack(spacing: ConnectionButton.Kind.md.gap) {
                         if busy {
                             ProgressView().controlSize(.small)
                         } else {
-                            GlyphIcon(glyph: .refresh18, size: 16, textStyle: .subheadline)
+                            GlyphIcon(glyph: .refresh18, size: ConnectionButton.Kind.md.iconSize, textStyle: .subheadline, weight: .medium)
                         }
                         Text(verbatim: syncNow)
                     }
                 }
-                .buttonStyle(BorderedCapsule(size: .sm))
+                .buttonStyle(ConnectionButton.style(.md))
                 .disabled(busy)
                 // A first sync still to start is why the card opened on
                 // its own: its one flash goes round Sync now

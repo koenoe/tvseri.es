@@ -58,6 +58,16 @@ describe('appSyncNoteOf: the sync note as the app reads it', () => {
     });
     expect(problem.history).toBeNull();
     expect(problem.connectedApp).toEqual({ service: 'netflix' });
+    // the card it opens offers Connect again, never a browser to switch in
+    expect(
+      appSyncNoteOf({
+        href: '/settings/connected-apps?app=netflix',
+        kind: 'problem',
+        problem: 'profile-changed',
+        serviceName: 'Netflix',
+        tone: 'need',
+      }).parts.at(-1),
+    ).toEqual({ at: null, kind: 'text', text: 'reconnect' });
     expect(problem.tone).toBe('need');
     const review = appSyncNoteOf({
       href: '/settings/connected-apps?app=prime',

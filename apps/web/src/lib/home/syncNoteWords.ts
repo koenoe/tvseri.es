@@ -31,11 +31,22 @@ const PROBLEM_ACTION: Readonly<Record<SyncProblemKind, string>> = {
 };
 
 /**
+ * The app has no browser to switch the profile back in: its card offers
+ * Connect again, where the member signs in and picks the profile
+ */
+const APP_ACTION: Readonly<Partial<Record<SyncProblemKind, string>>> = {
+  'profile-changed': 'reconnect',
+};
+
+/**
  * The words of Continue watching's sync note ("Last night · 1 episode from
  * BBC iPlayer"), shared by the web's link (`SyncNoteLink`) and the app's
  * answer, so both say the same.
  */
-export function syncNoteParts(note: HomeSyncNote): ReadonlyArray<SyncNotePart> {
+export function syncNoteParts(
+  note: HomeSyncNote,
+  client: 'app' | 'web' = 'web',
+): ReadonlyArray<SyncNotePart> {
   switch (note.kind) {
     case 'multiple-need-you':
       return [
@@ -47,7 +58,10 @@ export function syncNoteParts(note: HomeSyncNote): ReadonlyArray<SyncNotePart> {
       return [
         strong(`${note.serviceName} ${PROBLEM_TAIL[note.problem]}`),
         SEP,
-        text(PROBLEM_ACTION[note.problem]),
+        text(
+          (client === 'app' ? APP_ACTION[note.problem] : undefined) ??
+            PROBLEM_ACTION[note.problem],
+        ),
       ];
     case 'synced-and-review':
       return [

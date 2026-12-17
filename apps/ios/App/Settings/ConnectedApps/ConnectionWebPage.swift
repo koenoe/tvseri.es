@@ -9,8 +9,9 @@ import WebKit
 /// the server names, on the service's desktop site: the session it makes is
 /// the one the sync reads with that browser's pages. WebKit's own state
 /// (`page.isLoading`, the back and forward list) drives the view; nothing
-/// here polls. Only the service's own session is ever read from the jar,
-/// and only when the member presses Done.
+/// here polls. Done waits for the service's session cookie (`signedIn`,
+/// from the store's own change notices); the session itself is read from
+/// the jar only when the member presses Done.
 @MainActor
 @Observable
 final class ConnectionWebPage {
@@ -19,10 +20,17 @@ final class ConnectionWebPage {
     private(set) var question: PageQuestion?
     /// In memory only: nothing of the session is written to the phone
     @ObservationIgnored let store: WKWebsiteDataStore
+    /// The service's session cookie is in the jar: Done can link
+    private(set) var signedIn = false
+    @ObservationIgnored private var watcher: CookieWatcher?
+    @ObservationIgnored private let domain: String
+    @ObservationIgnored private let sessionCookie: String
 
     init(signIn: ConnectionCard.SignIn) {
         let store = WKWebsiteDataStore.nonPersistent()
         self.store = store
+        domain = signIn.cookieDomain
+        sessionCookie = signIn.sessionCookie
         var configuration = WebPage.Configuration()
         configuration.websiteDataStore = store
         let questions = PageQuestions()
@@ -31,6 +39,10 @@ final class ConnectionWebPage {
         page.customUserAgent = signIn.userAgent
         questions.owner = self
         navigation.page = page
+        let watcher = CookieWatcher()
+        watcher.owner = self
+        store.httpCookieStore.add(watcher)
+        self.watcher = watcher
         _ = page.load(URLRequest(url: signIn.url))
     }
 
@@ -45,6 +57,17 @@ final class ConnectionWebPage {
         question?.answer(.cancel)
         question = nil
         page.stopLoading()
+        if let watcher { store.httpCookieStore.remove(watcher) }
+        watcher = nil
+    }
+
+    /// Reads the jar again for the session cookie's presence: on each of
+    /// the store's change notices, and as a load ends (a response's own
+    /// Set-Cookie, HttpOnly too, lands in the jar before that)
+    func checkSignedIn() async {
+        let jar = await store.httpCookieStore.allCookies().map(ConnectionCookie.init)
+        let now = ConnectionCookie.session(of: jar, domain: domain, sessionCookie: sessionCookie) != nil
+        if now != signedIn { signedIn = now }
     }
 
     fileprivate func ask(_ next: PageQuestion) {
@@ -162,5 +185,16 @@ extension ConnectionCookie {
             secure: cookie.isSecure,
             value: cookie.value
         )
+    }
+}
+
+/// The store's change notices, passed to the page: it reads the jar
+/// itself, for the session cookie's presence only, never a value.
+@MainActor
+private final class CookieWatcher: NSObject, WKHTTPCookieStoreObserver {
+    weak var owner: ConnectionWebPage?
+
+    nonisolated func cookiesDidChange(in _: WKHTTPCookieStore) {
+        Task { @MainActor in await self.owner?.checkSignedIn() }
     }
 }

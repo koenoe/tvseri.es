@@ -47,6 +47,10 @@ struct ConnectionSignInSheet: View {
         .onPresentationSettled {
             if web == nil { web = ConnectionWebPage(signIn: card) }
         }
+        // A load's end checks the jar too, in case a change notice was missed
+        .onChange(of: web?.page.isLoading) { _, loading in
+            if loading == false, let web { Task { await web.checkSignedIn() } }
+        }
         .onChange(of: signIn.outcome) { _, outcome in
             guard let outcome else { return }
             web?.close()
@@ -85,7 +89,9 @@ struct ConnectionSignInSheet: View {
                     Text(verbatim: done)
                 }
             }
-            .disabled(!signIn.canFinish || web == nil)
+            // Dimmed until the service's session cookie exists: Done then
+            // links what the member signed in to
+            .disabled(!signIn.canFinish || !(web?.signedIn ?? false))
         }
         ToolbarItemGroup(placement: .bottomBar) {
             let list = web?.page.backForwardList

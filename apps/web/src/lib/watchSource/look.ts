@@ -7,6 +7,7 @@ import {
 import { CONNECTION_PROVIDERS, generateTmdbImageUrl } from '@tvseri.es/utils';
 
 import { APP_NAMES } from '@/components/brand/appNames';
+import { connectedAppHref } from '@/lib/connections/connectedAppHref';
 
 /**
  * How a watch's source reads everywhere it shows (History's rows and
@@ -54,10 +55,6 @@ export function sourceLogo(source: WatchSource): string | null {
 export const isElsewhere = (
   source: WatchSource | null | undefined,
 ): source is Exclude<WatchSource, 'here'> => !!source && source !== 'here';
-
-/** Connected apps with one card open (`?app=`, HS Final decision 9) */
-const connectedAppHref = (app: ConnectionService | 'plex'): string =>
-  `/settings/connected-apps?app=${app}`;
 
 const LAST_IMPORT_HREF = '/settings/import#last-import';
 

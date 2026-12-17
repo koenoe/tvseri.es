@@ -7,6 +7,7 @@ import {
 import { connectionServiceOf } from '@tvseri.es/utils';
 
 import { APP_NAMES } from '@/components/brand/appNames';
+import { connectedAppHref } from '@/lib/connections/connectedAppHref';
 import { syncStopped } from '@/lib/connections/syncState';
 import { andList } from '@/lib/format/list';
 import profilePath from '@/lib/routing/profilePath';
@@ -72,9 +73,6 @@ export type PlanSyncNoteInput = Readonly<{
   providers?: ReadonlyArray<Readonly<{ id: number; name: string }>>;
   username: string;
 }>;
-
-const connectedAppHref = (service: ConnectionService) =>
-  `/settings/connected-apps?app=${service}`;
 
 const problemOf = (connection: ConnectionSummary): SyncProblemKind | null => {
   if (connection.status === 'signed-out') {

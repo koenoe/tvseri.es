@@ -20,6 +20,8 @@ const MODULES = {
   'lib/connections/appNeedingYou': () =>
     import('@/lib/connections/appNeedingYou'),
   'lib/connections/cardWords': () => import('@/lib/connections/cardWords'),
+  'lib/connections/connectedAppHref': () =>
+    import('@/lib/connections/connectedAppHref'),
   'lib/connections/connectOrder': () =>
     import('@/lib/connections/connectOrder'),
   'lib/connections/copy': () => import('@/lib/connections/copy'),

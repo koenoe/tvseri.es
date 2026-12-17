@@ -38,6 +38,7 @@ import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 import { SM_BUTTON } from '@/lib/connections/appButtons';
 import type { StatusDot } from '@/lib/connections/appState';
+import { connectedAppHref } from '@/lib/connections/connectedAppHref';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
 import useExtension from '@/lib/extension/useExtension';
 import {
@@ -237,9 +238,6 @@ const ACTION_GHOST = (
   </>
 );
 
-const appHref = (service: RowSyncKey) =>
-  `/settings/connected-apps?app=${service}`;
-
 type ActionProps = Readonly<{
   name: string;
   onRemove: (event: MouseEvent<HTMLElement>) => void;
@@ -267,7 +265,7 @@ function SyncAction({
   service,
 }: ActionProps & Readonly<{ service: RowSyncKey }>) {
   const fact = use(useRowSync().facts)[service];
-  const href = appHref(service);
+  const href = connectedAppHref(service);
   if (fact?.linked) {
     // Connected: it stays while it syncs; its card is where that changes
     const label = `Manage ${name} in Connected apps`;

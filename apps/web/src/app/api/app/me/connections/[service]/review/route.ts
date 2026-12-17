@@ -5,7 +5,7 @@ import {
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
-import { unresolvedPage } from '@/lib/connections/review/reviewWrites';
+import { unresolvedPage } from '@/lib/connections/review/loadUnresolved';
 
 import { appError, appRoute } from '../../../../_lib/appRoute';
 import { reviewGroupsAnswer } from '../../../../_lib/settings/connectionReview';

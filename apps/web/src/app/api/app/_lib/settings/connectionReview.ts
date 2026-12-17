@@ -37,6 +37,7 @@ import {
   noSeriesLine,
   PROBLEM_GROUP_WORDS,
   PROBLEM_ITEM_WORDS,
+  seriesFoundLine,
   skipAllLabel,
   whichEpisodeLine,
 } from '@/lib/import/problemWords';
@@ -153,7 +154,11 @@ const group = (
   id,
   items: [...items],
   name,
-  skipAll: { label: skipAllLabel(name), question: skipAllQuestion(name) },
+  skipAll: {
+    confirm: PROBLEM_ITEM_WORDS.skipAll,
+    label: skipAllLabel(name),
+    question: skipAllQuestion(name),
+  },
   what,
 });
 
@@ -198,7 +203,7 @@ const REVIEW_ANSWER_WORDS: AppConnectionReview['words'] = {
   markWatched: REVIEW_WORDS.markWatched,
   search: {
     ...MANUAL_SEARCH_WORDS,
-    found: '{n} series found',
+    found: countWords(2, seriesFoundLine(2)),
     none: noSeriesLine('{query}'),
   },
   searchManually: PROBLEM_ITEM_WORDS.search,

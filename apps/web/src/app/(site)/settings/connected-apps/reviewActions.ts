@@ -20,11 +20,11 @@ import {
   actionError,
   okResult,
 } from '@/lib/actions/result';
+import { unresolvedPage } from '@/lib/connections/review/loadUnresolved';
 import {
   dismissFor,
   resolveFor,
   skipAllFor,
-  unresolvedPage,
 } from '@/lib/connections/review/reviewWrites';
 import type {
   DismissOutcome,

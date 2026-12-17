@@ -4,8 +4,6 @@ import { createEpisodeMatcher, importItemOf } from '@tvseri.es/import';
 import {
   type ConnectionService,
   type ConnectionUnresolved,
-  type ConnectionUnresolvedPage,
-  ConnectionUnresolvedPageSchema,
   type ImportBatch,
   type ReviewEntry,
   type ReviewPick,
@@ -45,19 +43,6 @@ export type ResolveResult = Closed &
     open: ReadonlyArray<ConnectionUnresolved>;
     written: number;
   }>;
-
-/** The list's page after `cursor` (the API's last key); null: the first */
-export const unresolvedPage = (
-  { accessToken }: Token,
-  service: ConnectionService,
-  cursor: string | null,
-): Promise<ConnectionUnresolvedPage> =>
-  apiFetch(UNRESOLVED, {
-    accessToken,
-    params: { service },
-    query: cursor === null ? undefined : { cursor },
-    schema: ConnectionUnresolvedPageSchema,
-  });
 
 /**
  * Posts `entries` in the API's chunks of 100 keys, in order; a failure

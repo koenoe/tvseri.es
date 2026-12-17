@@ -11,6 +11,7 @@ import {
   skipAllQuestion,
   skippedAllToast,
 } from '@/lib/connections/review/words';
+import { PROBLEM_ITEM_WORDS } from '@/lib/import/problemWords';
 import SkipAll from '../../_components/problems/SkipAll';
 import { skipAllEntries } from '../reviewActions';
 
@@ -58,7 +59,7 @@ export default function SkipAllButton({
   return (
     <div data-asking="">
       <ConfirmRow
-        confirm="Skip all"
+        confirm={PROBLEM_ITEM_WORDS.skipAll}
         onCancel={cancel}
         onConfirm={skipAll}
         pending={pending}

@@ -13,15 +13,18 @@ import {
  * Items are keyed so pages and fixes merge: `amb:{title}` and `sn:{title}`
  * gather a title's entries (one item however many pages they span),
  * `en:{entryKey}` and `lw:{entryKey}` are one entry each. When a later
- * page or a fix's `open` brings an item:
+ * page or a fix's `open` brings items, as the web's card regroups:
  * - an entry leaves the item it sat in when its key is in a write's
- *   `closed`, or in any `open` item's entries (it was asked again); keys in
- *   neither (a write that stopped part-way) stay where they are;
- * - an item already held takes the new entries after its own; a new one
- *   goes last in its group;
+ *   `closed`, or in any incoming item's entries (it was asked again); keys
+ *   in neither (a write that stopped part-way) stay where they are;
+ * - an incoming item whose key is held keeps the held one's place, takes
+ *   the incoming `ask`, `why` and `query`, and its entries after the ones
+ *   still held; a new key goes last in its group;
  * - an item left with no entries leaves;
+ * - Which series? stays ordered by most entries first (ties keep their
+ *   order), as the web sorts it whenever entries arrive;
  * - a `series-not-found` item holding more than one entry is titled by its
- *   `query` (one entry: its `title`, the row as written).
+ *   `query`; with one, by its row as written (the incoming `title`).
  * The counts are the items' entries, worded by `words.items`.
  */
 
@@ -115,6 +118,8 @@ const AppReviewGroupSchema = v.strictObject({
   /** "Which series?" */
   name: v.string(),
   skipAll: v.strictObject({
+    /** The confirm's button, beside the app's own Cancel */
+    confirm: v.string(),
     /** VoiceOver: "Skip all in Which series?" */
     label: v.string(),
     /** The confirm's question */
@@ -132,7 +137,11 @@ const AppReviewGroupsSchema = v.pipe(
 /** `GET /api/app/me/connections/:service/review?cursor=`: the next page */
 export const AppConnectionReviewPageSchema = v.strictObject({
   groups: AppReviewGroupsSchema,
-  /** Show more's `cursor`; null on the last page */
+  /**
+   * Show more's `cursor`; null on the last page. Show more stays while the
+   * count is more than the entries loaded, and with no cursor it reads the
+   * first page again (what a sync added since)
+   */
   nextCursor: v.nullable(v.string()),
 });
 

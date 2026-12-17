@@ -53,6 +53,7 @@
         ],
         "name": "Which series?",
         "skipAll": {
+          "confirm": "Skip all",
           "label": "Skip all in Which series?",
           "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
         },
@@ -123,6 +124,7 @@
         ],
         "name": "Not found",
         "skipAll": {
+          "confirm": "Skip all",
           "label": "Skip all in Not found",
           "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
         },
@@ -162,6 +164,7 @@
         ],
         "name": "Looks watched",
         "skipAll": {
+          "confirm": "Skip all",
           "label": "Skip all in Looks watched",
           "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
         },

@@ -36,6 +36,7 @@ import {
 import { reserveMemberLinkAttempt } from '@/lib/db/connections/linkAttempts';
 import { mintLinkCode, revokeLinkCode } from '@/lib/db/connections/linkCode';
 import {
+  countNotThisShow,
   forgetNotThisShow,
   listNotThisShow,
   matchedTitles,
@@ -60,8 +61,13 @@ const app = new Hono<{ Variables: SignedInVariables }>();
 
 app.get('/', async (c) => {
   const { user } = c.get('auth');
+  const [connections, notThisShow] = await Promise.all([
+    listConnectionSummaries(user.id),
+    countNotThisShow(user.id),
+  ]);
   return c.json({
-    connections: [...(await listConnectionSummaries(user.id))],
+    connections: [...connections],
+    notThisShow,
   } satisfies ConnectionSummaryList);
 });
 

@@ -26,7 +26,7 @@ import {
  */
 export const GET = appRoute(async (viewer): Promise<AppWelcomeHistory> => {
   const { accessToken } = viewer;
-  const [user, { connections }, plex, setup] = await Promise.all([
+  const [user, { connections, notThisShow }, plex, setup] = await Promise.all([
     viewer.user(),
     apiFetch('/me/connections', {
       accessToken,
@@ -48,6 +48,7 @@ export const GET = appRoute(async (viewer): Promise<AppWelcomeHistory> => {
   return welcomeHistoryAnswer({
     broughtIn: await loadBroughtIn(statuses),
     done: setup ? historySettled(setup) : false,
+    notThisShow,
     picked,
     plex,
     reads: { passes, plex: plexReads },

@@ -8,6 +8,7 @@ import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import { titleKey } from '@tvseri.es/import';
 import {
   type ConnectionService,
+  ConnectionServiceSchema,
   type NotThisShow,
   NotThisShowSchema,
 } from '@tvseri.es/schemas';
@@ -17,7 +18,12 @@ import * as v from 'valibot';
 
 import client from '../client';
 import { queryAll } from '../query';
-import { connectionsPk, matchedSk, notMatchPrefix } from './keys';
+import {
+  connectionsPk,
+  matchedSk,
+  NOT_MATCH_PREFIX,
+  notMatchPrefix,
+} from './keys';
 
 /**
  * Not this show (HS States 4): "this service's title is not this TMDB show",
@@ -190,4 +196,34 @@ export const notThisShowOf = async (
   return (serviceTitle, seriesId) =>
     remembered.size > 0 &&
     remembered.has(`${titleKey(serviceTitle)}#${seriesId}`);
+};
+
+/**
+ * How many titles each service remembers as Not this show, linked or not
+ * (one Query, keys only): Connected apps offers a service's list while it
+ * isn't linked too, so it can be forgotten
+ */
+export const countNotThisShow = async (
+  userId: string,
+): Promise<Partial<Record<ConnectionService, number>>> => {
+  const rows = await queryAll<{ sk?: unknown }>({
+    ExpressionAttributeValues: marshall({
+      ':pk': connectionsPk(userId),
+      ':prefix': NOT_MATCH_PREFIX,
+    }),
+    KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
+    ProjectionExpression: 'sk',
+    TableName: table(),
+  });
+  const counts: Partial<Record<ConnectionService, number>> = {};
+  for (const { sk } of rows) {
+    const service =
+      typeof sk === 'string'
+        ? sk.slice(NOT_MATCH_PREFIX.length).split('#')[0]
+        : '';
+    if (v.is(ConnectionServiceSchema, service)) {
+      counts[service] = (counts[service] ?? 0) + 1;
+    }
+  }
+  return counts;
 };

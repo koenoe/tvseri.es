@@ -81,6 +81,7 @@ export const welcomeOrder = (
 export function welcomeHistoryAnswer({
   broughtIn,
   done,
+  notThisShow = {},
   picked,
   plex,
   reads = { passes: {}, plex: null },
@@ -90,6 +91,8 @@ export function welcomeHistoryAnswer({
   broughtIn: ReadonlyArray<BroughtInTile>;
   /** Whether the step needs nothing more (`historySettled`) */
   done: boolean;
+  /** Each service's remembered Not this series titles (the link list's) */
+  notThisShow?: Readonly<Partial<Record<ConnectionService, number>>>;
   /** The member's services as saved, in their order */
   picked: ReadonlyArray<Pick<WatchProvider, 'id' | 'name'>>;
   /** Plex's status; null when it didn't answer */
@@ -108,7 +111,7 @@ export function welcomeHistoryAnswer({
   const past = order.length - copy.shown;
   const opens = welcomeNeedingYou(order, (id) => factsOf(linked.get(id)));
   const cards = order.map((id) =>
-    cardOf(id, linked.get(id), role, reads.passes[id]),
+    cardOf(id, linked.get(id), role, reads.passes[id], notThisShow[id]),
   );
   return {
     broughtIn: {

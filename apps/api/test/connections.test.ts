@@ -1365,7 +1365,25 @@ describe('GET /me/connections', () => {
 
     const response = await request('/me/connections', { as: USER_ID });
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ connections: [] });
+    await expect(response.json()).resolves.toEqual({
+      connections: [],
+      notThisShow: {},
+    });
+  });
+
+  it('counts each service’s remembered Not this series, linked or not', async () => {
+    db.seed('Connections', [
+      { pk: `USER#${USER_ID}`, seriesId: 1, sk: 'NOTMATCH#netflix#dark#1' },
+      { pk: `USER#${USER_ID}`, seriesId: 2, sk: 'NOTMATCH#netflix#the bear#2' },
+      { pk: `USER#${USER_ID}`, seriesId: 3, sk: 'NOTMATCH#bbc#line of duty#3' },
+      { pk: `USER#${USER_ID}`, sk: 'NOTMATCH#unknown#x#4' },
+      { pk: 'USER#someone-else', sk: 'NOTMATCH#prime#y#5' },
+    ]);
+    const response = await request('/me/connections', { as: USER_ID });
+    await expect(response.json()).resolves.toEqual({
+      connections: [],
+      notThisShow: { bbc: 1, netflix: 2 },
+    });
   });
 
   it('lists every connected service in CONNECTION_SERVICES order with sync state, stalled, nightly and review counts, without secret', async () => {

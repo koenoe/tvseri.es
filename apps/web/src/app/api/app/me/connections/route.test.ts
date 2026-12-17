@@ -50,6 +50,7 @@ const answerLinks = (
   connections: ReadonlyArray<ConnectionSummary>,
   plex: WebhookStatus | 'down' = NO_PLEX,
   statuses: Readonly<Record<string, ConnectionStatus>> = {},
+  notThisShow: Readonly<Record<string, number>> = {},
 ) => {
   const asked: string[] = [];
   answerApiReads(
@@ -62,7 +63,7 @@ const answerLinks = (
           : Response.json(plex);
       }
       if (pathname === '/me/connections') {
-        return Response.json({ connections });
+        return Response.json({ connections, notThisShow });
       }
       const one = statuses[pathname.replace('/me/connections/', '')];
       return one
@@ -173,6 +174,20 @@ describe('GET /api/app/me/connections', () => {
     });
     expect(body.words.done).toBe('Done');
     await expectContract('connections', 'none', body);
+  });
+
+  it('counts each card’s remembered Not this series, linked or not', async () => {
+    answerLinks([], NO_PLEX, {}, { bbc: 1, netflix: 2 });
+    const body = await (await read()).json();
+    const counts = Object.fromEntries(
+      body.cards.map(
+        ({ id, notThisShow }: { id: string; notThisShow: number }) => [
+          id,
+          notThisShow,
+        ],
+      ),
+    );
+    expect(counts).toMatchObject({ bbc: 1, netflix: 2, prime: 0 });
   });
 
   it('draws How it works in the app’s words: its own sign-in, never the extension’s', async () => {

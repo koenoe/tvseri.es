@@ -213,6 +213,8 @@ export const cardOf = (
   role: string | undefined,
   /** Its status's reads, where it is linked and they answered */
   reads?: PassReads | null,
+  /** Its remembered Not this series titles */
+  notThisShow = 0,
 ): AppConnectionCard => {
   const signIn = appSignIn(id);
   const service = appWorded(id, signIn !== null);
@@ -295,6 +297,7 @@ export const cardOf = (
     logo: generateTmdbImageUrl(CONNECTION_PROVIDERS[id].logoPath, 'w154'),
     name: service.name,
     note: unavailable ? service.copy.unavailable : null,
+    notThisShow,
     pill: pill?.tone === 'warning' ? null : pill,
     profile:
       facts && profileTitle !== null
@@ -394,6 +397,8 @@ export function connectionsAnswer(
     passes: Readonly<Partial<Record<ConnectionService, PassReads | null>>>;
     plex: PassReads | null;
   }> = { passes: {}, plex: null },
+  /** Each service's remembered Not this series titles (the link list's) */
+  notThisShow: Readonly<Partial<Record<ConnectionService, number>>> = {},
 ): AppConnectedApps {
   const linked = new Map(summaries.map((one) => [one.service, one]));
   const statuses: ServiceStatuses = Object.fromEntries(
@@ -405,7 +410,7 @@ export function connectionsAnswer(
   const moment = connectedAppsMoment(summary, plex);
   return {
     cards: order.map((id) =>
-      cardOf(id, linked.get(id), role, reads.passes[id]),
+      cardOf(id, linked.get(id), role, reads.passes[id], notThisShow[id]),
     ),
     groups: GROUPS,
     howItWorks: HOW_IT_WORKS_APP,

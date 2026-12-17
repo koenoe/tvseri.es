@@ -320,6 +320,12 @@ export const AppConnectionCardSchema = v.strictObject({
   name: v.string(),
   /** In place of the steps: why the app can't connect it (the extension does) */
   note: v.nullable(v.string()),
+  /**
+   * The titles its syncs won't match again (Not this series), linked or
+   * not: while not linked and above 0, its row still opens, to that list
+   * and Connect
+   */
+  notThisShow: v.pipe(v.number(), v.integer(), v.minValue(0)),
   pill: v.nullable(AppConnectionPillSchema),
   /**
    * The profile row while linked, where the service has profiles: "Netflix

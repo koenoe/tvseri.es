@@ -20,7 +20,7 @@ import { loadPlexReads } from '../../_lib/settings/plexAnswer';
  * writes, and while a run is under way.
  */
 export const GET = appRoute(async (viewer): Promise<AppConnectedApps> => {
-  const [user, { connections }, plex] = await Promise.all([
+  const [user, { connections, notThisShow }, plex] = await Promise.all([
     viewer.user(),
     apiFetch('/me/connections', {
       accessToken: viewer.accessToken,
@@ -45,5 +45,6 @@ export const GET = appRoute(async (viewer): Promise<AppConnectedApps> => {
     plex,
     user?.role,
     { passes, plex: plexReads },
+    notThisShow,
   );
 });

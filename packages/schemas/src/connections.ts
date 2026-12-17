@@ -363,6 +363,14 @@ export type ConnectionSummary = v.InferOutput<typeof ConnectionSummarySchema>;
 
 export const ConnectionSummaryListSchema = v.object({
   connections: v.array(ConnectionSummarySchema),
+  /**
+   * Each service's remembered Not this show titles, linked or not; absent
+   * from an older API
+   */
+  notThisShow: v.optional(
+    v.record(ConnectionServiceSchema, v.pipe(v.number(), v.integer())),
+    {},
+  ),
 });
 export type ConnectionSummaryList = v.InferOutput<
   typeof ConnectionSummaryListSchema

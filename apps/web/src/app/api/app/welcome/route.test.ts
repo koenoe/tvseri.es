@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { WELCOME_COPY } from '@/lib/welcome/copy';
+
 import {
   appRequest,
   useStubApi,
@@ -75,8 +77,10 @@ describe('GET /api/app/welcome', () => {
     expect(body.setup).toMatchObject({ count: '0 of 5', next: 'services' });
     // no service picked: Home's Spotlight pick, worded for the region
     expect(body.top?.label).toBe('Today’s top series');
-    // the history step names no services in the app (App Review)
-    expect(body.history.link.path).toBe('/settings/connected-apps');
+    // the app's step connects in place: the web's words where it does too
+    // (Chromium), never "only from a computer", and no website link
+    expect(body.history.body).toBe(WELCOME_COPY.history.body);
+    expect(body.history).not.toHaveProperty('link');
     await expectContract('welcome', 'new-member', body);
   });
 

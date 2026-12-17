@@ -217,14 +217,9 @@ export const AppWelcomeSchema = v.strictObject({
     search: v.string(),
     showMore: v.string(),
   }),
+  /** The connect step's head; its cards are their own read (`AppWelcomeHistory`) */
   history: v.strictObject({
     ...AppHeadSchema.entries,
-    /** The website link, until the app's step connects in place (`AppWelcomeHistory`) */
-    link: v.strictObject({
-      path: v.string(),
-      subtitle: v.string(),
-      title: v.string(),
-    }),
     /** "On your profile so far · {n}": the rail of what the steps picked */
     onProfile: v.string(),
     /** Streaming services shown before "More services", in the connect order */

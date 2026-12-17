@@ -70,8 +70,8 @@ export function welcomeAnswer({
     },
     grid: { ...copy.grid },
     history: {
-      body: copy.history.laterBody,
-      link: { ...copy.history.link },
+      // the app connects in place, as the web's step in Chromium
+      body: copy.history.body,
       onProfile: copy.history.onProfile,
       shown: copy.history.shown,
       title: copy.history.title,

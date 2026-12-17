@@ -91,6 +91,8 @@ public struct ConnectionDetail: Decodable, Sendable, Equatable {
     public let activity: Activity?
     public let latest: Latest?
     public private(set) var notThisShow: NotThisShow?
+    /// What the syncs couldn't settle ("To review"); nil with nothing to review
+    public var review: ConnectionReview?
 
     /// Without one remembered title: Forget's row leaves before the server
     /// answers; the list goes once it's empty

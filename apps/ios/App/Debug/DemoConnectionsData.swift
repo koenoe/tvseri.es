@@ -62,6 +62,7 @@ nonisolated enum DemoConnectionsData {
         "Your watched episodes sync from Netflix and show up here."
       ],
       "surface": "available",
+      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -108,6 +109,7 @@ nonisolated enum DemoConnectionsData {
       },
       "steps": [],
       "surface": "unavailable",
+      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -163,6 +165,7 @@ nonisolated enum DemoConnectionsData {
         "The first sync brings in your Apple TV+ viewing with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
       ],
       "surface": "available",
+      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -218,6 +221,7 @@ nonisolated enum DemoConnectionsData {
         "The first sync takes a few minutes longer while it looks through Paramount+. After that, your watched episodes sync each night and show up here."
       ],
       "surface": "available",
+      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -273,6 +277,7 @@ nonisolated enum DemoConnectionsData {
         "Your watched episodes sync from Prime Video and show up here."
       ],
       "surface": "available",
+      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -328,6 +333,7 @@ nonisolated enum DemoConnectionsData {
         "The first sync takes a few minutes longer while it looks through HBO Max. After that, new episodes sync each night and show up here. A series you start and finish in one go can take up to a week to appear."
       ],
       "surface": "available",
+      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -383,6 +389,7 @@ nonisolated enum DemoConnectionsData {
         "The first sync brings in your iPlayer history with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
       ],
       "surface": "available",
+      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -1097,6 +1104,7 @@ nonisolated enum DemoConnectionsData {
         "Your watched episodes sync from Prime Video and show up here."
       ],
       "surface": "available",
+      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -1152,6 +1160,7 @@ nonisolated enum DemoConnectionsData {
         "Your watched episodes sync from Netflix and show up here."
       ],
       "surface": "available",
+      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -1207,6 +1216,7 @@ nonisolated enum DemoConnectionsData {
         "The first sync takes a few minutes longer while it looks through HBO Max. After that, new episodes sync each night and show up here. A series you start and finish in one go can take up to a week to appear."
       ],
       "surface": "available",
+      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -1262,6 +1272,7 @@ nonisolated enum DemoConnectionsData {
         "The first sync takes a few minutes longer while it looks through Paramount+. After that, your watched episodes sync each night and show up here."
       ],
       "surface": "available",
+      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -1317,6 +1328,7 @@ nonisolated enum DemoConnectionsData {
         "The first sync brings in your Apple TV+ viewing with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
       ],
       "surface": "available",
+      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -1372,6 +1384,7 @@ nonisolated enum DemoConnectionsData {
         "The first sync brings in your iPlayer history with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
       ],
       "surface": "available",
+      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null

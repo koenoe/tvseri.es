@@ -254,6 +254,29 @@ extension WindowSuites {
             #expect(AccessibilityTree.first(in: window) { $0 == setup.action } != nil, "Undo didn't bring the card back")
         }
 
+        /// A service not linked whose syncs remembered titles (`notThisShow`):
+        /// its row opens to those titles and Connect, not the sign-in
+        @Test func aServiceNotLinkedWithRememberedTitlesOpensToThem() async throws {
+            var netflix = try Self.card("connections/none.json", "netflix")
+            netflix["notThisShow"] = 1
+            let page = Self.with(try Self.json("connections/none.json"), netflix)
+            let detail = try Self.json("connection-detail/not-this-show.json")
+            let list = try #require(detail["notThisShow"] as? [String: Any])
+            let model = DemoServices.model(.signedIn, answers: [Self.connections: try Self.text(page), "/api/app/me/connections/netflix": try Self.text(detail)])
+            await model.refresh()
+            var navigation = SettingsNavigation()
+            navigation.open(.connectedApps)
+            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: SnapshotWindow.closed.bar).environment(model), in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            AccessibilityTree.enable()
+            await press(window, "Netflix")
+            let title = try #require(list["title"] as? String)
+            let opened = await SnapshotWindow.frames(until: { AccessibilityTree.first(in: window) { $0.hasPrefix(title) } != nil }, limit: 300)
+            #expect(opened, "the row didn't open to \(title)")
+            #expect(AccessibilityTree.first(in: window) { $0 == netflix["connect"] as? String } != nil, "no Connect on the page")
+            #expect(window.rootViewController?.presentedViewController == nil, "the sign-in opened instead")
+        }
+
         private static func settings(_ page: [String: Any]) async throws -> UIWindow {
             let model = DemoServices.model(.signedIn, answers: [connections: try text(page)])
             await model.refresh()

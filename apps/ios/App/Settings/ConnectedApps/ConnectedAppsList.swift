@@ -151,7 +151,7 @@ struct ConnectedAppsList: View {
             if frontPass != nil { passes(now: now) }
             ConnectionsGroup(title: streamingTitle) {
                 VStack(alignment: .leading, spacing: Spacing.s16) {
-                    ConnectionRows(rows: shownRows.map { card in PassRow(card: card, now: now) { connect(card) } })
+                    ConnectionRows(rows: shownRows.map { card in PassRow(card: card, now: now, opens: opensPage(card)) { press(card) } })
                         // A poll lands on the passes; the rows below stay as drawn
                         .equatable()
                     if let unconnectable = content.unconnectable {
@@ -279,7 +279,7 @@ struct ConnectedAppsList: View {
                 PlexPassBody(plex: plex, detail: data.plexDetail, now: now, writer: plexWriter, page: true)
             }
             .recordsSnapshotFrame("pass-page")
-        } else if let card = content.cards.first(where: { $0.id == id }) {
+        } else if let card = content.cards.first(where: { $0.id == id }), card.state != .none {
             VStack(alignment: .leading, spacing: Spacing.s24) {
                 Pass(face: PassFace(card: card, now: now), depth: .lifted) {
                     PassZone(card: card, kind: PassZoneKind(card: card, linking: false), now: now, pick: pickBinding(card.id)) {
@@ -302,7 +302,43 @@ struct ConnectedAppsList: View {
                 )
             }
             .recordsSnapshotFrame("pass-page")
+        } else if let card = content.cards.first(where: { $0.id == id }), card.state == .none {
+            notLinkedPage(card, now: now)
+                .recordsSnapshotFrame("pass-page")
         }
+    }
+
+    /// A service not linked whose syncs remembered titles: its page is
+    /// Connect and the titles they won't match again (the web's panel)
+    private func notLinkedPage(_ card: ConnectionCard, now: Date) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s24) {
+            // The row it was opened from, standing still
+            PassRowLabel(row: PassRow(card: card, now: now) {}, divider: false, chevron: false)
+                .settingsCard()
+            if let label = card.connect, card.signIn != nil {
+                Button { connect(card) } label: { Text(verbatim: label) }
+                    .buttonStyle(PrimaryCapsule(size: .pass, fullWidth: false))
+            }
+            if let list = data.connectionDetails[card.id]?.notThisShow {
+                ConnectionNotThisShow(list: list, now: now) { item in forget(item, card: card) }
+                    .transition(.opacity)
+            }
+        }
+        .animation(.snappy(duration: 0.24), value: data.connectionDetails[card.id]?.notThisShow == nil)
+    }
+
+    /// A row's press: its sign-in, or (Settings) its page while its syncs
+    /// remembered titles it won't match again
+    private func press(_ card: ConnectionCard) {
+        if opensPage(card) {
+            onOpenPass(card.id)
+        } else {
+            connect(card)
+        }
+    }
+
+    private func opensPage(_ card: ConnectionCard) -> Bool {
+        content.context == .settings && card.state == .none && card.notThisShow > 0
     }
 
     private var plexWriter: PlexWriter {

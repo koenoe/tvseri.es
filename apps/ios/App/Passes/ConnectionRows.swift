@@ -32,8 +32,17 @@ struct ConnectionRows: View, Equatable {
                 .settingsCard()
             }
             ForEach(unavailable) { row in
-                PassRowLabel(row: row, divider: false)
+                if row.opens {
+                    // Its syncs remembered titles: the row leads to them
+                    Button(action: row.action) {
+                        PassRowLabel(row: row, divider: false)
+                    }
+                    .buttonStyle(PassPress(scale: 0.98))
                     .settingsCard()
+                } else {
+                    PassRowLabel(row: row, divider: false)
+                        .settingsCard()
+                }
             }
         }
     }
@@ -48,6 +57,9 @@ struct PassRow: Identifiable {
     let line: String
     var pill: (ConnectionCard.Pill, ConnectionCard.Colours.Pill)?
     var unavailable = false
+    /// It opens its page (the titles its syncs won't match again), even
+    /// where it can't connect here
+    var opens = false
     let action: () -> Void
     /// What it was made from: an equal one makes the same row and the same
     /// action, so a kept action is never stale
@@ -57,11 +69,12 @@ struct PassRow: Identifiable {
     /// The same row on screen, doing the same (each render makes a new
     /// action closure, so the closures can't be compared)
     nonisolated func draws(_ other: PassRow) -> Bool {
-        card == other.card && plex == other.plex && line == other.line
+        card == other.card && plex == other.plex && line == other.line && opens == other.opens
     }
 
-    init(card: ConnectionCard, now: Date, action: @escaping () -> Void) {
+    init(card: ConnectionCard, now: Date, opens: Bool = false, action: @escaping () -> Void) {
         id = card.id
+        self.opens = opens
         name = card.name
         logo = .url(card.logo)
         unavailable = card.surface == .unavailable
@@ -81,9 +94,11 @@ struct PassRow: Identifiable {
     }
 }
 
-private struct PassRowLabel: View {
+struct PassRowLabel: View {
     let row: PassRow
     let divider: Bool
+    /// Off where the row heads its own page
+    var chevron = true
 
     var body: some View {
         HStack(spacing: Spacing.s16) {
@@ -105,7 +120,7 @@ private struct PassRowLabel: View {
                     .fixedSize(horizontal: false, vertical: row.unavailable)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if !row.unavailable {
+            if chevron, !row.unavailable || row.opens {
                 GlyphIcon(glyph: .chevronRight13, size: 13)
                     .foregroundStyle(.white.opacity(0.4))
             }

@@ -131,7 +131,8 @@ struct SettingsModal: View {
             identityFailed: identityFailed,
             data: data,
             onOpenLicence: { item in move { navigation.openLicence(item.id) } },
-            onOpen: { section in move { navigation.open(section) } }
+            onOpen: { section in move { navigation.open(section) } },
+            onHowItWorks: { move { navigation.openHowItWorks() } }
         )
     }
 
@@ -154,6 +155,9 @@ struct SettingsModal: View {
         if case let .licence(id) = navigation.page(split: split),
            let item = Acknowledgement.all.first(where: { $0.id == id }) {
             return item.name
+        }
+        if case .howItWorks = navigation.page(split: split), let words = data.connectedApps?.howItWorks {
+            return words.title
         }
         if !split, case let .section(section) = navigation.page(split: false) {
             return section.title

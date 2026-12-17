@@ -254,8 +254,18 @@ public struct HowItWorks: Decodable, Sendable, Equatable {
             public let sub: String?
         }
 
+        /// The watch history on the service: its words and the services'
+        /// logos (by id, each card's own `logo`)
+        public struct Service: Decodable, Sendable, Equatable {
+            public let line: String
+            public let logos: [String]
+            public let title: String
+        }
+
         public let nodes: [Node]
         public let pills: [Pill]
+        /// Coming with M3; drawn empty until then
+        public let service: Service?
         public let zones: [Zone]
     }
 

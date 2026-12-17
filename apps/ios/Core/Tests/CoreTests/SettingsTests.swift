@@ -201,6 +201,25 @@ struct SettingsTests {
         #expect(navigation.leading(split: true) == .close)
     }
 
+    @Test func howItWorksStacksOnConnectedAppsInEveryPose() {
+        var navigation = SettingsNavigation()
+        navigation.openHowItWorks()
+
+        #expect(navigation.page(split: false) == .howItWorks)
+        #expect(navigation.page(split: true) == .howItWorks)
+        #expect(navigation.leading(split: true) == .back)
+
+        navigation.back()
+
+        #expect(navigation.page(split: false) == .section(.connectedApps))
+        #expect(navigation.leading(split: true) == .close)
+
+        // Another section leaves it
+        navigation.openHowItWorks()
+        navigation.open(.profile)
+        #expect(navigation.page(split: false) == .section(.profile))
+    }
+
     @Test func foldingKeepsWhereTheViewerWas() {
         var navigation = SettingsNavigation()
         // Picked open wide, then folded: the same section, pushed.

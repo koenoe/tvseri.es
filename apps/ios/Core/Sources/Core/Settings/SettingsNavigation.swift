@@ -10,6 +10,8 @@ public struct SettingsNavigation: Equatable, Sendable {
         case section(SettingsSection)
         /// An acknowledgement's licence, over Acknowledgements.
         case licence(String)
+        /// How it works, over Connected apps.
+        case howItWorks
     }
 
     /// The header's leading circle.
@@ -22,6 +24,7 @@ public struct SettingsNavigation: Equatable, Sendable {
     public private(set) var pushed: SettingsSection?
     public private(set) var selected: SettingsSection?
     public private(set) var licence: String?
+    public private(set) var howItWorks = false
     /// Open wide, the list put away for the section's room: open on every
     /// opening of Settings, and only its button moves it
     public private(set) var sidebarHidden = false
@@ -36,6 +39,7 @@ public struct SettingsNavigation: Equatable, Sendable {
         pushed = section
         selected = section
         licence = nil
+        howItWorks = false
     }
 
     public mutating func openLicence(_ name: String) {
@@ -43,9 +47,16 @@ public struct SettingsNavigation: Equatable, Sendable {
         licence = name
     }
 
+    public mutating func openHowItWorks() {
+        open(.connectedApps)
+        howItWorks = true
+    }
+
     public mutating func back() {
         if licence != nil {
             licence = nil
+        } else if howItWorks {
+            howItWorks = false
         } else {
             pushed = nil
         }
@@ -54,6 +65,7 @@ public struct SettingsNavigation: Equatable, Sendable {
     /// Stacked, what covers the list; `nil` at the list.
     public func page(split: Bool) -> Page? {
         if let licence { return .licence(licence) }
+        if howItWorks { return .howItWorks }
         if split { return selected.map(Page.section) }
         return pushed.map(Page.section)
     }
@@ -65,10 +77,10 @@ public struct SettingsNavigation: Equatable, Sendable {
         return sections.first
     }
 
-    /// Open wide the list never leaves, so × stays unless a licence covers
-    /// the pane.
+    /// Open wide the list never leaves, so × stays unless a licence or How
+    /// it works covers the pane.
     public func leading(split: Bool) -> Leading {
-        if licence != nil { return .back }
+        if licence != nil || howItWorks { return .back }
         return !split && pushed != nil ? .back : .close
     }
 }

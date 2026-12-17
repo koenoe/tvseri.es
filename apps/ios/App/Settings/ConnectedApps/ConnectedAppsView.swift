@@ -14,6 +14,8 @@ struct ConnectedAppsView: View {
     let data: SettingsData
     /// The group's hint links to Streaming services, whose order it keeps
     let onOpenServices: () -> Void
+    /// The idle card's How it works: a page over this one
+    let onHowItWorks: () -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.toastCenter) private var toast
@@ -28,9 +30,10 @@ struct ConnectedAppsView: View {
     /// The order the cards were first drawn in, this visit
     @State private var firstSeen: [StableOrder.Item]
 
-    init(data: SettingsData, onOpenServices: @escaping () -> Void) {
+    init(data: SettingsData, onOpenServices: @escaping () -> Void, onHowItWorks: @escaping () -> Void) {
         self.data = data
         self.onOpenServices = onOpenServices
+        self.onHowItWorks = onHowItWorks
         // The kept answer's pick, so its first frame already has it open
         _open = State(initialValue: data.connectedApps?.opens)
         _firstSeen = State(initialValue: data.connectedApps.map(Self.items) ?? [])
@@ -141,6 +144,7 @@ struct ConnectedAppsView: View {
             card: card,
             isOpen: open == card.id,
             now: now,
+            howItWorks: data.connectedApps?.howItWorks.open,
             canConnect: model.me != nil,
             syncing: syncing.contains(card.id),
             onToggle: { toggle(card) },
@@ -149,6 +153,7 @@ struct ConnectedAppsView: View {
                 connecting = Connecting(card: card, signIn: signIn)
             },
             onSyncNow: { scope in syncNow(card, scope: scope) },
+            onHowItWorks: onHowItWorks,
             onDisconnect: {
                 disconnecting = card
                 isDisconnecting = true

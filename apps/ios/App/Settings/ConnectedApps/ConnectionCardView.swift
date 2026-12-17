@@ -7,11 +7,13 @@ struct ConnectionCardView: View {
     let card: ConnectionCard
     let isOpen: Bool
     let now: Date
+    let howItWorks: String?
     let canConnect: Bool
     let syncing: Bool
     let onToggle: () -> Void
     let onConnect: () -> Void
     let onSyncNow: (SyncScopeChoice?) -> Void
+    let onHowItWorks: () -> Void
     let onDisconnect: () -> Void
 
     var body: some View {
@@ -21,10 +23,12 @@ struct ConnectionCardView: View {
                 ConnectionCardBody(
                     card: card,
                     now: now,
+                    howItWorks: howItWorks,
                     canConnect: canConnect,
                     syncing: syncing,
                     onConnect: onConnect,
                     onSyncNow: onSyncNow,
+                    onHowItWorks: onHowItWorks,
                     onDisconnect: onDisconnect
                 )
                     .transition(.opacity.combined(with: .move(edge: .top)))

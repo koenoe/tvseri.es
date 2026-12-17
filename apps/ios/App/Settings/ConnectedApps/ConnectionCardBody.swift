@@ -8,11 +8,14 @@ import SwiftUI
 struct ConnectionCardBody: View {
     let card: ConnectionCard
     let now: Date
+    /// How it works' button, beside Connect while there are steps to follow
+    let howItWorks: String?
     let canConnect: Bool
     /// A Sync now on its way to the server
     let syncing: Bool
     let onConnect: () -> Void
     let onSyncNow: (SyncScopeChoice?) -> Void
+    let onHowItWorks: () -> Void
     let onDisconnect: () -> Void
 
     /// How far back as the member set it; nil: the day first shown
@@ -72,6 +75,16 @@ struct ConnectionCardBody: View {
                 Button(action: onConnect) { Text(verbatim: connect) }
                     .buttonStyle(PrimaryCapsule(size: .sm, fullWidth: false))
                     .disabled(!canConnect)
+            }
+            if let howItWorks, !card.steps.isEmpty {
+                Button(action: onHowItWorks) {
+                    HStack(spacing: Spacing.s6) {
+                        GlyphIcon(glyph: .info14, size: 14)
+                            .accessibilityHidden(true)
+                        Text(verbatim: howItWorks)
+                    }
+                }
+                .buttonStyle(BorderedCapsule(size: .sm))
             }
             if let disconnect = card.disconnect {
                 Button(role: .destructive, action: onDisconnect) { Text(verbatim: disconnect.label) }

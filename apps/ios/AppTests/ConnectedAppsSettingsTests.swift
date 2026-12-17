@@ -208,6 +208,27 @@ extension WindowSuites {
             Self.shoot(window, "settings-\(section.rawValue)-collapsed-wide")
         }
 
+        /// How it works from a card still to connect: its button beside
+        /// Connect opens the page over Connected apps, the drawing in the
+        /// server's words (one element, its sentence), the drawing that
+        /// fits the pose's width
+        @Test(arguments: ["closed", "tall", "wide"])
+        func howItWorksOpensFromACardStillToConnect(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let answer = try Self.contract("connections/none.json")
+            let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8))
+            let window = try await show(pose: pose, answer: answer)
+            defer { window.isHidden = true }
+            let netflix = try #require(await element(in: window) { $0.hasPrefix("Netflix") }, "no Netflix card")
+            _ = netflix.accessibilityActivate()
+            let button = try #require(await element(in: window) { $0 == page.howItWorks.open }, "\(poseName): no How it works beside Connect")
+            _ = button.accessibilityActivate()
+            #expect(await element(in: window) { $0 == page.howItWorks.label } != nil, "\(poseName): the drawing didn't show")
+            _ = await SnapshotWindow.settle()
+            try? await Task.sleep(for: .milliseconds(900))
+            Self.shoot(window, "settings-how-it-works-\(poseName)")
+        }
+
         private static func shoot(_ window: UIWindow, _ name: String) {
             guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
             SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "\(name).png"))

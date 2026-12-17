@@ -261,6 +261,56 @@ describe('GET /api/app/me/connections/:service', () => {
     await expectContract('connection-detail', 'live', body);
   });
 
+  it('draws no activity on a link the service signed out: the card asks to connect again', async () => {
+    const newest = mark(3, NOW - HOUR);
+    answerCard(
+      status({
+        connected: true,
+        lastSyncedAt: NOW - HOUR,
+        recent: [newest],
+        status: 'signed-out',
+        week: [newest],
+      }),
+    );
+    const body = await (await detail()).json();
+    expect(body).toEqual({
+      activity: null,
+      latest: null,
+      notThisShow: null,
+      review: null,
+    });
+    await expectContract('connection-detail', 'signed-out', body);
+  });
+
+  it('keeps the activity of a link whose last sync stopped on the service’s side', async () => {
+    const newest = mark(3, NOW - HOUR);
+    answerCard(
+      status({
+        connected: true,
+        lastSyncedAt: NOW - 3 * HOUR,
+        recent: [newest],
+        status: 'ok',
+        sync: {
+          error: 'failed',
+          films: 0,
+          finishedAt: NOW - HOUR,
+          notThisShow: 0,
+          requestedAt: NOW - 2 * HOUR,
+          skipped: 0,
+          stalled: false,
+          state: 'failed',
+          unresolved: 0,
+          unresolvedOverflow: 0,
+          written: 0,
+        },
+        week: [newest],
+      }),
+    );
+    const body = await (await detail()).json();
+    expect(body.activity).toMatchObject({ latestCount: 1 });
+    await expectContract('connection-detail', 'stopped', body);
+  });
+
   it('lists the remembered wrong matches, kept across a Disconnect', async () => {
     const at = Date.UTC(2026, 9, 2, 20);
     answerCard(status(), [

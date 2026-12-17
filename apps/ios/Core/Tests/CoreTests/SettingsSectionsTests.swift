@@ -50,6 +50,44 @@ struct SettingsSectionsTests {
         #expect(services.countries.contains(.init(code: "NL", name: "Netherlands")))
     }
 
+    @Test func eachRowThatCanSyncReadsAsTheServerDecidedIt() throws {
+        let services = try decode(SettingsServices.self, "app/settings-services/synced.json")
+        let netflix = try #require(services.selected.first { $0.id == 8 })
+        let row = try #require(services.syncRow(for: netflix))
+        // Linked: ↗ to its card, no ×
+        #expect(row.card == "netflix")
+        #expect(row.manage == "Manage Netflix in Connected apps")
+        #expect(row.connect == nil)
+        #expect(row.removable == false)
+        #expect(row.line?.dot == .receiving)
+        #expect(row.line?.words(now: .now) == "Syncing · Robin")
+
+        // A manual sync's date on the device's clock, then its words
+        let disney = try #require(services.syncRows.first { $0.card == "disney" }?.line)
+        let synced = Date(timeIntervalSince1970: (disney.moment?.at ?? 0) / 1000)
+        #expect(disney.words(now: synced, timeZone: .gmt) == "Synced today · manual sync")
+
+        // Plex keeps ×; a service that can't sync has no row
+        #expect(services.syncRows.first { $0.card == "plex" }?.removable == true)
+        let itvx = try #require(services.selected.first { $0.id == 41 })
+        #expect(services.syncRow(for: itvx) == nil)
+        #expect(services.showsSyncNote)
+        #expect(services.syncNote.link == "connected apps")
+
+        // Not linked: Connect to sync beside ×
+        let member = try decode(SettingsServices.self, "app/settings-services/member.json")
+        let unlinked = try #require(member.syncRow(for: netflix))
+        #expect(unlinked.connect == "Connect to sync")
+        #expect(unlinked.removable)
+        #expect(unlinked.line == nil)
+    }
+
+    @Test func theNoteShowsOnlyWhileAServiceThatCanSyncIsListed() throws {
+        var services = try decode(SettingsServices.self, "app/settings-services/synced.json")
+        services.selected = services.selected.filter { $0.connection == nil }
+        #expect(!services.showsSyncNote)
+    }
+
     @Test func aWorkedUsernameHintReadsAsTheServerWordsIt() throws {
         let taken = try decode(UsernameCheck.self, "app/username-check/taken.json")
         #expect(taken == UsernameCheck(canSave: false, message: "tvseri.es/u/avery is taken", tone: .bad))
@@ -310,6 +348,23 @@ struct SettingsSectionsTests {
 
         #expect(model.stored(.settingsServices(region: "GB"))?.selected.map(\.id) == [8, 337])
         #expect(model.stored(.settingsServices(region: "GB"))?.region.code == "GB")
+    }
+
+    // The page is kept re-encoded after a save: its rows' lines must survive it
+    @Test func savingServicesKeepsEachRowsSyncLine() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let page = try Contract.data("app/settings-services/synced.json")
+        let updated = try Contract.data("app/profile-watch-providers/updated.json")
+        await h.server.answerAPI { request in (200, [:], request.httpMethod == "PUT" ? updated : page) }
+        let model = h.model()
+        let read = try await model.load(.settingsServices(region: "GB"))
+
+        _ = try await model.saveWatchProviders([8, 337], region: "GB")
+
+        let kept = try #require(model.stored(.settingsServices(region: "GB")))
+        #expect(kept.syncRows == read.syncRows)
+        #expect(kept.syncNote == read.syncNote)
     }
 
     @Test func savingServicesNamesThePicksFromWhereThePhoneIs() async throws {

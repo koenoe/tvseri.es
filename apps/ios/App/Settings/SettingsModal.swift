@@ -131,6 +131,7 @@ struct SettingsModal: View {
             onOpenLicence: { item in navigation.openLicence(item.id) },
             askedApp: navigation.askedApp,
             onOpen: { section in navigation.open(section) },
+            onOpenConnectedApp: { card in navigation.openConnectedApp(card) },
             onHowItWorks: { navigation.openHowItWorks() }
         )
         .equatable()

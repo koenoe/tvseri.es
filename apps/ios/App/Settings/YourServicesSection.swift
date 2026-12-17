@@ -5,17 +5,29 @@ import SwiftUI
 /// a row by its grip at once, or touch and hold it anywhere to lift it;
 /// its place opens the web's Move menu; × removes. While a row is dragged
 /// the ones it passes step aside, and the drop is one change of the whole
-/// list, saved by the page.
+/// list, saved by the page. A service that can sync says where it stands
+/// and leads to its card in Connected apps (`ServiceOrderRow`); the note
+/// under the list says why a connected one has no ×.
 struct YourServicesSection: View {
     let services: [StreamingService]
     let regionInSentence: String
+    /// The rows that can sync, by service (`SettingsServices.syncRows`)
+    var syncRows: [SettingsServices.SyncRow] = []
+    /// Under the list, while one of the services can sync
+    var note: SettingsServices.SyncNote?
     let onChange: ([StreamingService]) -> Void
     let onRemove: (StreamingService) -> Void
+    /// Connected apps with a service's card open
+    var onOpenCard: (String) -> Void = { _ in }
+    /// Connected apps, from the note's link
+    var onOpenConnectedApps: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var drag: ServiceDrag?
-    /// A row's height: every row has the same parts, so one measures all.
-    @State private var rowHeight: CGFloat = 56
+    /// Each row's own height: a row with a sync line can grow taller with
+    /// the text size than one without, and every row takes the tallest's,
+    /// so the drag's steps stay one row.
+    @State private var rowHeights: [StreamingService.ID: CGFloat] = [:]
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -47,6 +59,9 @@ struct YourServicesSection: View {
             .sensoryFeedback(trigger: drag?.to) { old, new in
                 old != nil && new != nil ? .selection : nil
             }
+            if let note {
+                LinkedNote(glyph: .link16, lead: note.lead, link: note.link, end: ".", action: onOpenConnectedApps)
+            }
         }
     }
 
@@ -56,22 +71,33 @@ struct YourServicesSection: View {
             service: service,
             place: index + 1,
             moves: ServicesShelf.moves(at: index, count: services.count),
+            sync: syncRows.first { $0.id == service.id },
+            height: rowHeight,
             lifted: lifted,
             onMove: { move in onChange(ServicesShelf.moved(services, from: index, move)) },
             onRemove: { onRemove(service) },
+            onOpenCard: onOpenCard,
+            onHeight: { height in
+                if rowHeights[service.id] != height { rowHeights[service.id] = height }
+            },
             drag: ServiceDragHandlers(
                 onLift: { lift(service, from: index) },
                 onMove: { follow($0) },
                 onDrop: { drop(cancelled: $0) }
             )
         )
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowHeight = $0 }
+        .recordsSnapshotFrame("service-row-\(service.id)")
         .scaleEffect(lifted ? 1.03 : 1)
         .offset(y: offset(at: index, lifted: lifted))
         .zIndex(lifted ? 1 : 0)
     }
 
     // MARK: Dragging
+
+    /// Every row's height: the tallest of the rows listed now.
+    private var rowHeight: CGFloat {
+        services.compactMap { rowHeights[$0.id] }.max() ?? 56
+    }
 
     /// Rows apart: one row and the gap below it.
     private var pitch: CGFloat { rowHeight + Spacing.s8 }

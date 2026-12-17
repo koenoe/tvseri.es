@@ -30,17 +30,7 @@ struct ConnectionsGroup<Content: View>: View {
                     }
                 }
                 if let hint {
-                    Button(action: onOpenServices) {
-                        IconLine(.listOrder14, size: 14) {
-                            Text(Self.words(hint))
-                                .kitFont(.meta)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .foregroundStyle(.white.opacity(0.6))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(.isLink)
+                    LinkedNote(glyph: .listOrder14, lead: hint.lead, link: hint.link, action: onOpenServices)
                 }
             }
             content
@@ -70,15 +60,6 @@ struct ConnectionsGroup<Content: View>: View {
                 .foregroundStyle(.white.opacity(0.6))
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    /// "Problems first, then in the order of your streaming services", the
-    /// link's words underlined
-    private static func words(_ hint: ConnectedApps.Groups.Streaming.Hint) -> AttributedString {
-        var link = AttributedString(hint.link)
-        link.underlineStyle = Text.LineStyle(pattern: .solid, color: .white.opacity(0.35))
-        link.foregroundColor = .white.opacity(0.8)
-        return AttributedString(hint.lead + " ") + link
     }
 }
 

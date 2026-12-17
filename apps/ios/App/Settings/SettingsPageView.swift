@@ -19,6 +19,8 @@ struct SettingsPageView: View, Equatable {
     /// The card Connected apps opens on, asked from elsewhere
     var askedApp: String? = nil
     let onOpen: (SettingsSection) -> Void
+    /// Connected apps with a card open: a Your services row's ↗
+    let onOpenConnectedApp: (String) -> Void
     let onHowItWorks: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -35,7 +37,11 @@ struct SettingsPageView: View, Equatable {
         case .section(.passkeys):
             PasskeysSettingsView(data: data)
         case .section(.services):
-            StreamingServicesView(data: data)
+            StreamingServicesView(
+                data: data,
+                onOpenCard: { card in move { onOpenConnectedApp(card) } },
+                onOpenConnectedApps: { move { onOpen(.connectedApps) } }
+            )
         case .section(.connectedApps):
             ConnectedAppsView(
                 data: data,

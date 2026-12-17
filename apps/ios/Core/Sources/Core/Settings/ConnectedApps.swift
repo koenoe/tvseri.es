@@ -156,8 +156,9 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     }
 
     public struct Status: Decodable, Sendable, Equatable {
-        /// The line's mark (the web's `STATE_DOT`)
-        public enum Dot: String, Decodable, Sendable {
+        /// The line's mark (the web's `STATE_DOT`); a Your services row's
+        /// line draws the same marks (`SettingsServices.SyncRow`)
+        public enum Dot: String, Codable, Sendable {
             case dash
             case none
             case paused

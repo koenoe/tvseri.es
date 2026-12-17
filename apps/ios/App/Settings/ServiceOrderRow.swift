@@ -6,14 +6,28 @@ import SwiftUI
 /// and hold anywhere on the row lifts it too (`ServiceDragGesture`). The
 /// place opens the web's Move menu, the way to reorder without dragging;
 /// VoiceOver gets the same moves as actions on the row.
+///
+/// A service that can sync (and TMDB's Plex) says where it stands under its
+/// name, as the server words it (the web's `RowSync`). Linked, it can't be
+/// removed here: ↗ opens its card in Connected apps (Plex keeps ×: the
+/// server sending scrobbles isn't Plex's catalogue). Not linked, Connect to
+/// sync sits beside ×.
 struct ServiceOrderRow: View {
     let service: StreamingService
     let place: Int
     let moves: [ServicesShelf.Move]
+    /// Its line and actions; nil for a plain row
+    let sync: SettingsServices.SyncRow?
+    /// Every row's height, the tallest's: the drag's steps are one row
+    let height: CGFloat
     /// Picked up and following the finger.
     let lifted: Bool
     let onMove: (ServicesShelf.Move) -> Void
     let onRemove: () -> Void
+    /// Connected apps with the row's card open
+    let onOpenCard: (String) -> Void
+    /// The row's own height, before it takes every row's
+    let onHeight: (CGFloat) -> Void
     let drag: ServiceDragHandlers
 
     @Environment(\.legibilityWeight) private var legibility
@@ -32,23 +46,14 @@ struct ServiceOrderRow: View {
                 .accessibilityHidden(true)
             moveMenu
             ServiceLogo(service: service, size: 36)
-            Text(verbatim: service.name)
-                .kitFont(.bodySm, weight: .medium)
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: onRemove) {
-                GlyphIcon(glyph: .close16)
-                    .foregroundStyle(.white.opacity(0.6))
-                    .frame(width: 44, height: 44)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(.removeService(service.name)))
+            nameColumn
+            actions
         }
         .padding(.leading, 2)
         .padding(.trailing, 6)
         .frame(minHeight: 56)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onHeight($0) }
+        .frame(minHeight: height)
         .background {
             // The lift's fill and shadow on a layer below, as the web's:
             // a shadow on the row itself redraws its text offscreen.
@@ -69,6 +74,61 @@ struct ServiceOrderRow: View {
     }
 
     private static let grip = CGSize(width: 30, height: 44)
+
+    /// The name, and under it the line of a service that can sync: its box
+    /// held while it has none (not linked), so the name sits where it would
+    /// with one, as the web's.
+    private var nameColumn: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: service.name)
+                .kitFont(.bodySm, weight: .medium)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+            if let sync {
+                ServiceSyncLine(line: sync.line)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        if let sync, let manage = sync.manage {
+            Button { onOpenCard(sync.card) } label: {
+                GlyphIcon(glyph: .external16)
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    // ↗ is a way somewhere, not a removal: filled
+                    .background(.white.opacity(0.08), in: .rect(cornerRadius: 10))
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: manage))
+            .accessibilityAddTraits(.isLink)
+        }
+        if let sync, let connect = sync.connect {
+            // The plug alone, as the web's phone row, so the name keeps its room
+            Button { onOpenCard(sync.card) } label: {
+                GlyphIcon(glyph: .plug18, size: 13)
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(.white.opacity(0.08), in: .circle)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: "\(connect), \(service.name)"))
+        }
+        if sync?.removable ?? true {
+            Button(action: onRemove) {
+                GlyphIcon(glyph: .close16)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(.removeService(service.name)))
+        }
+    }
 
     /// The place, which opens the Move menu (the web's, on its grip).
     private var moveMenu: some View {
@@ -94,6 +154,34 @@ struct ServiceOrderRow: View {
         }
         .disabled(moves.isEmpty)
         .accessibilityLabel(Text(.moveService(service.name)))
+    }
+}
+
+/// A row's sync line (the web's `RowSyncLine`): one caption line, cut with
+/// an ellipsis, the moment worded on this device's clock; its box held
+/// empty while the service isn't linked.
+private struct ServiceSyncLine: View {
+    let line: SettingsServices.SyncRow.Line?
+
+    var body: some View {
+        Group {
+            if let line {
+                StatusLine(dot: dot(line), text: line.words(now: .now), colour: colour(line), size: .row)
+            } else {
+                Text(verbatim: " ")
+                    .kitFont(.caption)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// A problem's dot is filled red, as its words are (the web's `danger` tone)
+    private func dot(_ line: SettingsServices.SyncRow.Line) -> StatusDot.Kind {
+        line.danger ? .receiving(Color(.danger)) : StatusDot.Kind(line.dot, brand: line.brand)
+    }
+
+    private func colour(_ line: SettingsServices.SyncRow.Line) -> Color {
+        line.danger ? Color(.danger) : .white.opacity(0.6)
     }
 }
 

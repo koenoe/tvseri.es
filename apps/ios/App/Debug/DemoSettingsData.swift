@@ -45,7 +45,12 @@ nonisolated enum DemoSettingsData {
                 line: "\(chosen ? "Chosen by you" : "Detected from your location") · decides which services and release dates you see",
                 name: name
             ),
-            selected: ids.compactMap { id in providers.first { $0.id == id } }
+            selected: ids.compactMap { id in providers.first { $0.id == id } },
+            syncNote: .init(lead: "Connected services stay in your list while they sync. To remove one, disconnect it in", link: "connected apps"),
+            // Nothing connected yet, as the demo's Connected apps
+            syncRows: providers.compactMap { service in
+                service.connection.map { .init(card: $0, connect: "Connect to sync", id: service.id, line: nil, manage: nil, removable: true) }
+            }
         )
         return (try? JSONEncoder().encode(page)) ?? Data()
     }

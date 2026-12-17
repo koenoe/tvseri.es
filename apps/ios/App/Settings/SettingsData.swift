@@ -13,6 +13,10 @@ import Observation
 final class SettingsData {
     var services: SettingsServices?
     private(set) var servicesFailed = false
+    /// Connected apps changed since the page was read (a link, a
+    /// disconnect, Plex, a sync's run): its rows' lines and actions follow
+    /// the links, so the page reads again as it shows
+    private(set) var servicesStale = false
     /// The member's passkeys; a write's answer replaces them.
     var passkeys: Passkeys?
     private(set) var passkeysFailed = false
@@ -78,11 +82,21 @@ final class SettingsData {
             await show(kept)
         }
         do {
-            await show(try await model.load(.settingsServices()))
+            // Read after Connected apps changed: never a read that left before
+            let stale = servicesStale
+            await show(try await model.load(.settingsServices(), joining: !stale))
+            if stale { servicesStale = false }
             servicesFailed = false
         } catch {
             servicesFailed = services == nil
         }
+    }
+
+    /// The page as it shows: read again only when Connected apps changed
+    /// since (Settings read it as it opened)
+    func refreshStaleServices(_ model: AppModel) async {
+        guard servicesStale, model.phase == .signedIn else { return }
+        await loadServices(model)
     }
 
     /// An answer, its logos warmed first (`ServiceLogoWarm`).
@@ -124,6 +138,8 @@ extension SettingsData {
             await logos?(logos: kept.cards.map(\.logo))
             connectedApps = kept
         }
+        // A write's read (`joining: false`): the services' rows follow it
+        if !joining { servicesStale = true }
         do {
             let page = try await model.loadConnectedApps(joining: joining)
             // An unchanged answer (a poll's 304) draws nothing
@@ -168,6 +184,7 @@ extension SettingsData {
     /// follows Plex's state, "Plex waiting", "Plex paused")
     func plexWritten(_ reply: PlexReply) {
         guard let plex = reply.plex else { return }
+        servicesStale = true
         if connectedApps != nil { connectedApps?.plex = plex }
         if welcomeHistory != nil { welcomeHistory?.plex = plex }
     }

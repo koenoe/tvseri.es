@@ -12,6 +12,9 @@ struct FinishSettingUpRow: View {
     @Environment(\.openWelcome) private var openWelcome
     @Environment(\.kitWide) private var kitWide
     @Environment(\.redactionReasons) private var redactionReasons
+    @Environment(AppModel.self) private var model
+    @Environment(\.toastCenter) private var toast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The eyebrow title's snapshot frame.
     static let titleFrameName = "finish-setting-up-title"
@@ -69,6 +72,15 @@ struct FinishSettingUpRow: View {
         }
         .padding(kitWide ? Spacing.s24 : Spacing.s20)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // After the CTA in reading order: drawn last
+        .overlay(alignment: .topTrailing) {
+            if let close = setup.close, !isGhost {
+                // Centred on the eyebrow's first line: padding + 12 down
+                SetupCloseButton(label: close.label) { closeSetup(close) }
+                    .padding(.top, kitWide ? 22 : 18)
+                    .padding(.trailing, kitWide ? 16 : 12)
+            }
+        }
         .background {
             ZStack {
                 if !isGhost {
@@ -115,6 +127,8 @@ struct FinishSettingUpRow: View {
             SetupBars(bars: setup.bars, next: setup.next, isGhost: isGhost)
         }
 
+        // 36 kept clear on the right for the ×, so the row is picked and
+        // wraps within what's left
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: Spacing.s12) {
                 title
@@ -125,6 +139,18 @@ struct FinishSettingUpRow: View {
                 progress
             }
         }
+        .padding(.trailing, setup.close == nil ? 0 : 36)
+    }
+
+    /// Setup ends for good (spec §1.9): the card leaves as what's under it
+    /// moves up, the toast offers Undo, the stamp is sent at once
+    private func closeSetup(_ close: AppSetup.Close) {
+        withAnimation(reduceMotion ? nil : PassMotion.move) { model.setupClosed = true }
+        toast?.show(close.toast, isError: false, undoLabel: close.undo) { [model, reduceMotion] in
+            withAnimation(reduceMotion ? nil : PassMotion.move) { model.setupClosed = false }
+            await model.stampSetupClosed(false)
+        }
+        Task { await model.stampSetupClosed(true) }
     }
 }
 

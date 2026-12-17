@@ -89,6 +89,22 @@ public struct AppSetup: Decodable, Sendable, Equatable {
         }
     }
 
+    /// The card's close (spec §1.9): ends setup for good, Undo puts it back
+    public struct Close: Decodable, Sendable, Equatable {
+        /// "Close Finish setting up"
+        public var label: String
+        /// "Setup closed. You can connect a service any time in Settings."
+        public var toast: String
+        /// "Undo"
+        public var undo: String
+
+        public init(label: String, toast: String, undo: String) {
+            self.label = label
+            self.toast = toast
+            self.undo = undo
+        }
+    }
+
     /// Step-specific CTA label, e.g. "Add series", "Connect a service".
     public var action: String
     public var bars: [Bar]
@@ -98,6 +114,8 @@ public struct AppSetup: Decodable, Sendable, Equatable {
     public var count: String
     public var doneCount: Int
     public var empty: Empties
+    /// Nil until the server sends it: the card then has no close
+    public var close: Close?
     /// Current username shown in the username preview stage (when known).
     public var handle: String?
     /// Next step headline, e.g. "Bring in your watch history".
@@ -146,7 +164,7 @@ public struct AppSetup: Decodable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case action, bars, body, count, doneCount, empty, handle, heading, line, next, posters, preview, title, total
+        case action, bars, body, close, count, doneCount, empty, handle, heading, line, next, posters, preview, title, total
     }
 
     public init(from decoder: any Decoder) throws {
@@ -158,6 +176,7 @@ public struct AppSetup: Decodable, Sendable, Equatable {
         count = try c.decode(String.self, forKey: .count)
         doneCount = try c.decode(Int.self, forKey: .doneCount)
         empty = try c.decode(Empties.self, forKey: .empty)
+        close = try c.decodeIfPresent(Close.self, forKey: .close)
         handle = try c.decodeIfPresent(String.self, forKey: .handle)
         heading = try c.decode(String.self, forKey: .heading)
         line = try c.decode(String.self, forKey: .line)

@@ -31,6 +31,7 @@ struct HomeScreen: View {
     @Environment(\.spotlightScreenHeight) var hostScreenHeight
     @Environment(\.homeStackCovered) private var stackCovered
     @Environment(\.pose) var pose
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     /// The app's day: a premiere that aired since the answer leaves the page.
     @Environment(\.today) var today
     @Environment(\.openSettings) var openSettings

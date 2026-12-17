@@ -42,6 +42,11 @@ public final class AppModel {
     /// The sign-in that made the account hasn't opened the welcome yet
     /// (`welcomeDue`, `welcomeOpened()`).
     public internal(set) var welcomePending = false
+    /// Finish setting up closed on this device (spec §1.9), ahead of the
+    /// next answers, which no longer carry it; Undo opens it again
+    /// Set by the close itself, inside its animation; `stampSetupClosed`
+    /// sends it
+    public var setupClosed = false
     public internal(set) var signInError: SignInError?
     /// The viewer's series: every screen draws them from here, and every
     /// mark goes through it (`SeriesStore.press`).
@@ -329,6 +334,7 @@ public final class AppModel {
     private func signedOut() {
         me = nil
         welcomePending = false
+        setupClosed = false
         seriesStore.reset()
         homeViewer.reset()
         profileStore.reset()

@@ -21,6 +21,7 @@ struct ProfileOverviewView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The stack's one push (`DiscoverNavigator.open`): a series pushed by
     /// state sat outside the path, and the next link's append (its cast's
     /// person) rebuilt the stack with it back on top.
@@ -128,9 +129,10 @@ struct ProfileOverviewView: View {
         // One block, as the web's one hole: Finish setting up arrives with
         // Up next, so it never pushes the page down later.
         VStack(alignment: .leading, spacing: Spacing.s48) {
-            if let setup = owner.setup {
+            if let setup = owner.setup, !model.setupClosed {
                 FinishSettingUpRow(setup: setup)
                     .recordsSnapshotFrame("overview-setup")
+                    .transition(.setupCard(reduceMotion: reduceMotion))
             }
 
             // The hero alone, as the web's `UpNext` (`LiveOwnerHero`): the

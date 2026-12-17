@@ -33,10 +33,26 @@ extension AppModel {
         await stampWelcome(["usernameChosen": true])
     }
 
-    private func stampWelcome(_ body: [String: Bool]) async {
-        guard phase == .signedIn else { return }
-        _ = try? await sendProfileRequest(WelcomeStamped.self) {
-            try await services.client.put("/api/app/me/welcome", json: body)
+    /// Finish setting up closed for good, or (Undo) opened again, as
+    /// `setupClosed` already shows it on every screen: back as it was when
+    /// the write is refused
+    @discardableResult
+    public func stampSetupClosed(_ closed: Bool) async -> Bool {
+        let stamped = await stampWelcome(["dismissed": closed])
+        if !stamped, setupClosed == closed { setupClosed = !closed }
+        return stamped
+    }
+
+    @discardableResult
+    private func stampWelcome(_ body: [String: Bool]) async -> Bool {
+        guard phase == .signedIn else { return false }
+        do {
+            _ = try await sendProfileRequest(WelcomeStamped.self) {
+                try await services.client.put("/api/app/me/welcome", json: body)
+            }
+            return true
+        } catch {
+            return false
         }
     }
 }

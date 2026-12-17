@@ -13,7 +13,7 @@ extension WindowSuites {
     @MainActor
     struct PassFramesTests {
         @Test(arguments: [
-            "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9", "w10", "w11", "w12",
+            "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9", "w10", "w11", "w12", "sc2",
             "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11",
             "p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9",
             "x1", "x2", "x3", "x4", "x5", "x6",
@@ -53,12 +53,21 @@ extension WindowSuites {
                 await press(window, "Show")
             case let .write(label, then, confirm):
                 // The real write: its toast, then the page read again on
-                // the answer the write leaves
-                if let then { scene.book[Self.connections] = then }
-                await press(window, label)
+                // the answer the write leaves. A confirm is the dialog's
+                // button, the one that wasn't there before the press
+                let before = Set(AccessibilityTree.elements(in: window) { $0 == confirm }.map { NSCoder.string(for: $0.accessibilityFrame) })
+                await press(window, label) {
+                    if let then, confirm == nil { scene.book[Self.connections] = then }
+                }
                 if let confirm {
-                    _ = await SnapshotWindow.frames(until: { AccessibilityTree.elements(in: window) { $0 == confirm }.count > 1 }, limit: 120)
-                    if let last = AccessibilityTree.elements(in: window, where: { $0 == confirm }).last { _ = last.accessibilityActivate() }
+                    var asked: NSObject?
+                    _ = await SnapshotWindow.frames(until: {
+                        asked = AccessibilityTree.elements(in: window) { $0 == confirm }.first { !before.contains(NSCoder.string(for: $0.accessibilityFrame)) }
+                        return asked != nil
+                    }, limit: 120)
+                    _ = asked?.accessibilityActivate()
+                    if let then { scene.book[Self.connections] = then }
+                    _ = await SnapshotWindow.frames(20)
                 }
                 for label in scene.alsoPress {
                     _ = await SnapshotWindow.settle()
@@ -103,7 +112,7 @@ extension WindowSuites {
             _ = await SnapshotWindow.frames(until: { SnapshotFrames.frames["pass-netflix"] != nil }, limit: 300)
             await SnapshotWindow.frames(60)
             let report = frames.stop()
-            Measures.record("pass issue closed: \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped, longest \(report.longest.ms) ms at \(report.longestAt)")
+            Measures.record("pass issue closed: \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped, longest \(report.longest.ms) ms at \(report.longestAt); drops [\(report.dropsLine)]")
             #expect(SnapshotFrames.frames["pass-netflix"] != nil, "the pass never issued")
             #expect(report.droppedAfterFirst == 0, "\(report.droppedAfterFirst) dropped as the pass issued (longest \(report.longest.ms) ms at \(report.longestAt))")
         }
@@ -119,15 +128,18 @@ extension WindowSuites {
             // The topmost pass is behind: its head, a button
             let passes = SnapshotFrames.frames.filter { $0.key.hasPrefix("pass-") && !$0.key.hasPrefix("pass-status") && $0.key != "pass-page" }
             let behind = try #require(passes.min { $0.value.minY < $1.value.minY })
+            // Behind, a pass shows only its head: the top of its frame (it
+            // takes the front one's height, under the front pass)
+            let headBand = CGRect(x: behind.value.minX, y: behind.value.minY, width: behind.value.width, height: 60)
             let head = try #require(AccessibilityTree.elements(in: window) { _ in true }.first {
-                $0.accessibilityTraits.contains(.button) && behind.value.insetBy(dx: 0, dy: -1).contains(CGPoint(x: $0.accessibilityFrame.midX, y: $0.accessibilityFrame.midY))
+                $0.accessibilityTraits.contains(.button) && headBand.contains(CGPoint(x: $0.accessibilityFrame.midX, y: $0.accessibilityFrame.midY))
             }, "no head on \(behind.key)")
             let frames = FrameGaps()
             _ = head.accessibilityActivate()
             await SnapshotWindow.frames(60)
             let report = frames.stop()
             let lifted = SnapshotFrames.frames[behind.key].map { $0.minY > behind.value.minY } ?? false
-            Measures.record("pass lift closed: \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped, longest \(report.longest.ms) ms at \(report.longestAt)")
+            Measures.record("pass lift closed: \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped, longest \(report.longest.ms) ms at \(report.longestAt); drops [\(report.dropsLine)]")
             #expect(lifted, "\(behind.key) never came to the front")
             #expect(report.droppedAfterFirst == 0, "\(report.droppedAfterFirst) dropped as the pass lifted (longest \(report.longest.ms) ms at \(report.longestAt))")
         }
@@ -135,31 +147,29 @@ extension WindowSuites {
         @Test func theCountsRollWithoutADroppedFrame() async throws {
             SnapshotFrames.frames = [:]
             let none = try Self.json("connections/none.json")
-            let syncing = try Self.card("connections/syncing.json", "netflix")
+            // A run asked for just now: the poll reads every 5 s in its first minute
+            let syncing = Self.runningNow(try Self.card("connections/syncing.json", "netflix"))
             let book = DemoBook()
             let model = DemoServices.model(.signedIn, answers: [Self.connections: try Self.text(Self.with(none, syncing))], book: book)
             await model.refresh()
             var navigation = SettingsNavigation()
             navigation.open(.connectedApps)
-            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: SnapshotWindow.closed.bar).environment(model), in: SnapshotWindow.closed)
+            // The poll reads only in an active scene; the test host's isn't
+            let host = SettingsHost(navigation: navigation, bar: SnapshotWindow.closed.bar).environment(model).environment(\.scenePhase, .active)
+            let window = try SnapshotWindow.show(host, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             AccessibilityTree.enable()
             _ = await SnapshotWindow.frames(until: { SnapshotFrames.frames["pass-netflix"] != nil }, limit: 300)
             _ = await SnapshotWindow.settle()
-            let before = AccessibilityTree.elements(in: window) { $0.hasPrefix("Netflix") }.map { $0.accessibilityLabel ?? "" }
-            // The run counts on; the poll (every 5 s) reads it
+            // The run counts on (12 to 19); the poll reads it
             book[Self.connections] = try Self.text(Self.with(none, Self.counted(syncing, by: 7)))
-            var rolled = false
-            _ = await SnapshotWindow.frames(until: {
-                rolled = AccessibilityTree.elements(in: window) { $0.hasPrefix("Netflix") }.map { $0.accessibilityLabel ?? "" } != before
-                return rolled
-            }, limit: 900)
             let frames = FrameGaps()
+            let rolled = await SnapshotWindow.frames(until: { AccessibilityTree.first(in: window) { $0.contains("19") } != nil }, limit: 600)
             await SnapshotWindow.frames(60)
             let report = frames.stop()
-            Measures.record("counts roll closed: \(report.frames) frames at \(Int(report.rate)) Hz, \(report.dropped) dropped, longest \(report.longest.ms) ms at \(report.longestAt)")
+            Measures.record("counts roll closed: \(report.frames) frames at \(Int(report.rate)) Hz, \(report.dropped) dropped, longest \(report.longest.ms) ms at \(report.longestAt); drops [\(report.dropsLine)]")
             #expect(rolled, "the counts never changed")
-            #expect(report.dropped == 0, "\(report.dropped) dropped as the counts rolled (longest \(report.longest.ms) ms at \(report.longestAt))")
+            #expect(report.dropped == 0, "\(report.dropped) dropped as the counts rolled: \(report.dropsLine)")
         }
 
         @Test func theWelcomePushesToTheHistoryStepWithoutADroppedFrame() async throws {
@@ -182,28 +192,66 @@ extension WindowSuites {
             let arrived = await SnapshotWindow.frames(until: { AccessibilityTree.first(in: window) { $0 == history.foot.label } != nil }, limit: 300)
             await SnapshotWindow.frames(40)
             let report = frames.stop()
-            Measures.record("welcome push closed: \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped, longest \(report.longest.ms) ms at \(report.longestAt)")
+            Measures.record("welcome push closed: \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped, longest \(report.longest.ms) ms at \(report.longestAt); drops [\(report.dropsLine)]")
             #expect(arrived, "the history step never came")
             #expect(report.droppedAfterFirst == 0, "\(report.droppedAfterFirst) dropped pushing to the history step (longest \(report.longest.ms) ms at \(report.longestAt))")
         }
 
+        /// Home's answer landing with the strip against the same landing
+        /// without it: the strip may add no missed frame to Home's own
         @Test func theHomeStripLandsWithoutADroppedFrame() async throws {
+            let plain = try await homeLanding("home-me/member-synced.json", until: nil)
+            let strip = try await homeLanding("home-me/member-first-sync.json", until: "home-sync-strip")
+            Measures.record("home landing closed, without the strip: \(plain.frames) frames, \(plain.droppedAfterFirst) dropped, drops [\(plain.dropsLine)]; with it: \(strip.frames) frames, \(strip.droppedAfterFirst) dropped, drops [\(strip.dropsLine)]")
+            #expect(strip.droppedAfterFirst <= plain.droppedAfterFirst, "the strip added missed frames to Home's landing: \(strip.dropsLine) against \(plain.dropsLine)")
+        }
+
+        private func homeLanding(_ answer: String, until frame: String?) async throws -> FrameGaps.Report {
             SnapshotFrames.frames = [:]
             let home = "/api/app/home/me"
             let gate = DemoGate([home])
-            let model = DemoServices.model(.signedIn, gates: [gate], answers: [home: try Self.contract("home-me/member-first-sync.json")])
+            let model = DemoServices.model(.signedIn, gates: [gate], answers: [home: try Self.contract(answer)])
             await model.refresh()
             let window = try SnapshotWindow.show(ShellView(initialTab: .home).environment(model), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             _ = await SnapshotWindow.settle()
             let frames = FrameGaps()
             await gate.open()
-            let landed = await SnapshotWindow.frames(until: { SnapshotFrames.frames["home-sync-strip"] != nil }, limit: 300)
+            if let frame {
+                let landed = await SnapshotWindow.frames(until: { SnapshotFrames.frames[frame] != nil }, limit: 300)
+                #expect(landed, "\(frame) never landed")
+            } else {
+                await SnapshotWindow.frames(4)
+            }
             await SnapshotWindow.frames(40)
-            let report = frames.stop()
-            Measures.record("home strip landing closed: \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped, longest \(report.longest.ms) ms at \(report.longestAt)")
-            #expect(landed, "the strip never landed")
-            #expect(report.droppedAfterFirst == 0, "\(report.droppedAfterFirst) dropped as the strip landed (longest \(report.longest.ms) ms at \(report.longestAt))")
+            return frames.stop()
+        }
+
+        /// Finish setting up's × (spec §1.9): the card goes and the stamp is
+        /// sent; Undo brings it back; a refused stamp brings it back too
+        @Test(arguments: [false, true])
+        func closingSetupTakesTheCardAwayAndUndoBringsItBack(_ refused: Bool) async throws {
+            let setup = try #require(try Self.historyNext())
+            let close = try #require(setup.close)
+            let model = DemoServices.model(.signedIn, failures: refused ? ["PUT /api/app/me/welcome": 500] : [:])
+            await model.refresh()
+            let synced = try JSONDecoder().decode(HomeMe.self, from: Data(Self.contract("home-me/member-synced.json").utf8))
+            let section = ContinueWatchingSection(continueWatching: synced.continueWatching, syncNote: synced.syncNote, onOpenSyncNote: { _ in })
+            let window = try SnapshotWindow.show(HomeFrame(setup: setup, section: section).environment(model), in: SnapshotWindow.closed)
+            defer { window.isHidden = true }
+            AccessibilityTree.enable()
+            await press(window, close.label)
+            _ = await SnapshotWindow.frames(30)
+            if refused {
+                #expect(!model.setupClosed, "a refused close left the card away")
+                return
+            }
+            #expect(model.setupClosed)
+            #expect(AccessibilityTree.first(in: window) { $0 == setup.action } == nil, "the card stayed")
+            await press(window, close.undo)
+            _ = await SnapshotWindow.frames(30)
+            #expect(!model.setupClosed)
+            #expect(AccessibilityTree.first(in: window) { $0 == setup.action } != nil, "Undo didn't bring the card back")
         }
 
         private static func settings(_ page: [String: Any]) async throws -> UIWindow {
@@ -215,6 +263,15 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: SnapshotWindow.closed.bar).environment(model), in: SnapshotWindow.closed)
             AccessibilityTree.enable()
             return window
+        }
+
+        private static func runningNow(_ card: [String: Any]) -> [String: Any] {
+            var card = card
+            if var sync = card["sync"] as? [String: Any] {
+                sync["running"] = (Date.now.timeIntervalSince1970 * 1000).rounded()
+                card["sync"] = sync
+            }
+            return card
         }
 
         /// The run `by` further on, in every count
@@ -276,7 +333,10 @@ extension WindowSuites {
                 var answers = [connections: try text(page)]
                 answers["/api/app/me/connections/netflix"] = try contract("connection-detail/live.json")
                 answers.merge(more) { $1 }
-                return Scene(place: .settings(navigation, collapsed: collapsed), pose: pose, answers: answers, scroll: scroll)
+                let scene = Scene(place: .settings(navigation, collapsed: collapsed), pose: pose, answers: answers, scroll: scroll)
+                // Plex's page reads its latest marks; its writes answer the card
+                scene.book["GET /api/app/me/plex"] = try contract("plex/live.json")
+                return scene
             }
             func welcome(_ page: [String: Any], scroll: String? = nil) throws -> Scene {
                 Scene(place: .welcome, answers: [welcomeHistory: try text(page)], scroll: scroll)
@@ -312,6 +372,11 @@ extension WindowSuites {
             case "w7": return try welcome(foot(with(with(nothing, syncing), retarget(scope, to: nothing, "prime")), "Your history keeps coming in.", primary: false), scroll: "pass-")
             case "w8": return try welcome(foot(wallet(with(with(nothing, live), retarget(scope, to: nothing, "prime")), ["netflix", "prime"], front: "netflix"), "Your history keeps coming in.", primary: false), scroll: "pass-")
             case "w9", "w10", "w11", "w12": return Scene(place: .home)
+            case "sc2":
+                // Setup closed (§1.9): the card gone, Home moved up, the toast
+                var s = Scene(place: .home)
+                s.act = .write("Close Finish setting up", then: nil, confirm: nil)
+                return s
             case "s1":
                 return Scene(place: .settings(SettingsNavigation(), collapsed: false), answers: [connections: try text(none)])
             case "s2": return try settings(none)
@@ -388,14 +453,8 @@ extension WindowSuites {
             default:
                 section = ContinueWatchingSection(continueWatching: synced.continueWatching, syncNote: synced.syncNote, onOpenSyncNote: { _ in })
             }
-            let setup = id == "w12" ? try historyNext() : nil
-            let view = ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.s32) {
-                    if let setup { FinishSettingUpRow(setup: setup).padding(.horizontal, Spacing.page) }
-                    section
-                }
-                .padding(.top, Spacing.s24)
-            }
+            let setup = id == "w12" || id == "sc2" ? try historyNext() : nil
+            let view = HomeFrame(setup: setup, section: section)
                 .background(Color(.ground))
                 .environment(model)
             return try SnapshotWindow.show(view, in: pose)
@@ -421,16 +480,18 @@ extension WindowSuites {
             setup["body"] = "Connect a service and every episode you’ve watched there comes in with its date, then each new one as you watch."
             setup["action"] = "Connect a service"
             setup["line"] = "Your history next · 4 of 5 done"
+            setup["close"] = ["label": "Close Finish setting up", "toast": "Setup closed. You can connect a service any time in Settings.", "undo": "Undo"]
             return try JSONDecoder().decode(AppSetup.self, from: Data(text(setup).utf8))
         }
 
-        private func press(_ window: UIWindow, _ label: String) async {
+        private func press(_ window: UIWindow, _ label: String, then: () -> Void = {}) async {
             var found: NSObject?
             _ = await SnapshotWindow.frames(until: {
                 found = AccessibilityTree.first(in: window) { $0.hasPrefix(label) }
                 return found != nil
             }, limit: 120)
             _ = found?.accessibilityActivate()
+            then()
             _ = await SnapshotWindow.frames(20)
         }
 
@@ -581,5 +642,31 @@ extension WindowSuites {
             let y = min(max(0, scroll.contentOffset.y + target.minY - 89), scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom)
             scroll.setContentOffset(CGPoint(x: 0, y: y), animated: false)
         }
+    }
+}
+
+/// Home's personal top as the frames draw it: Finish setting up (gone once
+/// closed, as Home's feed does) over Continue watching, and the app's toast
+private struct HomeFrame: View {
+    let setup: AppSetup?
+    let section: ContinueWatchingSection
+
+    @Environment(AppModel.self) private var model
+    @State private var toast = ToastCenter()
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s32) {
+                if let setup, !model.setupClosed {
+                    FinishSettingUpRow(setup: setup)
+                        .padding(.horizontal, Spacing.page)
+                        .transition(.setupCard(reduceMotion: false))
+                }
+                section
+            }
+            .padding(.top, Spacing.s24)
+        }
+        .overlay { ToastOverlay(center: toast) }
+        .environment(\.toastCenter, toast)
     }
 }

@@ -96,7 +96,7 @@ extension HomeScreen {
 
     private func hasTopPersonal(signedIn: Bool, me: HomeMe?) -> Bool {
         guard signedIn else { return false }
-        return me?.setup != nil || me?.continueWatching != nil
+        return (me?.setup != nil && !model.setupClosed) || me?.continueWatching != nil
             || !(me?.thisWeek.isEmpty ?? true)
             || me?.continueWatchingFailed == true || me?.thisWeekFailed == true
             // The whole read failed: its rows' failed cards (`page`).
@@ -185,7 +185,8 @@ extension HomeScreen {
             // The server's heading, or the last one the device saw; with
             // neither there is no This week row, failed or not.
             let weekHead = me?.thisWeekHead ?? model.homeViewer.slotHint.thisWeekHead
-            let setup = me?.setup
+            // Closed on this device: gone before the next answer drops it
+            let setup = model.setupClosed ? nil : me?.setup
             let hasContinueSlot = me?.continueWatching != nil || me?.syncStrip != nil || continueFailed
             let hasTopHeroCard = setup != nil || hasContinueSlot
             // Finish setting up above the slot while any part is open (the
@@ -195,6 +196,7 @@ extension HomeScreen {
                     .placeholderState(personalLoading && !placeholder)
                     .padding(.horizontal, Spacing.page)
                     .padding(.top, personalTop)
+                    .transition(.setupCard(reduceMotion: reduceMotion))
                     .zIndex(1)
             }
             let continueTop = setup != nil ? pose.sectionGap : personalTop
@@ -253,7 +255,7 @@ extension HomeScreen {
                     .padding(.top, hasTopHeroCard ? pose.sectionGap : personalTop)
                     .zIndex(1)
                 }
-            } else if let me, let setup = me.setup, let head = me.thisWeekHead {
+            } else if let me, let setup = model.setupClosed ? nil : me.setup, let head = me.thisWeekHead {
                 // Nothing coming up while setup is open: the section's own
                 // head and the calm empty state (the web's `ThisWeekEmpty`).
                 VStack(alignment: .leading, spacing: Spacing.headGap) {

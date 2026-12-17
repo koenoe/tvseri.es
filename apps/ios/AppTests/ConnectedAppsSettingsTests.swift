@@ -274,6 +274,46 @@ extension WindowSuites {
             #expect(await element(in: window, where: olderRow) != nil, "\(poseName): pressing again didn't bring the latest back")
         }
 
+        /// Plex under Media server: not connected its steps and Create;
+        /// waiting the URL masked until Show, which reads it and shows it
+        /// whole, the waiting steps and the options; live its activity
+        @Test(arguments: ["none", "plex-wait", "plex-receiving"], ["closed", "wide"])
+        func plexsCardDrawsEachStateAndShowReadsTheURL(_ state: String, _ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let answer = try Self.contract("connections/\(state).json")
+            let plex = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8)).plex)
+            let live = try Self.movedToNow(Self.contract("plex/live.json"))
+            let window = try await show(pose: pose, answer: answer, more: state == "plex-receiving" ? ["/api/app/me/plex": live] : [:])
+            defer { window.isHidden = true }
+            let card = try #require(await element(in: window) { $0.hasPrefix("Plex") }, "\(state) \(poseName): no Plex card")
+            #expect(await element(in: window) { $0.contains("Needs Plex Pass") } != nil, "no group note")
+            _ = card.accessibilityActivate()
+            if let create = plex.create {
+                #expect(await element(in: window) { $0 == create.label } != nil, "\(poseName): no Create")
+            } else {
+                let field = try #require(plex.url)
+                let show = try #require(await element(in: window) { $0 == field.words.show }, "\(state) \(poseName): no Show")
+                let options = try #require(plex.options)
+                #expect(await element(in: window) { $0.hasPrefix(options.pause.title) } != nil, "no Pause")
+                // No play has named an account: the switch is off on Everyone
+                let onlyYou = try #require(await element(in: window) { $0 == options.who.me.label }, "no \(options.who.me.label)")
+                #expect(onlyYou.accessibilityTraits.contains(.notEnabled), "\(state): \(options.who.me.label) can be picked with no account")
+                if state == "plex-receiving" {
+                    let detail = try JSONDecoder().decode(PlexDetail.self, from: Data(live.utf8))
+                    let heading = try #require(detail.activity?.heading)
+                    #expect(await element(in: window) { $0.contains(heading) } != nil, "\(poseName): no activity")
+                }
+                _ = show.accessibilityActivate()
+                let url = try JSONDecoder().decode([String: String].self, from: Data(Self.contract("plex-url/url.json").utf8))["url"] ?? ""
+                #expect(await element(in: window) { $0 == url } != nil, "\(state) \(poseName): Show didn't show the URL")
+                #expect(await element(in: window) { $0 == field.words.hide } != nil, "no Hide")
+            }
+            _ = await SnapshotWindow.settle()
+            Self.scroll(window, to: "connection-plex")
+            _ = await SnapshotWindow.settle()
+            Self.shoot(window, "settings-connected-apps-\(state)-\(poseName)")
+        }
+
         /// Before the first sync, the newest entry the link read; and the
         /// titles a sync won't match, each with Forget
         @Test(arguments: ["closed", "wide"])
@@ -354,6 +394,23 @@ extension WindowSuites {
             return json.replacing(/"at": (\d{13})/) { match in
                 "\"at\": \(Int64((Double(match.output.1) ?? 0) + shift))"
             }
+        }
+
+        /// The page scrolled so a recorded frame's top sits near the top
+        /// (Plex's card is under seven services)
+        private static func scroll(_ window: UIWindow, to frameName: String) {
+            guard let target = SnapshotFrames.frames[frameName] else { return }
+            var scrolls: [UIScrollView] = []
+            func walk(_ view: UIView) {
+                if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height + 1 { scrolls.append(scroll) }
+                view.subviews.forEach(walk)
+            }
+            walk(window)
+            guard let scroll = scrolls.max(by: { $0.contentSize.height < $1.contentSize.height }) else { return }
+            let top = scroll.convert(scroll.bounds, to: window).minY + scroll.adjustedContentInset.top
+            let room = scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height
+            let y = min(max(-scroll.adjustedContentInset.top, scroll.contentOffset.y + target.minY - top - 16), room)
+            scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: y), animated: false)
         }
 
         private static func shoot(_ window: UIWindow, _ name: String) {

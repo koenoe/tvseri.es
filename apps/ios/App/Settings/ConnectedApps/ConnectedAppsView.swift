@@ -73,8 +73,13 @@ struct ConnectedAppsView: View {
         }
         .task(id: openDetailVersion) {
             guard let open else { return }
-            data.paintDetail(model, service: open)
-            await data.loadConnectionDetail(model, service: open, joining: false)
+            if open == Self.plex {
+                data.paintPlexDetail(model)
+                await data.loadPlexDetail(model)
+            } else {
+                data.paintDetail(model, service: open)
+                await data.loadConnectionDetail(model, service: open, joining: false)
+            }
         }
         .onChange(of: running == nil) { wasNil, isNil in
             if !wasNil, isNil { model.connectionRunEnded() }
@@ -141,15 +146,30 @@ struct ConnectedAppsView: View {
         let now = Date.now
         let cards = Dictionary(page.cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let items = StableOrder.arrange(Self.items(page), firstSeen: order)
-        return ConnectionsGroup(group: page.groups.streaming, onOpenServices: onOpenServices) {
-            VStack(alignment: .leading, spacing: Spacing.s16) {
-                ForEach(items, id: \.self) { item in
-                    switch item {
-                    case .divider:
-                        ConnectionsDivider(title: page.words.more)
-                    case let .card(id):
-                        if let card = cards[id] { cardView(card, now: now) }
+        return VStack(alignment: .leading, spacing: Spacing.s32) {
+            ConnectionsGroup(title: page.groups.streaming.title, hint: page.groups.streaming.hint, onOpenServices: onOpenServices) {
+                VStack(alignment: .leading, spacing: Spacing.s16) {
+                    ForEach(items, id: \.self) { item in
+                        switch item {
+                        case .divider:
+                            ConnectionsDivider(title: page.words.more)
+                        case let .card(id):
+                            if let card = cards[id] { cardView(card, now: now) }
+                        }
                     }
+                }
+            }
+            // Plex's group; its card when its status could be read
+            if let plex = page.plex {
+                ConnectionsGroup(title: page.groups.mediaServer.title, note: page.groups.mediaServer.note) {
+                    PlexCardView(
+                        plex: plex,
+                        detail: data.plexDetail,
+                        isOpen: open == Self.plex,
+                        now: now,
+                        writer: PlexWriter(model: model, data: data, toast: toast, unreachable: page.words.unreachable),
+                        onToggle: togglePlex
+                    )
                 }
             }
         }
@@ -185,7 +205,19 @@ struct ConnectedAppsView: View {
     /// changes or a run lands (`detailVersion`), never on every poll
     private var openDetailVersion: String? {
         guard let open else { return nil }
+        if open == Self.plex { return data.connectedApps?.plex?.detailVersion ?? open }
         return data.connectedApps?.cards.first { $0.id == open }?.detailVersion ?? open
+    }
+
+    /// Plex's card in `open`: no service is called that
+    private static let plex = "plex"
+
+    private func togglePlex() {
+        picked = true
+        if open != Self.plex { data.paintPlexDetail(model) }
+        withAnimation(.snappy(duration: 0.24)) {
+            open = open == Self.plex ? nil : Self.plex
+        }
     }
 
     private func toggle(_ card: ConnectionCard) {

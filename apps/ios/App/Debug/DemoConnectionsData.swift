@@ -2,9 +2,10 @@
 import Foundation
 
 /// Connected apps' demo answers: the App API's contract fixtures as they
-/// are (`contract/app/connections*`): nothing connected yet, a link that
-/// works, Sync now queued, a card with no detail, the review's writes, and a Disconnect. Generated from the fixtures; regenerate
-/// rather than edit.
+/// are (`contract/app/connections*`, `plex*`): nothing connected yet, a
+/// link that works, Sync now queued, a card with no detail, the review's
+/// writes, a Disconnect, and Plex's writes. Copied from the fixtures as
+/// they are: copy them again rather than edit.
 nonisolated enum DemoConnectionsData {
     /// `GET /api/app/me/connections`
     static let page = #"""
@@ -339,6 +340,10 @@ nonisolated enum DemoConnectionsData {
     }
   ],
   "groups": {
+    "mediaServer": {
+      "note": "Needs Plex Pass",
+      "title": "Media server"
+    },
     "streaming": {
       "hint": {
         "lead": "Problems first, then in the order of your",
@@ -473,6 +478,18 @@ nonisolated enum DemoConnectionsData {
           "step": 6
         }
       ],
+      "service": {
+        "line": "on the service",
+        "logos": [
+          "netflix",
+          "prime",
+          "bbc",
+          "hbomax",
+          "paramount",
+          "appletv"
+        ],
+        "title": "Watch history"
+      },
       "zones": [
         {
           "label": "THE APP",
@@ -605,6 +622,18 @@ nonisolated enum DemoConnectionsData {
           "step": 5
         }
       ],
+      "service": {
+        "line": "on the service",
+        "logos": [
+          "netflix",
+          "prime",
+          "bbc",
+          "hbomax",
+          "paramount",
+          "appletv"
+        ],
+        "title": "Watch history"
+      },
       "zones": [
         {
           "label": "THE APP",
@@ -628,9 +657,41 @@ nonisolated enum DemoConnectionsData {
     },
     "title": "How it works"
   },
-  "lede": "Your streaming services mark episodes watched here.",
+  "lede": "Your streaming services and media server mark episodes watched here.",
   "more": 4,
   "opens": null,
+  "plex": {
+    "actions": null,
+    "colours": {
+      "brand": "#e5a00d",
+      "ground": "#1f2425",
+      "pill": {
+        "fill": "#e5a00d",
+        "ink": "#1d1400"
+      }
+    },
+    "create": {
+      "label": "Create my Plex URL",
+      "toast": "Created your webhook URL: paste it into Plex. It works within a minute."
+    },
+    "name": "Plex",
+    "options": null,
+    "pill": null,
+    "state": "none",
+    "status": {
+      "at": null,
+      "dot": "none",
+      "strong": false,
+      "text": "Not connected"
+    },
+    "steps": [
+      "Create and copy your URL. It’s yours alone: anyone with it can mark episodes on your profile.",
+      "In Plex: Settings → Webhooks (under your account) → Add Webhook.",
+      "Paste it, Save Changes, and finish any episode: it shows up here."
+    ],
+    "surface": "available",
+    "url": null
+  },
   "summary": "Netflix, Prime Video and more",
   "summaryAt": null,
   "words": {
@@ -712,6 +773,7 @@ nonisolated enum DemoConnectionsData {
           "entries": [
             {
               "key": "8103",
+              "label": "Top Boy: Season 1: Episode 9",
               "row": {
                 "episode": "Episode 9",
                 "season": "Season 1",
@@ -808,7 +870,8 @@ nonisolated enum DemoConnectionsData {
       "what": "Mark the ones you did finish"
     }
   ],
-  "nextCursor": null
+  "nextCursor": null,
+  "order": []
 }
 """#
 
@@ -820,6 +883,101 @@ nonisolated enum DemoConnectionsData {
     "title": "Netflix disconnected: nothing more syncs",
     "undo": null
   }
+}
+"""#
+
+    /// `GET /api/app/me/plex`
+    static let plexDetail = #"""
+{
+  "activity": null
+}
+"""#
+
+    /// `POST`, `PATCH` and `DELETE /api/app/me/plex`
+    static let plexWritten = #"""
+{
+  "plex": {
+    "actions": {
+      "disconnect": {
+        "confirm": "Disconnect Plex",
+        "label": "Disconnect",
+        "message": "Plex stops marking episodes here. What’s already marked stays.",
+        "toast": "Plex disconnected: the URL no longer works"
+      },
+      "newUrl": {
+        "confirm": "Create a new URL",
+        "label": "New URL",
+        "message": "Your current URL stops working straight away. You’ll paste the new one into Plex.",
+        "toast": "New URL created: paste it into Plex. It works within a minute."
+      }
+    },
+    "colours": {
+      "brand": "#e5a00d",
+      "ground": "#1f2425",
+      "pill": {
+        "fill": "#e5a00d",
+        "ink": "#1d1400"
+      }
+    },
+    "create": null,
+    "name": "Plex",
+    "options": {
+      "pause": {
+        "line": "While paused, plays aren’t marked. Handy when someone else watches on your account.",
+        "paused": "Scrobbling paused",
+        "resumed": "Scrobbling resumed",
+        "title": "Pause scrobbling",
+        "undo": "Undo",
+        "on": false
+      },
+      "who": {
+        "all": "Everyone",
+        "choice": "all",
+        "lines": {
+          "all": "Once Plex has sent a play, you can limit it to that account.",
+          "me": "Once Plex has sent a play, you can limit it to that account."
+        },
+        "me": {
+          "accountId": null,
+          "label": "Only you"
+        },
+        "title": "Whose plays count"
+      }
+    },
+    "pill": null,
+    "state": "wait",
+    "status": {
+      "at": null,
+      "dot": "wait",
+      "strong": false,
+      "text": "Waiting for the first scrobble"
+    },
+    "steps": [
+      "Copy your URL. It’s yours alone: anyone with it can mark episodes on your profile.",
+      "In Plex: Settings → Webhooks (under your account) → Add Webhook.",
+      "Paste it, Save Changes, and finish any episode: it shows up here."
+    ],
+    "surface": "available",
+    "url": {
+      "mask": "••••••••••••••••••••••••",
+      "prefix": "https://www.tvseri.es/api/webhooks/scrobble/plex?token=",
+      "words": {
+        "copied": "Copied your Plex webhook URL",
+        "copy": "Copy",
+        "copyFailed": "Couldn’t copy your Plex URL. Try again.",
+        "hide": "Hide",
+        "loadFailed": "Couldn’t load your Plex URL. Try again.",
+        "show": "Show"
+      }
+    }
+  }
+}
+"""#
+
+    /// `POST /api/app/me/plex/url` (a made-up token)
+    static let plexURL = #"""
+{
+  "url": "https://www.tvseri.es/api/webhooks/scrobble/plex?token=not-a-real-token-0000000"
 }
 """#
 }

@@ -28,6 +28,8 @@ final class SettingsData {
     /// show), by service: kept while Settings is up, so a card folded and
     /// opened again paints at once
     private(set) var connectionDetails: [String: ConnectionDetail] = [:]
+    /// Plex's open card's activity, kept the same way
+    private(set) var plexDetail: PlexDetail?
     /// The member (`/me`) didn't load and none is kept: the profile says so
     /// with Try again (the web's `ProfilePage`), not a ghost for good.
     private(set) var meFailed = false
@@ -147,6 +149,25 @@ extension SettingsData {
         connectionDetails[service] = detail
     }
 
+    func paintPlexDetail(_ model: AppModel) {
+        if plexDetail == nil { plexDetail = model.cached(PlexDetail.screen) }
+    }
+
+    func loadPlexDetail(_ model: AppModel) async {
+        guard model.phase == .signedIn else { return }
+        if plexDetail == nil, let kept = await model.restore(PlexDetail.screen) { plexDetail = kept }
+        guard let detail = try? await model.loadPlexDetail(joining: false), detail != plexDetail else { return }
+        plexDetail = detail
+    }
+
+    /// A Plex write's answer: its card in place at once, then the page
+    /// read again for Settings' row line, which follows Plex's state
+    /// ("Plex waiting", "Plex paused")
+    func plexWritten(_ reply: PlexReply, model: AppModel) async {
+        if let plex = reply.plex, connectedApps != nil { connectedApps?.plex = plex }
+        await loadConnectedApps(model, joining: false)
+    }
+
     /// Forget took a row away: the kept detail without it, at once
     func forgot(_ seriesId: Int, title: String, service: String) {
         connectionDetails[service] = connectionDetails[service]?.forgetting(seriesId: seriesId, title: title)
@@ -156,11 +177,6 @@ extension SettingsData {
     func updateReview(_ service: String, _ change: (ConnectionReview) -> ConnectionReview) {
         guard let review = connectionDetails[service]?.review else { return }
         connectionDetails[service]?.review = change(review)
-    }
-
-    /// A refused write: the list as it was
-    func restoreReview(_ review: ConnectionReview, service: String) {
-        connectionDetails[service]?.review = review
     }
 
     /// Forget was refused: the row comes back

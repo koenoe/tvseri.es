@@ -175,6 +175,7 @@ extension AppModel {
 
     private func connectionsChanged(_ service: String) {
         services.screens.remove(ConnectedApps.connectedApps)
+        services.screens.remove(WelcomeHistory.screen)
         services.screens.remove(ConnectionDetail.screen(service))
         homeViewer.scheduleReloadAfterWrite(model: self)
     }

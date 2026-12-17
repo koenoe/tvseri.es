@@ -21,7 +21,7 @@ struct ConnectionCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ConnectionCardHeader(card: card, isOpen: isOpen, now: now, onToggle: onToggle)
+            ConnectionCardHeader(head: ConnectionHead(card: card), isOpen: isOpen, now: now, onToggle: onToggle)
             if isOpen {
                 ConnectionCardBody(
                     card: card,

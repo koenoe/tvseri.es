@@ -10,13 +10,16 @@ import SwiftUI
 struct ConnectionCardSurface: View {
     let colours: ConnectionCard.Colours
     let surface: ConnectionCard.Surface
+    /// The brand's wash; nil: the web's `BRAND_TINT`, or `PALE_TINT` for a
+    /// near-white brand
+    var tint: Tint?
 
     private var connected: Bool { surface == .connected }
     private var unavailable: Bool { surface == .unavailable }
 
     var body: some View {
         let brand = Color(hex: colours.brand, fallback: .white)
-        let tint = Tint(pale: Self.isPale(colours.brand))
+        let tint = tint ?? Tint(pale: Self.isPale(colours.brand))
         let shape = RoundedRectangle(cornerRadius: Self.radius)
         ZStack {
             shape
@@ -50,12 +53,20 @@ struct ConnectionCardSurface: View {
 
     /// The web's `BRAND_TINT` and, for a near-white brand (Apple TV+'s
     /// silver, HBO Max's white), the lighter `PALE_TINT`.
-    private struct Tint {
+    struct Tint {
         let top, mid, end, edge: Double
 
         init(pale: Bool) {
             (top, mid, end, edge) = pale ? (0.10, 0.06, 0.05, 0.20) : (0.20, 0.12, 0.10, 0.30)
         }
+
+        private init(top: Double, mid: Double, end: Double, edge: Double) {
+            (self.top, self.mid, self.end, self.edge) = (top, mid, end, edge)
+        }
+
+        /// Plex's own (the web's `PLEX_BRAND.surface`): gold needs a
+        /// stronger tint than the other brands to read as its colour
+        static let plex = Tint(top: 0.24, mid: 0.14, end: 0.12, edge: 0.35)
     }
 
     private static func isPale(_ hex: String) -> Bool {

@@ -25,10 +25,18 @@ public struct ConnectedApps: Decodable, Sendable, Equatable {
                 public let link: String
             }
 
-            public let hint: Hint
+            /// The order line; the welcome's step has none
+            public let hint: Hint?
             public let title: String
         }
 
+        /// Plex's group: its heading and what Plex needs ("Needs Plex Pass")
+        public struct MediaServer: Decodable, Sendable, Equatable {
+            public let note: String
+            public let title: String
+        }
+
+        public let mediaServer: MediaServer
         public let streaming: Streaming
     }
 
@@ -41,6 +49,9 @@ public struct ConnectedApps: Decodable, Sendable, Equatable {
     public let more: Int
     /// The card open on arrival: the first one the member has to act on
     public let opens: String?
+    /// Plex's card; nil when its status couldn't be read (never "not
+    /// connected")
+    public var plex: PlexCard?
     /// The Settings row's line ("Netflix connected"; an invite when nothing is)
     public let summary: String
     /// Plex's moment after the line, while it alone receives
@@ -161,6 +172,13 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         public let dot: Dot
         public let strong: Bool
         public let text: String
+
+        /// The line with its moment worded on this device's clock (a
+        /// service's card and Plex's alike)
+        public func line(now: Date, timeZone: TimeZone = .current) -> String {
+            guard let at else { return text }
+            return text + RelativeDate.moment(Date(timeIntervalSince1970: at / 1000), now: now, timeZone: timeZone)
+        }
     }
 
     public let colours: Colours
@@ -231,11 +249,6 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         "\(id)|\(state.rawValue)|\(sync?.last?.at ?? 0)"
     }
 
-    /// The status line with its moment worded on this device's clock.
-    public func statusLine(now: Date, timeZone: TimeZone = .current) -> String {
-        guard let at = status.at else { return status.text }
-        return status.text + RelativeDate.moment(Date(timeIntervalSince1970: at / 1000), now: now, timeZone: timeZone)
-    }
 }
 
 /// How it works: the sign-in's path drawn as a diagram, in the app's words

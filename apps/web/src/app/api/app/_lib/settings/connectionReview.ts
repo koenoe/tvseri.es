@@ -28,6 +28,7 @@ import {
   pickedEpisodeLabel,
   pickedSeriesLabel,
   problemGroups,
+  rowLabel,
 } from '@/lib/import/problems';
 import {
   candidateLabel,
@@ -55,10 +56,24 @@ type Item = Group['items'][number];
 /** `{n}` stands for a count the app words as items close */
 const N = '{n}';
 
+/** What a fix sends back, and the row as the list names it */
 const entriesFor = (
   item: ReviewItem,
   entries: ReadonlyArray<ConnectionUnresolved>,
-) => entriesOf(item, entries).map(toReviewEntry);
+): Item['entries'] =>
+  entriesOf(item, entries).map((entry) => {
+    const { key, row, watchedAt } = toReviewEntry(entry);
+    return {
+      key,
+      label: rowLabel({
+        episode: String(row.episode),
+        season: String(row.season),
+        title: row.title,
+      }),
+      row,
+      watchedAt,
+    };
+  });
 
 /**
  * The importer keys one-entry items by their place in the list, which a
@@ -162,13 +177,18 @@ const group = (
   what,
 });
 
-/** Entries as the card's three groups, in its order */
+/**
+ * Entries as the card's three groups, in its order; `closed` are left out,
+ * as the card leaves them (the review-merge rule's folds)
+ */
 export function reviewGroupsAnswer(
   entries: ReadonlyArray<ConnectionUnresolved>,
+  closed: ReadonlySet<string> = new Set(),
 ): Groups {
-  const none = new Set<string>();
-  const { ambiguous, notFound } = problemGroups(reviewProblems(entries, none));
-  const looksWatched = looksWatchedItems(entries, none);
+  const { ambiguous, notFound } = problemGroups(
+    reviewProblems(entries, closed),
+  );
+  const looksWatched = looksWatchedItems(entries, closed);
   return [
     group(
       'ambiguous',

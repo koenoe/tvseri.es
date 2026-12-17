@@ -144,6 +144,24 @@ export const toReviewEntry = ({
   watchedAt,
 }: ConnectionUnresolved): ReviewEntry => ({ key, row, watchedAt });
 
+/** The keys a fix or Skip closed, added to those already closed */
+export const withClosed = (
+  closed: ReadonlySet<string>,
+  keys: ReadonlyArray<string>,
+): ReadonlySet<string> => new Set([...closed, ...keys]);
+
+/**
+ * Entries the matcher asked again (a fix's `open`) replace theirs in place,
+ * so their items keep their places in the list
+ */
+export const withReasked = (
+  entries: ReadonlyArray<ConnectionUnresolved>,
+  open: ReadonlyArray<ConnectionUnresolved>,
+): ReadonlyArray<ConnectionUnresolved> => {
+  const byKey = new Map(open.map((entry) => [entry.key, entry]));
+  return entries.map((entry) => byKey.get(entry.key) ?? entry);
+};
+
 /**
  * Entries a later read brought that the list doesn't hold yet, appended (so
  * the loaded items' indexes stay put); the same list when none are new.

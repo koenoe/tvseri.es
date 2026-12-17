@@ -1,10 +1,15 @@
 import path from 'node:path';
-
+import type { ConnectionUnresolved } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { isFirstSignIn } from '@/auth/firstSignIn';
 import { syncedWhen } from '@/components/up-next/upNextCopy';
 import { formatMoment, type MomentStyle } from '@/lib/connections/relativeTime';
+import {
+  withClosed,
+  withNewEntries,
+  withReasked,
+} from '@/lib/connections/review/serviceReview';
 import { barHeight, dayName, weekOf } from '@/lib/connections/scrobbleWeek';
 import { countdownOf } from '@/lib/format/countdown';
 import { zonedDayKey } from '@/lib/format/date';
@@ -13,7 +18,14 @@ import { memberSince } from '@/lib/profile/memberSince';
 import { formatCountdown } from '@/lib/series/episodes/format';
 import { welcomeStanding, welcomeTileWords } from '@/lib/welcome/standing';
 
+import { reviewGroupsAnswer } from './_lib/settings/connectionReview';
 import { CONTRACT_DIR } from './_lib/testing/contract';
+import {
+  ambiguous,
+  episodeNotFound,
+  REVIEW_PAGE,
+  seriesNotFound,
+} from './_lib/testing/reviewEntries';
 
 /**
  * `contract/rules/relative-date/`: rules the native apps port. Words
@@ -364,6 +376,145 @@ describe('contract/rules/week-bars', () => {
         label: day.label,
       })),
       'week-bars',
+    );
+  });
+});
+
+describe('contract/rules/review-merge', () => {
+  type Entries = ReadonlyArray<ConnectionUnresolved>;
+  /** What comes in: Show more's page, or a fix's or Skip's answer */
+  type Incoming = Readonly<
+    | { kind: 'page'; items: Entries }
+    | { kind: 'write'; closed: ReadonlyArray<string>; open?: Entries }
+  >;
+
+  /** Another title's entries, for the cases that need two */
+  const named = (
+    entry: ConnectionUnresolved,
+    title: string,
+  ): ConnectionUnresolved => ({ ...entry, row: { ...entry.row, title } });
+
+  /**
+   * The web card's own fold (`useServiceReview`): a page's new entries go
+   * after the held ones, a write closes its keys and puts the re-asked
+   * entries in place; the card then regroups what's left
+   */
+  const fold = (held: Entries, incoming: Incoming) => {
+    if (incoming.kind === 'page') {
+      return reviewGroupsAnswer(withNewEntries(held, incoming.items));
+    }
+    return reviewGroupsAnswer(
+      withReasked(held, incoming.open ?? []),
+      withClosed(new Set(), incoming.closed),
+    );
+  };
+
+  /** The incoming answer as the app gets it: a page's groups, or a write's `closed` and `open` */
+  const answered = (incoming: Incoming) =>
+    incoming.kind === 'page'
+      ? { groups: reviewGroupsAnswer(incoming.items), kind: 'page' }
+      : {
+          closed: incoming.closed,
+          kind: 'write',
+          open: reviewGroupsAnswer(incoming.open ?? []),
+        };
+
+  const reasked = (key: string): ConnectionUnresolved => ({
+    ...episodeNotFound(key),
+    episodes: [
+      { episodeNumber: 1, seasonNumber: 1, title: 'One' },
+      { episodeNumber: 2, seasonNumber: 1, title: 'Two' },
+    ],
+    row: { episode: 'Episode 9', season: 'Season 1', title: 'Top Boy' },
+    series: {
+      id: 7,
+      network: 'Netflix',
+      posterImage: null,
+      title: 'Top Boy',
+      year: '2019',
+    },
+  });
+
+  it('merges a page or a write into the held list as the web’s card regroups it', async () => {
+    const table: ReadonlyArray<readonly [string, Entries, Incoming]> = [
+      [
+        'a closed key leaves; an item with no entries left leaves',
+        REVIEW_PAGE,
+        { closed: ['8101', '8104'], kind: 'write' },
+      ],
+      [
+        'a re-asked entry leaves its item for its incoming one, in its own place in the list',
+        [
+          named(seriesNotFound('8100', 'Chapter 1'), 'Alpha'),
+          ambiguous('8101', 'One'),
+          ambiguous('8103', 'Episode 9'),
+          named(seriesNotFound('8106', 'Chapter 1'), 'Omega'),
+        ],
+        { closed: ['8101'], kind: 'write', open: [reasked('8103')] },
+      ],
+      [
+        'a held key asked again keeps its place and takes the new words',
+        [
+          seriesNotFound('8102', 'Chapter 1'),
+          episodeNotFound('8104'),
+          named(seriesNotFound('8106', 'Chapter 1'), 'Omega'),
+        ],
+        { closed: [], kind: 'write', open: [reasked('8104')] },
+      ],
+      [
+        'Which series? stays sorted by most entries first',
+        [
+          ambiguous('8101', 'One'),
+          ambiguous('8103', 'Two'),
+          named(ambiguous('8105', 'One'), 'Skins'),
+        ],
+        {
+          items: [
+            named(ambiguous('8107', 'Two'), 'Skins'),
+            named(ambiguous('8109', 'Three'), 'Skins'),
+          ],
+          kind: 'page',
+        },
+      ],
+      [
+        'a series not found with more than one entry is titled by its query',
+        [seriesNotFound('8102', 'Chapter 1')],
+        { items: [seriesNotFound('8106', 'Chapter 2')], kind: 'page' },
+      ],
+      [
+        'one entry left of a series not found is titled by its row',
+        [
+          seriesNotFound('8102', 'Chapter 1'),
+          seriesNotFound('8106', 'Chapter 2'),
+        ],
+        { closed: ['8102'], kind: 'write' },
+      ],
+      [
+        'a page adds its new items after the held ones, and ignores keys already held',
+        [ambiguous('8101', 'One'), seriesNotFound('8102', 'Chapter 1')],
+        {
+          items: [
+            {
+              ...ambiguous('8101', 'One'),
+              row: { ...ambiguous('8101', 'One').row, title: 'Changed' },
+            },
+            episodeNotFound('8104'),
+            ambiguous('8103', 'Two'),
+          ],
+          kind: 'page',
+        },
+      ],
+    ];
+    await expectRule(
+      'merge',
+      "The review list's items after a later page (kind page: its groups) or a fix's or Skip's answer (kind write: closed and open), merged into the held ones (held: the groups as the app holds them). expected is the web card's own regrouping (withNewEntries, withClosed, withReasked, then problemGroups): the rules in AppConnectionReviewSchema's comment.",
+      table.map(([name, held, incoming]) => ({
+        expected: fold(held, incoming),
+        held: reviewGroupsAnswer(held),
+        incoming: answered(incoming),
+        name,
+      })),
+      'review-merge',
     );
   });
 });

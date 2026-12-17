@@ -14,7 +14,9 @@ import {
   entriesOf,
   type ReviewItem,
   toReviewEntry,
+  withClosed,
   withNewEntries,
+  withReasked,
 } from '@/lib/connections/review/serviceReview';
 import { fixToast, skippedToast } from '@/lib/connections/review/words';
 import {
@@ -22,20 +24,6 @@ import {
   moreUnresolved,
   resolveEntries,
 } from '../reviewActions';
-
-const addKeys = (
-  closed: ReadonlySet<string>,
-  keys: ReadonlyArray<string>,
-): ReadonlySet<string> => new Set([...closed, ...keys]);
-
-/** Entries the matcher asked again replace theirs in place (same index) */
-const replaced = (
-  entries: ReadonlyArray<ConnectionUnresolved>,
-  open: ReadonlyArray<ConnectionUnresolved>,
-) => {
-  const byKey = new Map(open.map((entry) => [entry.key, entry]));
-  return entries.map((entry) => byKey.get(entry.key) ?? entry);
-};
 
 /**
  * Entries are only appended to, so a review item's indexes stay put. A fix or
@@ -56,12 +44,12 @@ export default function useServiceReview(
   const [cursor, setCursor] = useState(page.nextCursor);
   const [seed, setSeed] = useState(page);
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
-  const [shown, closeNow] = useOptimistic(closed, addKeys);
+  const [shown, closeNow] = useOptimistic(closed, withClosed);
   // A Skip all's loaded entries: off the list, but already out of the
   // server's count when it arrives, so never counted against it
   const [swept, setSwept] = useState<ReadonlySet<string>>(new Set());
   const hidden = useMemo(
-    () => (swept.size === 0 ? shown : addKeys(shown, [...swept])),
+    () => (swept.size === 0 ? shown : withClosed(shown, [...swept])),
     [shown, swept],
   );
   // The entries Show more brought: their items open into the list, where
@@ -96,7 +84,7 @@ export default function useServiceReview(
       }
       setEntries((was) => withNewEntries(was, result.data.items));
       setPaged((was) =>
-        addKeys(
+        withClosed(
           was,
           result.data.items.map(({ key }) => key),
         ),
@@ -133,8 +121,8 @@ export default function useServiceReview(
         return;
       }
       const { open, written } = result.data;
-      setClosed((was) => addKeys(was, result.data.closed));
-      setEntries((was) => replaced(was, open));
+      setClosed((was) => withClosed(was, result.data.closed));
+      setEntries((was) => withReasked(was, open));
       moreIfEmptied(new Set(result.data.closed));
       if (result.data.failed) {
         failed(result.data.failed);
@@ -155,7 +143,7 @@ export default function useServiceReview(
         failed(result.error);
         return;
       }
-      setClosed((was) => addKeys(was, result.data.closed));
+      setClosed((was) => withClosed(was, result.data.closed));
       moreIfEmptied(new Set(result.data.closed));
       if (result.data.failed) {
         failed(result.data.failed);
@@ -176,7 +164,7 @@ export default function useServiceReview(
     const keys = items.flatMap((item) =>
       entriesOf(item, entries).map(({ key }) => key),
     );
-    setSwept((was) => addKeys(was, keys));
+    setSwept((was) => withClosed(was, keys));
   };
 
   /** An item Show more brought (its first entry came with a page) */

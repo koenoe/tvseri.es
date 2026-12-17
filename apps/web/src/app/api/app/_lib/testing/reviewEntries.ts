@@ -61,7 +61,7 @@ export const ambiguous = (
   watchedAt: WATCHED_AT,
 });
 
-const seriesNotFound = (
+export const seriesNotFound = (
   key: string,
   episode: string,
 ): ConnectionUnresolved => ({
@@ -71,7 +71,7 @@ const seriesNotFound = (
   watchedAt: WATCHED_AT,
 });
 
-const episodeNotFound = (key: string): ConnectionUnresolved => ({
+export const episodeNotFound = (key: string): ConnectionUnresolved => ({
   episodes: [{ episodeNumber: 1, seasonNumber: 2, title: 'Pilot' }],
   key,
   kind: 'episode-not-found',

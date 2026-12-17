@@ -23,6 +23,7 @@
           "entries": [
             {
               "key": "8101",
+              "label": "Top Boy: Season 1: Episode 1",
               "row": {
                 "episode": "Episode 1",
                 "season": "Season 1",
@@ -32,6 +33,7 @@
             },
             {
               "key": "8103",
+              "label": "Top Boy: Season 1: Episode 2",
               "row": {
                 "episode": "Episode 2",
                 "season": "Season 1",
@@ -64,6 +66,7 @@
           "entries": [
             {
               "key": "8102",
+              "label": "Kingdom of Dreams: Season 1: Chapter 1",
               "row": {
                 "episode": "Chapter 1",
                 "season": "Season 1",
@@ -73,6 +76,7 @@
             },
             {
               "key": "8106",
+              "label": "Kingdom of Dreams: Season 1: Chapter 2",
               "row": {
                 "episode": "Chapter 2",
                 "season": "Season 1",
@@ -103,6 +107,7 @@
           "entries": [
             {
               "key": "8104",
+              "label": "Wednesday: Season 2: Part 1 Recap",
               "row": {
                 "episode": "Part 1 Recap",
                 "season": "Season 2",
@@ -143,6 +148,7 @@
           "entries": [
             {
               "key": "8105",
+              "label": "Severance: Season 2: Goodbye, Mrs. Selvig",
               "row": {
                 "episode": "Goodbye, Mrs. Selvig",
                 "season": "Season 2",

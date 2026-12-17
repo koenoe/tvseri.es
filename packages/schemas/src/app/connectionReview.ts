@@ -12,25 +12,31 @@ import {
  *
  * Items are keyed so pages and fixes merge: `amb:{title}` and `sn:{title}`
  * gather a title's entries (one item however many pages they span),
- * `en:{entryKey}` and `lw:{entryKey}` are one entry each. When a later
- * page or a fix's `open` brings items, as the web's card regroups:
- * - an entry leaves the item it sat in when its key is in a write's
- *   `closed`, or in any incoming item's entries (it was asked again); keys
- *   in neither (a write that stopped part-way) stay where they are;
- * - an incoming item whose key is held keeps the held one's place, takes
- *   the incoming `ask`, `why` and `query`, and its entries after the ones
- *   still held; a new key goes last in its group;
- * - an item left with no entries leaves;
- * - Which series? stays ordered by most entries first (ties keep their
- *   order), as the web sorts it whenever entries arrive;
- * - a `series-not-found` item holding more than one entry is titled by its
- *   `query`; with one, by its row as written (the incoming `title`).
+ * `en:{entryKey}` and `lw:{entryKey}` are one entry each. The app holds the
+ * list as the web's card does: its entries in the order they arrived, each
+ * answered under an item with that item's words.
+ * - A later page: entries whose keys aren't held go after the held ones, in
+ *   the page's order, under their items; a key already held is ignored.
+ * - A write: the keys in `closed` leave; an entry in `open` takes the place
+ *   of the held entry with its key, now under its incoming item. Keys in
+ *   neither (a write that stopped part-way) stay as they are.
+ * The items are then the entries gathered by item key, in each group in the
+ * order of their first entry; Which series? then by most entries first
+ * (ties keep that order). An item's `ask`, `why`, `query` and `title` are
+ * the ones answered with its first entry, except a `series-not-found`
+ * item's title: its `query` with more than one entry, else that entry's
+ * `label`. `contract/rules/review-merge/` replays the web's own regrouping.
  * The counts are the items' entries, worded by `words.items`.
  */
 
 /** An entry as a fix sends it back (`entries` of the resolve input) */
 const AppReviewEntrySchema = v.strictObject({
   key: v.string(),
+  /**
+   * The row as the list names it ("Kingdom of Dreams: Season 1: Chapter
+   * 1"); the app's own, never sent back
+   */
+  label: v.string(),
   row: v.strictObject({
     episode: v.union([v.string(), v.number()]),
     season: v.union([v.string(), v.number()]),

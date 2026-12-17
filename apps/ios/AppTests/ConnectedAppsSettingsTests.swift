@@ -471,7 +471,34 @@ extension WindowSuites {
             SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "\(name).png"))
         }
 
-        /// "Sync since" as the popover draws it, today picked (the month's
+        /// How far back's day folds "Sync since" open under the row, in the
+        /// card, never a sheet or a popover (DESIGN.md, Date panel); a day
+        /// picked folds it away with the day on the button
+        @Test(arguments: ["closed", "tall", "wide"])
+        func theDayFoldsItsPickerOpenInTheCard(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let window = try await show(pose: pose, answer: Self.contract("connections/first-sync.json"))
+            defer { window.isHidden = true }
+            let day = try #require(await element(in: window) { $0.hasPrefix("Sync since ") }, "\(poseName): no day button")
+            let before = day.accessibilityLabel
+            _ = day.accessibilityActivate()
+            #expect(await element(in: window) { $0 == "Previous month" } != nil, "\(poseName): the picker didn't open")
+            #expect(window.rootViewController?.presentedViewController == nil, "\(poseName): the picker presented")
+            await SnapshotWindow.settle()
+            let card = try #require(SnapshotFrames.frames["overlay-surface"], "no card")
+            let month = try #require(AccessibilityTree.first(in: window) { $0 == "Previous month" })
+            let frame = AccessibilityTree.frame(of: month, in: window)
+            #expect(frame.minX >= card.minX - 1 && frame.maxX <= card.maxX + 1, "\(poseName): the picker at \(frame) outside the card \(card)")
+            Self.shoot(window, "settings-connected-apps-since-open-\(poseName)")
+
+            let quick = try #require(AccessibilityTree.first(in: window) { $0 == "1 week ago" }, "\(poseName): no quick day")
+            _ = quick.accessibilityActivate()
+            #expect(await gone(in: window) { $0 == "Previous month" }, "\(poseName): picking a day left the picker open")
+            let after = try #require(AccessibilityTree.first(in: window) { $0.hasPrefix("Sync since ") })
+            #expect(after.accessibilityLabel != before, "\(poseName): the day didn't change")
+        }
+
+        /// "Sync since" as it folds open, today picked (the month's
         /// selected day must read against its tint)
         @Test func theDayPickerReadsWithTodayPicked() async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })

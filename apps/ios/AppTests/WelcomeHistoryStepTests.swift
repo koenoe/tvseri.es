@@ -41,6 +41,37 @@ extension WindowSuites {
             Self.shoot(window, "welcome-history-more-\(poseName)")
         }
 
+        /// How far back's day folds its picker open in the step's card,
+        /// never a popover, and folds it away when tapped again.
+        @Test(arguments: ["closed", "tall", "wide"])
+        func theDayPickerFoldsInPlace(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let answer = try Self.contract("welcome-history/just-linked.json")
+            let model = DemoServices.model(.signedIn, answers: ["/api/app/welcome/history": answer])
+            await model.refresh()
+            let run = WelcomeRun(at: .history, model: model)
+            let window = try SnapshotWindow.show(WelcomeCover(run: run, onClose: {}).environment(model), in: pose)
+            defer { window.isHidden = true }
+            AccessibilityTree.enable()
+            let day = try #require(await element(in: window) { $0.hasPrefix("Sync since ") }, "\(poseName): no day button")
+            _ = day.accessibilityActivate()
+            #expect(await element(in: window) { $0 == "Previous month" } != nil, "\(poseName): the picker didn't open")
+            #expect(window.rootViewController?.presentedViewController == nil, "\(poseName): the picker presented over the step")
+            await SnapshotWindow.settle()
+            Self.shoot(window, "welcome-history-since-\(poseName)")
+            _ = day.accessibilityActivate()
+            #expect(await gone(in: window) { $0 == "Previous month" }, "\(poseName): tapping the day again left the picker open")
+        }
+
+        private func gone(in window: UIWindow, where matches: @escaping (String) -> Bool) async -> Bool {
+            var left = true
+            await SnapshotWindow.frames(until: {
+                left = AccessibilityTree.first(in: window, where: matches) != nil
+                return !left
+            }, limit: 600)
+            return !left
+        }
+
         private static func contract(_ path: String) throws -> String {
             let file = URL(filePath: #filePath)
                 .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

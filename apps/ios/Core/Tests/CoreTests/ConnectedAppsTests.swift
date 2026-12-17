@@ -117,7 +117,7 @@ struct ConnectedAppsTests {
         let page = try Self.decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/signed-out.json"))
         let card = try #require(page.cards.first)
 
-        #expect(page.opens == "netflix")
+        #expect(page.wallet == ConnectedApps.Wallet(front: "netflix", order: ["netflix"]))
         #expect(card.state == .signedOut)
         #expect(card.connect == "Connect again")
         #expect(card.reconnect != nil)

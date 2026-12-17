@@ -214,18 +214,21 @@ struct ConnectedAppsList: View {
         return plex.state != .none && plex.create == nil
     }
 
-    /// The passes' faces, in the order they were connected, Plex last
+    /// The passes' faces in the wallet's order (as they were connected);
+    /// one the answer doesn't have yet, just linked, last
     private func faces(now: Date) -> [PassFace] {
         var faces = passCards.map { PassFace(card: $0, now: now, linking: $0.id == linking) }
         if plexIsPass, let plex = content.plex { faces.append(PassFace(plex: plex, now: now)) }
-        return faces
+        let order = content.wallet.order
+        return faces.sorted { (order.firstIndex(of: $0.id) ?? order.count) < (order.firstIndex(of: $1.id) ?? order.count) }
     }
 
-    /// The pass in front: the member's pick, else the answer's, else the newest
+    /// The pass in front: the member's pick (or the one just linked, until
+    /// the answer read again has it), else the answer's, else the newest
     private var frontPass: String? {
         let ids = passCards.map(\.id) + (plexIsPass ? [PassFace.plex] : [])
         if let front, ids.contains(front) { return front }
-        if let opens = content.opens, ids.contains(opens) { return opens }
+        if let answer = content.wallet.front, ids.contains(answer) { return answer }
         return ids.last
     }
 
@@ -349,7 +352,12 @@ struct ConnectedAppsList: View {
             }
             Task {
                 await reload()
-                withAnimation(PassMotion.move) { linking = nil }
+                // The answer's front from here (the link is its newest
+                // activity, so the pass stays where it is)
+                withAnimation(PassMotion.move) {
+                    linking = nil
+                    if front == service { front = nil }
+                }
             }
         case .cancelled:
             break

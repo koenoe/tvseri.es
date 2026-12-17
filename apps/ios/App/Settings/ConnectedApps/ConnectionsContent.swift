@@ -23,7 +23,7 @@ struct ConnectionsContent {
     let groups: ConnectedApps.Groups
     /// Settings' only: the welcome step connects, it doesn't explain
     let howItWorks: HowItWorks?
-    let opens: String?
+    let wallet: ConnectedApps.Wallet
     let done: String
     let unreachable: String
     /// Settings: "More you can connect", over the rows once a pass is issued
@@ -38,7 +38,7 @@ struct ConnectionsContent {
         plex = page.plex
         groups = page.groups
         howItWorks = page.howItWorks
-        opens = page.opens
+        wallet = page.wallet
         done = page.words.done
         unreachable = page.words.unreachable
         moreTitle = page.words.more
@@ -60,7 +60,7 @@ struct ConnectionsContent {
         plex = history.plex
         groups = history.groups
         howItWorks = nil
-        opens = history.opens
+        wallet = history.wallet
         done = history.words.done
         unreachable = history.words.unreachable
         moreTitle = ""

@@ -34,8 +34,6 @@ public struct ConnectedApps: Decodable, Sendable, Equatable {
     public let groups: Groups
     public let howItWorks: HowItWorks
     public let lede: String
-    /// The card open on arrival: the first one the member has to act on
-    public let opens: String?
     /// Plex's card; nil when its status couldn't be read (never "not
     /// connected")
     public var plex: PlexCard?
@@ -43,7 +41,23 @@ public struct ConnectedApps: Decodable, Sendable, Equatable {
     public let summary: String
     /// Plex's moment after the line, while it alone receives
     public let summaryAt: Moment?
+    public let wallet: Wallet
     public let words: Words
+
+    /// The passes' stack (the server's `walletOf`): `cards` keep the order
+    /// Streaming services shares, so the stack's own order rides apart
+    public struct Wallet: Decodable, Sendable, Equatable {
+        /// In front: the newest activity (a run under way, else the last
+        /// sync, last scrobble or the link itself)
+        public let front: String?
+        /// The linked passes, Plex's `plex` included, as they were connected
+        public let order: [String]
+
+        public init(front: String?, order: [String]) {
+            self.front = front
+            self.order = order
+        }
+    }
 
     public static let connectedApps = Screen<ConnectedApps>(key: "settings-connected-apps", path: "/api/app/me/connections")
 }

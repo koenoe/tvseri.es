@@ -32,15 +32,12 @@ public struct WelcomeHistory: Decodable, Sendable, Equatable {
     public let foot: Foot
     /// The headings; the streaming group has no order line here
     public let groups: ConnectedApps.Groups
-    /// The card that opens on its own: one just linked, waiting for its
-    /// first sync. Settings' `opens` differs on purpose: this step
-    /// connects, it doesn't repair
-    public let opens: String?
     public var plex: PlexCard?
     /// Cards shown before More
     public let shown: Int
     /// The member's services that can't connect yet, worded
     public let unconnectable: String?
+    public let wallet: ConnectedApps.Wallet
     public let words: Words
 
     public static let screen = Screen<WelcomeHistory>(key: "welcome-history", path: "/api/app/welcome/history")

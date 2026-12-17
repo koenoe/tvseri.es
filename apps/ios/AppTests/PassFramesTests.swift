@@ -291,8 +291,16 @@ extension WindowSuites {
             func foot(_ page: [String: Any], _ line: String, primary: Bool) -> [String: Any] {
                 setting(page, "foot", ["label": "Go to Home", "line": line, "primary": primary])
             }
-            let twoLive = with(with(none, live), retarget(live, to: none, "prime"))
+            let twoLive = wallet(with(with(none, live), retarget(live, to: none, "prime")), ["netflix", "prime"], front: "netflix")
             func plex(_ file: String) throws -> Any { try json("connections/\(file).json")["plex"] ?? NSNull() }
+            /// Plex's card from `file`, a pass in front once it has its URL
+            func withPlex(_ page: [String: Any], _ file: String) throws -> [String: Any] {
+                let card = try plex(file)
+                let page = setting(page, "plex", card)
+                guard (card as? [String: Any])?["state"] as? String != "none" else { return page }
+                let order = ((page["wallet"] as? [String: Any])?["order"] as? [String] ?? []).filter { $0 != PassFace.plex } + [PassFace.plex]
+                return wallet(page, order, front: PassFace.plex)
+            }
 
             switch id {
             case "w1": return try welcome(nothing)
@@ -302,7 +310,7 @@ extension WindowSuites {
             case "w5": return try welcome(foot(with(nothing, started), "Your history keeps coming in.", primary: true))
             case "w6": return try welcome(foot(with(nothing, syncing), "Your history keeps coming in.", primary: true))
             case "w7": return try welcome(foot(with(with(nothing, syncing), retarget(scope, to: nothing, "prime")), "Your history keeps coming in.", primary: false), scroll: "pass-")
-            case "w8": return try welcome(foot(with(with(nothing, live), retarget(scope, to: nothing, "prime")), "Your history keeps coming in.", primary: false), scroll: "pass-")
+            case "w8": return try welcome(foot(wallet(with(with(nothing, live), retarget(scope, to: nothing, "prime")), ["netflix", "prime"], front: "netflix"), "Your history keeps coming in.", primary: false), scroll: "pass-")
             case "w9", "w10", "w11", "w12": return Scene(place: .home)
             case "s1":
                 return Scene(place: .settings(SettingsNavigation(), collapsed: false), answers: [connections: try text(none)])
@@ -313,7 +321,7 @@ extension WindowSuites {
             case "s6": return try settings(with(none, started))
             case "s7": return try settings(with(none, syncing))
             case "s8": return try settings(with(with(none, syncing), retarget(scope, to: none, "prime")), scroll: "pass-")
-            case "s9": return try settings(with(with(none, live), retarget(scope, to: none, "prime")), scroll: "pass-")
+            case "s9": return try settings(wallet(with(with(none, live), retarget(scope, to: none, "prime")), ["netflix", "prime"], front: "netflix"), scroll: "pass-")
             case "s10", "x1": return try settings(twoLive)
             case "s11", "x4": return try settings(twoLive, open: "netflix")
             case "p1": return try welcome(nothing, scroll: "plex-group")
@@ -321,30 +329,30 @@ extension WindowSuites {
             case "p3":
                 // Create my Plex URL pressed: its toast, the pass issued
                 var s = try settings(with(none, live), scroll: "pass-")
-                s.act = .write("Plex", then: try text(setting(with(none, live), "plex", try plex("plex-wait"))), confirm: nil)
+                s.act = .write("Plex", then: try text(try withPlex(with(none, live), "plex-wait")), confirm: nil)
                 return s
             case "p4":
-                var s = try settings(setting(with(none, live), "plex", try plex("plex-wait")), scroll: "pass-", more: [plexURL: try contract("plex-url/url.json")])
+                var s = try settings(try withPlex(with(none, live), "plex-wait"), scroll: "pass-", more: [plexURL: try contract("plex-url/url.json")])
                 s.act = .write("Show", then: nil, confirm: nil)
                 s.alsoPress = ["Copy"]
                 return s
-            case "p5": return try settings(setting(with(none, live), "plex", try plex("plex-receiving")), scroll: "pass-")
+            case "p5": return try settings(try withPlex(with(none, live), "plex-receiving"), scroll: "pass-")
             case "p6":
                 // Paused on Plex's page: its toast with Undo, the pass's
                 // switch on and its last scrobble
                 var paused = try plex("plex-paused") as? [String: Any] ?? [:]
                 paused["lastWatched"] = (try plex("plex-receiving") as? [String: Any])?["lastWatched"] ?? NSNull()
-                var s = try settings(setting(with(none, live), "plex", try plex("plex-receiving")), open: PassFace.plex)
-                s.act = .write("Pause scrobbling", then: try text(setting(with(none, live), "plex", paused)), confirm: nil)
+                var s = try settings(try withPlex(with(none, live), "plex-receiving"), open: PassFace.plex)
+                s.act = .write("Pause scrobbling", then: try text(wallet(setting(with(none, live), "plex", paused), ["netflix", PassFace.plex], front: PassFace.plex)), confirm: nil)
                 return s
-            case "p7": return try settings(setting(with(none, live), "plex", try plex("plex-broken")), scroll: "pass-")
+            case "p7": return try settings(try withPlex(with(none, live), "plex-broken"), scroll: "pass-")
             case "p8":
                 // Fixed: a new URL made from the broken pass, then shown
-                var s = try settings(setting(with(none, live), "plex", try plex("plex-broken")), scroll: "pass-", more: [plexURL: try contract("plex-url/url.json")])
-                s.act = .write("Create a new URL", then: try text(setting(with(none, live), "plex", try plex("plex-wait"))), confirm: "Create a new URL")
+                var s = try settings(try withPlex(with(none, live), "plex-broken"), scroll: "pass-", more: [plexURL: try contract("plex-url/url.json")])
+                s.act = .write("Create a new URL", then: try text(try withPlex(with(none, live), "plex-wait")), confirm: "Create a new URL")
                 s.alsoPress = ["Show"]
                 return s
-            case "p9": return try settings(setting(twoLive, "plex", try plex("plex-receiving")))
+            case "p9": return try settings(wallet(setting(twoLive, "plex", try plex("plex-receiving")), ["plex", "netflix", "prime"], front: "netflix"))
             case "x2": return try settings(twoLive, pose: wide, collapsed: true)
             case "x3": return try settings(twoLive, open: "netflix", pose: wide, collapsed: true)
             case "x5": return try settings(twoLive, open: "netflix", pose: wide)
@@ -490,11 +498,21 @@ extension WindowSuites {
         }
 
         /// The page with `card` in its service's place
+        /// The page with `card` in its service's place; linked, it joins the
+        /// wallet last and in front (the newest activity), as the server's
+        /// `walletOf` puts a link just made
         private static func with(_ page: [String: Any], _ card: [String: Any]) -> [String: Any] {
             var page = page
             let cards = (page["cards"] as? [[String: Any]] ?? []).map { $0["id"] as? String == card["id"] as? String ? card : $0 }
             page["cards"] = cards
-            return page
+            guard let id = card["id"] as? String, card["state"] as? String != "none" else { return page }
+            var order = ((page["wallet"] as? [String: Any])?["order"] as? [String] ?? []).filter { $0 != id }
+            order.append(id)
+            return wallet(page, order, front: id)
+        }
+
+        private static func wallet(_ page: [String: Any], _ order: [String], front: String?) -> [String: Any] {
+            setting(page, "wallet", ["front": front as Any? ?? NSNull(), "order": order])
         }
 
         private static func setting(_ page: [String: Any], _ key: String, _ value: Any) -> [String: Any] {

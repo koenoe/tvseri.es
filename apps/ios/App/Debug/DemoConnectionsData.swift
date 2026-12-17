@@ -709,6 +709,7 @@ nonisolated enum DemoConnectionsData {
   "lede": "Your streaming services and media server mark episodes watched here.",
   "more": 4,
   "opens": null,
+  "wallet": {"front": null, "order": []},
   "plex": {
     "actions": null,
     "colours": {
@@ -1395,6 +1396,7 @@ nonisolated enum DemoConnectionsData {
     }
   },
   "opens": null,
+  "wallet": {"front": null, "order": []},
   "plex": {
     "actions": null,
     "colours": {

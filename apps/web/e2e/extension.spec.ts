@@ -5,6 +5,7 @@ import { findOverflow, formatProblems } from './helpers/overflow';
 import { expectParity, parityTable } from './helpers/parity';
 import { prefetched } from './helpers/prefetched';
 import { signInAs } from './helpers/session';
+import { setupAt } from './helpers/setupSteps';
 import { measureParity } from './helpers/shellParity';
 import { expect, type Page, test } from './helpers/test';
 
@@ -113,28 +114,96 @@ test.describe('/extension on a phone', () => {
   });
 });
 
+/**
+ * The extension installed in this browser, signed out of the service: a
+ * Connect's code comes back with why, on the connect step with How it works
+ */
+const withSignedOutExtension = async (page: Page) => {
+  await page.addInitScript(() => {
+    const sendMessage = (
+      _id: string,
+      message: { type: string },
+      reply: (answer: unknown) => void,
+    ) =>
+      reply(
+        message.type === 'ping'
+          ? { installed: true, services: ['netflix'], version: '0.5.6' }
+          : { ok: false, reason: 'signed-out' },
+      );
+    const host = window as unknown as { chrome?: Record<string, unknown> };
+    host.chrome = { ...host.chrome, runtime: { sendMessage } };
+  });
+  const revoked: string[] = [];
+  await page.route('**/api/connections/link-code', async (route) => {
+    const method = route.request().method();
+    if (method === 'DELETE') {
+      revoked.push(method);
+      await route.fulfill({ status: 204 });
+      return;
+    }
+    await route.fulfill({
+      json: { code: '4829', expiresAt: Date.now() + 600_000 },
+      status: 201,
+    });
+  });
+  return revoked;
+};
+
+/** Opens How it works over a Netflix connect step, then shuts it: the code stays out */
+const expectOverConnectStep = async (page: Page) => {
+  const connect = page.getByRole('button', { name: /^Netflix/ });
+  await expectHydrated(connect);
+  await connect.click();
+  const opener = page.getByRole('button', {
+    name: 'How it works (the extension)',
+  });
+  await opener.click();
+  await expect(
+    howItWorks(page).getByRole('img', { name: /How a sign-in moves/ }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(howItWorks(page)).toBeHidden();
+  await expect(opener).toBeFocused();
+  await expect(page.getByText('Your code: 4 8 2 9')).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
+};
+
 // Once anything is connected (rae: Plex), How it works is a row at the
-// wallet's end that opens the drawing in place, on Settings
-test('How it works opens the drawing in place under the wallet', async ({
+// wallet's end; a connect step has its own button. Both open the one dialog,
+// which each page must mount: without it they only changed the hash
+test('How it works opens its dialog from Connected apps’ row and its connect step', async ({
   context,
   page,
 }) => {
+  const revoked = await withSignedOutExtension(page);
   await signInAs(context, 'rae');
   await page.goto('/settings/connected-apps');
   const row = page.getByRole('button', { exact: true, name: 'How it works' });
-  await expect(row).toHaveAttribute('aria-expanded', 'false');
   await expectHydrated(row);
   await row.click();
-  await expect(row).toHaveAttribute('aria-expanded', 'true');
-  const panelId = await row.getAttribute('aria-controls');
   await expect(
-    page
-      .locator(`[id="${panelId}"]`)
-      .getByRole('img', { name: /How a sign-in moves/ }),
+    howItWorks(page).getByRole('img', { name: /How a sign-in moves/ }),
   ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(howItWorks(page)).toBeHidden();
+  await expect(row).toBeFocused();
   expect(new URL(page.url()).pathname).toBe('/settings/connected-apps');
-  await row.click();
-  await expect(row).toHaveAttribute('aria-expanded', 'false');
+
+  await expectOverConnectStep(page);
+  expect(revoked).toEqual([]);
+});
+
+test('How it works opens over the welcome’s connect step', async ({
+  context,
+  page,
+}) => {
+  const revoked = await withSignedOutExtension(page);
+  await signInAs(context, 'nina');
+  await setupAt('nina', 'history');
+  await page.goto('/welcome?step=history');
+  await expectOverConnectStep(page);
+  expect(new URL(page.url()).search).toBe('?step=history');
+  expect(revoked).toEqual([]);
 });
 
 test.describe('/extension from Connected apps', () => {

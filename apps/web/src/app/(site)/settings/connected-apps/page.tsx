@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import PlexSkeleton from '@/components/connections/PlexSkeleton';
 import { RailPairingProvider } from '@/components/connections/rail/RailPairing';
+import { HowItWorksDialog } from '@/components/extension/HowItWorks';
 import StreamedSlot from '@/components/ui/StreamedSlot';
 import { CONNECTIONS_LEDE } from '@/lib/connections/copy';
 import SectionErrorBoundary from '../_components/SectionErrorBoundary';
@@ -97,6 +98,9 @@ export default function Page({ searchParams }: Props) {
           </div>
         </div>
       </section>
+      {/* The wallet's row and a connect step's button open it here, never
+          leaving Settings */}
+      <HowItWorksDialog />
     </RailPairingProvider>
   );
 }

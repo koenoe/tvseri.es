@@ -9,6 +9,7 @@ import ServicePass from '@/components/connections/pass/ServicePass';
 import Wallet from '@/components/connections/pass/Wallet';
 import RowsGroup from '@/components/connections/RowsGroup';
 import { SERVICE_ROWS } from '@/components/connections/serviceRows';
+import { HowItWorksDialog } from '@/components/extension/HowItWorks';
 import { HIT_Y } from '@/components/ui/button/hitArea';
 import ExpandButton, {
   type ExpandLayout,
@@ -167,6 +168,8 @@ export default function HistoryChromiumPanel({
         <WelcomePlex connections={connections} />
       </div>
       <RailSection heading={broughtInHeading} tiles={connections.broughtIn} />
+      {/* For a connect step's button; How it works has no row here */}
+      <HowItWorksDialog />
     </>
   );
 }

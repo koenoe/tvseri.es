@@ -76,17 +76,24 @@ struct SettingsModal: View {
     private var splitBody: some View {
         let shown = navigation.shown(in: rows.sections)
         let page = navigation.page(split: true) ?? shown.map(SettingsNavigation.Page.section)
+        let hidden = navigation.sidebarHidden
         return HStack(alignment: .top, spacing: 0) {
-            if !navigation.sidebarHidden {
-                ScrollView {
-                    list(shown: shown)
-                        .padding(.horizontal, Spacing.s12)
-                        .padding(.top, Spacing.s8)
-                        .padding(.bottom, Spacing.s24)
-                }
-                .frame(width: LibrarySidebarSurface.systemSidebarWidth)
-                .transition(SidebarMotion.transition(reduceMotion: reduceMotion))
+            // Put away, the list stays made: its column closes to nothing
+            // with the list at its own width sliding out at the leading
+            // edge (the Library's look). Removed, its teardown landed in the
+            // spring's last frame and dropped it (17 Dec).
+            ScrollView {
+                list(shown: shown)
+                    .padding(.horizontal, Spacing.s12)
+                    .padding(.top, Spacing.s8)
+                    .padding(.bottom, Spacing.s24)
             }
+            .frame(width: LibrarySidebarSurface.systemSidebarWidth)
+            .frame(width: hidden ? 0 : LibrarySidebarSurface.systemSidebarWidth, alignment: .trailing)
+            .clipped()
+            .opacity(reduceMotion && hidden ? 0 : 1)
+            .accessibilityHidden(hidden)
+            .allowsHitTesting(!hidden)
 
             ScrollView {
                 if let page {
@@ -119,9 +126,10 @@ struct SettingsModal: View {
             split: split,
             shown: shown,
             data: data,
-            onOpen: { section in move { navigation.open(section) } },
+            onOpen: { section in navigation.open(section) },
             onSignIn: { signInActions.ask() }
         )
+        .equatable()
     }
 
     private func pageView(_ page: SettingsNavigation.Page) -> some View {

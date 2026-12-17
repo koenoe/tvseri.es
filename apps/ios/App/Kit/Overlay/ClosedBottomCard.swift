@@ -490,9 +490,12 @@ enum GlassTint {
     case clear
     case dense
 
-    fileprivate var ground: Double {
+    /// The ground's layer over the glass; none at all for the system's
+    /// own, so every other glass card draws as it did before (a layer at
+    /// 0 still made the welcome's held-tall sheet step as it rose, 17 Dec)
+    fileprivate var ground: Double? {
         switch self {
-        case .clear: 0
+        case .clear: nil
         case .dense: 0.9
         }
     }
@@ -505,7 +508,9 @@ struct PanelMaterialFill: View {
     var body: some View {
         Color.clear
             .glassEffect(.regular, in: .rect)
-            .overlay { Color(.ground).opacity(tint.ground) }
+            .overlay {
+                if let ground = tint.ground { Color(.ground).opacity(ground) }
+            }
     }
 }
 
@@ -518,6 +523,8 @@ struct CardLiquidGlassFill: View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius)
         Color.clear
             .glassEffect(.regular, in: shape)
-            .overlay { shape.fill(Color(.ground).opacity(tint.ground)) }
+            .overlay {
+                if let ground = tint.ground { shape.fill(Color(.ground).opacity(ground)) }
+            }
     }
 }

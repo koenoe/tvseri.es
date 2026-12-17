@@ -6,7 +6,12 @@ import SwiftUI
 /// Sign out, then the version. Stacked (closed, held tall) a section row
 /// pushes and carries a chevron; open wide it is a sidebar whose picked row
 /// is marked.
-struct SettingsList: View {
+///
+/// Equal while its rows, form, mark and data are, as `SettingsPageView`:
+/// putting the sidebar away runs the modal's body again, which re-evaluated
+/// every row in the column's first frame. Its actions write the shell's
+/// navigation or ask for sign-in, and the motion is read here when they run.
+struct SettingsList: View, Equatable {
     let rows: SettingsRows
     let split: Bool
     /// Open wide, the section shown beside the list.
@@ -16,9 +21,17 @@ struct SettingsList: View {
     let onSignIn: () -> Void
 
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var askingSignOut = false
 
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.rows == rhs.rows && lhs.split == rhs.split && lhs.shown == rhs.shown && lhs.data === rhs.data
+    }
+
     var body: some View {
+        #if DEBUG
+        let _ = LayoutProbe.hit(.settingsListBody)
+        #endif
         VStack(alignment: .leading, spacing: split ? 14 : Spacing.s24) {
             VStack(alignment: .leading, spacing: 0) {
                 group {
@@ -115,7 +128,7 @@ struct SettingsList: View {
 
     private func sectionRow(_ section: SettingsSection) -> some View {
         let subtitle = subtitle(section)
-        return Button { onOpen(section) } label: {
+        return Button { SettingsMotion.move(reduceMotion: reduceMotion) { onOpen(section) } } label: {
             MenuRowLabel(
                 glyph: section.glyph,
                 title: section.title,

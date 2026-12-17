@@ -198,9 +198,11 @@ extension WindowSuites {
             _ = await SnapshotWindow.settle()
             let list = (LayoutProbe.counts[.connectedAppsBody] ?? 0) - (bodies[.connectedAppsBody] ?? 0)
             let cards = (LayoutProbe.counts[.connectionCardBody] ?? 0) - (bodies[.connectionCardBody] ?? 0)
+            let sidebar = (LayoutProbe.counts[.settingsListBody] ?? 0) - (bodies[.settingsListBody] ?? 0)
             // The cause of a dropped first frame (17 Dec): the toggle
             // re-evaluated the list and every card under it
             #expect(list == 0 && cards == 0, "putting the sidebar away re-evaluated the list \(list)× and the cards \(cards)×")
+            #expect(sidebar == 0, "putting the sidebar away re-evaluated its own rows \(sidebar)×")
             Self.record("settings sidebar collapse: \(collapse.frames) frames at \(Int(collapse.rate)) Hz, \(collapse.dropped) dropped, longest \(collapse.longest.ms) ms at frame \(collapse.longestAt); main thread's longest wait \(wait.ms) ms from \(watch.longestStart.ms) ms")
             #expect(show != nil, "no Show menu once collapsed")
             #expect(AccessibilityTree.first(in: window, where: { $0.hasPrefix("Profile") }) == nil, "the list stayed")
@@ -582,7 +584,6 @@ extension WindowSuites {
 
             let clock = ContinuousClock()
             let tapped = clock.now
-            let frames = FrameGaps()
             let watch = MainThreadWatch("sign-in slide")
             host.shown = true
             var coordinator: UIViewControllerTransitionCoordinator?
@@ -591,6 +592,11 @@ extension WindowSuites {
                 return coordinator != nil
             }, limit: 600)
             let sliding = tapped.duration(to: clock.now)
+            // Counted from the slide's start: before it the cover is made
+            // (its navigation bar and bottom bar, 60 to 110 ms on the
+            // simulator, 17 Dec; a bare cover slides at 20), which a display
+            // tick lands in or not by chance. That wait is recorded below
+            let frames = FrameGaps()
             // Stopped in the slide's own completion: the attach comes a turn
             // after it, so a frame it holds is the attach's, not the slide's
             let transition = try #require(coordinator, "the cover never slid")

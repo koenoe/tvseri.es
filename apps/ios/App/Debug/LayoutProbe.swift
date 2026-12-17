@@ -13,6 +13,9 @@ enum LayoutProbe {
         /// Connected apps' list and its cards (`ConnectedAppsSettingsTests`:
         /// putting Settings' sidebar away re-evaluates none of them).
         case connectedAppsBody, connectionCardBody
+        /// Settings' list (the same test: the sidebar's own toggle
+        /// re-evaluates none of its rows).
+        case settingsListBody
     }
 
     static var counts: [Event: Int] = [:]

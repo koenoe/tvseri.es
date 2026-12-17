@@ -95,7 +95,9 @@ enum DemoServices {
 }
 
 /// Answers a test changes while its page is up (a run counting on, a write
-/// that lands): read before `answers`, a path's latest body each request.
+/// that lands): read before `answers`, a path's latest body each request;
+/// a key may name its method ("GET /api/app/me/plex") where a path's read
+/// and its writes answer differently.
 nonisolated final class DemoBook: @unchecked Sendable {
     private let lock = NSLock()
     private var bodies: [String: String] = [:]
@@ -172,7 +174,7 @@ private struct DemoTransport: HTTPTransport {
         if let status = failures["\(method) \(url.path())"] {
             return (Data(#"{"error":"Demo"}"#.utf8), Self.response(url, status))
         }
-        if let answer = book?[url.path()] ?? answers[url.path()] {
+        if let answer = book?["\(method) \(url.path())"] ?? book?[url.path()] ?? answers[url.path()] {
             return (Data(answer.utf8), Self.response(url, 200))
         }
         if let outage = outages.answer(request) {

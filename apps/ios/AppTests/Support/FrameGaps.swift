@@ -20,6 +20,13 @@ final class FrameGaps: NSObject {
         /// From `init` to the first frame: a main thread held before the
         /// first tick leaves no gap between two frames, so it is here
         let firstFrame: Duration
+        /// Each missed gap: its place (from the first) and length, for a
+        /// failure's message ("12: 34 ms")
+        let drops: [(at: Int, ms: Int)]
+
+        var dropsLine: String {
+            drops.map { "\($0.at): \($0.ms) ms" }.joined(separator: ", ")
+        }
     }
 
     private var link: CADisplayLink?
@@ -48,7 +55,8 @@ final class FrameGaps: NSObject {
             droppedAfterFirst: gaps.dropFirst().filter { $0 > frameDuration * 1.5 }.count,
             longest: .nanoseconds(Int64(longest * 1_000_000_000)),
             longestAt: gaps.firstIndex(of: longest) ?? 0,
-            firstFrame: .nanoseconds(Int64(((firstTick ?? started) - started) * 1_000_000_000))
+            firstFrame: .nanoseconds(Int64(((firstTick ?? started) - started) * 1_000_000_000)),
+            drops: gaps.enumerated().filter { $0.element > frameDuration * 1.5 }.map { (at: $0.offset, ms: Int(($0.element * 1000).rounded())) }
         )
     }
 

@@ -26,6 +26,12 @@ struct HomeSyncStrip: View {
                             .kitFont(.bodySm)
                             .foregroundStyle(.white.opacity(0.85))
                             .lineLimit(1)
+                        Spacer(minLength: 0)
+                        // In the title's row only (the frames' `w9`, `w10`):
+                        // the line under it runs to the strip's edge
+                        GlyphIcon(glyph: .chevronRight16, size: 14)
+                            .foregroundStyle(.white.opacity(0.4))
+                            .frame(width: 14)
                     }
                     .frame(height: 36)
                     HStack(spacing: Spacing.s12) {
@@ -40,9 +46,6 @@ struct HomeSyncStrip: View {
                     .frame(height: 48, alignment: .leading)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                GlyphIcon(glyph: .chevronRight16, size: 14)
-                    .foregroundStyle(.white.opacity(0.4))
-                    .frame(width: 14, height: 36)
             }
             .padding(EdgeInsets(top: 12, leading: 14, bottom: 14, trailing: 12))
             .background { PassGround(look: look, rim: 0.12, strip: true) }

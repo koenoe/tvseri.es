@@ -6,8 +6,14 @@ import SwiftUI
 /// status line over a hairline, and a chevron; pressing one opens its
 /// sign-in (Plex: makes its URL). A service that can't connect here sits
 /// in a card of its own after them, its pill and note under its name.
-struct ConnectionRows: View {
+/// Equal by what the rows draw: a poll's answer that leaves them as they
+/// were skips their bodies (`.equatable()` where it's placed).
+struct ConnectionRows: View, Equatable {
     let rows: [PassRow]
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.rows.elementsEqual(rhs.rows) { $0.draws($1) }
+    }
 
     var body: some View {
         let available = rows.filter { !$0.unavailable }
@@ -43,6 +49,16 @@ struct PassRow: Identifiable {
     var pill: (ConnectionCard.Pill, ConnectionCard.Colours.Pill)?
     var unavailable = false
     let action: () -> Void
+    /// What it was made from: an equal one makes the same row and the same
+    /// action, so a kept action is never stale
+    private var card: ConnectionCard?
+    private var plex: PlexCard?
+
+    /// The same row on screen, doing the same (each render makes a new
+    /// action closure, so the closures can't be compared)
+    nonisolated func draws(_ other: PassRow) -> Bool {
+        card == other.card && plex == other.plex && line == other.line
+    }
 
     init(card: ConnectionCard, now: Date, action: @escaping () -> Void) {
         id = card.id
@@ -52,6 +68,7 @@ struct PassRow: Identifiable {
         line = unavailable ? card.note ?? card.status.line(now: now) : card.status.line(now: now)
         pill = card.pill.map { ($0, card.colours.pill) }
         self.action = action
+        self.card = card
     }
 
     init(plex: PlexCard, now: Date, action: @escaping () -> Void) {
@@ -60,6 +77,7 @@ struct PassRow: Identifiable {
         logo = .mark(.plex)
         line = plex.status.line(now: now)
         self.action = action
+        self.plex = plex
     }
 }
 

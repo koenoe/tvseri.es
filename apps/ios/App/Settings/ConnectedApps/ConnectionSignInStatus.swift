@@ -35,9 +35,11 @@ struct ConnectionSignInStatus: View {
         .background(.white.opacity(0.08), in: .rect(cornerRadius: 16))
         .padding(.horizontal, Spacing.s16)
         .padding(.bottom, Spacing.s8)
-        // The page never shows round the box: the bar's own ground
+        // The page never shows round the box: a solid ground, as the
+        // frames draw it, and one blur fewer in the cover's first frame
+        // (that frame landed late now and then, 27 ms at 60 Hz, 17 Dec)
         .frame(maxWidth: .infinity)
-        .background(.bar)
+        .background(Color(.ground))
         .animation(.snappy(duration: 0.2), value: line)
         .accessibilityElement(children: .combine)
         .onChange(of: line) { _, now in

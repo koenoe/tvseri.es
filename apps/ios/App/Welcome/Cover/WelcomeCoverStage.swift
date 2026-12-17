@@ -60,6 +60,20 @@ struct WelcomeCoverStage: View {
         // arriving) swaps its skeleton in place, never springing the foot
         // and the row in over it.
         .containerBackground(.clear, for: .navigation)
+        // The connect step's answer read a step ahead, so it is in memory
+        // when that step slides in: landing mid-push, its list was built
+        // inside the slide (up to 97 ms frames, 17 Dec)
+        .task(id: session.flow.index) {
+            guard nextPart == .history else { return }
+            await run.settings.loadWelcomeHistory(model)
+        }
+    }
+
+    /// The step a Continue leads to; the opening's is the first
+    private var nextPart: SetupPart? {
+        let steps = session.flow.steps
+        let next = session.flow.index.map { $0 + 1 } ?? 0
+        return steps.indices.contains(next) ? steps[next] : nil
     }
 
     @ViewBuilder

@@ -96,13 +96,21 @@ extension WindowSuites {
             _ = row.accessibilityActivate()
             // The push, then the prewarm's stages at rest: its unseen
             // Netflix pass never reaches VoiceOver beside the real row
-            var heard = 0
+            // (the tree's walk can reach one element twice, by its view and
+            // by its parent's elements: counted once per place on screen)
+            // Read from the frame the push has rested (half a second in)
+            var heard: [String: String] = [:]
+            var frame = 0
             await SnapshotWindow.frames(until: {
-                heard = max(heard, AccessibilityTree.elements(in: window) { $0.hasPrefix("Netflix") }.count)
+                frame += 1
+                guard frame > 30 else { return false }
+                for element in AccessibilityTree.elements(in: window, where: { $0.hasPrefix("Netflix") }) {
+                    heard[NSCoder.string(for: element.accessibilityFrame.integral)] = element.accessibilityLabel ?? ""
+                }
                 return false
             }, limit: 90)
             let report = frames.stop()
-            #expect(heard <= 1, "\(poseName): the prewarm's pass reached VoiceOver (\(heard) Netflix elements)")
+            #expect(heard.count <= 1, "\(poseName): the prewarm's pass reached VoiceOver: \(heard)")
             Measures.record("connected apps push \(poseName): \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped, longest \(report.longest.ms) ms at \(report.longestAt)")
             #expect(PassPrewarmRuns.count == runs + 1, "\(poseName): the prewarm ran \(PassPrewarmRuns.count - runs)×")
             #expect(report.droppedAfterFirst == 0, "\(poseName): \(report.droppedAfterFirst) dropped pushing in and prewarming (longest \(report.longest.ms) ms at \(report.longestAt))")
@@ -708,10 +716,11 @@ extension WindowSuites {
             // Where the main thread's longest wait fell: before the first
             // frame is the cover's build on the tap, inside the slide a stall
             Measures.record("sign-in timeline from the tap: first frame at \(slide.firstFrame.ms) ms, the slide seen running at \(sliding.ms) ms, at rest at \(rested.ms) ms; the longest main-thread wait (\(atRest.wait.ms) ms) began at \(atRest.waitStart.ms) ms")
-            Measures.record("sign-in slide: \(slide.frames) frames at \(Int(slide.rate)) Hz, \(slide.dropped) dropped, longest frame \(slide.longest.ms) ms at frame \(slide.longestAt), longest main-thread wait \(slideWait.ms) ms; inside the slide the longest wait \(atRest.slideWait.ms) ms from \(atRest.slideWaitStart.ms) ms into it; the page made and attached after the slide, its start \(attach.ms) ms")
+            Measures.record("sign-in slide: \(slide.frames) frames at \(Int(slide.rate)) Hz, \(slide.dropped) dropped, longest frame \(slide.longest.ms) ms at frame \(slide.longestAt), longest main-thread wait \(slideWait.ms) ms, drops [\(slide.dropsLine)]; inside the slide the longest wait \(atRest.slideWait.ms) ms from \(atRest.slideWaitStart.ms) ms into it; the page made and attached after the slide, its start \(attach.ms) ms")
             #expect(!attachedEarly, "the page attached inside the slide")
             #expect(slide.frames > 0)
-            #expect(slide.dropped == 0, "\(slide.dropped) frames dropped in the slide (longest \(slide.longest.ms) ms)")
+            // Every frame, the first too: a late first frame is a hitch at 120 Hz
+            #expect(slide.dropped == 0, "\(slide.dropped) frames dropped in the slide: \(slide.dropsLine)")
             #expect(attach < Self.attachBudget, "the page's start grew to \(attach.ms) ms")
             #expect(sliding < Self.slideStartBudget, "the slide started \(sliding.ms) ms after the tap")
         }

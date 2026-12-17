@@ -152,6 +152,8 @@ struct ConnectedAppsList: View {
             ConnectionsGroup(title: streamingTitle) {
                 VStack(alignment: .leading, spacing: Spacing.s16) {
                     ConnectionRows(rows: shownRows.map { card in PassRow(card: card, now: now) { connect(card) } })
+                        // A poll lands on the passes; the rows below stay as drawn
+                        .equatable()
                     if let unconnectable = content.unconnectable {
                         Text(verbatim: unconnectable)
                             .kitFont(.meta)
@@ -175,6 +177,7 @@ struct ConnectedAppsList: View {
             if let plex = content.plex, !plexIsPass {
                 ConnectionsGroup(title: content.groups.mediaServer.title, note: content.groups.mediaServer.note) {
                     ConnectionRows(rows: [PassRow(plex: plex, now: now) { createPlexURL(plex) }])
+                        .equatable()
                 }
                 .recordsSnapshotFrame("plex-group")
             }

@@ -22,14 +22,12 @@ struct SidebarToggleButton: View {
     }
 }
 
-/// How a sidebar column comes and goes when its button is pressed: from
+/// How a sidebar column comes and goes when its button is pressed
+/// (`SidebarColumns`): from
 /// the leading edge, on the Library's curve (a fold swaps it at once)
 enum SidebarMotion {
     static func animation(reduceMotion: Bool) -> Animation {
         reduceMotion ? .easeOut(duration: 0.2) : .snappy(duration: 0.28)
     }
 
-    static func transition(reduceMotion: Bool) -> AnyTransition {
-        reduceMotion ? .opacity : .move(edge: .leading)
-    }
 }

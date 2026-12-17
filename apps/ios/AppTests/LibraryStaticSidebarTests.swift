@@ -408,6 +408,45 @@ extension WindowSuites {
             #expect(await SnapshotWindow.frames(until: { across() == 3 }, limit: 200), "reopened: \(across() ?? 0) across")
         }
 
+        /// Open wide the menu button puts the sidebar away and brings it
+        /// back without a dropped frame: the page laid out at its final
+        /// width at once and the two sliding together (`SidebarColumns`;
+        /// owner, 17 Dec), counted from a still window with nothing of the
+        /// test's own in the frames
+        @Test func openWideTheMenuSlidesAwayAndBackWithoutADroppedFrame() async throws {
+            AccessibilityTree.enable()
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let navigation = LibraryNavigation(selection: .watching)
+            let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: SnapshotWindow.wide)
+            defer { window.isHidden = true }
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("library-identity", in: window.bounds) }, limit: 400), "no menu")
+            _ = await SnapshotWindow.settle()
+            try save(window, "library-sidebar-open-wide")
+            for (step, label) in [("away", "Hide menu"), ("back", "Show menu")] {
+                #expect(AccessibilityTree.element(labelled: label, in: window) != nil, "no \(label)")
+                _ = await SnapshotWindow.settle()
+                let frames = FrameGaps()
+                let watch = MainThreadWatch("library slide")
+                // What the button does (`SidebarToggleButton`): the bar's
+                // item takes no accessibility press in a test window
+                withAnimation(.default) { navigation.toggleMenu() }
+                await SnapshotWindow.frames(40)
+                let report = frames.stop()
+                let wait = watch.stop()
+                #expect(report.dropped == 0, "\(step): \(report.dropped) frames dropped (longest \(report.longest.ms) ms at frame \(report.longestAt); the first frame \(report.firstFrame.ms) ms after the toggle, the main thread's longest wait \(wait.ms) ms)")
+                _ = await SnapshotWindow.settle()
+                if step == "away" {
+                    #expect(!SnapshotFrames.isShown("library-identity", in: window.bounds), "the menu stayed in view")
+                    try save(window, "library-sidebar-collapsed-wide")
+                } else {
+                    #expect(SnapshotFrames.isShown("library-identity", in: window.bounds), "the menu didn't come back")
+                }
+            }
+        }
+
         /// The compact identity's counts line drawn whole: the eye, its 8 pt
         /// gap and the words at their own width.
         private static func countsLineWidth(_ text: String) -> CGFloat {

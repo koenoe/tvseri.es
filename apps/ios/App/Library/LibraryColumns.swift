@@ -22,7 +22,6 @@ struct LibraryColumns: View {
     /// view (`LibraryClosedMenu`), not a panel of the page's own.
     var inTab = false
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
     @Environment(\.tabOnShow) private var tabOnShow
     @Environment(\.libraryIsOwner) private var isOwner
@@ -46,17 +45,16 @@ struct LibraryColumns: View {
 
     var body: some View {
         let roomy = onScreen || width.map { $0 >= Self.besideMinimum } ?? true
-        let beside = layout == .sideBySide && !navigation.panelHiddenWide && roomy
+        let present = layout == .sideBySide && roomy
+        let beside = present && !navigation.panelHiddenWide
         let closedPanel = inTab ? .constant(false) : $navigation.isClosedMenuOpen
-        HStack(spacing: 0) {
-            if beside {
-                LibraryMenu(session: session, facts: facts)
-                    .librarySidebar()
-                    .frame(width: LibrarySidebarSurface.systemSidebarWidth)
-                    .transition(SidebarMotion.transition(reduceMotion: reduceMotion))
-            }
+        // Only the menu button's toggle slides the column; a fold swaps
+        // the form at once.
+        SidebarColumns(present: present, hidden: navigation.panelHiddenWide) {
+            LibraryMenu(session: session, facts: facts)
+                .librarySidebar()
+        } page: {
             LibraryShownPage(destination: navigation.shown, session: session, sidebarBeside: beside)
-                .frame(maxWidth: .infinity)
                 .environment(\.horizontalSizeClass, layout == .collapsed ? .compact : .regular)
                 // The menu over the page is the one thing in reach.
                 .accessibilityHidden(navigation.isMenuOverPage)
@@ -64,9 +62,6 @@ struct LibraryColumns: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onAppear { onScreen = true }
         .onDisappear { onScreen = false }
-        // Only the menu button's toggle animates the column; a fold swaps
-        // the form at once.
-        .animation(SidebarMotion.animation(reduceMotion: reduceMotion), value: navigation.panelHiddenWide)
         // Held tall: the menu over the page at about 60% of it, as Mail's.
         .librarySidePanel(isOpen: $navigation.isMenuOverPage, width: LibrarySidebarSurface.slideOverColumn) {
             LibraryMenu(session: session, facts: facts)

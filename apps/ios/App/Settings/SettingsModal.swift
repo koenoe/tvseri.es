@@ -77,24 +77,14 @@ struct SettingsModal: View {
         let shown = navigation.shown(in: rows.sections)
         let page = navigation.page(split: true) ?? shown.map(SettingsNavigation.Page.section)
         let hidden = navigation.sidebarHidden
-        return HStack(alignment: .top, spacing: 0) {
-            // Put away, the list stays made: its column closes to nothing
-            // with the list at its own width sliding out at the leading
-            // edge (the Library's look). Removed, its teardown landed in the
-            // spring's last frame and dropped it (17 Dec).
+        return SidebarColumns(present: true, hidden: hidden) {
             ScrollView {
                 list(shown: shown)
                     .padding(.horizontal, Spacing.s12)
                     .padding(.top, Spacing.s8)
                     .padding(.bottom, Spacing.s24)
             }
-            .frame(width: LibrarySidebarSurface.systemSidebarWidth)
-            .frame(width: hidden ? 0 : LibrarySidebarSurface.systemSidebarWidth, alignment: .trailing)
-            .clipped()
-            .opacity(reduceMotion && hidden ? 0 : 1)
-            .accessibilityHidden(hidden)
-            .allowsHitTesting(!hidden)
-
+        } page: {
             ScrollView {
                 if let page {
                     pageView(page)
@@ -106,7 +96,7 @@ struct SettingsModal: View {
                 }
             }
             .overlay(alignment: .leading) {
-                if !navigation.sidebarHidden {
+                if !hidden {
                     Rectangle()
                         .fill(.white.opacity(0.08))
                         .frame(width: 0.5)
@@ -114,8 +104,8 @@ struct SettingsModal: View {
                 }
             }
         }
+        // The list put away slides out past the card's edge
         .clipped()
-        .animation(SidebarMotion.animation(reduceMotion: reduceMotion), value: navigation.sidebarHidden)
     }
 
     // MARK: Parts

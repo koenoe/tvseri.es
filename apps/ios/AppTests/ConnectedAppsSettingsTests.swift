@@ -188,9 +188,9 @@ extension WindowSuites {
             let frames = FrameGaps()
             let watch = MainThreadWatch("sidebar collapse")
             _ = hide.accessibilityActivate()
-            // The column's spring and the list's removal at its end, with
-            // nothing of the test's own in those frames: the tree walk and
-            // the settle's reads ran in the first one (up to 7 ms more)
+            // The slide (`SidebarColumns`), with nothing of the test's own
+            // in those frames: the tree walk and the settle's reads ran in
+            // the first one (up to 7 ms more)
             await SnapshotWindow.frames(40)
             let collapse = frames.stop()
             let wait = watch.stop()

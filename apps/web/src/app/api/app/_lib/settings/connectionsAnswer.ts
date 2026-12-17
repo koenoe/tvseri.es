@@ -49,6 +49,7 @@ import { connectedService } from '@/lib/connections/services';
 import { appService } from '@/lib/connections/services/app';
 import { passColours } from '@/lib/connections/services/lit';
 import {
+  HOW_FAR_BACK,
   SINCE_LINES,
   sinceDefinitions,
   sinceLine,
@@ -171,7 +172,7 @@ const scopeOf = (
         title: 'Sync since',
       },
       since: 'Since',
-      title: 'How far back',
+      title: HOW_FAR_BACK,
     },
   };
 };
@@ -362,6 +363,7 @@ export const cardOf = (
                       service.copy.everything,
                     )
                   : SINCE_LINES.since,
+              title: HOW_FAR_BACK,
             },
       title: SYNC_TITLE,
     },

@@ -37,6 +37,9 @@ const QUICK_DAYS: ReadonlyArray<
 
 const LAST_SYNC: SinceBack = { kind: 'last-sync' };
 
+/** The How far back row's title: the first sync's choice, and a live pass's line */
+export const HOW_FAR_BACK = 'How far back';
+
 /** The How far back row's lines: `{day}` the day written out, `{count}` the episodes */
 export const SINCE_LINES = {
   everything: 'Your whole history, in one go.',

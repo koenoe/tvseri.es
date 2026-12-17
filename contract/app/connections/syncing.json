@@ -78,7 +78,8 @@
         "series": 1,
         "since": {
           "at": 1789084800000,
-          "line": "From {day} to today."
+          "line": "From {day} to today.",
+          "title": "How far back"
         },
         "title": "Sync"
       },

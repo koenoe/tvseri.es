@@ -379,7 +379,12 @@ export const AppConnectionCardSchema = v.strictObject({
        * on a link from before the day was kept
        */
       since: v.nullable(
-        v.strictObject({ at: v.nullable(v.number()), line: v.string() }),
+        v.strictObject({
+          at: v.nullable(v.number()),
+          line: v.string(),
+          /** "How far back", the row's title on a live pass's page */
+          title: v.string(),
+        }),
       ),
       title: v.string(),
     }),

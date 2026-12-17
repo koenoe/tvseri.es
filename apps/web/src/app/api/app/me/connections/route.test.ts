@@ -433,7 +433,13 @@ describe('GET /api/app/me/connections', () => {
         dot: 'running',
         text: 'Syncing your Netflix history now…',
       },
-      sync: { since: { at: since, line: 'From {day} to today.' } },
+      sync: {
+        since: {
+          at: since,
+          line: 'From {day} to today.',
+          title: 'How far back',
+        },
+      },
       week: null,
     });
   });
@@ -448,6 +454,7 @@ describe('GET /api/app/me/connections', () => {
     expect(card.sync.since).toEqual({
       at: null,
       line: 'Your whole history, in one go.',
+      title: 'How far back',
     });
     expect(card.broughtIn).toEqual({
       count: null,
@@ -481,20 +488,27 @@ describe('GET /api/app/me/connections', () => {
     });
   });
 
-  it('says how far back a live pass’s first sync read, read only: a day, or Everything', async () => {
+  it('says how far back a live pass’s first sync read, read only: a day', async () => {
     const since = Date.UTC(2026, 8, 11);
-    answerLinks([
-      netflix({ firstSince: since }),
-      { ...netflix({ firstSince: null }), service: 'bbc' },
-    ]);
-    const { cards } = await (await read()).json();
-    const card = (id: string) => cards.find((c: { id: string }) => c.id === id);
-    expect(card('netflix').sync.since).toEqual({
+    answerLinks([netflix({ firstSince: since })]);
+    const body = await (await read()).json();
+    const [card] = body.cards;
+    expect(card.sync.since).toEqual({
       at: since,
       line: 'From {day} to today.',
+      title: 'How far back',
     });
-    expect(card('netflix').scope).toBeNull();
-    expect(card('bbc').sync.since).toMatchObject({ at: null });
+    expect(card.scope).toBeNull();
+    await expectContract('connections', 'linked-since', body);
+  });
+
+  it('says a live pass’s first sync read everything', async () => {
+    answerLinks([netflix({ firstSince: null })]);
+    const body = await (await read()).json();
+    const [card] = body.cards;
+    expect(card.sync.since).toMatchObject({ at: null, title: 'How far back' });
+    expect(card.sync.since.line).not.toContain('{day}');
+    await expectContract('connections', 'linked-everything', body);
   });
 
   it('leaves a pass without its reads when its status doesn’t answer, and still answers', async () => {

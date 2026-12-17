@@ -55,7 +55,7 @@ struct ConnectedAppsTests {
 
     @Test func everyPageAnswerDecodes() throws {
         let files = try Contract.files("app", "connections")
-        #expect(files.map(\.lastPathComponent) == ["disney-extension.json", "first-sync.json", "linked.json", "none.json", "plex-broken.json", "plex-paused-before-play.json", "plex-paused.json", "plex-receiving.json", "plex-wait.json", "profile-changed.json", "signed-out.json", "stopped.json", "syncing.json"])
+        #expect(files.map(\.lastPathComponent) == ["disney-extension.json", "first-sync.json", "linked-everything.json", "linked-since.json", "linked.json", "none.json", "plex-broken.json", "plex-paused-before-play.json", "plex-paused.json", "plex-receiving.json", "plex-wait.json", "profile-changed.json", "signed-out.json", "stopped.json", "syncing.json"])
         for file in files {
             #expect(throws: Never.self, "\(file.lastPathComponent)") {
                 try Self.decoder.decode(ConnectedApps.self, from: Data(contentsOf: file))

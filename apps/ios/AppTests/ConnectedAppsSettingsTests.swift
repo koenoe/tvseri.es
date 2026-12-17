@@ -481,14 +481,16 @@ extension WindowSuites {
             defer { window.isHidden = true }
             let day = try #require(await element(in: window) { $0.hasPrefix("Sync since ") }, "\(poseName): no day button")
             let before = day.accessibilityLabel
+            // Held tall Settings is itself a sheet: nothing more may present
+            let presented = Self.topPresented(window)
             _ = day.accessibilityActivate()
             #expect(await element(in: window) { $0 == "Previous month" } != nil, "\(poseName): the picker didn't open")
-            #expect(window.rootViewController?.presentedViewController == nil, "\(poseName): the picker presented")
+            #expect(Self.topPresented(window) === presented, "\(poseName): the picker presented")
             await SnapshotWindow.settle()
-            let card = try #require(SnapshotFrames.frames["overlay-surface"], "no card")
+            let card = try #require(SnapshotFrames.frames["connected-apps"], "no list")
             let month = try #require(AccessibilityTree.first(in: window) { $0 == "Previous month" })
             let frame = AccessibilityTree.frame(of: month, in: window)
-            #expect(frame.minX >= card.minX - 1 && frame.maxX <= card.maxX + 1, "\(poseName): the picker at \(frame) outside the card \(card)")
+            #expect(frame.minX >= card.minX - 1 && frame.maxX <= card.maxX + 1, "\(poseName): the picker at \(frame) outside the list \(card)")
             Self.shoot(window, "settings-connected-apps-since-open-\(poseName)")
 
             let quick = try #require(AccessibilityTree.first(in: window) { $0 == "1 week ago" }, "\(poseName): no quick day")
@@ -704,6 +706,12 @@ extension WindowSuites {
         static let collapseTapBudget = Duration.milliseconds(15)
 
         // MARK: Helpers
+
+        private static func topPresented(_ window: UIWindow) -> UIViewController? {
+            var top = window.rootViewController
+            while let next = top?.presentedViewController { top = next }
+            return top
+        }
 
         /// Numbers beside the screenshots, for the report.
         private static func record(_ line: String) {

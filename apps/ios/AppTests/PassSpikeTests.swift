@@ -14,10 +14,41 @@ extension WindowSuites {
     /// the tap's own main-thread work in budget.
     @MainActor
     struct PassSpikeTests {
-        /// Debug on the simulator, warm: a frame and a half at 120 Hz, as
-        /// the sidebar's toggle (`collapseTapBudget`). The first tap of a
-        /// window pays its first-use costs and is recorded, not held.
+        /// Debug on the simulator: a frame and a half at 120 Hz, as the
+        /// sidebar's toggle (`collapseTapBudget`), the first tap of a cold
+        /// process too (the wallet prewarms, `PassPrewarm`)
         static let tapBudget = Duration.milliseconds(15)
+
+        /// Where a cold process's first issue spends its tap: the view
+        /// update and the commit apart, one variant per run (`PASS_COLD`:
+        /// full, nologo, plain (no issuing loops), noanim)
+        @Test func whatTheColdIssuePaysFor() async throws {
+            guard let variant = ProcessInfo.processInfo.environment["PASS_COLD"] else { return }
+            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let spike = SpikeModel(faces: [Self.netflix(.on)], front: "netflix")
+            let window = try SnapshotWindow.show(SpikeHost(spike: spike), in: pose)
+            defer { window.isHidden = true }
+            _ = await SnapshotWindow.settle()
+            var entry = Self.prime(issuing: true)
+            if variant == "plain" { entry.zone = .on }
+            if variant == "nologo" {
+                entry = SpikeModel.Entry(face: PassFace(id: "prime", name: "Prime Video", logo: Self.netflix(.on).face.logo, look: entry.face.look, status: entry.face.status, dot: .hollow), zone: .issuing)
+            }
+            let clock = ContinuousClock()
+            let start = clock.now
+            if variant == "noanim" {
+                spike.entries.append(entry)
+                spike.front = "prime"
+            } else {
+                spike.issue(entry)
+            }
+            window.layoutIfNeeded()
+            let updated = clock.now
+            CATransaction.flush()
+            let committed = clock.now
+            await SnapshotWindow.frames(60)
+            Self.record("cold \(variant): update \((updated - start).ms) ms, commit \((committed - updated).ms) ms")
+        }
 
         @Test(arguments: ["closed", "tall", "wide"])
         func aPassIsIssuedAtFullFrameRate(_ poseName: String) async throws {
@@ -47,9 +78,7 @@ extension WindowSuites {
                 Self.record("issue \(poseName) \(run): tap \(tapWork.ms) ms; \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped after the tap's frame, longest \(report.longest.ms) ms at \(report.longestAt)")
                 #expect(AccessibilityTree.first(in: window) { $0.hasPrefix("Prime Video") } != nil, "\(poseName): no Prime Video pass")
                 #expect(report.droppedAfterFirst == 0, "\(poseName) \(run): \(report.droppedAfterFirst) dropped issuing (longest \(report.longest.ms) ms at \(report.longestAt))")
-                if run == "warm" {
-                    #expect(tapWork <= Self.tapBudget, "\(poseName): the issue held the main thread \(tapWork.ms) ms")
-                }
+                #expect(tapWork <= Self.tapBudget, "\(poseName) \(run): the issue held the main thread \(tapWork.ms) ms")
             }
         }
 
@@ -82,9 +111,7 @@ extension WindowSuites {
                 Self.record("lift \(poseName) \(run): tap \(tapWork.ms) ms; \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped after the tap's frame, longest \(report.longest.ms) ms at \(report.longestAt)")
                 #expect(spike.front == (run == "cold" ? "netflix" : "prime"), "\(poseName): the head didn't come to the front")
                 #expect(report.droppedAfterFirst == 0, "\(poseName) \(run): \(report.droppedAfterFirst) dropped lifting (longest \(report.longest.ms) ms at \(report.longestAt))")
-                if run == "warm" {
-                    #expect(tapWork <= Self.tapBudget, "\(poseName): the lift held the main thread \(tapWork.ms) ms")
-                }
+                #expect(tapWork <= Self.tapBudget, "\(poseName) \(run): the lift held the main thread \(tapWork.ms) ms")
             }
         }
 
@@ -197,6 +224,7 @@ private struct SpikeHost: View {
                         front: spike.front,
                         chevron: .right,
                         issuing: Set(spike.entries.filter { $0.zone == .issuing }.map(\.id)),
+                        candidates: [WindowSuites.PassSpikeTests.prime(issuing: true).face],
                         onFront: { id in spike.front = id }
                     ) { face in
                         zone(spike.entries.first { $0.id == face.id }?.zone ?? .on)

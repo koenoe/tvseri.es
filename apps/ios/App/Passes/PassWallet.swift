@@ -17,6 +17,10 @@ struct PassWallet<Zone: View>: View {
     var issuing: Set<PassFace.ID> = []
     /// How far below its place a new pass starts its rise
     var riseFrom: CGFloat = 240
+    /// What may be issued here, prewarmed as the wallet appears
+    var candidates: [PassFace] = []
+    /// Off for the prewarm's own unseen wallet
+    var prewarms = true
     let onFront: (PassFace.ID) -> Void
     var onOpen: ((PassFace.ID) -> Void)?
     @ViewBuilder let zone: (PassFace) -> Zone
@@ -41,6 +45,9 @@ struct PassWallet<Zone: View>: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: CGFloat(behind.count) * Self.headStep + frontHeight, alignment: .top)
+        .background(alignment: .top) {
+            if prewarms { PassPrewarm(candidates: candidates) }
+        }
         .animation(PassMotion.move, value: front)
         .animation(PassMotion.move, value: frontHeight)
         .onAppear { settled = settled ?? Set(faces.map(\.id)) }

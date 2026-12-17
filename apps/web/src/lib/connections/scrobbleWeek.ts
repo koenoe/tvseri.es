@@ -36,12 +36,16 @@ export type WeekDay = Readonly<{
 export function weekOf(
   marks: ReadonlyArray<Readonly<{ watchedAt: number }>>,
   today: string,
-  /** The viewer's IANA zone; the runtime's own by default (a browser) */
-  timeZone?: string,
+  /**
+   * A mark's calendar day (`YYYY-MM-DD`): the runtime's own zone by default
+   * (a browser). The contract rule passes a zone's, so its file is the same
+   * on any machine.
+   */
+  dayOf: (at: number) => string = localDay,
 ): ReadonlyArray<WeekDay> {
   const counts = new Map<string, number>();
   for (const { watchedAt } of marks) {
-    const key = localDay(watchedAt, timeZone);
+    const key = dayOf(watchedAt);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   const [year, month, day] = today.split('-').map(Number);

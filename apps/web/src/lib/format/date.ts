@@ -1,11 +1,11 @@
 import { zonedParts } from '@tvseri.es/utils';
-
 import {
   MONTH_NAMES,
   SHORT_MONTHS,
   SHORT_WEEKDAYS,
   WEEKDAY_NAMES,
 } from './months';
+import { pad2 } from './pad2';
 
 /**
  * THE order every page writes a date in, decided in this one place:
@@ -134,4 +134,10 @@ export const utcParts = (date: Date): DayParts => ({
 export const zonedDayParts = (at: number, timeZone: string): DayParts => {
   const { day, month, year } = zonedParts(at, timeZone);
   return { day, month: month - 1, year };
+};
+
+/** A moment's calendar day in `timeZone` (IANA), as `YYYY-MM-DD` */
+export const zonedDayKey = (at: number, timeZone: string): string => {
+  const { day, month, year } = zonedParts(at, timeZone);
+  return `${year}-${pad2(month)}-${pad2(day)}`;
 };

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { zonedDayKey } from '@/lib/format/date';
+
 import {
   barHeight,
   dayName,
@@ -153,7 +155,9 @@ describe('weekOf in a given zone', () => {
     // 23:30 UTC on Fri 13 Nov is Sat 14 Nov in Tokyo and Fri in New York
     const marks = [{ watchedAt: at('2026-11-13T23:30:00Z') }];
     const counted = (timeZone: string) =>
-      weekOf(marks, '2026-11-15', timeZone)
+      weekOf(marks, '2026-11-15', (watchedAt) =>
+        zonedDayKey(watchedAt, timeZone),
+      )
         .filter(({ count }) => count > 0)
         .map(({ key }) => key);
     expect(counted('Asia/Tokyo')).toEqual(['2026-11-14']);

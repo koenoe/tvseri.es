@@ -1,5 +1,3 @@
-import { zonedParts } from '@tvseri.es/utils';
-
 import { pad2 } from '@/lib/format/pad2';
 
 const MINUTE = 60_000;
@@ -23,18 +21,8 @@ export function startOfUtcDay(): number {
   );
 }
 
-/**
- * The local calendar day of a moment (default: now) as `YYYY-MM-DD`, in
- * `timeZone` (IANA) or the runtime's own
- */
-export function localDay(
-  at: number | Date = Date.now(),
-  timeZone?: string,
-): string {
-  if (timeZone !== undefined) {
-    const { day, month, year } = zonedParts(new Date(at).getTime(), timeZone);
-    return `${year}-${pad2(month)}-${pad2(day)}`;
-  }
+/** The local calendar day of a moment (default: now) as `YYYY-MM-DD` */
+export function localDay(at: number | Date = Date.now()): string {
   const date = new Date(at);
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }

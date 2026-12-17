@@ -7,6 +7,7 @@ import { syncedWhen } from '@/components/up-next/upNextCopy';
 import { formatMoment, type MomentStyle } from '@/lib/connections/relativeTime';
 import { barHeight, dayName, weekOf } from '@/lib/connections/scrobbleWeek';
 import { countdownOf } from '@/lib/format/countdown';
+import { zonedDayKey } from '@/lib/format/date';
 import { formatWhen } from '@/lib/format/when';
 import { memberSince } from '@/lib/profile/memberSince';
 import { formatCountdown } from '@/lib/series/episodes/format';
@@ -309,7 +310,7 @@ describe('contract/rules/week-bars', () => {
       'weekOf',
       "The live card's week: the seven calendar days ending on today, oldest first, stepping by calendar date (a week with a clock change still has seven days). today is the phone's own local calendar day (YYYY-MM-DD), not the UTC day the relative-date rules use; each mark (watchedAt, epoch ms) counts on its day in zone (IANA). key is YYYY-MM-DD, label \"Fri Nov 13\" (a pressed day's list: \"{day}\" in the answer's marks label), letter the weekday's first letter.",
       table.map(([marks, today, zone]) => ({
-        expected: weekOf(marks, today, zone),
+        expected: weekOf(marks, today, (at) => zonedDayKey(at, zone)),
         marks: marks.map(({ watchedAt }) => watchedAt),
         today,
         zone,
@@ -352,7 +353,7 @@ describe('contract/rules/week-bars', () => {
         '2026-11-14T21:00:00Z',
       ),
       '2026-11-15',
-      'UTC',
+      (at) => zonedDayKey(at, 'UTC'),
     );
     await expectRule(
       'dayName',

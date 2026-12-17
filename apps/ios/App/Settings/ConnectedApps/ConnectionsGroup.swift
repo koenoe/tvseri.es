@@ -31,15 +31,12 @@ struct ConnectionsGroup<Content: View>: View {
                 }
                 if let hint {
                     Button(action: onOpenServices) {
-                        HStack(alignment: .firstTextBaseline, spacing: Spacing.s6) {
-                            GlyphIcon(glyph: .listOrder14, size: 14)
-                                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
-                                .accessibilityHidden(true)
+                        IconLine(.listOrder14, size: 14) {
                             Text(Self.words(hint))
+                                .kitFont(.meta)
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        .kitFont(.meta)
                         .foregroundStyle(.white.opacity(0.6))
                     }
                     .buttonStyle(.plain)

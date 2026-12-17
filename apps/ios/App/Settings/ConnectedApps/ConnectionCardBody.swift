@@ -156,11 +156,7 @@ struct ConnectionCardBody: View {
             if card.reconnect == nil { connect }
             if let howItWorks, !card.steps.isEmpty {
                 Button(action: onHowItWorks) {
-                    HStack(spacing: Spacing.s6) {
-                        GlyphIcon(glyph: .info14, size: 14)
-                            .accessibilityHidden(true)
-                        Text(verbatim: howItWorks)
-                    }
+                    CapsuleLabel(verbatim: howItWorks, glyph: .info14)
                 }
                 .buttonStyle(BorderedCapsule(size: .sm))
             }

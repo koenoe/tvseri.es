@@ -72,11 +72,7 @@ private struct PlexCardBody: View {
             if let create = plex.create {
                 NumberedSteps(lines: plex.steps)
                 Button { createURL(create) } label: {
-                    HStack(spacing: Spacing.s6) {
-                        GlyphIcon(glyph: .link16, size: 16)
-                            .accessibilityHidden(true)
-                        Text(verbatim: create.label)
-                    }
+                    CapsuleLabel(verbatim: create.label, glyph: .link16)
                 }
                 .buttonStyle(PrimaryCapsule(size: .sm, leadingIcon: true, fullWidth: false))
                 .disabled(creating)
@@ -136,10 +132,7 @@ private struct PlexCardBody: View {
         if let actions = plex.actions {
             HStack(spacing: Spacing.s12) {
                 Button { asking = .newURL(actions.newUrl) } label: {
-                    HStack(spacing: Spacing.s6) {
-                        GlyphIcon(glyph: .history16, size: 16).accessibilityHidden(true)
-                        Text(verbatim: actions.newUrl.label)
-                    }
+                    CapsuleLabel(verbatim: actions.newUrl.label, glyph: .history16)
                 }
                 .buttonStyle(BorderedCapsule(size: .sm))
                 ConnectionDisconnectButton(label: actions.disconnect.label) {

@@ -30,11 +30,11 @@ struct PlexURLField: View {
                 // The mask isn't read out: the prefix, or the whole URL shown
                 .accessibilityLabel(Text(verbatim: shown ?? field.prefix))
             Button(action: onToggle) {
-                HStack(spacing: Spacing.s6) {
-                    GlyphIcon(glyph: shown == nil ? .eye16 : .eyeOff16, size: 16)
-                        .accessibilityHidden(true)
-                    Text(verbatim: shown == nil ? field.words.show : field.words.hide)
-                }
+                CapsuleLabel(
+                    verbatim: shown == nil ? field.words.show : field.words.hide,
+                    glyph: shown == nil ? .eye16 : .eyeOff16,
+                    size: .xs
+                )
             }
             .buttonStyle(BorderedCapsule(size: .xs))
             .disabled(pending)

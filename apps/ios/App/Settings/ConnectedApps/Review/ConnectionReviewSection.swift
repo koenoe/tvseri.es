@@ -235,10 +235,7 @@ private struct ReviewItemView: View {
         case let .mark(markLabel, skipLabel, toast, pick):
             HStack(spacing: Spacing.s8) {
                 Button { writer.fix(item, pick: pick, label: toast) } label: {
-                    HStack(spacing: Spacing.s6) {
-                        GlyphIcon(glyph: .check16, size: 14).accessibilityHidden(true)
-                        Text(verbatim: review.words.markWatched)
-                    }
+                    CapsuleLabel(verbatim: review.words.markWatched, glyph: .check16, size: .xs)
                 }
                 .buttonStyle(BorderedCapsule(size: .xs))
                 .accessibilityLabel(Text(verbatim: markLabel))
@@ -252,10 +249,7 @@ private struct ReviewItemView: View {
     private var searchOrSkip: some View {
         HStack(spacing: Spacing.s8) {
             Button { searching = true } label: {
-                HStack(spacing: Spacing.s6) {
-                    GlyphIcon(glyph: .search16, size: 14).accessibilityHidden(true)
-                    Text(verbatim: review.words.searchManually)
-                }
+                CapsuleLabel(verbatim: review.words.searchManually, glyph: .search16, size: .xs)
             }
             .buttonStyle(BorderedCapsule(size: .xs))
             skip

@@ -66,10 +66,7 @@ struct ConnectionScopeRow: View {
         return Button {
             picking = true
         } label: {
-            HStack(spacing: Spacing.s6) {
-                GlyphIcon(glyph: .calendar13, textStyle: .footnote)
-                Text(verbatim: words).monospacedDigit()
-            }
+            CapsuleLabel(verbatim: words, glyph: .calendar13).monospacedDigit()
         }
         .buttonStyle(BorderedCapsule(size: .sm))
         .accessibilityLabel(Text(verbatim: scope.words.change.replacing("{day}", with: words)))

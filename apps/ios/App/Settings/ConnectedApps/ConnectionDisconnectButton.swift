@@ -8,10 +8,7 @@ struct ConnectionDisconnectButton: View {
 
     var body: some View {
         Button(role: .destructive, action: action) {
-            HStack(spacing: Spacing.s6) {
-                GlyphIcon(glyph: .close16, size: 16).accessibilityHidden(true)
-                Text(verbatim: label)
-            }
+            CapsuleLabel(verbatim: label, glyph: .close16)
         }
         .buttonStyle(BorderedCapsule(size: .sm))
     }

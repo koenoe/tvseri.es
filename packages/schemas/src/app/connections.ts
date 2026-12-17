@@ -6,6 +6,7 @@ import {
   ConnectionStorageSchema,
 } from '../connections';
 import { AppConnectionReviewSchema } from './connectionReview';
+import { AppMomentSchema, ColourSchema } from './lineParts';
 
 /**
  * Connected apps in the native app: the web's page (`settings/connected-apps`)
@@ -13,20 +14,6 @@ import { AppConnectionReviewSchema } from './connectionReview';
  * word is the server's alone. Strict, like every app answer. Moments ride as
  * instants: the app words them by `contract/rules/relative-date`.
  */
-
-export const ColourSchema = v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/i));
-
-/**
- * A moment the app words on its own clock: `prefix`, then the instant by
- * `formatMoment` in `style` (`contract/rules/relative-date`): `at` "today
- * at 21:14", `day` "Oct 2", `day-first` "Today, 21:14", `time-first`
- * "21:14 today"
- */
-export const AppMomentSchema = v.strictObject({
-  at: v.number(),
-  prefix: v.string(),
-  style: v.picklist(['at', 'day', 'day-first', 'time-first']),
-});
 
 /** A closed card's pill: only what its status line doesn't say */
 const AppConnectionPillSchema = v.strictObject({

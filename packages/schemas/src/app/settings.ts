@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 
 import { CountryCodeSchema } from '../user';
-import { AppMomentSchema, ColourSchema } from './connections';
+import { AppMomentSchema, ColourSchema } from './lineParts';
 
 /**
  * Settings in the app, over the same API calls as the web's Settings. Strict,

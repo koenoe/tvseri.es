@@ -14,9 +14,15 @@ struct ConnectionWeek: View {
     let wide: Bool
     @Binding var selected: String?
 
+    /// The tallest bar: 56 open wide, 40 on the phone's width
+    static func tallest(wide: Bool) -> Double { wide ? 56 : 40 }
+
+    /// A day's column: the tallest bar, 6, the letter's 20 pt line
+    static func height(wide: Bool) -> CGFloat { tallest(wide: wide) + 26 }
+
     var body: some View {
         let busiest = days.map(\.count).max() ?? 0
-        let tallest: Double = wide ? 56 : 40
+        let tallest = Self.tallest(wide: wide)
         WeekRow(dayWidth: wide ? 32 : 28) {
             ForEach(days) { day in
                 WeekDayButton(
@@ -29,7 +35,7 @@ struct ConnectionWeek: View {
                 }
             }
         }
-        .frame(width: wide ? 7 * 32 : nil, height: tallest + 26)
+        .frame(width: wide ? 7 * 32 : nil, height: Self.height(wide: wide))
         .frame(maxWidth: wide ? nil : .infinity)
         .animation(.snappy(duration: 0.24), value: days)
         .animation(.easeOut(duration: 0.15), value: selected)

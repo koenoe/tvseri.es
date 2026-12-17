@@ -61,22 +61,35 @@ private struct ConnectionSpotlight<Week: View>: View {
             ? AnyLayout(HStackLayout(alignment: .bottom, spacing: Spacing.s20))
             : AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s16))
         layout {
-            VStack(alignment: .leading, spacing: Spacing.s12) {
-                FeatureLabel(title: activity.heading, glyph: .eye13)
-                Spacer(minLength: 0)
-                words(spotlight)
-                    .id(play)
-                    .transition(Swap.transition(reduceMotion: reduceMotion))
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            // The words at the foot, the overline pinned top left: in a
+            // scroll view nothing stretches, so the column holds the
+            // panel's floor itself and keeps the overline's room
+            words(spotlight)
+                .id(play)
+                .transition(Swap.transition(reduceMotion: reduceMotion))
+                .padding(.top, Self.overlineRoom)
+                .frame(maxWidth: .infinity, minHeight: columnFloor, alignment: .bottomLeading)
+                .overlay(alignment: .topLeading) {
+                    FeatureLabel(title: activity.heading, glyph: .eye13)
+                }
             week
         }
-        .padding(wide ? Spacing.s20 : Spacing.s16)
-        .frame(maxWidth: .infinity, minHeight: wide ? 220 : 320, alignment: .bottomLeading)
+        .padding(padding)
         .background { art.id(activity.show.backdrop).transition(.opacity.animation(Swap.arrive)) }
         .clipShape(.rect(cornerRadius: 16))
         .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.1), lineWidth: 1) }
         .animation(Swap.arrive, value: play)
+    }
+
+    /// The overline's line and the 12 under it
+    private static var overlineRoom: CGFloat { 32 }
+
+    private var padding: CGFloat { wide ? Spacing.s20 : Spacing.s16 }
+
+    /// The web's panel floor (220, 320 on a phone) less its padding and,
+    /// on a phone, the week under the words
+    private var columnFloor: CGFloat {
+        wide ? 220 - 2 * padding : 320 - 2 * padding - Spacing.s16 - ConnectionWeek.height(wide: false)
     }
 
     private var art: some View {

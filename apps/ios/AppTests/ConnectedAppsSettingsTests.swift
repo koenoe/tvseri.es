@@ -229,6 +229,88 @@ extension WindowSuites {
             Self.shoot(window, "settings-how-it-works-\(poseName)")
         }
 
+        /// A live card (the web's `LiveActivity`): the spotlight with its
+        /// week, the latest marks under it; pressing today lists today's
+        /// marks, pressing it again the latest. The marks moved to now, so
+        /// the week has them.
+        @Test(arguments: ["closed", "tall", "wide"])
+        func aLiveCardShowsItsWeekAndListsAPressedDay(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let live = try Self.movedToNow(Self.contract("connection-detail/live.json"))
+            let detail = try JSONDecoder().decode(ConnectionDetail.self, from: Data(live.utf8))
+            let activity = try #require(detail.activity)
+            let window = try await show(pose: pose, answer: Self.contract("connections/linked.json"), more: ["/api/app/me/connections/netflix": live])
+            defer { window.isHidden = true }
+            let netflix = try #require(await element(in: window) { $0.hasPrefix("Netflix") }, "no Netflix card")
+            _ = netflix.accessibilityActivate()
+            // The latest two: today's mark and yesterday's
+            let older = try #require(activity.marks.dropFirst().first)
+            let olderRow: (String) -> Bool = { $0.contains(older.title) && $0.contains(older.code) }
+            #expect(await element(in: window, where: olderRow) != nil, "\(poseName): no latest marks")
+            let today = try #require(WeekBars.week(marks: activity.marks.map(\.at.date)).last)
+            let day = try #require(await element(in: window) { $0 == WeekBars.dayName(today) }, "\(poseName): no bar for today")
+            _ = await SnapshotWindow.settle()
+            Self.shoot(window, "settings-connected-apps-live-\(poseName)")
+
+            _ = day.accessibilityActivate()
+            #expect(await gone(in: window, where: olderRow), "\(poseName): pressing today still listed yesterday's mark")
+            _ = await SnapshotWindow.settle()
+            Self.shoot(window, "settings-connected-apps-live-day-\(poseName)")
+            _ = day.accessibilityActivate()
+            #expect(await element(in: window, where: olderRow) != nil, "\(poseName): pressing again didn't bring the latest back")
+        }
+
+        /// Before the first sync, the newest entry the link read; and the
+        /// titles a sync won't match, each with Forget
+        @Test(arguments: ["closed", "wide"])
+        func aCardShowsItsNewestEntryAndWhatItWontMatch(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let waiting = try JSONDecoder().decode(ConnectionDetail.self, from: Data(Self.contract("connection-detail/waiting.json").utf8))
+            let remembered = try JSONDecoder().decode(ConnectionDetail.self, from: Data(Self.contract("connection-detail/not-this-show.json").utf8))
+            var both = try JSONSerialization.jsonObject(with: Data(Self.contract("connection-detail/waiting.json").utf8)) as? [String: Any] ?? [:]
+            both["notThisShow"] = (try JSONSerialization.jsonObject(with: Data(Self.contract("connection-detail/not-this-show.json").utf8)) as? [String: Any])?["notThisShow"]
+            let answer = try String(decoding: JSONSerialization.data(withJSONObject: both), as: UTF8.self)
+            let window = try await show(pose: pose, answer: Self.contract("connections/first-sync.json"), more: ["/api/app/me/connections/netflix": answer])
+            defer { window.isHidden = true }
+            // The page opens on the link still to sync
+            let latest = try #require(waiting.latest)
+            let prefix = latest.at.prefix.trimmingCharacters(in: .whitespaces)
+            #expect(await element(in: window) { $0.contains(latest.title) && $0.contains(prefix) } != nil, "\(poseName): no newest entry")
+            let item = try #require(remembered.notThisShow?.items.first)
+            #expect(await element(in: window) { $0 == item.forgetLabel } != nil, "\(poseName): no Forget")
+            _ = await SnapshotWindow.settle()
+            Self.shoot(window, "settings-connected-apps-waiting-\(poseName)")
+        }
+
+        /// Forget takes the row away; refused, the row comes back (the
+        /// web's `ServiceNotThisShow`)
+        @Test(arguments: [false, true])
+        func forgetTakesTheRowAwayAndARefusalBringsItBack(_ refused: Bool) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let answer = try Self.contract("connection-detail/not-this-show.json")
+            let item = try #require(try JSONDecoder().decode(ConnectionDetail.self, from: Data(answer.utf8)).notThisShow?.items.first)
+            let failures = refused ? ["DELETE /api/app/me/connections/netflix/not-this-show": 500] : [:]
+            let window = try await show(pose: pose, answer: Self.contract("connections/first-sync.json"), more: ["/api/app/me/connections/netflix": answer], failures: failures)
+            defer { window.isHidden = true }
+            let forget = try #require(await element(in: window) { $0 == item.forgetLabel }, "no Forget")
+            _ = forget.accessibilityActivate()
+            _ = await SnapshotWindow.settle()
+            try? await Task.sleep(for: .milliseconds(400))
+            _ = await SnapshotWindow.settle()
+            let still = AccessibilityTree.first(in: window) { $0 == item.forgetLabel } != nil
+            #expect(still == refused, refused ? "a refused Forget lost its row" : "Forget kept its row")
+        }
+
+        /// The fixture's instants moved so its newest is a minute ago
+        private static func movedToNow(_ json: String) throws -> String {
+            let instants = json.matches(of: /"at": (\d{13})/).compactMap { Double($0.output.1) }
+            let newest = try #require(instants.max())
+            let shift = (Date.now.timeIntervalSince1970 - 60) * 1000 - newest
+            return json.replacing(/"at": (\d{13})/) { match in
+                "\"at\": \(Int64((Double(match.output.1) ?? 0) + shift))"
+            }
+        }
+
         private static func shoot(_ window: UIWindow, _ name: String) {
             guard let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
             SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "\(name).png"))
@@ -433,8 +515,8 @@ extension WindowSuites {
             try? (old + line + "\n").write(to: file, atomically: true, encoding: .utf8)
         }
 
-        private func show(pose: SnapshotWindow.Pose, answer: String, section: SettingsSection = .connectedApps, overArt: Bool = false, collapsed: Bool = false) async throws -> UIWindow {
-            let model = DemoServices.model(.signedIn, answers: ["/api/app/me/connections": answer])
+        private func show(pose: SnapshotWindow.Pose, answer: String, more: [String: String] = [:], failures: [String: Int] = [:], section: SettingsSection = .connectedApps, overArt: Bool = false, collapsed: Bool = false) async throws -> UIWindow {
+            let model = DemoServices.model(.signedIn, answers: more.merging(["/api/app/me/connections": answer]) { $1 }, failures: failures)
             await model.refresh()
             var navigation = SettingsNavigation()
             navigation.open(section)
@@ -460,6 +542,16 @@ extension WindowSuites {
         }
 
         /// The first element whose label matches, once it's drawn.
+        /// Whether no element matches within the wait
+        private func gone(in window: UIWindow, where matches: @escaping (String) -> Bool) async -> Bool {
+            var left = false
+            await SnapshotWindow.frames(until: {
+                left = AccessibilityTree.first(in: window, where: matches) == nil
+                return left
+            }, limit: 300)
+            return left
+        }
+
         private func element(in window: UIWindow, where matches: @escaping (String) -> Bool) async -> NSObject? {
             var found: NSObject?
             await SnapshotWindow.frames(until: {

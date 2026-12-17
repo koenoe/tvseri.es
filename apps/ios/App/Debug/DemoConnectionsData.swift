@@ -3,7 +3,7 @@ import Foundation
 
 /// Connected apps' demo answers: the App API's contract fixtures as they
 /// are (`contract/app/connections*`): nothing connected yet, a link that
-/// works, and Sync now queued. Generated from the fixtures; regenerate
+/// works, Sync now queued, a card with no detail, and a Disconnect. Generated from the fixtures; regenerate
 /// rather than edit.
 nonisolated enum DemoConnectionsData {
     /// `GET /api/app/me/connections`
@@ -654,6 +654,26 @@ nonisolated enum DemoConnectionsData {
     static let queued = #"""
 {
   "state": "queued"
+}
+"""#
+
+    /// `GET /api/app/me/connections/:service`
+    static let detail = #"""
+{
+  "activity": null,
+  "latest": null,
+  "notThisShow": null
+}
+"""#
+
+    /// `DELETE /api/app/me/connections/:service`
+    static let disconnected = #"""
+{
+  "removedAt": null,
+  "toast": {
+    "title": "Netflix disconnected: nothing more syncs",
+    "undo": null
+  }
 }
 """#
 }

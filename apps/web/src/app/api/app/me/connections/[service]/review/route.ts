@@ -39,6 +39,10 @@ export const GET = appRoute(
       service,
       cursor.output,
     );
-    return { groups: reviewGroupsAnswer(items), nextCursor };
+    return {
+      groups: reviewGroupsAnswer(items),
+      nextCursor,
+      order: items.map(({ key }) => key),
+    };
   },
 );

@@ -253,6 +253,7 @@ export function connectionReviewAnswer(
     count: plan.count,
     groups: reviewGroupsAnswer(items),
     nextCursor: plan.readPage && page ? page.nextCursor : null,
+    order: items.map(({ key }) => key),
     overflow: plan.overflow > 0 ? overflowLine(plan.overflow) : null,
     title: REVIEW_WORDS.title,
     words: REVIEW_ANSWER_WORDS,

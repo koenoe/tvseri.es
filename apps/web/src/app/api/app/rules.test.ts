@@ -409,10 +409,16 @@ describe('contract/rules/review-merge', () => {
     );
   };
 
-  /** The incoming answer as the app gets it: a page's groups, or a write's `closed` and `open` */
+  /** A list as the app holds it: its groups, and its entries' order */
+  const listOf = (entries: Entries) => ({
+    groups: reviewGroupsAnswer(entries),
+    order: entries.map(({ key }) => key),
+  });
+
+  /** The incoming answer as the app gets it: a page's groups and order, or a write's `closed` and `open` */
   const answered = (incoming: Incoming) =>
     incoming.kind === 'page'
-      ? { groups: reviewGroupsAnswer(incoming.items), kind: 'page' }
+      ? { ...listOf(incoming.items), kind: 'page' }
       : {
           closed: incoming.closed,
           kind: 'write',
@@ -490,6 +496,20 @@ describe('contract/rules/review-merge', () => {
         { closed: ['8102'], kind: 'write' },
       ],
       [
+        'an item takes the place of its first entry left: closing it moves the item after the ones between',
+        [
+          seriesNotFound('8102', 'Chapter 1'),
+          episodeNotFound('8104'),
+          seriesNotFound('8106', 'Chapter 2'),
+        ],
+        { closed: ['8102'], kind: 'write' },
+      ],
+      [
+        'a page’s entries go after the held ones whatever their keys',
+        [named(seriesNotFound('8200', 'Chapter 1'), 'Alpha')],
+        { items: [episodeNotFound('8104')], kind: 'page' },
+      ],
+      [
         'a page adds its new items after the held ones, and ignores keys already held',
         [ambiguous('8101', 'One'), seriesNotFound('8102', 'Chapter 1')],
         {
@@ -507,10 +527,10 @@ describe('contract/rules/review-merge', () => {
     ];
     await expectRule(
       'merge',
-      "The review list's items after a later page (kind page: its groups) or a fix's or Skip's answer (kind write: closed and open), merged into the held ones (held: the groups as the app holds them). expected is the web card's own regrouping (withNewEntries, withClosed, withReasked, then problemGroups): the rules in AppConnectionReviewSchema's comment.",
+      "The review list's groups after a later page (kind page: its groups and order) or a fix's or Skip's answer (kind write: closed and open), merged into the list the app holds (held: its groups and its entries' order). expected is the web card's own regrouping (withNewEntries, withClosed, withReasked, then problemGroups); the rules are in AppConnectionReviewSchema's comment, and replaying them from held and incoming alone gives expected.",
       table.map(([name, held, incoming]) => ({
         expected: fold(held, incoming),
-        held: reviewGroupsAnswer(held),
+        held: listOf(held),
         incoming: answered(incoming),
         name,
       })),

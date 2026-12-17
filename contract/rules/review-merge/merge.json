@@ -133,179 +133,189 @@
           "what": "Mark the ones you did finish"
         }
       ],
-      "held": [
-        {
-          "id": "ambiguous",
-          "items": [
-            {
-              "ask": {
-                "candidates": [
+      "held": {
+        "groups": [
+          {
+            "id": "ambiguous",
+            "items": [
+              {
+                "ask": {
+                  "candidates": [
+                    {
+                      "id": 7,
+                      "label": "2019 · Netflix",
+                      "toast": "Top Boy (2019)"
+                    },
+                    {
+                      "id": 8,
+                      "label": "2011 · Channel 4",
+                      "toast": "Top Boy (2011)"
+                    }
+                  ],
+                  "kind": "series",
+                  "prompt": "Which one?"
+                },
+                "entries": [
                   {
-                    "id": 7,
-                    "label": "2019 · Netflix",
-                    "toast": "Top Boy (2019)"
+                    "key": "8101",
+                    "label": "Top Boy: Season 1: Episode 1",
+                    "row": {
+                      "episode": "Episode 1",
+                      "season": "Season 1",
+                      "title": "Top Boy"
+                    },
+                    "watchedAt": 1790971200000
                   },
                   {
-                    "id": 8,
-                    "label": "2011 · Channel 4",
-                    "toast": "Top Boy (2011)"
+                    "key": "8103",
+                    "label": "Top Boy: Season 1: Episode 2",
+                    "row": {
+                      "episode": "Episode 2",
+                      "season": "Season 1",
+                      "title": "Top Boy"
+                    },
+                    "watchedAt": 1790971200000
                   }
                 ],
-                "kind": "series",
-                "prompt": "Which one?"
-              },
-              "entries": [
-                {
-                  "key": "8101",
-                  "label": "Top Boy: Season 1: Episode 1",
-                  "row": {
-                    "episode": "Episode 1",
-                    "season": "Season 1",
-                    "title": "Top Boy"
-                  },
-                  "watchedAt": 1790971200000
-                },
-                {
-                  "key": "8103",
-                  "label": "Top Boy: Season 1: Episode 2",
-                  "row": {
-                    "episode": "Episode 2",
-                    "season": "Season 1",
-                    "title": "Top Boy"
-                  },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "amb:top boy",
-              "query": "Top Boy",
-              "title": "Top Boy",
-              "why": "Two series have this name."
-            }
-          ],
-          "name": "Which series?",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Which series?",
-            "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
-          },
-          "what": "Pick the right one and its episodes come in"
-        },
-        {
-          "id": "not-found",
-          "items": [
-            {
-              "ask": {
-                "kind": "search"
-              },
-              "entries": [
-                {
-                  "key": "8102",
-                  "label": "Kingdom of Dreams: Season 1: Chapter 1",
-                  "row": {
-                    "episode": "Chapter 1",
-                    "season": "Season 1",
-                    "title": "Kingdom of Dreams"
-                  },
-                  "watchedAt": 1790971200000
-                },
-                {
-                  "key": "8106",
-                  "label": "Kingdom of Dreams: Season 1: Chapter 2",
-                  "row": {
-                    "episode": "Chapter 2",
-                    "season": "Season 1",
-                    "title": "Kingdom of Dreams"
-                  },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "sn:kingdom of dreams",
-              "query": "Kingdom of Dreams",
-              "title": "Kingdom of Dreams",
-              "why": "Could not find series “Kingdom of Dreams”"
+                "key": "amb:top boy",
+                "query": "Top Boy",
+                "title": "Top Boy",
+                "why": "Two series have this name."
+              }
+            ],
+            "name": "Which series?",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Which series?",
+              "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
             },
-            {
-              "ask": {
-                "episodes": [
+            "what": "Pick the right one and its episodes come in"
+          },
+          {
+            "id": "not-found",
+            "items": [
+              {
+                "ask": {
+                  "kind": "search"
+                },
+                "entries": [
                   {
-                    "episodeNumber": 1,
-                    "label": "E01 · Pilot",
-                    "seasonNumber": 2,
-                    "toast": "Wednesday S02E01"
+                    "key": "8102",
+                    "label": "Kingdom of Dreams: Season 1: Chapter 1",
+                    "row": {
+                      "episode": "Chapter 1",
+                      "season": "Season 1",
+                      "title": "Kingdom of Dreams"
+                    },
+                    "watchedAt": 1790971200000
+                  },
+                  {
+                    "key": "8106",
+                    "label": "Kingdom of Dreams: Season 1: Chapter 2",
+                    "row": {
+                      "episode": "Chapter 2",
+                      "season": "Season 1",
+                      "title": "Kingdom of Dreams"
+                    },
+                    "watchedAt": 1790971200000
                   }
                 ],
-                "kind": "episode",
-                "prompt": "Wednesday (2022) · Season 2: which episode was it?",
-                "seriesId": 119051
+                "key": "sn:kingdom of dreams",
+                "query": "Kingdom of Dreams",
+                "title": "Kingdom of Dreams",
+                "why": "Could not find series “Kingdom of Dreams”"
               },
-              "entries": [
-                {
-                  "key": "8104",
-                  "label": "Wednesday: Season 2: Part 1 Recap",
-                  "row": {
-                    "episode": "Part 1 Recap",
-                    "season": "Season 2",
-                    "title": "Wednesday"
-                  },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "en:8104",
-              "query": "Wednesday",
-              "title": "Wednesday: Season 2: Part 1 Recap",
-              "why": "Could not find episode “Part 1 Recap”"
-            }
-          ],
-          "name": "Not found",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Not found",
-            "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
-          },
-          "what": "No series or episode by that name on TMDB"
-        },
-        {
-          "id": "looks-watched",
-          "items": [
-            {
-              "ask": {
-                "kind": "mark",
-                "markLabel": "Mark watched: Severance · S02E02",
-                "pick": {
-                  "episodeNumber": 2,
-                  "seasonNumber": 2,
-                  "seriesId": 95396
+              {
+                "ask": {
+                  "episodes": [
+                    {
+                      "episodeNumber": 1,
+                      "label": "E01 · Pilot",
+                      "seasonNumber": 2,
+                      "toast": "Wednesday S02E01"
+                    }
+                  ],
+                  "kind": "episode",
+                  "prompt": "Wednesday (2022) · Season 2: which episode was it?",
+                  "seriesId": 119051
                 },
-                "skipLabel": "Skip: Severance · S02E02",
-                "toast": "Severance S02E02"
-              },
-              "entries": [
-                {
-                  "key": "8105",
-                  "label": "Severance: Season 2: Goodbye, Mrs. Selvig",
-                  "row": {
-                    "episode": "Goodbye, Mrs. Selvig",
-                    "season": "Season 2",
-                    "title": "Severance"
-                  },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "lw:8105",
-              "query": "Severance",
-              "title": "Severance · S02E02",
-              "why": "Looks watched: you started episode 3 after it"
-            }
-          ],
-          "name": "Looks watched",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Looks watched",
-            "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+                "entries": [
+                  {
+                    "key": "8104",
+                    "label": "Wednesday: Season 2: Part 1 Recap",
+                    "row": {
+                      "episode": "Part 1 Recap",
+                      "season": "Season 2",
+                      "title": "Wednesday"
+                    },
+                    "watchedAt": 1790971200000
+                  }
+                ],
+                "key": "en:8104",
+                "query": "Wednesday",
+                "title": "Wednesday: Season 2: Part 1 Recap",
+                "why": "Could not find episode “Part 1 Recap”"
+              }
+            ],
+            "name": "Not found",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Not found",
+              "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+            },
+            "what": "No series or episode by that name on TMDB"
           },
-          "what": "Mark the ones you did finish"
-        }
-      ],
+          {
+            "id": "looks-watched",
+            "items": [
+              {
+                "ask": {
+                  "kind": "mark",
+                  "markLabel": "Mark watched: Severance · S02E02",
+                  "pick": {
+                    "episodeNumber": 2,
+                    "seasonNumber": 2,
+                    "seriesId": 95396
+                  },
+                  "skipLabel": "Skip: Severance · S02E02",
+                  "toast": "Severance S02E02"
+                },
+                "entries": [
+                  {
+                    "key": "8105",
+                    "label": "Severance: Season 2: Goodbye, Mrs. Selvig",
+                    "row": {
+                      "episode": "Goodbye, Mrs. Selvig",
+                      "season": "Season 2",
+                      "title": "Severance"
+                    },
+                    "watchedAt": 1790971200000
+                  }
+                ],
+                "key": "lw:8105",
+                "query": "Severance",
+                "title": "Severance · S02E02",
+                "why": "Looks watched: you started episode 3 after it"
+              }
+            ],
+            "name": "Looks watched",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Looks watched",
+              "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Mark the ones you did finish"
+          }
+        ],
+        "order": [
+          "8101",
+          "8102",
+          "8103",
+          "8104",
+          "8105",
+          "8106"
+        ]
+      },
       "incoming": {
         "closed": [
           "8101",
@@ -466,129 +476,137 @@
           "what": "Mark the ones you did finish"
         }
       ],
-      "held": [
-        {
-          "id": "ambiguous",
-          "items": [
-            {
-              "ask": {
-                "candidates": [
+      "held": {
+        "groups": [
+          {
+            "id": "ambiguous",
+            "items": [
+              {
+                "ask": {
+                  "candidates": [
+                    {
+                      "id": 7,
+                      "label": "2019 · Netflix",
+                      "toast": "Top Boy (2019)"
+                    },
+                    {
+                      "id": 8,
+                      "label": "2011 · Channel 4",
+                      "toast": "Top Boy (2011)"
+                    }
+                  ],
+                  "kind": "series",
+                  "prompt": "Which one?"
+                },
+                "entries": [
                   {
-                    "id": 7,
-                    "label": "2019 · Netflix",
-                    "toast": "Top Boy (2019)"
+                    "key": "8101",
+                    "label": "Top Boy: Season 1: One",
+                    "row": {
+                      "episode": "One",
+                      "season": "Season 1",
+                      "title": "Top Boy"
+                    },
+                    "watchedAt": 1790971200000
                   },
                   {
-                    "id": 8,
-                    "label": "2011 · Channel 4",
-                    "toast": "Top Boy (2011)"
+                    "key": "8103",
+                    "label": "Top Boy: Season 1: Episode 9",
+                    "row": {
+                      "episode": "Episode 9",
+                      "season": "Season 1",
+                      "title": "Top Boy"
+                    },
+                    "watchedAt": 1790971200000
                   }
                 ],
-                "kind": "series",
-                "prompt": "Which one?"
-              },
-              "entries": [
-                {
-                  "key": "8101",
-                  "label": "Top Boy: Season 1: One",
-                  "row": {
-                    "episode": "One",
-                    "season": "Season 1",
-                    "title": "Top Boy"
-                  },
-                  "watchedAt": 1790971200000
-                },
-                {
-                  "key": "8103",
-                  "label": "Top Boy: Season 1: Episode 9",
-                  "row": {
-                    "episode": "Episode 9",
-                    "season": "Season 1",
-                    "title": "Top Boy"
-                  },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "amb:top boy",
-              "query": "Top Boy",
-              "title": "Top Boy",
-              "why": "Two series have this name."
-            }
-          ],
-          "name": "Which series?",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Which series?",
-            "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
-          },
-          "what": "Pick the right one and its episodes come in"
-        },
-        {
-          "id": "not-found",
-          "items": [
-            {
-              "ask": {
-                "kind": "search"
-              },
-              "entries": [
-                {
-                  "key": "8100",
-                  "label": "Alpha: Season 1: Chapter 1",
-                  "row": {
-                    "episode": "Chapter 1",
-                    "season": "Season 1",
-                    "title": "Alpha"
-                  },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "sn:alpha",
-              "query": "Alpha",
-              "title": "Alpha: Season 1: Chapter 1",
-              "why": "Could not find series “Alpha”"
+                "key": "amb:top boy",
+                "query": "Top Boy",
+                "title": "Top Boy",
+                "why": "Two series have this name."
+              }
+            ],
+            "name": "Which series?",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Which series?",
+              "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
             },
-            {
-              "ask": {
-                "kind": "search"
+            "what": "Pick the right one and its episodes come in"
+          },
+          {
+            "id": "not-found",
+            "items": [
+              {
+                "ask": {
+                  "kind": "search"
+                },
+                "entries": [
+                  {
+                    "key": "8100",
+                    "label": "Alpha: Season 1: Chapter 1",
+                    "row": {
+                      "episode": "Chapter 1",
+                      "season": "Season 1",
+                      "title": "Alpha"
+                    },
+                    "watchedAt": 1790971200000
+                  }
+                ],
+                "key": "sn:alpha",
+                "query": "Alpha",
+                "title": "Alpha: Season 1: Chapter 1",
+                "why": "Could not find series “Alpha”"
               },
-              "entries": [
-                {
-                  "key": "8106",
-                  "label": "Omega: Season 1: Chapter 1",
-                  "row": {
-                    "episode": "Chapter 1",
-                    "season": "Season 1",
-                    "title": "Omega"
-                  },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "sn:omega",
-              "query": "Omega",
-              "title": "Omega: Season 1: Chapter 1",
-              "why": "Could not find series “Omega”"
-            }
-          ],
-          "name": "Not found",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Not found",
-            "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+              {
+                "ask": {
+                  "kind": "search"
+                },
+                "entries": [
+                  {
+                    "key": "8106",
+                    "label": "Omega: Season 1: Chapter 1",
+                    "row": {
+                      "episode": "Chapter 1",
+                      "season": "Season 1",
+                      "title": "Omega"
+                    },
+                    "watchedAt": 1790971200000
+                  }
+                ],
+                "key": "sn:omega",
+                "query": "Omega",
+                "title": "Omega: Season 1: Chapter 1",
+                "why": "Could not find series “Omega”"
+              }
+            ],
+            "name": "Not found",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Not found",
+              "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+            },
+            "what": "No series or episode by that name on TMDB"
           },
-          "what": "No series or episode by that name on TMDB"
-        },
-        {
-          "id": "looks-watched",
-          "items": [],
-          "name": "Looks watched",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Looks watched",
-            "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
-          },
-          "what": "Mark the ones you did finish"
-        }
-      ],
+          {
+            "id": "looks-watched",
+            "items": [],
+            "name": "Looks watched",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Looks watched",
+              "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Mark the ones you did finish"
+          }
+        ],
+        "order": [
+          "8100",
+          "8101",
+          "8103",
+          "8106"
+        ]
+      },
       "incoming": {
         "closed": [
           "8101"
@@ -786,115 +804,122 @@
           "what": "Mark the ones you did finish"
         }
       ],
-      "held": [
-        {
-          "id": "ambiguous",
-          "items": [],
-          "name": "Which series?",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Which series?",
-            "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
-          },
-          "what": "Pick the right one and its episodes come in"
-        },
-        {
-          "id": "not-found",
-          "items": [
-            {
-              "ask": {
-                "kind": "search"
-              },
-              "entries": [
-                {
-                  "key": "8102",
-                  "label": "Kingdom of Dreams: Season 1: Chapter 1",
-                  "row": {
-                    "episode": "Chapter 1",
-                    "season": "Season 1",
-                    "title": "Kingdom of Dreams"
-                  },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "sn:kingdom of dreams",
-              "query": "Kingdom of Dreams",
-              "title": "Kingdom of Dreams: Season 1: Chapter 1",
-              "why": "Could not find series “Kingdom of Dreams”"
+      "held": {
+        "groups": [
+          {
+            "id": "ambiguous",
+            "items": [],
+            "name": "Which series?",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Which series?",
+              "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
             },
-            {
-              "ask": {
-                "episodes": [
+            "what": "Pick the right one and its episodes come in"
+          },
+          {
+            "id": "not-found",
+            "items": [
+              {
+                "ask": {
+                  "kind": "search"
+                },
+                "entries": [
                   {
-                    "episodeNumber": 1,
-                    "label": "E01 · Pilot",
-                    "seasonNumber": 2,
-                    "toast": "Wednesday S02E01"
+                    "key": "8102",
+                    "label": "Kingdom of Dreams: Season 1: Chapter 1",
+                    "row": {
+                      "episode": "Chapter 1",
+                      "season": "Season 1",
+                      "title": "Kingdom of Dreams"
+                    },
+                    "watchedAt": 1790971200000
                   }
                 ],
-                "kind": "episode",
-                "prompt": "Wednesday (2022) · Season 2: which episode was it?",
-                "seriesId": 119051
+                "key": "sn:kingdom of dreams",
+                "query": "Kingdom of Dreams",
+                "title": "Kingdom of Dreams: Season 1: Chapter 1",
+                "why": "Could not find series “Kingdom of Dreams”"
               },
-              "entries": [
-                {
-                  "key": "8104",
-                  "label": "Wednesday: Season 2: Part 1 Recap",
-                  "row": {
-                    "episode": "Part 1 Recap",
-                    "season": "Season 2",
-                    "title": "Wednesday"
-                  },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "en:8104",
-              "query": "Wednesday",
-              "title": "Wednesday: Season 2: Part 1 Recap",
-              "why": "Could not find episode “Part 1 Recap”"
+              {
+                "ask": {
+                  "episodes": [
+                    {
+                      "episodeNumber": 1,
+                      "label": "E01 · Pilot",
+                      "seasonNumber": 2,
+                      "toast": "Wednesday S02E01"
+                    }
+                  ],
+                  "kind": "episode",
+                  "prompt": "Wednesday (2022) · Season 2: which episode was it?",
+                  "seriesId": 119051
+                },
+                "entries": [
+                  {
+                    "key": "8104",
+                    "label": "Wednesday: Season 2: Part 1 Recap",
+                    "row": {
+                      "episode": "Part 1 Recap",
+                      "season": "Season 2",
+                      "title": "Wednesday"
+                    },
+                    "watchedAt": 1790971200000
+                  }
+                ],
+                "key": "en:8104",
+                "query": "Wednesday",
+                "title": "Wednesday: Season 2: Part 1 Recap",
+                "why": "Could not find episode “Part 1 Recap”"
+              },
+              {
+                "ask": {
+                  "kind": "search"
+                },
+                "entries": [
+                  {
+                    "key": "8106",
+                    "label": "Omega: Season 1: Chapter 1",
+                    "row": {
+                      "episode": "Chapter 1",
+                      "season": "Season 1",
+                      "title": "Omega"
+                    },
+                    "watchedAt": 1790971200000
+                  }
+                ],
+                "key": "sn:omega",
+                "query": "Omega",
+                "title": "Omega: Season 1: Chapter 1",
+                "why": "Could not find series “Omega”"
+              }
+            ],
+            "name": "Not found",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Not found",
+              "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
             },
-            {
-              "ask": {
-                "kind": "search"
-              },
-              "entries": [
-                {
-                  "key": "8106",
-                  "label": "Omega: Season 1: Chapter 1",
-                  "row": {
-                    "episode": "Chapter 1",
-                    "season": "Season 1",
-                    "title": "Omega"
-                  },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "sn:omega",
-              "query": "Omega",
-              "title": "Omega: Season 1: Chapter 1",
-              "why": "Could not find series “Omega”"
-            }
-          ],
-          "name": "Not found",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Not found",
-            "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+            "what": "No series or episode by that name on TMDB"
           },
-          "what": "No series or episode by that name on TMDB"
-        },
-        {
-          "id": "looks-watched",
-          "items": [],
-          "name": "Looks watched",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Looks watched",
-            "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
-          },
-          "what": "Mark the ones you did finish"
-        }
-      ],
+          {
+            "id": "looks-watched",
+            "items": [],
+            "name": "Looks watched",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Looks watched",
+              "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Mark the ones you did finish"
+          }
+        ],
+        "order": [
+          "8102",
+          "8104",
+          "8106"
+        ]
+      },
       "incoming": {
         "closed": [],
         "kind": "write",
@@ -1109,120 +1134,127 @@
           "what": "Mark the ones you did finish"
         }
       ],
-      "held": [
-        {
-          "id": "ambiguous",
-          "items": [
-            {
-              "ask": {
-                "candidates": [
-                  {
-                    "id": 7,
-                    "label": "2019 · Netflix",
-                    "toast": "Top Boy (2019)"
-                  },
-                  {
-                    "id": 8,
-                    "label": "2011 · Channel 4",
-                    "toast": "Top Boy (2011)"
-                  }
-                ],
-                "kind": "series",
-                "prompt": "Which one?"
-              },
-              "entries": [
-                {
-                  "key": "8101",
-                  "label": "Top Boy: Season 1: One",
-                  "row": {
-                    "episode": "One",
-                    "season": "Season 1",
-                    "title": "Top Boy"
-                  },
-                  "watchedAt": 1790971200000
+      "held": {
+        "groups": [
+          {
+            "id": "ambiguous",
+            "items": [
+              {
+                "ask": {
+                  "candidates": [
+                    {
+                      "id": 7,
+                      "label": "2019 · Netflix",
+                      "toast": "Top Boy (2019)"
+                    },
+                    {
+                      "id": 8,
+                      "label": "2011 · Channel 4",
+                      "toast": "Top Boy (2011)"
+                    }
+                  ],
+                  "kind": "series",
+                  "prompt": "Which one?"
                 },
-                {
-                  "key": "8103",
-                  "label": "Top Boy: Season 1: Two",
-                  "row": {
-                    "episode": "Two",
-                    "season": "Season 1",
-                    "title": "Top Boy"
-                  },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "amb:top boy",
-              "query": "Top Boy",
-              "title": "Top Boy",
-              "why": "Two series have this name."
-            },
-            {
-              "ask": {
-                "candidates": [
+                "entries": [
                   {
-                    "id": 7,
-                    "label": "Top Boy · 2019 · Netflix",
-                    "toast": "Skins (2019)"
+                    "key": "8101",
+                    "label": "Top Boy: Season 1: One",
+                    "row": {
+                      "episode": "One",
+                      "season": "Season 1",
+                      "title": "Top Boy"
+                    },
+                    "watchedAt": 1790971200000
                   },
                   {
-                    "id": 8,
-                    "label": "Top Boy · 2011 · Channel 4",
-                    "toast": "Skins (2011)"
+                    "key": "8103",
+                    "label": "Top Boy: Season 1: Two",
+                    "row": {
+                      "episode": "Two",
+                      "season": "Season 1",
+                      "title": "Top Boy"
+                    },
+                    "watchedAt": 1790971200000
                   }
                 ],
-                "kind": "series",
-                "prompt": "Which one?"
+                "key": "amb:top boy",
+                "query": "Top Boy",
+                "title": "Top Boy",
+                "why": "Two series have this name."
               },
-              "entries": [
-                {
-                  "key": "8105",
-                  "label": "Skins: Season 1: One",
-                  "row": {
-                    "episode": "One",
-                    "season": "Season 1",
-                    "title": "Skins"
-                  },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "amb:skins",
-              "query": "Skins",
-              "title": "Skins",
-              "why": "Series with similar names."
-            }
-          ],
-          "name": "Which series?",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Which series?",
-            "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+              {
+                "ask": {
+                  "candidates": [
+                    {
+                      "id": 7,
+                      "label": "Top Boy · 2019 · Netflix",
+                      "toast": "Skins (2019)"
+                    },
+                    {
+                      "id": 8,
+                      "label": "Top Boy · 2011 · Channel 4",
+                      "toast": "Skins (2011)"
+                    }
+                  ],
+                  "kind": "series",
+                  "prompt": "Which one?"
+                },
+                "entries": [
+                  {
+                    "key": "8105",
+                    "label": "Skins: Season 1: One",
+                    "row": {
+                      "episode": "One",
+                      "season": "Season 1",
+                      "title": "Skins"
+                    },
+                    "watchedAt": 1790971200000
+                  }
+                ],
+                "key": "amb:skins",
+                "query": "Skins",
+                "title": "Skins",
+                "why": "Series with similar names."
+              }
+            ],
+            "name": "Which series?",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Which series?",
+              "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Pick the right one and its episodes come in"
           },
-          "what": "Pick the right one and its episodes come in"
-        },
-        {
-          "id": "not-found",
-          "items": [],
-          "name": "Not found",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Not found",
-            "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+          {
+            "id": "not-found",
+            "items": [],
+            "name": "Not found",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Not found",
+              "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+            },
+            "what": "No series or episode by that name on TMDB"
           },
-          "what": "No series or episode by that name on TMDB"
-        },
-        {
-          "id": "looks-watched",
-          "items": [],
-          "name": "Looks watched",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Looks watched",
-            "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
-          },
-          "what": "Mark the ones you did finish"
-        }
-      ],
+          {
+            "id": "looks-watched",
+            "items": [],
+            "name": "Looks watched",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Looks watched",
+              "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Mark the ones you did finish"
+          }
+        ],
+        "order": [
+          "8101",
+          "8103",
+          "8105"
+        ]
+      },
       "incoming": {
         "groups": [
           {
@@ -1304,6 +1336,10 @@
             "what": "Mark the ones you did finish"
           }
         ],
+        "order": [
+          "8107",
+          "8109"
+        ],
         "kind": "page"
       },
       "name": "Which series? stays sorted by most entries first"
@@ -1376,63 +1412,68 @@
           "what": "Mark the ones you did finish"
         }
       ],
-      "held": [
-        {
-          "id": "ambiguous",
-          "items": [],
-          "name": "Which series?",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Which series?",
-            "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+      "held": {
+        "groups": [
+          {
+            "id": "ambiguous",
+            "items": [],
+            "name": "Which series?",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Which series?",
+              "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Pick the right one and its episodes come in"
           },
-          "what": "Pick the right one and its episodes come in"
-        },
-        {
-          "id": "not-found",
-          "items": [
-            {
-              "ask": {
-                "kind": "search"
-              },
-              "entries": [
-                {
-                  "key": "8102",
-                  "label": "Kingdom of Dreams: Season 1: Chapter 1",
-                  "row": {
-                    "episode": "Chapter 1",
-                    "season": "Season 1",
-                    "title": "Kingdom of Dreams"
-                  },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "sn:kingdom of dreams",
-              "query": "Kingdom of Dreams",
-              "title": "Kingdom of Dreams: Season 1: Chapter 1",
-              "why": "Could not find series “Kingdom of Dreams”"
-            }
-          ],
-          "name": "Not found",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Not found",
-            "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+          {
+            "id": "not-found",
+            "items": [
+              {
+                "ask": {
+                  "kind": "search"
+                },
+                "entries": [
+                  {
+                    "key": "8102",
+                    "label": "Kingdom of Dreams: Season 1: Chapter 1",
+                    "row": {
+                      "episode": "Chapter 1",
+                      "season": "Season 1",
+                      "title": "Kingdom of Dreams"
+                    },
+                    "watchedAt": 1790971200000
+                  }
+                ],
+                "key": "sn:kingdom of dreams",
+                "query": "Kingdom of Dreams",
+                "title": "Kingdom of Dreams: Season 1: Chapter 1",
+                "why": "Could not find series “Kingdom of Dreams”"
+              }
+            ],
+            "name": "Not found",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Not found",
+              "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+            },
+            "what": "No series or episode by that name on TMDB"
           },
-          "what": "No series or episode by that name on TMDB"
-        },
-        {
-          "id": "looks-watched",
-          "items": [],
-          "name": "Looks watched",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Looks watched",
-            "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
-          },
-          "what": "Mark the ones you did finish"
-        }
-      ],
+          {
+            "id": "looks-watched",
+            "items": [],
+            "name": "Looks watched",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Looks watched",
+              "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Mark the ones you did finish"
+          }
+        ],
+        "order": [
+          "8102"
+        ]
+      },
       "incoming": {
         "groups": [
           {
@@ -1490,6 +1531,9 @@
             },
             "what": "Mark the ones you did finish"
           }
+        ],
+        "order": [
+          "8106"
         ],
         "kind": "page"
       },
@@ -1553,73 +1597,79 @@
           "what": "Mark the ones you did finish"
         }
       ],
-      "held": [
-        {
-          "id": "ambiguous",
-          "items": [],
-          "name": "Which series?",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Which series?",
-            "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+      "held": {
+        "groups": [
+          {
+            "id": "ambiguous",
+            "items": [],
+            "name": "Which series?",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Which series?",
+              "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Pick the right one and its episodes come in"
           },
-          "what": "Pick the right one and its episodes come in"
-        },
-        {
-          "id": "not-found",
-          "items": [
-            {
-              "ask": {
-                "kind": "search"
-              },
-              "entries": [
-                {
-                  "key": "8102",
-                  "label": "Kingdom of Dreams: Season 1: Chapter 1",
-                  "row": {
-                    "episode": "Chapter 1",
-                    "season": "Season 1",
-                    "title": "Kingdom of Dreams"
-                  },
-                  "watchedAt": 1790971200000
+          {
+            "id": "not-found",
+            "items": [
+              {
+                "ask": {
+                  "kind": "search"
                 },
-                {
-                  "key": "8106",
-                  "label": "Kingdom of Dreams: Season 1: Chapter 2",
-                  "row": {
-                    "episode": "Chapter 2",
-                    "season": "Season 1",
-                    "title": "Kingdom of Dreams"
+                "entries": [
+                  {
+                    "key": "8102",
+                    "label": "Kingdom of Dreams: Season 1: Chapter 1",
+                    "row": {
+                      "episode": "Chapter 1",
+                      "season": "Season 1",
+                      "title": "Kingdom of Dreams"
+                    },
+                    "watchedAt": 1790971200000
                   },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "sn:kingdom of dreams",
-              "query": "Kingdom of Dreams",
-              "title": "Kingdom of Dreams",
-              "why": "Could not find series “Kingdom of Dreams”"
-            }
-          ],
-          "name": "Not found",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Not found",
-            "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+                  {
+                    "key": "8106",
+                    "label": "Kingdom of Dreams: Season 1: Chapter 2",
+                    "row": {
+                      "episode": "Chapter 2",
+                      "season": "Season 1",
+                      "title": "Kingdom of Dreams"
+                    },
+                    "watchedAt": 1790971200000
+                  }
+                ],
+                "key": "sn:kingdom of dreams",
+                "query": "Kingdom of Dreams",
+                "title": "Kingdom of Dreams",
+                "why": "Could not find series “Kingdom of Dreams”"
+              }
+            ],
+            "name": "Not found",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Not found",
+              "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+            },
+            "what": "No series or episode by that name on TMDB"
           },
-          "what": "No series or episode by that name on TMDB"
-        },
-        {
-          "id": "looks-watched",
-          "items": [],
-          "name": "Looks watched",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Looks watched",
-            "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
-          },
-          "what": "Mark the ones you did finish"
-        }
-      ],
+          {
+            "id": "looks-watched",
+            "items": [],
+            "name": "Looks watched",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Looks watched",
+              "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Mark the ones you did finish"
+          }
+        ],
+        "order": [
+          "8102",
+          "8106"
+        ]
+      },
       "incoming": {
         "closed": [
           "8102"
@@ -1662,6 +1712,469 @@
         ]
       },
       "name": "one entry left of a series not found is titled by its row"
+    },
+    {
+      "expected": [
+        {
+          "id": "ambiguous",
+          "items": [],
+          "name": "Which series?",
+          "skipAll": {
+            "confirm": "Skip all",
+            "label": "Skip all in Which series?",
+            "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+          },
+          "what": "Pick the right one and its episodes come in"
+        },
+        {
+          "id": "not-found",
+          "items": [
+            {
+              "ask": {
+                "episodes": [
+                  {
+                    "episodeNumber": 1,
+                    "label": "E01 · Pilot",
+                    "seasonNumber": 2,
+                    "toast": "Wednesday S02E01"
+                  }
+                ],
+                "kind": "episode",
+                "prompt": "Wednesday (2022) · Season 2: which episode was it?",
+                "seriesId": 119051
+              },
+              "entries": [
+                {
+                  "key": "8104",
+                  "label": "Wednesday: Season 2: Part 1 Recap",
+                  "row": {
+                    "episode": "Part 1 Recap",
+                    "season": "Season 2",
+                    "title": "Wednesday"
+                  },
+                  "watchedAt": 1790971200000
+                }
+              ],
+              "key": "en:8104",
+              "query": "Wednesday",
+              "title": "Wednesday: Season 2: Part 1 Recap",
+              "why": "Could not find episode “Part 1 Recap”"
+            },
+            {
+              "ask": {
+                "kind": "search"
+              },
+              "entries": [
+                {
+                  "key": "8106",
+                  "label": "Kingdom of Dreams: Season 1: Chapter 2",
+                  "row": {
+                    "episode": "Chapter 2",
+                    "season": "Season 1",
+                    "title": "Kingdom of Dreams"
+                  },
+                  "watchedAt": 1790971200000
+                }
+              ],
+              "key": "sn:kingdom of dreams",
+              "query": "Kingdom of Dreams",
+              "title": "Kingdom of Dreams: Season 1: Chapter 2",
+              "why": "Could not find series “Kingdom of Dreams”"
+            }
+          ],
+          "name": "Not found",
+          "skipAll": {
+            "confirm": "Skip all",
+            "label": "Skip all in Not found",
+            "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+          },
+          "what": "No series or episode by that name on TMDB"
+        },
+        {
+          "id": "looks-watched",
+          "items": [],
+          "name": "Looks watched",
+          "skipAll": {
+            "confirm": "Skip all",
+            "label": "Skip all in Looks watched",
+            "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+          },
+          "what": "Mark the ones you did finish"
+        }
+      ],
+      "held": {
+        "groups": [
+          {
+            "id": "ambiguous",
+            "items": [],
+            "name": "Which series?",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Which series?",
+              "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Pick the right one and its episodes come in"
+          },
+          {
+            "id": "not-found",
+            "items": [
+              {
+                "ask": {
+                  "kind": "search"
+                },
+                "entries": [
+                  {
+                    "key": "8102",
+                    "label": "Kingdom of Dreams: Season 1: Chapter 1",
+                    "row": {
+                      "episode": "Chapter 1",
+                      "season": "Season 1",
+                      "title": "Kingdom of Dreams"
+                    },
+                    "watchedAt": 1790971200000
+                  },
+                  {
+                    "key": "8106",
+                    "label": "Kingdom of Dreams: Season 1: Chapter 2",
+                    "row": {
+                      "episode": "Chapter 2",
+                      "season": "Season 1",
+                      "title": "Kingdom of Dreams"
+                    },
+                    "watchedAt": 1790971200000
+                  }
+                ],
+                "key": "sn:kingdom of dreams",
+                "query": "Kingdom of Dreams",
+                "title": "Kingdom of Dreams",
+                "why": "Could not find series “Kingdom of Dreams”"
+              },
+              {
+                "ask": {
+                  "episodes": [
+                    {
+                      "episodeNumber": 1,
+                      "label": "E01 · Pilot",
+                      "seasonNumber": 2,
+                      "toast": "Wednesday S02E01"
+                    }
+                  ],
+                  "kind": "episode",
+                  "prompt": "Wednesday (2022) · Season 2: which episode was it?",
+                  "seriesId": 119051
+                },
+                "entries": [
+                  {
+                    "key": "8104",
+                    "label": "Wednesday: Season 2: Part 1 Recap",
+                    "row": {
+                      "episode": "Part 1 Recap",
+                      "season": "Season 2",
+                      "title": "Wednesday"
+                    },
+                    "watchedAt": 1790971200000
+                  }
+                ],
+                "key": "en:8104",
+                "query": "Wednesday",
+                "title": "Wednesday: Season 2: Part 1 Recap",
+                "why": "Could not find episode “Part 1 Recap”"
+              }
+            ],
+            "name": "Not found",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Not found",
+              "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+            },
+            "what": "No series or episode by that name on TMDB"
+          },
+          {
+            "id": "looks-watched",
+            "items": [],
+            "name": "Looks watched",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Looks watched",
+              "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Mark the ones you did finish"
+          }
+        ],
+        "order": [
+          "8102",
+          "8104",
+          "8106"
+        ]
+      },
+      "incoming": {
+        "closed": [
+          "8102"
+        ],
+        "kind": "write",
+        "open": [
+          {
+            "id": "ambiguous",
+            "items": [],
+            "name": "Which series?",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Which series?",
+              "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Pick the right one and its episodes come in"
+          },
+          {
+            "id": "not-found",
+            "items": [],
+            "name": "Not found",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Not found",
+              "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+            },
+            "what": "No series or episode by that name on TMDB"
+          },
+          {
+            "id": "looks-watched",
+            "items": [],
+            "name": "Looks watched",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Looks watched",
+              "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Mark the ones you did finish"
+          }
+        ]
+      },
+      "name": "an item takes the place of its first entry left: closing it moves the item after the ones between"
+    },
+    {
+      "expected": [
+        {
+          "id": "ambiguous",
+          "items": [],
+          "name": "Which series?",
+          "skipAll": {
+            "confirm": "Skip all",
+            "label": "Skip all in Which series?",
+            "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+          },
+          "what": "Pick the right one and its episodes come in"
+        },
+        {
+          "id": "not-found",
+          "items": [
+            {
+              "ask": {
+                "kind": "search"
+              },
+              "entries": [
+                {
+                  "key": "8200",
+                  "label": "Alpha: Season 1: Chapter 1",
+                  "row": {
+                    "episode": "Chapter 1",
+                    "season": "Season 1",
+                    "title": "Alpha"
+                  },
+                  "watchedAt": 1790971200000
+                }
+              ],
+              "key": "sn:alpha",
+              "query": "Alpha",
+              "title": "Alpha: Season 1: Chapter 1",
+              "why": "Could not find series “Alpha”"
+            },
+            {
+              "ask": {
+                "episodes": [
+                  {
+                    "episodeNumber": 1,
+                    "label": "E01 · Pilot",
+                    "seasonNumber": 2,
+                    "toast": "Wednesday S02E01"
+                  }
+                ],
+                "kind": "episode",
+                "prompt": "Wednesday (2022) · Season 2: which episode was it?",
+                "seriesId": 119051
+              },
+              "entries": [
+                {
+                  "key": "8104",
+                  "label": "Wednesday: Season 2: Part 1 Recap",
+                  "row": {
+                    "episode": "Part 1 Recap",
+                    "season": "Season 2",
+                    "title": "Wednesday"
+                  },
+                  "watchedAt": 1790971200000
+                }
+              ],
+              "key": "en:8104",
+              "query": "Wednesday",
+              "title": "Wednesday: Season 2: Part 1 Recap",
+              "why": "Could not find episode “Part 1 Recap”"
+            }
+          ],
+          "name": "Not found",
+          "skipAll": {
+            "confirm": "Skip all",
+            "label": "Skip all in Not found",
+            "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+          },
+          "what": "No series or episode by that name on TMDB"
+        },
+        {
+          "id": "looks-watched",
+          "items": [],
+          "name": "Looks watched",
+          "skipAll": {
+            "confirm": "Skip all",
+            "label": "Skip all in Looks watched",
+            "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+          },
+          "what": "Mark the ones you did finish"
+        }
+      ],
+      "held": {
+        "groups": [
+          {
+            "id": "ambiguous",
+            "items": [],
+            "name": "Which series?",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Which series?",
+              "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Pick the right one and its episodes come in"
+          },
+          {
+            "id": "not-found",
+            "items": [
+              {
+                "ask": {
+                  "kind": "search"
+                },
+                "entries": [
+                  {
+                    "key": "8200",
+                    "label": "Alpha: Season 1: Chapter 1",
+                    "row": {
+                      "episode": "Chapter 1",
+                      "season": "Season 1",
+                      "title": "Alpha"
+                    },
+                    "watchedAt": 1790971200000
+                  }
+                ],
+                "key": "sn:alpha",
+                "query": "Alpha",
+                "title": "Alpha: Season 1: Chapter 1",
+                "why": "Could not find series “Alpha”"
+              }
+            ],
+            "name": "Not found",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Not found",
+              "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+            },
+            "what": "No series or episode by that name on TMDB"
+          },
+          {
+            "id": "looks-watched",
+            "items": [],
+            "name": "Looks watched",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Looks watched",
+              "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Mark the ones you did finish"
+          }
+        ],
+        "order": [
+          "8200"
+        ]
+      },
+      "incoming": {
+        "groups": [
+          {
+            "id": "ambiguous",
+            "items": [],
+            "name": "Which series?",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Which series?",
+              "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Pick the right one and its episodes come in"
+          },
+          {
+            "id": "not-found",
+            "items": [
+              {
+                "ask": {
+                  "episodes": [
+                    {
+                      "episodeNumber": 1,
+                      "label": "E01 · Pilot",
+                      "seasonNumber": 2,
+                      "toast": "Wednesday S02E01"
+                    }
+                  ],
+                  "kind": "episode",
+                  "prompt": "Wednesday (2022) · Season 2: which episode was it?",
+                  "seriesId": 119051
+                },
+                "entries": [
+                  {
+                    "key": "8104",
+                    "label": "Wednesday: Season 2: Part 1 Recap",
+                    "row": {
+                      "episode": "Part 1 Recap",
+                      "season": "Season 2",
+                      "title": "Wednesday"
+                    },
+                    "watchedAt": 1790971200000
+                  }
+                ],
+                "key": "en:8104",
+                "query": "Wednesday",
+                "title": "Wednesday: Season 2: Part 1 Recap",
+                "why": "Could not find episode “Part 1 Recap”"
+              }
+            ],
+            "name": "Not found",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Not found",
+              "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+            },
+            "what": "No series or episode by that name on TMDB"
+          },
+          {
+            "id": "looks-watched",
+            "items": [],
+            "name": "Looks watched",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Looks watched",
+              "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Mark the ones you did finish"
+          }
+        ],
+        "order": [
+          "8104"
+        ],
+        "kind": "page"
+      },
+      "name": "a page’s entries go after the held ones whatever their keys"
     },
     {
       "expected": [
@@ -1797,98 +2310,104 @@
           "what": "Mark the ones you did finish"
         }
       ],
-      "held": [
-        {
-          "id": "ambiguous",
-          "items": [
-            {
-              "ask": {
-                "candidates": [
+      "held": {
+        "groups": [
+          {
+            "id": "ambiguous",
+            "items": [
+              {
+                "ask": {
+                  "candidates": [
+                    {
+                      "id": 7,
+                      "label": "2019 · Netflix",
+                      "toast": "Top Boy (2019)"
+                    },
+                    {
+                      "id": 8,
+                      "label": "2011 · Channel 4",
+                      "toast": "Top Boy (2011)"
+                    }
+                  ],
+                  "kind": "series",
+                  "prompt": "Which one?"
+                },
+                "entries": [
                   {
-                    "id": 7,
-                    "label": "2019 · Netflix",
-                    "toast": "Top Boy (2019)"
-                  },
-                  {
-                    "id": 8,
-                    "label": "2011 · Channel 4",
-                    "toast": "Top Boy (2011)"
+                    "key": "8101",
+                    "label": "Top Boy: Season 1: One",
+                    "row": {
+                      "episode": "One",
+                      "season": "Season 1",
+                      "title": "Top Boy"
+                    },
+                    "watchedAt": 1790971200000
                   }
                 ],
-                "kind": "series",
-                "prompt": "Which one?"
-              },
-              "entries": [
-                {
-                  "key": "8101",
-                  "label": "Top Boy: Season 1: One",
-                  "row": {
-                    "episode": "One",
-                    "season": "Season 1",
-                    "title": "Top Boy"
-                  },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "amb:top boy",
-              "query": "Top Boy",
-              "title": "Top Boy",
-              "why": "Two series have this name."
-            }
-          ],
-          "name": "Which series?",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Which series?",
-            "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+                "key": "amb:top boy",
+                "query": "Top Boy",
+                "title": "Top Boy",
+                "why": "Two series have this name."
+              }
+            ],
+            "name": "Which series?",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Which series?",
+              "question": "Skip every entry in Which series?, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Pick the right one and its episodes come in"
           },
-          "what": "Pick the right one and its episodes come in"
-        },
-        {
-          "id": "not-found",
-          "items": [
-            {
-              "ask": {
-                "kind": "search"
-              },
-              "entries": [
-                {
-                  "key": "8102",
-                  "label": "Kingdom of Dreams: Season 1: Chapter 1",
-                  "row": {
-                    "episode": "Chapter 1",
-                    "season": "Season 1",
-                    "title": "Kingdom of Dreams"
-                  },
-                  "watchedAt": 1790971200000
-                }
-              ],
-              "key": "sn:kingdom of dreams",
-              "query": "Kingdom of Dreams",
-              "title": "Kingdom of Dreams: Season 1: Chapter 1",
-              "why": "Could not find series “Kingdom of Dreams”"
-            }
-          ],
-          "name": "Not found",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Not found",
-            "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+          {
+            "id": "not-found",
+            "items": [
+              {
+                "ask": {
+                  "kind": "search"
+                },
+                "entries": [
+                  {
+                    "key": "8102",
+                    "label": "Kingdom of Dreams: Season 1: Chapter 1",
+                    "row": {
+                      "episode": "Chapter 1",
+                      "season": "Season 1",
+                      "title": "Kingdom of Dreams"
+                    },
+                    "watchedAt": 1790971200000
+                  }
+                ],
+                "key": "sn:kingdom of dreams",
+                "query": "Kingdom of Dreams",
+                "title": "Kingdom of Dreams: Season 1: Chapter 1",
+                "why": "Could not find series “Kingdom of Dreams”"
+              }
+            ],
+            "name": "Not found",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Not found",
+              "question": "Skip every entry in Not found, the ones not shown yet too? They won’t come back."
+            },
+            "what": "No series or episode by that name on TMDB"
           },
-          "what": "No series or episode by that name on TMDB"
-        },
-        {
-          "id": "looks-watched",
-          "items": [],
-          "name": "Looks watched",
-          "skipAll": {
-            "confirm": "Skip all",
-            "label": "Skip all in Looks watched",
-            "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
-          },
-          "what": "Mark the ones you did finish"
-        }
-      ],
+          {
+            "id": "looks-watched",
+            "items": [],
+            "name": "Looks watched",
+            "skipAll": {
+              "confirm": "Skip all",
+              "label": "Skip all in Looks watched",
+              "question": "Skip every entry in Looks watched, the ones not shown yet too? They won’t come back."
+            },
+            "what": "Mark the ones you did finish"
+          }
+        ],
+        "order": [
+          "8101",
+          "8102"
+        ]
+      },
       "incoming": {
         "groups": [
           {
@@ -2026,11 +2545,16 @@
             "what": "Mark the ones you did finish"
           }
         ],
+        "order": [
+          "8101",
+          "8104",
+          "8103"
+        ],
         "kind": "page"
       },
       "name": "a page adds its new items after the held ones, and ignores keys already held"
     }
   ],
-  "description": "The review list's items after a later page (kind page: its groups) or a fix's or Skip's answer (kind write: closed and open), merged into the held ones (held: the groups as the app holds them). expected is the web card's own regrouping (withNewEntries, withClosed, withReasked, then problemGroups): the rules in AppConnectionReviewSchema's comment.",
+  "description": "The review list's groups after a later page (kind page: its groups and order) or a fix's or Skip's answer (kind write: closed and open), merged into the list the app holds (held: its groups and its entries' order). expected is the web card's own regrouping (withNewEntries, withClosed, withReasked, then problemGroups); the rules are in AppConnectionReviewSchema's comment, and replaying them from held and incoming alone gives expected.",
   "rule": "merge"
 }

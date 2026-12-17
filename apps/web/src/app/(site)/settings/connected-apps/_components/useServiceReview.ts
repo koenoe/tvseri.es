@@ -5,7 +5,6 @@ import type {
   ConnectionUnresolvedPage,
   ReviewPick,
 } from '@tvseri.es/schemas';
-import { plural } from '@tvseri.es/utils';
 import { useMemo, useOptimistic, useState, useTransition } from 'react';
 import { useConnectedService } from '@/components/connections/ServiceContext';
 import { showToast } from '@/components/ui/toast/showToast';
@@ -17,6 +16,7 @@ import {
   toReviewEntry,
   withNewEntries,
 } from '@/lib/connections/review/serviceReview';
+import { fixToast, skippedToast } from '@/lib/connections/review/words';
 import {
   dismissEntries,
   moreUnresolved,
@@ -141,10 +141,7 @@ export default function useServiceReview(
         return;
       }
       showToast({
-        title:
-          result.data.closed.length > 0
-            ? `Marked ${plural(written, 'episode')} of ${label}`
-            : `No episode of ${label} fits. Pick one from the list.`,
+        title: fixToast(written, result.data.closed.length, label),
       });
     });
   };
@@ -164,7 +161,7 @@ export default function useServiceReview(
         failed(result.data.failed);
         return;
       }
-      showToast({ title: `Skipped ${item.title}` });
+      showToast({ title: skippedToast(item.title) });
     });
   };
 

@@ -1,13 +1,16 @@
 'use client';
 
 import type { UnresolvedGroup } from '@tvseri.es/schemas';
-import { plural } from '@tvseri.es/utils';
 import { useTransition } from 'react';
 import ConfirmRow from '@/components/connections/ConfirmRow';
 import { useConnectedService } from '@/components/connections/ServiceContext';
 import useConfirm from '@/components/connections/useConfirm';
 import { showToast } from '@/components/ui/toast/showToast';
 import { appErrorText } from '@/lib/connections/appState';
+import {
+  skipAllQuestion,
+  skippedAllToast,
+} from '@/lib/connections/review/words';
 import SkipAll from '../../_components/problems/SkipAll';
 import { skipAllEntries } from '../reviewActions';
 
@@ -39,9 +42,10 @@ export default function SkipAllButton({
       onSkipped(result.data.closed);
       close();
       showToast({
-        title: `Skipped ${plural(result.data.closed, 'entry', 'entries')}`,
+        title: skippedAllToast(result.data.closed),
       });
     });
+  const question = skipAllQuestion(groupName);
   if (!asking) {
     return (
       <SkipAll groupName={groupName} onClick={askSkip} ref={skipTrigger} />
@@ -60,8 +64,7 @@ export default function SkipAllButton({
         pending={pending}
         tone="danger"
       >
-        Skip every entry in {groupName}, the ones not shown yet too? They won’t
-        come back.
+        {question}
       </ConfirmRow>
     </div>
   );

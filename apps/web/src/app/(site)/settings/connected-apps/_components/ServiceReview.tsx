@@ -1,7 +1,7 @@
 'use client';
 
 import type { ConnectionUnresolvedPage } from '@tvseri.es/schemas';
-import { formatGrouped, pluralNoun } from '@tvseri.es/utils';
+import { pluralNoun } from '@tvseri.es/utils';
 import { useId, useMemo, useRef } from 'react';
 import { appToggleId } from '@/components/connections/AppsAccordion';
 import {
@@ -19,13 +19,11 @@ import {
   type ReviewItem,
   reviewProblems,
 } from '@/lib/connections/review/serviceReview';
+import { overflowLine, REVIEW_WORDS } from '@/lib/connections/review/words';
 import { problemGroups } from '@/lib/import/problems';
 import { SMALL_BUTTON } from '../../_components/problems/styles';
 import ServiceReviewGroups from './ServiceReviewGroups';
 import useServiceReview from './useServiceReview';
-
-const overflowLine = (overflow: number) =>
-  `${formatGrouped(overflow)} more ${overflow === 1 ? 'wasn’t' : 'weren’t'} kept: the list was full`;
 
 const controlOf = (section: HTMLElement, key: string) =>
   Array.from(section.querySelectorAll<HTMLElement>('[data-problem-key]'))
@@ -121,12 +119,11 @@ export default function ServiceReview({
           ref={heading}
           tabIndex={-1}
         >
-          To review
+          {REVIEW_WORDS.title}
         </h3>
         {remaining > 0 ? (
           <p className={OPTION_LINE_CLASS}>
-            <RollingCount value={remaining} /> {noun} the sync couldn’t settle ·
-            fix them here, or skip
+            <RollingCount value={remaining} /> {noun} {REVIEW_WORDS.settleTail}
           </p>
         ) : null}
         {overflow > 0 ? (
@@ -151,7 +148,7 @@ export default function ServiceReview({
             size="xs"
             variant="tonal"
           >
-            <span className="text-body-sm">Show more</span>
+            <span className="text-body-sm">{REVIEW_WORDS.showMore}</span>
           </Button>
         </div>
       ) : null}

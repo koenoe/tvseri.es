@@ -28,6 +28,8 @@ const MODULES = {
   'lib/connections/notThisShow': () => import('@/lib/connections/notThisShow'),
   'lib/connections/review/serviceReview': () =>
     import('@/lib/connections/review/serviceReview'),
+  'lib/connections/review/words': () =>
+    import('@/lib/connections/review/words'),
   'lib/connections/scrobbleWeek': () =>
     import('@/lib/connections/scrobbleWeek'),
   'lib/connections/serviceOrder': () =>

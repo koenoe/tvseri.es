@@ -1,12 +1,18 @@
 import Button from '@/components/ui/button/Button';
 import { checkGlyph } from '@/components/ui/icon/glyphs';
 import type { LooksWatchedItem } from '@/lib/connections/review/serviceReview';
+import {
+  markWatchedLabel,
+  REVIEW_WORDS,
+  skipLabel,
+} from '@/lib/connections/review/words';
+import { ITEM_COUNT, PROBLEM_ITEM_WORDS } from '@/lib/import/problems';
 import { keepFocusInItem } from '../../_components/problems/itemFocus';
 import { ProblemItemFrame } from '../../_components/problems/ProblemGroup';
 import { SMALL_BUTTON } from '../../_components/problems/styles';
 
 /** Each suggestion is one entry, as the review list counts them */
-const ONE_ENTRY = '1 entry';
+const ONE_ENTRY = ITEM_COUNT.entries(1);
 
 /**
  * The buttons carry the episode in their names: a list of them reads as more
@@ -23,8 +29,8 @@ export default function LooksWatchedRow({
 }>) {
   const mark = () => keepFocusInItem(() => onMark(item));
   const skip = () => keepFocusInItem(() => onSkip(item));
-  const markName = `Mark watched: ${item.title}`;
-  const skipName = `Skip: ${item.title}`;
+  const markName = markWatchedLabel(item.title);
+  const skipName = skipLabel(item.title);
   return (
     <ProblemItemFrame
       count={ONE_ENTRY}
@@ -42,7 +48,7 @@ export default function LooksWatchedRow({
           size="xs"
           variant="tonal"
         >
-          <span className="text-body-sm">Mark watched</span>
+          <span className="text-body-sm">{REVIEW_WORDS.markWatched}</span>
         </Button>
         <Button
           aria-label={skipName}
@@ -51,7 +57,7 @@ export default function LooksWatchedRow({
           size="xs"
           variant="quiet"
         >
-          <span className="text-body-sm">Skip</span>
+          <span className="text-body-sm">{PROBLEM_ITEM_WORDS.skip}</span>
         </Button>
       </div>
     </ProblemItemFrame>

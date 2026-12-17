@@ -8,6 +8,7 @@ import type {
   LooksWatchedItem,
   ReviewItem,
 } from '@/lib/connections/review/serviceReview';
+import { REVIEW_WORDS } from '@/lib/connections/review/words';
 import ProblemGroup from '../../_components/problems/ProblemGroup';
 import LooksWatchedRow from './LooksWatchedRow';
 
@@ -46,10 +47,10 @@ export default function LooksWatchedGroup({
       action={action}
       bodyId={bodyId}
       count={items.length}
-      name="Looks watched"
+      name={REVIEW_WORDS.looksWatched.name}
       onToggle={onToggle}
       open={open}
-      what="Mark the ones you did finish"
+      what={REVIEW_WORDS.looksWatched.what}
     >
       <AnimatePresence
         custom={sweeping}

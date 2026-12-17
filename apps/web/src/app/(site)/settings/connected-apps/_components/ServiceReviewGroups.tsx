@@ -9,7 +9,8 @@ import type {
   LooksWatchedItem,
   ReviewItem,
 } from '@/lib/connections/review/serviceReview';
-import type { ProblemGroups } from '@/lib/import/problems';
+import { REVIEW_WORDS } from '@/lib/connections/review/words';
+import { PROBLEM_GROUP_WORDS, type ProblemGroups } from '@/lib/import/problems';
 import {
   AmbiguousProblems,
   NotFoundProblems,
@@ -39,9 +40,9 @@ const UNRESOLVED_GROUP: Readonly<Record<Group, UnresolvedGroup>> = {
 };
 
 /** The groups' names, as Skip all says them (their headers' words) */
-const AMBIGUOUS = 'Which series?';
-const NOT_FOUND = 'Not found';
-const LOOKS_WATCHED = 'Looks watched';
+const AMBIGUOUS = PROBLEM_GROUP_WORDS.ambiguous.name;
+const NOT_FOUND = PROBLEM_GROUP_WORDS.notFound.name;
+const LOOKS_WATCHED = REVIEW_WORDS.looksWatched.name;
 
 /**
  * Skip closes the entry for good; each group's Skip all closes all of its

@@ -481,6 +481,22 @@ describe('GET /api/app/me/connections', () => {
     });
   });
 
+  it('says how far back a live pass’s first sync read, read only: a day, or Everything', async () => {
+    const since = Date.UTC(2026, 8, 11);
+    answerLinks([
+      netflix({ firstSince: since }),
+      { ...netflix({ firstSince: null }), service: 'bbc' },
+    ]);
+    const { cards } = await (await read()).json();
+    const card = (id: string) => cards.find((c: { id: string }) => c.id === id);
+    expect(card('netflix').sync.since).toEqual({
+      at: since,
+      line: 'From {day} to today.',
+    });
+    expect(card('netflix').scope).toBeNull();
+    expect(card('bbc').sync.since).toMatchObject({ at: null });
+  });
+
   it('leaves a pass without its reads when its status doesn’t answer, and still answers', async () => {
     answerLinks([netflix()]);
     const res = await read();

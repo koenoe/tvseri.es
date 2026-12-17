@@ -233,6 +233,9 @@ app.get(SERVICE, serviceParam, async (c) => {
             watchedAt: connection.latestWatchedAt,
           }
         : null,
+    ...(connection.firstSince !== undefined && {
+      firstSince: connection.firstSince,
+    }),
     linkedAt: connection.createdAt,
     profileName: connection.profileName,
     recent: [...marks.recent],

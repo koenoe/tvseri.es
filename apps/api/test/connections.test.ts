@@ -1029,6 +1029,35 @@ describe('GET /me/connections/netflix', () => {
   });
 });
 
+describe('GET /me/connections/:service, How far back', () => {
+  it('carries the first sync’s day, null for Everything', async () => {
+    db.seed('Connections', [
+      {
+        createdAt: Date.now() - 10_000,
+        firstSince: null,
+        lastSyncedAt: Date.now() - 5_000,
+        latestEpisodeTitle: null,
+        latestTitle: null,
+        latestWatchedAt: null,
+        pk: `USER#${USER_ID}`,
+        profileId: 'default',
+        profileName: null,
+        secret: 'SEALED',
+        service: 'bbc',
+        sk: 'SERVICE#bbc',
+        status: 'ok',
+        total: 10,
+        userAgent: null,
+        userId: USER_ID,
+        via: 'extension',
+      },
+    ]);
+    const response = await request('/me/connections/bbc', { as: USER_ID });
+    const body = (await response.json()) as { firstSince?: number | null };
+    expect(body.firstSince).toBeNull();
+  });
+});
+
 describe('DELETE /me/connections/netflix', () => {
   it('forgets the stored session, so the card reads not connected', async () => {
     const { code } = await mintLinkCode(USER_ID, 'netflix');
@@ -1391,6 +1420,7 @@ describe('GET /me/connections', () => {
     db.seed('Connections', [
       {
         createdAt: now - 10_000,
+        firstSince: now - 30 * 86_400_000,
         lastSyncedAt: now - 5_000,
         latestEpisodeTitle: null,
         latestTitle: null,
@@ -1491,6 +1521,7 @@ describe('GET /me/connections', () => {
     const body = JSON.parse(rawText) as {
       connections: Array<{
         service: string;
+        firstSince?: number | null;
         linkedAt: number | null;
         profileName: string | null;
         status: string;
@@ -1509,6 +1540,11 @@ describe('GET /me/connections', () => {
     expect(body.connections.map((c) => c.linkedAt)).toEqual([
       now - 20_000,
       now - 10_000,
+    ]);
+    // How far back each first sync read; unknown where none asked
+    expect(body.connections.map((c) => c.firstSince)).toEqual([
+      undefined,
+      now - 30 * 86_400_000,
     ]);
     expect(body.connections[0]).toMatchObject({
       profileName: 'Alex',

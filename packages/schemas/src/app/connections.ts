@@ -373,9 +373,10 @@ export const AppConnectionCardSchema = v.strictObject({
       /** The series the last run wrote episodes of; null before they were counted */
       series: v.nullable(v.number()),
       /**
-       * A first sync under way, how far back it reads: `line` with `{day}`
-       * the day `at` written out ("From {day} to today."), or Everything's
-       * line (`at` null); null otherwise
+       * How far back the first sync reads (under way) or read (after, read
+       * only): `line` with `{day}` the day `at` written out ("From {day} to
+       * today."), or Everything's line (`at` null); null before it asked, or
+       * on a link from before the day was kept
        */
       since: v.nullable(
         v.strictObject({ at: v.nullable(v.number()), line: v.string() }),

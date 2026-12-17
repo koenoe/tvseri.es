@@ -207,10 +207,16 @@ export const claimSync = async (
           Update: {
             // Still linked: this claim's run is the one now
             ConditionExpression: 'attribute_exists(pk)',
-            ExpressionAttributeValues: marshall({ ':runId': sync.runId }),
+            ExpressionAttributeValues: marshall({
+              ':runId': sync.runId,
+              ...(scope && { ':since': scope.since }),
+            }),
             Key: key(userId, service),
             TableName: Resource.Connections.name,
-            UpdateExpression: 'SET syncRunId = :runId',
+            // The first sync's How far back stays for the live pass's page
+            UpdateExpression: scope
+              ? 'SET syncRunId = :runId, firstSince = if_not_exists(firstSince, :since)'
+              : 'SET syncRunId = :runId',
           },
         },
       ],

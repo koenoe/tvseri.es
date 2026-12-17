@@ -346,6 +346,11 @@ const ConnectionSummarySyncSchema = v.object({
 
 /** One linked service's summary for Home (`GET /me/connections`) */
 export const ConnectionSummarySchema = v.object({
+  /**
+   * How far back this link's first sync read: its day, or null for
+   * Everything; absent before one asked (or from an older API)
+   */
+  firstSince: v.optional(v.nullable(v.number())),
   lastSyncedAt: v.nullable(v.number()),
   /** When this link was made (a relink starts again); null from an older API */
   linkedAt: v.optional(v.nullable(v.number())),
@@ -379,6 +384,8 @@ export type ConnectionSummaryList = v.InferOutput<
 /** What a service's card in Connected apps shows */
 export const ConnectionStatusSchema = v.object({
   connected: v.boolean(),
+  /** As the summary's: the first sync's day, null for Everything, absent before one asked */
+  firstSince: v.optional(v.nullable(v.number())),
   /** When the sync last ran to the end; null until the first sync */
   lastSyncedAt: v.nullable(v.number()),
   latest: v.nullable(ConnectionLatestSchema),

@@ -247,7 +247,13 @@ export const cardOf = (
     syncNow && summary.lastSyncedAt === null && summary.sync === null;
   // The first sync under way: the pass shows the run and what it brings in
   const firstRunning = state === 'wait' && isSyncing(sync);
-  const firstSince = firstRunning ? sync?.since : undefined;
+  // How far back: the run's while the first sync reads, then the link's for
+  // good (read only); none while it is still to be asked
+  const firstSince = firstRunning
+    ? sync?.since
+    : asks
+      ? undefined
+      : summary?.firstSince;
   const series = sync?.series ?? null;
   const line = facts
     ? syncLine(

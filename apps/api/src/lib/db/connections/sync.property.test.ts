@@ -442,3 +442,55 @@ describe('writes on behalf of a run (property)', () => {
     );
   });
 });
+
+// A live pass's page says how far back the first sync read ("From {day} to today")
+describe('the first sync’s How far back', () => {
+  const linked = async () => getConnection(USER, 'netflix', true);
+
+  it('is kept from the first claim that asked: a day, or null for Everything', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.option(timeArb, { nil: null }), async (since) => {
+        db.reset();
+        seedLinked();
+        await claimSync(
+          USER,
+          'netflix',
+          { syncedThrough: null },
+          { since },
+          NOW,
+        );
+        expect((await linked())?.firstSince).toBe(since);
+      }),
+      { numRuns: 20 },
+    );
+  });
+
+  it('never moves once kept, whatever a later claim asks', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        timeArb,
+        fc.option(timeArb, { nil: null }),
+        async (first, later) => {
+          db.reset();
+          db.seed('Connections', [{ ...connectionItem(), firstSince: first }]);
+          await claimSync(
+            USER,
+            'netflix',
+            { syncedThrough: null },
+            { since: later },
+            NOW,
+          );
+          expect((await linked())?.firstSince).toBe(first);
+        },
+      ),
+      { numRuns: 20 },
+    );
+  });
+
+  it('is unknown where no claim asked (the nightly, or a link from before it was kept)', async () => {
+    db.reset();
+    seedLinked();
+    await claimSync(USER, 'netflix', { syncedThrough: null }, undefined, NOW);
+    expect((await linked())?.firstSince).toBeUndefined();
+  });
+});

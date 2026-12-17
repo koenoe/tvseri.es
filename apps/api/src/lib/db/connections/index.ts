@@ -159,6 +159,12 @@ export type StoredSync = Readonly<v.InferOutput<typeof StoredSyncSchema>>;
 
 const ConnectionSchema = v.object({
   createdAt: v.number(),
+  /**
+   * How far back this link's first sync read: its day, or null for
+   * Everything; absent before a first sync asked (a link made again starts
+   * over, as a relink writes the connection anew)
+   */
+  firstSince: v.optional(v.nullable(v.number())),
   lastSyncedAt: v.nullable(v.number()),
   latestEpisodeTitle: v.nullable(v.string()),
   /**
@@ -517,6 +523,8 @@ export async function* linkedConnections(): AsyncGenerator<LinkedConnection> {
 
 const SummaryServiceRowSchema = v.object({
   createdAt: v.optional(v.nullable(v.number()), null),
+  /** Absent where no first sync asked: not Everything (null) */
+  firstSince: v.optional(v.nullable(v.number())),
   lastSyncedAt: v.optional(v.nullable(v.number()), null),
   profileName: v.optional(v.nullable(v.string()), null),
   service: ConnectionServiceSchema,
@@ -548,7 +556,7 @@ export const listConnectionSummaries = async (
       }),
       KeyConditionExpression: 'pk = :pk AND sk BETWEEN :from AND :to',
       ProjectionExpression:
-        'sk, service, #status, createdAt, lastSyncedAt, profileName, sync, syncedThrough, #total',
+        'sk, service, #status, createdAt, firstSince, lastSyncedAt, profileName, sync, syncedThrough, #total',
       TableName: table(),
     }),
     queryAll<{ sk?: unknown; open?: unknown }>({
@@ -599,6 +607,7 @@ export const listConnectionSummaries = async (
     const sync = runs.get(service);
     return [
       {
+        ...(row.firstSince !== undefined && { firstSince: row.firstSince }),
         lastSyncedAt: row.lastSyncedAt,
         linkedAt: row.createdAt,
         profileName: row.profileName,

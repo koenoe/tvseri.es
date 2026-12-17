@@ -207,45 +207,48 @@ extension WindowSuites {
 
         /// Home's answer landing with the strip against the same landing
         /// without it: the strip may add no missed frame to Home's own
-        @Test func theHomeStripLandsWithoutADroppedFrame() async throws {
-            // One answer, with its strip and without: the other answers'
-            // Continue watching lands at its own cost, which hid or faked
-            // the strip's (157 against 154 ms, then 37 against 126, 17 Dec)
-            let answer = "home-me/member-first-sync.json"
-            let plain = try await homeLanding(answer, until: nil, strip: false)
-            let strip = try await homeLanding(answer, until: "home-sync-strip")
-            let first = { (report: FrameGaps.Report) in report.drops.first { $0.at == 0 }?.ms ?? 16 }
-            Measures.record("home landing closed, without the strip: \(plain.frames) frames, \(plain.droppedAfterFirst) dropped, drops [\(plain.dropsLine)]; with it: \(strip.frames) frames, \(strip.droppedAfterFirst) dropped, drops [\(strip.dropsLine)]")
-            #expect(strip.droppedAfterFirst <= plain.droppedAfterFirst, "the strip added missed frames to Home's landing: \(strip.dropsLine) against \(plain.dropsLine)")
-            // Within two frames of Home without it, on its landing frame
-            #expect(first(strip) <= first(plain) + 33, "the strip's landing frame: \(first(strip)) ms against \(first(plain)) ms")
-        }
-
-        private func homeLanding(_ answer: String, until frame: String?, strip: Bool = true) async throws -> FrameGaps.Report {
+        /// Continue watching on Home's answer, then its first sync's strip
+        /// arriving over it: the frames from the arrival on
+        private func stripArrival() async throws -> FrameGaps.Report {
             SnapshotFrames.frames = [:]
-            let home = "/api/app/home/me"
-            let gate = DemoGate([home])
-            var text = try Self.contract(answer)
-            if !strip {
-                var me = try Self.json(answer)
-                me["syncStrip"] = NSNull()
-                text = try Self.text(me)
-            }
-            let model = DemoServices.model(.signedIn, gates: [gate], answers: [home: text])
-            await model.refresh()
-            let window = try SnapshotWindow.show(ShellView(initialTab: .home).environment(model), in: SnapshotWindow.closed)
+            let me = try JSONDecoder().decode(HomeMe.self, from: Data(Self.contract("home-me/member-first-sync.json").utf8))
+            let arrival = StripArrival()
+            let model = DemoServices.model(.signedIn)
+            let window = try SnapshotWindow.show(StripArrivalFrame(me: me, arrival: arrival).environment(model), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             _ = await SnapshotWindow.settle()
             let frames = FrameGaps()
-            await gate.open()
-            if let frame {
-                let landed = await SnapshotWindow.frames(until: { SnapshotFrames.frames[frame] != nil }, limit: 300)
-                #expect(landed, "\(frame) never landed")
-            } else {
-                await SnapshotWindow.frames(4)
-            }
+            // The display link ticking first: an arrival before its first
+            // tick would sit in `firstFrame`, outside the gaps
+            await SnapshotWindow.frames(4)
+            arrival.on = true
+            let landed = await SnapshotWindow.frames(until: { SnapshotFrames.frames["home-sync-strip"] != nil }, limit: 120)
+            #expect(landed, "the strip never landed")
             await SnapshotWindow.frames(40)
             return frames.stop()
+        }
+
+        /// The strip arriving over Continue watching, five times: the
+        /// median arrival's missed time, past the frames' own, stays under
+        /// half a frame. Measured on Home's whole landing it couldn't be
+        /// told apart: Home's own landing (110–250 ms, then a 25–60 ms drop
+        /// in most runs, with or without the strip) swung the comparison by
+        /// ±40 ms, and a 30 ms block in the strip didn't move it (17 Dec).
+        /// Alone, 14 of 15 arrivals missed nothing (the 15th, the process's
+        /// first, 97 ms cold: the median's to drop), and that 30 ms block
+        /// cost 25–33 ms in every one.
+        @Test func theHomeStripLandsWithoutADroppedFrame() async throws {
+            var costs: [Int] = []
+            var lines: [String] = []
+            for _ in 0..<5 {
+                let report = try await stripArrival()
+                let frame = Int((1000 / report.rate).rounded())
+                costs.append(report.drops.reduce(0) { $0 + $1.ms - frame })
+                lines.append("[\(report.dropsLine)]")
+            }
+            let median = costs.sorted()[costs.count / 2]
+            Measures.record("home strip arrival closed: missed \(costs) ms, median \(median); drops \(lines.joined(separator: " "))")
+            #expect(median < 8, "the strip's arrival missed \(median) ms (median of \(costs)); drops \(lines.joined(separator: " "))")
         }
 
         /// Finish setting up's × (spec §1.9): the card goes and the stamp is
@@ -743,5 +746,24 @@ private struct HomeFrame: View {
         }
         .overlay { ToastOverlay(center: toast) }
         .environment(\.toastCenter, toast)
+    }
+}
+
+@MainActor @Observable
+private final class StripArrival {
+    var on = false
+}
+
+/// Home's Continue watching, the strip let in by `arrival`
+private struct StripArrivalFrame: View {
+    let me: HomeMe
+    let arrival: StripArrival
+
+    var body: some View {
+        ScrollView {
+            ContinueWatchingSection(continueWatching: me.continueWatching, syncStrip: arrival.on ? me.syncStrip : nil, onOpenSyncNote: { _ in })
+                .padding(.top, Spacing.s24)
+        }
+        .background(Color(.ground))
     }
 }

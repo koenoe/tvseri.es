@@ -1,5 +1,6 @@
 import { type AttributeValue, QueryCommand } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
+import { titleKey } from '@tvseri.es/import';
 import {
   CONNECTION_SERVICES,
   episodeCode,
@@ -1194,4 +1195,53 @@ export const getMarksByProvider = async ({
       .slice(0, SCROBBLE_WEEK_CAP)
       .map(toRecent),
   };
+};
+
+const OWN_MARK_REACH_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The member's mark of an episode a service names only by its titles, within a
+ * day of when the service dates it: a sync writes nothing for an episode
+ * already watched, so its card has only the service's words without this.
+ */
+export const getMarkOfTitles = async ({
+  episodeTitle,
+  title,
+  userId,
+  watchedAt,
+}: Readonly<{
+  episodeTitle: string;
+  title: string;
+  userId: string;
+  watchedAt: number;
+}>): Promise<RecentScrobble | null> => {
+  const { Items = [] } = await client.send(
+    new QueryCommand({
+      ExpressionAttributeNames: {
+        '#e': 'episodeNumber',
+        '#et': 'episodeTitle',
+        '#s': 'seasonNumber',
+        '#sid': 'seriesId',
+        '#t': 'title',
+        '#w': 'watchedAt',
+      },
+      ExpressionAttributeValues: marshall({
+        ':from': watchedAt - OWN_MARK_REACH_MS,
+        ':pk': historyIndexPk(userId),
+        ':to': watchedAt + OWN_MARK_REACH_MS,
+      }),
+      IndexName: 'gsi2',
+      KeyConditionExpression: 'gsi2pk = :pk AND gsi2sk BETWEEN :from AND :to',
+      Limit: SCROBBLE_PAGE,
+      ProjectionExpression: '#sid, #t, #s, #e, #et, #w',
+      ScanIndexForward: false,
+      TableName: Resource.Watched.name,
+    }),
+  );
+  const mark = Items.map((item) => unmarshall(item) as ScrobbleMark).find(
+    (each) =>
+      titleKey(each.title) === titleKey(title) &&
+      titleKey(each.episodeTitle ?? '') === titleKey(episodeTitle),
+  );
+  return mark ? toRecent(mark) : null;
 };

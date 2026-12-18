@@ -2,9 +2,9 @@ import 'server-only';
 
 import {
   type AppConnectionCard,
-  type ConnectionLatest,
   type ConnectionService,
   type ConnectionStatus,
+  type ConnectionStatusLatest,
   episodeCode,
   type RecentScrobble,
 } from '@tvseri.es/schemas';
@@ -46,10 +46,14 @@ const dayFirst = (at: number) =>
 
 async function lastWatchedOf(
   heading: string,
-  newest: RecentScrobble | undefined,
+  newestBySync: RecentScrobble | undefined,
   /** Before any sync wrote a mark: the newest entry the link read */
-  latest: ConnectionLatest | null,
+  latest: ConnectionStatusLatest | null,
 ): Promise<AppConnectionCard['lastWatched']> {
+  // The member's own mark names the series; the service says when
+  const newest =
+    newestBySync ??
+    (latest?.mark && { ...latest.mark, watchedAt: latest.watchedAt });
   if (newest) {
     const series = await loadSeriesOrNull(newest.seriesId);
     return {
@@ -88,7 +92,7 @@ export async function loadPassReads(
   name: string,
   heading: string,
   marks: Marks,
-  latest: ConnectionLatest | null = null,
+  latest: ConnectionStatusLatest | null = null,
 ): Promise<PassReads> {
   const [lastWatched, posters] = await Promise.all([
     lastWatchedOf(heading, marks.recent[0], latest),

@@ -244,6 +244,15 @@ export const ConnectionLatestSchema = v.object({
 });
 export type ConnectionLatest = v.InferOutput<typeof ConnectionLatestSchema>;
 
+/** The link's newest entry, with the member's own mark of it when they have one */
+export const ConnectionStatusLatestSchema = v.object({
+  ...ConnectionLatestSchema.entries,
+  mark: v.optional(RecentScrobbleSchema),
+});
+export type ConnectionStatusLatest = v.InferOutput<
+  typeof ConnectionStatusLatestSchema
+>;
+
 /** Netflix leaves fields out or sends them oddly: read those as absent */
 const optionalOrAbsent = <T extends v.GenericSchema>(schema: T) =>
   v.fallback(v.optional(schema), undefined);
@@ -388,7 +397,7 @@ export const ConnectionStatusSchema = v.object({
   firstSince: v.optional(v.nullable(v.number())),
   /** When the sync last ran to the end; null until the first sync */
   lastSyncedAt: v.nullable(v.number()),
-  latest: v.nullable(ConnectionLatestSchema),
+  latest: v.nullable(ConnectionStatusLatestSchema),
   /** When this link was made (a relink starts again); null while not linked */
   linkedAt: v.optional(v.nullable(v.number())),
   profileName: v.nullable(v.string()),

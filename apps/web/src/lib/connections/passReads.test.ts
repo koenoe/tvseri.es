@@ -36,4 +36,23 @@ describe('loadPassReads', () => {
     loadSeriesOrNull.mockResolvedValue(null);
     expect(await lastOf()).toMatchObject({ backdrop: null, title: 'The Bear' });
   });
+
+  it('takes the series from your own mark, the time from the service', async () => {
+    loadSeriesOrNull.mockResolvedValue({
+      backdropImage: 'wide.jpg',
+      title: 'The Bear',
+    });
+    const { lastWatched } = await loadPassReads(
+      'Netflix',
+      'Last watched',
+      { recent: [], week: [] },
+      { episodeTitle: 'Beef', mark, title: 'The Bear', watchedAt: 5 },
+    );
+    expect(lastWatched).toMatchObject({
+      at: { at: 5 },
+      backdrop: 'wide.jpg',
+      code: 'S02E01',
+      seriesId: 7,
+    });
+  });
 });

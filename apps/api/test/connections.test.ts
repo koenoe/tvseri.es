@@ -1,4 +1,4 @@
-import { CONNECTION_SERVICES } from '@tvseri.es/schemas';
+import { CONNECTION_SERVICES, type ConnectionStatus } from '@tvseri.es/schemas';
 import { fakeKms } from '@tvseri.es/utils/fakeKms';
 
 import { decryptSecret, encryptSecret } from '@tvseri.es/utils/sealedSecret';
@@ -1026,6 +1026,71 @@ describe('GET /me/connections/netflix', () => {
       unresolvedCount: 0,
       week: [],
     });
+  });
+});
+
+// A sync writes nothing for an episode already watched: the member's own mark
+// is what names the series behind the service's words
+describe('GET /me/connections/netflix, an episode you marked yourself', () => {
+  const LATEST_AT = 1763000000000;
+  const linkWith = async (
+    mark: Readonly<{ episodeTitle: string; watchedAt: number }>,
+  ) => {
+    db.seed('Watched', [
+      {
+        ...mark,
+        episodeNumber: 8,
+        gsi2pk: `USER#${USER_ID}#WATCHED`,
+        gsi2sk: mark.watchedAt,
+        pk: `USER#${USER_ID}`,
+        seasonNumber: 2,
+        seriesId: 70523,
+        sk: 'SERIES#70523#S002#E008',
+        title: 'Dark',
+        userId: USER_ID,
+      },
+    ]);
+    const { code } = await mintLinkCode(USER_ID, 'netflix');
+    browseOk();
+    activityOk();
+    await request('/connections/netflix/link', {
+      body: { code, cookies: [NETFLIX_ID] },
+      method: 'POST',
+    });
+    const response = await request('/me/connections/netflix', { as: USER_ID });
+    return (await response.json()) as Pick<ConnectionStatus, 'latest'>;
+  };
+
+  it('carries the mark beside Netflix’s newest entry', async () => {
+    const watchedAt = LATEST_AT - 3 * 60 * 60 * 1000;
+    const { latest } = await linkWith({
+      episodeTitle: 'Alpha and Omega',
+      watchedAt,
+    });
+    expect(latest?.mark).toEqual({
+      episodeNumber: 8,
+      episodeTitle: 'Alpha and Omega',
+      seasonNumber: 2,
+      seriesId: 70523,
+      title: 'Dark',
+      watchedAt,
+    });
+  });
+
+  it('never takes another episode', async () => {
+    const { latest } = await linkWith({
+      episodeTitle: 'An Endless Cycle',
+      watchedAt: LATEST_AT,
+    });
+    expect(latest).not.toHaveProperty('mark');
+  });
+
+  it('never takes the same episode from another day', async () => {
+    const { latest } = await linkWith({
+      episodeTitle: 'Alpha and Omega',
+      watchedAt: LATEST_AT - 3 * 24 * 60 * 60 * 1000,
+    });
+    expect(latest).not.toHaveProperty('mark');
   });
 });
 

@@ -51,7 +51,7 @@ import {
 } from '@/lib/db/connections/unresolved';
 import { stampAppConnected } from '@/lib/db/user';
 import { removeLinkedService } from '@/lib/db/user/linkedServices';
-import { getMarksByProvider } from '@/lib/db/watched';
+import { getMarkOfTitles, getMarksByProvider } from '@/lib/db/watched';
 import { writeWatchedBatch } from '@/lib/imports/write';
 import type { SignedInVariables } from '@/middleware/auth';
 import { SERVICE_PARAM, serviceParam } from '@/routes/serviceParam';
@@ -222,17 +222,28 @@ app.get(SERVICE, serviceParam, async (c) => {
       : NO_MARKS,
     countUnresolved(user.id, service),
   ]);
+  const latest =
+    connection.latestTitle && connection.latestWatchedAt !== null
+      ? {
+          episodeTitle: connection.latestEpisodeTitle,
+          title: connection.latestTitle,
+          watchedAt: connection.latestWatchedAt,
+        }
+      : null;
+  // Only a card with no mark of the sync's own shows `latest`
+  const ownMark =
+    latest?.episodeTitle && marks.recent.length === 0
+      ? await getMarkOfTitles({
+          episodeTitle: latest.episodeTitle,
+          title: latest.title,
+          userId: user.id,
+          watchedAt: latest.watchedAt,
+        })
+      : null;
   return c.json({
     connected: true,
     lastSyncedAt: connection.lastSyncedAt,
-    latest:
-      connection.latestTitle && connection.latestWatchedAt !== null
-        ? {
-            episodeTitle: connection.latestEpisodeTitle,
-            title: connection.latestTitle,
-            watchedAt: connection.latestWatchedAt,
-          }
-        : null,
+    latest: latest && { ...latest, ...(ownMark && { mark: ownMark }) },
     ...(connection.firstSince !== undefined && {
       firstSince: connection.firstSince,
     }),

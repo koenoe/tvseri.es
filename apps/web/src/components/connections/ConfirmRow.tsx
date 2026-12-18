@@ -1,13 +1,14 @@
 import { useIsPresent } from 'motion/react';
 import * as m from 'motion/react-m';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useCallback, useId, useRef } from 'react';
 
 import { appearFrom } from '@/components/motion/appear';
 import Button from '@/components/ui/button/Button';
-import { focusOnMount } from '@/lib/a11y/focusOnMount';
+import { firstAttach, focusOnMountInPlace } from '@/lib/a11y/focusOnMount';
 import cn from '@/lib/cn';
 
 import { DANGER_FILLED_BUTTON } from '@/lib/connections/appButtons';
+import { scrollsIntoView } from '@/lib/dom/keepInView';
 
 type Tone = 'danger' | 'neutral';
 
@@ -29,6 +30,7 @@ const CANCEL_CLASS: Readonly<Record<Tone, string | undefined>> = {
 /**
  * Focus opens on Cancel (the trigger leaves or stays behind; Cancel is the safe
  * place for it) and the group is named by its question, so both are announced.
+ * Where its foot would be out of view, the scroll brings it in as it rises.
  * Pair it with `useConfirm`, whose `cancel` hands focus back to the trigger,
  * and render it in an `AnimatePresence` (sync mode: the trigger returns in the
  * same commit) so it fades out. Leaving, it can't be pressed twice. Its 40px
@@ -62,6 +64,18 @@ export default function ConfirmRow({
   const cancel = pending ? undefined : onCancel;
   const busy = pending || undefined;
   const leaving = !useIsPresent();
+  const scroll = useRef<ReturnType<typeof scrollsIntoView>>(null);
+  const measure = useCallback((node: HTMLElement | null) => {
+    if (firstAttach(node)) {
+      scroll.current = scrollsIntoView(node);
+    }
+  }, []);
+  // Its fade runs the whole rise, 0 to 1, with reduced motion too
+  const follow = ({ opacity }: Readonly<{ opacity?: number | string }>) => {
+    if (!leaving && typeof opacity === 'number') {
+      scroll.current?.(opacity);
+    }
+  };
   // On their own line, the pills sit right; a phone wraps them as before
   const cancelClass = cn(CANCEL_CLASS[tone], choice && 'md:ml-auto');
   const classes = cn(
@@ -73,6 +87,8 @@ export default function ConfirmRow({
       aria-labelledby={questionId}
       className={classes}
       inert={leaving}
+      onUpdate={follow}
+      ref={measure}
       role="group"
       {...MOTION}
     >
@@ -84,7 +100,7 @@ export default function ConfirmRow({
         aria-disabled={busy}
         className={cancelClass}
         onClick={cancel}
-        ref={focusOnMount}
+        ref={focusOnMountInPlace}
         variant="quiet"
       >
         Cancel

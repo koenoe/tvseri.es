@@ -11,6 +11,7 @@ import { PLEX_WORDS } from '@/lib/connections/plexWords';
 import { takeOwedFocus } from '../appToggleId';
 import type usePlexUrl from '../usePlexUrl';
 import DangerGroup from './DangerGroup';
+import HoldsPlace from './HoldsPlace';
 import PlexPauseRow, { PLEX_PAUSE_ID } from './PlexPauseRow';
 import PlexUrlGroups from './PlexUrlGroups';
 import PlexWhoRow from './PlexWhoRow';
@@ -80,7 +81,8 @@ export default function PlexPage({
       {earlier}
       {view.settled ? (
         <>
-          <section className={GROUP}>
+          {/* Resume comes and goes above: the options stay under the finger */}
+          <HoldsPlace className={GROUP} when={settings.paused}>
             {settings.paused ? null : (
               <PlexPauseRow
                 className="min-h-16 py-2.5"
@@ -94,7 +96,7 @@ export default function PlexPage({
               setOnlyAccountId={settings.setOnlyAccountId}
               who={options.who}
             />
-          </section>
+          </HoldsPlace>
           <PlexUrlGroups account={account} card={card} url={url} />
         </>
       ) : null}

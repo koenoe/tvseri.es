@@ -3,7 +3,7 @@ import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
 import { prefetched } from './helpers/prefetched';
 import { releaseHeld, signInAs, stubFault } from './helpers/session';
-import { devices, expect, type Page, test } from './helpers/test';
+import { devices, expect, type Locator, type Page, test } from './helpers/test';
 import { linkedStatus } from './stub-api/fixtures/settings/connectionStatus';
 
 /**
@@ -460,47 +460,95 @@ test('Connected apps: closing the panel leaves the page where it was scrolled', 
   expect(await page.evaluate(() => window.scrollY)).toBe(120);
 });
 
-// Next takes the page an action draws again for another one (the pass's
-// address was never its own) and goes to the top
-test('Connected apps: an action in an open pass leaves the page where it was scrolled', async ({
-  context,
-  page,
-}) => {
-  await page.setViewportSize({ height: 560, width: 1440 });
-  await signInAs(context, 'rae');
-  await page.goto('/settings/connected-apps');
-  const head = page.getByRole('link', { exact: true, name: 'Plex' });
-  await expectHydrated(head);
-  await head.click();
-  await expect(page).toHaveURL(/app=plex$/);
-  const pause = page.locator('[data-pass-page="plex"]').getByRole('switch');
-  // The page's own top out of sight: Next leaves one in view where it is
-  await pause.evaluate((node) => node.scrollIntoView({ block: 'center' }));
-  const top = page.getByTestId('route-settings-connected-apps');
-  expect((await top.boundingBox())?.y).toBeLessThan(0);
-  // The press moves the page's own blocks: read once they lie, before the answer
-  let answer = () => {};
-  const asked = new Promise<void>((resolve) => {
-    answer = resolve;
-  });
-  await page.route('**/settings/connected-apps*', async (route) => {
-    if (route.request().method() === 'POST') {
-      await asked;
+// The confirm is taller than the row it replaces: at the foot of the view its
+// button was cut off. The panel scrolls from 1280, the page under it
+for (const width of [390, 1440]) {
+  test(`Connected apps at ${width}: Disconnect at the foot of the view shows its whole confirm`, async ({
+    context,
+    page,
+  }) => {
+    await page.setViewportSize({ height: 560, width });
+    await signInAs(context, 'rae');
+    await page.goto('/settings/connected-apps?app=plex');
+    const opened = page.locator('[data-pass-page="plex"][data-on]');
+    const ask = opened.getByRole('button', { name: 'Disconnect' });
+    await expectHydrated(ask);
+    await ask.evaluate((node) => node.scrollIntoView({ block: 'end' }));
+    const pageAt = await page.evaluate(() => window.scrollY);
+    await ask.click();
+    await expect(opened.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    const confirm = opened.getByRole('button', { name: 'Disconnect' });
+    await expect
+      .poll(async () => {
+        const box = await confirm.boundingBox();
+        return box ? 560 - box.y - box.height : Number.NaN;
+      })
+      .toBeGreaterThanOrEqual(24);
+    if (width === 1440) {
+      expect(await page.evaluate(() => window.scrollY)).toBe(pageAt);
     }
-    await route.fallback();
   });
-  await pause.click();
-  await expect(
-    page.getByRole('heading', { name: 'Scrobbling paused' }),
-  ).toBeVisible();
-  await twoFrames(page);
-  const y = await page.evaluate(() => window.scrollY);
-  expect(y).toBeGreaterThan(0);
-  answer();
-  // The menu's line comes with the page the server draws again
-  await expect(
-    page.getByRole('link', { name: /^Connected apps.*paused/ }),
-  ).toBeVisible();
-  await twoFrames(page);
-  expect(await page.evaluate(() => window.scrollY)).toBe(y);
-});
+}
+
+// Next takes the page an action draws again for another one (the pass's
+// address was never its own) and goes to the top. And pausing puts Resume
+// above the options: they stay under the finger, focus goes without a scroll
+for (const width of [390, 1440]) {
+  test(`Connected apps at ${width}: pausing Plex in an open pass leaves the page where it was`, async ({
+    context,
+    page,
+  }) => {
+    await page.setViewportSize({ height: 560, width });
+    await signInAs(context, 'rae');
+    await page.goto('/settings/connected-apps');
+    const head = page.getByRole('link', { exact: true, name: 'Plex' });
+    await expectHydrated(head);
+    await head.click();
+    await expect(page).toHaveURL(/app=plex$/);
+    // Its movement done: till then everything is on its way
+    await expect(page.locator('[data-wallet="open"]')).toBeVisible();
+    const opened = page.locator('[data-pass-page="plex"]');
+    const pause = opened.getByRole('switch');
+    // The page's own top out of sight: Next leaves one in view where it is
+    await pause.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+    const route = page.getByTestId('route-settings-connected-apps');
+    expect((await route.boundingBox())?.y).toBeLessThan(0);
+    const topOf = async (locator: Locator) =>
+      (await locator.boundingBox())?.y ?? Number.NaN;
+    const options = opened
+      .locator('section')
+      .filter({ hasText: 'Whose plays count' });
+    const row = await topOf(pause);
+    const block = await topOf(options);
+    // The server's answer waits until the press itself has been measured
+    let answer = () => {};
+    const asked = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await page.route('**/settings/connected-apps*', async (request) => {
+      if (request.request().method() === 'POST') {
+        await asked;
+      }
+      await request.fallback();
+    });
+    await pause.click();
+    const resume = opened.getByRole('button', { name: 'Resume' });
+    await expect(resume).toBeFocused();
+    await twoFrames(page);
+    expect(Math.abs((await topOf(options)) - block)).toBeLessThan(1);
+    answer();
+    // The menu's line comes with the page the server draws again
+    await expect(
+      page
+        .locator('a[href="/settings/connected-apps"]')
+        .filter({ hasText: 'paused' }),
+    ).toHaveCount(1);
+    await twoFrames(page);
+    expect(Math.abs((await topOf(options)) - block)).toBeLessThan(1);
+    // Resumed, the switch is back where it was pressed
+    await page.keyboard.press('Enter');
+    await expect(pause).toBeFocused();
+    await twoFrames(page);
+    expect(Math.abs((await topOf(pause)) - row)).toBeLessThan(1);
+  });
+}

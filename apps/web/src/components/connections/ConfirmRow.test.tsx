@@ -1,12 +1,22 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { useCallback } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import MotionProvider from '@/components/motion/MotionProvider';
 import ConfirmRow from './ConfirmRow';
 import useConfirm from './useConfirm';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 /** A trigger that hides while asking, as Skip all's does */
 function Asker({ pending = false }: Readonly<{ pending?: boolean }>) {
@@ -93,5 +103,25 @@ describe('ConfirmRow', () => {
     expect(cancel.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(cancel);
     expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('brings its foot into view as it rises, focus moving nothing', async () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, window.innerHeight - 60, 300, 120),
+    );
+    let y = 0;
+    const steps: number[] = [];
+    vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => y);
+    vi.spyOn(window, 'scrollTo').mockImplementation(((to: ScrollToOptions) => {
+      y = to.top ?? 0;
+      steps.push(y);
+    }) as typeof window.scrollTo);
+    render(<Asker />, { wrapper: MotionProvider });
+    fireEvent.click(screen.getByRole('button', { name: 'Drop' }));
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    await waitFor(() => expect(y).toBe(76));
+    expect(steps.some((step) => step > 0 && step < 76)).toBe(true);
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
   });
 });

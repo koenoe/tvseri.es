@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { keepInView, scrollParent } from './keepInView';
+import { keepInView, scrollParent, scrollsIntoView } from './keepInView';
 
 /**
  * A 200px box at y=100 with 1000px of content, and a part of it at
@@ -59,5 +59,65 @@ describe('scrollParent', () => {
     expect(scrollParent(node)).toBe(outer);
     expect(scrollParent(outer)).toBeNull();
     outer.remove();
+  });
+});
+
+describe('scrollsIntoView', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const opened = (top: number, height: number, scrollTop = 0) => {
+    const { box, part } = layout(top, height, scrollTop);
+    box.style.overflowY = 'auto';
+    document.body.append(box);
+    box.scrollTo = ((to: ScrollToOptions) => {
+      box.scrollTop = to.top ?? 0;
+    }) as typeof box.scrollTo;
+    return { box, part };
+  };
+
+  it('is nothing to do where the part fits with its air', () => {
+    expect(scrollsIntoView(opened(120, 60).part)).toBeNull();
+  });
+
+  it('takes its box as far as the part has come, and no further', () => {
+    const { box, part } = opened(250, 80, 100);
+    const scroll = scrollsIntoView(part);
+    expect(box.scrollTop).toBe(100);
+    scroll?.(0.5);
+    const half = box.scrollTop;
+    scroll?.(1);
+    // 80 high from 250, its air under it, at the box's foot
+    expect(box.scrollTop).toBe(250 + 1 + 80 + 16 - 202);
+    expect(half).toBe((100 + box.scrollTop) / 2);
+  });
+
+  it('shows the top of a part taller than its box', () => {
+    const { box, part } = opened(250, 500, 100);
+    scrollsIntoView(part)?.(1);
+    expect(box.scrollTop).toBe(251);
+  });
+
+  it('counts only what of the box is in the window', () => {
+    vi.stubGlobal('innerHeight', 250);
+    const { box, part } = opened(250, 80, 100);
+    scrollsIntoView(part)?.(1);
+    expect(box.scrollTop).toBe(250 + 1 + 80 + 16 - 150);
+  });
+
+  it('lets go once the viewer scrolls', () => {
+    const { box, part } = opened(250, 80, 100);
+    const scroll = scrollsIntoView(part);
+    scroll?.(0.2);
+    box.scrollTop = 40;
+    scroll?.(0.6);
+    scroll?.(1);
+    expect(box.scrollTop).toBe(40);
+  });
+
+  it('is there at once with reduced motion', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const { box, part } = opened(250, 80, 100);
+    expect(scrollsIntoView(part)).toBeNull();
+    expect(box.scrollTop).toBe(145);
   });
 });

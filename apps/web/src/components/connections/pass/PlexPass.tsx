@@ -80,9 +80,9 @@ export default function PlexPass({
   const fresh = freshLook && rang !== view.look;
   const rung = () => setRang(view.look);
   // The switch among the options and Resume above them take each other's
-  // place: focus goes with it
+  // place: focus goes with it, the page stays (`HoldsPlace`)
   const togglePause = () => {
-    oweFocus(PLEX_PAUSE_ID);
+    oweFocus(PLEX_PAUSE_ID, { preventScroll: true });
     settings.setPaused(!settings.paused);
   };
   const zoneOf = (opened: boolean) => (

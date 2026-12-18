@@ -7,8 +7,8 @@ import type { AppBrand } from '@/lib/connections/services';
  */
 export const appToggleId = (app: AppBrand) => `${app}-toggle`;
 
-/** The id of the control owed focus when it is drawn anew */
-let owed: string | null = null;
+/** The control owed focus when it is drawn anew, and how it takes it */
+let owed: Readonly<{ how?: FocusOptions; id: string }> | null = null;
 
 /**
  * Focus left with the control pressed, and the one that takes over is
@@ -17,8 +17,8 @@ let owed: string | null = null;
  * pause switch moves between its face and its page. The new control, by
  * its id, takes it (`takeOwedFocus`). Owed only when it is known to come
  */
-export const oweFocus = (id: string) => {
-  owed = id;
+export const oweFocus = (id: string, how?: FocusOptions) => {
+  owed = { how, id };
 };
 
 export const oweAppFocus = (app: AppBrand) => oweFocus(appToggleId(app));
@@ -28,7 +28,7 @@ export const oweAppFocus = (app: AppBrand) => oweFocus(appToggleId(app));
  * is still nowhere (the viewer hasn't moved on), and only once
  */
 export const takeOwedFocus = (node: HTMLElement | null) => {
-  if (!node || owed === null || node.id !== owed) {
+  if (!node || owed === null || node.id !== owed.id) {
     return;
   }
   // A pass's face is drawn twice beside the list: the one shown takes it
@@ -37,7 +37,7 @@ export const takeOwedFocus = (node: HTMLElement | null) => {
   }
   const active = document.activeElement;
   if (active === null || active === document.body) {
-    node.focus();
+    node.focus(owed.how);
   }
   if (node.tabIndex >= 0) {
     owed = null;

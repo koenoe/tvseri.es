@@ -47,10 +47,12 @@
           "prefix": "",
           "style": "day-first"
         },
+        "backdrop": "https://assets.test/img/ep_bear_bd.jpg",
         "code": "S01E02",
         "episode": 2,
         "episodeTitle": "System",
         "heading": "Last watched",
+        "logo": "https://assets.test/img/ep_bear_logo.png",
         "poster": "https://assets.test/img/ep_bear_bd.jpg",
         "season": 1,
         "seriesId": 136315,

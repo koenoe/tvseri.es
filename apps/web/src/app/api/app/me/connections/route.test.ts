@@ -459,7 +459,7 @@ describe('GET /api/app/me/connections', () => {
     });
   });
 
-  it('shows a live pass’s last watched with its series’ poster, its week and what’s left to review', async () => {
+  it('shows a live pass’s last watched with its series’ pictures and logo, its week and what’s left to review', async () => {
     const newest = mark(LAST_SYNC - 1000, 2);
     answerLinks([netflix({ unresolvedCount: 2 })], NO_PLEX, {
       netflix: linkedStatus([newest, mark(LAST_SYNC - 2000, 1)]),
@@ -477,7 +477,12 @@ describe('GET /api/app/me/connections', () => {
       heading: 'Last watched',
       seriesId: 136315,
     });
-    expect(card.lastWatched.poster).toEqual(expect.any(String));
+    const picture = expect.any(String);
+    expect(card.lastWatched).toMatchObject({
+      backdrop: picture,
+      logo: picture,
+      poster: picture,
+    });
     expect(card.week).toEqual({
       label: 'Your week',
       marks: [newest.watchedAt, LAST_SYNC - 2000],
@@ -524,7 +529,7 @@ describe('GET /api/app/me/connections', () => {
     expect((await (await read()).json()).cards[0].sync.series).toBeNull();
   });
 
-  it('falls back to the newest entry the link read when no sync wrote a mark: no code, no poster', async () => {
+  it('falls back to the newest entry the link read when no sync wrote a mark: no code, no picture', async () => {
     const latest = {
       episodeTitle: 'Woe’s Hollow',
       title: 'Severance',
@@ -536,10 +541,12 @@ describe('GET /api/app/me/connections', () => {
     const [card] = (await (await read()).json()).cards;
     expect(card.lastWatched).toEqual({
       at: { at: latest.watchedAt, prefix: '', style: 'day-first' },
+      backdrop: null,
       code: null,
       episode: null,
       episodeTitle: 'Woe’s Hollow',
       heading: 'Last watched',
+      logo: null,
       poster: null,
       season: null,
       seriesId: null,

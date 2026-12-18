@@ -140,6 +140,8 @@ const AppStatusLineSchema = v.strictObject({
 const AppPassLastWatchedSchema = v.strictObject({
   /** `day-first`: "Today, 11:00" */
   at: AppMomentSchema,
+  /** The series' wide picture, on the pass's tile; null without one */
+  backdrop: v.nullable(v.string()),
   /** "S01E03"; null where the service named no episode */
   code: v.nullable(v.string()),
   /** With `season`, the episode `code` words; null with no code */
@@ -147,6 +149,8 @@ const AppPassLastWatchedSchema = v.strictObject({
   episodeTitle: v.nullable(v.string()),
   /** The overline: "Last watched", "Last scrobble" */
   heading: v.string(),
+  /** Its logo (TMDB's title treatment) on that picture; null: `title` written */
+  logo: v.nullable(v.string()),
   poster: v.nullable(v.string()),
   season: v.nullable(v.number()),
   seriesId: v.nullable(v.number()),

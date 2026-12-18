@@ -38,6 +38,36 @@ describe('the Connected apps summary', () => {
     );
   });
 
+  it('says a first sync is running once it is asked for, until it ends', () => {
+    const run = {
+      error: null,
+      films: 0,
+      finishedAt: null,
+      notThisShow: 0,
+      requestedAt: 1,
+      skipped: 0,
+      stalled: false,
+      unresolved: 0,
+      unresolvedOverflow: 0,
+      written: 0,
+    } as const;
+    for (const state of ['queued', 'running'] as const) {
+      expect(text(null, netflix({ sync: { ...run, state } }))).toBe(
+        'Netflix · first sync running',
+      );
+      // a nightly run is no news here
+      expect(
+        text(null, netflix({ lastSyncedAt: 1, sync: { ...run, state } })),
+      ).toBe('Netflix connected');
+    }
+    expect(
+      text(
+        null,
+        netflix({ sync: { ...run, stalled: true, state: 'running' } }),
+      ),
+    ).toBe('Netflix sync stopped');
+  });
+
   it('names two, in the page’s order, and counts three or more', () => {
     expect(text(plex(), netflix({ lastSyncedAt: 1 }))).toBe(
       'Netflix, Plex connected',

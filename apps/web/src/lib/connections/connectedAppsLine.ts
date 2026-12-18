@@ -6,7 +6,7 @@ import {
 } from '@tvseri.es/schemas';
 import { type PlexState, plexStateOf } from '@/lib/connections/plexState';
 import { connectedService } from '@/lib/connections/services';
-import { syncStopped } from '@/lib/connections/syncState';
+import { isSyncing, syncStopped } from '@/lib/connections/syncState';
 
 const PLEX_WORD: Readonly<Record<Exclude<PlexState, 'none'>, string>> = {
   broken: 'not working',
@@ -42,13 +42,13 @@ function serviceLine(name: string, status: LinkFacts): AppLine {
           : `${name} sync stopped`,
     };
   }
+  if (status.lastSyncedAt !== null) {
+    return { broken: false, name, words: `${name} connected` };
+  }
   return {
     broken: false,
     name,
-    words:
-      status.lastSyncedAt === null
-        ? `${name} · first sync to start`
-        : `${name} connected`,
+    words: `${name} · first sync ${isSyncing(status.sync) ? 'running' : 'to start'}`,
   };
 }
 

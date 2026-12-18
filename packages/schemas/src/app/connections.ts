@@ -589,6 +589,8 @@ const AppConnectionMarkSchema = v.strictObject({
   at: AppMomentSchema,
   /** "S02E03" */
   code: v.string(),
+  /** Beside the code; null where the mark has no name for it */
+  episodeTitle: v.nullable(v.string()),
   /** Unique in the list */
   key: v.string(),
   poster: v.nullable(v.string()),

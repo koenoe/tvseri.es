@@ -50,6 +50,7 @@ export async function loadActivity(
     marks: marks.map((mark) => ({
       at: { at: mark.watchedAt, prefix: '', style: 'day-first' },
       code: episodeCode(mark),
+      episodeTitle: mark.episodeTitle ?? null,
       key: markKey(mark),
       poster: posters.get(mark.seriesId) ?? null,
       seriesId: mark.seriesId,

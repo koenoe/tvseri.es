@@ -17,7 +17,7 @@ extension WindowSuites {
             await model.refresh()
             var navigation = SettingsNavigation()
             navigation.open(.profile)
-            let modal = SettingsModal(navigation: .constant(navigation), split: false, onClose: {})
+            let modal = SettingsModal(navigation: .constant(navigation), split: false, place: SettingsPlace(), onClose: {})
                 .environment(model)
             let window = try SnapshotWindow.show(modal, in: SnapshotWindow.closed)
             defer { window.isHidden = true }

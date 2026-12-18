@@ -72,7 +72,7 @@ extension WindowSuites {
             let view: AnyView
             switch card {
             case .settings:
-                view = AnyView(SettingsModal(navigation: .constant(SettingsNavigation()), split: false, onClose: {}))
+                view = AnyView(SettingsModal(navigation: .constant(SettingsNavigation()), split: false, place: SettingsPlace(), onClose: {}))
             case .episode:
                 view = AnyView(EpisodeSheet(
                     series: .placeholder,

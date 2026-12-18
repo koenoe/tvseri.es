@@ -139,7 +139,7 @@ struct PassLiveZone: View {
     @ViewBuilder
     private var episode: some View {
         if let last = lastWatched {
-            PassEpisodeLine(code: last.code, name: last.episodeTitle, isOnPicture: true)
+            PassEpisodeLine(code: last.code, name: last.episodeTitle)
                 .recordsSnapshotFrame("pass-face-episode")
                 .accessibilityHidden(true)
         }

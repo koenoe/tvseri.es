@@ -10,8 +10,8 @@ struct SettingsModal: View {
     @Binding var navigation: SettingsNavigation
     /// Open wide: the sidebar and the section side by side.
     let split: Bool
-    /// What an opened pass keeps from one form to the next
-    var keep = PassKeep()
+    /// What every form shares: the answers, and what an opened pass keeps
+    let place: SettingsPlace
     let onClose: () -> Void
 
     @Environment(AppModel.self) private var model
@@ -22,13 +22,14 @@ struct SettingsModal: View {
     @Environment(\.settingsWarmup) private var warmup
     @State private var loadedIdentity: ProfileIdentity?
     @State private var identityFailed = false
-    @State private var data = SettingsData()
     @State private var formActions = SettingsFormActions()
     @State private var heading = SettingsHeading()
     /// An opened pass on its way over Connected apps
     @State private var flight = PassFlightDriver()
     @State private var room = PassRoom()
     @Environment(\.cardBleed) private var cardBleed
+
+    private var data: SettingsData { place.data }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -47,7 +48,7 @@ struct SettingsModal: View {
                 stackedBody
             }
         }
-        .modifier(PassStage(flight: flight, split: split, room: $room, bleed: cardBleed, navigation: $navigation, keep: keep) { grounds })
+        .modifier(PassStage(flight: flight, split: split, room: $room, bleed: cardBleed, navigation: $navigation, keep: place.passKeep) { grounds })
         .environment(\.settingsFormActions, formActions)
         .environment(\.settingsHeading, heading)
         // Before the first frame, so the answers kept in memory paint at once.

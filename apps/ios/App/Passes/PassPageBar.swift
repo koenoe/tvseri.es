@@ -87,6 +87,7 @@ struct PassBarEnd: View {
                     if let sync = flight.bar.sync {
                         // Closed, the name needs the room: the icon alone
                         PassSyncNow(sync: sync, iconOnly: flight.isPassAway && pose == .closed)
+                            .recordsSnapshotFrame("pass-bar-sync")
                     }
                 }
                 .padding(.trailing, room.pageTrailing - room.pageBleed.trailing)

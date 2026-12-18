@@ -72,6 +72,8 @@ private struct PassBlock: ViewModifier {
                     .fill(look?.fill ?? .white.opacity(0.05))
                     .overlay { PassBlockRim().fill(look?.rim ?? .clear) }
             }
+            // A ghost taller than its answer leaves inside its block
+            .clipShape(.rect(cornerRadius: 20))
     }
 }
 

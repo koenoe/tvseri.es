@@ -31,7 +31,7 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
 
         ZStack {
             if item != nil {
-                DismissScrim(opacity: 0.36, onClose: onClose)
+                WideModalScrim(onClose: onClose)
                     .transition(.opacity)
                     .zIndex(0)
             }
@@ -74,6 +74,17 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
     }
 }
 
+/// An opened pass's ground beside the card isn't dimmed (`ClosedCardScrim`)
+private struct WideModalScrim: View {
+    let onClose: () -> Void
+
+    @Environment(PassBackdrop.self) private var backdrop: PassBackdrop?
+
+    var body: some View {
+        DismissScrim(opacity: 0.36 * (1 - (backdrop?.openness ?? 0)), onClose: onClose)
+    }
+}
+
 /// The card's ground, hairline and shadow. One that bleeds keeps them under
 /// its content, which cuts itself; any other is cut here.
 private struct OverlayCardGround<Ground: View>: ViewModifier {
@@ -94,6 +105,6 @@ private struct OverlayCardGround<Ground: View>: ViewModifier {
         card
             .overlay { shape.strokeBorder(line, lineWidth: 0.5).allowsHitTesting(false) }
             .clipShape(shape)
-            .shadow(color: .black.opacity(0.42), radius: 28, y: 12)
+            .modifier(PassCardShadow(opacity: 0.42, radius: 28, y: 12))
     }
 }

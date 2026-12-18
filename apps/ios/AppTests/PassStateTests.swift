@@ -144,7 +144,7 @@ extension WindowSuites {
         /// Folded or turned, the opened pass goes on where it was: the same
         /// block at the top, the day still picked. A form where the page
         /// fits loses neither: the next one has the place again
-        @Test(arguments: [(90.0, false), (260.0, true)])
+        @Test(arguments: [(90.0, false), (200.0, true)])
         func aFoldKeepsThePagesPlaceAndTheDay(_ offset: Double, _ review: Bool) async throws {
             let cards = try (0..<3).map { try Self.card("linked", as: $0) }
             let stage = try await Self.show(cards, review: review)

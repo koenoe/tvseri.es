@@ -320,7 +320,7 @@ extension WindowSuites {
 
         /// A live pass: its week on the pass (the card's own marks), and
         /// its page the marks before the one it shows. Open wide the blocks
-        /// stand beside the pass, to 32 from the window's edge.
+        /// stand beside the pass, clear of the side bar.
         @Test(arguments: ["closed", "tall", "wide", "wide-collapsed"])
         func aLivePassShowsItsWeekAndItsPageTheLatestMarks(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { poseName.hasPrefix($0.name) })
@@ -333,9 +333,9 @@ extension WindowSuites {
             defer { window.isHidden = true }
             #expect(await element(in: window) { $0 == week.title } != nil, "\(poseName): no week on the pass")
             try await openPass("Netflix", in: window)
-            // The days are its headings, worded on this phone's calendar
+            // Each row has its day, worded on this phone's calendar
             let day = RelativeDate.when(activity.marks[1].at.date, now: .now, timeZone: .current)
-            #expect(await element(in: window) { $0 == day } != nil, "\(poseName): no \(day)")
+            #expect(await element(in: window) { $0.contains(day) } != nil, "\(poseName): no \(day)")
             for mark in activity.marks.dropFirst().prefix(3) {
                 #expect(await element(in: window) { $0.contains(mark.title) && $0.contains(mark.code) } != nil, "\(poseName): no \(mark.code)")
             }
@@ -343,7 +343,7 @@ extension WindowSuites {
             Self.shoot(window, "settings-connected-apps-live-\(poseName)")
             if poseName.hasPrefix("wide") {
                 let page = try #require(SnapshotFrames.frames["pass-page"])
-                #expect(abs(page.minX - 483) < 1 && abs(page.maxX - (window.bounds.width - 32)) < 1, "\(poseName): the blocks at \(page)")
+                #expect(abs(page.minX - 483) < 1 && abs(page.maxX - (window.bounds.width - pose.bar - Spacing.s16)) < 1, "\(poseName): the blocks at \(page)")
             }
         }
 

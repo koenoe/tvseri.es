@@ -8,7 +8,7 @@ import SwiftUI
 /// test's to read.
 struct SettingsHost: View {
     @State var navigation: SettingsNavigation
-    @State private var keep = PassKeep()
+    @State private var place = SettingsPlace()
     let bar: CGFloat
     let presenter: OverlayPresenter<ShellSheet>
     let toast: ToastCenter
@@ -32,7 +32,7 @@ struct SettingsHost: View {
     static let art = LinearGradient(colors: [Color.yellow, Color.orange, Color(red: 0.2, green: 0.8, blue: 0.9)], startPoint: .topLeading, endPoint: .bottomTrailing)
 
     var body: some View {
-        let forms = SettingsForms(navigation: $navigation, passKeep: keep, trailingBarInset: bar, toast: toast, onClose: { presenter.close() })
+        let forms = SettingsForms(navigation: $navigation, place: place, trailingBarInset: bar, toast: toast, onClose: { presenter.close() })
         Rectangle()
             .fill(behind)
             .ignoresSafeArea()

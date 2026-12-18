@@ -3,10 +3,9 @@ import Core
 import SwiftUI
 
 /// What a service marked before the episode its pass shows, three and then
-/// ten more at a time, under the days it was marked on, as this phone's
-/// calendar words them. A day pressed on the pass's week swaps it for that
-/// day's, with its count; pressed again, back. VoiceOver hears the
-/// section's name.
+/// ten more at a time: one line a row for the episode, each with its day, as
+/// this phone's calendar words it. A day pressed on the pass's week swaps
+/// them for that day's, with its count and their times; pressed again, back.
 struct PassEarlier: View {
     /// What it's called where it didn't load
     static let title = "Earlier episodes"
@@ -19,6 +18,7 @@ struct PassEarlier: View {
 
     @Environment(\.passFlight) private var flight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var room = 0
 
     var body: some View {
@@ -28,23 +28,25 @@ struct PassEarlier: View {
         if !marks.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
+                    heading(day?.label ?? activity.words.earlier, count: day == nil ? nil : marks.count)
+                        .padding(.bottom, Spacing.s4)
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, mark in
-                        if index == 0 || !sameDay(mark, rows[index - 1]) {
-                            heading(day?.label ?? RelativeDate.when(mark.at.date, now: now, timeZone: .current), count: day == nil ? nil : marks.count)
-                                .padding(.top, index == 0 ? 0 : Spacing.s20)
-                                .transition(arrives(index))
-                        }
-                        row(mark)
+                        row(mark, when: day == nil ? RelativeDate.when(mark.at.date, now: now, timeZone: .current) : RelativeDate.clock(mark.at.date))
+                            .overlay(alignment: .top) {
+                                if index > 0 { Color.white.opacity(0.08).frame(height: 1).padding(.leading, 36 + Spacing.s12).accessibilityHidden(true) }
+                            }
                             .transition(arrives(index))
                     }
                 }
+                // The last row's own room is the block's
+                .padding(.bottom, -Spacing.s12)
                 .id(day?.key)
                 .transition(.opacity)
                 if marks.count > rows.count {
                     PassShowMore(label: activity.words.showMore) {
                         withAnimation(reduceMotion ? nil : PassMotion.block) { room += 10 }
                     }
-                    .padding(.top, Spacing.s12)
+                    .padding(.top, Spacing.s16)
                 }
             }
             .accessibilityElement(children: .contain)
@@ -77,10 +79,6 @@ struct PassEarlier: View {
         )
     }
 
-    private func sameDay(_ mark: ConnectionDetail.Activity.Mark, _ other: ConnectionDetail.Activity.Mark) -> Bool {
-        WeekBars.key(of: mark.at.date) == WeekBars.key(of: other.at.date)
-    }
-
     private func heading(_ day: String, count: Int?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.s12) {
             Text(verbatim: day)
@@ -98,7 +96,7 @@ struct PassEarlier: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    private func row(_ mark: ConnectionDetail.Activity.Mark) -> some View {
+    private func row(_ mark: ConnectionDetail.Activity.Mark, when: String) -> some View {
         HStack(spacing: Spacing.s12) {
             PassBlockPictures(id: id) { Picture(mark.poster ?? "", .poster, radius: 6, slot: .posterMark) }
                 .frame(width: 36, height: 54)
@@ -108,19 +106,25 @@ struct PassEarlier: View {
                     Text(verbatim: mark.title)
                         .kitFont(.bodySm, weight: .medium, size: 15, lineHeight: 22)
                         .foregroundStyle(.white)
-                        .lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(verbatim: RelativeDate.clock(mark.at.date))
+                    Text(verbatim: when)
                         .kitFont(.meta)
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.8))
                         .fixedSize()
                 }
-                PassEpisodeLine(code: mark.code, name: mark.episodeTitle)
+                let episode = [mark.code, mark.episodeTitle].compactMap(\.self).joined(separator: " · ")
+                if !episode.isEmpty {
+                    Text(verbatim: episode)
+                        .kitFont(.meta)
+                        .monospacedDigit()
+                        .foregroundStyle(.white.opacity(0.8))
+                }
             }
+            .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.top, Spacing.s12)
+        .padding(.vertical, Spacing.s12)
         .accessibilityElement(children: .combine)
     }
 }

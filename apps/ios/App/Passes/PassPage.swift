@@ -60,6 +60,7 @@ struct PassPage: View {
         .animation(reduceMotion ? nil : PassMotion.block, value: shown?.latest == nil)
         .animation(reduceMotion ? nil : PassMotion.block, value: detail?.notThisShow?.items.count)
         .animation(reduceMotion ? nil : PassMotion.block, value: reviews)
+        .animation(reduceMotion ? nil : PassMotion.block, value: isGhost)
     }
 
     /// What didn't load, by its first block; nil where the card tells of none

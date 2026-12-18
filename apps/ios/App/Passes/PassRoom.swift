@@ -15,7 +15,8 @@ struct PassRoom: Equatable {
     var barTop = 10.0
     /// Open wide: the opened pass at the left, its blocks beside it
     var isBeside = false
-    /// Closed on the Duo, its side bar stays in sight beside the page
+    /// The Duo's side bar, with the clock, stays in sight beside the page,
+    /// closed and open wide
     var keepsBar = false
 
     /// Open wide: a pass's width in the stack and opened, where it stands
@@ -31,8 +32,8 @@ struct PassRoom: Equatable {
     }
 
     /// From the page's trailing edge to the bar's button and the blocks;
-    /// open wide it covers the side bar, 32 from the window's edge
-    var pageTrailing: Double { isBeside ? Self.besideLeft : pageBleed.trailing + side }
+    /// open wide beside the side bar, whose own room is most of it, 8
+    var pageTrailing: Double { isBeside && keepsBar ? Spacing.s8 : pageBleed.trailing + side }
 
     /// 20 under the bar's 44
     var openTop: Double { barTop + 44 + 20 }

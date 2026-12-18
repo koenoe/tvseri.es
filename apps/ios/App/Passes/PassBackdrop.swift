@@ -1,9 +1,10 @@
 import Core
 import SwiftUI
 
-/// An opened pass's ground beside the closed card: the Duo's side bar stays
-/// over it, so the tab on show draws that part, under the bar, and the card
-/// the rest. One per shell; Settings fills it in while its card is closed.
+/// An opened pass's ground beside Settings' card, closed and open wide: the
+/// Duo's side bar stays over it, so the tab on show draws that part, under
+/// the bar, and the card the rest. One per shell; Settings fills it in while
+/// it's a card.
 @Observable @MainActor
 final class PassBackdrop {
     fileprivate(set) var flight: PassFlightDriver?
@@ -36,7 +37,7 @@ private struct PassTabGround: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let cardIsUp = overlays.cardTarget == .settings
+        let cardIsUp = overlays.inPageTarget == .settings
         PassGrounds(apps: backdrop.apps, room: backdrop.room)
             .environment(\.passFlight, backdrop.flight)
             .recordsSnapshotFrame("pass-ground-tab")
@@ -49,13 +50,16 @@ private struct PassTabGround: View {
     }
 }
 
-/// The closed card's shadow, gone by the time a pass's ground runs past the
-/// card's edge
+/// The card's shadow, gone by the time a pass's ground runs past its edge
 struct PassCardShadow: ViewModifier {
+    var opacity = 0.36
+    var radius: CGFloat = 24
+    var y: CGFloat = 10
+
     @Environment(PassBackdrop.self) private var backdrop: PassBackdrop?
 
     func body(content: Content) -> some View {
-        content.shadow(color: .black.opacity(0.36 * (1 - (backdrop?.openness ?? 0))), radius: 24, y: 10)
+        content.shadow(color: .black.opacity(opacity * (1 - (backdrop?.openness ?? 0))), radius: radius, y: y)
     }
 }
 

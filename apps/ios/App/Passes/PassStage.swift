@@ -68,7 +68,7 @@ struct PassStage<Ground: View>: ViewModifier {
             // the top, under it; a sheet's, 18 from its edge
             barTop: self.bleed == nil ? 18 : max(10, windowSafeTop),
             isBeside: split,
-            keepsBar: !split && (self.bleed?.trailing ?? 0) > Spacing.s8
+            keepsBar: (self.bleed?.trailing ?? 0) > Spacing.s8
         )
         if next != room { room = next }
         flight.room = next

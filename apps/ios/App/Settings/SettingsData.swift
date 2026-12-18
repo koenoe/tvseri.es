@@ -54,6 +54,7 @@ final class SettingsData {
     /// The member (`/me`) didn't load and none is kept: the profile says so
     /// with Try again (the web's `ProfilePage`), not a ghost for good.
     private(set) var meFailed = false
+    @ObservationIgnored private var isRead = false
     /// Set by Settings as it opens: a read's logos come into memory first.
     @ObservationIgnored var logos: ServiceLogoWarm?
 
@@ -73,14 +74,22 @@ final class SettingsData {
         }
     }
 
+    /// Once an opening: a form that takes over finds it read, or reads on
+    /// where the one before it was cut short
     func load(_ model: AppModel) async {
-        guard model.phase == .signedIn else { return }
+        guard model.phase == .signedIn else {
+            // Whoever signs in next is read for
+            isRead = false
+            return
+        }
+        guard !isRead else { return }
         async let services: Void = loadServices(model)
         async let sync: Void = loadServicesSync(model)
         async let counts: Void = loadCounts(model)
         async let me: Void = loadMe(model)
         async let apps: Void = loadConnectedApps(model)
         _ = await (services, sync, counts, me, apps)
+        isRead = !Task.isCancelled
     }
 
     /// Reads the member when none is held (the app read it at launch).
@@ -101,7 +110,8 @@ final class SettingsData {
             await show(try await model.load(.settingsServices()))
             servicesFailed = false
         } catch {
-            servicesFailed = services == nil
+            // Cut short by a fold isn't failed: the next form reads on
+            if !Task.isCancelled { servicesFailed = services == nil }
         }
     }
 
@@ -117,7 +127,7 @@ final class SettingsData {
             if sync != servicesSync { servicesSync = sync }
             servicesSyncFailed = false
         } catch {
-            servicesSyncFailed = servicesSync == nil
+            if !Task.isCancelled { servicesSyncFailed = servicesSync == nil }
         }
     }
 
@@ -146,7 +156,7 @@ final class SettingsData {
             passkeys = try await model.load(.passkeys)
             passkeysFailed = false
         } catch {
-            passkeysFailed = passkeys == nil
+            if !Task.isCancelled { passkeysFailed = passkeys == nil }
         }
     }
 
@@ -156,7 +166,7 @@ final class SettingsData {
             counts = try await model.load(.settingsCounts)
             countsFailed = false
         } catch {
-            countsFailed = counts == nil
+            if !Task.isCancelled { countsFailed = counts == nil }
         }
     }
 }
@@ -185,7 +195,7 @@ extension SettingsData {
             connectedAppsFailed = false
             connectedAppsFresh = true
         } catch {
-            connectedAppsFailed = connectedApps == nil
+            if !Task.isCancelled { connectedAppsFailed = connectedApps == nil }
         }
     }
 

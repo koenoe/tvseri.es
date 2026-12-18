@@ -1,13 +1,12 @@
 import Core
 import SwiftUI
 
-/// An episode's chip and its name beside it, on two lines at most, one on
-/// a pass's picture; a name nobody knows leaves the chip alone. The largest
-/// type has the name under the chip.
+/// An episode's chip and its name beside it on a pass's picture, on one
+/// line; a name nobody knows leaves the chip alone. The largest type has the
+/// name under the chip, on two.
 struct PassEpisodeLine: View {
     let code: String?
     let name: String?
-    var isOnPicture = false
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -19,8 +18,8 @@ struct PassEpisodeLine: View {
                 if let name {
                     Text(verbatim: name)
                         .kitFont(.meta, lineHeight: 18)
-                        .foregroundStyle(.white.opacity(isOnPicture ? 1 : 0.85))
-                        .lineLimit(isOnPicture && !typeSize.isAccessibilitySize ? 1 : 2)
+                        .foregroundStyle(.white)
+                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                 }
             }
         }

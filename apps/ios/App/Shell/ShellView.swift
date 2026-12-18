@@ -295,7 +295,7 @@ struct ShellView: View {
     private var settingsForms: SettingsForms {
         SettingsForms(
             navigation: Bindable(settingsPlace).navigation,
-            passKeep: settingsPlace.passKeep,
+            place: settingsPlace,
             leadingBarInset: tabInsets.leading,
             trailingBarInset: tabInsets.trailing,
             toast: shellToast,
@@ -406,6 +406,7 @@ struct ShellView: View {
 
     /// Settings from its list, or at `section` (Edit profile's Profile).
     private func openSettings(at section: SettingsSection?, connectedApp: String? = nil) {
+        settingsPlace.opens()
         ShellOverlays.openSettings(at: section, connectedApp: connectedApp, navigation: &settingsPlace.navigation, search: search, overlays: overlays, reduceMotion: reduceMotion)
     }
 

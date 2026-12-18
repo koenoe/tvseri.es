@@ -25,14 +25,15 @@ extension EnvironmentValues {
 struct SettingsWarmup: View {
     @State private var done = false
     @State private var navigation = SettingsNavigation()
+    @State private var place = SettingsPlace()
 
     var body: some View {
         if !done {
             ZStack {
                 // Open wide's list and section side by side; held tall and
                 // closed, the list alone.
-                SettingsModal(navigation: $navigation, split: true, onClose: {})
-                SettingsModal(navigation: $navigation, split: false, onClose: {})
+                SettingsModal(navigation: $navigation, split: true, place: place, onClose: {})
+                SettingsModal(navigation: $navigation, split: false, place: place, onClose: {})
             }
             .environment(\.settingsWarmup, true)
             .snapshotFramePrefix("settings-warmup-")

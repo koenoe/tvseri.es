@@ -28,8 +28,6 @@ struct OpenedPassPage: View {
             page(content, writer(content))
                 // Kept, it's there in the first frame, as tall as it will be
                 .onAppear(perform: paintDetail)
-                .onAppear { if data.scopePicks[id] == nil, let kept = flight?.keep.scope { data.scopePicks[id] = kept } }
-                .onChange(of: data.scopePicks[id], initial: true) { _, pick in if let pick { flight?.keep.scope = pick } }
                 .task(id: detailVersion(content)) { await loadDetail() }
                 .modifier(ConnectionSignInCover(linking: $linking, done: content.done, writer: writer(content)))
                 .confirmationDialog(

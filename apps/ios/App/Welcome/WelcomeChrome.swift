@@ -130,6 +130,8 @@ struct WelcomeStepIndicator: View {
 struct WelcomeStepHead: View {
     let title: String
     let bodyText: String
+    /// The body's column closed
+    var closedBodyWidth: CGFloat = 320
 
     @Environment(\.pose) private var pose
 
@@ -147,7 +149,7 @@ struct WelcomeStepHead: View {
                 .foregroundStyle(.white.opacity(0.78))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: pose == .closed ? 320 : 520)
+                .frame(maxWidth: pose == .closed ? closedBodyWidth : 520)
         }
         .frame(maxWidth: .infinity)
     }

@@ -11,33 +11,13 @@ struct PassScopeRow: View {
     let now: Date
 
     @State private var picking = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                picking.toggle()
-            } label: {
-                HStack(spacing: Spacing.s16) {
-                    PassPageRow(title: scope.words.title, line: SyncScope.line(shown, scope: scope))
-                    GlyphIcon(glyph: .chevronRight16, size: 16)
-                        .rotationEffect(.degrees(picking ? 90 : 0))
-                        .foregroundStyle(.white.opacity(0.6))
-                        .accessibilityHidden(true)
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: scope.words.change.replacing("{day}", with: SyncScope.buttonWords(since, now: now))))
-            .accessibilityValue(Text(verbatim: SyncScope.line(shown, scope: scope)))
-            FoldAway(shown: picking) {
-                ConnectionSincePicker(scope: scope, selected: since, now: now) { day in
-                    pick = .since(day)
-                }
-                .padding(.bottom, Spacing.s12)
+        PassFoldRow(title: scope.words.title, line: SyncScope.line(shown, scope: scope), spoken: scope.words.change.replacing("{day}", with: SyncScope.buttonWords(since, now: now)), open: $picking) {
+            ConnectionSincePicker(scope: scope, selected: since, now: now) { day in
+                pick = .since(day)
             }
         }
-        .animation(reduceMotion ? nil : PassMotion.easeOut(0.24), value: picking)
         // A day picked anywhere, or Everything, puts the month away
         .onChange(of: pick) { picking = false }
     }

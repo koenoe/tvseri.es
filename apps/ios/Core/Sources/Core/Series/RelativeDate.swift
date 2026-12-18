@@ -67,10 +67,7 @@ public enum RelativeDate {
     /// `dayFirst` "Today, 21:14" (lists); `timeFirst` "21:14 today" (a
     /// nav line).
     public static func moment(_ date: Date, now: Date, style: Moment.Style = .at, timeZone: TimeZone = .current) -> String {
-        var calendar = utc
-        calendar.timeZone = timeZone
-        let time = calendar.dateComponents([.hour, .minute], from: date)
-        let clock = String(format: "%02d:%02d", time.hour ?? 0, time.minute ?? 0)
+        let clock = clock(date, timeZone: timeZone)
         let label = when(date, now: now, capital: style == .dayFirst, timeZone: timeZone)
         switch style {
         case .day: return label
@@ -78,6 +75,14 @@ public enum RelativeDate {
         case .timeFirst: return "\(clock) \(label)"
         case .dayFirst: return "\(label), \(clock)"
         }
+    }
+
+    /// "21:14", the 24-hour clock in the viewer's own zone
+    public static func clock(_ date: Date, timeZone: TimeZone = .current) -> String {
+        var calendar = utc
+        calendar.timeZone = timeZone
+        let time = calendar.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", time.hour ?? 0, time.minute ?? 0)
     }
 
     /// Formats an optional Unix millisecond timestamp using `when(_:now:capital:)`,

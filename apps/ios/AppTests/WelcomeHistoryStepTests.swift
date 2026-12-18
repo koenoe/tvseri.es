@@ -40,6 +40,43 @@ extension WindowSuites {
             Self.shoot(window, "welcome-history-more-\(poseName)")
         }
 
+        /// A first sync's Sync now, the step's one button, stands clear of
+        /// the foot's fade at rest (18 Dec: its lower half was under it),
+        /// whichever choice is made; larger type can scroll it clear
+        @Test(arguments: [DynamicTypeSize.large, .xxxLarge, .accessibility3], ["Since", "Everything"])
+        func syncNowStandsClearOfTheFoot(_ typeSize: DynamicTypeSize, _ choice: String) async throws {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
+            let model = DemoServices.model(.signedIn, answers: ["/api/app/welcome/history": try Self.contract("welcome-history/just-linked.json")])
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            let window = try SnapshotWindow.show(WelcomeCover(run: WelcomeRun(at: .history, model: model), onClose: {}).environment(\.dynamicTypeSize, typeSize).environment(model), in: pose)
+            defer { window.isHidden = true }
+            AccessibilityTree.enable()
+            let pick = try #require(await element(in: window) { $0 == choice }, "no \(choice)")
+            _ = pick.accessibilityActivate()
+            await SnapshotWindow.settle()
+            // The flash round it has gone
+            await SnapshotWindow.frames(150)
+            Self.shoot(window, "welcome-sync-now-\(typeSize)-\(choice)")
+            if typeSize > .large {
+                let scroll = try #require(SnapshotWindow.primaryScroll(in: window))
+                let at = try #require(SnapshotFrames.frames["pass-sync-now"])
+                scroll.contentOffset.y += at.maxY - 420
+                await SnapshotWindow.frames(20)
+                Self.shoot(window, "welcome-sync-now-\(typeSize)-\(choice)-scrolled")
+            }
+            let button = try #require(SnapshotFrames.frames["pass-sync-now"])
+            #expect(button.width > 60 && button.height >= 40)
+            let image = SnapshotWindow.draw(window)
+            // Past the capsule's round ends
+            for x in [button.minX + button.height / 2 + 4, button.maxX - button.height / 2 - 4] {
+                let foot = try ConnectedAppsSettingsTests.pixel(image, at: CGPoint(x: x, y: button.maxY - 3))
+                #expect(foot.prefix(3).allSatisfy { $0 >= 250 }, "the fade lies over Sync now: \(foot) at its foot, \(button)")
+                let round = try ConnectedAppsSettingsTests.pixel(image, at: CGPoint(x: x, y: button.minY - 3))
+                #expect(round.prefix(3).allSatisfy { $0 < 110 }, "a ring left round Sync now: \(round)")
+            }
+        }
+
         /// The step comes to rest and prewarms its passes (the first
         /// issue's cost, paid unseen) without a dropped frame, once
         @Test(arguments: ["closed", "tall"])

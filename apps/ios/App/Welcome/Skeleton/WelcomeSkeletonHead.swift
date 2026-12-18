@@ -10,9 +10,8 @@ struct WelcomeSkeletonHead: View {
         VStack(spacing: Spacing.s12) {
             GhostLine(.display, width: .points(240))
             VStack(spacing: Spacing.s6) {
-                GhostLine(.bodySm, width: .points(250))
-                if bodyLines > 1 {
-                    GhostLine(.bodySm, width: .points(180))
+                ForEach(0..<bodyLines, id: \.self) { line in
+                    GhostLine(.bodySm, width: .points(line == 0 || line < bodyLines - 1 ? 250 : 180))
                 }
             }
             if withPill {

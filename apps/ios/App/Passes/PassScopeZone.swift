@@ -4,36 +4,37 @@ import SwiftUI
 /// A pass's How far back (spec §1.1, Scope): a 32 row with the title and
 /// Since | Everything (176 × 32), the line saying what the choice reads,
 /// the quick days as chips (two columns; four in a row on a pass 500 or
-/// wider), then Sync now. The days are the phone's own, each at its start;
-/// every word is the server's.
+/// wider), then Sync now. Larger type has the switch on a line of its own,
+/// the largest a chip a line. The days are the phone's own, each at its
+/// start; every word is the server's.
 struct PassScopeZone: View {
     let scope: SinceScope
     @Binding var pick: SyncScopeChoice?
     let now: Date
     /// Sync now's label
     let syncNow: String?
+    var isStarting = false
+    /// The pass just came to this face
+    var isFresh = false
     let onSyncNow: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var wide = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(verbatim: scope.words.title)
-                    .kitFont(.bodySm, weight: .semibold)
-                    .foregroundStyle(.white)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: Spacing.s8)
-                SegmentedSwitch(
-                    items: [.init(id: "since", label: scope.words.since), .init(id: "everything", label: scope.words.everything)],
-                    selection: shown == .everything ? "everything" : "since",
-                    label: scope.words.title,
-                    look: .inset(width: 176)
-                ) { id in
-                    pick = id == "everything" ? .everything : .since(since)
+            if typeSize > .xLarge {
+                title
+                choice(width: nil)
+                    .padding(.vertical, Spacing.s8)
+            } else {
+                HStack {
+                    title
+                    Spacer(minLength: Spacing.s8)
+                    choice(width: 176)
                 }
+                .frame(height: 32)
             }
-            .frame(height: 32)
             Text(verbatim: SyncScope.line(shown, scope: scope))
                 .kitFont(.meta)
                 .foregroundStyle(.white.opacity(0.85))
@@ -45,10 +46,14 @@ struct PassScopeZone: View {
             if let syncNow {
                 Button(action: onSyncNow) {
                     CapsuleLabel(verbatim: syncNow, glyph: .refresh18, size: .pass)
+                        .opacity(isStarting ? 0 : 1)
+                        .overlay { if isStarting { ProgressView().controlSize(.small).tint(Color(.ink)) } }
                 }
                 .buttonStyle(PrimaryCapsule(size: .pass, leadingIcon: true, fullWidth: false))
-                // Once, round Sync now (spec §6)
-                .flashOnce(when: true, in: Capsule())
+                .allowsHitTesting(!isStarting)
+                .recordsSnapshotFrame("pass-sync-now")
+                // Once, round Sync now, as the pass comes to it (spec §6)
+                .flashOnce(when: isFresh, in: Capsule())
                 .padding(.top, Spacing.s20)
             }
         }
@@ -57,8 +62,27 @@ struct PassScopeZone: View {
         .animation(PassMotion.easeOut(0.2), value: shown == .everything)
     }
 
+    private var title: some View {
+        Text(verbatim: scope.words.title)
+            .kitFont(.bodySm, weight: .semibold)
+            .foregroundStyle(.white)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func choice(width: CGFloat?) -> some View {
+        SegmentedSwitch(
+            items: [.init(id: "since", label: scope.words.since), .init(id: "everything", label: scope.words.everything)],
+            selection: shown == .everything ? "everything" : "since",
+            label: scope.words.title,
+            look: .inset(width: width)
+        ) { id in
+            pick = id == "everything" ? .everything : .since(since)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
     private var chips: some View {
-        let columns = Array(repeating: GridItem(wide ? .flexible(minimum: 0) : .flexible(), spacing: Spacing.s8), count: wide ? 4 : 2)
+        let columns = Array(repeating: GridItem(wide ? .flexible(minimum: 0) : .flexible(), spacing: Spacing.s8), count: typeSize.isAccessibilitySize ? 1 : wide ? 4 : 2)
         let off = shown == .everything
         let quicks = SyncScope.choices(scope, now: now)
         return LazyVGrid(columns: columns, spacing: Spacing.s8) {
@@ -73,7 +97,7 @@ struct PassScopeZone: View {
                         .lineLimit(1)
                         .foregroundStyle(selected ? Color(.ink) : .white.opacity(0.85))
                         .frame(maxWidth: .infinity)
-                        .frame(height: 36)
+                        .frame(minHeight: 36)
                         .background(selected ? AnyShapeStyle(.white) : AnyShapeStyle(.black.opacity(0.26)), in: .capsule)
                         .contentShape(.capsule)
                 }
@@ -95,7 +119,6 @@ struct PassScopeZone: View {
         if case let .since(day) = pick { return day }
         return SyncScope.defaultSince(scope, now: now)
     }
-
 }
 
 /// The passes' press (spec §3): capsules and chips scale to .96, 140 ms

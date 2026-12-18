@@ -154,19 +154,22 @@ struct SettingsTests {
         #expect(navigation.page(split: false) == nil)
     }
 
-    /// A pass's page pushes over Connected apps and Back returns to it,
-    /// in either pose
+    /// An opened pass stands over Connected apps, which stays under it
+    /// stacked; Back puts it away in either pose
     @Test func aPassPagePushesOverConnectedApps() {
         var navigation = SettingsNavigation()
         navigation.openPass("netflix")
-        #expect(navigation.page(split: false) == .pass("netflix"))
-        #expect(navigation.page(split: true) == .pass("netflix"))
+        #expect(navigation.page(split: false) == .section(.connectedApps))
+        #expect(navigation.pass == "netflix")
+        #expect(navigation.page(split: true) == .section(.connectedApps))
         #expect(navigation.leading(split: true) == .back)
         navigation.back()
+        #expect(navigation.pass == nil)
         #expect(navigation.page(split: false) == .section(.connectedApps))
         navigation.openPass("netflix")
         navigation.open(.profile)
         #expect(navigation.page(split: false) == .section(.profile))
+        #expect(navigation.pass == nil)
     }
 
     @Test func aSectionPushesStackedAndBackReturnsToTheList() {

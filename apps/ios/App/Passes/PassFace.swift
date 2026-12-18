@@ -6,10 +6,15 @@ import SwiftUI
 struct PassFace: Identifiable, Equatable {
     enum Slot: Equatable {
         case none
-        /// "Connected": `caption` 600 on the pill's own colours
-        case pill(String)
         /// Signed out, and this app can reconnect: "Connect again"
         case connect(String)
+        /// Entries to settle on its page: "Review"
+        case review(String)
+    }
+
+    struct Status: Equatable {
+        let line: String
+        let dot: StatusDot.Kind
     }
 
     let id: String
@@ -17,8 +22,9 @@ struct PassFace: Identifiable, Equatable {
     let logo: PassLogo
     let look: PassLook
     /// The status line, worded on this device's clock
-    let status: String
-    let dot: StatusDot.Kind
+    let status: Status
+    /// What it says once opened, where that's something else
+    var openedStatus: Status?
     var slot: Slot = .none
 }
 

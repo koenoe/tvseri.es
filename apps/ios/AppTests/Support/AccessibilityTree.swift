@@ -31,6 +31,21 @@ enum AccessibilityTree {
         return found
     }
 
+    /// Every label in the order VoiceOver swipes through them: a container's
+    /// elements where it names them, else its subviews.
+    static func swipeOrder(in window: UIWindow) -> [String] {
+        func visit(_ node: NSObject) -> [String] {
+            if node !== window, node.isAccessibilityElement { return node.accessibilityLabel.map { [$0] } ?? [] }
+            if node.accessibilityElementsHidden { return [] }
+            let named = node.accessibilityElements as? [NSObject] ?? {
+                let count = node.accessibilityElementCount()
+                return count == NSNotFound ? [] : (0..<count).compactMap { node.accessibilityElement(at: $0) as? NSObject }
+            }()
+            return (named.isEmpty ? (node as? UIView)?.subviews ?? [] : named).flatMap(visit)
+        }
+        return visit(window)
+    }
+
     /// An element's frame in the window's coordinates (SwiftUI's `.global`).
     static func frame(of element: NSObject, in window: UIWindow) -> CGRect {
         window.convert(element.accessibilityFrame, from: window.screen.coordinateSpace)
@@ -62,15 +77,19 @@ enum AccessibilityTree {
     /// SwiftUI builds its accessibility elements only while an assistive
     /// technology runs: a test that reads the tree switches it on before it
     /// shows its view.
-    static func enable() { enableOnce }
+    static func enable() { turn(on: true) }
 
-    /// Automation on, as UI testing and VoiceOver switch it (the switch
-    /// AccessibilitySnapshot uses), once per test process.
-    private static let enableOnce: Void = {
+    /// Off again: a test that counts frames measures the app without the
+    /// tree's own work in each of them
+    static func disable() { turn(on: false) }
+
+    /// Automation, as UI testing and VoiceOver switch it (the switch
+    /// AccessibilitySnapshot uses).
+    private static func turn(on: Bool) {
         guard let library = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW),
               let symbol = dlsym(library, "_AXSSetAutomationEnabled")
         else { return }
         typealias SetEnabled = @convention(c) (Int32) -> Void
-        unsafeBitCast(symbol, to: SetEnabled.self)(1)
-    }()
+        unsafeBitCast(symbol, to: SetEnabled.self)(on ? 1 : 0)
+    }
 }

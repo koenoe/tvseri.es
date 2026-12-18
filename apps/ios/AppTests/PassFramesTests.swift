@@ -117,41 +117,6 @@ extension WindowSuites {
             #expect(report.droppedAfterFirst == 0, "\(report.droppedAfterFirst) dropped as the pass issued (longest \(report.longest.ms) ms at \(report.longestAt))")
         }
 
-        @Test func aPassBehindLiftsToTheFrontWithoutADroppedFrame() async throws {
-            let none = try Self.json("connections/none.json")
-            let live = try Self.card("connections/linked.json", "netflix")
-            let page = Self.with(Self.with(none, live), Self.retarget(live, to: none, "prime"))
-            let prewarms = PassPrewarmRuns.finished
-            let window = try await Self.settings(page)
-            defer { window.isHidden = true }
-            _ = await SnapshotWindow.frames(until: { SnapshotFrames.frames.keys.filter { $0.hasPrefix("pass-") && !$0.hasPrefix("pass-status") }.count >= 2 }, limit: 300)
-            _ = await SnapshotWindow.settle()
-            // At rest, the page's prewarm done: a lift pressed inside it
-            // paid the cold wallet's 29 ms (17 Dec); after, 16 ms each time
-            let warmed = await SnapshotWindow.frames(until: { PassPrewarmRuns.finished > prewarms }, limit: 120)
-            #expect(warmed, "the page's pass prewarm never finished")
-            // The topmost pass is behind: its head, a button
-            let passes = SnapshotFrames.frames.filter { $0.key.hasPrefix("pass-") && !$0.key.hasPrefix("pass-status") && $0.key != "pass-page" }
-            let behind = try #require(passes.min { $0.value.minY < $1.value.minY })
-            // Behind, a pass shows only its head: the top of its frame (it
-            // takes the front one's height, under the front pass)
-            let headBand = CGRect(x: behind.value.minX, y: behind.value.minY, width: behind.value.width, height: 60)
-            let head = try #require(AccessibilityTree.elements(in: window) { _ in true }.first {
-                $0.accessibilityTraits.contains(.button) && headBand.contains(CGPoint(x: $0.accessibilityFrame.midX, y: $0.accessibilityFrame.midY))
-            }, "no head on \(behind.key)")
-            let frames = FrameGaps()
-            let clock = ContinuousClock()
-            let start = clock.now
-            _ = head.accessibilityActivate()
-            let activation = start.duration(to: clock.now)
-            await SnapshotWindow.frames(60)
-            let report = frames.stop()
-            let lifted = SnapshotFrames.frames[behind.key].map { $0.minY > behind.value.minY } ?? false
-            Measures.record("pass lift closed: \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped, longest \(report.longest.ms) ms at \(report.longestAt); drops [\(report.dropsLine)]; the activation call itself \(activation.ms) ms")
-            #expect(lifted, "\(behind.key) never came to the front")
-            #expect(report.droppedAfterFirst == 0, "\(report.droppedAfterFirst) dropped as the pass lifted (longest \(report.longest.ms) ms at \(report.longestAt))")
-        }
-
         @Test func theCountsRollWithoutADroppedFrame() async throws {
             SnapshotFrames.frames = [:]
             let none = try Self.json("connections/none.json")
@@ -316,9 +281,9 @@ extension WindowSuites {
             let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: SnapshotWindow.closed.bar).environment(model), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             AccessibilityTree.enable()
-            let shown = await SnapshotWindow.frames(until: { AccessibilityTree.first(in: window) { $0.hasPrefix(title) } != nil }, limit: 300)
-            #expect(shown, "no \(title) row")
-            let row = AccessibilityTree.first(in: window) { $0.hasPrefix(title) }?.accessibilityLabel ?? ""
+            let shown = await SnapshotWindow.frames(until: { AccessibilityTree.first(in: window) { $0 == title } != nil }, limit: 300)
+            #expect(shown, "no \(title) block")
+            let row = AccessibilityTree.first(in: window) { $0 == title }?.accessibilityValue ?? ""
             if since["at"] is NSNull {
                 #expect(row.contains(line), "Everything's line missing: \(row)")
             } else {
@@ -613,23 +578,23 @@ extension WindowSuites {
 
         enum FrameError: Error { case unknown(String), missing(String) }
 
-        private static func contract(_ path: String) throws -> String {
+        static func contract(_ path: String) throws -> String {
             let file = URL(filePath: #filePath)
                 .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
                 .appending(path: "contract/app/\(path)")
-            return try String(contentsOf: file, encoding: .utf8)
+            return TestPictures.here(try String(contentsOf: file, encoding: .utf8))
         }
 
-        private static func json(_ path: String) throws -> [String: Any] {
+        static func json(_ path: String) throws -> [String: Any] {
             guard let object = try JSONSerialization.jsonObject(with: Data(contract(path).utf8)) as? [String: Any] else { throw FrameError.missing(path) }
             return object
         }
 
-        private static func text(_ object: [String: Any]) throws -> String {
+        static func text(_ object: [String: Any]) throws -> String {
             String(decoding: try JSONSerialization.data(withJSONObject: object), as: UTF8.self)
         }
 
-        private static func card(_ path: String, _ id: String) throws -> [String: Any] {
+        static func card(_ path: String, _ id: String) throws -> [String: Any] {
             guard let card = (try json(path)["cards"] as? [[String: Any]])?.first(where: { $0["id"] as? String == id }) else { throw FrameError.missing("\(path) \(id)") }
             return card
         }
@@ -661,7 +626,7 @@ extension WindowSuites {
         /// A card's state on another service: its identity (id, name, logo,
         /// colours, sign-in, words) from the page, its state from `card`,
         /// with the first service's name swapped in its words
-        private static func retarget(_ card: [String: Any], to page: [String: Any], _ id: String) -> [String: Any] {
+        static func retarget(_ card: [String: Any], to page: [String: Any], _ id: String) -> [String: Any] {
             guard let target = (page["cards"] as? [[String: Any]])?.first(where: { $0["id"] as? String == id }) else { return card }
             let from = card["name"] as? String ?? ""
             let name = target["name"] as? String ?? ""

@@ -10,6 +10,8 @@ struct ConnectionsGroup<Content: View>: View {
     var note: String?
     @ViewBuilder let content: Content
 
+    @Environment(\.redactionReasons) private var redaction
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
             ViewThatFits(in: .horizontal) {
@@ -24,6 +26,7 @@ struct ConnectionsGroup<Content: View>: View {
             }
             content
         }
+        .ghostPulse(redaction.isGhost)
     }
 
     private var heading: some View {

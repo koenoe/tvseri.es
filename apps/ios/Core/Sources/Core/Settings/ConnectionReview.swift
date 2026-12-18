@@ -215,14 +215,14 @@ public struct ConnectionReview: Decodable, Sendable, Equatable {
             public let searching: String
         }
 
-        public let count: String
-        public let counts: String
         public let item: String
         public let items: String
         public let markWatched: String
         public let search: Search
         public let searchManually: String
         public let showMore: String
+        /// "Show {n} more"
+        public let showNext: String
         public let skip: String
         public let skipAll: String
     }
@@ -237,6 +237,18 @@ public struct ConnectionReview: Decodable, Sendable, Equatable {
 
     public var groups: [Group] { list.groups }
 
+    /// The groups with their first `count` entries over them all, in order;
+    /// one left with none isn't there
+    public func groups(first count: Int) -> [Group] {
+        var room = count
+        return groups.compactMap { group in
+            var next = group
+            next.items = Array(group.items.prefix(room))
+            room -= next.items.count
+            return next.items.isEmpty ? nil : next
+        }
+    }
+
     private enum CodingKeys: String, CodingKey {
         case count, groups, nextCursor, order, overflow, title, words
     }
@@ -249,12 +261,6 @@ public struct ConnectionReview: Decodable, Sendable, Equatable {
         overflow = try c.decodeIfPresent(String.self, forKey: .overflow)
         title = try c.decode(String.self, forKey: .title)
         words = try c.decode(Words.self, forKey: .words)
-    }
-
-    /// The line under the heading: "{n} entries the sync couldn't settle ·
-    /// fix them here, or skip"
-    public var countLine: String {
-        (shownCount == 1 ? words.count : words.counts).replacing("{n}", with: "\(shownCount)")
     }
 
     /// The server's count less what was closed at the tap

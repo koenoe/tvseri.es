@@ -11,6 +11,7 @@ struct SettingsPageHeader: View {
                 .kitFont(.title1)
                 .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
+                .modifier(SettingsHeadingScrolls(name: title))
             if let lede {
                 Text(lede)
                     .kitFont(.body)

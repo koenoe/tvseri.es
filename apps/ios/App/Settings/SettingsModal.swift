@@ -10,6 +10,8 @@ struct SettingsModal: View {
     @Binding var navigation: SettingsNavigation
     /// Open wide: the sidebar and the section side by side.
     let split: Bool
+    /// What an opened pass keeps from one form to the next
+    var keep = PassKeep()
     let onClose: () -> Void
 
     @Environment(AppModel.self) private var model
@@ -22,23 +24,32 @@ struct SettingsModal: View {
     @State private var identityFailed = false
     @State private var data = SettingsData()
     @State private var formActions = SettingsFormActions()
+    @State private var heading = SettingsHeading()
+    /// An opened pass on its way over Connected apps
+    @State private var flight = PassFlightDriver()
+    @State private var room = PassRoom()
+    @Environment(\.cardBleed) private var cardBleed
 
     var body: some View {
         VStack(spacing: 0) {
             SettingsHeader(
-                title: title,
+                title: pageName ?? String(localized: .settings),
+                isOnPage: pageName != nil,
                 leading: navigation.leading(split: split),
                 sidebar: split ? SettingsHeader.Sidebar(shown: !navigation.sidebarHidden) { navigation.toggleSidebar() } : nil,
                 onClose: onClose,
-                onBack: { move { navigation.back() } }
+                onBack: back
             )
+            .zIndex(1)
             if split {
                 splitBody
             } else {
                 stackedBody
             }
         }
+        .modifier(PassStage(flight: flight, split: split, room: $room, bleed: cardBleed, navigation: $navigation, keep: keep) { grounds })
         .environment(\.settingsFormActions, formActions)
+        .environment(\.settingsHeading, heading)
         // Before the first frame, so the answers kept in memory paint at once.
         .onAppear {
             guard !warmup else { return }
@@ -61,15 +72,50 @@ struct SettingsModal: View {
     private var stackedBody: some View {
         ZStack(alignment: .top) {
             if let page = navigation.page(split: false) {
-                scroll { pageView(page) }
+                scroll(page) { pageView(page) }
                     .transition(push(from: .trailing))
                     .id(page)
             } else {
-                scroll { list(shown: nil) }
+                scroll(nil) { list(shown: nil) }
                     .transition(push(from: .leading))
             }
         }
-        .clipped()
+        .modifier(underPasses)
+    }
+
+    /// The list under an opened pass: cut at the card, out of reach, the
+    /// pass's page under it: the falling passes go over the rising blocks
+    private var underPasses: some ViewModifier {
+        UnderPasses(room: room, radius: cardBleed == nil ? 0 : 34, isOpen: navigation.pass != nil) { openedPages }
+    }
+
+    /// Each pass on its way, or open, under the list: the whole screen of a
+    /// closed card or open wide, the whole sheet held tall
+    private var openedPages: some View {
+        ZStack {
+            OnStage(part: .scroll) { id in pageView(.pass(id)) }
+            PassUnderBar(apps: data.connectedApps, room: room)
+                .padding(.trailing, room.pageBleed.trailing - room.bleed.trailing)
+                .clipShape(.rect)
+        }
+        .padding(.top, -(room.header + room.bleed.top))
+        .padding(.leading, -room.pageBleed.leading)
+        .padding(.trailing, -room.pageBleed.trailing)
+        .padding(.bottom, -room.pageBleed.bottom)
+        .accessibilityAction(.escape) { flight.turn(to: nil) }
+    }
+
+    /// What they stand on, under the list and the bar
+    private var grounds: some View {
+        PassGrounds(apps: data.connectedApps, room: room)
+            // As wide as the window, and cut where the tab draws the rest
+            .padding(.trailing, room.pageBleed.trailing - room.bleed.trailing)
+            .clipShape(.rect)
+            .padding(.top, -room.pageBleed.top)
+            .padding(.leading, -room.pageBleed.leading)
+            .padding(.trailing, -room.pageBleed.trailing)
+            .padding(.bottom, -room.pageBleed.bottom)
+            .modifier(PassFillsBackdrop(flight: flight, apps: data.connectedApps, room: room))
     }
 
     /// Open wide: the sidebar and, beside it, the picked section.
@@ -77,6 +123,7 @@ struct SettingsModal: View {
         let shown = navigation.shown(in: rows.sections)
         let page = navigation.page(split: true) ?? shown.map(SettingsNavigation.Page.section)
         let hidden = navigation.sidebarHidden
+        let passes = page == .section(.connectedApps)
         return SidebarColumns(present: true, hidden: hidden) {
             ScrollView {
                 list(shown: shown)
@@ -84,28 +131,33 @@ struct SettingsModal: View {
                     .padding(.top, Spacing.s8)
                     .padding(.bottom, Spacing.s24)
             }
+            .modifier(PassMenuLeaves(width: LibrarySidebarSurface.systemSidebarWidth))
         } page: {
             ScrollView {
                 if let page {
+                    // The passes' column is as wide as a pass opened
                     pageView(page)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: passes ? PassRoom.besideWidth : .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity)
                         .padding(.horizontal, Spacing.s24)
                         .padding(.top, Spacing.s16)
                         .padding(.bottom, 40)
                         .id(page)
                 }
             }
+            .scrollClipDisabled(passes)
             .overlay(alignment: .leading) {
                 if !hidden {
                     Rectangle()
                         .fill(.white.opacity(0.08))
                         .frame(width: 0.5)
                         .accessibilityHidden(true)
+                        .modifier(PassGivesWay())
                 }
             }
         }
         // The list put away slides out past the card's edge
-        .clipped()
+        .modifier(underPasses)
     }
 
     // MARK: Parts
@@ -133,29 +185,34 @@ struct SettingsModal: View {
             onOpen: { section in navigation.open(section) },
             onOpenConnectedApp: { card in navigation.openConnectedApp(card) },
             onHowItWorks: { navigation.openHowItWorks() },
-            onOpenPass: { service in navigation.openPass(service) }
+            // Pressed again on its way: back
+            onOpenPass: { service in flight.turn(to: flight.target == service ? nil : service) },
+            onClosePass: { flight.turn(to: nil) }
         )
         .equatable()
     }
 
     /// The stacked forms' column: the board's 28 in the closed card, the
-    /// page margin held tall.
-    private func scroll(@ViewBuilder _ content: () -> some View) -> some View {
-        ScrollView {
+    /// page margin held tall; the passes' own on Connected apps, which
+    /// holds still under an opened pass.
+    private func scroll(_ page: SettingsNavigation.Page?, @ViewBuilder _ content: () -> some View) -> some View {
+        let passes = page == .section(.connectedApps)
+        return ScrollView {
             content()
-                .padding(.horizontal, pose == .closed ? 28 : Spacing.page)
+                .padding(.horizontal, passes ? room.side : pose == .closed ? 28 : Spacing.page)
                 .padding(.top, Spacing.s16)
                 .padding(.bottom, Spacing.s32)
         }
+        .scrollClipDisabled(passes)
     }
 
     private var rows: SettingsRows {
         SettingsRows(signedIn: model.phase == .signedIn, config: model.config)
     }
 
-    /// None on a pass's page: the pass on top is its title (frames s5, s11)
-    private var title: String? {
-        if case .pass = navigation.page(split: split) { return nil }
+    /// The name the page has as its heading; nil for the list, and for the
+    /// section beside it open wide
+    private var pageName: String? {
         if case let .licence(id) = navigation.page(split: split),
            let item = Acknowledgement.all.first(where: { $0.id == id }) {
             return item.name
@@ -166,7 +223,7 @@ struct SettingsModal: View {
         if !split, case let .section(section) = navigation.page(split: false) {
             return section.title
         }
-        return String(localized: .settings)
+        return nil
     }
 
     // MARK: Identity
@@ -189,6 +246,11 @@ struct SettingsModal: View {
 
     // MARK: Motion
 
+    /// An opened pass moves itself; any other page slides back
+    private func back() {
+        if flight.target != nil { flight.turn(to: nil) } else { move { navigation.back() } }
+    }
+
     private func move(_ change: () -> Void) {
         SettingsMotion.move(reduceMotion: reduceMotion, change)
     }
@@ -203,6 +265,9 @@ struct SettingsModal: View {
 
 /// How Settings moves between its pages: the modal's own and a page's.
 enum SettingsMotion {
+    /// Until `move` has come to rest
+    static let slide = Duration.milliseconds(360)
+
     static func move(reduceMotion: Bool, _ change: () -> Void) {
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.24), change)
     }

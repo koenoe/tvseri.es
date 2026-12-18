@@ -31,7 +31,7 @@ enum ShellSheet: @MainActor DuoOverlay {
 
     var cardStyle: ClosedCardStyle {
         switch self {
-        case .settings: ClosedCardStyle(sizing: .large)
+        case .settings: ClosedCardStyle(sizing: .large, bleeds: true)
         case let .series(overlay): overlay.cardStyle
         case .signIn: ClosedCardStyle(sizing: .fit)
         }

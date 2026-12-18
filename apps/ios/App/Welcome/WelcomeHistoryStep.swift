@@ -17,7 +17,9 @@ struct WelcomeHistoryStep: View {
     var body: some View {
         ScrollView {
             VStack(spacing: WelcomeLayout.stepSpacing(for: pose)) {
-                WelcomeStepHead(title: welcome.history.title, bodyText: welcome.history.body)
+                // As wide as the passes: a line less, and a first sync's Sync
+                // now stands clear of the foot's fade (18 Dec: half under it)
+                WelcomeStepHead(title: welcome.history.title, bodyText: welcome.history.body, closedBodyWidth: 402)
                 content
                     // Closed, the passes' column is 402 (spec §2), 8 in
                     // from the steps' 24
@@ -49,8 +51,7 @@ struct WelcomeHistoryStep: View {
             }
         } else {
             ConnectedAppsList(content: .welcomeGhost, data: data, reload: {})
-                .placeholderState()
-                .allowsHitTesting(false)
+                .connectionsGhost()
         }
     }
 }

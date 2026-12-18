@@ -235,8 +235,10 @@ private struct FailedCardFill: View {
     let shape: RoundedRectangle
 
     @Environment(\.pageGroundSource) private var pageGroundSource
+    /// Among an opened pass's blocks, one of them
+    @Environment(\.passBlock) private var passBlock
 
     var body: some View {
-        shape.fill(RetryLine.cardColor(for: pageGroundSource.color()))
+        shape.fill(passBlock?.fill ?? RetryLine.cardColor(for: pageGroundSource.color()))
     }
 }

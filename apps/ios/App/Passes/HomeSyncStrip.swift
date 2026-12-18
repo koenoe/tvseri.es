@@ -13,6 +13,11 @@ struct HomeSyncStrip: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.legibilityWeight) private var legibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var width: CGFloat = 0
+
+    /// A small phone shows fewer, so the count beside them stays whole (the
+    /// web's 360 and 390, less its page margins)
+    private var posterCount: Int { width == 0 || width >= 390 - 2 * Spacing.s20 ? 4 : width >= 360 - 2 * Spacing.s20 ? 3 : 2 }
 
     var body: some View {
         let look = PassLook(strip.colours)
@@ -20,30 +25,34 @@ struct HomeSyncStrip: View {
             HStack(alignment: .top, spacing: Spacing.s12) {
                 ServiceLogo(logo: strip.logo, name: "", size: 36, cornerRadius: 10)
                 VStack(alignment: .leading, spacing: Spacing.s6) {
-                    HStack(spacing: Spacing.s8) {
-                        mark
+                    // Two lines of 18 fill the logo's 36: a title that wraps
+                    // leaves the strip its 116, larger type makes it taller
+                    HStack(alignment: .top, spacing: Spacing.s8) {
+                        mark.frame(height: lineBox)
                         Text(strip.title.attributed(typeSize: typeSize, legibility: legibility))
-                            .kitFont(.bodySm)
+                            .kitFont(.bodySm, lineHeight: 18)
                             .foregroundStyle(.white.opacity(0.85))
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .recordsSnapshotFrame("home-sync-title")
                         Spacer(minLength: 0)
                         // In the title's row only (the frames' `w9`, `w10`):
                         // the line under it runs to the strip's edge
                         GlyphIcon(glyph: .chevronRight16, size: 14)
                             .foregroundStyle(.white.opacity(0.4))
-                            .frame(width: 14)
+                            .frame(width: 14, height: lineBox)
                     }
-                    .frame(height: 36)
-                    HStack(spacing: Spacing.s12) {
+                    .frame(minHeight: 36)
+                    secondLine {
                         if !strip.posters.isEmpty { posters(ground: look.ground) }
                         Text(strip.line.attributed(typeSize: typeSize, legibility: legibility))
-                            .kitFont(.bodySm)
+                            .kitFont(.meta)
                             .foregroundStyle(.white.opacity(0.85))
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .recordsSnapshotFrame("home-sync-line")
                             .contentTransition(reduceMotion ? .identity : .numericText(value: Double(strip.count)))
                             .animation(.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.32), value: strip.count)
                     }
-                    .frame(height: 48, alignment: .leading)
+                    .frame(minHeight: 48, alignment: .leading)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -61,6 +70,14 @@ struct HomeSyncStrip: View {
         .buttonStyle(PassPress(scale: 0.98))
         .accessibilityElement(children: .combine)
         .recordsSnapshotFrame("home-sync-strip")
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    private var lineBox: CGFloat { KitFont.bodySm.lineBox(wide: false, lineHeight: 18, typeSize: typeSize) }
+
+    /// The largest type has the count under the posters
+    private var secondLine: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s6)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
     }
 
     @ViewBuilder
@@ -75,13 +92,15 @@ struct HomeSyncStrip: View {
 
     private func posters(ground: Color) -> some View {
         HStack(spacing: -10) {
-            ForEach(strip.posters.prefix(4)) { poster in
-                Picture(poster.poster ?? "", .poster, radius: 4, title: poster.title)
+            ForEach(Array(strip.posters.prefix(posterCount).enumerated()), id: \.element.id) { index, poster in
+                Picture(poster.poster ?? "", .poster, radius: 4)
                     .frame(width: 32, height: 48)
                     // The missing-art placeholder lays out wider than 32:
                     // held to the poster's own box
                     .clipShape(.rect(cornerRadius: 4))
                     .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(ground, lineWidth: 1.5) }
+                    // The newest on top
+                    .zIndex(Double(-index))
                     .transition(.passArrival)
             }
         }

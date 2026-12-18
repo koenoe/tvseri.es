@@ -21,6 +21,10 @@ nonisolated struct ClosedCardStyle: Equatable, Sendable {
     var overlayGrabber = false
     /// The grabber and swipe-down-to-dismiss.
     var allowsDragDismiss = true
+    /// What covers the whole screen from inside the card may run past its
+    /// edges (Settings' opened pass): the content cuts itself at them
+    /// (`cardBleed`).
+    var bleeds = false
 }
 
 /// Resolution of a release gesture on a `ClosedBottomCard`.
@@ -94,6 +98,9 @@ final class ClosedCardMotion {
 /// inside the same `ZStack` — the scrim fades smoothly in place and never
 /// slides with the card.
 struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background: View>: View {
+    /// The strip the grabber takes over the content
+    static var grabberHeight: CGFloat { Spacing.s8 + 5 + Spacing.s4 }
+
     let item: Item?
     let style: (Item) -> ClosedCardStyle
     /// When hosted outside a `TabView` (e.g. `ShellView`), pass the measured
@@ -158,17 +165,19 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                                 }
                             } : nil
                         ) : nil)
-                        .overlay {
-                            shape.strokeBorder(isLight ? Color.rkLine : .white.opacity(0.12), lineWidth: 0.5)
-                                .allowsHitTesting(false)
-                        }
-                        .clipShape(shape)
+                        .environment(\.cardBleed, itemStyle.bleeds ? EdgeInsets(
+                            top: windowSafeTop + Spacing.s12 + Self.grabberHeight,
+                            leading: Spacing.s8,
+                            bottom: Spacing.s8,
+                            trailing: trailingPadding
+                        ) : nil)
+                        .modifier(ClosedCardEdge(shape: shape, line: isLight ? Color.rkLine : .white.opacity(0.12), bleeds: itemStyle.bleeds))
                         // The card's own frame, for the window tests.
                         .recordsSnapshotFrame("overlay-surface")
                         .background {
                             background(item, expanded)
                                 .clipShape(shape)
-                                .shadow(color: .black.opacity(0.36), radius: 24, y: 10)
+                                .modifier(PassCardShadow())
                         }
                     }
                     .padding(.leading, Spacing.s8)
@@ -377,12 +386,36 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
     }
 }
 
+/// The card cut at its shape under a hairline; one that bleeds cuts itself,
+/// and the hairline stays under what covers the screen.
+private struct ClosedCardEdge: ViewModifier {
+    let shape: RoundedRectangle
+    let line: Color
+    let bleeds: Bool
+
+    func body(content: Content) -> some View {
+        if bleeds {
+            content.background { hairline }
+        } else {
+            content.overlay { hairline }.clipShape(shape)
+        }
+    }
+
+    private var hairline: some View {
+        shape.strokeBorder(line, lineWidth: 0.5).allowsHitTesting(false)
+    }
+}
+
 private struct ClosedCardScrim: View {
     let motion: ClosedCardMotion
     let onClose: () -> Void
 
+    @Environment(PassBackdrop.self) private var backdrop: PassBackdrop?
+
     var body: some View {
-        let scrimOpacity = 0.28 * max(0, 1 - Double(max(0, motion.dragOffset) / 260))
+        // An opened pass's ground beside the card isn't dimmed either
+        let given = 1 - (backdrop?.openness ?? 0)
+        let scrimOpacity = 0.28 * max(0, 1 - Double(max(0, motion.dragOffset) / 260)) * given
         DismissScrim(opacity: scrimOpacity, onClose: onClose)
     }
 }
@@ -401,21 +434,19 @@ extension View {
     /// Attaches global-space swipe-to-dismiss/expand on a card header when hosted
     /// inside `ClosedBottomCard` (`closedCardDrag != nil`). Global coordinate
     /// space prevents the offset feedback jitter caused by `.local` drags.
-    @ViewBuilder
+    /// Switched off without one, never left out: a header that gains or
+    /// loses its gesture would be built again, glass and all.
     func closedCardHeaderDrag(_ drag: ClosedCardDrag?) -> some View {
-        if let drag {
-            simultaneousGesture(
-                DragGesture(minimumDistance: 8, coordinateSpace: .global)
-                    .onChanged { value in
-                        drag.onChanged(value.translation.height)
-                    }
-                    .onEnded { value in
-                        drag.onEnded(value.translation.height, value.predictedEndTranslation.height)
-                    }
-            )
-        } else {
-            self
-        }
+        simultaneousGesture(
+            DragGesture(minimumDistance: 8, coordinateSpace: .global)
+                .onChanged { value in
+                    drag?.onChanged(value.translation.height)
+                }
+                .onEnded { value in
+                    drag?.onEnded(value.translation.height, value.predictedEndTranslation.height)
+                },
+            isEnabled: drag != nil
+        )
     }
 }
 

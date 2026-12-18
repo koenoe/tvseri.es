@@ -13,14 +13,21 @@ public struct ConnectionDetail: Decodable, Sendable, Equatable {
             public let at: Moment
             /// "S02E03"
             public let code: String
+            /// Nil where the service named none, and on older marks
+            public let episodeTitle: String?
             public let key: String
+            public let poster: String?
+            public let seriesId: Int
             public let title: String
             public var id: String { key }
         }
 
         public struct Words: Decodable, Sendable, Equatable {
+            /// The marks under a pass, without the one it shows: "Earlier"
+            public let earlier: String
             /// The marks' header: "Latest Netflix marks"
             public let latest: String
+            public let showMore: String
         }
 
         /// How many of `marks` the page lists
@@ -63,7 +70,7 @@ public struct ConnectionDetail: Decodable, Sendable, Equatable {
         public let words: Words
     }
 
-    public let activity: Activity?
+    public var activity: Activity?
     public let latest: Latest?
     public private(set) var notThisShow: NotThisShow?
     /// What the syncs couldn't settle ("To review"); nil with nothing to review

@@ -48,6 +48,9 @@ struct FlashRing<S: InsettableShape>: View {
                 .scaleEffect(grown ? grow : 1)
                 .opacity(faded ? 0 : 0.9)
                 .onAppear {
+                    #if DEBUG
+                    LayoutProbe.hit(.flashRing)
+                    #endif
                     withAnimation(.spring(duration: 0.6, bounce: 0)) { grown = true }
                     withAnimation(.easeOut(duration: 0.6)) { faded = true } completion: { onDone() }
                 }

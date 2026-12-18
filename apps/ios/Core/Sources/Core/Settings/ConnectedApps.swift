@@ -30,7 +30,7 @@ public struct ConnectedApps: Decodable, Sendable, Equatable {
         public let streaming: Streaming
     }
 
-    public let cards: [ConnectionCard]
+    public var cards: [ConnectionCard]
     public let groups: Groups
     public let howItWorks: HowItWorks
     public let lede: String
@@ -44,17 +44,18 @@ public struct ConnectedApps: Decodable, Sendable, Equatable {
     public let wallet: Wallet
     public let words: Words
 
+    /// A pass's colours, Plex's included
+    public func colours(of id: String) -> ConnectionCard.Colours? {
+        cards.first { $0.id == id }?.colours ?? (id == "plex" ? plex?.colours : nil)
+    }
+
     /// The passes' stack (the server's `walletOf`): `cards` keep the order
     /// Streaming services shares, so the stack's own order rides apart
     public struct Wallet: Decodable, Sendable, Equatable {
-        /// In front: the newest activity (a run under way, else the last
-        /// sync, last scrobble or the link itself)
-        public let front: String?
         /// The linked passes, Plex's `plex` included, as they were connected
         public let order: [String]
 
-        public init(front: String?, order: [String]) {
-            self.front = front
+        public init(order: [String]) {
             self.order = order
         }
     }
@@ -70,8 +71,41 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
             public let ink: String
         }
 
+        /// One more light over the ground, from the top left corner: an
+        /// ellipse of these radii in points (Plex's gold)
+        public struct Glow: Decodable, Sendable, Equatable {
+            public struct Stop: Decodable, Sendable, Equatable {
+                public let at: Double
+                public let colour: String
+                public let opacity: Double
+            }
+
+            public let height: Double
+            public let stops: [Stop]
+            public let width: Double
+        }
+
+        /// What an opened pass stands on: its ground over the whole screen,
+        /// washed and lit with the brand, and its blocks' one colour
+        public struct Opened: Decodable, Sendable, Equatable {
+            public struct Block: Decodable, Sendable, Equatable {
+                public let colour: String
+                public let fill: Double
+                public let rim: Double
+            }
+
+            public let block: Block
+            public let ground: String
+            /// The brand's share behind the pass, then halfway out
+            public let halo: [Double]
+            /// The brand's share at the top, then the bottom
+            public let wash: [Double]
+        }
+
         /// The dot, the available card's edge and the connected tint
         public let brand: String
+        /// Drawn over the other lights; nil for all but Plex
+        public let glow: Glow?
         /// The connected panel's ground
         public let ground: String
         /// The pass's glows, worked out on the server so every line on it
@@ -79,7 +113,22 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
         public let lit: Double
         /// The bottom-right glow's share
         public let lit2: Double
+        public let opened: Opened
         public let pill: Pill
+    }
+
+    public struct ReviewCue: Decodable, Sendable, Equatable {
+        /// "Review"
+        public let button: String
+        /// "30 to review"
+        public let line: String
+
+        /// The line with `left` in place of the `count` it was worded for:
+        /// the member settles entries before the card is read again. Nil
+        /// once none is left.
+        public func line(left: Int, of count: Int) -> String? {
+            left > 0 ? line.replacing(SyncScope.grouped(count), with: SyncScope.grouped(left)) : nil
+        }
     }
 
     public struct Pill: Decodable, Sendable, Equatable {
@@ -226,6 +275,9 @@ public struct ConnectionCard: Decodable, Sendable, Equatable, Identifiable {
     public let reconnect: String?
     /// Entries the sync couldn't settle, left to review
     public let review: Int
+    /// The same as the pass's head says it, while that is all it needs; nil
+    /// with nothing to review, or signed out
+    public let reviewCue: ReviewCue?
     /// How far back, while the first sync is still to start
     public let scope: SinceScope?
     /// Connect's sign-in in the app, while there is a Connect to press
@@ -375,10 +427,13 @@ public struct PassPoster: Decodable, Sendable, Equatable, Identifiable {
 public struct PassLastWatched: Decodable, Sendable, Equatable {
     /// `day-first`: "Today, 11:00"
     public let at: Moment
+    /// The series' landscape picture and its logo; nil where it has none
+    public let backdrop: String?
+    public let logo: String?
     /// "S01E03"; nil where the service named no episode
     public let code: String?
     public let episodeTitle: String?
-    /// The overline: "Last watched", "Last scrobble"
+    /// "Last watched", "Last scrobble"
     public let heading: String
     public let poster: String?
     public let seriesId: Int?
@@ -388,6 +443,8 @@ public struct PassLastWatched: Decodable, Sendable, Equatable {
 /// A live pass's week: every mark of the last eight days as instants
 /// (epoch ms), bucketed on the device's calendar (`WeekBars`)
 public struct PassWeek: Decodable, Sendable, Equatable {
+    /// "Your week", beside the days: the pass's head names the service
+    public let label: String
     public let marks: [Double]
     /// "Your week on Netflix"
     public let title: String

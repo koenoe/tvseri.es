@@ -1,25 +1,32 @@
 import SwiftUI
 
-/// The pass (spec §1.1): one component for every service and Plex, in
-/// Settings, the welcome and Home's edge. Its head, then its zone (what
-/// the state holds), on the brand's ground with its depth. As tall as its
-/// content, no floor; a pass behind in the wallet takes the front one's
-/// height (`height`) and draws only its head.
+/// The pass: one component for every service and Plex, in Settings' stack,
+/// opened over it and in the welcome, the same at rest, moving and opened.
+/// Its head, then its zone (what the state holds), on the brand's ground
+/// with its depth. As tall as its content, no floor. A press anywhere but
+/// its buttons is the pass's (`onPress`): it opens, and opened it goes back.
 struct Pass<Zone: View>: View {
+    enum Place {
+        case stack
+        /// On its own page: its head is the page's heading
+        case opened
+    }
+
     let face: PassFace
-    var depth: PassDepth.Kind = .front
-    var chevron: PassHead.Chevron = .none
+    var place = Place.stack
+    /// Under the next pass in the stack, its head alone in sight
+    var isCovered = false
     /// Being issued: the logo breathes, a slow light loops across
     var issuing = false
-    /// Behind in the wallet: the front pass's height, its head alone
-    var height: CGFloat?
     /// Plays the light across the face once as it appears (just issued)
     var lightsOnAppear = false
-    var onHead: (() -> Void)?
-    /// The right slot's button (Connect again), a sibling of the head's
+    var onPress: (() -> Void)?
+    /// The right slot's button, a sibling of the head's
     var onSlot: (() -> Void)?
     @ViewBuilder let zone: () -> Zone
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.redactionReasons) private var redaction
     @State private var light = 0
 
     var body: some View {
@@ -28,69 +35,70 @@ struct Pass<Zone: View>: View {
         #endif
         VStack(spacing: 0) {
             head
-            if height == nil {
-                zone()
-                    .padding(.top, Spacing.s8)
-                    .padding(.horizontal, Spacing.s16)
-                    .padding(.bottom, Spacing.s16)
-                    .transition(.passZone)
-            }
+            zone()
+                .environment(\.passPlace, PassPlace(id: face.id, isOpened: place == .opened))
+                .padding(.top, Spacing.s8)
+                .padding(.horizontal, Spacing.s16)
+                .padding(.bottom, Spacing.s16)
+                .transition(.passZone)
+                // Out of sight under the next pass
+                // Never hidden(false): the tile's own hidden words would be
+                // read beside its one line (18 Dec)
+                .accessibilityHidden(true, isEnabled: isCovered)
         }
         .frame(maxWidth: .infinity)
+        // A loading pass: its ground stands, what's on it pulses
+        .ghostPulse(redaction.isGhost)
         .overlay(alignment: .topTrailing) { slotButton }
-        .frame(height: height, alignment: .top)
-        .background { PassGround(look: face.look, rim: depth.rim) }
+        .background {
+            PassGround(look: face.look)
+                .overlay(alignment: .top) { if place == .stack { PassGroundGrows(id: face.id, look: face.look) } }
+        }
         .overlay { if issuing { PassIssuingSweep() } }
         .overlay { PassLight(trigger: light) }
-        .background {
-            PassDepth(kind: depth, brand: face.look.brand)
-                .id(depth)
-                .transition(.opacity.animation(PassMotion.easeOut(0.24)))
-        }
+        .background { PassDepth(id: face.id, covered: isCovered, grows: place == .stack) }
+        .contentShape(PassGround.shape)
+        .onTapGesture { onPress?() }
         .onAppear { if lightsOnAppear { light += 1 } }
-        // A group, its head the first thing heard (the name leads it)
+        // A group, its head the first thing heard (the name leads it); one
+        // under the next is only as tall as its head
+        .contentShape(.accessibility, PassInSight(height: isCovered ? PassHead.height(at: typeSize) : nil))
         .accessibilityElement(children: .contain)
     }
 
-    /// Connect again: a white 36 capsule in the head's first row, at its
-    /// end, before the chevron's room
+    /// Connect again in white, Review quiet, at the head's end: gone once
+    /// the pass opens, its block right below
     @ViewBuilder
     private var slotButton: some View {
-        if case let .connect(label) = face.slot, let onSlot {
-            Button(action: onSlot) { Text(verbatim: label) }
-                .buttonStyle(PrimaryCapsule(size: .compact))
-                .fixedSize()
-                .padding(.top, Spacing.s16 + 4)
-                .padding(.trailing, Spacing.s16 + (chevronShown ? 14 + Spacing.s12 : 0))
+        if place == .stack, let onSlot, face.slot != .none {
+            PassSlotButton(slot: face.slot, action: onSlot)
+                .modifier(PassLeaves(id: face.id, by: 0.33))
+                .padding(.top, (PassHead.height - PassSlotButton.height) / 2)
+                .padding(.trailing, Spacing.s16)
         }
-    }
-
-    private var chevronShown: Bool {
-        if case .none = chevron { return false }
-        return true
     }
 
     @ViewBuilder
     private var head: some View {
-        let drawn = PassHead(face: face, chevron: chevron, breathing: issuing)
-        if let onHead {
-            Button(action: onHead) { drawn.contentShape(.rect) }
+        let drawn = PassHead(face: face, showsSlot: place == .stack && onSlot != nil, breathing: issuing)
+        if place == .stack, let onPress {
+            Button(action: onPress) { drawn.contentShape(.rect) }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
         } else {
-            drawn.accessibilityElement(children: .combine)
+            drawn
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(place == .opened ? .isHeader : [])
         }
     }
 }
 
-extension PassDepth.Kind {
-    /// The top edge's light under each depth
-    var rim: Double {
-        switch self {
-        case .front: 0.14
-        case .behind: 0.12
-        case .lifted: 0.18
-        }
+/// The part of a pass in sight, from its top
+private struct PassInSight: Shape {
+    let height: CGFloat?
+
+    nonisolated func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: height ?? rect.height))
     }
 }
 

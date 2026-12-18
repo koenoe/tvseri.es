@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// The passes' motion (spec §3): the springs and curves every pass, its
-/// wallet and the parts that follow them share. Only transform and
+/// stack and the parts that follow them share. Only transform and
 /// opacity move, apart from a pass's height (`move`).
 enum PassMotion {
-    /// Rows close, the wallet makes room, the stack reorders, a pass grows
+    /// Rows close, the stack makes room, the stack reorders, a pass grows
     static let move = Animation.spring(response: 0.30, dampingFraction: 1.0)
     /// A pass being issued: the one long move
     static let hero = Animation.spring(response: 0.44, dampingFraction: 0.9)

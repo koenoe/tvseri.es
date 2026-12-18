@@ -149,7 +149,7 @@ struct PassRowLabel: View {
     }
 }
 
-/// The wallet's end (spec §1.8): a 56 row, white/5, r16, a lock, the
+/// The stack's end (spec §1.8): a 56 row, white/5, r16, a lock, the
 /// server's "How it works" and a chevron (closed: it pushes its page).
 struct HowItWorksRow: View {
     let label: String

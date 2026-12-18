@@ -12,8 +12,7 @@ public struct SettingsNavigation: Equatable, Sendable {
         case licence(String)
         /// How it works, over Connected apps.
         case howItWorks
-        /// A pass's page, over Connected apps (closed: the pass lifts and
-        /// pushes its page)
+        /// An opened pass's own page, over Connected apps in every pose
         case pass(String)
     }
 
@@ -85,10 +84,11 @@ public struct SettingsNavigation: Equatable, Sendable {
         }
     }
 
-    /// Stacked, what covers the list; `nil` at the list.
+    /// Stacked, what covers the list; `nil` at the list. An opened pass
+    /// covers nothing: it stands over Connected apps, which stays under it
+    /// (`pass`).
     public func page(split: Bool) -> Page? {
         if let licence { return .licence(licence) }
-        if let pass { return .pass(pass) }
         if howItWorks { return .howItWorks }
         if split { return selected.map(Page.section) }
         return pushed.map(Page.section)

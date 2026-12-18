@@ -1,6 +1,16 @@
 import Core
 import SwiftUI
 
+/// Settings' navigation for the shell to hold without reading: as its own
+/// state every section, and every pass opened, ran the whole shell's body,
+/// all its tabs, in the tap's frame (18 Dec, 35 ms closing a pass)
+@Observable @MainActor
+final class SettingsPlace {
+    var navigation = SettingsNavigation()
+    /// The opened pass's own, for the form a fold makes
+    let passKeep = PassKeep()
+}
+
 /// Settings in each of the shell's overlay forms (`DuoOverlayHost`): held
 /// tall the sheet, closed the card's body on its glass, open wide the
 /// full-width card over the page. All three draw one `SettingsModal` on the
@@ -11,6 +21,7 @@ import SwiftUI
 /// drew none (owner, 12 Dec: a saved profile gave no sign at all).
 struct SettingsForms {
     let navigation: Binding<SettingsNavigation>
+    let passKeep: PassKeep
     var leadingBarInset: CGFloat = 0
     var trailingBarInset: CGFloat = 0
     let toast: ToastCenter
@@ -41,6 +52,7 @@ struct SettingsForms {
             item: isOpen ? true : nil,
             leadingBarInset: leadingBarInset,
             trailingBarInset: trailingBarInset,
+            bleeds: true,
             onClose: onClose
         ) { _ in
             modal(split: true)
@@ -51,7 +63,7 @@ struct SettingsForms {
 
     /// The one modal every form draws, with the shell's toasts inside it.
     private func modal(split: Bool) -> some View {
-        SettingsModal(navigation: navigation, split: split, onClose: onClose)
+        SettingsModal(navigation: navigation, split: split, keep: passKeep, onClose: onClose)
             .environment(\.toastCenter, toast)
             .overlay { ToastOverlay(center: toast) }
     }

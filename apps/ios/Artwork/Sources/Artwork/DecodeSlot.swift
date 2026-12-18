@@ -12,6 +12,8 @@ import UIKit
 public enum DecodeSlot: Hashable, Sendable, CaseIterable {
     /// Every poster tile (rows, recommendations): 188 pt, the widest row's.
     case poster
+    /// A small poster beside a line (an opened pass's earlier episodes).
+    case posterMark
     /// 16:9 tiles: episode tiles, backdrop tiles, up to 400 pt wide.
     case still
     /// 16:9 cards up to a pane's or the page's width (Pick one, Focus).
@@ -33,6 +35,7 @@ public enum DecodeSlot: Hashable, Sendable, CaseIterable {
     public var points: CGSize {
         switch self {
         case .poster: CGSize(width: 188, height: 282)
+        case .posterMark: CGSize(width: 36, height: 54)
         case .still: CGSize(width: 400, height: 225)
         case .card: CGSize(width: 640, height: 360)
         case .thumb: CGSize(width: 96, height: 54)

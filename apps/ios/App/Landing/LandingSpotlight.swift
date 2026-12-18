@@ -23,7 +23,7 @@ struct LandingSpotlight: View {
                 Picture(spotlight.backdrop, .hero, slot: .card)
                     .colorMultiply(Color(white: 0.62))
                     .saturation(0.8)
-                    .overlay { SpotlightShade(wide: wide) }
+                    .overlay { TitleArtShade(layers: wide ? [.side, .foot(wide: true)] : [.foot(wide: false)]) }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(.rect)
             }
@@ -71,40 +71,5 @@ struct LandingSpotlight: View {
         .background(Color(.sRGB, red: 0x1B / 255, green: 0x21 / 255, blue: 0x22 / 255))
         .clipShape(.rect(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.1), lineWidth: 1))
-    }
-}
-
-/// The Feature variant's shades in the art-shade colour (rgb 12 15 16):
-/// the foot from 96% to 60% at 45% to none at 80% (72% at 42% to none at
-/// 78% open wide), and open wide the side from 96% to 70% at 45% to 10% at
-/// 85%.
-private struct SpotlightShade: View {
-    let wide: Bool
-
-    var body: some View {
-        let shade = Color(.sRGB, red: 12 / 255, green: 15 / 255, blue: 16 / 255)
-        ZStack {
-            if wide {
-                LinearGradient(
-                    stops: [
-                        .init(color: shade.opacity(0.96), location: 0),
-                        .init(color: shade.opacity(0.7), location: 0.45),
-                        .init(color: shade.opacity(0.1), location: 0.85),
-                    ],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-            }
-            LinearGradient(
-                stops: [
-                    .init(color: shade.opacity(0.96), location: 0),
-                    .init(color: shade.opacity(wide ? 0.72 : 0.6), location: wide ? 0.42 : 0.45),
-                    .init(color: shade.opacity(0), location: wide ? 0.78 : 0.8),
-                ],
-                startPoint: .bottom,
-                endPoint: .top
-            )
-        }
-        .allowsHitTesting(false)
     }
 }

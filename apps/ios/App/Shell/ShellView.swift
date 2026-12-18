@@ -20,7 +20,7 @@ struct ShellView: View {
     @State private var overlays: OverlayPresenter<ShellSheet>
     /// Where the viewer is in Settings, shared by its three forms so a fold
     /// keeps it; each opening starts at the list.
-    @State private var settingsNavigation = SettingsNavigation()
+    @State private var settingsPlace: SettingsPlace
     @State private var search: SearchState
     @State private var homePath = NavigationPath()
     @State private var discoverPath = NavigationPath()
@@ -29,6 +29,8 @@ struct ShellView: View {
     @State private var discoverMembers = MemberLibraries()
     @State private var libraryMembers = MemberLibraries()
     @State private var tabInsets = ShellTabInsets()
+    /// An opened pass's ground beside Settings' closed card, under the bar
+    @State private var passBackdrop = PassBackdrop()
     /// Bumped after each tap on the Search circle. The tap moves the
     /// system's tab controller onto Search's empty tab while `tab` stays
     /// put, and only a `TabView` update after the tap has ended sends the
@@ -44,12 +46,14 @@ struct ShellView: View {
         initialLibrary: LibraryDestination? = nil,
         library: LibraryNavigation? = nil,
         search: SearchState? = nil,
-        overlays: OverlayPresenter<ShellSheet>? = nil
+        overlays: OverlayPresenter<ShellSheet>? = nil,
+        settings: SettingsPlace? = nil
     ) {
         _tab = State(initialValue: initialTab)
         _library = State(initialValue: library ?? LibraryNavigation(selection: initialLibrary))
         _search = State(initialValue: search ?? SearchState())
         _overlays = State(initialValue: overlays ?? OverlayPresenter())
+        _settingsPlace = State(initialValue: settings ?? SettingsPlace())
     }
 
     var body: some View {
@@ -71,6 +75,7 @@ struct ShellView: View {
                     )
                     .memberLibraries(homeMembers, path: $homePath)
                     .environment(\.tabOnShow, tab == .home)
+                    .modifier(PassGroundUnderBar(backdrop: passBackdrop, overlays: overlays, onShow: tab == .home))
                     .ignoresSafeArea(.keyboard)
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                         guard tab == .home else { return }
@@ -83,6 +88,7 @@ struct ShellView: View {
                     DiscoverRoot(path: $discoverPath)
                         .memberLibraries(discoverMembers, path: $discoverPath)
                         .environment(\.tabOnShow, tab == .discover)
+                        .modifier(PassGroundUnderBar(backdrop: passBackdrop, overlays: overlays, onShow: tab == .discover))
                         .ignoresSafeArea(.keyboard)
                         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                             guard tab == .discover else { return }
@@ -103,6 +109,7 @@ struct ShellView: View {
                     // A tab's toolbar items exist only while it's on show
                     // (`tabToolbar`): Search keeps the tab under it on show.
                     .environment(\.tabOnShow, tab == .library)
+                    .modifier(PassGroundUnderBar(backdrop: passBackdrop, overlays: overlays, onShow: tab == .library))
                     .ignoresSafeArea(.keyboard)
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                         guard tab == .library else { return }
@@ -186,6 +193,7 @@ struct ShellView: View {
                 signInForms.panel(isOpen: overlay == .signIn(.signIn))
             }
         }
+        .environment(passBackdrop)
         // Outside the host, so its own overlays (Settings' Sign in) hand off
         // to the card the same way every screen's do (`DuoOverlayHost`).
         .environment(\.signInActions, signInActions)
@@ -286,7 +294,8 @@ struct ShellView: View {
 
     private var settingsForms: SettingsForms {
         SettingsForms(
-            navigation: $settingsNavigation,
+            navigation: Bindable(settingsPlace).navigation,
+            passKeep: settingsPlace.passKeep,
             leadingBarInset: tabInsets.leading,
             trailingBarInset: tabInsets.trailing,
             toast: shellToast,
@@ -397,7 +406,7 @@ struct ShellView: View {
 
     /// Settings from its list, or at `section` (Edit profile's Profile).
     private func openSettings(at section: SettingsSection?, connectedApp: String? = nil) {
-        ShellOverlays.openSettings(at: section, connectedApp: connectedApp, navigation: &settingsNavigation, search: search, overlays: overlays, reduceMotion: reduceMotion)
+        ShellOverlays.openSettings(at: section, connectedApp: connectedApp, navigation: &settingsPlace.navigation, search: search, overlays: overlays, reduceMotion: reduceMotion)
     }
 
     /// The Welcome cover, from its opening or at one of Finish setting up's steps.

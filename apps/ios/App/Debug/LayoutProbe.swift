@@ -16,6 +16,8 @@ enum LayoutProbe {
         /// Settings' list (the same test: the sidebar's own toggle
         /// re-evaluates none of its rows).
         case settingsListBody
+        /// A "look here" ring drawn (`PassStateTests`)
+        case flashRing
     }
 
     static var counts: [Event: Int] = [:]

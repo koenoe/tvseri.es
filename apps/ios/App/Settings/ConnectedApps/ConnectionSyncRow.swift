@@ -1,77 +1,51 @@
 import Core
 import SwiftUI
 
-/// A pass page's Sync row (spec §1.3, the web's `ServiceSyncRow`): its
-/// title, the server's line (a lead, then counts that roll as a run counts
-/// on), and a tonal Sync now where the member may. While a run waits or runs the button
-/// shows it as pending: one press is enough. VoiceOver hears the line as
-/// one sentence, and a run's result once it lands.
+/// An opened pass's Sync block: what the last run brought (a lead, then
+/// counts that roll as a run counts on) and how far back it reads. When it
+/// last ran is the pass's own line, Sync now the bar's. VoiceOver hears it
+/// as one sentence, and a run's result once it lands.
 struct ConnectionSyncRow: View {
     let row: ConnectionCard.SyncRow
-    let now: Date
-    let syncNow: String?
-    let pending: Bool
-    let onSyncNow: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// A run has been under way: its counts roll. Text that could roll is
+    /// drawn another way, dear as the page opens
+    @State private var rolls = false
 
     var body: some View {
-        HStack(alignment: .center, spacing: Spacing.s16) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: row.title)
-                    .kitFont(.bodySm, weight: .medium, size: 15, lineHeight: 22)
-                    .foregroundStyle(.white)
-                line
-                    .kitFont(.meta)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityHidden(true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: row.title))
-            .accessibilityValue(Text(verbatim: spoken))
-            if let syncNow {
-                // Tonal on the page (spec §1.3); pending while a run waits
-                // or runs: one press is enough
-                Button(action: onSyncNow) {
-                    if busy {
-                        HStack(spacing: Spacing.s6) {
-                            ProgressView().controlSize(.small)
-                            Text(verbatim: syncNow)
-                        }
-                    } else {
-                        PassCapsuleLabel(words: syncNow, glyph: .refresh18)
-                    }
-                }
-                .buttonStyle(PassCapsule(fill: .tonal))
-                .disabled(busy)
-            }
+        let brought = !row.counts.isEmpty || !(row.lead ?? "").isEmpty
+        let title = brought ? row.title : row.since?.title ?? row.title
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            Text(verbatim: title)
+                .kitFont(.bodySm, weight: .semibold, size: 15, lineHeight: 22)
+                .foregroundStyle(.white)
+            line
+                .kitFont(.meta)
+                .foregroundStyle(.white.opacity(0.8))
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .onChange(of: row.running == nil) { _, ended in
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityValue(Text(verbatim: [row.spoken, row.since?.written].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")))
+        .onChange(of: row.running == nil, initial: true) { was, ended in
+            if !ended { rolls = true }
+            guard was != ended else { return }
             // A run's result, said once as it lands (the web's status region)
             if ended { AccessibilityNotification.Announcement(row.spoken).post() }
         }
     }
 
-    private var busy: Bool { pending || row.running != nil }
-
-    private var spoken: String {
-        [row.last?.line(now: now), row.spoken].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ". ")
-    }
-
-    /// "Last sync {at}" once one ran, the lead on its own lines, then the counts ("12 new episodes · 3
-    /// already watched"), wrapping between counts, each number rolling
+    /// "12 new episodes · 3 already watched", wrapping between counts, each
+    /// number rolling; then "From August 15, 2026 to today."
     private var line: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            if let last = row.last?.line(now: now) {
-                Text(verbatim: last)
-            }
+        VStack(alignment: .leading, spacing: 0) {
             if let lead = row.lead, !lead.isEmpty {
                 Text(verbatim: lead)
             }
             if !row.counts.isEmpty {
-                FlowLayout(spacing: 0, lineSpacing: Spacing.s2) {
+                FlowLayout(spacing: 0, lineSpacing: 0) {
                     ForEach(Array(row.counts.enumerated()), id: \.element.key) { index, count in
                         // The separator trails its count, so a wrapped
                         // line never starts with one
@@ -79,7 +53,7 @@ struct ConnectionSyncRow: View {
                             if let number = count.count {
                                 Text(verbatim: SyncScope.grouped(number))
                                     .monospacedDigit()
-                                    .contentTransition(reduceMotion ? .identity : .numericText(value: Double(number)))
+                                    .contentTransition(reduceMotion || !rolls ? .identity : .numericText(value: Double(number)))
                                 Text(verbatim: " ")
                             }
                             Text(verbatim: count.words)
@@ -89,6 +63,9 @@ struct ConnectionSyncRow: View {
                         }
                     }
                 }
+            }
+            if let since = row.since {
+                Text(verbatim: since.written)
             }
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: row.counts)

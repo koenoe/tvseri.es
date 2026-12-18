@@ -48,14 +48,17 @@ struct ConnectionReviewWriter {
         }
     }
 
-    /// After its confirm: the group's items leave as the server answers
-    func skipAll(_ group: ConnectionReview.Group.Kind) {
+    /// After its confirm the group's items close at once, as one does; the
+    /// answer counts off those not loaded too
+    func skipAll(_ group: ConnectionReview.Group) {
+        data.updateReview(service) { group.items.reduce($0) { $0.closing($1) } }
         Task {
             do throws(LoadError) {
-                let reply = try await model.dismissAllReview(service, group: group)
-                data.updateReview(service) { $0.skippingAll(group, closed: reply.closed) }
+                let reply = try await model.dismissAllReview(service, group: group.id)
+                data.updateReview(service) { $0.skippingAll(group.id, closed: reply.closed) }
                 toast?.show(reply.toast, isError: false)
             } catch {
+                data.updateReview(service) { group.items.reduce($0) { $0.reopening($1) } }
                 failed(error)
             }
         }

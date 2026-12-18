@@ -1,14 +1,11 @@
 import Core
 import SwiftUI
 
-/// Search manually (the web's `ManualSearch`): the title as written in the
-/// app's search, series only, 250 ms after the last key; a found series
-/// fixes the item, Skip skips it
+/// The app's search for an entry no series matched: its title as written,
+/// series only, 250 ms after the last key; a found series fixes the entry
 struct ReviewSeriesSearch: View {
     let words: ConnectionReview.Words.Search
-    let skipLabel: String
     let onPick: (SearchResults.SeriesResult) -> Void
-    let onSkip: () -> Void
 
     @State private var query: String
     @State private var answer: Answer = .searching
@@ -21,26 +18,17 @@ struct ReviewSeriesSearch: View {
         case failed
     }
 
-    init(query: String, words: ConnectionReview.Words.Search, skipLabel: String, onPick: @escaping (SearchResults.SeriesResult) -> Void, onSkip: @escaping () -> Void) {
+    init(query: String, words: ConnectionReview.Words.Search, onPick: @escaping (SearchResults.SeriesResult) -> Void) {
         _query = State(initialValue: query)
         self.words = words
-        self.skipLabel = skipLabel
         self.onPick = onPick
-        self.onSkip = onSkip
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s12) {
-            HStack(spacing: Spacing.s8) {
-                ProfileLibraryFindField(title: words.placeholder, prompt: words.placeholder, query: $query, findFocus: $focused) { _ in }
-                Button(action: onSkip) { Text(verbatim: skipLabel) }
-                    .buttonStyle(ConnectionButton.style(.sm, icon: false))
-            }
+        VStack(alignment: .leading, spacing: Spacing.s6) {
+            ProfileLibraryFindField(title: words.placeholder, prompt: words.placeholder, query: $query, findFocus: $focused, style: .welcome()) { _ in }
             results
         }
-        .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, Spacing.s12)
-        .background(.black.opacity(0.22), in: .rect(cornerRadius: 12))
         .task(id: query) { await search() }
         .onAppear { focused = true }
     }
@@ -55,12 +43,27 @@ struct ReviewSeriesSearch: View {
         case let .found(series) where series.isEmpty:
             line(words.none.replacing("{query}", with: query.trimmingCharacters(in: .whitespaces)))
         case let .found(series):
-            FlowLayout {
-                ForEach(series) { show in
-                    Button { onPick(show) } label: {
-                        Text(verbatim: show.year.isEmpty ? show.title : "\(show.title) · \(show.year)")
+            VStack(spacing: 0) {
+                ForEach(series.prefix(6)) { found in
+                    Button { onPick(found) } label: {
+                        HStack(spacing: Spacing.s12) {
+                            Picture(found.poster, .poster, radius: 4)
+                                .frame(width: 24, height: 36)
+                                .accessibilityHidden(true)
+                            Text(verbatim: found.title)
+                                .kitFont(.bodySm, weight: .medium, size: 15, lineHeight: 22)
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                            Text(verbatim: found.year)
+                                .kitFont(.meta)
+                                .monospacedDigit()
+                                .foregroundStyle(.white.opacity(0.8))
+                        }
+                        .frame(minHeight: 48)
+                        .contentShape(.rect)
                     }
-                    .buttonStyle(FilledCapsule(wide: true))
+                    .buttonStyle(.plain)
                 }
             }
             .accessibilityElement(children: .contain)

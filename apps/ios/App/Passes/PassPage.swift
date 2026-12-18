@@ -1,98 +1,100 @@
 import Core
 import SwiftUI
 
-/// A service pass's page under its pass, in §1.3's order, as the web's:
-/// To review while there are entries (what needs the member leads), the
-/// Sync row with How far back (asked while the first sync is still to
-/// start, read only after it), the latest marks (before the first sync,
-/// the newest entry the link read), the titles a sync won't match, then
-/// the account: the profile it reads, and Disconnect with what it means.
+/// What's under an opened service pass: To review while there is something,
+/// the episodes before the pass's own, what the last sync brought and how
+/// far back, then the account with the titles a sync won't match and
+/// Disconnect. A block with nothing to show isn't there.
 struct PassPage: View {
     let card: ConnectionCard
-    /// Its marks or newest entry, Not this show and To review; nil until read
+    /// Its marks or newest entry, Not this show and To review; nil until
+    /// read: ghosts of what the card tells of it, at their place
     let detail: ConnectionDetail?
+    /// It didn't load and none is kept
+    var failed = false
+    var onRetry: () async -> Void = {}
     let now: Date
-    /// A Sync now on its way to the server
-    let syncing: Bool
     @Binding var pick: SyncScopeChoice?
-    let onSyncNow: (SyncScopeChoice?) -> Void
     let onDisconnect: () -> Void
     let onForget: (ConnectionDetail.NotThisShow.Item) -> Void
     /// The review list's fixes and skips
     let review: ConnectionReviewWriter
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var wrongOpen = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s16) {
-            if let list = detail?.review, !list.isEmpty {
-                ConnectionReviewSection(review: list, writer: review)
+        let isGhost = detail == nil
+        let expected = detail ?? .placeholder(of: card)
+        let shown = failed ? nil : expected
+        // Settled here to the last, it ends in words; a read without one has no block
+        let reviews = shown?.review != nil
+        let marks = shown?.activity != nil || shown?.latest != nil
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            if failed, let part = Self.part(expected) {
+                PassPageFailed(id: card.id, part: part, onRetry: onRetry)
+            }
+            if let list = shown?.review {
+                ConnectionReviewSection(review: list, writer: review, isLoading: isGhost)
+                    .passBlock(card.id, 0, rows: true)
                     .transition(.opacity)
             }
-            sync
-            marks
-            if let list = detail?.notThisShow {
-                ConnectionNotThisShow(list: list, now: now, onForget: onForget)
-                    .transition(.opacity)
+            if let activity = shown?.activity {
+                if activity.marks.count > (card.lastWatched == nil ? 0 : 1) {
+                    PassEarlier(id: card.id, activity: activity, shown: card.lastWatched, now: now)
+                        .passGhost(isGhost)
+                        .passBlock(card.id, reviews ? 1 : 0)
+                        .transition(Swap.transition(reduceMotion: reduceMotion))
+                }
+            } else if let latest = shown?.latest {
+                ConnectionLatestRow(latest: latest, now: now)
+                    .passBlock(card.id, 0)
+                    .transition(Swap.transition(reduceMotion: reduceMotion))
             }
+            sync(at: (reviews ? 1 : 0) + (marks ? 1 : 0))
+            account(shown?.notThisShow, isGhost: isGhost)
+                .passBlock(card.id, (reviews ? 1 : 0) + (marks ? 1 : 0) + 1, rows: true)
+        }
+        .animation(reduceMotion ? nil : PassMotion.block, value: card.scope == nil)
+        .animation(reduceMotion ? nil : PassMotion.block, value: shown?.activity == nil)
+        .animation(reduceMotion ? nil : PassMotion.block, value: shown?.latest == nil)
+        .animation(reduceMotion ? nil : PassMotion.block, value: detail?.notThisShow?.items.count)
+        .animation(reduceMotion ? nil : PassMotion.block, value: reviews)
+    }
+
+    /// What didn't load, by its first block; nil where the card tells of none
+    private static func part(_ expected: ConnectionDetail) -> String? {
+        expected.review?.title ?? (expected.activity == nil ? expected.notThisShow?.title : PassEarlier.title)
+    }
+
+    /// A first sync still to start: the month, for a day the pass's chips
+    /// don't have. After it, what came and how far back it read.
+    @ViewBuilder
+    private func sync(at index: Int) -> some View {
+        if let scope = card.scope {
+            PassScopeRow(scope: scope, pick: $pick, now: now)
+                .padding(.vertical, Spacing.s4 - Spacing.s16)
+                .passBlock(card.id, index)
+        } else if let row = card.sync, row.since != nil || !row.counts.isEmpty || !(row.lead ?? "").isEmpty {
+            ConnectionSyncRow(row: row)
+                .passBlock(card.id, index)
+        }
+    }
+
+    private func account(_ wrong: ConnectionDetail.NotThisShow?, isGhost: Bool) -> some View {
+        PassBlockRows {
             if let profile = card.profile {
                 PassPageRow(title: profile.title, line: profile.line)
-                    .passGroup()
+            }
+            if let wrong {
+                PassFoldRow(title: wrong.title, line: wrong.lede, open: $wrongOpen) {
+                    ConnectionNotThisShow(list: wrong, now: now, onForget: onForget)
+                }
+                .passGhost(isGhost)
             }
             if let disconnect = card.disconnect {
                 PassDisconnectRow(label: disconnect.label, message: disconnect.message, action: onDisconnect)
             }
         }
-        .animation(.snappy(duration: 0.24), value: card.scope == nil)
-        .animation(.snappy(duration: 0.24), value: detail?.activity == nil)
-        .animation(.snappy(duration: 0.24), value: detail?.latest == nil)
-        .animation(.snappy(duration: 0.24), value: detail?.notThisShow == nil)
-        .animation(.snappy(duration: 0.24), value: detail?.review?.isEmpty ?? true)
-    }
-
-    /// The first sync turns the link's newest entry into the marks, the
-    /// one swapped for the other in place
-    @ViewBuilder
-    private var marks: some View {
-        if let activity = detail?.activity {
-            PassMarks(activity: activity, now: now)
-                .transition(Swap.transition(reduceMotion: reduceMotion))
-        } else if let latest = detail?.latest {
-            ConnectionLatestRow(latest: latest, now: now)
-                .transition(Swap.transition(reduceMotion: reduceMotion))
-        }
-    }
-
-    /// The Sync row, then How far back, in one card on a hairline
-    @ViewBuilder
-    private var sync: some View {
-        let since = card.scope == nil && card.state == .on ? card.sync?.since : nil
-        if card.sync != nil || card.scope != nil || since != nil {
-            VStack(alignment: .leading, spacing: 0) {
-                if let sync = card.sync {
-                    ConnectionSyncRow(row: sync, now: now, syncNow: card.syncNow, pending: syncing) {
-                        // Only a first sync still to start asks how far back
-                        guard let scope = card.scope else { return onSyncNow(nil) }
-                        onSyncNow(pick ?? .since(SyncScope.defaultSince(scope, now: .now)))
-                    }
-                    .frame(minHeight: 64 - 20)
-                    .padding(.vertical, 10)
-                }
-                if let scope = card.scope {
-                    PassScopeRow(scope: scope, pick: $pick, now: now)
-                        .overlay(alignment: .top) { if card.sync != nil { hairline } }
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                } else if let since {
-                    // Once the first sync has read: what it read, no picker
-                    PassPageRow(title: since.title, line: since.written)
-                        .overlay(alignment: .top) { if card.sync != nil { hairline } }
-                }
-            }
-            .passGroup()
-        }
-    }
-
-    private var hairline: some View {
-        Color.white.opacity(0.07).frame(height: 1).accessibilityHidden(true)
     }
 }

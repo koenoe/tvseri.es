@@ -49,7 +49,7 @@ struct ConnectionsContent {
     /// The welcome's ghost: the stand-in answer's first cards, as many as
     /// the step shows before More
     static var welcomeGhost: ConnectionsContent {
-        var ghost = ConnectionsContent(page: .placeholder)
+        var ghost = ConnectionsContent(page: .placeholder(passes: 0))
         ghost.cards = Array(ghost.cards.prefix(3))
         return ghost
     }

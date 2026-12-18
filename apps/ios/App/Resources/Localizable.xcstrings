@@ -601,6 +601,18 @@
         }
       }
     },
+    "firstSyncStarting": {
+      "comment": "A pass’s first sync, from Sync now’s press until the answer says it, in the server’s own words (passWords.ts).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First sync running"
+          }
+        }
+      }
+    },
     "forward": {
       "comment": "A web page’s Forward, beside Back (a service’s sign-in).",
       "extractionState": "manual",
@@ -645,6 +657,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your profile didn’t load."
+          }
+        }
+      }
+    },
+    "reviewDone": {
+      "comment": "An opened pass: its To review list, just emptied.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing left to review"
           }
         }
       }
@@ -1545,6 +1569,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Where to watch lists these first on every series, and Discover can filter by them."
+          }
+        }
+      }
+    },
+    "syncStarting": {
+      "comment": "A live link’s pass from Sync now’s press until the answer says it, in the server’s own words (passWords.ts).",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syncing now"
           }
         }
       }

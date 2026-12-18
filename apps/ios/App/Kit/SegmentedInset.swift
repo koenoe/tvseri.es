@@ -8,8 +8,8 @@ struct SegmentedInset: View {
     let items: [SegmentedSwitch.Item]
     let selection: String
     let label: String
-    let width: CGFloat
-    let text: Font.TextStyle
+    /// Its own, else the room it's given
+    let width: CGFloat?
     let select: (String) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -17,7 +17,6 @@ struct SegmentedInset: View {
 
     var body: some View {
         let index = items.firstIndex { $0.id == selection } ?? 0
-        let slot = (width - 4) / CGFloat(max(items.count, 1))
         HStack(spacing: 0) {
             ForEach(items) { item in
                 let pressed = item.id == selection
@@ -25,7 +24,7 @@ struct SegmentedInset: View {
                     if !pressed { select(item.id) }
                 } label: {
                     Text(verbatim: item.label)
-                        .font(.system(text, weight: .semibold))
+                        .font(.system(.footnote, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .foregroundStyle(.white.opacity(pressed ? 1 : 0.8))
@@ -40,13 +39,16 @@ struct SegmentedInset: View {
             }
         }
         .background(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 7)
-                .fill(.white.opacity(0.24))
-                .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
-                .frame(width: slot)
-                .offset(x: slot * CGFloat(index))
-                .animation(reduceMotion ? nil : .timingCurve(0.3, 1, 0.4, 1, duration: 0.26), value: index)
-                .accessibilityHidden(true)
+            GeometryReader { proxy in
+                let slot = proxy.size.width / CGFloat(max(items.count, 1))
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(.white.opacity(0.24))
+                    .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
+                    .frame(width: slot)
+                    .offset(x: slot * CGFloat(index))
+                    .animation(reduceMotion ? nil : .timingCurve(0.3, 1, 0.4, 1, duration: 0.26), value: index)
+            }
+            .accessibilityHidden(true)
         }
         .padding(2)
         .frame(width: width)

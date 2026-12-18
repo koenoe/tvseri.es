@@ -12,9 +12,8 @@ import SwiftUI
 struct SegmentedSwitch: View {
     enum Look: Equatable {
         case track
-        /// Its width, and the words' style (13 pt `footnote`; Plex's who,
-        /// 12 pt `caption`)
-        case inset(width: CGFloat, text: Font.TextStyle = .footnote)
+        /// Its width; nil: the room it's given
+        case inset(width: CGFloat?)
     }
 
     struct Item: Identifiable, Equatable {
@@ -37,8 +36,8 @@ struct SegmentedSwitch: View {
         switch look {
         case .track:
             track
-        case let .inset(width, text):
-            SegmentedInset(items: items, selection: selection, label: label, width: width, text: text, select: select)
+        case let .inset(width):
+            SegmentedInset(items: items, selection: selection, label: label, width: width, select: select)
         }
     }
 

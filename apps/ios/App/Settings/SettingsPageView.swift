@@ -24,6 +24,7 @@ struct SettingsPageView: View, Equatable {
     let onHowItWorks: () -> Void
     /// A pass's page over Connected apps
     let onOpenPass: (String) -> Void
+    let onClosePass: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -49,15 +50,11 @@ struct SettingsPageView: View, Equatable {
                 data: data,
                 asked: askedApp,
                 onHowItWorks: { move(onHowItWorks) },
-                onOpenPass: { service in move { onOpenPass(service) } }
+                // The pass moves itself (`PassFlightDriver`)
+                onOpenPass: onOpenPass
             )
         case let .pass(service):
-            ConnectedAppsView(
-                data: data,
-                lifted: service,
-                onHowItWorks: { move(onHowItWorks) },
-                onOpenPass: { _ in }
-            )
+            OpenedPassPage(id: service, data: data, onClose: onClosePass)
         case .section(.yourData):
             YourDataView(episodes: identity?.episodesCount, data: data)
         case .section(.acknowledgements):

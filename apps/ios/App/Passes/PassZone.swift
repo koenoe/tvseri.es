@@ -8,9 +8,23 @@ struct PassZone: View {
     let kind: PassZoneKind
     let now: Date
     @Binding var pick: SyncScopeChoice?
+    /// Sync now is on its way
+    var isStarting = false
     let onSyncNow: () -> Void
+    let onConnect: () -> Void
+
+    /// The pass just came to this face: only then does Sync now ring (the
+    /// web's `useFreshZone`), never as a pass loads or opens
+    @State private var isFresh = false
 
     var body: some View {
+        // One container, whose state outlives the face in it
+        VStack(alignment: .leading, spacing: 0) { zone.transition(.passZone) }
+            .onChange(of: kind) { isFresh = true }
+    }
+
+    @ViewBuilder
+    private var zone: some View {
         switch kind {
         case .issuing:
             // 8 + 3 + 16 under the 96 head, less the 1 the bar's own line
@@ -20,7 +34,7 @@ struct PassZone: View {
             Color.clear.frame(height: 2)
         case .scope:
             if let scope = card.scope {
-                PassScopeZone(scope: scope, pick: $pick, now: now, syncNow: card.syncNow, onSyncNow: onSyncNow)
+                PassScopeZone(scope: scope, pick: $pick, now: now, syncNow: card.syncNow, isStarting: isStarting, isFresh: isFresh, onSyncNow: onSyncNow)
             }
         case .syncing:
             if let sync = card.sync {
@@ -29,10 +43,11 @@ struct PassZone: View {
         case .live:
             PassLiveZone(lastWatched: card.lastWatched, week: card.week, now: now)
         case .signedOut:
-            // Why, where it can't reconnect here how it does, then the last
-            // watched 16 below
+            // Why, then the way back: opened, Connect again 14 below (in the
+            // stack the head has it); where it can't reconnect here, how it
+            // does. The last watched 16 below
             VStack(alignment: .leading, spacing: Spacing.s16) {
-                VStack(alignment: .leading, spacing: Spacing.s8) {
+                VStack(alignment: .leading, spacing: 0) {
                     if let reconnect = card.reconnect {
                         Text(verbatim: reconnect)
                             .kitFont(.bodySm)
@@ -44,10 +59,21 @@ struct PassZone: View {
                             .kitFont(.meta)
                             .foregroundStyle(.white.opacity(0.8))
                             .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, card.reconnect == nil ? 0 : Spacing.s8)
+                    }
+                    if card.reconnect != nil, card.signIn != nil, let connect = card.connect {
+                        PassOpenedOnly {
+                            Button(action: onConnect) {
+                                CapsuleLabel(verbatim: connect, glyph: .refresh18, size: .pass)
+                            }
+                            .buttonStyle(PrimaryCapsule(size: .pass, leadingIcon: true, fullWidth: false))
+                            .padding(.top, 14)
+                        }
                     }
                 }
                 if let last = card.lastWatched {
                     PassLastLine(last: last, now: now)
+                        .modifier(PassMovesDown())
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -2,12 +2,17 @@ import SwiftUI
 import UIKit
 
 extension View {
-    /// Runs `action` once the presentation that shows this view has come to
-    /// rest (its transition's end, or at once when nothing is moving), a
-    /// frame later: work that would stall the main thread waits until no
-    /// animation is running, instead of dropping the presentation's frames.
-    func onPresentationSettled(_ action: @escaping () -> Void) -> some View {
-        background { PresentationSettledProbe(action: action).accessibilityHidden(true) }
+    /// Runs `action` once the presentation or push that shows this view has
+    /// come to rest (its transition's end, or at once when nothing is
+    /// moving), a frame later: work that would stall the main thread waits
+    /// until no animation is running, instead of dropping the presentation's
+    /// frames. `after`: how long a slide of SwiftUI's own takes, which no
+    /// controller hears of.
+    func onPresentationSettled(after slide: Duration = .zero, _ action: @escaping () -> Void) -> some View {
+        background { PresentationSettledProbe { Task { @MainActor in
+            if slide > .zero { try? await Task.sleep(for: slide) }
+            action()
+        } }.accessibilityHidden(true) }
     }
 }
 
@@ -42,19 +47,14 @@ private final class SettledController: UIViewController {
         super.viewDidAppear(animated)
         guard action != nil else { return }
         // A child appears with its presentation, before the cover's slide
-        // has ended: the presented controller's coordinator says when it does
-        if let transition = presentedAncestor?.transitionCoordinator {
+        // has ended: the presented controller's coordinator says when it
+        // does, or the navigation stack's (18 Dec: a push heard nothing, so
+        // Connected apps did its unseen work in the middle of its own)
+        if let transition = sequence(first: self as UIViewController, next: \.parent).lazy.compactMap(\.transitionCoordinator).first {
             transition.animate(alongsideTransition: nil) { [weak self] _ in self?.fire() }
         } else {
             fire()
         }
-    }
-
-    /// The controller the presentation moves: the top of this one's parents
-    private var presentedAncestor: UIViewController? {
-        var top: UIViewController = self
-        while let parent = top.parent { top = parent }
-        return top
     }
 
     /// After the transition's own completion has run

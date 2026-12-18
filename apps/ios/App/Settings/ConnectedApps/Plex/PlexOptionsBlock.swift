@@ -1,77 +1,43 @@
 import Core
 import SwiftUI
 
-/// Pause scrobbling and Whose plays count (the web's `PlexOptions`), a
-/// group on Plex's page. Each change shows at the tap
-/// (`paused`, `onlyMe`: the card's own until the answer lands). "Only …"
-/// needs an account a play has named: until then it is off, and the line
-/// says why.
-struct PlexOptionsBlock: View {
-    let options: PlexCard.Options
-    /// Pause's row; paused, the switch is on the pass
-    var showsPause = true
+/// Pause scrobbling on Plex's page: shown at the tap, the answer after
+struct PlexPauseRow: View {
+    let title: String
+    let line: String
     let paused: Bool
-    let onlyMe: Bool
     let onPause: (Bool) -> Void
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { paused }, set: onPause)) {
+            PassPageRow(title: title, line: line)
+        }
+        .tint(.green)
+    }
+}
+
+/// Whose plays count (the web's `PlexOptions`). "Only \u{2026}" needs an account
+/// a play has named: until then it is off, and the line says why.
+struct PlexWhoRow: View {
+    let who: PlexCard.Options.Who
+    let onlyMe: Bool
     let onOnlyMe: (Bool) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if showsPause {
-                Toggle(isOn: Binding(get: { paused }, set: onPause)) {
-                    words(options.pause.title, options.pause.line)
-                }
-                .tint(.white.opacity(0.5))
-                .padding(.vertical, 10)
+            PassPageRow(title: who.title, line: who.line(onlyMe ? .me : .all))
+            // The API refuses an account no play named: until one has, the
+            // switch rests on Everyone and can't be pressed
+            SegmentedSwitch(
+                items: [.init(id: "all", label: who.all), .init(id: "me", label: who.me.label)],
+                selection: onlyMe ? "me" : "all",
+                label: who.title,
+                look: .inset(width: nil)
+            ) { id in
+                onOnlyMe(id == "me")
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Spacing.s16) {
-                    whoWords
-                    who
-                }
-                VStack(alignment: .leading, spacing: Spacing.s12) {
-                    whoWords
-                    who
-                }
-            }
-            .padding(.vertical, 10)
-            .overlay(alignment: .top) {
-                if showsPause { Color.white.opacity(0.07).frame(height: 1).accessibilityHidden(true) }
-            }
-        }
-        .passGroup()
-    }
-
-    private var whoWords: some View {
-        let choice: PlexCard.Options.Who.Choice = onlyMe ? .me : .all
-        return words(options.who.title, options.who.line(choice))
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var who: some View {
-        // The API refuses an account no play named: until one has, the
-        // switch rests on Everyone and can't be pressed, and the line says why
-        SegmentedSwitch(
-            items: [.init(id: "all", label: options.who.all), .init(id: "me", label: options.who.me.label)],
-            selection: onlyMe ? "me" : "all",
-            label: options.who.title,
-            look: .inset(width: 188, text: .caption)
-        ) { id in
-            onOnlyMe(id == "me")
-        }
-        .disabled(options.who.me.accountId == nil)
-    }
-
-    private func words(_ title: String, _ line: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: title)
-                .kitFont(.bodySm, weight: .medium, size: 15, lineHeight: 22)
-                .foregroundStyle(.white)
-            Text(verbatim: line)
-                .kitFont(.meta)
-                .foregroundStyle(.white.opacity(0.8))
-                .fixedSize(horizontal: false, vertical: true)
-                .contentTransition(.opacity)
+            .disabled(who.me.accountId == nil)
+            .padding(.bottom, Spacing.s16)
         }
     }
 }

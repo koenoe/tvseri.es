@@ -21,7 +21,24 @@ nonisolated enum DemoConnectionsData {
           "ink": "#ffffff"
         },
         "lit": 0.46,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#f1787e",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#110b0c",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect Netflix",
       "disconnect": null,
@@ -31,10 +48,12 @@ nonisolated enum DemoConnectionsData {
       "logo": "https://image.tmdb.org/t/p/w154/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
       "name": "Netflix",
       "note": null,
+      "notThisShow": 0,
       "pill": null,
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "netflix.com",
@@ -62,7 +81,6 @@ nonisolated enum DemoConnectionsData {
         "Your watched episodes sync from Netflix and show up here."
       ],
       "surface": "available",
-      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -77,7 +95,24 @@ nonisolated enum DemoConnectionsData {
           "ink": "#ffffff"
         },
         "lit": 0.43,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#79cfd7",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#090b10",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": null,
       "disconnect": null,
@@ -90,6 +125,7 @@ nonisolated enum DemoConnectionsData {
       "logo": "https://image.tmdb.org/t/p/w154/97yvRBw1GzX7fXprcF80er19ot.jpg",
       "name": "Disney+",
       "note": "Disney+ connects through the tvseri.es extension for Chrome on a computer.",
+      "notThisShow": 0,
       "pill": {
         "tone": "unavailable",
         "word": "Unavailable"
@@ -97,6 +133,7 @@ nonisolated enum DemoConnectionsData {
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": null,
       "state": "none",
@@ -109,7 +146,6 @@ nonisolated enum DemoConnectionsData {
       },
       "steps": [],
       "surface": "unavailable",
-      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -124,7 +160,24 @@ nonisolated enum DemoConnectionsData {
           "ink": "#000000"
         },
         "lit": 0.345,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#d4d4d8",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#0c0c0c",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect Apple TV+",
       "disconnect": null,
@@ -134,10 +187,12 @@ nonisolated enum DemoConnectionsData {
       "logo": "https://image.tmdb.org/t/p/w154/mcbz1LgtErU9p4UdbZ0rG6RTWHX.jpg",
       "name": "Apple TV+",
       "note": null,
+      "notThisShow": 0,
       "pill": null,
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "tv.apple.com",
@@ -165,7 +220,6 @@ nonisolated enum DemoConnectionsData {
         "The first sync brings in your Apple TV+ viewing with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
       ],
       "surface": "available",
-      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -180,7 +234,24 @@ nonisolated enum DemoConnectionsData {
           "ink": "#ffffff"
         },
         "lit": 0.46,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#8ab4ff",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#090c12",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect Paramount+",
       "disconnect": null,
@@ -190,10 +261,12 @@ nonisolated enum DemoConnectionsData {
       "logo": "https://image.tmdb.org/t/p/w154/h5DcR0J2EESLitnhR8xLG1QymTE.jpg",
       "name": "Paramount+",
       "note": null,
+      "notThisShow": 0,
       "pill": null,
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "www.paramountplus.com",
@@ -221,7 +294,6 @@ nonisolated enum DemoConnectionsData {
         "The first sync takes a few minutes longer while it looks through Paramount+. After that, your watched episodes sync each night and show up here."
       ],
       "surface": "available",
-      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -236,7 +308,24 @@ nonisolated enum DemoConnectionsData {
           "ink": "#00141c"
         },
         "lit": 0.39,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#73cfef",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#0a0e10",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect Prime Video",
       "disconnect": null,
@@ -246,10 +335,12 @@ nonisolated enum DemoConnectionsData {
       "logo": "https://image.tmdb.org/t/p/w154/pvske1MyAoymrs5bguRfVqYiM9a.jpg",
       "name": "Prime Video",
       "note": null,
+      "notThisShow": 0,
       "pill": null,
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "primevideo.com",
@@ -277,7 +368,6 @@ nonisolated enum DemoConnectionsData {
         "Your watched episodes sync from Prime Video and show up here."
       ],
       "surface": "available",
-      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -292,7 +382,24 @@ nonisolated enum DemoConnectionsData {
           "ink": "#000000"
         },
         "lit": 0.215,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#ffffff",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#0c0c0c",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect HBO Max",
       "disconnect": null,
@@ -302,10 +409,12 @@ nonisolated enum DemoConnectionsData {
       "logo": "https://image.tmdb.org/t/p/w154/jbe4gVSfRlbPTdESXhEKpornsfu.jpg",
       "name": "HBO Max",
       "note": null,
+      "notThisShow": 0,
       "pill": null,
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "api.hbomax.com",
@@ -333,7 +442,6 @@ nonisolated enum DemoConnectionsData {
         "The first sync takes a few minutes longer while it looks through HBO Max. After that, new episodes sync each night and show up here. A series you start and finish in one go can take up to a week to appear."
       ],
       "surface": "available",
-      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -348,7 +456,24 @@ nonisolated enum DemoConnectionsData {
           "ink": "#1f0612"
         },
         "lit": 0.44,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#ff9dc6",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#110b0e",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect BBC iPlayer",
       "disconnect": null,
@@ -358,10 +483,12 @@ nonisolated enum DemoConnectionsData {
       "logo": "https://image.tmdb.org/t/p/w154/nc8Tpsr8SqCbsTUogPDD06gGzB3.jpg",
       "name": "BBC iPlayer",
       "note": null,
+      "notThisShow": 0,
       "pill": null,
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "bbc.co.uk",
@@ -389,7 +516,6 @@ nonisolated enum DemoConnectionsData {
         "The first sync brings in your iPlayer history with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
       ],
       "surface": "available",
-      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -710,19 +836,54 @@ nonisolated enum DemoConnectionsData {
     "title": "How it works"
   },
   "lede": "Your streaming services and media server mark episodes watched here.",
-  "opens": null,
-  "wallet": {"front": null, "order": []},
   "plex": {
     "actions": null,
     "colours": {
       "brand": "#e5a00d",
-      "ground": "#1f2425",
+      "ground": "#1d1a15",
       "pill": {
         "fill": "#e5a00d",
         "ink": "#1d1400"
       },
-      "lit": 0.31,
-      "lit2": 0.16
+      "glow": {
+        "height": 165,
+        "stops": [
+          {
+            "at": 0,
+            "colour": "#ffba28",
+            "opacity": 0.8
+          },
+          {
+            "at": 0.38,
+            "colour": "#f0a814",
+            "opacity": 0.3
+          },
+          {
+            "at": 1,
+            "colour": "#e5a00d",
+            "opacity": 0
+          }
+        ],
+        "width": 290
+      },
+      "lit": 0.1,
+      "lit2": 0.08,
+      "opened": {
+        "block": {
+          "colour": "#fff3dc",
+          "fill": 0.07,
+          "rim": 0.07
+        },
+        "ground": "#0e0c0a",
+        "halo": [
+          0.07,
+          0.04
+        ],
+        "wash": [
+          0.02,
+          0.01
+        ]
+      }
     },
     "create": {
       "label": "Create my Plex URL",
@@ -751,6 +912,10 @@ nonisolated enum DemoConnectionsData {
   },
   "summary": "Netflix, Prime Video and more",
   "summaryAt": null,
+  "wallet": {
+    "front": null,
+    "order": []
+  },
   "words": {
     "done": "Done",
     "more": "More you can connect",
@@ -970,13 +1135,50 @@ nonisolated enum DemoConnectionsData {
     },
     "colours": {
       "brand": "#e5a00d",
-      "ground": "#1f2425",
+      "ground": "#1d1a15",
       "pill": {
         "fill": "#e5a00d",
         "ink": "#1d1400"
       },
-      "lit": 0.31,
-      "lit2": 0.16
+      "glow": {
+        "height": 165,
+        "stops": [
+          {
+            "at": 0,
+            "colour": "#ffba28",
+            "opacity": 0.8
+          },
+          {
+            "at": 0.38,
+            "colour": "#f0a814",
+            "opacity": 0.3
+          },
+          {
+            "at": 1,
+            "colour": "#e5a00d",
+            "opacity": 0
+          }
+        ],
+        "width": 290
+      },
+      "lit": 0.1,
+      "lit2": 0.08,
+      "opened": {
+        "block": {
+          "colour": "#fff3dc",
+          "fill": 0.07,
+          "rim": 0.07
+        },
+        "ground": "#0e0c0a",
+        "halo": [
+          0.07,
+          0.04
+        ],
+        "wash": [
+          0.02,
+          0.01
+        ]
+      }
     },
     "create": null,
     "lastWatched": null,
@@ -1058,7 +1260,24 @@ nonisolated enum DemoConnectionsData {
           "ink": "#00141c"
         },
         "lit": 0.39,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#73cfef",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#0a0e10",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect Prime Video",
       "disconnect": null,
@@ -1068,10 +1287,12 @@ nonisolated enum DemoConnectionsData {
       "logo": "https://image.tmdb.org/t/p/w154/pvske1MyAoymrs5bguRfVqYiM9a.jpg",
       "name": "Prime Video",
       "note": null,
+      "notThisShow": 0,
       "pill": null,
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "primevideo.com",
@@ -1099,7 +1320,6 @@ nonisolated enum DemoConnectionsData {
         "Your watched episodes sync from Prime Video and show up here."
       ],
       "surface": "available",
-      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -1114,7 +1334,24 @@ nonisolated enum DemoConnectionsData {
           "ink": "#ffffff"
         },
         "lit": 0.46,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#f1787e",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#110b0c",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect Netflix",
       "disconnect": null,
@@ -1124,10 +1361,12 @@ nonisolated enum DemoConnectionsData {
       "logo": "https://image.tmdb.org/t/p/w154/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
       "name": "Netflix",
       "note": null,
+      "notThisShow": 0,
       "pill": null,
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "netflix.com",
@@ -1155,7 +1394,6 @@ nonisolated enum DemoConnectionsData {
         "Your watched episodes sync from Netflix and show up here."
       ],
       "surface": "available",
-      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -1170,7 +1408,24 @@ nonisolated enum DemoConnectionsData {
           "ink": "#000000"
         },
         "lit": 0.215,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#ffffff",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#0c0c0c",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect HBO Max",
       "disconnect": null,
@@ -1180,10 +1435,12 @@ nonisolated enum DemoConnectionsData {
       "logo": "https://image.tmdb.org/t/p/w154/jbe4gVSfRlbPTdESXhEKpornsfu.jpg",
       "name": "HBO Max",
       "note": null,
+      "notThisShow": 0,
       "pill": null,
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "api.hbomax.com",
@@ -1211,7 +1468,6 @@ nonisolated enum DemoConnectionsData {
         "The first sync takes a few minutes longer while it looks through HBO Max. After that, new episodes sync each night and show up here. A series you start and finish in one go can take up to a week to appear."
       ],
       "surface": "available",
-      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -1226,7 +1482,24 @@ nonisolated enum DemoConnectionsData {
           "ink": "#ffffff"
         },
         "lit": 0.46,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#8ab4ff",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#090c12",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect Paramount+",
       "disconnect": null,
@@ -1236,10 +1509,12 @@ nonisolated enum DemoConnectionsData {
       "logo": "https://image.tmdb.org/t/p/w154/h5DcR0J2EESLitnhR8xLG1QymTE.jpg",
       "name": "Paramount+",
       "note": null,
+      "notThisShow": 0,
       "pill": null,
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "www.paramountplus.com",
@@ -1267,7 +1542,6 @@ nonisolated enum DemoConnectionsData {
         "The first sync takes a few minutes longer while it looks through Paramount+. After that, your watched episodes sync each night and show up here."
       ],
       "surface": "available",
-      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -1282,7 +1556,24 @@ nonisolated enum DemoConnectionsData {
           "ink": "#000000"
         },
         "lit": 0.345,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#d4d4d8",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#0c0c0c",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect Apple TV+",
       "disconnect": null,
@@ -1292,10 +1583,12 @@ nonisolated enum DemoConnectionsData {
       "logo": "https://image.tmdb.org/t/p/w154/mcbz1LgtErU9p4UdbZ0rG6RTWHX.jpg",
       "name": "Apple TV+",
       "note": null,
+      "notThisShow": 0,
       "pill": null,
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "tv.apple.com",
@@ -1323,7 +1616,6 @@ nonisolated enum DemoConnectionsData {
         "The first sync brings in your Apple TV+ viewing with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
       ],
       "surface": "available",
-      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -1338,7 +1630,24 @@ nonisolated enum DemoConnectionsData {
           "ink": "#1f0612"
         },
         "lit": 0.44,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#ff9dc6",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#110b0e",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect BBC iPlayer",
       "disconnect": null,
@@ -1348,10 +1657,12 @@ nonisolated enum DemoConnectionsData {
       "logo": "https://image.tmdb.org/t/p/w154/nc8Tpsr8SqCbsTUogPDD06gGzB3.jpg",
       "name": "BBC iPlayer",
       "note": null,
+      "notThisShow": 0,
       "pill": null,
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "bbc.co.uk",
@@ -1379,7 +1690,6 @@ nonisolated enum DemoConnectionsData {
         "The first sync brings in your iPlayer history with the dates you watched. After that it syncs each night, and the episodes you finish show up here."
       ],
       "surface": "available",
-      "notThisShow": 0,
       "sync": null,
       "syncNow": null,
       "week": null
@@ -1404,18 +1714,54 @@ nonisolated enum DemoConnectionsData {
     }
   },
   "opens": null,
-  "wallet": {"front": null, "order": []},
   "plex": {
     "actions": null,
     "colours": {
       "brand": "#e5a00d",
-      "ground": "#1f2425",
+      "ground": "#1d1a15",
       "pill": {
         "fill": "#e5a00d",
         "ink": "#1d1400"
       },
-      "lit": 0.31,
-      "lit2": 0.16
+      "glow": {
+        "height": 165,
+        "stops": [
+          {
+            "at": 0,
+            "colour": "#ffba28",
+            "opacity": 0.8
+          },
+          {
+            "at": 0.38,
+            "colour": "#f0a814",
+            "opacity": 0.3
+          },
+          {
+            "at": 1,
+            "colour": "#e5a00d",
+            "opacity": 0
+          }
+        ],
+        "width": 290
+      },
+      "lit": 0.1,
+      "lit2": 0.08,
+      "opened": {
+        "block": {
+          "colour": "#fff3dc",
+          "fill": 0.07,
+          "rim": 0.07
+        },
+        "ground": "#0e0c0a",
+        "halo": [
+          0.07,
+          0.04
+        ],
+        "wash": [
+          0.02,
+          0.01
+        ]
+      }
     },
     "create": {
       "label": "Create my Plex URL",
@@ -1444,6 +1790,10 @@ nonisolated enum DemoConnectionsData {
   },
   "shown": 3,
   "unconnectable": "Now TV can’t be connected yet. Mark what you watch there by hand in the steps before.",
+  "wallet": {
+    "front": null,
+    "order": []
+  },
   "words": {
     "done": "Done",
     "unreachable": "Couldn’t reach tvseri.es. Check your connection and try again."

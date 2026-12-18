@@ -74,11 +74,10 @@ struct DesignSystemGuardrailTests {
             "Profile/Stats/ProfileStatsShowsGanttSection.swift": 1,
             // The failed services card's × beside its line and Try again.
             "Welcome/WelcomeServicesFailedCard.swift": 1,
-            // Connected apps: a mark's row (the eye's column, then the series,
-            // its episode pill and the time) and the review group's turning
-            // chevron.
-            "Passes/PassMarks.swift": 1,
-            "Settings/ConnectedApps/Review/ConnectionReviewSection.swift": 1,
+            // The opened pass's Sync now: its icon stays put as the words go
+            "Passes/PassPageBar.swift": 1,
+            // Connected apps: the review group's turning chevron.
+            "Settings/ConnectedApps/Review/ReviewItemView.swift": 1,
             // A pass capsule's glyph and words (Show, Copy, New URL)
             "Passes/PassCapsule.swift": 1,
             // How it works' row: its lock and words, then the trailing

@@ -36,8 +36,18 @@ final class SettingsData {
     /// show), by service: kept while Settings is up, so a card folded and
     /// opened again paints at once
     private(set) var connectionDetails: [String: ConnectionDetail] = [:]
+    /// Each first sync's How far back, as the member picked it, on its pass
+    /// in the stack and opened alike
+    var scopePicks: [String: SyncScopeChoice] = [:]
     /// Plex's open card's activity, kept the same way
     private(set) var plexDetail: PlexDetail?
+    /// Opened passes whose detail didn't load and none is kept
+    private(set) var failedDetails: Set<String> = []
+    /// Sync now on its way, by service, on the pass and in the bar alike
+    var syncing: Set<String> = []
+    /// Entries still to review where the member settled some, until the
+    /// card is read again
+    private(set) var reviewLeft: [String: Int] = [:]
     /// The welcome's connect step (`GET /api/app/welcome/history`)
     private(set) var welcomeHistory: WelcomeHistory?
     private(set) var welcomeHistoryFailed = false
@@ -171,6 +181,7 @@ extension SettingsData {
                 await logos?(logos: page.cards.map(\.logo))
                 connectedApps = page
             }
+            if !reviewLeft.isEmpty { reviewLeft = [:] }
             connectedAppsFailed = false
             connectedAppsFresh = true
         } catch {
@@ -179,28 +190,54 @@ extension SettingsData {
     }
 
     /// An opened card's detail: the kept answer first, then the server's.
-    /// A failed read keeps what was painted; a card without one simply has
-    /// no activity or list, as the web's card leaves out what didn't load.
-    func loadConnectionDetail(_ model: AppModel, service: String, joining: Bool = true) async {
+    /// A failed read keeps what was painted, and says so only with nothing
+    /// to keep.
+    func loadConnectionDetail(_ model: AppModel, service: String, joining: Bool = true, landing: () async -> Void = {}) async {
         guard model.phase == .signedIn else { return }
         let screen = ConnectionDetail.screen(service)
         if connectionDetails[service] == nil, let kept = await model.restore(screen) {
+            await landing()
             connectionDetails[service] = kept
         }
-        guard let detail = try? await model.loadConnectionDetail(service, joining: joining),
-              detail != connectionDetails[service] else { return }
-        connectionDetails[service] = detail
+        var read = try? await model.loadConnectionDetail(service, joining: joining)
+        guard !Task.isCancelled else { return }
+        await landing()
+        let held = connectionDetails[service]
+        failed(service, read == nil && held == nil)
+        // Emptied while Settings is up, To review keeps its end
+        if let done = held?.review, done.isEmpty, read?.review == nil { read?.review = done }
+        guard let read, read != held else { return }
+        connectionDetails[service] = read
     }
 
     func paintPlexDetail(_ model: AppModel) {
         if plexDetail == nil { plexDetail = model.cached(PlexDetail.screen) }
     }
 
-    func loadPlexDetail(_ model: AppModel) async {
+    func loadPlexDetail(_ model: AppModel, landing: () async -> Void = {}) async {
         guard model.phase == .signedIn else { return }
-        if plexDetail == nil, let kept = await model.restore(PlexDetail.screen) { plexDetail = kept }
-        guard let detail = try? await model.loadPlexDetail(joining: false), detail != plexDetail else { return }
+        if plexDetail == nil, let kept = await model.restore(PlexDetail.screen) {
+            await landing()
+            plexDetail = kept
+        }
+        let detail = try? await model.loadPlexDetail(joining: false)
+        guard !Task.isCancelled else { return }
+        await landing()
+        failed(PassFace.plex, detail == nil && plexDetail == nil)
+        guard let detail, detail != plexDetail else { return }
         plexDetail = detail
+    }
+
+    private func failed(_ id: String, _ failed: Bool) {
+        guard failed != failedDetails.contains(id) else { return }
+        if failed { failedDetails.insert(id) } else { failedDetails.remove(id) }
+    }
+
+    /// Disconnected: its pass leaves the stack before the answer has it as
+    /// a row again
+    func disconnected(_ service: String) {
+        connectedApps?.cards.removeAll { $0.id == service }
+        connectionDetails[service] = nil
     }
 
     /// A Plex write's answer: its card in place at once, on whichever
@@ -236,7 +273,9 @@ extension SettingsData {
     /// A card's review list, changed in place (a fix, Skip, a page)
     func updateReview(_ service: String, _ change: (ConnectionReview) -> ConnectionReview) {
         guard let review = connectionDetails[service]?.review else { return }
-        connectionDetails[service]?.review = change(review)
+        let next = change(review)
+        connectionDetails[service]?.review = next
+        if next.shownCount != reviewLeft[service] ?? review.shownCount { reviewLeft[service] = next.shownCount }
     }
 
     /// Forget was refused: the row comes back

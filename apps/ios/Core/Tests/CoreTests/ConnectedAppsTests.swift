@@ -117,7 +117,7 @@ struct ConnectedAppsTests {
         let page = try Self.decoder.decode(ConnectedApps.self, from: Contract.data("app/connections/signed-out.json"))
         let card = try #require(page.cards.first)
 
-        #expect(page.wallet == ConnectedApps.Wallet(front: "netflix", order: ["netflix"]))
+        #expect(page.wallet == ConnectedApps.Wallet(order: ["netflix"]))
         #expect(card.state == .signedOut)
         #expect(card.connect == "Connect again")
         #expect(card.reconnect != nil)
@@ -347,7 +347,7 @@ struct ConnectedAppsTests {
 
     @Test func theReviewReadsItsCountsAndAsks() throws {
         let review = try Self.review()
-        #expect(review.countLine == "60 entries the sync couldn\u{2019}t settle · fix them here, or skip")
+        #expect(review.shownCount == 60)
         #expect(review.loaded == 6)
         #expect(review.hasMore)
         let ambiguous = try #require(review.groups.first { $0.id == .ambiguous }?.items.first)

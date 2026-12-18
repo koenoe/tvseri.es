@@ -24,8 +24,10 @@ struct StatusDot: View {
         case running
         /// A pass's Plex paused: two bars
         case pauseBars
-        /// A pass that needs the member (signed out): the warning red
+        /// A pass that needs the member (signed out): a red "!"
         case need
+        /// A pass with entries to review: a checklist
+        case review
     }
 
     enum Size {
@@ -45,7 +47,7 @@ struct StatusDot: View {
 
     var body: some View {
         mark
-            .frame(width: size.side, height: size.side)
+            .frame(width: side, height: side)
             .scaleEffect(scale)
             .accessibilityHidden(true)
             .onChange(of: kind) {
@@ -53,6 +55,14 @@ struct StatusDot: View {
                 scale = 0.9
                 withAnimation(.easeOut(duration: 0.2)) { scale = 1 }
             }
+    }
+
+    /// A mark that is read, not a dot, needs the room for its sign
+    private var side: CGFloat {
+        switch kind {
+        case .need, .review: 13
+        default: size.side
+        }
     }
 
     @ViewBuilder
@@ -81,7 +91,14 @@ struct StatusDot: View {
             }
             .padding(.horizontal, 1)
         case .need:
-            Circle().fill(Color(.danger))
+            Image(systemName: "exclamationmark.circle.fill")
+                .resizable()
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(Color(.ink), Color(.danger))
+        case .review:
+            Image(systemName: "checklist")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white)
         }
     }
 }

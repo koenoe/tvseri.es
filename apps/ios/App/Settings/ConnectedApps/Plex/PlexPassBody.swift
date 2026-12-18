@@ -1,12 +1,13 @@
 import Core
 import SwiftUI
 
-/// The Plex pass's zone and its page (spec §1.7), one set of writes: the
-/// zone per state (wait: the URL and the steps; on: last watched and the
-/// week; paused: the switch and the last scrobble; broken: what happened,
-/// Create a new URL ringing once, the steps dimmed), the page the rest
-/// (activity, the URL, the options, a new URL and Disconnect). The URL,
-/// once read, lives here only: leaving forgets it, nothing stores it.
+/// The Plex pass's zone and the blocks under it opened, one set of writes:
+/// the zone per state (wait: the URL and the steps; on and paused: last
+/// watched and the week; broken: what happened, Create a new URL ringing
+/// once, the steps dimmed), the blocks the rest (the pause's own while it's
+/// on, earlier plays, the options with the URL and a new one, Disconnect).
+/// The URL, once read, lives here only: leaving forgets it, nothing stores
+/// it.
 struct PlexPassBody: View {
     let plex: PlexCard
     let detail: PlexDetail?
@@ -14,6 +15,9 @@ struct PlexPassBody: View {
     let writer: PlexWriter
     /// The pass's page, else its zone
     var page = false
+    /// Its detail didn't load and none is kept
+    var failed = false
+    var onRetry: () async -> Void = {}
 
     private enum Asking: Identifiable {
         case newURL(PlexCard.Confirmed)
@@ -41,10 +45,12 @@ struct PlexPassBody: View {
     @State private var paused: Bool?
     @State private var onlyMe: Bool?
     @State private var asking: Asking?
-
+    @State private var urlOpen = false
+    /// Its state just changed: only then does Create a new URL ring
+    @State private var isFresh = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s16) {
+        VStack(alignment: .leading, spacing: page ? Spacing.s12 : Spacing.s16) {
             if page {
                 connected
             } else {
@@ -52,6 +58,7 @@ struct PlexPassBody: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: plex.state) { isFresh = true }
         .animation(.snappy(duration: 0.24), value: plex.create == nil)
         .animation(.snappy(duration: 0.24), value: detail?.activity == nil)
         .animation(.snappy(duration: 0.24), value: plex.steps.isEmpty)
@@ -70,31 +77,13 @@ struct PlexPassBody: View {
     @ViewBuilder
     private var zone: some View {
         switch plex.state {
-        case .on:
+        case .on, .paused:
             PassLiveZone(lastWatched: plex.lastWatched, week: plex.week, now: now)
         case .wait:
             // The board's setup: the URL, the steps 12 under it
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 urlField
                 NumberedSteps(lines: plex.steps)
-            }
-        case .paused:
-            if let options = plex.options {
-                Toggle(isOn: Binding(get: { paused ?? options.pause.on }, set: { pause($0, options.pause) })) {
-                    VStack(alignment: .leading, spacing: Spacing.s4) {
-                        Text(verbatim: options.pause.title)
-                            .kitFont(.bodySm, weight: .semibold)
-                            .foregroundStyle(.white)
-                        Text(verbatim: options.pause.line)
-                            .kitFont(.meta)
-                            .foregroundStyle(.white.opacity(0.85))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .tint(.white.opacity(0.5))
-            }
-            if let last = plex.lastWatched {
-                PassLastLine(last: last, now: now)
             }
         case .broken:
             if let actions = plex.actions {
@@ -108,7 +97,7 @@ struct PlexPassBody: View {
                     CapsuleLabel(verbatim: actions.newUrl.confirm, glyph: .refresh18, size: .pass)
                 }
                 .buttonStyle(PrimaryCapsule(size: .pass, leadingIcon: true, fullWidth: false))
-                .flashOnce(when: true, in: Capsule())
+                .flashOnce(when: isFresh, in: Capsule())
             }
             NumberedSteps(lines: plex.steps)
                 .opacity(0.5)
@@ -132,56 +121,52 @@ struct PlexPassBody: View {
 
     @ViewBuilder
     private var connected: some View {
-        if let activity = detail?.activity {
-            PassMarks(activity: activity, now: now)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+        if plex.state == .paused, let pause = plex.options?.pause {
+            PlexPauseRow(title: pause.paused, line: pause.line, paused: paused ?? true) { self.pause($0, pause) }
+                .passBlock(PassFace.plex, 0, rows: true)
+                .transition(.opacity)
         }
-        // Waiting or broken, the URL and the steps are the pass's own
-        if plex.state == .on || plex.state == .paused, let field = plex.url {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: field.words.title.uppercased())
-                    .kitFont(.overline)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .padding(.top, 10)
-                    .padding(.bottom, Spacing.s12)
-                    .accessibilityAddTraits(.isHeader)
-                PlexURLField(
-                    field: field,
-                    shown: revealed ? url : nil,
-                    pending: reading,
-                    onToggle: { toggle(field) },
-                    onCopy: { await copy(field) },
-                    ground: .white.opacity(0.05)
-                )
-                .padding(.bottom, Spacing.s12)
-                if let actions = plex.actions {
-                    HStack(spacing: Spacing.s16) {
-                        PassPageRow(title: actions.newUrl.label, line: actions.newUrl.message)
-                        Button { asking = .newURL(actions.newUrl) } label: {
-                            PassCapsuleLabel(words: actions.newUrl.label, glyph: .history16)
-                        }
-                        .buttonStyle(PassCapsule(fill: .tonal))
-                        .accessibilityHint(Text(verbatim: actions.newUrl.message))
+        let expected = plex.lastWatched.map { _ in ConnectionDetail.Activity.placeholder(week: plex.week) }
+        if failed, expected != nil {
+            PassPageFailed(id: PassFace.plex, part: PassEarlier.title, onRetry: onRetry)
+        } else if let activity = detail == nil ? expected : detail?.activity, activity.marks.count > (plex.lastWatched == nil ? 0 : 1) {
+            PassEarlier(id: PassFace.plex, activity: activity, shown: plex.lastWatched, now: now)
+                .passGhost(detail == nil)
+                .passBlock(PassFace.plex, 1)
+                .transition(.opacity)
+        }
+        let urlIsHere = plex.state == .on || plex.state == .paused
+        if plex.options != nil || (urlIsHere && plex.url != nil) {
+            PassBlockRows {
+                if let options = plex.options {
+                    if plex.state != .paused {
+                        PlexPauseRow(title: options.pause.title, line: options.pause.line, paused: paused ?? options.pause.on) { pause($0, options.pause) }
                     }
-                    .overlay(alignment: .top) { Color.white.opacity(0.07).frame(height: 1).accessibilityHidden(true) }
+                    PlexWhoRow(who: options.who, onlyMe: onlyMe ?? (options.who.choice == .me)) { only($0, options.who) }
+                }
+                // Waiting or broken, the URL and the steps are the pass's own
+                if urlIsHere, let field = plex.url {
+                    PassFoldRow(title: field.words.title, line: plex.actions?.newUrl.message ?? "", open: $urlOpen) {
+                        VStack(alignment: .leading, spacing: Spacing.s12) {
+                            urlField
+                            if let actions = plex.actions {
+                                Button { asking = .newURL(actions.newUrl) } label: {
+                                    PassCapsuleLabel(words: actions.newUrl.label, glyph: .refresh18)
+                                }
+                                .buttonStyle(PassCapsule(fill: .tonal))
+                                .accessibilityHint(Text(verbatim: actions.newUrl.message))
+                            }
+                        }
+                    }
                 }
             }
-            .passGroup()
-        }
-        if let options = plex.options {
-            PlexOptionsBlock(
-                options: options,
-                showsPause: plex.state != .paused,
-                paused: paused ?? options.pause.on,
-                onlyMe: onlyMe ?? (options.who.choice == .me),
-                onPause: { pause($0, options.pause) },
-                onOnlyMe: { only($0, options.who) }
-            )
+            .passBlock(PassFace.plex, 2, rows: true)
         }
         if let actions = plex.actions {
             PassDisconnectRow(label: actions.disconnect.label, message: actions.disconnect.message) {
                 asking = .disconnect(actions.disconnect)
             }
+            .passBlock(PassFace.plex, 3, rows: true)
         }
     }
 

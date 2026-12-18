@@ -18,7 +18,7 @@ public enum WeekBars {
 
     /// A day without marks is a 3 pt stub; a day with one never under 8
     static let emptyBar: Double = 3
-    static let minBar: Double = 8
+    public static let minBar: Double = 8
 
     private static let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
     private static let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -57,9 +57,9 @@ public enum WeekBars {
     }
 
     /// A bar's height: its count scaled to the busiest day's (`tallest`)
-    public static func barHeight(count: Int, busiest: Int, tallest: Double) -> Double {
+    public static func barHeight(count: Int, busiest: Int, tallest: Double, atLeast: Double = minBar) -> Double {
         guard count > 0, busiest > 0 else { return emptyBar }
-        return max(minBar, (Double(count) / Double(busiest) * tallest).rounded())
+        return max(atLeast, (Double(count) / Double(busiest) * tallest).rounded())
     }
 
     /// "Fri Nov 13: 3 episodes", a bar's VoiceOver name
@@ -68,7 +68,17 @@ public enum WeekBars {
     }
 
     public static func dayName(label: String, count: Int) -> String {
-        "\(label): \(count == 0 ? "no episodes" : count == 1 ? "1 episode" : "\(count) episodes")"
+        "\(label): \(count == 0 ? "no episodes" : episodes(count))"
+    }
+
+    /// "1 episode", "3 episodes"
+    public static func episodes(_ count: Int) -> String {
+        count == 1 ? "1 episode" : "\(count) episodes"
+    }
+
+    /// The phone's own day `date` falls on, as a `Day`'s key
+    public static func key(of date: Date) -> String {
+        dayKey(date, zone: .current)
     }
 
     /// The calendar day `date` falls on in `zone`, as a `Day`'s key

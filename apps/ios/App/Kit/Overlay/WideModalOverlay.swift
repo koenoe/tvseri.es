@@ -12,6 +12,9 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
     var cornerRadius: CGFloat = 34
     var leadingBarInset: CGFloat = 0
     var trailingBarInset: CGFloat = 0
+    /// Its content may cover the whole window (Settings' opened pass) and
+    /// cuts itself at the card's edges (`cardBleed`)
+    var bleeds = false
     let onClose: () -> Void
     @ViewBuilder let content: (Item) -> Content
     @ViewBuilder let background: (Item) -> Background
@@ -22,6 +25,8 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius)
         // With no bar beside it the card spans the window, less its margins.
+        let leading = max(Spacing.s8, leadingBarInset + Spacing.s8)
+        let trailing = max(Spacing.s8, trailingBarInset + Spacing.s8)
         let bypassesBars = fittedWidth != nil || leadingBarInset > 0 || trailingBarInset > 0 || !drawsSideBar
 
         ZStack {
@@ -41,18 +46,13 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
                 if let item {
                     content(item)
                         .frame(width: fittedWidth)
-                        .background { background(item) }
-                        .overlay {
-                            shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5)
-                                .allowsHitTesting(false)
-                        }
-                        .clipShape(shape)
+                        .environment(\.cardBleed, bleeds ? EdgeInsets(top: Spacing.s8, leading: leading, bottom: Spacing.s8, trailing: trailing) : nil)
+                        .modifier(OverlayCardGround(shape: shape, line: .white.opacity(0.18), bleeds: bleeds) { background(item) })
                         // The card's own frame, for the window tests.
                         .recordsSnapshotFrame("overlay-surface")
-                        .shadow(color: .black.opacity(0.42), radius: 28, y: 12)
                         .padding(.vertical, Spacing.s8)
-                        .padding(.leading, max(Spacing.s8, leadingBarInset + Spacing.s8))
-                        .padding(.trailing, max(Spacing.s8, trailingBarInset + Spacing.s8))
+                        .padding(.leading, leading)
+                        .padding(.trailing, trailing)
                         .accessibilityAddTraits(.isModal)
                         .accessibilityAction(.escape) { onClose() }
                         .transition(
@@ -71,5 +71,29 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
         }
         .ignoresSafeArea(.container, edges: .bottom)
         .allowsHitTesting(item != nil)
+    }
+}
+
+/// The card's ground, hairline and shadow. One that bleeds keeps them under
+/// its content, which cuts itself; any other is cut here.
+private struct OverlayCardGround<Ground: View>: ViewModifier {
+    let shape: RoundedRectangle
+    let line: Color
+    let bleeds: Bool
+    @ViewBuilder let ground: () -> Ground
+
+    func body(content: Content) -> some View {
+        if bleeds {
+            content.background { edged(ground()) }
+        } else {
+            edged(content.background { ground() })
+        }
+    }
+
+    private func edged(_ card: some View) -> some View {
+        card
+            .overlay { shape.strokeBorder(line, lineWidth: 0.5).allowsHitTesting(false) }
+            .clipShape(shape)
+            .shadow(color: .black.opacity(0.42), radius: 28, y: 12)
     }
 }

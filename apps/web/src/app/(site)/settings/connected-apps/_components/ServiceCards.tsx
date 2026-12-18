@@ -67,7 +67,7 @@ const readAhead = async (id: AppBrand) => {
 };
 
 /**
- * The passes in the order they were connected, How it works at the stack's
+ * The passes in the member's own order, How it works at the stack's
  * end, then the rest as rows: the statuses read once for the page (the same
  * reads each card makes, shared per request) and the member's list, so the
  * order is known before any card is drawn. The last pass, whose face shows,

@@ -1,31 +1,23 @@
 import type { ConnectionService, ConnectionStatus } from '@tvseri.es/schemas';
 import { connectionServiceOf } from '@tvseri.es/utils';
 
-import { serviceCardPill } from './cardPill';
 import { connectOrder } from './connectOrder';
-import { serviceStateFrom } from './serviceState';
 
-type Facts = Pick<
-  ConnectionStatus,
-  'connected' | 'lastSyncedAt' | 'status' | 'sync'
->;
+type Facts = Pick<ConnectionStatus, 'connected'>;
 
 /** The first rank under "More you can connect": services the member doesn't have */
-const MORE = 3;
+const MORE = 2;
 
 /**
- * Problems first (a warning pill: signed out, a sync that stopped), then
- * linked apps (live, or waiting for the first sync), then the ones in the
- * member's services, then the rest. Only from the server's statuses: a
- * linked state never asks the extension, and an unlinked one is ranked
- * without it, so nothing reorders once the browser is checked.
+ * Linked apps, then the ones in the member's services, then the rest. A
+ * problem moves nothing: its pass says so where the member keeps it. Only
+ * from the server's statuses, so nothing reorders once the browser is checked.
  */
 const rankOf = (status: Facts | null | undefined, yours: boolean): number => {
-  if (!status?.connected) {
-    return yours ? 2 : MORE;
+  if (status?.connected) {
+    return 0;
   }
-  const state = serviceStateFrom(status, false, 'present');
-  return serviceCardPill(state, status.sync)?.tone === 'warning' ? 0 : 1;
+  return yours ? 1 : MORE;
 };
 
 /**

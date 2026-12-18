@@ -19,48 +19,39 @@ export type WalletPlexFacts = Pick<
   'createdAt' | 'lastReceivedAt'
 >;
 
-type Pass = Readonly<{ activity: number; id: AppBrand; linkedAt: number }>;
+type Pass = Readonly<{ activity: number; id: AppBrand }>;
 
 /** A run under way is the newest activity; else the newest of its times */
-const passOf = (id: ConnectionService, facts: WalletFacts): Pass => {
-  const linkedAt = facts.linkedAt ?? 0;
-  return {
-    activity:
-      facts.sync && isSyncing(facts.sync)
-        ? Number.POSITIVE_INFINITY
-        : Math.max(facts.lastSyncedAt ?? 0, linkedAt),
-    id,
-    linkedAt,
-  };
-};
+const passOf = (id: ConnectionService, facts: WalletFacts): Pass => ({
+  activity:
+    facts.sync && isSyncing(facts.sync)
+      ? Number.POSITIVE_INFINITY
+      : Math.max(facts.lastSyncedAt ?? 0, facts.linkedAt ?? 0),
+  id,
+});
 
-const plexPassOf = (plex: WalletPlexFacts): Pass => {
-  const linkedAt = Date.parse(plex.createdAt) || 0;
-  return {
-    activity: Math.max(plex.lastReceivedAt ?? 0, linkedAt),
-    id: 'plex',
-    linkedAt,
-  };
-};
+const plexPassOf = (plex: WalletPlexFacts): Pass => ({
+  activity: Math.max(plex.lastReceivedAt ?? 0, Date.parse(plex.createdAt) || 0),
+  id: 'plex',
+});
 
 /**
  * The stack (`passes-spec` §1.2), one rule for the app's answers and the
- * web: the linked passes, Plex included, in the order they were connected
- * (as given where that time isn't known), and the one in front, the newest
+ * web: the linked passes in the order given, the member's own as Streaming
+ * services has it (owner, 1 and 18 Dec: one order for both pages), Plex, which
+ * isn't a streaming service, after them; and the one in front, the newest
  * activity (a run under way, else a last sync, a last scrobble or the link
- * itself). Never the cards' own order, which Streaming services shares.
+ * itself).
  */
 export function walletOf(
   services: ReadonlyArray<readonly [ConnectionService, WalletFacts]>,
   /** Plex while linked; null while not, or unread */
   plex: WalletPlexFacts | null,
 ): Readonly<{ front: AppBrand | null; order: ReadonlyArray<AppBrand> }> {
-  const passes = services.map(([id, facts]) => passOf(id, facts));
+  const order = services.map(([id, facts]) => passOf(id, facts));
   if (plex) {
-    passes.push(plexPassOf(plex));
+    order.push(plexPassOf(plex));
   }
-  // Stable: links of the same (or no known) time keep the given order
-  const order = [...passes].sort((a, b) => a.linkedAt - b.linkedAt);
   let front: Pass | null = null;
   for (const pass of order) {
     if (front === null || pass.activity > front.activity) {

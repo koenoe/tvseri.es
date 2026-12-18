@@ -79,8 +79,8 @@ export default function HistoryChromiumPanel({
       ),
     [all, connections.services],
   );
-  // Settings' stack, in the order they were connected (`walletOrder`), Plex's
-  // pass among them once linked
+  // Settings' stack, in the order picked (`walletOrder`), Plex's pass after
+  // them once linked
   const plex = linkedPlexOf(connections);
   const wallet = walletOrder(all, statuses, plex);
   const entryOf = (service: ConnectionService) =>

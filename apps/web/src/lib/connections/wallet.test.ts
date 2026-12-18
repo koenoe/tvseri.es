@@ -21,7 +21,8 @@ const plexAt = (createdAt: number, lastReceivedAt: number | null) => ({
 });
 
 describe('walletOf', () => {
-  it('orders the passes as they were connected, Plex among them', () => {
+  // Streaming services' own order, whenever each was connected (owner, 18 Dec)
+  it('keeps the order given, whatever was connected first, Plex after them', () => {
     expect(
       walletOf(
         [
@@ -30,19 +31,7 @@ describe('walletOf', () => {
         ],
         plexAt(20, null),
       ).order,
-    ).toEqual(['prime', 'plex', 'netflix']);
-  });
-
-  it('keeps the given order for links of no known time', () => {
-    expect(
-      walletOf(
-        [
-          ['netflix', linked(null, null)],
-          ['prime', linked(null, null)],
-        ],
-        null,
-      ).order,
-    ).toEqual(['netflix', 'prime']);
+    ).toEqual(['netflix', 'prime', 'plex']);
   });
 
   it('puts the newest activity in front: last sync, last scrobble or link time', () => {

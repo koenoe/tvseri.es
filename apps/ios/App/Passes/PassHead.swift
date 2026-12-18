@@ -23,11 +23,6 @@ struct PassHead: View {
         return max(height, (lines + 28).rounded(.up))
     }
 
-    /// What's left for the zone in a pass this tall, its padding off
-    static func zoneRoom(in height: CGFloat, at typeSize: DynamicTypeSize) -> CGFloat {
-        max(0, height - Self.height(at: typeSize) - Spacing.s8 - Spacing.s16)
-    }
-
     var body: some View {
         row(slot: showsSlot) {
             PassLogoTile(logo: face.logo, name: face.name, breathing: breathing)

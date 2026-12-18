@@ -122,7 +122,7 @@ struct PassZoneRoom<Zone: View>: View {
 
     var body: some View {
         if let flight, !flight.parts.isMade(.zone, of: id) {
-            Color.clear.frame(height: PassHead.zoneRoom(in: flight.height(of: id), at: typeSize))
+            Color.clear.frame(height: max(0, flight.height(of: id) - PassHead.height(at: typeSize) - Spacing.s8 - Spacing.s16))
         } else {
             zone()
         }

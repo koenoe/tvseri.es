@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// The passes in the order they were connected, each a whole pass with the
-/// next over all but its head, the last one whole. Pressing one opens it
+/// The passes in the member's own order, each a whole pass with the next
+/// over all but its head, the last one whole. Pressing one opens it
 /// (`onOpen`); nothing here is ever reordered. On its way to the top a pass
 /// keeps its place in the pile (`PassTravel`): it comes out from under the
 /// ones after it as they leave.
 struct PassStack<Zone: View>: View {
-    /// In the order they were connected
+    /// In the member's own order
     let faces: [PassFace]
     /// Passes being issued
     var issuing: Set<PassFace.ID> = []
@@ -27,8 +27,9 @@ struct PassStack<Zone: View>: View {
     @State private var settled: Set<PassFace.ID>?
     /// Faces made so far under the last pass: nobody sees them until their
     /// pass opens, so they come one a frame once the screen is at rest, not
-    /// in its push (18 Dec: 40 to 60 ms frames held tall's). A pass opened
-    /// before its turn has its face at once, and the one it rises away from
+    /// in its push (18 Dec: 40 to 60 ms frames held tall's). Until then a
+    /// zone holds its own room (`passFaceWaits`). A pass opened before its
+    /// turn has its face at once, and the one it rises away from
     @State private var made = 0
     @State private var isAtRest = false
 
@@ -41,7 +42,7 @@ struct PassStack<Zone: View>: View {
         ZStack(alignment: .top) {
             ForEach(Array(faces.enumerated()), id: \.element.id) { index, face in
                 let after = faces.count - 1 - index
-                pass(face, isLast: after == 0, isMade: after == 0 || index < made || isOpening(index, of: ids), standIn: PassHead.zoneRoom(in: lastHeight, at: typeSize))
+                pass(face, isLast: after == 0, isMade: after == 0 || index < made || isOpening(index, of: ids))
                     // The head's line of the next pass hides where this one
                     // ends: never past the last one's straight sides
                     .modifier(PassTravel(id: face.id, index: index, cover: after == 0 ? nil : CGFloat(after) * step + lastHeight - PassGround.radius, last: (faces.count - 1, faces.last?.id ?? "")))
@@ -82,7 +83,7 @@ struct PassStack<Zone: View>: View {
 
     private var heights: PassHeights { flight?.heights ?? ownHeights }
 
-    private func pass(_ face: PassFace, isLast: Bool, isMade: Bool, standIn: CGFloat) -> some View {
+    private func pass(_ face: PassFace, isLast: Bool, isMade: Bool) -> some View {
         Pass(
             face: face,
             isCovered: !isLast,
@@ -91,14 +92,7 @@ struct PassStack<Zone: View>: View {
             onPress: issuing.contains(face.id) ? nil : onOpen.map { open in { open(face.id) } },
             onSlot: onSlot.map { slot in { slot(face.id) } }
         ) {
-            if isMade {
-                zone(face)
-            } else {
-                // As tall as the last one, as live passes are: the ground's
-                // glows are drawn to a pass's height, so over a short room
-                // they were squashed, and spread as its face came (18 Dec)
-                Color.clear.frame(height: standIn)
-            }
+            zone(face).environment(\.passFaceWaits, !isMade)
         }
         .recordsSnapshotFrame("pass-\(face.id)")
         .onPreferenceChange(PassExtra.self) { [heights] in heights.measured(extra: $0, of: face.id) }
@@ -110,4 +104,12 @@ struct PassStack<Zone: View>: View {
             if isLast, !isMeasured { Task { @MainActor in isMeasured = true } }
         }
     }
+}
+
+extension EnvironmentValues {
+    /// A covered pass's face isn't made yet (`PassStack`): its picture waits,
+    /// its zone is as tall as it will be. The ground's glows are drawn to a
+    /// pass's height, so one that changes later changes its colours (1.0
+    /// (79), 18 Dec)
+    @Entry var passFaceWaits = false
 }

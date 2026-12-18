@@ -245,11 +245,10 @@ describe('GET /api/app/welcome/history', () => {
       primary: true,
     });
     expect(body.cards[0].lastWatched).toMatchObject({ seriesId: 136315 });
-    // The stack: as they were linked, the newest sync in front; the cards
-    // keep the services' order
+    // The stack: the services' own order, though Prime Video was linked first
     expect(body.wallet).toEqual({
       front: 'netflix',
-      order: ['prime', 'netflix'],
+      order: ['netflix', 'prime'],
     });
     expect(body.cards.slice(0, 2).map(({ id }: { id: string }) => id)).toEqual([
       'netflix',

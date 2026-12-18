@@ -58,8 +58,8 @@ const GROUPS: AppConnectedApps['groups'] = {
 };
 
 /**
- * The stack (`walletOf`): the linked services in the page's order, so links
- * of no known time stack as the web's do, and Plex while linked
+ * The stack (`walletOf`): the linked services in the page's order, and Plex
+ * while linked
  */
 export const walletAnswer = (
   order: ReadonlyArray<ConnectionService>,

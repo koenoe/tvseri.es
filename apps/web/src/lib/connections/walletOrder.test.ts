@@ -20,13 +20,13 @@ const PLEX = { createdAt: new Date(0).toISOString(), lastReceivedAt: null };
 
 // The stack's own rule is walletOf's (wallet.test.ts): here, the rows beside it
 describe('walletOrder', () => {
-  it('stacks the linked services as linked; the rest, in the page order, are rows', () => {
+  it('stacks the linked services in the page order; the rest, in it too, are rows', () => {
     expect(
       walletOrder(['netflix', 'disney', 'prime'], {
         netflix: linked(5, 2),
         prime: linked(9, 1),
       }),
-    ).toEqual({ ids: ['prime', 'netflix'], rows: ['disney'] });
+    ).toEqual({ ids: ['netflix', 'prime'], rows: ['disney'] });
   });
 
   it('stacks nothing with nothing linked', () => {
@@ -38,7 +38,7 @@ describe('walletOrder', () => {
 
   it('stacks a linked Plex; the rows stay the services’', () => {
     expect(walletOrder(['netflix'], { netflix: linked(5) }, PLEX)).toEqual({
-      ids: ['plex', 'netflix'],
+      ids: ['netflix', 'plex'],
       rows: [],
     });
   });

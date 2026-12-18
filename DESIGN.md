@@ -37,7 +37,7 @@ The values live in code. This file says how to use them.
 
 ## Connected apps
 
-- A connected app is a pass. They stack in the order they were connected, each head 72 below the one before, the last one whole. Nothing is ever reordered.
+- A connected app is a pass. They stack in the member's own Streaming services order, Plex after them, each head 72 below the one before, the last one whole. Nothing is ever reordered.
 - Press a pass and that same pass opens where it is: it only translates, the ground fades to a dark version of its colour edge to edge, and its blocks come under it (To review, what it brought in by day, Sync, the account; Plex has its own options). Go back and it returns to its own place. From 1280 the list stays and the pass opens in a panel beside it.
 - `?app=` says which one is open, so Back, Forward, a reload, a new tab and Esc mean what they always do. Opening asks the server for nothing. A press moves the pass first and React draws the rest while it moves; what an open pass covers stays laid out, so going back lays nothing out.
 - The head says one short thing (`passView`); the reasons are on the opened pass. White dot: data is flowing.

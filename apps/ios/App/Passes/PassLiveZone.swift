@@ -15,6 +15,7 @@ struct PassLiveZone: View {
 
     @Environment(\.redactionReasons) private var redaction
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.passFaceWaits) private var faceWaits
     @State private var width: CGFloat = 0
 
     private static let radius: CGFloat = 14
@@ -25,12 +26,20 @@ struct PassLiveZone: View {
     /// Larger type has the week on a line of its own
     private var isStacked: Bool { wide ? typeSize.isAccessibilitySize : typeSize > .large }
 
+    /// Only where the tile alone is the height: without a picture, or at
+    /// larger type, the words may be, so they're there from the start
+    private var waits: Bool { faceWaits && lastWatched != nil && typeSize <= .large }
+
     var body: some View {
         PassTileShape(isPicture: lastWatched != nil) {
-            words
-                .padding(inset)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .background { art }
+            if waits {
+                Color.clear
+            } else {
+                words
+                    .padding(inset)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .background { art }
+            }
         }
         // The shared title art takes its sizes from the screen; here the
         // pass's own width decides, as on the web

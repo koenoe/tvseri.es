@@ -610,8 +610,8 @@
   "wallet": {
     "front": "netflix",
     "order": [
-      "prime",
-      "netflix"
+      "netflix",
+      "prime"
     ]
   },
   "words": {

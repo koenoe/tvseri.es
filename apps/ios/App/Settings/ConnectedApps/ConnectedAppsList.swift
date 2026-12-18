@@ -175,7 +175,7 @@ struct ConnectedAppsList: View {
 
     // MARK: Passes (Settings)
 
-    /// Connected cards, as passes in the order they were connected, and
+    /// Connected cards, as passes in the member's own order, and
     /// the one whose sign-in just linked
     private var passCards: [ConnectionCard] {
         content.cards.filter { $0.state != .none || $0.id == linking.linked }
@@ -204,7 +204,7 @@ struct ConnectedAppsList: View {
         return plex.state != .none && plex.create == nil
     }
 
-    /// The passes' faces in the stack's order (as they were connected);
+    /// The passes' faces in the stack's order (the member's own);
     /// one the answer doesn't have yet, just linked, last
     private func faces(now: Date) -> [PassFace] {
         passIDs.compactMap { id in

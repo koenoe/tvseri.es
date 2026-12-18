@@ -179,27 +179,38 @@ extension WindowSuites {
             }
         }
 
-        /// A covered pass is as tall before its face is made as after, so its
-        /// ground's glows are the same from the first frame (1.0 (79), 18
-        /// Dec: the colours spread a moment after the page came in)
-        @Test func aCoveredPassIsItsHeightBeforeItsFaceIsMade() async throws {
+        /// A covered pass is as tall before its face is made as after, in
+        /// every state, so its ground's glows are the same from the first
+        /// frame (1.0 (79), 18 Dec: the colours spread a moment after the
+        /// page came in)
+        @Test(arguments: ["closed", "tall", "wide"])
+        func aCoveredPassIsItsHeightBeforeItsFaceIsMade(_ poseName: String) async throws {
             SnapshotFrames.frames = [:]
             let now = Date.now
-            let faces = try (0..<3).map { index in
-                let card = try JSONDecoder().decode(ConnectionCard.self, from: JSONSerialization.data(withJSONObject: Self.card("linked", as: index)))
-                return PassFace(card: card, now: now)
+            let cards = try ["linked", "signed-out", "first-sync", "syncing", "linked"].enumerated().map { index, file in
+                try JSONDecoder().decode(ConnectionCard.self, from: JSONSerialization.data(withJSONObject: Self.card(file, as: index)))
             }
-            var made: Set<String> = []
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
             let window = try SnapshotWindow.show(
-                PassStack(faces: faces) { face in Color.clear.frame(height: 210).onAppear { made.insert(face.id) } },
-                in: SnapshotWindow.closed
+                PassStack(faces: cards.map { PassFace(card: $0, now: now) }) { face in
+                    if let card = cards.first(where: { $0.id == face.id }) {
+                        PassZone(card: card, kind: PassZoneKind(card: card, linking: false), now: now, pick: .constant(nil), onSyncNow: {}, onConnect: {})
+                    }
+                }
+                .frame(width: min(pose.size.width, PassRoom.besideWidth))
+                .environment(DemoServices.model(.signedIn)),
+                in: pose
             )
             defer { window.isHidden = true }
-            await SnapshotWindow.frames(until: { SnapshotFrames.frames["pass-\(faces[2].id)"] != nil }, limit: 60)
-            await SnapshotWindow.frames(2)
-            try #require(made == [faces[2].id], "made already: \(made)")
-            let heights = try faces.map { try #require(SnapshotFrames.frames["pass-\($0.id)"]).height }
-            #expect(heights.allSatisfy { abs($0 - heights[2]) < 0.5 }, "\(heights)")
+            let heights = { cards.compactMap { SnapshotFrames.frames["pass-\($0.id)"]?.height } }
+            await SnapshotWindow.frames(until: { heights().count == cards.count }, limit: 60)
+            let first = heights()
+            try #require(first.count == cards.count)
+            // Past the page's arrival and a frame a face
+            await SnapshotWindow.frames(120)
+            let made = heights()
+            #expect(zip(first, made).allSatisfy { abs($0 - $1) < 0.5 }, "\(first) became \(made)")
+            #expect(Set(made.map { $0.rounded() }).count > 1, "every state as tall: \(made)")
         }
 
         /// How far back, picked and not yet sent, is still the pick

@@ -467,9 +467,9 @@ const AppHowItWorksSchema = v.strictObject({
 });
 
 /**
- * The stack (`passes-spec` §1.2): the linked passes, Plex included, in the
- * order they were connected, and the one in front, the newest activity.
- * `cards` keeps the shared order Streaming services uses
+ * The stack (`passes-spec` §1.2): the linked passes in the member's own order,
+ * the one Streaming services has, Plex after them, and the one in front, the
+ * newest activity
  */
 const AppWalletSchema = v.strictObject({
   front: v.nullable(v.string()),

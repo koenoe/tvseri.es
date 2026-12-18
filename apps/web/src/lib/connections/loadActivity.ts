@@ -41,7 +41,7 @@ export async function loadActivity(
     await Promise.all(
       ids.map(
         async (id) =>
-          [id, (await loadSeriesOrNull(id))?.posterImage ?? null] as const,
+          [id, (await loadSeriesOrNull(id))?.posterImage || null] as const,
       ),
     ),
   );

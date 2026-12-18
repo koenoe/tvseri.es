@@ -54,13 +54,13 @@ async function lastWatchedOf(
     const series = await loadSeriesOrNull(newest.seriesId);
     return {
       at: dayFirst(newest.watchedAt),
-      backdrop: series?.backdropImage ?? null,
+      backdrop: series?.backdropImage || null,
       code: episodeCode(newest),
       episode: newest.episodeNumber,
       episodeTitle: newest.episodeTitle ?? null,
       heading,
-      logo: series?.titleTreatmentImage ?? null,
-      poster: series?.posterImage ?? null,
+      logo: series?.titleTreatmentImage || null,
+      poster: series?.posterImage || null,
       season: newest.seasonNumber,
       seriesId: newest.seriesId,
       title: series?.title ?? newest.title,

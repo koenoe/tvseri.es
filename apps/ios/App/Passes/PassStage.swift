@@ -26,7 +26,7 @@ struct PassStage<Ground: View>: ViewModifier {
             .coordinateSpace(.named(PassFlightDriver.space))
             .environment(\.passFlight, flight)
             .environment(\.passRoom, room)
-            .onGeometryChange(for: Measure.self) { Measure(size: $0.size, safe: $0.safeAreaInsets) } action: { measure($0) }
+            .onGeometryChange(for: StageMeasure.self) { StageMeasure(size: $0.size, safe: $0.safeAreaInsets) } action: { measure($0) }
             .gesture(PassPull(flight: flight))
             .onChange(of: reduceMotion, initial: true) { _, reduce in flight.reduceMotion = reduce }
             .onAppear {
@@ -49,12 +49,7 @@ struct PassStage<Ground: View>: ViewModifier {
             .onDisappear { flight.leaves() }
     }
 
-    private nonisolated struct Measure: Equatable, Sendable {
-        let size: CGSize
-        let safe: EdgeInsets
-    }
-
-    private func measure(_ now: Measure) {
+    private func measure(_ now: StageMeasure) {
         // A sheet's: to its own edges, under the home indicator and beside
         // the Duo's camera
         let bleed = bleed ?? EdgeInsets(top: 0, leading: now.safe.leading, bottom: now.safe.bottom, trailing: now.safe.trailing)
@@ -73,4 +68,11 @@ struct PassStage<Ground: View>: ViewModifier {
         if next != room { room = next }
         flight.room = next
     }
+}
+
+/// Outside the stage: nested, it carried the stage's `Ground` into a closure
+/// that runs off the main actor
+private nonisolated struct StageMeasure: Equatable, Sendable {
+    let size: CGSize
+    let safe: EdgeInsets
 }

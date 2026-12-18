@@ -1,5 +1,10 @@
 import { formatAirWeekdayDate } from '../src/lib/format/airDate';
-import { CLS_LIMIT, readShifts, SHIFT_OBSERVER } from './helpers/parity';
+import {
+  CLS_LIMIT,
+  forgetShifts,
+  readShifts,
+  SHIFT_OBSERVER,
+} from './helpers/parity';
 import {
   answerStates,
   boxOf,
@@ -108,9 +113,7 @@ async function ghostThenState(
   await expect(loading).toBeVisible();
   const ghost = await boxOf(page, `${scope} [data-mark-control]`);
   // from here on only the control's arrival can move anything
-  await page.evaluate(() => {
-    (window as unknown as { __shifts: unknown[] }).__shifts.length = 0;
-  });
+  await forgetShifts(page);
   // the ghost has been looked at: the viewer's state may come
   await releaseHeld('alex');
   const row = page.locator(`${scope} [data-mark-control="${kind}"]`).last();

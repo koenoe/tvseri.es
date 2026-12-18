@@ -7,6 +7,7 @@ import {
   type Box,
   expectParity,
   expectSameBox,
+  forgetShifts,
   type Parity,
   parityTable,
   readShifts,
@@ -455,12 +456,12 @@ test.describe('the owner’s overview without the setup hint', () => {
     await stubFault('nina', { held: true, mode: 'slow', path: '/me/setup' });
     await page.addInitScript(SHIFT_OBSERVER);
     await page.goto('/u/nina', { waitUntil: 'commit' });
+    // its last block in: before the page has come, there is no ghost either
+    await expect(page.locator('[data-slot="profile-tail"]')).toBeVisible();
     await expect(
       page.locator('[data-placeholder]:visible:not([data-placeholder=setup])'),
     ).toHaveCount(0);
-    await page.evaluate(() => {
-      (window as unknown as { __shifts: unknown[] }).__shifts = [];
-    });
+    await forgetShifts(page);
     await releaseHeld('nina');
     await expect.poll(setupStep).toBe('services');
     await expect(page.locator('[data-slot="setup"]')).toBeHidden();

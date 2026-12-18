@@ -4,6 +4,7 @@ import { instant } from './instant';
 import { afterRelease } from './instantRelease';
 import {
   type Boxes,
+  forgetShifts,
   type Parity,
   readBoxes,
   readShifts,
@@ -204,9 +205,7 @@ export async function measureParity(
           // and stream in before the check above (which then finds it
           // whole); their ghosts are sized for the usual person, not this
           // one, and that is not what these tests measure.
-          await page.evaluate(() => {
-            (window as unknown as { __shifts: unknown[] }).__shifts.length = 0;
-          });
+          await forgetShifts(page);
         }
         if (shotPath(options.shot, 'placeholder')) {
           await page.screenshot({

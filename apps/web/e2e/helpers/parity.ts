@@ -44,33 +44,69 @@ export const TOLERANCE = 2;
 
 /** Collects layout shifts that did not follow input, noting each source. */
 export const SHIFT_OBSERVER = `
-window.__shifts = [];
-new PerformanceObserver((list) => {
-  for (const entry of list.getEntries()) {
-    if (entry.hadRecentInput) continue;
-    window.__shifts.push({
-      value: entry.value,
-      sources: (entry.sources || []).map((source) => {
-        const node = source.node;
-        const element = node && node.nodeType === 1 ? node : node && node.parentElement;
-        return {
-          inHeader: Boolean(element && element.closest('header')),
-          rect: Math.round(source.previousRect.x) + ',' + Math.round(source.previousRect.y) + ' ' + Math.round(source.previousRect.width) + 'x' + Math.round(source.previousRect.height) + ' -> ' + Math.round(source.currentRect.x) + ',' + Math.round(source.currentRect.y) + ' ' + Math.round(source.currentRect.width) + 'x' + Math.round(source.currentRect.height),
-          name: element
-            ? (() => {
-                const named = element.closest('[data-slot],[data-placeholder]');
-                const label = named
-                  ? named.getAttribute('data-slot') || named.getAttribute('data-placeholder')
-                  : '';
-                return (label ? 'in ' + label + ': ' : '') + element.tagName.toLowerCase();
-              })()
-            : 'unknown',
-        };
-      }),
-    });
-  }
-}).observe({ type: 'layout-shift', buffered: true });
+(() => {
+  window.__shifts = [];
+  const recordShifts = (entries) => {
+    for (const entry of entries) {
+      if (entry.hadRecentInput) continue;
+      window.__shifts.push({
+        value: entry.value,
+        sources: (entry.sources || []).map((source) => {
+          const node = source.node;
+          const element = node && node.nodeType === 1 ? node : node && node.parentElement;
+          return {
+            inHeader: Boolean(element && element.closest('header')),
+            rect: Math.round(source.previousRect.x) + ',' + Math.round(source.previousRect.y) + ' ' + Math.round(source.previousRect.width) + 'x' + Math.round(source.previousRect.height) + ' -> ' + Math.round(source.currentRect.x) + ',' + Math.round(source.currentRect.y) + ' ' + Math.round(source.currentRect.width) + 'x' + Math.round(source.currentRect.height),
+            name: element
+              ? (() => {
+                  const named = element.closest('[data-slot],[data-placeholder]');
+                  const label = named
+                    ? named.getAttribute('data-slot') || named.getAttribute('data-placeholder')
+                    : '';
+                  return (label ? 'in ' + label + ': ' : '') + element.tagName.toLowerCase();
+                })()
+              : 'unknown',
+          };
+        }),
+      });
+    }
+  };
+  const shiftObserver = new PerformanceObserver((list) => recordShifts(list.getEntries()));
+  shiftObserver.observe({ type: 'layout-shift', buffered: true });
+  window.__drainShifts = async () => {
+    await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)));
+    recordShifts(shiftObserver.takeRecords());
+  };
+})();
 `;
+
+type ShiftWindow = Window &
+  Readonly<{
+    /**
+     * A change is drawn, and its shift reported, after the script that looks:
+     * this waits for that frame and takes what the observer hasn't handed over
+     */
+    __drainShifts?: () => Promise<void>;
+    __shifts?: Array<
+      Readonly<{
+        sources: ReadonlyArray<
+          Readonly<{ inHeader: boolean; name: string; rect: string }>
+        >;
+        value: number;
+      }>
+    >;
+  }>;
+
+/** Leaves out every shift so far: only what moves from here on counts */
+export const forgetShifts = (page: Page) =>
+  page.evaluate(async () => {
+    const { __drainShifts, __shifts } = window as ShiftWindow;
+    if (!__drainShifts || !__shifts) {
+      throw new Error('No SHIFT_OBSERVER on this page');
+    }
+    await __drainShifts();
+    __shifts.length = 0;
+  });
 
 /**
  * Every named element's box in document coordinates, rounded to 0.01px.
@@ -107,20 +143,10 @@ export const readBoxes = (page: Page, attribute: string) =>
  * the header's viewer slot too
  */
 export const readShifts = (page: Page, countHeader = false) =>
-  page.evaluate((withHeader) => {
-    const shifts = (
-      window as unknown as {
-        __shifts?: ReadonlyArray<{
-          sources: ReadonlyArray<{
-            inHeader: boolean;
-            name: string;
-            rect: string;
-          }>;
-          value: number;
-        }>;
-      }
-    ).__shifts;
-    const counted = (shifts ?? []).filter((shift) =>
+  page.evaluate(async (withHeader) => {
+    const { __drainShifts, __shifts } = window as ShiftWindow;
+    await __drainShifts?.();
+    const counted = (__shifts ?? []).filter((shift) =>
       shift.sources.some(
         // `unknown` is a node outside the document (the Next dev
         // indicator's shadow root in `next dev`).

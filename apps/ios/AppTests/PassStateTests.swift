@@ -179,6 +179,29 @@ extension WindowSuites {
             }
         }
 
+        /// A covered pass is as tall before its face is made as after, so its
+        /// ground's glows are the same from the first frame (1.0 (79), 18
+        /// Dec: the colours spread a moment after the page came in)
+        @Test func aCoveredPassIsItsHeightBeforeItsFaceIsMade() async throws {
+            SnapshotFrames.frames = [:]
+            let now = Date.now
+            let faces = try (0..<3).map { index in
+                let card = try JSONDecoder().decode(ConnectionCard.self, from: JSONSerialization.data(withJSONObject: Self.card("linked", as: index)))
+                return PassFace(card: card, now: now)
+            }
+            var made: Set<String> = []
+            let window = try SnapshotWindow.show(
+                PassStack(faces: faces) { face in Color.clear.frame(height: 210).onAppear { made.insert(face.id) } },
+                in: SnapshotWindow.closed
+            )
+            defer { window.isHidden = true }
+            await SnapshotWindow.frames(until: { SnapshotFrames.frames["pass-\(faces[2].id)"] != nil }, limit: 60)
+            await SnapshotWindow.frames(2)
+            try #require(made == [faces[2].id], "made already: \(made)")
+            let heights = try faces.map { try #require(SnapshotFrames.frames["pass-\($0.id)"]).height }
+            #expect(heights.allSatisfy { abs($0 - heights[2]) < 0.5 }, "\(heights)")
+        }
+
         /// How far back, picked and not yet sent, is still the pick
         @Test func aFoldKeepsHowFarBack() async throws {
             let card = try Self.card("first-sync", as: 1)

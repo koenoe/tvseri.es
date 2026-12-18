@@ -41,7 +41,7 @@ struct PassStack<Zone: View>: View {
         ZStack(alignment: .top) {
             ForEach(Array(faces.enumerated()), id: \.element.id) { index, face in
                 let after = faces.count - 1 - index
-                pass(face, isLast: after == 0, isMade: after == 0 || index < made || isOpening(index, of: ids))
+                pass(face, isLast: after == 0, isMade: after == 0 || index < made || isOpening(index, of: ids), standIn: PassHead.zoneRoom(in: lastHeight, at: typeSize))
                     // The head's line of the next pass hides where this one
                     // ends: never past the last one's straight sides
                     .modifier(PassTravel(id: face.id, index: index, cover: after == 0 ? nil : CGFloat(after) * step + lastHeight - PassGround.radius, last: (faces.count - 1, faces.last?.id ?? "")))
@@ -82,7 +82,7 @@ struct PassStack<Zone: View>: View {
 
     private var heights: PassHeights { flight?.heights ?? ownHeights }
 
-    private func pass(_ face: PassFace, isLast: Bool, isMade: Bool) -> some View {
+    private func pass(_ face: PassFace, isLast: Bool, isMade: Bool, standIn: CGFloat) -> some View {
         Pass(
             face: face,
             isCovered: !isLast,
@@ -94,8 +94,10 @@ struct PassStack<Zone: View>: View {
             if isMade {
                 zone(face)
             } else {
-                // Past the next pass's corners, as a head alone is
-                Color.clear.frame(height: 2)
+                // As tall as the last one, as live passes are: the ground's
+                // glows are drawn to a pass's height, so over a short room
+                // they were squashed, and spread as its face came (18 Dec)
+                Color.clear.frame(height: standIn)
             }
         }
         .recordsSnapshotFrame("pass-\(face.id)")

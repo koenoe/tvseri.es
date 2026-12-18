@@ -15,11 +15,14 @@ enum ShellOverlays {
     }
 
     /// Settings from its list, or at `section` (Edit profile's Profile):
-    /// Search goes first, and each opening starts `navigation` afresh.
+    /// Search goes first, and each opening starts `place` afresh. Written
+    /// before the overlay opens, never held open across it: iOS may draw the
+    /// card in that very moment, and it reads the place (1.0 (78), 18 Dec,
+    /// open wide: an `inout` here aborted the app at the tap).
     static func openSettings(
         at section: SettingsSection?,
         connectedApp: String? = nil,
-        navigation: inout SettingsNavigation,
+        place: SettingsPlace,
         search: SearchState,
         overlays: OverlayPresenter<ShellSheet>,
         reduceMotion: Bool
@@ -35,7 +38,7 @@ enum ShellOverlays {
         } else if let section {
             fresh.open(section)
         }
-        navigation = fresh
+        place.opens(at: fresh)
         overlays.open(.settings)
     }
 

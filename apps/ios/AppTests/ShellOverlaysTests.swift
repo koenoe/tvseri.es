@@ -23,7 +23,7 @@ struct ShellOverlaysTests {
                         let overlays = OverlayPresenter<ShellSheet>(transitions: finishing.transitions)
                         overlays.syncLayout(pose: pose, wide: wide)
                         let search = SearchState(defaults: try #require(UserDefaults(suiteName: "shell-overlays-\(UUID().uuidString)")))
-                        var navigation = SettingsNavigation()
+                        let place = SettingsPlace()
                         let target: ShellSheet = if overlay == "settings" {
                             .settings
                         } else {
@@ -37,7 +37,7 @@ struct ShellOverlaysTests {
                         try #require(overlays.activeTarget == target, "\(label): didn't open")
                         if overlays.sheetTarget != nil, Bool.random(using: &random) { overlays.sheetDidAppear() }
                         if overlay == "settings" {
-                            navigation.open(SettingsSection.allCases.randomElement(using: &random) ?? .profile)
+                            place.navigation.open(SettingsSection.allCases.randomElement(using: &random) ?? .profile)
                         }
                         if Bool.random(using: &random) { search.open(focus: false) }
 
@@ -47,9 +47,9 @@ struct ShellOverlaysTests {
 
                         #expect(overlays.activeTarget == nil, "\(label): \(String(describing: overlays.activeTarget)) still up after the tap")
                         #expect(!search.isOpen, "\(label): Search still open")
-                        ShellOverlays.openSettings(at: nil, navigation: &navigation, search: search, overlays: overlays, reduceMotion: false)
+                        ShellOverlays.openSettings(at: nil, place: place, search: search, overlays: overlays, reduceMotion: false)
                         #expect(overlays.activeTarget == .settings, "\(label): Settings didn't open after the tap")
-                        #expect(navigation == SettingsNavigation(), "\(label): Settings opened at \(navigation), not its list")
+                        #expect(place.navigation == SettingsNavigation(), "\(label): Settings opened at \(place.navigation), not its list")
                     }
                 }
             }
@@ -64,16 +64,35 @@ struct ShellOverlaysTests {
         overlays.syncLayout(pose: .closed, wide: false)
         let search = SearchState(defaults: try #require(UserDefaults(suiteName: "shell-overlays-\(UUID().uuidString)")))
         search.open(focus: false)
-        var navigation = SettingsNavigation()
+        let place = SettingsPlace()
 
-        ShellOverlays.openSettings(at: .connectedApps, connectedApp: "netflix", navigation: &navigation, search: search, overlays: overlays, reduceMotion: false)
+        ShellOverlays.openSettings(at: .connectedApps, connectedApp: "netflix", place: place, search: search, overlays: overlays, reduceMotion: false)
         #expect(overlays.activeTarget == .settings)
         #expect(!search.isOpen)
-        #expect(navigation.page(split: false) == .section(.connectedApps))
-        #expect(navigation.askedApp == "netflix")
+        #expect(place.navigation.page(split: false) == .section(.connectedApps))
+        #expect(place.navigation.askedApp == "netflix")
 
-        ShellOverlays.openSettings(at: .connectedApps, navigation: &navigation, search: search, overlays: overlays, reduceMotion: false)
-        #expect(navigation.askedApp == nil)
+        ShellOverlays.openSettings(at: .connectedApps, place: place, search: search, overlays: overlays, reduceMotion: false)
+        #expect(place.navigation.askedApp == nil)
+    }
+
+    /// iOS can draw the card in the very moment it's asked for, and the card
+    /// reads Settings' place: nothing holds that open meanwhile (1.0 (78),
+    /// 18 Dec, open wide: an exclusivity abort at every tap on Settings).
+    @Test(arguments: [(Pose.closed, false), (.tall, false), (.wide, true)])
+    func theCardMayReadSettingsPlaceAsItOpens(_ pose: Pose, _ wide: Bool) throws {
+        let overlays = OverlayPresenter<ShellSheet>(transitions: Finishing().transitions)
+        overlays.syncLayout(pose: pose, wide: wide)
+        let search = SearchState(defaults: try #require(UserDefaults(suiteName: "shell-overlays-\(UUID().uuidString)")))
+        let place = SettingsPlace()
+        var read: SettingsNavigation?
+        withObservationTracking {
+            _ = overlays.activeTarget
+        } onChange: {
+            MainActor.assumeIsolated { read = place.navigation }
+        }
+        ShellOverlays.openSettings(at: .passkeys, place: place, search: search, overlays: overlays, reduceMotion: false)
+        #expect(read?.page(split: false) == .section(.passkeys), "the card drew before its place was set")
     }
 
     /// Holds each close's completion until `finish()`, as SwiftUI does until

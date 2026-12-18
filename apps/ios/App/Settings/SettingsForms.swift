@@ -15,8 +15,11 @@ final class SettingsPlace {
     /// The opened pass's own, for the form a fold makes
     let passKeep = PassKeep()
 
-    /// Settings opens: it reads afresh
-    func opens() { data = SettingsData() }
+    /// Settings opens at `navigation`: it reads afresh
+    func opens(at navigation: SettingsNavigation) {
+        data = SettingsData()
+        self.navigation = navigation
+    }
 }
 
 /// Settings in each of the shell's overlay forms (`DuoOverlayHost`): held

@@ -406,8 +406,7 @@ struct ShellView: View {
 
     /// Settings from its list, or at `section` (Edit profile's Profile).
     private func openSettings(at section: SettingsSection?, connectedApp: String? = nil) {
-        settingsPlace.opens()
-        ShellOverlays.openSettings(at: section, connectedApp: connectedApp, navigation: &settingsPlace.navigation, search: search, overlays: overlays, reduceMotion: reduceMotion)
+        ShellOverlays.openSettings(at: section, connectedApp: connectedApp, place: settingsPlace, search: search, overlays: overlays, reduceMotion: reduceMotion)
     }
 
     /// The Welcome cover, from its opening or at one of Finish setting up's steps.

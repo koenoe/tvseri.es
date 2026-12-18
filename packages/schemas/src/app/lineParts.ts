@@ -78,3 +78,20 @@ export const AppPassPosterSchema = v.strictObject({
   seriesId: v.number(),
   title: v.string(),
 });
+
+/**
+ * A pass's dot, and its service's row in Your services: a ring (`none`), a
+ * dashed ring (`wait`), the brand's dot (`receiving`), a pause (`paused`), a
+ * short bar (`dash`, can't connect here), the dot pulsing (`running`, a run
+ * under way) and the fault's mark (`need`: signed out, a refused Plex URL);
+ * one rule, `passDot`
+ */
+export const AppPassDotSchema = v.picklist([
+  'dash',
+  'need',
+  'none',
+  'paused',
+  'receiving',
+  'running',
+  'wait',
+]);

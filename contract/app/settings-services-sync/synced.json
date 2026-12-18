@@ -12,9 +12,13 @@
         "brand": "#e50914",
         "danger": false,
         "dot": "receiving",
-        "moment": null,
-        "tail": "",
-        "text": "Syncing · Robin"
+        "moment": {
+          "at": 1794431640000,
+          "prefix": "",
+          "style": "day"
+        },
+        "tail": " · Robin",
+        "text": "Last sync "
       },
       "manage": "Manage Netflix in Connected apps",
       "removable": false
@@ -26,7 +30,7 @@
       "line": {
         "brand": "#ff4c98",
         "danger": true,
-        "dot": "none",
+        "dot": "need",
         "moment": null,
         "tail": "",
         "text": "Signed out · reconnect"
@@ -45,10 +49,17 @@
     {
       "card": "prime",
       "id": 9,
-      "connect": "Connect to sync",
-      "line": null,
-      "manage": null,
-      "removable": true
+      "connect": null,
+      "line": {
+        "brand": "#00a8e1",
+        "danger": false,
+        "dot": "running",
+        "moment": null,
+        "tail": "",
+        "text": "Syncing your Prime Video history now…"
+      },
+      "manage": "Manage Prime Video in Connected apps",
+      "removable": false
     },
     {
       "card": "disney",
@@ -57,14 +68,14 @@
       "line": {
         "brand": "#0ca7b7",
         "danger": false,
-        "dot": "none",
+        "dot": "receiving",
         "moment": {
           "at": 1794431640000,
           "prefix": "",
           "style": "day"
         },
-        "tail": " · manual sync",
-        "text": "Synced "
+        "tail": "",
+        "text": "Last synced "
       },
       "manage": "Manage Disney+ in Connected apps",
       "removable": false

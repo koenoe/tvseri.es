@@ -1,11 +1,13 @@
 import {
+  type AppConnectionCard,
   type ConnectionStatus,
   type ConnectionSummary,
   isManualSync,
 } from '@tvseri.es/schemas';
 import type { ExtensionCheck } from '@/lib/extension/extension';
-import type { AppState } from './appState';
+import { type AppState, passDot } from './appState';
 import type { ConnectedService } from './services/types';
+import { isSyncing, syncStopped } from './syncState';
 
 /**
  * A linked service's facts, from its summary in the API's one list of the
@@ -157,5 +159,52 @@ export function passStatusLine(
     after: null,
     at,
     text: serviceStatusText(service, state, profile, stopped),
+  };
+}
+
+/** A linked service's facts, as its status line reads them */
+export type StatusFacts = Readonly<
+  Pick<
+    ConnectionStatus,
+    'connected' | 'lastSyncedAt' | 'profileName' | 'status' | 'sync'
+  >
+>;
+
+/** Where a service stands once the browser is out of it: no code pending, no extension to wait for */
+export const passStateOf = (
+  facts: StatusFacts | null,
+): AppConnectionCard['state'] => {
+  const state = serviceStateFrom(facts, false, 'present');
+  return state === 'signed-out' || state === 'on' || state === 'wait'
+    ? state
+    : 'none';
+};
+
+/**
+ * A service's status (`passes-spec` §4.1), its pass's and its row's in Your
+ * services alike: the words, the moment, and the dot by `passDot`'s one
+ * rule. `look`: the pass's own where it differs (the app's dimmed card for
+ * a service it can't connect)
+ */
+export function serviceStatusOf(
+  service: ConnectedService,
+  facts: StatusFacts | null,
+  look?: AppState,
+): AppConnectionCard['status'] {
+  const state = passStateOf(facts);
+  const sync = facts?.sync ?? null;
+  const stopped = syncStopped(sync);
+  return {
+    ...passStatusLine(service, state, {
+      firstRunning: state === 'wait' && isSyncing(sync),
+      lastSyncedAt: facts?.lastSyncedAt ?? null,
+      profile: facts?.profileName ?? null,
+      stopped,
+    }),
+    dot: passDot(look ?? serviceLook(state), {
+      need: state === 'signed-out',
+      running: isSyncing(sync),
+    }),
+    strong: state === 'on' && !stopped,
   };
 }

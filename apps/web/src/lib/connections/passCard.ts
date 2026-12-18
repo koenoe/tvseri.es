@@ -10,7 +10,7 @@ import {
   isManualSync,
 } from '@tvseri.es/schemas';
 import { CONNECTION_PROVIDERS, generateTmdbImageUrl } from '@tvseri.es/utils';
-import { appSurface, passDot } from '@/lib/connections/appState';
+import { appSurface } from '@/lib/connections/appState';
 import { serviceCardPill } from '@/lib/connections/cardPill';
 import {
   CONNECT_AGAIN,
@@ -29,9 +29,9 @@ import {
 } from '@/lib/connections/passWords';
 import {
   factsOf,
-  passStatusLine,
+  passStateOf,
   serviceLook,
-  serviceStateFrom,
+  serviceStatusOf,
 } from '@/lib/connections/serviceState';
 import { syncLine } from '@/lib/connections/serviceSync';
 import { connectedService } from '@/lib/connections/services';
@@ -91,16 +91,6 @@ const scopeOf = (
   };
 };
 
-type Facts = NonNullable<ReturnType<typeof factsOf>>;
-
-/** Where a service stands for the app: no code pending, no extension to wait for */
-const stateOf = (facts: Facts | null): AppConnectionCard['state'] => {
-  const state = serviceStateFrom(facts, false, 'present');
-  return state === 'signed-out' || state === 'on' || state === 'wait'
-    ? state
-    : 'none';
-};
-
 /**
  * The service as the app's card words it: the web's words, but where a
  * failure sends the member to the extension or the service's site, the
@@ -146,7 +136,7 @@ export const cardOf = (
   const service = web ? connectedService(id) : appWorded(id, signIn !== null);
   const { app, colours } = appService(id);
   const facts = factsOf(summary);
-  const state = stateOf(facts);
+  const state = passStateOf(facts);
   const sync = facts?.sync ?? null;
   const stopped = syncStopped(sync);
   // Disney+: the app can't sign in to it. Its card says the extension
@@ -258,19 +248,7 @@ export const cardOf = (
     // While there's a Connect to press
     signIn: state === 'none' || relink ? signIn : null,
     state,
-    status: {
-      ...passStatusLine(service, state, {
-        firstRunning,
-        lastSyncedAt: facts?.lastSyncedAt ?? null,
-        profile: facts?.profileName ?? null,
-        stopped,
-      }),
-      dot: passDot(look, {
-        need: state === 'signed-out',
-        running: isSyncing(sync),
-      }),
-      strong: state === 'on' && !stopped,
-    },
+    status: serviceStatusOf(service, facts, look),
     steps: state === 'none' && signIn !== null ? [...app.steps] : [],
     surface: appSurface(look),
     sync: line && {

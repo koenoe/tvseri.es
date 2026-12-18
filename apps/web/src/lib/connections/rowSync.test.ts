@@ -1,12 +1,10 @@
 import type {
   ConnectionStatus,
-  ConnectionSummary,
   WebhookStatus,
 } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import {
-  listedRowSyncFacts,
   regionShowsRow,
   rowSyncFacts,
   rowSyncKeyOf,
@@ -242,41 +240,6 @@ describe('Plex’s line in Your services: the media server card’s state, in it
       rowSyncFacts({}, { connected: false } as WebhookStatus).plex,
     ).toEqual({ linked: false });
     expect(rowSyncFacts({}, null).plex).toBeUndefined();
-  });
-});
-
-describe('listedRowSyncFacts: the rows from the one list of the viewer’s links (the app’s answer)', () => {
-  const summary = (facts: Partial<ConnectionSummary>): ConnectionSummary =>
-    ({
-      lastSyncedAt: 1,
-      profileName: null,
-      service: 'netflix',
-      status: 'ok',
-      sync: RUN,
-      unresolvedCount: 0,
-      ...facts,
-    }) as ConnectionSummary;
-
-  it('words a listed service as its card’s status would, and every other one as not linked yet', () => {
-    const facts = listedRowSyncFacts(
-      [summary({ profileName: 'Robin', service: 'netflix' })],
-      null,
-    );
-    expect(facts.netflix).toEqual({
-      linked: true,
-      tone: 'syncing',
-      words: 'Syncing · Robin',
-    });
-    expect(facts.prime).toEqual({ linked: false });
-    expect(facts.disney).toEqual({ linked: false });
-    expect(facts.plex).toBeUndefined();
-  });
-
-  it('leaves every service out when the list didn’t load, so no row guesses; Plex keeps its own', () => {
-    const facts = listedRowSyncFacts(null, {
-      connected: false,
-    } as WebhookStatus);
-    expect(facts).toEqual({ plex: { linked: false } });
   });
 });
 

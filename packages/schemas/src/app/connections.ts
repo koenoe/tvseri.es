@@ -9,6 +9,7 @@ import { AppConnectionReviewSchema } from './connectionReview';
 import {
   AppBrandColoursSchema,
   AppMomentSchema,
+  AppPassDotSchema,
   AppPassPosterSchema,
 } from './lineParts';
 
@@ -123,21 +124,9 @@ const AppStatusLineSchema = v.strictObject({
   /** The moment worded after `text` on the app's clock (`at` style); null for none */
   at: v.nullable(v.number()),
   /**
-   * The mark before the text: a ring (`none`), a dashed ring (`wait`),
-   * the brand's dot (`receiving`), a stop square (`paused`), a short bar
-   * (`dash`, can't connect here), the brand's dot pulsing (`running`, a
-   * run under way) and the fault's mark (`need`: signed out, a refused
-   * Plex URL); one rule, `passDot`
+   * The mark before the text (`AppPassDotSchema`)
    */
-  dot: v.picklist([
-    'dash',
-    'need',
-    'none',
-    'paused',
-    'receiving',
-    'running',
-    'wait',
-  ]),
+  dot: AppPassDotSchema,
   /** White while data flows as it should; quiet otherwise */
   strong: v.boolean(),
   text: v.string(),

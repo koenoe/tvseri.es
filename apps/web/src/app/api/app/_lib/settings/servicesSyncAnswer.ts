@@ -10,16 +10,17 @@ import { countryInSentence, regionName } from '@tvseri.es/utils';
 import { apiFetch } from '@/lib/api/client';
 import { loadPlexStatus } from '@/lib/connections/loadPlex';
 import {
-  listedRowSyncFacts,
-  ROW_SYNC_DOT,
   ROW_SYNC_WORDS,
-  type RowSyncFacts,
   type RowSyncKey,
   regionShowsRow,
   rowSyncKeyOf,
-  rowSyncLine,
   SYNCED_NOTE,
 } from '@/lib/connections/rowSync';
+import {
+  listedRowSyncFacts,
+  type RowSyncFacts,
+  rowSyncLine,
+} from '@/lib/connections/rowSyncFacts';
 import { appService } from '@/lib/connections/services/app';
 import { PLEX_APP_COLOURS } from '@/lib/connections/services/plexColours';
 import { resolveRegionFromParam } from '@/lib/geo';
@@ -60,17 +61,21 @@ function syncRow(
       removable: true,
     };
   }
-  const { at, tail, tone, words } = rowSyncLine(fact, inRegion(key), place);
+  const { at, dot, problem, tail, text } = rowSyncLine(
+    fact,
+    inRegion(key),
+    place,
+  );
   return {
     ...row,
     connect: null,
     line: {
       brand: brandOf(key),
-      danger: tone === 'problem',
-      dot: ROW_SYNC_DOT[tone],
-      moment: at === undefined ? null : { at, prefix: '', style: 'day' },
+      danger: problem,
+      dot,
+      moment: at === null ? null : { at, prefix: '', style: 'day' },
       tail,
-      text: words,
+      text,
     },
     manage: ROW_SYNC_WORDS.manage(serviceName(provider)),
     removable: key === 'plex',

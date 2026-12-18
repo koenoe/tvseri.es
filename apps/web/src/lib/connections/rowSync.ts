@@ -1,7 +1,5 @@
 import {
-  CONNECTION_SERVICES,
   type ConnectionService,
-  type ConnectionSummary,
   isManualSync,
   type WebhookStatus,
 } from '@tvseri.es/schemas';
@@ -14,7 +12,7 @@ import type { StatusDot } from '@/lib/connections/appState';
 import type { ServiceStatuses } from '@/lib/connections/connectedAppsLine';
 import { STATUS_TEXT } from '@/lib/connections/plexCopy';
 import { type PlexState, plexStateOf } from '@/lib/connections/plexState';
-import { factsOf, serviceStateFrom } from '@/lib/connections/serviceState';
+import { serviceStateFrom } from '@/lib/connections/serviceState';
 import { SIGNED_OUT_STATUS } from '@/lib/connections/services/copy';
 import { syncStopped } from '@/lib/connections/syncState';
 
@@ -207,37 +205,6 @@ export function rowSyncFacts(
   }
   return facts;
 }
-
-/**
- * Each row's facts from the API's one list of the viewer's links (the
- * native app's answer, which reads them all at once): a service the list
- * doesn't hold isn't linked; a list that didn't load leaves every service
- * out, so the rows say nothing rather than guess
- */
-export function listedRowSyncFacts(
-  summaries: ReadonlyArray<ConnectionSummary> | null,
-  plex: WebhookStatus | null,
-): RowSyncFacts {
-  if (!summaries) {
-    return rowSyncFacts({}, plex);
-  }
-  const linked = new Map(summaries.map((one) => [one.service, one]));
-  const statuses: ServiceStatuses = Object.fromEntries(
-    CONNECTION_SERVICES.map((id) => [
-      id,
-      factsOf(linked.get(id)) ?? NOT_LINKED,
-    ]),
-  );
-  return rowSyncFacts(statuses, plex);
-}
-
-const NOT_LINKED = {
-  connected: false,
-  lastSyncedAt: null,
-  profileName: null,
-  status: null,
-  sync: null,
-} as const;
 
 /**
  * A linked service's line where it stands: one Where to watch can't show in

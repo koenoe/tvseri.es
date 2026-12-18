@@ -19,7 +19,7 @@ extension WindowSuites {
             defer { window.isHidden = true }
 
             #expect(await element(in: window) { $0 == "Manage Netflix in Connected apps" } != nil, "\(poseName): no ↗ on Netflix")
-            #expect(await element(in: window) { $0.contains(MiddleDot.keptWithPartBefore("Syncing · Robin")) } != nil, "\(poseName): no line under Netflix")
+            #expect(await element(in: window) { $0.contains("Last sync ") && $0.contains(MiddleDot.keptWithPartBefore(" · Robin").trimmingCharacters(in: .whitespaces)) } != nil, "\(poseName): no line under Netflix")
             #expect(AccessibilityTree.first(in: window) { $0 == "Remove Netflix" } == nil, "\(poseName): a linked service can't be removed here")
             #expect(AccessibilityTree.first(in: window) { $0 == "Manage Plex in Connected apps" } != nil)
             #expect(AccessibilityTree.first(in: window) { $0 == "Remove Plex" } != nil, "\(poseName): Plex keeps ×")

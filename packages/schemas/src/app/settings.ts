@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 
 import { CountryCodeSchema } from '../user';
-import { AppMomentSchema, ColourSchema } from './lineParts';
+import { AppMomentSchema, AppPassDotSchema, ColourSchema } from './lineParts';
 
 /**
  * Settings in the app, over the same API calls as the web's Settings. Strict,
@@ -64,8 +64,8 @@ const AppServiceSyncSchema = v.strictObject({
       brand: ColourSchema,
       /** Something for the member to fix: the warning red */
       danger: v.boolean(),
-      /** The mark before the words, as a card's status line draws it */
-      dot: v.picklist(['dash', 'none', 'paused', 'receiving', 'wait']),
+      /** The mark before the words: its pass's dot (`passDot`), one rule for both */
+      dot: AppPassDotSchema,
       /** Worded after `text` on the app's clock; null for none */
       moment: v.nullable(AppMomentSchema),
       /** After the moment: " · manual sync", " · not on Where to watch in …" */

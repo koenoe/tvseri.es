@@ -66,12 +66,14 @@ struct SettingsSectionsTests {
         #expect(row.connect == nil)
         #expect(row.removable == false)
         #expect(row.line?.dot == .receiving)
-        #expect(row.line?.words(now: .now) == "Syncing · Robin")
+        // Its day on the device's clock, then the profile
+        let last = Date(timeIntervalSince1970: (row.line?.moment?.at ?? 0) / 1000)
+        #expect(row.line?.words(now: last, timeZone: .gmt) == "Last sync today · Robin")
 
-        // A manual sync's date on the device's clock, then its words
+        // Disney+, only ever synced by hand, says it in its own words
         let disney = try #require(sync.rows.first { $0.card == "disney" }?.line)
         let synced = Date(timeIntervalSince1970: (disney.moment?.at ?? 0) / 1000)
-        #expect(disney.words(now: synced, timeZone: .gmt) == "Synced today · manual sync")
+        #expect(disney.words(now: synced, timeZone: .gmt) == "Last synced today")
 
         // Plex keeps ×; a service that can't sync has no row
         #expect(sync.rows.first { $0.card == "plex" }?.removable == true)

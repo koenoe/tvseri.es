@@ -115,16 +115,37 @@ describe('GET /api/app/me/watch-providers/sync', () => {
     await expectContract('settings-services-sync', 'member', body);
   });
 
-  it('words a linked service’s line as the web’s row, ↗ to its card in place of ×; Plex keeps ×', async () => {
+  it('words a linked service’s line as its pass’s status, ↗ to its card in place of ×; Plex keeps ×', async () => {
     const res = await readLinked([
       link({ profileName: 'Robin', service: 'netflix' }),
       link({ service: 'bbc', status: 'signed-out' }),
       link({ lastSyncedAt: LAST_SYNC, service: 'disney', sync: null }),
+      link({
+        lastSyncedAt: null,
+        service: 'prime',
+        sync: {
+          error: null,
+          films: 0,
+          finishedAt: null,
+          nightly: false,
+          notThisShow: 0,
+          requestedAt: LAST_SYNC,
+          series: 0,
+          since: null,
+          skipped: 0,
+          stalled: false,
+          state: 'running',
+          unresolved: 0,
+          unresolvedOverflow: 0,
+          written: 0,
+        },
+      }),
     ]);
     expect(res.status).toBe(200);
     const body = await res.json();
     const row = (id: number) =>
       body.rows.find((one: { id: number }) => one.id === id);
+    // the pass's words: its last sync on the phone's clock, then the profile
     expect(row(8)).toEqual({
       card: 'netflix',
       connect: null,
@@ -133,24 +154,35 @@ describe('GET /api/app/me/watch-providers/sync', () => {
         brand: '#e50914',
         danger: false,
         dot: 'receiving',
-        moment: null,
-        tail: '',
-        text: 'Syncing · Robin',
+        moment: { at: LAST_SYNC, prefix: '', style: 'day' },
+        tail: ' · Robin',
+        text: 'Last sync ',
       },
       manage: 'Manage Netflix in Connected apps',
       removable: false,
     });
+    // signed out: the pass's fault dot, the line a problem
     expect(row(38).line).toMatchObject({
       danger: true,
-      dot: 'none',
+      dot: 'need',
+      moment: null,
       text: 'Signed out · reconnect',
     });
-    // a manual sync's date, worded on the phone's clock, then its words
+    // a manual sync: when it last synced, never Syncing
     expect(row(337).line).toMatchObject({
-      dot: 'none',
+      dot: 'receiving',
       moment: { at: LAST_SYNC, prefix: '', style: 'day' },
-      tail: ' · manual sync',
-      text: 'Synced ',
+      tail: '',
+      text: 'Last synced ',
+    });
+    // a first sync under way pulses, as on its pass
+    const prime = body.rows.find(
+      (one: { card: string }) => one.card === 'prime',
+    );
+    expect(prime.line).toMatchObject({
+      danger: false,
+      dot: 'running',
+      text: 'Syncing your Prime Video history now…',
     });
     expect(row(538)).toMatchObject({
       card: 'plex',
@@ -158,6 +190,7 @@ describe('GET /api/app/me/watch-providers/sync', () => {
       line: {
         dot: 'receiving',
         moment: { at: LAST_SYNC, prefix: '', style: 'day' },
+        text: 'Receiving · last scrobble ',
       },
       manage: 'Manage Plex in Connected apps',
       removable: true,

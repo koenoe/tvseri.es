@@ -115,7 +115,7 @@ export default function PassHead({
   tile: ReactNode;
 }>) {
   return (
-    <div className="grid h-18 grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-4 rounded-t-[22px] px-4 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-white">
+    <div className="grid h-18 grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-4 rounded-t-[22px] px-4 has-[a:focus-visible:not([data-quiet-focus])]:outline-2 has-[a:focus-visible:not([data-quiet-focus])]:-outline-offset-2 has-[a:focus-visible:not([data-quiet-focus])]:outline-white">
       {tile}
       <div className="min-w-0">
         {link ? (

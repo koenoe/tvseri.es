@@ -83,3 +83,40 @@ describe('quietFocus', () => {
     expect(document.body.dataset.quietFocus).toBe(undefined);
   });
 });
+
+describe('focus the page moves itself', () => {
+  const tap = () => document.dispatchEvent(new Event('pointerdown'));
+
+  it('draws no ring after a tap, until Tab', () => {
+    const name = button('Netflix');
+    tap();
+    name.focus();
+    expect(name.dataset.quietFocus).toBe('');
+    key(name, 'Tab');
+    expect(name.dataset.quietFocus).toBe(undefined);
+  });
+
+  it('keeps the ring after a key', () => {
+    const name = button('Netflix');
+    tap();
+    key(document.body, 'Enter');
+    name.focus();
+    expect(name.dataset.quietFocus).toBe(undefined);
+  });
+
+  it('draws none when Escape closes what a tap opened', () => {
+    const name = button('Netflix');
+    tap();
+    key(document.body, 'Escape');
+    name.focus();
+    expect(name.dataset.quietFocus).toBe('');
+  });
+
+  it('keeps it on a field', () => {
+    const field = document.createElement('input');
+    document.body.append(field);
+    tap();
+    field.focus();
+    expect(field.dataset.quietFocus).toBe(undefined);
+  });
+});

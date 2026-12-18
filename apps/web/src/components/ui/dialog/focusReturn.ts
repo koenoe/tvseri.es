@@ -29,12 +29,19 @@ const NAVIGATION_KEYS = new Set([
 /** The last interaction: a key on an element, or a pointer */
 let last: Readonly<{ key: string; target: EventTarget | null }> | null = null;
 
+/** The viewer last tapped or clicked; Escape closes a thing, it navigates nothing */
+let byPointer = false;
+
+/** What shows where typing goes keeps its ring, a tap on it included */
+const TYPED_IN = 'input,textarea,select,[contenteditable]';
+
 if (typeof document !== 'undefined') {
   // Capture phase: runs before the handler that opens the overlay.
   document.addEventListener(
     'keydown',
     (event) => {
       last = { key: event.key, target: event.target };
+      byPointer &&= event.key === 'Escape';
     },
     { capture: true },
   );
@@ -42,6 +49,22 @@ if (typeof document !== 'undefined') {
     'pointerdown',
     () => {
       last = null;
+      byPointer = true;
+    },
+    { capture: true },
+  );
+  // Focus the page moves itself after a tap (a pass opened, a confirm's
+  // Cancel): Safari never focused what was tapped, so it would draw the ring
+  document.addEventListener(
+    'focusin',
+    ({ target }) => {
+      if (
+        byPointer &&
+        target instanceof HTMLElement &&
+        !target.matches(TYPED_IN)
+      ) {
+        quietFocus(target);
+      }
     },
     { capture: true },
   );
@@ -70,7 +93,11 @@ export function openedFromKeyboard(
  * For focus the browser puts back itself (a native dialog closing).
  */
 export function quietFocus(element: Element | null | undefined): void {
-  if (!(element instanceof HTMLElement) || element === document.body) {
+  if (
+    !(element instanceof HTMLElement) ||
+    element === document.body ||
+    QUIET in element.dataset
+  ) {
     return;
   }
   element.dataset[QUIET] = '';

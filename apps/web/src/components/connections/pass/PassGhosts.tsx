@@ -5,7 +5,7 @@ import { Ghost, TextLine } from '@/components/ui/ghost/ghosts';
 import type { AppBrand } from '@/lib/connections/services';
 import { LiveZoneGhost } from './LiveZone';
 import PassPlace from './PassPlace';
-import { EARLIER_LINE, EARLIER_ROW, TITLE } from './pageGroups';
+import { EARLIER_LINE, EARLIER_LIST, EARLIER_ROW, TITLE } from './pageGroups';
 
 const STATUS = <TextLine className="text-meta" width="w-28" />;
 
@@ -85,22 +85,20 @@ export function OpenedGhost() {
       <div className="mt-3 flex flex-col gap-3">
         <div className="rounded-20 bg-white/5 p-4">
           <TextLine className={TITLE} width="w-16" />
-          {ROWS.map((title) => (
-            <div className={EARLIER_ROW} key={title}>
-              <Ghost className="h-13.5 w-9 rounded-6" />
-              <span className="flex min-w-0 flex-col">
-                <span className={EARLIER_LINE}>
-                  <TextLine className="text-[15px]/5.5" width={title} />
-                  <TextLine className="text-meta" width="w-8" />
+          <div className={EARLIER_LIST}>
+            {ROWS.map((title) => (
+              <div className={EARLIER_ROW} key={title}>
+                <Ghost className="h-13.5 w-9 rounded-6" />
+                <span className="flex min-w-0 flex-col">
+                  <span className={EARLIER_LINE}>
+                    <TextLine className="text-[15px]/5.5" width={title} />
+                    <TextLine className="text-meta" width="w-8" />
+                  </span>
+                  <TextLine className="mt-0.5 text-meta" width="w-32" />
                 </span>
-                <span className="mt-0.5 flex items-center gap-2">
-                  <Ghost className="h-5 w-12 rounded-4" />
-                  <TextLine className="text-[13px]/4.5" width="w-24" />
-                </span>
-              </span>
-            </div>
-          ))}
-          <Ghost className="mt-3 h-11 rounded-full" />
+              </div>
+            ))}
+          </div>
         </div>
         <div className="rounded-20 bg-white/5 p-4">
           <TextLine className={TITLE} width="w-12" />

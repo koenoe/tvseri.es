@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { AppConnectionDetail } from '@tvseri.es/schemas';
 import { type ComponentProps, createRef } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -64,25 +64,22 @@ const headings = () =>
   screen.getAllByRole('heading').map(({ textContent }) => textContent);
 
 describe('EarlierBlock', () => {
-  it('lists what came before the face’s by day, each with its time and name', () => {
+  it('lists what came before the face’s, each with its day and name', () => {
     render(block());
-    expect(headings()).toEqual(['Earlier', 'Yesterday']);
+    expect(headings()).toEqual(['Earlier']);
     const rows = screen.getAllByRole('listitem');
     expect(rows.map(({ textContent }) => textContent)).toEqual([
-      'Severance22:05S01E05Episode 5',
+      'SeveranceYesterdayS01E05 · Episode 5',
       // No name known: the code alone
-      'Severance21:05S01E04',
-      'Severance20:05S01E03Episode 3',
+      'SeveranceYesterdayS01E04',
+      'SeveranceYesterdayS01E03 · Episode 3',
     ]);
   });
 
-  it('Show more goes on in the same day, then the next, focus on the first new row', () => {
+  it('Show more goes on, focus on the first new row', () => {
     render(block());
     fireEvent.click(screen.getByRole('button', { name: 'Show 2 more' }));
-    expect(headings()).toHaveLength(3);
-    const yesterday = screen.getByRole('heading', { name: 'Yesterday' });
-    const day = within(yesterday.parentElement as HTMLElement);
-    expect(day.getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
     expect(document.activeElement).toBe(screen.getAllByRole('link')[3]);
     expect(screen.queryByRole('button')).toBeNull();
   });
@@ -99,9 +96,11 @@ describe('EarlierBlock', () => {
     rerender(block({ day }));
     expect(headings()).toEqual(['Thu Nov 12']);
     expect(screen.getByText('4 episodes')).toBeTruthy();
-    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    const rows = screen.getAllByRole('listitem');
+    expect(rows).toHaveLength(4);
+    expect(rows[0]?.textContent).toContain('22:05');
     rerender(block());
-    expect(headings()).toEqual(['Earlier', 'Yesterday']);
+    expect(headings()).toEqual(['Earlier']);
   });
 
   // The server's clock isn't the viewer's: a worded day would be wrong, and
@@ -109,11 +108,7 @@ describe('EarlierBlock', () => {
   it('the server holds the days’ room without saying them', () => {
     const page = document.createElement('div');
     page.innerHTML = renderToString(block());
-    const unsaid = [...page.querySelectorAll('h4')];
-    expect(unsaid.length).toBeGreaterThan(0);
-    for (const heading of unsaid) {
-      expect(heading.className).toContain('invisible');
-    }
+    expect(page.querySelectorAll('li .invisible')).toHaveLength(3);
     expect(page.querySelectorAll('li')).toHaveLength(3);
   });
 });

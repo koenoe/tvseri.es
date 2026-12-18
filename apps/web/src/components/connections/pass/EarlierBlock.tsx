@@ -5,7 +5,6 @@ import { plural } from '@tvseri.es/utils';
 import Link from 'next/link';
 import { type CSSProperties, type RefObject, useRef, useState } from 'react';
 
-import CodeBadge from '@/components/ui/button/CodeBadge';
 import {
   type TimelineDay,
   timelineDays,
@@ -20,8 +19,8 @@ import { changeBlock } from './changeBlock';
 import PassPoster from './PassPoster';
 import {
   BLOCK,
-  EARLIER_DAY,
   EARLIER_LINE,
+  EARLIER_LIST,
   EARLIER_ROW,
   TITLE,
 } from './pageGroups';
@@ -39,7 +38,7 @@ const ON_A_DAY = 4;
 const MORE = 10;
 
 const MORE_BUTTON =
-  'mt-3 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white/10 text-body-sm font-semibold transition-colors duration-150 hover:bg-white/16';
+  'mt-4 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white/10 text-body-sm font-semibold transition-colors duration-150 hover:bg-white/16';
 
 /** Each row of a day just pressed comes in 40 ms after the one before */
 const ROW_IN =
@@ -51,12 +50,15 @@ function MarkRow({
   arrives,
   known,
   mark,
+  when,
 }: Readonly<{
   /** Its turn among the rows a press brought; null for those the page had */
   arrives: number | null;
-  /** The viewer's clock is known; until then the time holds its room */
+  /** The viewer's clock is known; until then the day holds its room */
   known: boolean;
   mark: Row;
+  /** Its day, or its time under a pressed day's name */
+  when: string;
 }>) {
   const style =
     arrives === null
@@ -64,6 +66,7 @@ function MarkRow({
       : ({ '--row-delay': `${arrives * 40}ms` } as CSSProperties);
   const classes = arrives === null ? EARLIER_ROW : `${EARLIER_ROW} ${ROW_IN}`;
   const href = showPath(mark.seriesId);
+  const episode = [mark.code, mark.episodeTitle].filter(Boolean).join(' · ');
   return (
     <li className={classes} style={style}>
       <PassPoster
@@ -75,23 +78,16 @@ function MarkRow({
       <span className="flex min-w-0 flex-col">
         <span className={EARLIER_LINE}>
           <Link
-            className="line-clamp-2 min-w-0 text-[15px]/5.5 font-medium hover:underline"
+            className="min-w-0 truncate text-[15px]/5.5 font-medium hover:underline"
             href={href}
             prefetch={false}
           >
             {mark.title}
           </Link>
-          <span className={known ? TIME : `${TIME} invisible`}>
-            {mark.time}
-          </span>
+          <span className={known ? TIME : `${TIME} invisible`}>{when}</span>
         </span>
-        <span className="mt-0.5 flex items-start gap-2 text-white/80">
-          <CodeBadge code={mark.code} size="tile" />
-          {mark.episodeTitle === null ? null : (
-            <span className="line-clamp-2 min-w-0 pt-px text-[13px]/4.5">
-              {mark.episodeTitle}
-            </span>
-          )}
+        <span className="mt-0.5 truncate text-meta text-white/80 tabular-nums">
+          {episode}
         </span>
       </span>
     </li>
@@ -99,8 +95,8 @@ function MarkRow({
 }
 
 /**
- * What came in before the episode on an opened pass's face, by day, or the
- * day pressed in its week, every episode of it
+ * What came in before the episode on an opened pass's face, each with its
+ * day, or the day pressed in its week, every episode of it with its time
  */
 export default function EarlierBlock({
   activity,
@@ -134,13 +130,17 @@ export default function EarlierBlock({
   const left = marks.length - shown.length;
   const { words } = activity;
   const known = now !== null;
-  // The server doesn't know the viewer's days: it draws UTC's, unworded,
-  // which are nearly always as many
-  const days = timelineDays(
+  // The server doesn't know the viewer's days: it holds UTC's room, unsaid
+  const rows = timelineDays(
     shown,
     atOf,
     now ?? newest.at.at,
     known ? viewerTimeZone() : 'UTC',
+  ).flatMap((of) =>
+    of.rows.map((mark) => ({
+      mark,
+      when: day === null ? of.label : mark.time,
+    })),
   );
   const turns = new Map(shown.map(({ key }, index) => [key, index]));
   const arrivesAt = (key: string) => {
@@ -168,7 +168,7 @@ export default function EarlierBlock({
     <section className={`${BLOCK} py-4`} ref={block}>
       <div aria-live="polite">
         {day === null ? (
-          <h3 className="sr-only">{onFace ? words.earlier : words.latest}</h3>
+          <h3 className={TITLE}>{onFace ? words.earlier : words.latest}</h3>
         ) : (
           <div className={EARLIER_LINE}>
             <h3 className={TITLE}>{day.label}</h3>
@@ -177,28 +177,20 @@ export default function EarlierBlock({
         )}
       </div>
       <div key={day?.key ?? 'latest'} ref={list}>
-        {days.map(({ key, label, rows }) => (
-          <div key={key}>
-            {day === null ? (
-              <h4 className={known ? EARLIER_DAY : `${EARLIER_DAY} invisible`}>
-                {label}
-              </h4>
-            ) : null}
-            <ul>
-              {rows.map((mark) => {
-                const arrives = arrivesAt(mark.key);
-                return (
-                  <MarkRow
-                    arrives={arrives}
-                    key={mark.key}
-                    known={known}
-                    mark={mark}
-                  />
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+        <ul className={EARLIER_LIST}>
+          {rows.map(({ mark, when }) => {
+            const arrives = arrivesAt(mark.key);
+            return (
+              <MarkRow
+                arrives={arrives}
+                key={mark.key}
+                known={known}
+                mark={mark}
+                when={when}
+              />
+            );
+          })}
+        </ul>
       </div>
       {left > 0 ? (
         <button className={MORE_BUTTON} onClick={showMore} type="button">

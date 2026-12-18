@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { webCardOf } from '@/lib/connections/passCard';
 import { serviceCardPlan } from '@/lib/connections/serviceCard';
 import { sinceChoices } from '@/lib/connections/syncScope';
+import { atAddress, phoneWallet } from '@/test/phoneWallet';
 import ServicePass from './ServicePass';
 import Wallet from './Wallet';
 
@@ -21,16 +22,24 @@ import Wallet from './Wallet';
  * status poll while a run moves (`useSyncRefresh`).
  */
 
-const { refresh, showToast, syncConnection } = vi.hoisted(() => ({
-  refresh: vi.fn(),
-  showToast: vi.fn(),
-  syncConnection: vi.fn(),
-}));
+const { refresh, router, showToast, syncConnection } = vi.hoisted(() => {
+  const refresh = vi.fn();
+  return {
+    refresh,
+    // One object over every render, as Next's is: the poll's effect reads it
+    router: { refresh },
+    showToast: vi.fn(),
+    syncConnection: vi.fn(),
+  };
+});
 vi.mock('@/lib/connections/actions', () => ({
   disconnectConnection: vi.fn(),
   syncConnection,
 }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
+vi.mock('next/navigation', async () => ({
+  ...(await import('@/test/phoneWallet')).navigation(),
+  useRouter: () => router,
+}));
 vi.mock('@/components/ui/toast/showToast', () => ({ showToast }));
 
 type Sync = NonNullable<ConnectionStatus['sync']>;
@@ -80,8 +89,9 @@ const page = (
     [ConnectionService, ConnectionStatus]
   >;
   const ids = entries.map(([id]) => id);
+  atAddress(ids[0] ?? null);
   return (
-    <Wallet front={ids[0] ?? ''} ids={ids} opened={ids[0] ?? null}>
+    <Wallet ids={ids} opened={ids[0] ?? null}>
       {entries.map(([id, status]) => (
         <ServicePass
           browser="supported"
@@ -159,6 +169,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+phoneWallet();
+
 describe('a pass’s sync, said', () => {
   it('says the last sync’s counts in a status region', async () => {
     await show(netflix({ lastSyncedAt: 1, sync: DONE }));
@@ -230,8 +242,6 @@ describe('the page’s Sync group', () => {
   it('says how far back the first sync read, once it ended', async () => {
     const since = new Date(2026, 7, 15).getTime();
     await show(netflix({ lastSyncedAt: 1, sync: { ...DONE, since } }));
-    const row = within(syncGroup()).getByText('How far back');
-    expect(row).toBeTruthy();
     expect(syncGroup().textContent).toContain('From August 15, 2026 to today.');
     // Only a first sync takes a day (the API's `scopeOf`): no picker to open
     expect(screen.queryByRole('group', { name: 'How far back' })).toBeNull();
@@ -239,7 +249,7 @@ describe('the page’s Sync group', () => {
 
   it('has no How far back once a later run replaced the first', async () => {
     await show(netflix({ lastSyncedAt: 1, sync: DONE }));
-    expect(within(syncGroup()).queryByText('How far back')).toBeNull();
+    expect(within(syncGroup()).queryByText(/^From /)).toBeNull();
   });
 
   it('counts a run only once it ended', async () => {
@@ -272,6 +282,28 @@ describe('Sync now', () => {
       fireEvent.click(syncNow());
     });
     expect(syncConnection).toHaveBeenCalledTimes(1);
+    expect(showToast).toHaveBeenCalledWith(
+      expect.objectContaining({ tone: 'error' }),
+    );
+  });
+
+  it('says Syncing now from the press on, and takes it back when it fails', async () => {
+    let answer = (_: unknown) => {};
+    syncConnection.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    await show(netflix({ lastSyncedAt: 1, sync: DONE }), 'admin');
+    expect(screen.queryByText('Syncing now')).toBeNull();
+    await act(async () => {
+      fireEvent.click(syncNow());
+    });
+    expect(screen.getAllByText('Syncing now').length).toBeGreaterThan(0);
+    expect(syncNow().getAttribute('aria-busy')).toBe('true');
+    await act(async () => answer({ error: 'failed', ok: false }));
+    expect(screen.queryByText('Syncing now')).toBeNull();
+    expect(syncNow().getAttribute('aria-busy')).not.toBe('true');
     expect(showToast).toHaveBeenCalledWith(
       expect.objectContaining({ tone: 'error' }),
     );
@@ -429,6 +461,7 @@ describe('the run’s poll', () => {
     expect(spoken()).toBe(
       'The last sync stopped before it finished. The next one picks up where it stopped.',
     );
+    expect(syncGroup().textContent).toContain('stopped before it finished');
     const button = syncNow();
     expect(button.hasAttribute('disabled')).toBe(false);
     expect(button.getAttribute('aria-disabled')).not.toBe('true');

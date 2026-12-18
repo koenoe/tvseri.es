@@ -8,56 +8,67 @@ import PageSyncGroup from './PageSyncGroup';
 import { GROUP, LINE, ROW, TITLE } from './pageGroups';
 
 /**
- * A pass's page (`passes-spec` §1.3), opened in place under the wallet: To
- * review where there are entries, the sync and how far back, the account.
- * The latest marks aren't here on the web: Brought in beside it shows them.
+ * The blocks under an opened service's pass, in order: To review where
+ * there are entries, what came in earlier, the sync and how far back, then
+ * the account with Disconnect. A part with nothing to show isn't there.
  */
 export default function PassPage({
   card,
+  earlier,
   notThisShow,
   onDisconnected,
   review,
   since,
-  syncing,
 }: Readonly<{
   card: Readonly<
-    Pick<AppConnectionCard, 'profile' | 'state' | 'sync' | 'syncNow'>
+    Pick<
+      AppConnectionCard,
+      'id' | 'profile' | 'scope' | 'state' | 'sync' | 'syncNow'
+    >
   >;
+  earlier: ReactNode;
   /** The titles later syncs won't match (server-rendered) */
   notThisShow: ReactNode;
   onDisconnected: () => void;
   /** To review (server-rendered), only with entries */
   review: ReactNode;
-  /** How far back the first sync read (`pageSince`); null when not known */
+  /** How far back the first sync read; null when not known */
   since: ComponentProps<typeof PageSyncGroup>['since'];
-  syncing: boolean;
 }>) {
+  const syncNow = card.syncNow !== null;
+  const signedOut = card.state === 'signed-out';
+  // How far back and a first sync's run are the face's own
+  const onFace =
+    card.state === 'wait' &&
+    (card.scope !== null || card.sync?.running !== null);
   return (
     <>
       {review}
-      {card.sync ? (
+      {earlier}
+      {card.sync && !onFace ? (
         <PageSyncGroup
+          service={card.id}
+          signedOut={signedOut}
           since={since}
           sync={card.sync}
-          syncing={syncing}
-          syncNow={card.syncNow !== null}
+          syncNow={syncNow}
         />
       ) : null}
-      {card.profile ? (
-        <section className={GROUP}>
+      <section className={GROUP}>
+        {card.profile ? (
           <div className={ROW}>
             <div className="flex min-w-0 flex-col">
               <h3 className={TITLE}>{card.profile.title}</h3>
               <p className={LINE}>{card.profile.line}</p>
             </div>
           </div>
-        </section>
-      ) : null}
-      {notThisShow}
-      <ServiceAccountActions
-        onDisconnected={onDisconnected}
-        signedOut={card.state === 'signed-out'}
-      />
+        ) : null}
+        {notThisShow}
+        <ServiceAccountActions
+          onDisconnected={onDisconnected}
+          signedOut={signedOut}
+        />
+      </section>
     </>
   );
 }

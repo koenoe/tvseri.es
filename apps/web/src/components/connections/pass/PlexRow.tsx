@@ -6,9 +6,10 @@ import { showToast } from '@/components/ui/toast/showToast';
 import { createPlexUrl } from '@/lib/connections/actions';
 import { PLEX_ERROR_TEXT } from '@/lib/connections/plexCopy';
 import { appToggleId, oweAppFocus, takeOwedFocus } from '../appToggleId';
-import usePlexHint from '../usePlexHint';
 import AppRow from './AppRow';
 import { cancelArrival, expectArrival } from './arrival';
+
+const PLEX_ID = appToggleId('plex');
 
 /**
  * Plex not linked: its row under Media server. A press creates the URL in
@@ -27,7 +28,6 @@ export default function PlexRow({
   toast: string;
 }>) {
   const [pending, startTransition] = useTransition();
-  usePlexHint('none');
   const create = () =>
     startTransition(async () => {
       // Before the write: its refresh may bring the pass before it answers,
@@ -47,7 +47,7 @@ export default function PlexRow({
       app="plex"
       dot={pending ? 'running' : null}
       // Where the pass's head was: a link to Plex's toggle still finds it
-      id={appToggleId('plex')}
+      id={PLEX_ID}
       name={name}
       onPress={create}
       pending={pending}

@@ -38,6 +38,7 @@ const CANCEL_CLASS: Readonly<Record<Tone, string | undefined>> = {
 export default function ConfirmRow({
   children,
   choice = null,
+  className,
   confirm,
   onCancel,
   onConfirm,
@@ -47,6 +48,8 @@ export default function ConfirmRow({
   children: ReactNode;
   /** An option that goes with the confirm, under the question */
   choice?: ReactNode;
+  /** Its own ground and air, where it stands in a block with one (an opened pass's) */
+  className?: string;
   confirm: string;
   onCancel: () => void;
   onConfirm: () => void;
@@ -61,10 +64,14 @@ export default function ConfirmRow({
   const leaving = !useIsPresent();
   // On their own line, the pills sit right; a phone wraps them as before
   const cancelClass = cn(CANCEL_CLASS[tone], choice && 'md:ml-auto');
+  const classes = cn(
+    'flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[36px] bg-white/5 p-4 text-meta text-white/80',
+    className,
+  );
   return (
     <m.div
       aria-labelledby={questionId}
-      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[36px] bg-white/5 p-4 text-meta text-white/80"
+      className={classes}
       inert={leaving}
       role="group"
       {...MOTION}

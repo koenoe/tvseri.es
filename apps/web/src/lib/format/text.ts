@@ -7,3 +7,7 @@ import { formatCappedCount } from '@/lib/formatCount';
  */
 export const pluralCapped = (count: number, one: string, many?: string) =>
   `${formatCappedCount(count)} ${pluralNoun(count, one, many)}`;
+
+/** "All 10 out" in the middle of a line: "all 10 out" */
+export const lowerFirst = (text: string): string =>
+  text.charAt(0).toLowerCase() + text.slice(1);

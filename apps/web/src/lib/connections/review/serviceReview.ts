@@ -72,20 +72,25 @@ export const reviewProblems = (
 /** An episode the service never saw finished, with a later one started after it */
 export type LooksWatchedItem = ReviewItem &
   Readonly<{
+    /** "S02E02" */
+    code: string;
     /** As a fix's toast names it: "This City Is Ours S02E02" */
     label: string;
     /** Exactly its episode: Mark watched needs no question */
     pick: Extract<ReviewPick, Readonly<{ kind: 'episode' }>>;
-    /** "Looks watched: you started episode 3 after it" */
+    /** Under the group's name: "You started episode 3 after it" */
+    reason: string;
+    series: string;
+    /** On its own: "Looks watched: you started episode 3 after it" */
     why: string;
   }>;
 
-/** The later episode by its number in the same season, else by its code */
+/** "started episode 3 after it": the later episode by its number in the same season, else by its code */
 const startedAfter = (
   episode: Readonly<{ seasonNumber: number }>,
   after: NonNullable<ConnectionUnresolved['after']>,
 ) =>
-  `Looks watched: you started ${
+  `started ${
     after.seasonNumber === episode.seasonNumber
       ? `episode ${after.episodeNumber}`
       : episodeCode(after)
@@ -109,6 +114,7 @@ export const looksWatchedItems = (
     }
     return [
       {
+        code: episodeCode(episode),
         indexes: [index],
         key: `lw:${entry.key}`,
         label: pickedEpisodeLabel(series, episode),
@@ -118,12 +124,14 @@ export const looksWatchedItems = (
           seasonNumber: episode.seasonNumber,
           seriesId: series.id,
         },
+        reason: `You ${startedAfter(episode, after)}`,
+        series: series.title,
         title: rowLabel({
           episode: String(episode.episodeNumber),
           season: String(episode.seasonNumber),
           title: series.title,
         }),
-        why: startedAfter(episode, after),
+        why: `Looks watched: you ${startedAfter(episode, after)}`,
       },
     ];
   });

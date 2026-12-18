@@ -1,89 +1,146 @@
-import type { ReactNode } from 'react';
+import {
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  useCallback,
+} from 'react';
 
-import ExpandChevron from '@/components/ui/icon/ExpandChevron';
+import { chevronRightGlyph } from '@/components/ui/icon/glyphs';
+import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
-import { takeOwedFocus } from '../appToggleId';
+import { connectedAppHref } from '@/lib/connections/connectedAppHref';
+import type { AppBrand } from '@/lib/connections/services';
+import { isPlainClick } from '@/lib/navigation/isPlainClick';
+import { appToggleId, takeOwedFocus } from '../appToggleId';
+import { useIsOpen, type WalletSlot } from './WalletContext';
 
-/** The head's button opens the pass's page in place, under the wallet */
-export type PassToggle = Readonly<{
-  /** Down where the page opens under it; none on a head behind */
-  chevron: boolean;
-  /** The page's id */
-  controls: string;
-  expanded: boolean;
+/** The whole pass opens it (and puts it back): a link, so a new tab works */
+export type PassLink = Readonly<{
+  app: AppBrand;
+  href: string;
   /** Where focus goes when the pass's own content leaves (`appToggleId`) */
   id: string;
-  onToggle: () => void;
+  onPress: () => void;
+  /** A press is likely: its page is drawn ahead of it */
+  prepare: () => void;
 }>;
 
-/**
- * The pass's head, 96 tall: the tile, the name, one thing in the right
- * slot, the chevron, and the status line across under them. The whole head
- * is the button (its `::after` covers it); the slot's own button (Connect
- * again) sits above it, a sibling, never inside.
- */
-export default function PassHead({
-  alone = false,
-  name,
-  slot = null,
-  status,
-  tile,
-  toggle = null,
-}: Readonly<{
-  /** Nothing under the head: 26 below it, so the pass is 122 */
-  alone?: boolean;
-  name: string;
-  slot?: ReactNode;
-  status: ReactNode;
-  tile: ReactNode;
-  /** Null where the pass opens nothing (the welcome) */
-  toggle?: PassToggle | null;
-}>) {
-  const classes = cn(
-    'relative grid h-24 grid-cols-[44px_minmax(0,1fr)_auto_auto] grid-rows-[44px_24px] gap-x-3 gap-y-1.5 px-4 pt-4',
-    alone && 'mb-6.5',
+/** Null where passes don't open (the welcome, one not in the stack yet) */
+export const passLinkOf = (
+  slot: WalletSlot | null,
+  id: AppBrand,
+): PassLink | null =>
+  slot?.press
+    ? {
+        app: id,
+        href: connectedAppHref(id),
+        id: appToggleId(id),
+        onPress: slot.press,
+        prepare: slot.prepare,
+      }
+    : null;
+
+/** Covers the pass (its `::after`); what can be pressed on it sits above */
+const LINK =
+  'block truncate text-title-3 text-white outline-none after:absolute after:inset-0';
+
+function HeadLink({ link, name }: Readonly<{ link: PassLink; name: string }>) {
+  const { app, href, id, onPress, prepare } = link;
+  const expanded = useIsOpen(app);
+  const press = useCallback(
+    (event: MouseEvent) => {
+      if (isPlainClick(event)) {
+        event.preventDefault();
+        onPress();
+      }
+    },
+    [onPress],
   );
-  const label = (
-    <span className="block truncate text-title-3 text-white">{name}</span>
+  const near = useCallback(
+    (event: PointerEvent) => {
+      if (event.pointerType === 'mouse' || event.type === 'pointerdown') {
+        prepare();
+      }
+    },
+    [prepare],
   );
   return (
-    <div className={classes}>
-      <span className="row-start-1 flex">{tile}</span>
-      {toggle ? (
-        <button
-          aria-controls={toggle.chevron ? toggle.controls : undefined}
-          aria-expanded={toggle.chevron ? toggle.expanded : undefined}
-          className="row-start-1 min-w-0 self-center text-left after:absolute after:inset-0 after:rounded-t-[22px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-white"
-          id={toggle.id}
-          onClick={toggle.onToggle}
-          // A link landing from a row draws this head anew: focus owed to
-          // it comes here
-          ref={takeOwedFocus}
-          type="button"
-        >
-          {label}
-        </button>
-      ) : (
-        <h3 className="row-start-1 min-w-0 self-center">{label}</h3>
-      )}
-      {slot ? (
-        <span className="relative row-start-1 ml-2 flex items-center self-center">
-          {slot}
-        </span>
-      ) : (
-        <span />
-      )}
-      {toggle?.chevron ? (
-        <ExpandChevron
-          // contrast-exempt: a decorative chevron; the button names it
-          className="pointer-events-none row-start-1 ml-1 self-center text-white/40"
-          open={toggle.expanded}
-          size={14}
-        />
-      ) : (
-        <span />
-      )}
-      {status}
+    <a
+      aria-expanded={expanded}
+      className={LINK}
+      draggable={false}
+      href={href}
+      id={id}
+      onClick={press}
+      onFocus={prepare}
+      onPointerDown={near}
+      onPointerEnter={near}
+      // A link landing from a row draws this head anew: focus owed to it
+      // comes here
+      ref={takeOwedFocus}
+    >
+      {name}
+    </a>
+  );
+}
+
+/** Which way the pass goes, from 1280 */
+function Chevron({ app }: Readonly<{ app: AppBrand }>) {
+  const open = useIsOpen(app);
+  const chevron = cn(
+    'ml-2 flex-none text-white/60 transition-[rotate] duration-240 max-xl:hidden',
+    open && 'rotate-180',
+  );
+  return <Icon className={chevron} glyph={chevronRightGlyph} size={16} />;
+}
+
+/**
+ * The pass's head, 72 tall, the same at rest, moving and opened: the logo,
+ * the name with the status under it, and a button only where it needs the
+ * member (Connect again, Review), which leaves as the pass opens. From 1280
+ * the list's chevron says which way its pass goes.
+ */
+export default function PassHead({
+  action = null,
+  link = null,
+  name,
+  status,
+  tile,
+}: Readonly<{
+  action?: ReactNode;
+  /** Null where the pass opens nothing (the welcome, the panel's own) */
+  link?: PassLink | null;
+  name: string;
+  status: ReactNode;
+  tile: ReactNode;
+}>) {
+  return (
+    <div className="grid h-18 grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-4 rounded-t-[22px] px-4 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-white">
+      {tile}
+      <div className="min-w-0">
+        {link ? (
+          <h3>
+            <HeadLink link={link} name={name} />
+          </h3>
+        ) : (
+          <h3
+            className="truncate text-title-3 text-white outline-none"
+            data-pass-name=""
+            tabIndex={-1}
+          >
+            {name}
+          </h3>
+        )}
+        {status}
+      </div>
+      <span className="flex items-center">
+        {action ? (
+          <span className="relative z-1" data-head-action="">
+            {action}
+          </span>
+        ) : null}
+        {link ? <Chevron app={link.app} /> : null}
+      </span>
     </div>
   );
 }

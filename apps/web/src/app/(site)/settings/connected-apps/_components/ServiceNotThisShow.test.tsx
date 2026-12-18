@@ -35,19 +35,22 @@ const GHOSTS = {
   title: 'ghosts',
 };
 
-const draw = (items: ReadonlyArray<typeof TASK>) =>
-  render(
+const draw = (items: ReadonlyArray<typeof TASK>) => {
+  const drawn = render(
     <ServiceProvider service="netflix">
       <ServiceNotThisShow items={items} />
     </ServiceProvider>,
   );
+  const row = screen.queryByRole('button', { name: /^Wrong series/ });
+  if (row) {
+    fireEvent.click(row);
+  }
+  return drawn;
+};
 
 describe('Not this show under a service (HS States 4, step 6)', () => {
-  it('lists each remembered title with the show it isn’t, under a count', () => {
+  it('lists each remembered title with the show it isn’t, once opened', () => {
     draw([TASK, GHOSTS]);
-    expect(
-      screen.getByRole('heading', { name: 'Wrong series 2' }),
-    ).toBeTruthy();
     expect(
       screen.getByText(
         'Netflix titles that later syncs won’t match to these series.',
@@ -75,9 +78,7 @@ describe('Not this show under a service (HS States 4, step 6)', () => {
       title: 'task',
     });
     await waitFor(() =>
-      expect(
-        screen.getByRole('heading', { name: 'Wrong series 1' }),
-      ).toBeTruthy(),
+      expect(screen.getByText('“Ghosts” isn’t Ghosts (2021)')).toBeTruthy(),
     );
   });
 

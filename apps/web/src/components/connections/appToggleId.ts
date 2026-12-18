@@ -31,9 +31,27 @@ export const takeOwedFocus = (node: HTMLElement | null) => {
   if (!node || owed === null || node.id !== owed) {
     return;
   }
-  owed = null;
+  // A pass's face is drawn twice beside the list: the one shown takes it
+  if (node.closest('[inert]') || node.checkVisibility?.() === false) {
+    return;
+  }
   const active = document.activeElement;
   if (active === null || active === document.body) {
     node.focus();
   }
+  if (node.tabIndex >= 0) {
+    owed = null;
+    return;
+  }
+  // A row that can't be pressed, or not yet: the button that takes its place
+  // takes over, if focus is still on it then. Nothing drawn later does
+  return () => {
+    if (document.activeElement === node) {
+      queueMicrotask(() => {
+        owed = null;
+      });
+    } else {
+      owed = null;
+    }
+  };
 };

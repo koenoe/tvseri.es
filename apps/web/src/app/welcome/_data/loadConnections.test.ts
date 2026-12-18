@@ -60,6 +60,17 @@ describe('loadWelcomeConnections', () => {
     expect(connections.services.disney).toBeUndefined();
   });
 
+  it('draws a service that syncs only by hand once linked, and says nothing comes in by itself', async () => {
+    reads.statuses = { disney: { ...LINKED, lastSyncedAt: 5 } };
+    const { foot, services } = await loadWelcomeConnections('token', undefined);
+    expect(services.disney?.card.state).not.toBe('none');
+    expect(foot).toEqual({
+      label: 'Go to Home',
+      line: 'Nothing comes in until Sync now.',
+      primary: false,
+    });
+  });
+
   it('says what the link means at the foot off Chromium too, without its passes', async () => {
     const chromium = await loadWelcomeConnections('token', undefined);
     const phone = await loadWelcomeConnections('token', undefined, {

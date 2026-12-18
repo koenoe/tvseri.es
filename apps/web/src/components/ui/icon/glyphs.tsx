@@ -87,6 +87,11 @@ export const calendarDaysGlyph: Glyph = {
 
 export const checkGlyph: Glyph = { outline: <path d="M20 6 9 17l-5-5" /> };
 
+/** A list with two ticks: entries to review */
+export const checklistGlyph: Glyph = {
+  outline: <path d="M4 6.5l1.5 1.5L8 5M4 16.5L5.5 18 8 15M12 7h8M12 17h8" />,
+};
+
 export const chevronDownGlyph: Glyph = { outline: <path d="m6 9 6 6 6-6" /> };
 
 export const chevronLeftGlyph: Glyph = { outline: <path d="m15 18-6-6 6-6" /> };

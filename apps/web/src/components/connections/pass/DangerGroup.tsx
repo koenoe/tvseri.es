@@ -3,7 +3,7 @@ import { type ReactNode, type Ref, useId } from 'react';
 import ConfirmRow from '../ConfirmRow';
 
 const TRIGGER =
-  'flex min-h-16 w-full cursor-pointer flex-col items-start gap-0.5 rounded-16 bg-white/5 px-4 py-2.5 text-left transition-colors duration-150 hover:bg-white/8';
+  'flex min-h-16 w-full cursor-pointer flex-col items-start justify-center py-2.5 text-left';
 
 /** The confirm's own parts; its question is the group's line */
 type Confirm = Readonly<{
@@ -17,8 +17,8 @@ type Confirm = Readonly<{
 }>;
 
 /**
- * A destructive action as a group on a pass's page (`passes-spec` §1.3,
- * Disconnect): its name in danger over its message, the whole panel the
+ * A destructive action as a row of an opened pass's account block
+ * (Disconnect): its name in danger over its message, the whole row the
  * button. Pressed, it gives way to its confirm, whose question is that same
  * message, so the warning reads once. `confirm` is the caller's open
  * confirm (`useConfirm`), null while it rests.
@@ -46,6 +46,7 @@ export default function DangerGroup({
     return (
       <ConfirmRow
         choice={confirm.choice}
+        className="rounded-none bg-transparent px-0"
         confirm={confirm.label}
         onCancel={confirm.onCancel}
         onConfirm={confirm.onConfirm}
@@ -65,7 +66,10 @@ export default function DangerGroup({
       ref={ref}
       type="button"
     >
-      <span className="text-[15px]/5.5 font-medium text-danger" id={labelId}>
+      <span
+        className="text-[15px]/5.5 font-semibold text-[#ffc4c4]"
+        id={labelId}
+      >
         {label}
       </span>
       <span className="text-meta text-white/80" id={lineId}>

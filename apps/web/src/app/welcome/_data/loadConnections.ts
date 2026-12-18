@@ -23,8 +23,8 @@ import type { WelcomeConnection, WelcomeConnections } from '../_lib/types';
  * (`loadWebPass`, as Connected apps reads them) and recently brought-in
  * series on desktop Chromium.
  * A service whose status didn't answer is a row, as before a link.
- * Manual-sync services (Disney+) stay out of Welcome, matching `serviceOrder`'s
- * `manual: false`.
+ * A service that syncs only by hand (Disney+) isn't offered here: it's there
+ * once linked, as a pass.
  */
 export async function loadWelcomeConnections(
   accessToken: string,
@@ -32,13 +32,10 @@ export async function loadWelcomeConnections(
   options: Readonly<{ includeServices?: boolean }> = {},
 ): Promise<WelcomeConnections> {
   const includeServices = options.includeServices ?? true;
-  const syncable = CONNECTION_SERVICES.filter(
-    (service) => !isManualSync(service),
-  );
-  const [plexStatus, entries] = await Promise.all([
+  const [plexStatus, read] = await Promise.all([
     loadPlexStatus(accessToken),
     Promise.all(
-      syncable.map(async (service) => {
+      CONNECTION_SERVICES.map(async (service) => {
         const loaded = await loadConnectionStatusOrNull(accessToken, service);
         if (!includeServices) {
           // No passes off Chromium, but the foot still reads their state
@@ -52,6 +49,9 @@ export async function loadWelcomeConnections(
       }),
     ),
   ]);
+  const entries = read.filter(
+    ({ card }) => !isManualSync(card.id) || card.state !== 'none',
+  );
   const services: Partial<Record<ConnectionService, WelcomeConnection>> =
     includeServices
       ? Object.fromEntries(
@@ -71,7 +71,12 @@ export async function loadWelcomeConnections(
   return {
     broughtIn,
     foot: historyFoot(
-      entries.map(({ card }) => card),
+      // Nothing keeps coming in by itself from one that syncs by hand
+      entries.map(({ card }) =>
+        isManualSync(card.id) && card.state === 'on'
+          ? { ...card, state: 'wait' }
+          : card,
+      ),
       plexStatus?.connected ?? false,
     ),
     plex: plexStatus

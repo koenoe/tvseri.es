@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useHeaderStore } from './HeaderStoreProvider';
 import { type ScrollTracker, trackScroll } from './headerMode';
+import { HEADER_RESET } from './resetHeader';
 
 const START: ScrollTracker = {
   lastY: 0,
@@ -30,20 +31,20 @@ export default function HeaderScrollTracker() {
 
   useEffect(() => {
     let frame = 0;
+    const scrollNow = () =>
+      document.scrollingElement?.scrollTop ?? window.scrollY;
+    const pathNow = () => window.location.pathname + window.location.search;
 
     const measure = () => {
       frame = 0;
-      const y = document.scrollingElement?.scrollTop ?? window.scrollY;
+      const y = scrollNow();
       if (y === lastY.current) {
         return;
       }
       lastY.current = y;
 
       const previous = tracker.current;
-      const next = trackScroll(previous, {
-        path: window.location.pathname + window.location.search,
-        y,
-      });
+      const next = trackScroll(previous, { path: pathNow(), y });
       tracker.current = next;
 
       if (next.path !== previous.path) {
@@ -51,6 +52,13 @@ export default function HeaderScrollTracker() {
       } else {
         setMode(next.mode);
       }
+    };
+
+    const reset = () => {
+      const y = scrollNow();
+      lastY.current = y;
+      tracker.current = { ...START, lastY: y, path: pathNow(), peakY: y };
+      resetMode();
     };
 
     const schedule = () => {
@@ -61,11 +69,13 @@ export default function HeaderScrollTracker() {
 
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
+    window.addEventListener(HEADER_RESET, reset);
     schedule();
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
+      window.removeEventListener(HEADER_RESET, reset);
     };
   }, [resetMode, setMode]);
 

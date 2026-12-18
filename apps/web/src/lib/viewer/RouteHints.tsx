@@ -31,6 +31,7 @@ export default function RouteHints() {
     }
     drawn.current = pathname;
     applyHtmlHints({
+      app: /[?&]app=(\w+)/.exec(window.location.search)?.[1],
       cardYear: lastCardYear(new Date()),
       extensionMissing: readRuntime() === null,
       keys: HINT_KEYS,

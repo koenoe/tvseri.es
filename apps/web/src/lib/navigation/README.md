@@ -8,6 +8,7 @@ Next keeps visited pages mounted but hidden (React Activity, see `apps/web/READM
 
 - Every history entry gets a random `key` and an index (`__navIndex`) in `history.state`. `pushState` makes a new key and index; `replaceState` keeps both.
 - On `popstate` it compares indices: a lower index is Back. It sets `window.__navIsBack`, read synchronously by `isBackNavigation()`.
+- A Back the page makes itself and has drawn already (an opened pass that closed) stops in that same listener (`keepOwnBacks()`), so the router doesn't draw its whole tree again for it. It has to be there: on `window`, listeners run in the order they were added, capture or not.
 - `getHistoryKey()` returns the current entry's key. Two visits to the same URL are two entries with two keys, so per-entry state never mixes.
 
 Used to restore state on Back, from module-level maps keyed by history key:

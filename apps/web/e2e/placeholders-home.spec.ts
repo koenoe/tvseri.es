@@ -1,6 +1,7 @@
 import { SETUP_PARTS, type SetupPart } from '@tvseri.es/schemas';
 import { SETUP_HINT_KEY } from '@/lib/viewer/setupHintKey';
 import { SLOT_HINT_KEY, WEEK_HINT_KEY } from '../src/lib/viewer/htmlHints';
+import { storedHint } from './helpers/hints';
 import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
 import {
@@ -320,13 +321,6 @@ const topOf = async (page: Page) => {
     .toBe(true);
   return top;
 };
-
-/** A hint Home stored for the next first paint (`persistHomeHint`) */
-const storedHint = (page: Page, key: string) =>
-  page.evaluate((k) => {
-    const raw = window.localStorage.getItem(k);
-    return raw ? (JSON.parse(raw) as Readonly<Record<string, unknown>>) : null;
-  }, key);
 
 /** What the page stored as the slot's last drawing */
 const drawnSlot = async (page: Page) =>

@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 import { loadPlexStatus } from '@/lib/connections/loadPlex';
 import { loadConnectionStatuses } from '@/lib/connections/loadStatuses';
-import { rowSyncFacts } from '@/lib/connections/rowSync';
+import { rowSyncFacts } from '@/lib/connections/rowSyncFacts';
 import {
   browserFactsFrom,
   browserSupport,

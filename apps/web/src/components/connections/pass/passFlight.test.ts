@@ -1,0 +1,230 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createPassFlight, type PassFlight } from './passFlight';
+
+const scrollTo = vi.fn();
+let flight: PassFlight;
+let root: HTMLElement;
+
+const pass = (id: string) => `
+  <div data-pass-page="${id}"></div>
+  <div data-wallet-pass="${id}"><article></article></div>`;
+
+const size = (width: number, height: number) => {
+  vi.stubGlobal('innerWidth', width);
+  vi.stubGlobal('innerHeight', height);
+};
+
+/** The stack in a window this wide; reduced motion lands at once */
+const stack = (width: number, { still = false } = {}) => {
+  size(width, 800);
+  vi.stubGlobal('matchMedia', (query: string) => {
+    const rem = /width >= ([\d.]+)rem/.exec(query)?.[1];
+    return { matches: rem ? width >= Number(rem) * 16 : still };
+  });
+  document.body.innerHTML = `<section data-connected-apps><div data-wallet="stack">${pass('netflix')}${pass('bbc')}</div></section>`;
+  root = document.querySelector<HTMLElement>('[data-wallet]') as HTMLElement;
+  flight = createPassFlight(root, {
+    landed: vi.fn(),
+    open: vi.fn(),
+    shut: vi.fn(),
+  });
+};
+
+beforeEach(() => {
+  scrollTo.mockReset();
+  vi.stubGlobal('scrollTo', scrollTo);
+  Element.prototype.animate ??= vi.fn();
+});
+
+afterEach(() => {
+  flight.stop();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('passFlight', () => {
+  // A Disconnect: the list never moved beside the panel, so nor does the page
+  it.each([
+    [1440, 0],
+    [390, 1],
+  ])(
+    'at %i, an open pass that is gone scrolls the page %i times',
+    (width, times) => {
+      stack(width, { still: true });
+      flight.go('netflix');
+      root.querySelector('[data-wallet-pass="netflix"]')?.remove();
+      scrollTo.mockClear();
+      flight.go(null);
+      expect(root.dataset.wallet).toBe('stack');
+      expect(scrollTo).toHaveBeenCalledTimes(times);
+    },
+  );
+
+  // A read after a write lays the page out again, in the press itself
+  it.each([390, 1440])(
+    'at %i, a press reads the page as it lies, before it writes anything',
+    (width) => {
+      stack(width);
+      const order: string[] = [];
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+        () => {
+          order.push('read');
+          return new DOMRect();
+        },
+      );
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
+        () => {
+          order.push(root.dataset.wallet === 'stack' ? 'read' : 'late');
+          return 94;
+        },
+      );
+      flight.start('netflix');
+      expect(root.dataset.wallet).toBe('moving');
+      expect(order).toContain('read');
+      expect(order).not.toContain('late');
+    },
+  );
+
+  it('a press on one whose page isn’t drawn waits for it', () => {
+    stack(390);
+    root.querySelector('[data-pass-page="bbc"]')?.remove();
+    flight.start('bbc');
+    expect(root.dataset.wallet).toBe('stack');
+    flight.go('bbc');
+    expect(root.dataset.wallet).toBe('moving');
+  });
+
+  // React puts the line in and out around a press: counted, the blocks of a
+  // service came a step later than Plex's, and closed at another time
+  it('a line only a reader hears takes no block’s turn', () => {
+    stack(390);
+    const page = root.querySelector('[data-pass-page="netflix"]');
+    if (page) {
+      page.innerHTML =
+        '<div data-pass-blocks><p class="sr-only"></p><section></section></div>';
+    }
+    flight.start('netflix');
+    expect(page?.querySelector('p')?.style.transform).toBe('');
+    expect(page?.querySelector('section')?.style.transform).not.toBe('');
+  });
+
+  // Laid out, so going back shows it and lays nothing out; inert, as it is unseen
+  it('an open pass keeps the others laid out, inert until it goes back', async () => {
+    stack(390, { still: true });
+    flight.start('netflix');
+    const other = root.querySelector('[data-wallet-pass="bbc"]');
+    expect(other?.hasAttribute('data-kept')).toBe(true);
+    await vi.waitFor(() => expect(other?.hasAttribute('inert')).toBe(true));
+    const open = root.querySelector('[data-wallet-pass="netflix"]');
+    expect(open?.hasAttribute('inert')).toBe(false);
+    flight.start(null);
+    await vi.waitFor(() => expect(other?.hasAttribute('inert')).toBe(false));
+  });
+
+  it('a pass that streams in under one a link opened is out of reach too', async () => {
+    stack(390);
+    flight.stop();
+    root.dataset.wallet = 'open';
+    root.querySelector('[data-wallet-pass]')?.toggleAttribute('data-on', true);
+    flight = createPassFlight(root, {
+      landed: vi.fn(),
+      open: vi.fn(),
+      shut: vi.fn(),
+    });
+    const bbc = root.querySelector('[data-wallet-pass="bbc"]');
+    await vi.waitFor(() => expect(bbc?.hasAttribute('inert')).toBe(true));
+    root.insertAdjacentHTML('beforeend', pass('prime'));
+    flight.cover();
+    const late = root.querySelector('[data-wallet-pass="prime"]');
+    await vi.waitFor(() => expect(late?.hasAttribute('inert')).toBe(true));
+  });
+
+  it('another pass pressed mid-flight: its page is let go at once, not once it lands', async () => {
+    stack(1440);
+    flight.go('netflix');
+    const page = root.querySelector('[data-pass-page="bbc"]');
+    await vi.waitFor(() => expect(page?.hasAttribute('inert')).toBe(true));
+    flight.go('bbc');
+    await vi.waitFor(() => expect(page?.hasAttribute('inert')).toBe(false), {
+      interval: 5,
+    });
+    expect(root.dataset.wallet).toBe('moving');
+  });
+
+  it('a phone’s toolbar coming or going leaves a pass moving; another width lands it', () => {
+    stack(390);
+    flight.go('netflix');
+    size(390, 860);
+    flight.fit();
+    expect(root.dataset.wallet).toBe('moving');
+    size(844, 390);
+    flight.fit();
+    expect(root.dataset.wallet).toBe('open');
+  });
+
+  describe('a pull at 390', () => {
+    const ask = { landed: vi.fn(), open: vi.fn(), shut: vi.fn() };
+    const touch = (type: string, at: number, y: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, {
+        timeStamp: { value: at },
+        touches: {
+          value: type === 'touchend' ? [] : [{ clientX: 100, clientY: y }],
+        },
+      });
+      root.dispatchEvent(event);
+      return event;
+    };
+    /** How far the other one is out of the way */
+    const other = () =>
+      root.querySelector<HTMLElement>('[data-wallet-pass="bbc"]')?.style
+        .transform;
+
+    beforeEach(() => {
+      stack(390, { still: true });
+      flight.stop();
+      flight = createPassFlight(root, ask);
+      flight.go('netflix');
+      vi.clearAllMocks();
+    });
+
+    it('moves the pass with the finger, and let go past half puts it back', () => {
+      touch('touchstart', 0, 100);
+      expect(touch('touchmove', 10, 104).defaultPrevented).toBe(false);
+      expect(root.dataset.wallet).toBe('open');
+      expect(touch('touchmove', 20, 120).defaultPrevented).toBe(true);
+      expect(root.dataset.wallet).toBe('moving');
+      const from = other();
+      touch('touchmove', 30, 240);
+      expect(other()).not.toBe(from);
+      touch('touchend', 200, 0);
+      expect(ask.shut).toHaveBeenCalledOnce();
+    });
+
+    it('let go short of it, the pass stays open', () => {
+      touch('touchstart', 0, 100);
+      touch('touchmove', 20, 120);
+      touch('touchmove', 30, 130);
+      touch('touchend', 200, 0);
+      expect(ask.shut).not.toHaveBeenCalled();
+      expect(ask.open).not.toHaveBeenCalled();
+    });
+
+    it('a pull up is the page’s own scroll', () => {
+      touch('touchstart', 0, 300);
+      expect(touch('touchmove', 20, 200).defaultPrevented).toBe(false);
+      expect(root.dataset.wallet).toBe('open');
+    });
+
+    it('caught on its way back and let go near its place, it opens again', () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: false }));
+      flight.go(null);
+      touch('touchstart', 0, 100);
+      touch('touchmove', 20, 120);
+      touch('touchend', 200, 0);
+      expect(ask.open).toHaveBeenCalledExactlyOnceWith('netflix');
+    });
+  });
+});

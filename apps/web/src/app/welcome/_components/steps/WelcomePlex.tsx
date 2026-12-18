@@ -3,7 +3,7 @@
 import MediaServerGroup from '@/components/connections/MediaServerGroup';
 import PlexPass from '@/components/connections/pass/PlexPass';
 import PlexRow from '@/components/connections/pass/PlexRow';
-import Wallet from '@/components/connections/pass/Wallet';
+import StillWallet from '@/components/connections/pass/StillWallet';
 import { isLinkedPlexCard } from '@/lib/connections/plexPassView';
 
 import type { WelcomeConnections } from '../../_lib/types';
@@ -22,17 +22,18 @@ export const linkedPlexOf = (connections: WelcomeConnections) => {
     : null;
 };
 
+const PLEX = ['plex'] as const;
+
 /**
- * Plex's pass off desktop Chromium, linked: the wallet's only pass, still
- * (no page: its face carries the URL and steps, the fix, the switch), so
- * a link made here lands in front (`arrival`)
+ * Plex's pass off desktop Chromium, linked: the stack's only pass. Nothing
+ * opens here: its face carries the URL and steps, or the fix
  */
 export function WelcomePlexWallet({ connections }: Props) {
   const plex = linkedPlexOf(connections);
   return plex ? (
-    <Wallet front="plex" ids={['plex']} still>
+    <StillWallet ids={PLEX}>
       <PlexPass card={plex.card} lastReceivedAt={plex.lastReceivedAt} />
-    </Wallet>
+    </StillWallet>
   ) : null;
 }
 

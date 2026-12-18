@@ -10,14 +10,12 @@ import type { LinkedPlexCard, PlexZone } from '@/lib/connections/plexPassView';
 import SetupSteps from '../SetupSteps';
 import UrlField from '../UrlField';
 import type usePlexUrl from '../usePlexUrl';
-import LastLine from './LastLine';
-import LiveZone from './LiveZone';
+import LiveZone, { type DayPick } from './LiveZone';
 import { PassZone } from './Pass';
-import PlexPauseRow from './PlexPauseRow';
 
 type Url = ReturnType<typeof usePlexUrl>;
 
-/** The URL field, on the pass or its page: masked until Show */
+/** The URL field, on the pass or in its block: masked until Show */
 export function PlexUrlField({
   prefix,
   url,
@@ -38,7 +36,7 @@ export function PlexUrlField({
  * A refused URL's fix: Create a new URL, white, ringed once as it appears
  * (`passes-spec` §3), then the three steps, dimmed until there's a URL
  */
-export function PlexFix({
+function PlexFix({
   fresh,
   label,
   onFix,
@@ -84,17 +82,16 @@ export function PlexFix({
 
 /**
  * Plex's face under its head (`passes-spec` §1.1, §1.7): the URL and its
- * steps while waiting, the fix for a refused URL, the switch and the last
- * scrobble while paused, the last scrobble and the week while live. Null
- * for the head alone. A function, so the head knows when it is alone.
+ * steps while waiting, the fix for a refused URL, the last scrobble and the
+ * week while live or paused.
  */
 export default function plexZoneBody({
   card,
   fix,
   fresh,
   onRung,
-  paused,
-  togglePause,
+  opened,
+  pick,
   url,
   zone,
 }: Readonly<{
@@ -102,8 +99,9 @@ export default function plexZoneBody({
   fix: Readonly<{ onFix: () => void; pending: boolean }>;
   fresh: boolean;
   onRung: () => void;
-  paused: boolean;
-  togglePause: () => void;
+  /** On an opened pass: its week and its title can be pressed */
+  opened: boolean;
+  pick: DayPick;
   url: Url;
   zone: PlexZone;
 }>): ReactNode {
@@ -133,24 +131,14 @@ export default function plexZoneBody({
           />
         </PassZone>
       );
-    case 'paused': {
-      const last = card.lastWatched;
-      return (
-        <PassZone>
-          <PlexPauseRow
-            onToggle={togglePause}
-            paused={paused}
-            words={card.options.pause}
-          />
-          {last ? <LastLine className="mt-4" last={last} /> : null}
-        </PassZone>
-      );
-    }
     case 'live':
       return card.lastWatched || card.week ? (
-        <PassZone>
-          <LiveZone last={card.lastWatched} week={card.week} />
-        </PassZone>
+        <LiveZone
+          last={card.lastWatched}
+          opened={opened}
+          pick={opened ? pick : null}
+          week={card.week}
+        />
       ) : null;
     default:
       return null;

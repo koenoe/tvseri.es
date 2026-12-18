@@ -1,10 +1,17 @@
 import {
   CONNECTION_SERVICES,
   type ConnectionService,
+  isManualSync,
 } from '@tvseri.es/schemas';
 
 import type { ServiceStatuses } from '@/lib/connections/connectedAppsLine';
-import { rowSyncFacts } from '@/lib/connections/rowSync';
+import { firstSyncWords } from '@/lib/connections/passWords';
+import {
+  type StatusFacts,
+  serviceStateFrom,
+} from '@/lib/connections/serviceState';
+import { SIGNED_OUT_STATUS } from '@/lib/connections/services/copy';
+import { isSyncing, syncStopped } from '@/lib/connections/syncState';
 
 /**
  * One service as the extension shows it (`GET /settings/connections`): linked,
@@ -27,34 +34,64 @@ export type ExtensionConnections = Readonly<{
 }>;
 
 /**
+ * A linked service in the popup's words: the key words first, whole without
+ * a moment, as the popup has no clock of the site's to word one with
+ */
+function linkedWords(
+  service: ConnectionService,
+  status: StatusFacts,
+): Readonly<{ problem: boolean; words: string }> {
+  if (status.status === 'signed-out') {
+    return { problem: true, words: SIGNED_OUT_STATUS };
+  }
+  if (syncStopped(status.sync)) {
+    return { problem: true, words: 'Sync stopped' };
+  }
+  if (status.lastSyncedAt === null && isSyncing(status.sync)) {
+    return { problem: false, words: firstSyncWords(status.sync) };
+  }
+  // A manual-sync service syncs only at Sync now: never Syncing
+  if (isManualSync(service)) {
+    return {
+      problem: false,
+      words:
+        status.lastSyncedAt === null
+          ? 'Never synced · manual sync'
+          : 'Synced · manual sync',
+    };
+  }
+  if (serviceStateFrom(status, false, 'present') === 'wait') {
+    return { problem: false, words: firstSyncWords(status.sync) };
+  }
+  const { profileName } = status;
+  return {
+    problem: false,
+    words: profileName ? `Syncing · ${profileName}` : 'Syncing',
+  };
+}
+
+/**
  * The signed-in member's services for the extension's popup and toolbar
- * icon, worded once, here, from the statuses the cards read. A line with a
- * moment (a manual-sync service's last sync) drops it: the extension has
- * no clock of the site's to word it with.
+ * icon, worded once, here, from the statuses the passes read
  */
 export function extensionConnections(
   statuses: ServiceStatuses,
 ): ExtensionConnections {
-  const facts = rowSyncFacts(statuses);
   const services = Object.fromEntries(
     CONNECTION_SERVICES.map((service): [string, ExtensionConnection] => {
-      const fact = facts[service];
-      if (!fact) {
+      const status = statuses[service];
+      if (!status) {
         return [service, null];
       }
-      if (!fact.linked) {
+      if (!status.connected) {
         return [service, { linked: false }];
       }
       return [
         service,
         {
           linked: true,
-          problem: fact.tone === 'problem',
-          profile: statuses[service]?.profileName ?? null,
-          words:
-            fact.at === undefined
-              ? fact.words
-              : `${fact.words.trimEnd()}${fact.after ?? ''}`,
+          ...linkedWords(service, status),
+          profile: status.profileName ?? null,
         },
       ];
     }),

@@ -13,8 +13,8 @@ import {
   HINT_KEYS,
   LIBRARY_HINT_KEY,
   LIBRARY_HINT_VERSION,
-  PLEX_HINT_KEY,
-  PLEX_HINT_VERSION,
+  PASSES_HINT_KEY,
+  PASSES_HINT_VERSION,
   PROMPT_HINT_KEY,
   PROMPT_HINT_VERSION,
   SHELVES_HINT_KEY,
@@ -51,6 +51,7 @@ function run(
     noStorage?: boolean;
     year?: number;
     /** The newest year with a share card (`lastCardYear`) */
+    app?: string;
     cardYear?: number;
     /** No extension can answer this page (`readRuntime` is null) */
     extensionMissing?: boolean;
@@ -90,6 +91,7 @@ function run(
           removeItem: (key: string) => void removed.push(key),
         };
   applyHtmlHints({
+    app: options.app,
     cardYear: options.cardYear ?? 2025,
     extensionMissing: options.extensionMissing ?? false,
     keys: HINT_KEYS,
@@ -199,7 +201,7 @@ describe('show library hint (the first-tracking prompt)', () => {
     expect(result.attributes).toEqual({});
     expect(result.removed).toEqual([
       LIBRARY_HINT_KEY,
-      PLEX_HINT_KEY,
+      PASSES_HINT_KEY,
       WEEK_HINT_KEY,
       SLOT_HINT_KEY,
       CIRCLE_HINT_KEY,
@@ -273,50 +275,49 @@ describe('Your circle hint', () => {
   });
 });
 
-const plexHint = (over: Record<string, unknown> = {}) =>
-  JSON.stringify({ s: 'on', u: 'kit', v: PLEX_HINT_VERSION, ...over });
+const passesHint = (over: Record<string, unknown> = {}) =>
+  JSON.stringify({ n: 3, p: 1, u: 'kit', v: PASSES_HINT_VERSION, ...over });
 
-describe('Plex card hint', () => {
-  it('sets the state on the Plex route', () => {
-    expect(
-      run('/settings/connected-apps', { stored: plexHint() }).attributes,
-    ).toEqual({ 'data-plex': 'on' });
-    expect(
-      run('/settings/connected-apps/', { stored: plexHint({ s: 'wait' }) })
-        .attributes,
-    ).toEqual({ 'data-plex': 'wait' });
+describe('Passes hint', () => {
+  const at = (stored: string | null, options = {}) =>
+    run('/settings/connected-apps', { stored, ...options }).attributes;
+
+  it('says how many were connected, and that Plex was one', () => {
+    expect(at(passesHint())).toEqual({ 'data-passes': 3, 'data-plex': '' });
+    expect(at(passesHint({ n: 0, p: undefined }))).toEqual({
+      'data-passes': 0,
+    });
   });
 
-  it('is keyed by the viewer and the version, and ignores junk', () => {
-    expect(
-      run('/settings/connected-apps', {
-        cookie: `${COOKIE}=rae`,
-        stored: plexHint(),
-      }).attributes,
-    ).toEqual({});
-    expect(
-      run('/settings/connected-apps', { stored: plexHint({ v: 99 }) })
-        .attributes,
-    ).toEqual({});
-    expect(
-      run('/settings/connected-apps', { stored: plexHint({ s: 'huge' }) })
-        .attributes,
-    ).toEqual({});
-    expect(
-      run('/settings/connected-apps', { stored: '{nope' }).attributes,
-    ).toEqual({});
-    expect(
-      run('/settings/connected-apps', { stored: null }).attributes,
-    ).toEqual({});
+  it('a link to a pass opens none where none was connected', () => {
+    expect(at(passesHint({ n: 0, p: undefined }), { app: 'netflix' })).toEqual({
+      'data-passes': 0,
+    });
+    expect(at(passesHint(), { app: 'netflix' })).toMatchObject({
+      'data-app': 'netflix',
+    });
   });
 
-  it('sets nothing on other settings routes, or without storage', () => {
-    expect(run('/settings/profile', { stored: plexHint() }).attributes).toEqual(
-      {},
+  it('draws a stack of 3 until this browser knows: another viewer’s, an old one and junk don’t count', () => {
+    const unknown = { 'data-passes': '3' };
+    expect(at(null)).toEqual(unknown);
+    expect(at(passesHint({ n: 5 }), { cookie: `${COOKIE}=rae` })).toEqual(
+      unknown,
     );
+    expect(at(passesHint({ v: 99 }))).toEqual(unknown);
+    expect(at(passesHint({ n: 'huge' }))).toEqual(unknown);
+    expect(at(passesHint({ n: 12 }))).toEqual(unknown);
+    expect(at('{nope')).toEqual(unknown);
+    expect(at(passesHint(), { throws: true })).toEqual(unknown);
+    expect(at(null, { app: 'netflix' })).toEqual({
+      ...unknown,
+      'data-app': 'netflix',
+    });
+  });
+
+  it('sets nothing on other settings routes', () => {
     expect(
-      run('/settings/connected-apps', { stored: plexHint(), throws: true })
-        .attributes,
+      run('/settings/profile', { stored: passesHint() }).attributes,
     ).toEqual({});
   });
 });
@@ -664,6 +665,19 @@ describe('This week for you hint', () => {
   });
 });
 
+// A link to an open pass: the placeholder is that pass, never the stack
+describe('Open pass hint', () => {
+  it('says so on Connected apps only', () => {
+    expect(
+      run('/settings/connected-apps', { app: 'netflix' }).attributes,
+    ).toMatchObject({ 'data-app': 'netflix' });
+    expect(run('/settings/connected-apps').attributes).not.toHaveProperty(
+      'data-app',
+    );
+    expect(run('/settings/profile', { app: 'netflix' }).attributes).toEqual({});
+  });
+});
+
 // The ping can't answer before the first paint, but a browser that has no
 // way to reach an extension is known to be missing it there: the extension
 // card's ghost is the missing card, so nothing under it moves when the
@@ -672,11 +686,13 @@ describe('Extension card hint', () => {
   it('says missing on Connected apps when no extension can answer', () => {
     expect(
       run('/settings/connected-apps', { extensionMissing: true }).attributes,
-    ).toEqual({ 'data-extension': 'missing' });
+    ).toMatchObject({ 'data-extension': 'missing' });
   });
 
   it('says nothing when one can, or on another route', () => {
-    expect(run('/settings/connected-apps').attributes).toEqual({});
+    expect(run('/settings/connected-apps').attributes).not.toHaveProperty(
+      'data-extension',
+    );
     expect(
       run('/settings/profile', { extensionMissing: true }).attributes,
     ).toEqual({});
@@ -686,6 +702,6 @@ describe('Extension card hint', () => {
     expect(
       run('/settings/connected-apps', { extensionMissing: true, throws: true })
         .attributes,
-    ).toEqual({ 'data-extension': 'missing' });
+    ).toMatchObject({ 'data-extension': 'missing' });
   });
 });

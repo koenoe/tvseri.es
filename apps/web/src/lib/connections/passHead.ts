@@ -1,26 +1,23 @@
-import type {
-  AppConnectionCard,
-  AppPlexCard,
-  ConnectionStatus,
-} from '@tvseri.es/schemas';
+import type { AppConnectionCard, ConnectionStatus } from '@tvseri.es/schemas';
 
 import { type AppState, passDot } from './appState';
 import { PASS_WORDS } from './passWords';
-import { plexStatusOf } from './plexPassView';
-import type { PlexState } from './plexState';
-import { PLEX_WORDS } from './plexWords';
 import { passStateOf, type StatusFacts, serviceLook } from './serviceState';
 import { isSyncing, syncStopped } from './syncState';
 
 /**
  * The line under a pass's name, the web's and the app's: a few words, as a
  * closed pass holds no more. Why it stopped, the way back and the profile
- * are on the opened pass. Your services' rows have room for the longer
- * words (`serviceStatusOf`, `plexStatusOf`).
+ * are on the opened pass. Plex's is `plexHeadOf`. Your services' rows have
+ * room for the longer words (`serviceStatusOf`).
  */
 type Head = AppConnectionCard['status'];
 
 const { head } = PASS_WORDS;
+
+/** A run under way: a first sync, or one of a live link's */
+export const runningWords = (state: AppConnectionCard['state']): string =>
+  state === 'on' ? head.syncing : head.firstRunning;
 
 /** A linked service's words, and the moment they end with */
 function serviceWords(
@@ -36,7 +33,7 @@ function serviceWords(
     return says(head.signedOut);
   }
   if (isSyncing(sync)) {
-    return says(state === 'on' ? head.syncing : head.firstRunning);
+    return says(runningWords(state));
   }
   if (syncStopped(sync)) {
     return says(head.stopped);
@@ -68,11 +65,3 @@ export function serviceHeadOf(
     strong: state === 'on' && !stopped,
   };
 }
-
-export const plexHeadOf = (
-  state: PlexState,
-  lastReceivedAt: number | null,
-): AppPlexCard['status'] => ({
-  ...plexStatusOf(state, lastReceivedAt),
-  text: PLEX_WORDS.head[state],
-});

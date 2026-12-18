@@ -1,3 +1,5 @@
+import { SLOT_HINT_KEY } from '../src/lib/viewer/htmlHints';
+import { storedHint } from './helpers/hints';
 import { watchRequests } from './helpers/network';
 import { routeStubImages } from './helpers/png';
 import {
@@ -389,12 +391,8 @@ test.describe('at 1440', () => {
     await page.reload();
     await expect(row(page).locator('[data-slot="sync-note"]')).toBeVisible();
     await expect
-      .poll(() =>
-        page.evaluate(() =>
-          window.localStorage.getItem('tvseries:home-slot-hint'),
-        ),
-      )
-      .toContain('"y":1');
+      .poll(() => storedHint(page, SLOT_HINT_KEY))
+      .toMatchObject({ y: 1 });
 
     // after the release nothing is held again: a delay this time
     await stubFault('kit', {
@@ -439,12 +437,8 @@ test.describe('at 1440', () => {
     expect(Math.abs(stripBox.y - tileBox.y)).toBeLessThan(2);
     expect(stripBox.height).toBe(116);
     await expect
-      .poll(() =>
-        page.evaluate(() =>
-          window.localStorage.getItem('tvseries:home-slot-hint'),
-        ),
-      )
-      .toContain('"p":1');
+      .poll(() => storedHint(page, SLOT_HINT_KEY))
+      .toMatchObject({ p: 1 });
 
     // the next visit's placeholder holds the strip's place
     await stubFault('kit', {
@@ -479,6 +473,9 @@ test.describe('at 1440', () => {
       'first sync done',
     );
     await expect(row(page)).toHaveCount(0);
+    await expect
+      .poll(() => storedHint(page, SLOT_HINT_KEY))
+      .toMatchObject({ p: 1, s: 'none' });
     // the next visit holds the strip alone, not the row
     await stubFault('kit', {
       ...empty,
@@ -515,6 +512,12 @@ test.describe('at 390', () => {
     if (!stripBox || !tileBox) throw new Error('expected the strip and tile');
     expect(stripBox.y + stripBox.height).toBeLessThan(tileBox.y);
     expect(stripBox.width).toBe(tileBox.width);
+    // the title wraps whole, in the height its placeholder holds
+    expect(stripBox.height).toBe(116);
+    const title = strip(page).getByText('is bringing in your history');
+    expect(
+      await title.evaluate((node) => node.scrollHeight - node.clientHeight),
+    ).toBe(0);
   });
 
   test('hides the sync note link on mobile', async ({ context, page }) => {

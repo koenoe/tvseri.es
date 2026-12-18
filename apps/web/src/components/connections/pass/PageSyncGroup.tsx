@@ -2,80 +2,116 @@
 
 import type { AppConnectionCard } from '@tvseri.es/schemas';
 
-import cn from '@/lib/cn';
 import { countsLine } from '@/lib/connections/serviceSync';
 import LocalMoment from '../LocalMoment';
 import { useManualSync } from '../ManualSyncContext';
-import PageSyncNow from './PageSyncNow';
-import { GROUP, LINE, ROW, TITLE } from './pageGroups';
+import ServiceConnectActions from '../ServiceConnectActions';
+import SyncNow from '../SyncNow';
+import { BAR_BUTTON } from './OpenedPass';
+import { BLOCK, LINE, TITLE } from './pageGroups';
 import SinceText from './SinceText';
 
 type Sync = NonNullable<AppConnectionCard['sync']>;
 
-/** A line of numbers that change: equal-width digits */
-const NUMBERS = cn(LINE, 'tabular-nums');
+/** The disabled Sync now beside the reason: nothing to do on a press */
+const noop = () => undefined;
+
+const againId = (service: string) => `${service}-sync-again`;
+
+/** A manual-sync service this browser can't sync yet: what it needs comes first */
+const useNeeds = () => {
+  const manual = useManualSync();
+  return manual !== null &&
+    manual.extension !== 'present' &&
+    manual.extension !== 'checking'
+    ? manual
+    : null;
+};
 
 /**
- * A pass page's Sync group (`passes-spec` §1.3, items 2 and 3): the last
- * sync, what a run is doing or why it stopped, a finished run's counts, Sync
- * now; then how far back the first sync read. That row has no picker: only
- * a first sync takes a day.
+ * Sync now in an opened pass's bar; nothing where this browser can't (its
+ * Sync block says what it needs). `away`: no room for its words on a phone
+ */
+export function BarSyncNow({
+  away,
+  service,
+  syncing,
+}: Readonly<{ away: boolean; service: string; syncing: boolean }>) {
+  const manual = useManualSync();
+  const needs = useNeeds();
+  if (needs) {
+    return null;
+  }
+  const classes = away
+    ? `${BAR_BUTTON} max-sm:w-11 max-sm:gap-0 max-sm:px-0 max-sm:has-[>svg:first-child]:pl-0`
+    : BAR_BUTTON;
+  const describedBy = manual?.againAt == null ? undefined : againId(service);
+  return (
+    <SyncNow
+      className={classes}
+      describedBy={describedBy}
+      scope={null}
+      syncing={syncing}
+      wordsClass={away ? 'max-sm:sr-only' : undefined}
+    />
+  );
+}
+
+/**
+ * An opened pass's Sync block: what the last sync brought, or why it
+ * stopped, and how far back the first one read. When it ran is on the pass,
+ * Sync now in the bar.
  */
 export default function PageSyncGroup({
+  service,
+  signedOut,
   since,
   sync,
   syncNow,
-  syncing,
 }: Readonly<{
-  /** How far back the first sync read (`pageSince`); null when not known */
+  service: string;
+  signedOut: boolean;
+  /** How far back the first sync read; null when not known */
   since: Readonly<{ at: number | null; line: string; title: string }> | null;
   sync: Sync;
   syncNow: boolean;
-  syncing: boolean;
 }>) {
-  const { last, lead } = sync;
+  const manual = useManualSync();
+  const needs = useNeeds();
+  // Signed out, its face says why it stopped: how far back stays to be known
+  const past = signedOut && since !== null;
+  const title = past ? since.title : sync.title;
+  const lead = past ? null : sync.lead;
   // A run under way says what it is doing (`lead`); its counts once it ends
   const counts =
-    sync.running === null ? countsLine(sync.counts, sync.series) : '';
-  // A manual-sync service this browser can't sync: what's needed gets a
-  // row of its own under the last sync (`PageSyncNow`)
-  const manual = useManualSync();
-  const needs =
-    manual !== null &&
-    manual.extension !== 'present' &&
-    manual.extension !== 'checking';
+    past || sync.running !== null ? '' : countsLine(sync.counts, sync.series);
+  const againAt = needs ? null : (manual?.againAt ?? null);
   return (
-    <section className={GROUP}>
-      <div className={ROW}>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h3 className={TITLE}>{sync.title}</h3>
-          {last ? (
-            <p className={LINE}>
-              <LocalMoment
-                at={last.at}
-                prefix={last.prefix}
-                style={last.style}
-              />
-            </p>
-          ) : null}
-          {lead ? <p className={LINE}>{lead}</p> : null}
-          {counts ? <p className={NUMBERS}>{counts}</p> : null}
-        </div>
-        {syncNow && !needs ? <PageSyncNow syncing={syncing} /> : null}
+    <section className={`${BLOCK} py-4`}>
+      <h3 className={TITLE}>{title}</h3>
+      <div className={`${LINE} mt-1 tabular-nums`}>
+        {lead ? <p>{lead}</p> : null}
+        {counts ? <p>{counts}</p> : null}
+        {since ? (
+          <p>
+            <SinceText since={since} />
+          </p>
+        ) : null}
+        {againAt === null ? null : (
+          <p id={againId(service)}>
+            <LocalMoment at={againAt} prefix="Again " style="at" />
+          </p>
+        )}
       </div>
       {syncNow && needs ? (
-        <div className="py-4">
-          <PageSyncNow syncing={syncing} />
-        </div>
-      ) : null}
-      {since ? (
-        <div className={ROW}>
-          <div className="flex min-w-0 flex-col">
-            <h4 className={TITLE}>{since.title}</h4>
-            <p className={NUMBERS}>
-              <SinceText since={since} />
-            </p>
-          </div>
+        <div className="mt-3">
+          <ServiceConnectActions
+            extension={needs.extension}
+            label="Sync now"
+            onConnect={noop}
+            pending={false}
+            verb="sync"
+          />
         </div>
       ) : null}
     </section>

@@ -11,16 +11,14 @@ import { apiFetch } from '@/lib/api/client';
 import { loadPlexStatus } from '@/lib/connections/loadPlex';
 import {
   ROW_SYNC_WORDS,
+  type RowSyncFacts,
   type RowSyncKey,
   regionShowsRow,
   rowSyncKeyOf,
+  rowSyncLine,
   SYNCED_NOTE,
 } from '@/lib/connections/rowSync';
-import {
-  listedRowSyncFacts,
-  type RowSyncFacts,
-  rowSyncLine,
-} from '@/lib/connections/rowSyncFacts';
+import { listedRowSyncFacts } from '@/lib/connections/rowSyncFacts';
 import { appService } from '@/lib/connections/services/app';
 import { PLEX_APP_COLOURS } from '@/lib/connections/services/plexColours';
 import { resolveRegionFromParam } from '@/lib/geo';

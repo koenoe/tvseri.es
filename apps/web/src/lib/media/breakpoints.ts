@@ -28,5 +28,8 @@ export const EPISODE_WIDE = '(width >= 56rem)';
  */
 export const WIDE_LG = '(width >= 64rem)';
 
+/** `xl` (80rem, 1280px) and up: Connected apps opens a pass beside its list */
+export const WIDE_XL = '(width >= 80rem)';
+
 /** The reader asked for reduced motion: jump, don't animate */
 export const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';

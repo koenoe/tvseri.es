@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { plexPassView, plexStatusOf } from './plexPassView';
+import { plexHeadOf, plexPassView, plexStatusOf } from './plexPassView';
 
 const AT = 1_762_000_000_000;
 
@@ -46,76 +46,76 @@ describe('plexStatusOf', () => {
 });
 
 describe('plexPassView', () => {
-  it('receiving: Connected, the live face, the URL with New URL on the page', () => {
-    expect(plexPassView(facts(), false)).toMatchObject({
+  it('receiving: the live face, its last play on the head, its blocks under it', () => {
+    expect(plexPassView(facts())).toMatchObject({
       look: 'on',
-      page: { pause: true, url: 'new' },
-      pill: { tone: 'connected', word: 'Connected' },
+      settled: true,
       state: 'on',
+      status: { at: AT, dot: 'receiving', text: 'Last play ' },
       zone: 'live',
     });
   });
 
-  it('waiting: no pill, the URL and its steps on the face while closed, the head alone while open', () => {
-    const closed = plexPassView(facts({ lastReceivedAt: null }), false);
-    expect(closed).toMatchObject({
-      page: { pause: true, url: 'steps' },
-      pill: null,
+  it('waiting: the URL and its steps on the face, no blocks yet', () => {
+    expect(plexPassView(facts({ lastReceivedAt: null }))).toMatchObject({
+      settled: false,
       state: 'wait',
+      status: { at: null, text: 'Waiting for its first play' },
       zone: 'setup',
     });
-    expect(plexPassView(facts({ lastReceivedAt: null }), true).zone).toBeNull();
   });
 
-  it('paused after a play: the switch on the face, so not again on the page', () => {
-    expect(plexPassView(facts({ paused: true }), true)).toMatchObject({
+  it('paused after a play: the same live face', () => {
+    expect(plexPassView(facts({ paused: true }))).toMatchObject({
       look: 'paused',
-      page: { pause: false, url: 'new' },
-      pill: { tone: 'connected' },
+      settled: true,
       state: 'paused',
-      status: { dot: 'paused', text: 'Paused · Plex plays aren’t marked' },
-      zone: 'paused',
+      status: { at: null, dot: 'paused', text: 'Paused' },
+      zone: 'live',
     });
   });
 
   // Production's rule: nothing arrived to colour the card, so it looks like
   // waiting, and its status line still says Paused
   it('paused before any play looks like waiting and says Paused', () => {
-    const view = plexPassView(
-      facts({ lastReceivedAt: null, paused: true }),
-      false,
-    );
-    expect(view).toMatchObject({
+    expect(
+      plexPassView(facts({ lastReceivedAt: null, paused: true })),
+    ).toMatchObject({
       look: 'wait',
-      page: { pause: true, url: 'steps' },
-      pill: null,
+      settled: false,
       state: 'paused',
+      status: { text: 'Paused' },
       zone: 'setup',
     });
-    expect(view.status.text).toBe('Paused · Plex plays aren’t marked');
   });
 
-  it('a refused URL: no pill (its line says it), the fix on the face or the page', () => {
-    const closed = plexPassView(facts({ urlWorks: false }), false);
-    expect(closed).toMatchObject({
-      page: { url: 'fix' },
-      pill: null,
+  it('a refused URL: the fix on the face', () => {
+    expect(plexPassView(facts({ urlWorks: false }))).toMatchObject({
+      settled: false,
       state: 'broken',
-      status: { dot: 'need' },
+      status: { dot: 'need', text: 'URL not working' },
       zone: 'fix',
     });
-    expect(plexPassView(facts({ urlWorks: false }), true).zone).toBeNull();
   });
+});
 
-  // Focus follows it when a press moves it (`PlexPass`)
-  it('says where the pause switch is', () => {
-    expect(plexPassView(facts({ paused: true }), false).pause).toBe('face');
-    expect(plexPassView(facts({ paused: true }), true).pause).toBe('face');
-    expect(plexPassView(facts(), true).pause).toBe('page');
-    expect(plexPassView(facts(), false).pause).toBeNull();
-    // Paused before any play: the face is the URL, the switch on the page
-    expect(
-      plexPassView(facts({ lastReceivedAt: null, paused: true }), true).pause,
-    ).toBe('page');
+describe('Plex’s head', () => {
+  it('says each state in a few words, the moment only once plays arrive', () => {
+    expect(plexHeadOf('on', AT)).toEqual({
+      after: null,
+      at: AT,
+      dot: 'receiving',
+      strong: true,
+      text: 'Last play ',
+    });
+    const said = (['wait', 'paused', 'broken', 'none'] as const).map((state) =>
+      plexHeadOf(state, AT),
+    );
+    expect(said.map(({ at, dot, text }) => [at, dot, text])).toEqual([
+      [null, 'wait', 'Waiting for its first play'],
+      [null, 'paused', 'Paused'],
+      [null, 'need', 'URL not working'],
+      [null, 'none', 'Not connected'],
+    ]);
   });
 });

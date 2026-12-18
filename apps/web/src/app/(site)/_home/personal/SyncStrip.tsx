@@ -37,8 +37,22 @@ const STRIP = cn(
   styles.ground,
 );
 
+// Two 18px lines fill the logo tile's 36px, so a title that wraps (a phone)
+// leaves the box its height
 const LINE_1 =
-  'flex min-w-0 items-center gap-2 whitespace-nowrap text-body-sm text-white/85';
+  'flex min-w-0 gap-2 text-body-sm text-white/85 leading-4.5 max-[359px]:col-span-2';
+
+/** The mark keeps to the title's first line */
+const MARK = 'grid h-4.5 shrink-0 place-items-center';
+
+const TITLE = 'line-clamp-2 min-w-0 text-balance';
+
+const COUNT =
+  'line-clamp-2 min-w-0 text-balance text-meta text-white/85 tabular-nums';
+
+// On the narrowest phones the title needs its place to stay whole.
+// contrast-exempt: decorative chevron, hidden from screen readers
+const CHEVRON = 'text-white/40 max-[359px]:hidden';
 
 const RUNNING_DOT = cn(
   'relative size-2 shrink-0 rounded-full bg-white',
@@ -83,7 +97,7 @@ function partOf(part: SyncNotePart, index: number, count: number): ReactNode {
   }
   const tail = countTail(part.text, count);
   return (
-    <strong className="font-semibold text-white" key={index}>
+    <strong className="whitespace-nowrap font-semibold text-white" key={index}>
       {tail === null ? part.text : <RollingCount value={count} />}
       {tail}
     </strong>
@@ -115,17 +129,14 @@ export default function SyncStrip({
     <Link className={STRIP} data-slot="sync-strip" href={href} style={style}>
       <AppTile app={service} size="strip" />
       <span className={LINE_1}>
-        {LEAD[kind]}
-        <span className="min-w-0 truncate">{titleWords}</span>
+        <span className={MARK}>{LEAD[kind]}</span>
+        <span className={TITLE}>{titleWords}</span>
       </span>
       {/* the lines read as two: a grid draws no box for this space */}{' '}
-      {/* contrast-exempt: decorative chevron, hidden from screen readers */}
-      <Icon className="text-white/40" glyph={chevronRightGlyph} size={14} />
+      <Icon className={CHEVRON} glyph={chevronRightGlyph} size={14} />
       <span className={SYNC_STRIP_LINE_2}>
         <SyncStripPosters posters={posters} />
-        <span className="min-w-0 truncate text-meta text-white/85 tabular-nums">
-          {lineWords}
-        </span>
+        <span className={COUNT}>{lineWords}</span>
       </span>
       <SyncStripPoll service={service} sync={sync} />
     </Link>

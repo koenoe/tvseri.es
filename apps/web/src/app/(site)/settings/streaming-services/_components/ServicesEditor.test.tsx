@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import type { RowSyncFact } from '@/lib/connections/rowSync';
 import ServicesEditor from './ServicesEditor';
 
 // Ids past TMDB's connectable ones (8 is Netflix): plain services
@@ -130,6 +131,19 @@ describe('ServicesEditor', () => {
     const BBC = tmdb(38, 'BBC iPlayer');
     const HBO = tmdb(1899, 'HBO Max');
 
+    /** A linked row's line, its pass's status: receiving unless said */
+    const linked = (
+      line: Partial<Extract<RowSyncFact, { linked: true }>>,
+    ): RowSyncFact => ({
+      after: '',
+      at: null,
+      dot: 'receiving',
+      linked: true,
+      problem: false,
+      text: '',
+      ...line,
+    });
+
     const show = async (
       region = 'GB',
       providers = [NETFLIX, PRIME, DISNEY, CHANNEL_4, BBC],
@@ -143,26 +157,19 @@ describe('ServicesEditor', () => {
             initialSelected={[NETFLIX, PRIME, DISNEY, CHANNEL_4, BBC, HBO]}
             providers={providers}
             syncFacts={Promise.resolve({
-              bbc: { linked: true, tone: 'syncing', words: 'Syncing' },
-              disney: {
-                after: ' · manual sync',
+              bbc: linked({ text: 'Syncing' }),
+              disney: linked({
                 at: Date.UTC(2026, 10, 28, 12),
-                linked: true,
-                tone: 'quiet',
-                words: 'Synced ',
-              },
+                text: 'Last synced ',
+              }),
               hbomax: { linked: false },
-              netflix: {
-                linked: true,
-                tone: 'problem',
-                words: 'Signed out · reconnect',
-              },
-              prime: {
-                linked: true,
-                tone: 'syncing',
-                words: 'Syncing · Robin',
-              },
-            } as const)}
+              netflix: linked({
+                dot: 'need',
+                problem: true,
+                text: 'Signed out · reconnect',
+              }),
+              prime: linked({ dot: 'running', text: 'Syncing · Robin' }),
+            })}
           />,
         );
       });
@@ -182,6 +189,18 @@ describe('ServicesEditor', () => {
       ).toBeNull();
     });
 
+    it('marks each line with its pass’s dot', async () => {
+      await show();
+      const dotOf = (text: string) =>
+        screen
+          .getByText(text)
+          .closest('[data-row-line]')
+          ?.querySelector('[data-dot]')
+          ?.getAttribute('data-dot');
+      expect(dotOf('Signed out · reconnect')).toBe('need');
+      expect(dotOf('Syncing · Robin')).toBe('running');
+    });
+
     it('keeps Netflix with Ads its own row: its own name, removable, no Netflix sync line', async () => {
       const NETFLIX_ADS = tmdb(1796, 'Netflix Standard with Ads');
       await act(async () => {
@@ -193,8 +212,8 @@ describe('ServicesEditor', () => {
             initialSelected={[NETFLIX, NETFLIX_ADS]}
             providers={[NETFLIX, NETFLIX_ADS]}
             syncFacts={Promise.resolve({
-              netflix: { linked: true, tone: 'syncing', words: 'Syncing' },
-            } as const)}
+              netflix: linked({ text: 'Syncing' }),
+            })}
           />,
         );
       });
@@ -222,11 +241,11 @@ describe('ServicesEditor', () => {
       expect(screen.queryByText('Amazon Prime Video')).toBeNull();
     });
 
-    it('says a manual-sync service syncs by hand, and when it last did', async () => {
+    it('says when a manual-sync service last synced, as its pass does', async () => {
       extensionCheck = 'present';
       await show();
       // the moment fills in after hydration, inside the same line
-      expect(document.body.textContent).toMatch(/Synced \S[^·]* · manual sync/);
+      expect(document.body.textContent).toMatch(/Last synced \S/);
       expect(
         screen.getByRole('link', { name: 'Manage Disney+ in Connected apps' }),
       ).toBeDefined();

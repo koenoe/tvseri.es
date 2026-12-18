@@ -6,17 +6,14 @@ import { takeOwedFocus } from '../appToggleId';
 import { OPTION_TITLE_CLASS } from '../layout';
 import Switch from '../Switch';
 
-/** Pressed where it was, it moves: focus goes with it (`oweFocus`) */
+/** The switch, and Resume in its place while paused: focus goes between them (`oweFocus`) */
 export const PLEX_PAUSE_ID = 'plex-pause';
 
 /** An option's words beside its control: Plex's pause and whose plays count */
 export const OPTION_TEXT = 'flex min-w-0 flex-1 flex-col gap-0.5';
 export const OPTION_LINE = 'text-meta text-pretty text-white/80';
 
-/**
- * Pause scrobbling: on a paused pass's face (`passes-spec` §1.1), else on
- * its page. Saved the moment it changes (`usePlexSettings`)
- */
+/** Pause scrobbling, among the options. Saved the moment it changes (`usePlexSettings`) */
 export default function PlexPauseRow({
   className,
   onToggle,

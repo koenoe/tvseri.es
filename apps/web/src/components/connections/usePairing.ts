@@ -95,8 +95,9 @@ const focusToggle = (service: ConnectionService) =>
  */
 const focusLanded = (service: ConnectionService) => {
   const toggle = document.getElementById(appToggleId(service));
-  toggle?.focus();
-  if (document.activeElement !== toggle) {
+  if (toggle && toggle.tabIndex >= 0) {
+    toggle.focus();
+  } else {
     oweAppFocus(service);
   }
 };

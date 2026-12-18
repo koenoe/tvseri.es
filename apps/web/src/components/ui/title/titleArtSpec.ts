@@ -11,7 +11,7 @@ import type { TitleLogoLook } from './TitleTreatment';
  *   ticket).
  * - **Card**: the logo and a line or two under it (Where are they set?,
  *   Season in stills, Stats' Finished strip, First and last and Biggest
- *   night, Last scrobble).
+ *   night, a pass's last watched).
  * - **Feature**: a big card where the logo heads a stack of facts, a reason
  *   or buttons (the Countdown, What's on, the accordion slices, Discover's
  *   spotlight, the circle's pick).
@@ -29,7 +29,7 @@ export type TitleArtVariant = 'card' | 'feature' | 'hero' | 'tile';
 
 /** The sizes a variant comes in; without one, the first */
 type VariantSize = Readonly<{
-  card: 'm';
+  card: 'm' | 'pass';
   feature: 'm';
   hero: 'page' | 'card';
   tile: 'm' | 'l';
@@ -83,13 +83,6 @@ const SIDE_FADE =
 
 const SIDE_SHADE = `${SIDE_FADE} max-md:hidden`;
 
-/**
- * Below md the stack's overline sits alone on the picture's top edge: a
- * band from the top instead, at least 76% down to 48px, so white at 60%
- * keeps 4.5:1 over a white picture
- */
-const SIDE_EXTRA = `${SIDE_FADE} max-md:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-art-shade)_88%,transparent)_0px,color-mix(in_srgb,var(--color-art-shade)_76%,transparent)_48px,transparent_45%)]`;
-
 /** A foot's offsets come from the tile inset scale (`TILE_INSET`): Tile compact, Card and Tile L small, Feature big */
 const TILE_FOOT = `absolute z-2 flex items-end ${TILE_INSET.compact.logo}`;
 
@@ -104,6 +97,27 @@ const SPECS = {
     },
     shade: [FOOT_SHADE],
     text: { text: `${WRITTEN} text-title-2` },
+  },
+  /**
+   * On a pass (an override): the Card's phone and md sizes as they are, but
+   * by the pass's own width, 500, as a pass is as narrow beside its list on a
+   * computer as on a phone. The phone's shade at every width, and in the
+   * tile's flow, which grows with large text.
+   */
+  'card-pass': {
+    backdrop: BACKDROP,
+    foot: 'relative z-2 flex min-w-0 flex-col items-start gap-3 self-end p-4 @min-[500px]/pass:p-5',
+    logo: {
+      box: 'relative block h-11 w-45 max-w-full @min-[500px]/pass:h-14 @min-[500px]/pass:w-55',
+      logo: LOGO,
+      sizes: '220px',
+    },
+    shade: [
+      'absolute inset-0 bg-linear-to-t from-art-shade/96 via-art-shade/60 via-45% to-art-shade/0 to-80%',
+    ],
+    text: {
+      text: `${WRITTEN} text-[20px]/7 font-semibold @min-[500px]/pass:text-[24px]/8`,
+    },
   },
   feature: {
     backdrop: BACKDROP,
@@ -184,6 +198,8 @@ const SPECS = {
 
 export function titleArt(kind: TitleArtKind): TitleArtSpec {
   switch (kind.variant) {
+    case 'card':
+      return kind.size === 'pass' ? SPECS['card-pass'] : SPECS.card;
     case 'hero':
       return kind.size === 'card' ? SPECS['hero-card'] : SPECS['hero-page'];
     case 'tile':
@@ -196,17 +212,17 @@ export function titleArt(kind: TitleArtKind): TitleArtSpec {
 /**
  * A layer a place adds over its variant's shade (`TitleArtShade`'s `extra`),
  * where its words reach past the variant's fade; the place says which words:
- * - `side`: the Feature's from-the-left fade, for a stack that runs up the
- *   left of a wide card, and on a phone a band from the top (Last
- *   scrobble's overline, top left)
  * - `top`: from the top, for words on the picture's top edge (What's on's
  *   channel and network wordmark)
  * - `stack`: on a phone, a deeper foot and a top, for a stack that fills a
  *   tall card (the Countdown's count, mid-card, and its label)
+ * - `written`: a title written on a pass's tile, which reaches higher than a
+ *   logo: a deeper foot, or from the left on a pass from 500 wide
  */
 export const TITLE_ART_EXTRA = {
-  side: SIDE_EXTRA,
   stack:
     'absolute inset-0 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--picture-shade,var(--art-shade))_97%,transparent)_0%,color-mix(in_srgb,var(--picture-shade,var(--art-shade))_82%,transparent)_50%,color-mix(in_srgb,var(--picture-shade,var(--art-shade))_25%,transparent)_82%),linear-gradient(180deg,color-mix(in_srgb,var(--picture-shade,var(--art-shade))_70%,transparent)_0%,transparent_22%)] md:hidden',
   top: 'absolute inset-0 bg-linear-to-b from-art-shade/70 to-art-shade/0 to-30%',
+  written:
+    'absolute inset-0 @max-[500px]/pass:bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-art-shade)_97%,transparent)_0%,color-mix(in_srgb,var(--color-art-shade)_82%,transparent)_50%,color-mix(in_srgb,var(--color-art-shade)_25%,transparent)_82%)] @min-[500px]/pass:bg-linear-to-r @min-[500px]/pass:from-art-shade/96 @min-[500px]/pass:via-art-shade/70 @min-[500px]/pass:via-45% @min-[500px]/pass:to-art-shade/10 @min-[500px]/pass:to-85%',
 } as const;

@@ -13,6 +13,7 @@ import {
 } from 'vitest';
 
 import { webCardOf } from '@/lib/connections/passCard';
+import { toCardStatus } from '@/lib/connections/serviceCard';
 import { stubDialogs } from '@/test/dialogs';
 import { EMPTY_WELCOME_CONNECTIONS } from '../../_lib/types';
 import HistoryChromiumPanel from './HistoryChromiumPanel';
@@ -80,7 +81,36 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const LINKED: ConnectionStatus = {
+  ...NOT_CONNECTED,
+  connected: true,
+  lastSyncedAt: 5,
+  status: 'ok',
+};
+const linked = (id: 'disney' | 'netflix') => ({
+  card: webCardOf(id, LINKED, undefined, null),
+  status: toCardStatus(LINKED),
+});
+
 describe('HistoryChromiumPanel', () => {
+  it('has no Streaming services heading once everything is a pass, Disney+ among them', async () => {
+    render(
+      <HistoryChromiumPanel
+        connections={{
+          ...EMPTY_WELCOME_CONNECTIONS,
+          services: { disney: linked('disney'), netflix: linked('netflix') },
+        }}
+        picked={[]}
+        shown={6}
+      />,
+    );
+    expect(await screen.findByText('Disney+')).toBeTruthy();
+    expect(screen.getByText('Netflix')).toBeTruthy();
+    expect(
+      screen.queryByRole('heading', { name: 'Streaming services' }),
+    ).toBeNull();
+  });
+
   // The passes release took the dialog off this page: the button only set
   // the hash, and nothing opened
   it('How it works in the connect step opens over it; closing leaves the code out', async () => {

@@ -1,8 +1,13 @@
-import type { ConnectionStatus, WebhookStatus } from '@tvseri.es/schemas';
+import {
+  CONNECTION_SERVICES,
+  type ConnectionStatus,
+  type WebhookStatus,
+} from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import {
   connectableAppsLine,
+  connectedAppIds,
   connectedAppsMoment,
   connectedAppsSummary,
   connectedAppsText,
@@ -190,5 +195,27 @@ describe('the summary’s moment', () => {
     ).toBeNull();
     expect(moment(plex(), {})).toBeNull();
     expect(moment(null, netflix({ lastSyncedAt: 1 }))).toBeNull();
+  });
+});
+
+describe('connectedAppIds: the count Connected apps’ placeholder goes by', () => {
+  const none = Object.fromEntries(
+    CONNECTION_SERVICES.map((id) => [
+      id,
+      { connected: false } as ConnectionStatus,
+    ]),
+  );
+
+  it('has every connected app, Plex too, and none when none is', () => {
+    expect(connectedAppIds(plex(), { ...none, ...netflix() })).toEqual([
+      'netflix',
+      'plex',
+    ]);
+    expect(connectedAppIds(plex({ connected: false }), none)).toEqual([]);
+  });
+
+  it('says nothing while one didn’t answer, rather than a count too low', () => {
+    expect(connectedAppIds(null, { ...none, ...netflix() })).toBeNull();
+    expect(connectedAppIds(plex(), { ...none, netflix: null })).toBeNull();
   });
 });

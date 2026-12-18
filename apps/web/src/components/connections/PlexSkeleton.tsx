@@ -1,6 +1,6 @@
 import cn from '@/lib/cn';
 import MediaServerGroup from './MediaServerGroup';
-import { ServiceRowGhost } from './pass/PassGhosts';
+import { ServiceRowGhost } from './pass/RowGhost';
 
 /**
  * Media server while Plex's state loads (`MediaServer`): its heading and
@@ -12,10 +12,7 @@ import { ServiceRowGhost } from './pass/PassGhosts';
 export default function PlexSkeleton({
   className,
 }: Readonly<{ className?: string }>) {
-  const classes = cn(
-    '[html:is([data-plex=wait],[data-plex=on],[data-plex=paused])_&]:hidden',
-    className,
-  );
+  const classes = cn('[html[data-plex]_&]:hidden', className);
   return (
     <div aria-hidden="true" className={classes} inert>
       <MediaServerGroup>

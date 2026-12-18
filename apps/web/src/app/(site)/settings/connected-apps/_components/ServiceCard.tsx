@@ -3,13 +3,17 @@ import 'server-only';
 import type { ConnectionService } from '@tvseri.es/schemas';
 import { headers } from 'next/headers';
 import ServicePass from '@/components/connections/pass/ServicePass';
+import { loadActivity } from '@/lib/connections/loadActivity';
 import { loadNotThisShow } from '@/lib/connections/loadNotThisShow';
 import { loadConnectionStatus } from '@/lib/connections/loadStatuses';
 import { loadWebPass } from '@/lib/connections/loadWebPass';
 import { loadConnectionUnresolved } from '@/lib/connections/review/loadUnresolved';
 import { serviceCardPlan } from '@/lib/connections/serviceCard';
+import { connectedService } from '@/lib/connections/services';
 import { browserFactsFrom } from '@/lib/extension/browserSupport';
 import { getSettingsViewer } from '../../_data/session';
+import ReviewAhead from './ReviewAhead';
+import ReviewFailed from './ReviewFailed';
 import ServiceNotThisShow from './ServiceNotThisShow';
 import ServiceReview from './ServiceReview';
 
@@ -41,12 +45,15 @@ export default async function ServiceCard({
     browserFactsFrom(request),
   );
   const { review: reviewPlan } = plan;
-  const [card, page, notThisShowItems] = await Promise.all([
+  const [activity, card, page, notThisShowItems] = await Promise.all([
+    loaded.connected
+      ? loadActivity(connectedService(service).name, loaded)
+      : null,
     loadWebPass(service, loaded, role),
     reviewPlan?.readPage ? unresolved : null,
     remembered,
   ]);
-  // A page that couldn't be read leaves the list out; overflow alone needs none
+  // Overflow alone needs no page
   const reviewPage = reviewPlan?.readPage ? page : EMPTY_PAGE;
   const review =
     reviewPlan && reviewPage ? (
@@ -55,6 +62,8 @@ export default async function ServiceCard({
         overflow={reviewPlan.overflow}
         page={reviewPage}
       />
+    ) : reviewPlan ? (
+      <ReviewFailed />
     ) : null;
   // Kept across a Disconnect: listed whenever any are remembered
   const notThisShow =
@@ -62,12 +71,16 @@ export default async function ServiceCard({
       <ServiceNotThisShow items={notThisShowItems} />
     ) : null;
   return (
-    <ServicePass
-      browser={plan.browser}
-      card={card}
-      notThisShow={notThisShow}
-      review={review}
-      status={loaded.connected ? plan.status : null}
-    />
+    <>
+      {reviewPlan ? <ReviewAhead /> : null}
+      <ServicePass
+        activity={activity}
+        browser={plan.browser}
+        card={card}
+        notThisShow={notThisShow}
+        review={review}
+        status={loaded.connected ? plan.status : null}
+      />
+    </>
   );
 }

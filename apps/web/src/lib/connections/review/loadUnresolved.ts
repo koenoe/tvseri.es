@@ -24,8 +24,8 @@ export const unresolvedPage = (
 
 /**
  * The first page of the sync's review list, for a card; never cached.
- * `null` when the API didn't answer, so the card leaves the list out rather
- * than fail.
+ * `null` when the API didn't answer, so only the list says it failed, not the
+ * card.
  */
 export const loadConnectionUnresolved = (
   accessToken: string,

@@ -1,11 +1,12 @@
+import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { formatGrouped } from '@tvseri.es/utils';
-
 import {
   formatSinceDay,
   HOW_FAR_BACK,
   SINCE_LINES,
   sinceLine,
 } from './syncScope';
+import { isSyncing } from './syncState';
 
 /**
  * A pass's own words (`passes-spec` §1.1, §4.1), the web's and the app's:
@@ -37,6 +38,10 @@ export const PASS_WORDS = {
   /** A code is with the extension: the member confirms in its popup */
   waiting: 'Waiting for you in the extension',
 } as const;
+
+/** A first sync that hasn't landed: under way, or still to start */
+export const firstSyncWords = (sync: ConnectionStatus['sync']): string =>
+  isSyncing(sync) ? PASS_WORDS.head.firstRunning : PASS_WORDS.head.firstToStart;
 
 /** The pass while its link lands, before the server shows it */
 export const issuingLine = (name: string) => `Connecting ${name}…`;

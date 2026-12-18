@@ -40,6 +40,8 @@ export const PLEX_WORDS = {
     title: 'Pause scrobbling',
     undo: 'Undo',
   },
+  /** On the opened pass while paused */
+  resume: { button: 'Resume', line: 'Plays aren’t marked for now.' },
   url: {
     copied: 'Copied your Plex webhook URL',
     copy: 'Copy',

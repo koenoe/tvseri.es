@@ -5,6 +5,8 @@ import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { passVars } from '@/lib/connections/passVars';
+import { appService } from '@/lib/connections/services/app';
+import { passColours } from '@/lib/connections/services/lit';
 import { planSyncStrip, syncStripParts } from '@/lib/home/syncStrip';
 
 import SyncStrip from './SyncStrip';
@@ -39,12 +41,7 @@ const run: NonNullable<ConnectionStatus['sync']> = {
   written: 9,
 };
 
-const VARS = passVars({
-  brand: '#e50914',
-  ground: '#2a0a0c',
-  lit: 0.46,
-  lit2: 0.16,
-});
+const VARS = passVars(passColours(appService('netflix').colours));
 
 const poster = (seriesId: number) => ({
   poster: `https://image.tmdb.org/t/p/w92/${seriesId}.jpg`,

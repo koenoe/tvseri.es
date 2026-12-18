@@ -1,7 +1,7 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { plexHeadOf, serviceHeadOf } from './passHead';
+import { serviceHeadOf } from './passHead';
 
 const AT = 1_000;
 
@@ -83,26 +83,5 @@ describe('a service’s head', () => {
       text: 'Not connected',
     });
     expect(serviceHeadOf(null, 'unavailable').dot).toBe('dash');
-  });
-});
-
-describe('Plex’s head', () => {
-  it('says each state in a few words, the moment only once plays arrive', () => {
-    expect(plexHeadOf('on', AT)).toEqual({
-      after: null,
-      at: AT,
-      dot: 'receiving',
-      strong: true,
-      text: 'Last play ',
-    });
-    const said = (['wait', 'paused', 'broken', 'none'] as const).map((state) =>
-      plexHeadOf(state, AT),
-    );
-    expect(said.map(({ at, dot, text }) => [at, dot, text])).toEqual([
-      [null, 'wait', 'Waiting for its first play'],
-      [null, 'paused', 'Paused'],
-      [null, 'need', 'URL not working'],
-      [null, 'none', 'Not connected'],
-    ]);
   });
 });

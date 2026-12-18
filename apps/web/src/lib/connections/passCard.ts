@@ -32,7 +32,6 @@ import {
   factsOf,
   passStateOf,
   serviceLook,
-  serviceStatusOf,
 } from '@/lib/connections/serviceState';
 import { syncLine } from '@/lib/connections/serviceSync';
 import { connectedService } from '@/lib/connections/services';
@@ -249,10 +248,7 @@ export const cardOf = (
     // While there's a Connect to press
     signIn: state === 'none' || relink ? signIn : null,
     state,
-    // The web's own pass still has room for the longer words
-    status: web
-      ? serviceStatusOf(service, facts, look)
-      : serviceHeadOf(facts, look),
+    status: serviceHeadOf(facts, look),
     steps: state === 'none' && signIn !== null ? [...app.steps] : [],
     surface: appSurface(look),
     sync: line && {

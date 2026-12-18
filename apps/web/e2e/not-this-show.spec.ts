@@ -36,16 +36,18 @@ test('unmark a synced episode, say Wrong series, then forget it in Connected app
   });
   await page.goto('/settings/connected-apps?app=netflix');
   await expect(
-    page.getByRole('button', { exact: true, name: 'Netflix' }),
+    page.getByRole('link', { exact: true, name: 'Netflix' }),
   ).toHaveAttribute('aria-expanded', 'true');
-  const list = page.getByRole('region', { name: /^Wrong series 1/ });
-  await expect(list.getByText(/^“The Bear” isn’t The Bear/)).toBeVisible();
-  await list.getByRole('button', { name: /^Forget / }).click();
-  await expect(list).toBeHidden();
+  const fold = page.getByRole('button', { name: /^Wrong series/ });
+  await fold.click();
+  await expect(page.getByText(/^“The Bear” isn’t The Bear/)).toBeVisible();
+  await page.getByRole('button', { name: /^Forget / }).click();
+  await expect(fold).toHaveCount(0);
 
   // forgotten on the server too
   await page.reload();
-  await expect(page.getByRole('region', { name: /^Wrong series/ })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole('link', { exact: true, name: 'Netflix' }),
+  ).toHaveAttribute('aria-expanded', 'true');
+  await expect(fold).toHaveCount(0);
 });

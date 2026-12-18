@@ -1,16 +1,14 @@
 'use client';
 
 import { AnimatePresence } from 'motion/react';
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import LocalMoment from '@/components/connections/LocalMoment';
-import {
-  OPTION_LINE_CLASS,
-  OPTION_TITLE_CLASS,
-} from '@/components/connections/layout';
+import { changeBlock } from '@/components/connections/pass/changeBlock';
+import { LINE, ROW, TITLE } from '@/components/connections/pass/pageGroups';
 import { useConnectedService } from '@/components/connections/ServiceContext';
 import FoldPresence from '@/components/motion/FoldPresence';
-import Badge from '@/components/ui/button/Badge';
 import Button from '@/components/ui/button/Button';
+import ExpandChevron from '@/components/ui/icon/ExpandChevron';
 import { showToast } from '@/components/ui/toast/showToast';
 import { appErrorText } from '@/lib/connections/appState';
 import type { NotThisShowRow } from '@/lib/connections/loadNotThisShow';
@@ -35,7 +33,8 @@ export default function ServiceNotThisShow({
   items,
 }: Readonly<{ items: ReadonlyArray<NotThisShowRow> }>) {
   const { id, name } = useConnectedService();
-  const headingId = useId();
+  const part = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
   const rows = items.filter((row) => !gone.has(keyOf(row)));
   if (rows.length === 0) {
@@ -62,28 +61,34 @@ export default function ServiceNotThisShow({
     });
   };
 
+  const toggle = () =>
+    changeBlock(part.current?.closest('section') ?? null, () => setOpen(!open));
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h3
-          className={`${OPTION_TITLE_CLASS} flex items-center gap-2`}
-          id={headingId}
-        >
-          {NOT_THIS_SHOW_WORDS.title}{' '}
-          <Badge variant="count">{rows.length}</Badge>
-        </h3>
-        <p className={OPTION_LINE_CLASS}>{notThisShowLede(name)}</p>
-      </div>
-      <ul className="flex flex-col">
-        <AnimatePresence initial={false}>
-          {rows.map((row) => (
-            <FoldPresence as="li" key={keyOf(row)}>
-              <NotThisShowItem onForget={forget} row={row} />
-            </FoldPresence>
-          ))}
-        </AnimatePresence>
-      </ul>
-    </section>
+    <div ref={part}>
+      <button
+        aria-expanded={open}
+        className={`${ROW} w-full cursor-pointer justify-between text-left`}
+        onClick={toggle}
+        type="button"
+      >
+        <span className="flex min-w-0 flex-col">
+          <span className={TITLE}>{NOT_THIS_SHOW_WORDS.title}</span>
+          <span className={LINE}>{notThisShowLede(name)}</span>
+        </span>
+        <ExpandChevron className="text-white/80" open={open} size={16} />
+      </button>
+      {open ? (
+        <ul className="flex flex-col pb-2">
+          <AnimatePresence initial={false}>
+            {rows.map((row) => (
+              <FoldPresence as="li" key={keyOf(row)}>
+                <NotThisShowItem onForget={forget} row={row} />
+              </FoldPresence>
+            ))}
+          </AnimatePresence>
+        </ul>
+      ) : null}
+    </div>
   );
 }
 
@@ -98,9 +103,9 @@ function NotThisShowItem({
   const label = forgetLabel(line);
   const forget = useCallback(() => onForget(row), [onForget, row]);
   return (
-    <div className="flex items-center gap-4 border-white/7 border-t py-2.5">
+    <div className="flex items-center gap-4 py-1.5">
       <span className="min-w-0 flex-1 truncate text-body-sm">{line}</span>
-      <span className="shrink-0 text-meta tabular-nums text-white/60">
+      <span className="shrink-0 text-meta tabular-nums text-white/80">
         <LocalMoment at={row.at} style="day" />
       </span>
       <Button

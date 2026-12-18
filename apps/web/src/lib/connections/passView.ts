@@ -1,6 +1,7 @@
 import type { AppConnectionCard } from '@tvseri.es/schemas';
 
 import type { ExtensionCheck } from '@/lib/extension/extension';
+import { runningWords } from './passHead';
 import { issuingLine, PASS_WORDS } from './passWords';
 
 /**
@@ -9,19 +10,21 @@ import { issuingLine, PASS_WORDS } from './passWords';
  * extension, a code out with it, a link landing before the server shows it.
  */
 
-type Status = AppConnectionCard['status'];
+/** The line under the name: a mark, a few words, the moment after them */
+export type HeadStatus = Readonly<
+  Pick<AppConnectionCard['status'], 'at' | 'dot' | 'text'>
+>;
 
 /** The card's fields the browser's choices read */
 export type PassFacts = Readonly<{
   connect: string | null;
   name: string;
-  pill: AppConnectionCard['pill'];
   /** A run is under way */
   running: boolean;
   /** How far back is asked: a first sync still to start */
   scope: boolean;
   state: AppConnectionCard['state'];
-  status: Readonly<Pick<Status, 'after' | 'at' | 'dot' | 'text'>>;
+  status: HeadStatus;
 }>;
 
 export type PassBrowser = Readonly<{
@@ -32,6 +35,8 @@ export type PassBrowser = Readonly<{
   issuing: boolean;
   /** A code is out with the extension */
   pairing: boolean;
+  /** Sync now was pressed; the server's card doesn't say so yet */
+  starting: boolean;
 }>;
 
 /**
@@ -49,14 +54,12 @@ export type PassZone =
 
 export type PassView = Readonly<{
   /**
-   * A signed-out pass's way back: `button` (Connect again in the slot),
+   * A signed-out pass's way back: `button` (Connect again),
    * `waiting` (a code with the extension), `elsewhere` (this browser can't
    * link: the body says where)
    */
   reconnect: 'button' | 'elsewhere' | 'waiting' | null;
-  /** The head's right slot: one thing, in the spec's precedence */
-  slot: 'connect' | 'pill' | null;
-  status: PassFacts['status'];
+  status: HeadStatus;
   zone: PassZone;
 }>;
 
@@ -95,9 +98,7 @@ export function passView(facts: PassFacts, browser: PassBrowser): PassView {
   if (browser.issuing) {
     return {
       reconnect: null,
-      slot: null,
       status: {
-        after: null,
         at: null,
         dot: 'wait',
         text: issuingLine(facts.name),
@@ -105,14 +106,14 @@ export function passView(facts: PassFacts, browser: PassBrowser): PassView {
       zone: 'issuing',
     };
   }
-  const reconnect = reconnectOf(facts, browser);
-  let slot: PassView['slot'] = null;
-  if (reconnect === 'button') {
-    slot = 'connect';
-  } else if (facts.pill !== null && facts.state === 'on') {
-    slot = 'pill';
-  }
-  return { reconnect, slot, status: facts.status, zone: zoneOf(facts) };
+  return {
+    reconnect: reconnectOf(facts, browser),
+    status:
+      browser.starting && facts.state !== 'signed-out'
+        ? { at: null, dot: 'running', text: runningWords(facts.state) }
+        : facts.status,
+    zone: zoneOf(facts),
+  };
 }
 
 /** A service not connected: its row in the list, and whether it opens */

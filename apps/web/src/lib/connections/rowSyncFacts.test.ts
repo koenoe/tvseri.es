@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { plexStatusOf } from './plexPassView';
 import type { PlexState } from './plexState';
-import { listedRowSyncFacts, rowSyncFacts, rowSyncLine } from './rowSyncFacts';
+import { listedRowSyncFacts, rowSyncFacts } from './rowSyncFacts';
 import { serviceStatusOf } from './serviceState';
 import { connectedService } from './services';
 
@@ -221,54 +221,5 @@ describe('listedRowSyncFacts: the rows from the one list of the viewer’s links
       connected: false,
     } as WebhookStatus);
     expect(facts).toEqual({ plex: { linked: false } });
-  });
-});
-
-describe('rowSyncLine: a linked service Where to watch can’t show in the region', () => {
-  const syncing = {
-    after: ' · Robin',
-    at: 5,
-    dot: 'receiving',
-    linked: true,
-    problem: false,
-    text: 'Syncing · last sync ',
-  } as const;
-
-  it('says so after its words, keeping the pass’s dot', () => {
-    expect(rowSyncLine(syncing, false, 'the Netherlands')).toEqual({
-      at: 5,
-      dot: 'receiving',
-      problem: false,
-      tail: ' · Robin · not on Where to watch in the Netherlands',
-      text: 'Syncing · last sync ',
-    });
-  });
-
-  it('leaves a service the region lists as it is', () => {
-    expect(rowSyncLine(syncing, true, 'the Netherlands')).toEqual({
-      at: 5,
-      dot: 'receiving',
-      problem: false,
-      tail: ' · Robin',
-      text: 'Syncing · last sync ',
-    });
-  });
-
-  it('keeps a problem in its own words: that’s what to act on', () => {
-    const problem = {
-      after: '',
-      at: null,
-      dot: 'need',
-      linked: true,
-      problem: true,
-      text: 'Signed out · reconnect',
-    } as const;
-    expect(rowSyncLine(problem, false, 'the Netherlands')).toEqual({
-      at: null,
-      dot: 'need',
-      problem: true,
-      tail: '',
-      text: 'Signed out · reconnect',
-    });
   });
 });

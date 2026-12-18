@@ -10,9 +10,8 @@ import cn from '@/lib/cn';
 import { whoChoiceOf } from '@/lib/connections/plexCopy';
 import type { LinkedPlexCard } from '@/lib/connections/plexPassView';
 import { OPTION_LINE, OPTION_TEXT } from './PlexPauseRow';
-import { ROW } from './pageGroups';
 
-const SEGMENTED = cn(SEGMENTED_CLASS, 'shrink-0');
+const SEGMENTED = cn(SEGMENTED_CLASS, 'grid w-full grid-cols-2 md:self-auto');
 
 /**
  * Whose plays count: everyone, or only the account a play named (the API
@@ -36,7 +35,7 @@ export default function PlexWhoRow({
   const onlyMe = choice === 'me';
   const noAccount = accountId === null;
   return (
-    <div className={ROW}>
+    <div className="flex flex-col gap-2.5 py-3">
       <span className={OPTION_TEXT}>
         <b className={OPTION_TITLE_CLASS}>{who.title}</b>
         <span className={OPTION_LINE}>{who.lines[choice]}</span>

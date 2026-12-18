@@ -7,11 +7,15 @@ import {
   type ConnectionSummary,
   type WebhookStatus,
 } from '@tvseri.es/schemas';
-import type { PassDot } from '@/lib/connections/appState';
 import type { ServiceStatuses } from '@/lib/connections/connectedAppsLine';
 import { plexStatusOf } from '@/lib/connections/plexPassView';
 import { plexStateOf } from '@/lib/connections/plexState';
-import type { RowSyncKey } from '@/lib/connections/rowSync';
+import type {
+  LinkedFact,
+  RowSyncFact,
+  RowSyncFacts,
+  RowSyncKey,
+} from '@/lib/connections/rowSync';
 import {
   factsOf,
   type StatusFacts,
@@ -19,54 +23,6 @@ import {
 } from '@/lib/connections/serviceState';
 import { connectedService } from '@/lib/connections/services';
 import { syncStopped } from '@/lib/connections/syncState';
-
-/**
- * A connectable service's line in Your services, read on the server from the
- * statuses Connected apps' passes read (small, so it crosses to the client
- * whole): linked, with its pass's status (the dot, the words, `at` worded by
- * the browser in its own zone, then `after`), or not linked yet. `problem`:
- * something for the member to fix (signed out, a run that stopped, a refused
- * URL), the line in the warning red
- */
-type RowSyncFact =
-  | Readonly<{ linked: false }>
-  | Readonly<{
-      after: string;
-      at: number | null;
-      dot: PassDot;
-      linked: true;
-      problem: boolean;
-      text: string;
-    }>;
-
-export type RowSyncFacts = Readonly<Partial<Record<RowSyncKey, RowSyncFact>>>;
-
-type LinkedFact = Extract<RowSyncFact, Readonly<{ linked: true }>>;
-
-/**
- * A linked service's line where it stands: one Where to watch can't show in
- * the region (BBC iPlayer in the Netherlands) still syncs, and says why it
- * shows nothing after its words (`tail`, after the moment); a problem keeps
- * its own words, as that's what to act on. `place`: the country as a
- * sentence says it ("the Netherlands").
- */
-export function rowSyncLine(
-  { after, at, dot, problem, text }: LinkedFact,
-  inRegion: boolean,
-  place: string,
-): Readonly<{
-  at: number | null;
-  dot: PassDot;
-  problem: boolean;
-  tail: string;
-  text: string;
-}> {
-  const tail =
-    inRegion || problem
-      ? after
-      : `${after} · not on Where to watch in ${place}`;
-  return { at, dot, problem, tail, text };
-}
 
 const linkedFact = (
   { after, at, dot, text }: AppConnectionCard['status'],

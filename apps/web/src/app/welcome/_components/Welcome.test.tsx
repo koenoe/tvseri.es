@@ -474,7 +474,7 @@ describe('Welcome flow', () => {
     expect(screen.queryByRole('button', { name: 'Skip & finish' })).toBeNull();
   });
 
-  it('draws a linked service as its pass above the list, with no wallet to lift it', async () => {
+  it('draws a linked service as its pass above the list, which doesn’t open there', async () => {
     setSearch('step=history');
     await act(async () => {
       renderWelcome({

@@ -11,9 +11,9 @@ import {
   skipAllQuestion,
   skippedAllToast,
 } from '@/lib/connections/review/words';
-import { PROBLEM_ITEM_WORDS } from '@/lib/import/problemWords';
-import SkipAll from '../../_components/problems/SkipAll';
+import { PROBLEM_ITEM_WORDS, skipAllLabel } from '@/lib/import/problemWords';
 import { skipAllEntries } from '../reviewActions';
+import { SKIP } from './ReviewEntry';
 
 /**
  * Skip can't be undone, so the first press asks in a confirm row. `onSkipped`
@@ -47,9 +47,18 @@ export default function SkipAllButton({
       });
     });
   const question = skipAllQuestion(groupName);
+  const label = skipAllLabel(groupName);
   if (!asking) {
     return (
-      <SkipAll groupName={groupName} onClick={askSkip} ref={skipTrigger} />
+      <button
+        aria-label={label}
+        className={`${SKIP} -my-1.5`}
+        onClick={askSkip}
+        ref={skipTrigger}
+        type="button"
+      >
+        {PROBLEM_ITEM_WORDS.skipAll}
+      </button>
     );
   }
   // The confirm row Disconnect uses, on its own line under the header. It

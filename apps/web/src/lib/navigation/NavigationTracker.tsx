@@ -6,6 +6,9 @@
  * The script gives every entry a key and an index (`pushState` increments
  * it, `replaceState` keeps both), sets `window.__navIsBack` on popstate for
  * synchronous reads during render, and opens every new page at the top.
+ * A page's own Back, which changes nothing the router draws, stops here
+ * (`keepOwnBacks`): this is the only listener there before the router's, and
+ * on `window` they run in the order they came, capture or not.
  *
  * A new page opens at the top: a push or replace that changes the pathname
  * scrolls the window to 0, after the commit that wrote the URL (a
@@ -63,10 +66,11 @@ export const NAVIGATION_TRACKER_SCRIPT = `(function(){
     if(d.__navIndex===undefined)d.__navIndex=window.__navIndex;
     return write(or,d,t,u);
   };
-  window.addEventListener('popstate',function(){
+  window.addEventListener('popstate',function(e){
     var n=(window.history.state&&window.history.state.__navIndex)||0;
     window.__navIsBack=n<window.__navIndex;
     window.__navIndex=n;
+    if(window.__navKeepsBack&&window.__navKeepsBack(e))e.stopImmediatePropagation();
   });
 })();`;
 

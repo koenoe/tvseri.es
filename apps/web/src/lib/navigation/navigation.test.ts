@@ -12,6 +12,7 @@ import {
 
 import getHistoryKey from './getHistoryKey';
 import isBackNavigation from './isBackNavigation';
+import keepOwnBacks from './keepOwnBacks';
 import { NAVIGATION_TRACKER_SCRIPT } from './NavigationTracker';
 
 /** jsdom doesn't fire popstate on history.back(); do what the browser does. */
@@ -46,6 +47,24 @@ describe('navigation tracker', () => {
     expect(second).not.toBe(first);
     window.history.replaceState({ other: true }, '');
     expect(getHistoryKey()).toBe(second);
+  });
+
+  it("keeps a page's own Back from the router, and only while asked to", () => {
+    const start = window.history.state;
+    const router = vi.fn();
+    window.addEventListener('popstate', router);
+    let ours = true;
+    const undo = keepOwnBacks(() => ours);
+    goTo(start);
+    expect(router).not.toHaveBeenCalled();
+    ours = false;
+    goTo(start);
+    expect(router).toHaveBeenCalledOnce();
+    ours = true;
+    undo();
+    goTo(start);
+    expect(router).toHaveBeenCalledTimes(2);
+    window.removeEventListener('popstate', router);
   });
 
   it('knows a back navigation from a forward one', () => {

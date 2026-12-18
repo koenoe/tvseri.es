@@ -41,15 +41,19 @@ const spokenOf = ({
  * welcome) the same card draws in place, under the row.
  */
 export default function PassPairing({
+  inPlace = false,
   name,
   pairing,
   service,
 }: Readonly<{
+  /** Drawn where it stands: an opened pass's first block, as the rail is gone */
+  inPlace?: boolean;
   name: string;
   pairing: Pairing;
   service: ConnectionService;
 }>) {
-  const target = useRailPairingTarget();
+  const rail = useRailPairingTarget();
+  const target = inPlace ? null : rail;
   const { code } = pairing;
   // Always in place, empty without a code, so each change is announced:
   // the card it speaks for mounts, and swaps, with its words already in.

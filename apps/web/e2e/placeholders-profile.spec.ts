@@ -2,6 +2,7 @@ import type { BrowserContext } from '@playwright/test';
 import { SETUP_PARTS, type SetupPart } from '@tvseri.es/schemas';
 
 import { SETUP_HINT_KEY } from '@/lib/viewer/setupHintKey';
+import { storedHint } from './helpers/hints';
 import {
   type Box,
   expectParity,
@@ -444,11 +445,8 @@ test.describe('the owner’s overview without the setup hint', () => {
     page,
   }) => {
     await signInAs(context, 'nina');
-    const setupStep = () =>
-      page.evaluate((key) => {
-        const raw = localStorage.getItem(key);
-        return raw ? (JSON.parse(raw) as { n?: string }).n : null;
-      }, SETUP_HINT_KEY);
+    const setupStep = async () =>
+      (await storedHint(page, SETUP_HINT_KEY))?.n ?? null;
     await page.goto('/u/nina');
     await expect.poll(setupStep).toBe('services');
     await page.evaluate((key) => localStorage.removeItem(key), SETUP_HINT_KEY);

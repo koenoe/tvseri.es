@@ -1,6 +1,7 @@
 import { consoleErrors } from './helpers/consoleErrors';
-import { signInAs } from './helpers/session';
+import { signInAs, stubFault } from './helpers/session';
 import { expect, type Page, test } from './helpers/test';
+import { linkedStatus } from './stub-api/fixtures/settings/connectionStatus';
 
 /**
  * No hydration error in the console, one page of each kind (the signed-in
@@ -59,7 +60,17 @@ test.describe('hydration', () => {
     await page.goto('/settings/connected-apps');
     await settle(page);
     // Plex's pass draws its week on its face, on this clock
-    await expect(page.getByText('Your week on Plex')).toBeVisible();
+    await expect(
+      page.getByRole('group', { name: 'Your week on Plex' }).first(),
+    ).toBeVisible();
+    // A link's pass over the others, which are out of reach as they hydrate
+    await stubFault('rae', {
+      body: linkedStatus(),
+      mode: 'answer',
+      path: '/me/connections/netflix',
+    });
+    await page.goto('/settings/connected-apps?app=plex');
+    await settle(page);
     expect(errors.filter((text) => HYDRATION.test(text))).toEqual([]);
   });
 });

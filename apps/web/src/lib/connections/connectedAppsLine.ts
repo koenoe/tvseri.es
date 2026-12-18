@@ -4,9 +4,11 @@ import {
   type ConnectionStatus,
   type WebhookStatus,
 } from '@tvseri.es/schemas';
+import { firstSyncWords } from '@/lib/connections/passWords';
 import { type PlexState, plexStateOf } from '@/lib/connections/plexState';
-import { connectedService } from '@/lib/connections/services';
-import { isSyncing, syncStopped } from '@/lib/connections/syncState';
+import { type AppBrand, connectedService } from '@/lib/connections/services';
+import { syncStopped } from '@/lib/connections/syncState';
+import { lowerFirst } from '@/lib/format/text';
 
 const PLEX_WORD: Readonly<Record<Exclude<PlexState, 'none'>, string>> = {
   broken: 'not working',
@@ -48,7 +50,7 @@ function serviceLine(name: string, status: LinkFacts): AppLine {
   return {
     broken: false,
     name,
-    words: `${name} · first sync ${isSyncing(status.sync) ? 'running' : 'to start'}`,
+    words: `${name} · ${lowerFirst(firstSyncWords(status.sync))}`,
   };
 }
 
@@ -81,6 +83,23 @@ function appLines(
     });
   }
   return lines;
+}
+
+/**
+ * Every connected app, for the placeholder's hint (`PassesHint`); null while
+ * one didn't answer, as the count would be a guess
+ */
+export function connectedAppIds(
+  plex: WebhookStatus | null,
+  services: ServiceStatuses,
+): ReadonlyArray<AppBrand> | null {
+  if (!plex || CONNECTION_SERVICES.some((id) => !services[id])) {
+    return null;
+  }
+  return [
+    ...CONNECTION_SERVICES.filter((id) => services[id]?.connected),
+    ...(plex.connected ? (['plex'] as const) : []),
+  ];
 }
 
 /**

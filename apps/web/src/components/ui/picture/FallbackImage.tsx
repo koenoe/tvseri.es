@@ -1,7 +1,7 @@
 'use client';
 
-import Image, { type ImageProps } from 'next/image';
-import { type ReactNode, useState } from 'react';
+import Image from 'next/image';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 
 /**
  * A `next/image` that draws `fallback` in its place once it fails, so a
@@ -12,7 +12,7 @@ import { type ReactNode, useState } from 'react';
 export default function FallbackImage({
   fallback,
   ...image
-}: Readonly<ImageProps & { fallback: ReactNode }>) {
+}: Readonly<ComponentProps<typeof Image> & { fallback: ReactNode }>) {
   const src = typeof image.src === 'string' ? image.src : null;
   const [failed, setFailed] = useState<string | null>(null);
   if (src !== null && failed === src) {

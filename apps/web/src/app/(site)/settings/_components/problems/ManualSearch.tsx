@@ -67,7 +67,8 @@ export default function ManualSearch({
   /** The box, for the press that opens it to focus */
   inputRef?: Ref<HTMLInputElement>;
   onPick: (show: SearchShow) => void;
-  onSkip: () => void;
+  /** Skip it, beside the box; a place with its own Skip leaves it out */
+  onSkip?: () => void;
   query: string;
 }>) {
   const [query, setQuery] = useState(initialQuery);
@@ -133,14 +134,16 @@ export default function ManualSearch({
             />
           </span>
         </label>
-        <Button
-          className={SMALL_BUTTON}
-          onClick={onSkip}
-          size="xs"
-          variant="quiet"
-        >
-          <span className="text-body-sm">Skip it</span>
-        </Button>
+        {onSkip ? (
+          <Button
+            className={SMALL_BUTTON}
+            onClick={onSkip}
+            size="xs"
+            variant="quiet"
+          >
+            <span className="text-body-sm">Skip it</span>
+          </Button>
+        ) : null}
       </div>
       {/* Out of the flow, so it takes no gap */}
       <span className="sr-only" role="status">

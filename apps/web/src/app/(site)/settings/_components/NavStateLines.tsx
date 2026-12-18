@@ -1,7 +1,9 @@
 import { plural, regionName } from '@tvseri.es/utils';
 import { FailedLine } from '@/components/connections/LineSkeleton';
 import LocalMoment from '@/components/connections/LocalMoment';
+import PassesHint from '@/components/connections/pass/PassesHint';
 import {
+  connectedAppIds,
   connectedAppsMoment,
   connectedAppsSummary,
   connectedAppsText,
@@ -57,6 +59,7 @@ async function ImportLine() {
   return 'Upload your CSV file';
 }
 
+/** Read here first, so Connected apps' placeholder has the right stack (`PassesHint`) */
 async function ConnectedAppsLine() {
   const { accessToken } = await getSettingsViewer();
   const [plex, services] = await Promise.all([
@@ -65,10 +68,17 @@ async function ConnectedAppsLine() {
   ]);
   const summary = connectedAppsSummary(plex, services);
   const moment = connectedAppsMoment(summary, plex);
-  if (moment) {
-    return <LocalMoment at={moment.at} prefix={moment.prefix} />;
-  }
-  return connectedAppsText(summary);
+  const ids = connectedAppIds(plex, services);
+  return (
+    <>
+      {ids ? <PassesHint ids={ids} /> : null}
+      {moment ? (
+        <LocalMoment at={moment.at} prefix={moment.prefix} />
+      ) : (
+        connectedAppsText(summary)
+      )}
+    </>
+  );
 }
 
 export default function NavStateLine({

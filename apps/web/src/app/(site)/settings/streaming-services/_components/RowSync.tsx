@@ -15,8 +15,8 @@ import {
   use,
   useMemo,
 } from 'react';
-import AppStatus from '@/components/connections/AppStatus';
 import LocalMoment from '@/components/connections/LocalMoment';
+import { PassDot } from '@/components/connections/pass/PassStatus';
 import CrossFade from '@/components/motion/CrossFade';
 import { SWAP_ARRIVE } from '@/components/motion/swap';
 import ButtonLink from '@/components/ui/button/ButtonLink';
@@ -33,7 +33,6 @@ import cn from '@/lib/cn';
 import { SM_BUTTON } from '@/lib/connections/appButtons';
 import { connectedAppHref } from '@/lib/connections/connectedAppHref';
 import {
-  ROW_SYNC_DOT,
   ROW_SYNC_WORDS,
   type RowSyncFacts,
   type RowSyncKey,
@@ -100,7 +99,16 @@ const LINE_GHOST = (
   </span>
 );
 
-/** "Manual sync · last synced Oct 2 · not on Where to watch in …" */
+/**
+ * The row's line: one line on every width, in the caption size, so a
+ * problem's words fit a phone's name column; a problem in the warning red
+ */
+const LINE = 'flex min-w-0 items-start gap-1.5 text-caption';
+const LINE_TONE = { problem: 'text-danger', quiet: 'text-white/60' } as const;
+/** The pass's dot, centred on the caption's first line */
+const DOT = 'flex h-lh flex-none items-center';
+
+/** "Last sync Oct 2 · Robin · not on Where to watch in …", after the pass's dot */
 function LineWords({
   line,
   service,
@@ -108,20 +116,21 @@ function LineWords({
   line: ReturnType<typeof rowSyncLine>;
   service: RowSyncKey;
 }>) {
-  const { at, tail, tone, words } = line;
+  const { at, dot, problem, tail, text } = line;
+  const classes = cn(LINE, LINE_TONE[problem ? 'problem' : 'quiet']);
   return (
     <span className={SWAP_ARRIVE}>
-      <CrossFade swapKey={`${words}${tail}`}>
-        <AppStatus
-          brand={service}
-          dot={ROW_SYNC_DOT[tone]}
-          size="row"
-          tone={tone === 'problem' ? 'danger' : 'quiet'}
-        >
-          {words}
-          {at === undefined ? null : <LocalMoment at={at} style="day" />}
-          {tail}
-        </AppStatus>
+      <CrossFade swapKey={`${text}${tail}`}>
+        <span className={classes} data-row-line="">
+          <span className={DOT}>
+            <PassDot brand={service} dot={dot} />
+          </span>
+          <span className="min-w-0 truncate">
+            {text}
+            {at === null ? null : <LocalMoment at={at} style="day" />}
+            {tail}
+          </span>
+        </span>
       </CrossFade>
     </span>
   );
@@ -141,8 +150,8 @@ function ManualLine({
   const { browser } = useRowSync();
   const { check } = useExtension(service, true, browser);
   const shown =
-    check === 'outdated' && line.tone !== 'problem'
-      ? { tail: '', tone: line.tone, words: 'Update the extension' }
+    check === 'outdated' && !line.problem
+      ? { ...line, at: null, tail: '', text: 'Update the extension' }
       : line;
   return <LineWords line={shown} service={service} />;
 }

@@ -15,13 +15,16 @@ type Item = AppBroughtIn['items'][number];
 /** A row with its time on the viewer's clock ("21:15") */
 export type BroughtInRow = Item & Readonly<{ time: string }>;
 
-export type BroughtInDay = Readonly<{
+/** A day of a timeline, its rows each with its time on the viewer's clock */
+export type TimelineDay<T> = Readonly<{
   /** `YYYY-MM-DD`, the viewer's day */
   key: string;
   /** "Today", "Yesterday", "Fri Nov 13", "Wed Dec 31, 2025" */
   label: string;
-  rows: ReadonlyArray<BroughtInRow>;
+  rows: ReadonlyArray<T & Readonly<{ time: string }>>;
 }>;
+
+export type BroughtInDay = TimelineDay<Item>;
 
 const dayNumber = ({ day, month, year }: DayParts) =>
   Date.UTC(year, month, day) / DAY_MS;
@@ -45,28 +48,38 @@ function dayLabel(day: DayParts, today: DayParts): string {
 }
 
 /**
- * Brought in (`passes-spec` §1.4) by day, in the feed's order (newest
- * first): each day the viewer's own in `timeZone` (History's zone), each
- * row's time on that clock. Pure: `now` and the zone are arguments.
+ * What was watched by day, in the list's own order (newest first): each day
+ * the viewer's own in `timeZone`, each row's time on that clock. Pure: `now`
+ * and the zone are arguments.
  */
-export function broughtInDays(
-  items: ReadonlyArray<Item>,
+export function timelineDays<T extends object>(
+  items: ReadonlyArray<T>,
+  atOf: (item: T) => number,
   now: number,
   timeZone: string,
-): ReadonlyArray<BroughtInDay> {
+): ReadonlyArray<TimelineDay<T>> {
   const today = zonedDayParts(now, timeZone);
-  const days = new Map<string, { label: string; rows: BroughtInRow[] }>();
+  const days = new Map<
+    string,
+    { label: string; rows: (T & { time: string })[] }
+  >();
   for (const entry of items) {
-    const key = zonedDayKey(entry.at, timeZone);
+    const at = atOf(entry);
+    const key = zonedDayKey(at, timeZone);
     let day = days.get(key);
     if (!day) {
-      day = {
-        label: dayLabel(zonedDayParts(entry.at, timeZone), today),
-        rows: [],
-      };
+      day = { label: dayLabel(zonedDayParts(at, timeZone), today), rows: [] };
       days.set(key, day);
     }
-    day.rows.push({ ...entry, time: formatClock(entry.at, timeZone) });
+    day.rows.push({ ...entry, time: formatClock(at, timeZone) });
   }
   return [...days].map(([key, { label, rows }]) => ({ key, label, rows }));
 }
+
+/** Brought in (`passes-spec` §1.4) by day, in History's zone */
+export const broughtInDays = (
+  items: ReadonlyArray<Item>,
+  now: number,
+  timeZone: string,
+): ReadonlyArray<BroughtInDay> =>
+  timelineDays(items, ({ at }) => at, now, timeZone);

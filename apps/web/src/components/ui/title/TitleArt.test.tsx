@@ -307,19 +307,6 @@ describe('TitleArtShade: the fade under the logo', () => {
     ]);
   });
 
-  it('a Card adds the side layer where its right holds something (the override)', () => {
-    render(<TitleArtShade extra="side" variant="card" />);
-    expect(layers()).toHaveLength(2);
-    expect(layers()[0]).toContain('bg-linear-to-r');
-  });
-
-  it('the side layer shades the top on a phone instead, where the overline sits', () => {
-    render(<TitleArtShade extra="side" variant="card" />);
-    const [side] = layers();
-    expect(side).not.toContain('max-md:hidden');
-    expect(side).toContain('max-md:bg-[linear-gradient(180deg');
-  });
-
   it('a Feature adds a top layer for words on the picture’s top edge', () => {
     render(<TitleArtShade extra="top" variant="feature" />);
     expect(layers()).toHaveLength(3);

@@ -57,6 +57,7 @@ const SKIP = new Set([
 const COMMENTS = {
   binge:
     'Fast-forward: a season all at once; filled while waiting for it (B latched)',
+  checklist: 'A list with two ticks: entries to review',
   instagram:
     "Brand marks, drawn as line icons: a person's socials (web and app)",
   library:

@@ -9,6 +9,7 @@ import { serviceCardPlan } from '@/lib/connections/serviceCard';
 import { NETFLIX } from '@/lib/connections/services/netflix';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
 import { linkFailureText } from '@/lib/extension/extension';
+import { atAddress, phoneWallet } from '@/test/phoneWallet';
 import { appToggleId } from '../appToggleId';
 import { RailPairingProvider, RailPairingSlot } from '../rail/RailPairing';
 import ServicePass from './ServicePass';
@@ -26,7 +27,10 @@ const { disconnectConnection, refresh, showToast } = vi.hoisted(() => ({
   showToast: vi.fn(),
 }));
 vi.mock('@/lib/connections/actions', () => ({ disconnectConnection }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
+vi.mock('next/navigation', async () => ({
+  ...(await import('@/test/phoneWallet')).navigation(),
+  useRouter: () => ({ refresh }),
+}));
 vi.mock('@/components/ui/toast/showToast', () => ({ showToast }));
 
 const CHROME =
@@ -180,13 +184,14 @@ const page = (
   const linked = entries.filter(([, status]) => status.connected);
   const rows = entries.filter(([, status]) => !status.connected);
   const ids = linked.map(([id]) => id);
+  atAddress(ids[0] ?? null);
   return (
     <RailPairingProvider>
       <aside data-testid="rail">
         <RailPairingSlot />
       </aside>
       {ids.length > 0 ? (
-        <Wallet front={ids[0] ?? ''} ids={ids} opened={ids[0] ?? null}>
+        <Wallet ids={ids} opened={ids[0] ?? null}>
           {linked.map(([id, status]) => pass(id, status, browser))}
         </Wallet>
       ) : null}
@@ -230,6 +235,9 @@ const press = async (name: string) => {
   });
 };
 
+/** The pass's own way to open, where focus goes back to */
+const head = (name = 'Netflix') => screen.getByRole('link', { name });
+
 const rail = () => screen.getByTestId('rail');
 
 const statusPolls = () =>
@@ -254,6 +262,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+phoneWallet();
 
 describe('a service not linked yet', () => {
   it('paints the server’s status without a fetch of its own', async () => {
@@ -309,9 +319,7 @@ describe('a service not linked yet', () => {
     // Focus left with the code's Cancel: the refresh draws the pass in the
     // wallet, and its head takes it
     await redraw({ netflix: CONNECTED });
-    expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Netflix' }),
-    );
+    expect(document.activeElement).toBe(head());
   });
 
   it('keeps focus with the pairing: on Cancel once the code is up, then back on the row after Cancel', async () => {
@@ -874,20 +882,33 @@ describe('a linked pass', () => {
     expect(screen.queryByText(/episodes in its history/)).toBeNull();
   });
 
-  it('turns live once a sync has run: the last sync and the profile, Connected', async () => {
+  it('turns live once a sync has run: the last sync on its head, the profile on its page', async () => {
     await show({ netflix: { ...CONNECTED, lastSyncedAt: 1_763_100_000_000 } });
-    const head = screen.getByRole('button', { name: 'Netflix' });
-    expect(head.closest('article')?.textContent).toMatch(
-      /Last sync .* · Robin/,
-    );
-    expect(screen.getByText('Connected')).toBeTruthy();
+    const article = head().closest('article');
+    expect(article?.textContent).toMatch(/Last sync /);
+    expect(article?.textContent).not.toContain('Robin');
+    expect(screen.getByText(/^Robin · /)).toBeTruthy();
   });
 
   it('carries the toggle’s id on its head, where focus goes when its content leaves', async () => {
     await show({ netflix: CONNECTED });
-    const head = screen.getByRole('button', { name: 'Netflix' });
-    expect(head.id).toBe(appToggleId('netflix'));
-    expect(head.getAttribute('aria-expanded')).toBe('true');
+    expect(head().id).toBe(appToggleId('netflix'));
+    expect(head().getAttribute('aria-expanded')).toBe('true');
+    // A link, so a new tab opens it there
+    expect(head().getAttribute('href')).toBe(
+      '/settings/connected-apps?app=netflix',
+    );
+  });
+
+  // Focus is on its head once it opens: Tab goes on into its page
+  it('comes before its own page in the order Tab takes', async () => {
+    await show({ netflix: CONNECTED });
+    const page = document.querySelector('[data-pass-page="netflix"]');
+    expect(page).not.toBeNull();
+    expect(
+      head().compareDocumentPosition(page as Node) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('disconnects behind a confirm, then shows the refreshed status', async () => {
@@ -901,14 +922,34 @@ describe('a linked pass', () => {
     expect(disconnectConnection).toHaveBeenCalledTimes(1);
 
     // Its head holds focus as the page leaves
-    const head = screen.getByRole('button', { name: 'Netflix' });
-    expect(document.activeElement).toBe(head);
+    expect(document.activeElement).toBe(head());
 
     // The action's refresh() hands the page the new status: the row's
     // button takes focus once the extension has answered
     await redraw({ netflix: NOT_CONNECTED });
     expect(row().textContent).toContain(PASS_WORDS.notConnected);
     expect(document.activeElement).toBe(row());
+  });
+
+  it('hands focus to its row after a Disconnect where nothing can connect it', async () => {
+    disconnectConnection.mockResolvedValue({
+      data: { removedAt: null },
+      ok: true,
+    });
+    const { redraw, unmount } = await show(
+      { netflix: CONNECTED },
+      'unsupported',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Disconnect/ }));
+    await press('Disconnect Netflix');
+    await redraw({ netflix: NOT_CONNECTED });
+    expect(screen.queryByRole('button', { name: /^Netflix/ })).toBeNull();
+    expect(document.activeElement?.id).toBe(appToggleId('netflix'));
+    // Once: back on the page later, it takes nothing
+    unmount();
+    await act(async () => {});
+    await show({ netflix: NOT_CONNECTED }, 'unsupported');
+    expect(document.activeElement).toBe(document.body);
   });
 
   it('asks to reconnect once Netflix signs the session out', async () => {
@@ -920,6 +961,15 @@ describe('a linked pass', () => {
     expect(screen.getByRole('button', { name: /^Disconnect/ })).toBeTruthy();
   });
 
+  // What's under the button moved down 56px as the extension answered
+  it('holds the button’s room, unpressable, until the extension answers', async () => {
+    sendMessage.mockImplementation(() => undefined);
+    render(page({ netflix: SIGNED_OUT }));
+    expect(screen.queryByRole('button', { name: 'Connect again' })).toBeNull();
+    const [held] = screen.getAllByText('Connect again');
+    expect(held?.closest('[inert]')).toBeTruthy();
+  });
+
   it('hands focus back to its head after Cancel on Connect again', async () => {
     serve(() => SIGNED_OUT);
     await show({ netflix: SIGNED_OUT });
@@ -928,9 +978,7 @@ describe('a linked pass', () => {
       screen.getByRole('button', { name: 'Cancel' }),
     );
     await press('Cancel');
-    expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Netflix' }),
-    );
+    expect(document.activeElement).toBe(head());
   });
 
   it('shows a later sign-out once the server has caught up with a relink, focus on its head', async () => {

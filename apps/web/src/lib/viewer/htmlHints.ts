@@ -79,9 +79,14 @@ import { SETUP_HINT, SETUP_HINT_KEY } from './setupHintKey';
  *   (`persistHomeHint`). Empty, its placeholder holds no space; on a phone
  *   it draws that many tickets, and the fold pill only past three. Without
  *   a hint (or with 4+) the placeholder draws three and the pill.
- * - `data-plex="none|wait|on|paused"` on `/settings/connected-apps`, for a
- *   signed-in viewer whose Plex hint is on this browser: the closed card's
- *   placeholder says the viewer's last known state.
+ * - `data-passes="<n>"` on `/settings/connected-apps`, for a signed-in
+ *   viewer: how many apps were connected when this browser last drew them
+ *   or the Settings menu counted them (`persistPassesHint`), `data-plex` when Plex was one: the placeholder is
+ *   a stack that tall, or none at 0. Without a hint, a stack of 3: who comes
+ *   here mostly has some, and passes pushing the page down is the worse guess.
+ * - `data-app="<app>"` on `/settings/connected-apps`, for a signed-in viewer
+ *   whose link opens an app's pass (`?app=`): the placeholder is that opened
+ *   pass, not the stack.
  * - `data-extension="missing"` on `/settings/connected-apps`, for a
  *   signed-in viewer whose browser has no way to reach an extension (no
  *   `chrome.runtime.sendMessage`): the extension card's ghost is the
@@ -110,9 +115,12 @@ export const LIBRARY_HINT_VERSION = 1;
 export const PROMPT_HINT_KEY = 'tvseries:first-tracking-hint';
 export const PROMPT_HINT_VERSION = 1;
 
-/** The Plex card's last known state, one entry per browser (`persistPlexHint`). */
-export const PLEX_HINT_KEY = 'tvseries:plex-hint';
-export const PLEX_HINT_VERSION = 1;
+/**
+ * How many apps were connected, Plex among them or not, `{ v, u, n, p? }`,
+ * one entry per browser (`persistPassesHint`).
+ */
+export const PASSES_HINT_KEY = 'tvseries:passes-hint';
+export const PASSES_HINT_VERSION = 1;
 
 /**
  * How many tickets Home's This week for you drew, `{ v, u, n }` with `n`
@@ -156,7 +164,7 @@ const UP_NEXT_HINT_VERSION = 1;
  */
 export const VIEWER_HINT_KEYS: ReadonlyArray<string> = [
   LIBRARY_HINT_KEY,
-  PLEX_HINT_KEY,
+  PASSES_HINT_KEY,
   WEEK_HINT_KEY,
   SLOT_HINT_KEY,
   CIRCLE_HINT_KEY,
@@ -171,7 +179,7 @@ export type HintKeys = Readonly<
   Record<
     | 'circle'
     | 'library'
-    | 'plex'
+    | 'passes'
     | 'prompt'
     | 'setup'
     | 'shelves'
@@ -185,7 +193,7 @@ export type HintKeys = Readonly<
 export const HINT_KEYS: HintKeys = {
   circle: [CIRCLE_HINT_KEY, CIRCLE_HINT_VERSION],
   library: [LIBRARY_HINT_KEY, LIBRARY_HINT_VERSION],
-  plex: [PLEX_HINT_KEY, PLEX_HINT_VERSION],
+  passes: [PASSES_HINT_KEY, PASSES_HINT_VERSION],
   prompt: [PROMPT_HINT_KEY, PROMPT_HINT_VERSION],
   setup: SETUP_HINT,
   shelves: [SHELVES_HINT_KEY, SHELVES_HINT_VERSION],
@@ -205,6 +213,7 @@ export const HINT_KEYS: HintKeys = {
  * Valibot would cost every document its weight.
  */
 export function applyHtmlHints({
+  app,
   cardYear,
   extensionMissing,
   keys,
@@ -217,6 +226,8 @@ export function applyHtmlHints({
   viewerKeys,
   year,
 }: Readonly<{
+  /** the app whose pass the address opens (`?app=`) */
+  app?: string;
   /** `HINT_KEYS` (passed in: the function is embedded on its own) */
   keys: HintKeys;
   /** `VIEWER_HINT_KEYS`: dropped signed out */
@@ -238,6 +249,7 @@ export function applyHtmlHints({
 }>): void {
   try {
     for (const name of [
+      'app',
       'extension',
       'home',
       'home-slot',
@@ -249,6 +261,7 @@ export function applyHtmlHints({
       'show-circle',
       'stats-year',
       'stats-share',
+      'passes',
       'plex',
       'shelves',
       'setup',
@@ -292,10 +305,16 @@ export function applyHtmlHints({
       return;
     }
     if (/^\/settings\/connected-apps\/?$/.test(path)) {
+      app && root.setAttribute('data-app', app);
       extensionMissing && root.setAttribute('data-extension', 'missing');
-      const plex = read(keys.plex, user);
-      if (plex && ['none', 'wait', 'on', 'paused'].indexOf(plex.s) > -1) {
-        root.setAttribute('data-plex', plex.s);
+      // not known here: a small stack, as who comes here mostly has some
+      root.setAttribute('data-passes', '3');
+      const passes = read(keys.passes, user);
+      // Nothing connected: the link has nothing to open
+      passes?.n === 0 && root.removeAttribute('data-app');
+      if (passes?.n < 9) {
+        root.setAttribute('data-passes', passes.n);
+        passes.p && root.setAttribute('data-plex', '');
       }
       return;
     }

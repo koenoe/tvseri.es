@@ -7,6 +7,7 @@ import { formatGrouped, plural } from '@tvseri.es/utils';
  */
 
 export const REVIEW_WORDS = {
+  allDone: 'Nothing left to review',
   looksWatched: {
     name: 'Looks watched',
     what: 'Mark the ones you did finish',

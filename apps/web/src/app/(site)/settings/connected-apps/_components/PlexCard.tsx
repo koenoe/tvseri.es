@@ -1,6 +1,7 @@
 import 'server-only';
 
 import PlexPass from '@/components/connections/pass/PlexPass';
+import { loadActivity } from '@/lib/connections/loadActivity';
 import { loadPlexStatus } from '@/lib/connections/loadPlex';
 import { loadPlexReads, plexCardAnswer } from '@/lib/connections/plexPass';
 import { isLinkedPlexCard } from '@/lib/connections/plexPassView';
@@ -23,8 +24,20 @@ export default async function PlexCard() {
     // Unlinked since the wallet was ordered: its row under Media server says so
     return null;
   }
-  const card = plexCardAnswer(status, await loadPlexReads(status));
+  const [activity, reads] = await Promise.all([
+    loadActivity('Plex', status),
+    loadPlexReads(status),
+  ]);
+  const answer = plexCardAnswer(status, reads);
+  // The app's answer leaves a paused Plex's week out; here its face stays whole
+  const card = answer.lastWatched
+    ? { ...answer, week: reads?.week ?? null }
+    : answer;
   return isLinkedPlexCard(card) ? (
-    <PlexPass card={card} lastReceivedAt={status.lastReceivedAt} />
+    <PlexPass
+      activity={activity}
+      card={card}
+      lastReceivedAt={status.lastReceivedAt}
+    />
   ) : null;
 }

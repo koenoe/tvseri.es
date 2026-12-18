@@ -1,14 +1,14 @@
 'use client';
 
-import type { Ref } from 'react';
+import type { RefCallback } from 'react';
 
 import AppTile from '@/components/brand/AppTile';
 import ExpandChevron from '@/components/ui/icon/ExpandChevron';
 import { chevronRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import type { AppBrand } from '@/lib/connections/services';
-import { ROW_BOX } from './PassGhosts';
 import { PassDot } from './PassStatus';
+import { ROW_BOX } from './RowGhost';
 
 // contrast-exempt: non-text, 1.4.11, 3.55:1 on the rows' white/5 over the page (#1c2223)
 const CHEVRON = 'text-white/40';
@@ -31,15 +31,15 @@ export default function AppRow({
 }: Readonly<{
   app: AppBrand;
   dot?: 'running' | null;
-  /** For focus to land on it (Plex's, after a Disconnect) */
+  /** For focus to land on it (after a Disconnect) */
   id?: string;
   name: string;
   /** Null: it can't connect here */
   onPress: (() => void) | null;
   /** Its press is under way: still there, not pressable again */
   pending?: boolean;
-  /** Its button, where focus returns (a code shown in its place, cancelled) */
-  ref?: Ref<HTMLButtonElement>;
+  /** Where focus returns (a code shown in its place, cancelled) */
+  ref?: RefCallback<HTMLElement>;
   text: string;
   /** Its press opens a part under it (a list it keeps) instead of connecting */
   toggle?: Readonly<{ controls: string; open: boolean }>;
@@ -59,7 +59,13 @@ export default function AppRow({
   const classes = `${ROW_BOX} text-left`;
   if (onPress === null) {
     return (
-      <div className={classes} id={id}>
+      <div
+        className={`${classes} outline-none`}
+        id={id}
+        ref={ref}
+        // No button here, but a Disconnect's focus still lands on it
+        tabIndex={id === undefined ? undefined : -1}
+      >
         {content}
       </div>
     );

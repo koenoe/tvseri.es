@@ -1,7 +1,7 @@
 'use client';
 
+import type { AppConnectionDetail } from '@tvseri.es/schemas';
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 
 import AppTile from '@/components/brand/AppTile';
 import SwapIn from '@/components/motion/SwapIn';
@@ -10,18 +10,19 @@ import {
   plexPassView,
 } from '@/lib/connections/plexPassView';
 import type { PlexState } from '@/lib/connections/plexState';
-import AppPill from '../AppPill';
-import { appToggleId, oweFocus } from '../appToggleId';
-import usePlexHint from '../usePlexHint';
+import { oweFocus } from '../appToggleId';
 import usePlexSettings from '../usePlexSettings';
 import usePlexUrl from '../usePlexUrl';
-import Pass from './Pass';
-import PassHead from './PassHead';
+import EarlierBlock from './EarlierBlock';
+import OpenedPass from './OpenedPass';
+import Pass, { PassFace } from './Pass';
+import PassHead, { passLinkOf } from './PassHead';
 import PassPlace from './PassPlace';
 import PassStatus from './PassStatus';
 import PlexPage from './PlexPage';
 import { PLEX_PAUSE_ID } from './PlexPauseRow';
 import plexZoneBody from './PlexZone';
+import useDayPick from './useDayPick';
 import useFreshZone from './useFreshZone';
 import usePlexActions from './usePlexActions';
 import { useWalletSlot } from './WalletContext';
@@ -32,17 +33,23 @@ const TILE = (
   </span>
 );
 
+/** Plex sends its plays itself: nothing to sync */
+const noAction = () => null;
+
 /**
  * Plex on Connected apps while linked: a pass in the wallet beside the
  * services (`passes-spec` §1.7), in Plex's colours from the server's card
  * (`plexCardAnswer`). Pause and whose plays count change in the same frame
  * (`usePlexSettings`); the URL is fetched only on Show or Copy and lives
- * only on screen (`usePlexUrl`). Its page opens in place under the wallet.
+ * only on screen (`usePlexUrl`).
  */
 export default function PlexPass({
+  activity = null,
   card,
   lastReceivedAt,
 }: Readonly<{
+  /** What it brought in lately, for Earlier and a pressed day; null before any */
+  activity?: AppConnectionDetail['activity'];
   card: LinkedPlexCard;
   /** Its last scrobble; null before any */
   lastReceivedAt: number | null;
@@ -59,96 +66,86 @@ export default function PlexPass({
     showFresh: url.showFresh,
   });
   const slot = useWalletSlot('plex');
-  const behind = slot?.depth === 'behind';
   const open = slot?.open === true;
+  const { block, day, pick, pressed } = useDayPick('plex');
   const facts = {
     lastReceivedAt,
     paused: settings.paused,
     urlWorks: card.state !== 'broken',
   };
-  const view = plexPassView(facts, open);
-  usePlexHint(view.look);
-  // The fix rings once as a URL turns refused, not each time the page
-  // shuts and its face shows the fix again
+  const view = plexPassView(facts);
+  // The fix rings once as a URL turns refused
   const freshLook = useFreshZone(view.look);
   const [rang, setRang] = useState<PlexState | null>(null);
   const fresh = freshLook && rang !== view.look;
   const rung = () => setRang(view.look);
-  // The switch moves between the face and the page, or goes with a closed
-  // page: focus follows it, or waits on the head
+  // The switch among the options and Resume above them take each other's
+  // place: focus goes with it
   const togglePause = () => {
-    const next = !settings.paused;
-    const after = plexPassView({ ...facts, paused: next }, open).pause;
-    if (after !== view.pause) {
-      if (after) {
-        oweFocus(PLEX_PAUSE_ID);
-      } else {
-        document.getElementById(appToggleId('plex'))?.focus();
-      }
-    }
-    settings.setPaused(next);
+    oweFocus(PLEX_PAUSE_ID);
+    settings.setPaused(!settings.paused);
   };
-  const toggle = slot?.press
-    ? {
-        chevron: !behind,
-        controls: slot.pageId,
-        expanded: slot.open,
-        id: appToggleId('plex'),
-        onToggle: slot.press,
-      }
-    : null;
-  const zone = behind
-    ? null
-    : plexZoneBody({
+  const zoneOf = (opened: boolean) => (
+    <SwapIn swapKey={view.zone}>
+      {plexZoneBody({
         card,
         fix: { onFix: account.fix, pending: account.pending },
         fresh,
         onRung: rung,
-        paused: settings.paused,
-        togglePause,
+        opened,
+        pick,
         url,
         zone: view.zone,
-      });
-  const pill = view.pill ? (
-    <AppPill brand="plex" variant={view.pill.tone}>
-      {view.pill.word}
-    </AppPill>
-  ) : null;
+      })}
+    </SwapIn>
+  );
+  const link = passLinkOf(slot, 'plex');
+  const live = view.zone === 'live';
   const status = <PassStatus status={view.status} />;
-  const page =
-    slot?.open && slot.pageNode
-      ? createPortal(
+  const earlier =
+    activity && view.settled ? (
+      <EarlierBlock
+        activity={activity}
+        block={block}
+        day={day}
+        onFace={live}
+        pressed={pressed}
+      />
+    ) : null;
+  const panelFace = (
+    <>
+      <PassHead name={card.name} status={status} tile={TILE} />
+      {zoneOf(true)}
+    </>
+  );
+  return (
+    <>
+      <PassPlace id="plex">
+        <Pass colours={card.colours}>
+          <PassHead link={link} name={card.name} status={status} tile={TILE} />
+          <PassFace slot={slot}>{zoneOf(open)}</PassFace>
+        </Pass>
+      </PassPlace>
+      {slot?.press && (slot.seen || open) ? (
+        <OpenedPass
+          action={noAction}
+          colours={card.colours}
+          face={panelFace}
+          id="plex"
+          name={card.name}
+          slot={slot}
+        >
           <PlexPage
             account={account}
             card={card}
+            earlier={earlier}
             settings={settings}
             togglePause={togglePause}
             url={url}
             view={view}
-          />,
-          slot.pageNode,
-        )
-      : null;
-  return (
-    <>
-      <PassPlace id="plex">
-        <Pass
-          className={behind ? 'h-full' : undefined}
-          colours={card.colours}
-          depth={slot?.depth ?? 'front'}
-        >
-          <PassHead
-            alone={zone === null && !behind}
-            name={card.name}
-            slot={pill}
-            status={status}
-            tile={TILE}
-            toggle={toggle}
           />
-          <SwapIn swapKey={view.zone ?? 'head'}>{zone}</SwapIn>
-        </Pass>
-      </PassPlace>
-      {page}
+        </OpenedPass>
+      ) : null}
     </>
   );
 }

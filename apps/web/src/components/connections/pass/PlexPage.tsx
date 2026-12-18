@@ -1,15 +1,20 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
+import Button from '@/components/ui/button/Button';
 import type {
   LinkedPlexCard,
   PlexPassView,
 } from '@/lib/connections/plexPassView';
+import { PLEX_WORDS } from '@/lib/connections/plexWords';
+import { takeOwedFocus } from '../appToggleId';
 import type usePlexUrl from '../usePlexUrl';
 import DangerGroup from './DangerGroup';
-import PlexPauseRow from './PlexPauseRow';
+import PlexPauseRow, { PLEX_PAUSE_ID } from './PlexPauseRow';
 import PlexUrlGroups from './PlexUrlGroups';
 import PlexWhoRow from './PlexWhoRow';
-import { GROUP } from './pageGroups';
+import { GROUP, LINE, ROW, TITLE } from './pageGroups';
 import type { PlexActions } from './usePlexActions';
 
 type Settings = Readonly<{
@@ -19,14 +24,14 @@ type Settings = Readonly<{
 }>;
 
 /**
- * Plex's page (`passes-spec` §1.3, §1.7), opened in place under the wallet:
- * the URL (the fix while refused; its steps while waiting; New URL once
- * live), the options (the pause unless the face has it), then Disconnect.
- * New URL and Disconnect ask first.
+ * The blocks under Plex's opened pass: what came in earlier, its options
+ * (a pause stands above them), its URL, then Disconnect. While its
+ * face still sets it up, only Disconnect. New URL and Disconnect ask first.
  */
 export default function PlexPage({
   account,
   card,
+  earlier,
   settings,
   togglePause,
   url,
@@ -34,6 +39,7 @@ export default function PlexPage({
 }: Readonly<{
   account: PlexActions;
   card: LinkedPlexCard;
+  earlier: ReactNode;
   settings: Settings;
   togglePause: () => void;
   url: ReturnType<typeof usePlexUrl>;
@@ -52,35 +58,55 @@ export default function PlexPage({
       : null;
   return (
     <>
-      <PlexUrlGroups
-        account={account}
-        card={card}
-        fault={view.status.text}
-        kind={view.page.url}
-        url={url}
-      />
+      {settings.paused ? (
+        <section className={GROUP}>
+          <div className={ROW}>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <h3 className={TITLE}>{PLEX_WORDS.pause.paused}</h3>
+              <p className={LINE}>{PLEX_WORDS.resume.line}</p>
+            </div>
+            <Button
+              id={PLEX_PAUSE_ID}
+              onClick={togglePause}
+              ref={takeOwedFocus}
+              size="sm"
+              variant="primary"
+            >
+              {PLEX_WORDS.resume.button}
+            </Button>
+          </div>
+        </section>
+      ) : null}
+      {earlier}
+      {view.settled ? (
+        <>
+          <section className={GROUP}>
+            {settings.paused ? null : (
+              <PlexPauseRow
+                className="min-h-16 py-2.5"
+                onToggle={togglePause}
+                paused={settings.paused}
+                words={options.pause}
+              />
+            )}
+            <PlexWhoRow
+              onlyAccountId={settings.onlyAccountId}
+              setOnlyAccountId={settings.setOnlyAccountId}
+              who={options.who}
+            />
+          </section>
+          <PlexUrlGroups account={account} card={card} url={url} />
+        </>
+      ) : null}
       <section className={GROUP}>
-        {view.page.pause ? (
-          <PlexPauseRow
-            className="py-4"
-            onToggle={togglePause}
-            paused={settings.paused}
-            words={options.pause}
-          />
-        ) : null}
-        <PlexWhoRow
-          onlyAccountId={settings.onlyAccountId}
-          setOnlyAccountId={settings.setOnlyAccountId}
-          who={options.who}
+        <DangerGroup
+          confirm={revoke}
+          label={actions.disconnect.label}
+          line={actions.disconnect.message}
+          onPress={account.askRevoke}
+          ref={revokeTrigger}
         />
       </section>
-      <DangerGroup
-        confirm={revoke}
-        label={actions.disconnect.label}
-        line={actions.disconnect.message}
-        onPress={account.askRevoke}
-        ref={revokeTrigger}
-      />
     </>
   );
 }

@@ -10,12 +10,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { showToast } from '@/components/ui/toast/showToast';
 import { createPlexUrl } from '@/lib/connections/actions';
+import type { AppBrand } from '@/lib/connections/services';
+import { phoneWallet } from '@/test/phoneWallet';
 import PlexRow from './PlexRow';
 import Wallet from './Wallet';
-import { useWalletSlot } from './WalletContext';
+import { useIsOpen } from './WalletContext';
 
 vi.mock('@/lib/connections/actions', () => ({ createPlexUrl: vi.fn() }));
 vi.mock('@/components/ui/toast/showToast', () => ({ showToast: vi.fn() }));
+
+vi.mock('next/navigation', async () =>
+  (await import('@/test/phoneWallet')).navigation(),
+);
 
 afterEach(() => {
   cleanup();
@@ -25,17 +31,19 @@ afterEach(() => {
 const TOAST =
   'Created your webhook URL: paste it into Plex. It works within a minute.';
 
-function Head({ id }: Readonly<{ id: string }>) {
-  const slot = useWalletSlot(id);
-  return <i data-open={slot?.open ? '' : undefined} data-testid={id} />;
+function Head({ id }: Readonly<{ id: AppBrand }>) {
+  const open = useIsOpen(id);
+  return <i data-open={open ? '' : undefined} data-testid={id} />;
 }
 
+phoneWallet();
+
 describe('PlexRow', () => {
-  it('creates the URL on a press, and its pass arrives in front, open', async () => {
+  it('creates the URL on a press, and its pass arrives open', async () => {
     vi.mocked(createPlexUrl).mockResolvedValue({ data: undefined, ok: true });
-    const page = (ids: ReadonlyArray<string>) => (
+    const page = (ids: ReadonlyArray<AppBrand>) => (
       <>
-        <Wallet front="netflix" ids={ids}>
+        <Wallet ids={ids}>
           {ids.map((id) => (
             <Head id={id} key={id} />
           ))}
@@ -56,9 +64,9 @@ describe('PlexRow', () => {
 
   it('says why when the URL couldn’t be made, and nothing arrives', async () => {
     vi.mocked(createPlexUrl).mockResolvedValue({ error: 'failed', ok: false });
-    const page = (ids: ReadonlyArray<string>) => (
+    const page = (ids: ReadonlyArray<AppBrand>) => (
       <>
-        <Wallet front="netflix" ids={ids}>
+        <Wallet ids={ids}>
           {ids.map((id) => (
             <Head id={id} key={id} />
           ))}

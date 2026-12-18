@@ -2,8 +2,8 @@ import { expectHydrated } from './helpers';
 import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
 import { prefetched } from './helpers/prefetched';
-import { signInAs, stubFault } from './helpers/session';
-import { devices, expect, test } from './helpers/test';
+import { releaseHeld, signInAs, stubFault } from './helpers/session';
+import { devices, expect, type Page, test } from './helpers/test';
 import { linkedStatus } from './stub-api/fixtures/settings/connectionStatus';
 
 /**
@@ -216,63 +216,76 @@ test.describe('settings show counts', () => {
   });
 });
 
-// Plex linked (rae: receiving) is a pass in the wallet. Its whole head is
-// the toggle's to press, and the page opens in place under the wallet, the
-// URL and the options on it. A real press (down, then up) on the status
-// line, far from the name: a press scale once shrank the reach under the
-// pointer mid-press, so the release missed and nothing opened
-test('Plex: a press anywhere on its pass’s head opens its page in place', async ({
+// Plex linked (rae: receiving) is a pass in the stack. Anywhere on its head
+// opens it where it is: a real press (down, then up) on the status line, far
+// from the name, as a press scale once shrank the reach under the pointer
+// mid-press and the release missed. The address says it's open, so a reload
+// keeps it and Back closes it
+test('Plex: a press on its pass opens it, and Back, a reload and Esc mean it', async ({
   context,
   page,
 }) => {
   await page.setViewportSize({ height: 844, width: 390 });
   await signInAs(context, 'rae');
   await page.goto('/settings/connected-apps');
-  const head = page.getByRole('button', { exact: true, name: 'Plex' });
-  await expect(head).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByText('Your week on Plex')).toBeVisible();
+  const head = page.getByRole('link', { exact: true, name: 'Plex' });
+  const url = page.getByText('Your URL', { exact: true });
+  const reachable = page.locator('[data-pass-page="plex"]:not([inert])');
+  const expectOpen = async (open: boolean) => {
+    await expect(head).toHaveAttribute('aria-expanded', `${open}`);
+    // Closed, its page stays laid out for the next press: cut away and inert
+    if (open) {
+      await expect(url).toBeVisible();
+    } else {
+      await expect(url).not.toBeInViewport();
+    }
+    await expect(reachable).toHaveCount(open ? 1 : 0);
+    await expect(page).toHaveURL(
+      open ? /connected-apps\?app=plex$/ : /connected-apps$/,
+    );
+  };
   await expectHydrated(head);
-  // The head's button covers the status line (Playwright's own click would
+  await expectOpen(false);
+  // The head's link covers the status line (Playwright's own click would
   // refuse a covered element)
-  const line = await head
-    .locator('..')
-    .getByText(/^Receiving/)
+  const line = await page
+    .locator('[data-wallet-pass="plex"]')
+    .getByText(/^Last play/)
+    .first()
     .boundingBox();
   expect(line).toBeTruthy();
-  const pressLine = () =>
-    page.mouse.click(
-      (line?.x ?? 0) + 8,
-      (line?.y ?? 0) + (line?.height ?? 0) / 2,
-    );
-  await pressLine();
-  await expect(head).toHaveAttribute('aria-expanded', 'true');
-  const pageId = await head.getAttribute('aria-controls');
-  const passPage = page.locator(`[id="${pageId}"]`);
-  await expect(passPage).toHaveAttribute('data-open-pass', 'plex');
-  await expect(passPage.getByText('Your URL', { exact: true })).toBeVisible();
+  await page.mouse.click(
+    (line?.x ?? 0) + 8,
+    (line?.y ?? 0) + (line?.height ?? 0) / 2,
+  );
+  await expectOpen(true);
   await expect(
-    passPage.getByRole('group', { name: 'Whose plays count' }),
+    page.getByRole('group', { name: 'Whose plays count' }),
   ).toBeVisible();
-  // Linked, Plex has no row under Media server
-  await expect(page.getByText('Needs Plex Pass')).toHaveCount(0);
-  await pressLine();
-  await expect(head).toHaveAttribute('aria-expanded', 'false');
-  await expect(passPage).toBeHidden();
+  await page.reload();
+  await expectOpen(true);
+  await page.goBack();
+  await expectOpen(false);
+  await page.goForward();
+  await expectOpen(true);
+  await expect(head).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expectOpen(false);
+  await expect(head).toBeFocused();
 });
 
 /**
  * Layout shift on Connected apps (owner, 17 Dec): once the wallet paints,
- * nothing moves as the rest streams in (the front pass comes as one piece,
- * the passes behind into their ghosts' places); and a reorder slides what's
- * under the wallet on `move` instead of jumping it in a frame.
+ * nothing moves as the rest streams in (the last pass comes as one piece,
+ * the others into their ghosts' places).
  */
-test('Connected apps: nothing shifts once the wallet paints, nor jumps as it reorders', async ({
+test('Connected apps: nothing shifts once the wallet paints', async ({
   context,
   page,
 }) => {
   await page.setViewportSize({ height: 900, width: 1440 });
   await signInAs(context, 'alex');
-  // Netflix live; BBC signed out, so in front (a fault), its face shorter
+  // Netflix live; BBC signed out, its face shorter
   await stubFault('alex', {
     body: linkedStatus(),
     mode: 'answer',
@@ -324,7 +337,7 @@ test('Connected apps: nothing shifts once the wallet paints, nor jumps as it reo
     }).observe(document, { childList: true, subtree: true });
   });
   await page.goto('/settings/connected-apps');
-  const netflix = page.getByRole('button', { exact: true, name: 'Netflix' });
+  const netflix = page.getByRole('link', { exact: true, name: 'Netflix' });
   // `goto` waits for the load: the document, every hole in it, has streamed
   await expectHydrated(netflix);
   const late = await page.evaluate(() => {
@@ -343,38 +356,151 @@ test('Connected apps: nothing shifts once the wallet paints, nor jumps as it reo
     after,
     `layout shift after the wallet painted: ${JSON.stringify(late)}`,
   ).toBeLessThan(0.01);
+});
 
-  // Netflix to the front: How it works, under the wallet, slides there
-  const below = page.getByRole('button', { name: 'How it works' });
-  const tops = page.evaluate(
-    (ms) =>
-      new Promise<number[]>((resolve) => {
-        const row = [...document.querySelectorAll('button')].find((button) =>
-          button.textContent?.includes('How it works'),
-        );
-        const out: number[] = [];
-        const start = performance.now();
-        const frame = () => {
-          out.push(row?.getBoundingClientRect().top ?? 0);
-          if (performance.now() - start < ms) {
-            requestAnimationFrame(frame);
-          } else {
-            resolve(out);
-          }
-        };
-        requestAnimationFrame(frame);
+/** Five services linked, in this order: each pass 72 below the one before */
+const FIVE = ['netflix', 'prime', 'bbc', 'appletv', 'paramount'] as const;
+
+const linkFive = async () => {
+  for (const [index, service] of FIVE.entries()) {
+    await stubFault('alex', {
+      body: {
+        ...linkedStatus(),
+        linkedAt: Date.now() - (30 - index) * 86_400_000,
+      },
+      mode: 'answer',
+      path: `/me/connections/${service}`,
+    });
+  }
+};
+
+const boxesOf = (page: Page) =>
+  page
+    .locator('[data-wallet-pass], [data-wallet-column] [data-wallet-follows]')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { height, top } = node.getBoundingClientRect();
+        return [node.getAttribute('data-wallet-pass') ?? '', top, height];
       }),
-    700,
+    );
+
+// With two services the last pass is the stack's height whatever the ghosts
+// do; from three on, one out of its place pushes all under it down
+for (const width of [390, 1440]) {
+  test(`Connected apps at ${width}: the passes still to come show their ghosts, in the places they take; closed from a link, each can be pressed`, async ({
+    context,
+    page,
+  }) => {
+    await page.setViewportSize({ height: 900, width });
+    await signInAs(context, 'alex');
+    await linkFive();
+    const held = FIVE.slice(0, -1);
+    for (const service of held) {
+      await stubFault('alex', {
+        held: true,
+        mode: 'slow',
+        path: `/me/connections/${service}/not-this-show`,
+      });
+    }
+    await page.goto('/settings/connected-apps', { waitUntil: 'commit' });
+    for (const service of held) {
+      const ghost = page.locator(`[inert] > [data-wallet-pass="${service}"]`);
+      await expect(ghost).toBeVisible();
+      expect((await ghost.boundingBox())?.height, service).toBeGreaterThan(72);
+    }
+    const ghosts = await boxesOf(page);
+    await releaseHeld('alex');
+    await expect(page.locator('[inert] > [data-wallet-pass]')).toHaveCount(0);
+    expect(await boxesOf(page)).toEqual(ghosts);
+
+    // Opened by a link, it lies over the others on a phone: they come back
+    await page.goto('/settings/connected-apps?app=prime');
+    const covered = page.locator('[data-wallet-pass][inert]');
+    // Plex and the four that aren't open, the ones that streamed in late too
+    await expect(covered).toHaveCount(width < 1280 ? FIVE.length : 0);
+    for (const service of FIVE) {
+      await page.keyboard.press('Escape');
+      await expect(page).toHaveURL(/connected-apps$/);
+      await expect(covered).toHaveCount(0);
+      const toggle = page.locator(`#${service}-toggle`);
+      await toggle.focus();
+      await expect(toggle).toBeFocused();
+      await toggle.press('Enter');
+      await expect(page).toHaveURL(new RegExp(`app=${service}$`));
+    }
+  });
+}
+
+/** What was just drawn has been laid out and painted */
+const twoFrames = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
   );
-  await netflix.click();
-  const drawn = await tops;
-  await expect(below).toBeVisible();
-  const travel = Math.abs((drawn.at(-1) ?? 0) - (drawn[0] ?? 0));
-  expect(travel, 'the fronts differ in height').toBeGreaterThan(8);
-  const steps = drawn
-    .slice(1)
-    .map((top, index) => Math.abs(top - (drawn[index] ?? top)));
-  expect(Math.max(...steps), 'no frame jumps the whole way').toBeLessThan(
-    travel * 0.6,
-  );
+
+// Beside the list the page is the member's to scroll while a pass is open
+test('Connected apps: closing the panel leaves the page where it was scrolled', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ height: 700, width: 1440 });
+  await signInAs(context, 'alex');
+  await linkFive();
+  await page.goto('/settings/connected-apps');
+  const head = page.getByRole('link', { exact: true, name: 'Netflix' });
+  await expectHydrated(head);
+  await head.click();
+  await expect(page).toHaveURL(/app=netflix$/);
+  await page.evaluate(() => window.scrollTo(0, 120));
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/connected-apps$/);
+  await twoFrames(page);
+  expect(await page.evaluate(() => window.scrollY)).toBe(120);
+});
+
+// Next takes the page an action draws again for another one (the pass's
+// address was never its own) and goes to the top
+test('Connected apps: an action in an open pass leaves the page where it was scrolled', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ height: 560, width: 1440 });
+  await signInAs(context, 'rae');
+  await page.goto('/settings/connected-apps');
+  const head = page.getByRole('link', { exact: true, name: 'Plex' });
+  await expectHydrated(head);
+  await head.click();
+  await expect(page).toHaveURL(/app=plex$/);
+  const pause = page.locator('[data-pass-page="plex"]').getByRole('switch');
+  // The page's own top out of sight: Next leaves one in view where it is
+  await pause.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+  const top = page.getByTestId('route-settings-connected-apps');
+  expect((await top.boundingBox())?.y).toBeLessThan(0);
+  // The press moves the page's own blocks: read once they lie, before the answer
+  let answer = () => {};
+  const asked = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route('**/settings/connected-apps*', async (route) => {
+    if (route.request().method() === 'POST') {
+      await asked;
+    }
+    await route.fallback();
+  });
+  await pause.click();
+  await expect(
+    page.getByRole('heading', { name: 'Scrobbling paused' }),
+  ).toBeVisible();
+  await twoFrames(page);
+  const y = await page.evaluate(() => window.scrollY);
+  expect(y).toBeGreaterThan(0);
+  answer();
+  // The menu's line comes with the page the server draws again
+  await expect(
+    page.getByRole('link', { name: /^Connected apps.*paused/ }),
+  ).toBeVisible();
+  await twoFrames(page);
+  expect(await page.evaluate(() => window.scrollY)).toBe(y);
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef } from 'react';
+import { type RefCallback, useCallback, useRef } from 'react';
 
 import { takeOwedFocus } from '../appToggleId';
 import { useRailPairingTarget } from '../rail/RailPairing';
@@ -16,8 +16,8 @@ type Pairing = ReturnType<typeof usePairing>;
 export default function useInlinePairing(pairing: Pairing): Readonly<{
   /** The pairing to hand the card: its Cancel returns focus to the row */
   pairing: Pairing;
-  /** On the row's button */
-  rowRef: (node: HTMLButtonElement | null) => void;
+  /** On the row */
+  rowRef: RefCallback<HTMLElement>;
   /** The card stands in the row's place */
   shown: boolean;
 }> {
@@ -28,14 +28,14 @@ export default function useInlinePairing(pairing: Pairing): Readonly<{
     returning.current = true;
     cancel();
   }, [cancel]);
-  const rowRef = useCallback((node: HTMLButtonElement | null) => {
-    if (node && returning.current) {
+  const rowRef = useCallback((node: HTMLElement | null) => {
+    if (node && node.tabIndex >= 0 && returning.current) {
       returning.current = false;
       node.focus();
       return;
     }
     // A pass Disconnected comes back as this row
-    takeOwedFocus(node);
+    return takeOwedFocus(node);
   }, []);
   const shown = target === null && pairing.code !== null;
   // The rail's card too: the row is no button while its code is out, so

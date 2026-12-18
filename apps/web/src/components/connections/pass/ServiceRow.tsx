@@ -2,7 +2,13 @@
 
 import type { ConnectionService } from '@tvseri.es/schemas';
 import { AnimatePresence } from 'motion/react';
-import { type ReactNode, type Ref, useCallback, useId, useState } from 'react';
+import {
+  type ReactNode,
+  type RefCallback,
+  useCallback,
+  useId,
+  useState,
+} from 'react';
 
 import FoldPresence from '@/components/motion/FoldPresence';
 import { rowView } from '@/lib/connections/passView';
@@ -37,8 +43,8 @@ export default function ServiceRow({
   notThisShow?: ReactNode;
   onConnect: () => void;
   pairing: boolean;
-  /** Its button, where focus returns from a code in its place (`useInlinePairing`) */
-  ref?: Ref<HTMLButtonElement>;
+  /** Where focus returns from a code in its place (`useInlinePairing`) */
+  ref?: RefCallback<HTMLElement>;
   service: ConnectionService;
 }>) {
   const row = rowView(extension, pairing);

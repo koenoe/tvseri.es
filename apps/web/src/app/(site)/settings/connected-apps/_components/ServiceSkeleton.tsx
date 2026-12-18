@@ -1,26 +1,23 @@
-import {
-  PassGhost,
-  ServiceRowGhost,
-} from '@/components/connections/pass/PassGhosts';
+import { PassGhost } from '@/components/connections/pass/PassGhosts';
+import { ServiceRowGhost } from '@/components/connections/pass/RowGhost';
 import type { AppBrand } from '@/lib/connections/services';
 
 /**
  * One service (or Plex) while its read streams: a pass's head in the wallet, a row in
- * the list (`ServiceCards` knows which from the page's statuses). Under an
- * error card the pass's ghost stays unplaced: the card takes its size
+ * the list (`ServiceCards` knows which from the page's statuses)
  */
 export default function ServiceSkeleton({
   pass,
-  placed = true,
   service,
-}: Readonly<{ pass: boolean; placed?: boolean; service: AppBrand }>) {
-  return (
+}: Readonly<{ pass: boolean; service: AppBrand }>) {
+  return pass ? (
+    // No box of its own: the pass's place is the stack's grid item (`pass.css`)
+    <div aria-hidden="true" className="contents" inert>
+      <PassGhost service={service} />
+    </div>
+  ) : (
     <div aria-hidden="true" inert>
-      {pass ? (
-        <PassGhost placed={placed} service={service} />
-      ) : (
-        <ServiceRowGhost service={service} />
-      )}
+      <ServiceRowGhost service={service} />
     </div>
   );
 }

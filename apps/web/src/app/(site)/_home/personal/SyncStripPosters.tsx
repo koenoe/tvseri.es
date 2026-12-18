@@ -17,6 +17,8 @@ const POSTER = cn(
   'block h-12 w-8 shrink-0 rounded-[5px] bg-black object-cover',
   'shadow-[0_0_0_1.5px_var(--pass-ground),0_6px_12px_-6px_rgb(0_0_0/0.8)]',
   'not-first:-ml-2.5',
+  // a small phone shows fewer, so the count beside them stays whole
+  'max-[359px]:nth-[n+3]:hidden max-[389px]:nth-[n+4]:hidden',
 );
 
 /**

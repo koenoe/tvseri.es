@@ -1,5 +1,6 @@
 import {
   CONNECTION_SERVICES,
+  type ConnectionDisconnected,
   type ConnectionService,
   type ConnectionStatus,
   type ConnectionUnresolved,
@@ -7,6 +8,7 @@ import {
   type User,
   type WebhookStatus,
 } from '@tvseri.es/schemas';
+import { pickedServiceOf } from '@tvseri.es/utils';
 
 import type { StubRequest, StubResponse, StubRoute } from '../types.ts';
 import { NOT_CONNECTED } from './settings/connectionStatus.ts';
@@ -39,7 +41,8 @@ const linked = new Map<string, Set<ConnectionService>>();
 
 /**
  * Statuses a screenshot run set (`POST /__stub/connections`), for every
- * viewer: the e2e world otherwise never links a service
+ * viewer: the e2e world otherwise never links a service. A run that writes
+ * (Disconnect) stages with its own session's token, in that session's world
  */
 const staged = new Map<ConnectionService, ConnectionStatus>();
 /** Review items a screenshot run set beside them (`unresolved`) */
@@ -279,9 +282,25 @@ export const routes: readonly StubRoute[] = [
     handle: (request) => {
       const service = request.params.service;
       return isConnectionService(service)
-        ? me((_, viewer) => {
+        ? me(({ query }, viewer) => {
             linked.get(viewer.id)?.delete(service);
-            return ok(null, 204);
+            staged.delete(service);
+            if (query.get('remove') !== 'services') {
+              return ok(null, 204);
+            }
+            // Out of Your services too, and where it was
+            const { state } = viewer;
+            const list = state.user.watchProviders ?? [];
+            const at = list.findIndex(
+              (provider) => pickedServiceOf(provider) === service,
+            );
+            state.user = {
+              ...state.user,
+              watchProviders: list.filter((_, index) => index !== at),
+            };
+            return ok({
+              removedAt: at === -1 ? null : at,
+            } satisfies ConnectionDisconnected);
           })(request)
         : undefined;
     },

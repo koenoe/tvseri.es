@@ -14,6 +14,7 @@ import {
 import { formatAirWeekdayDate, spokenAirDate } from '@/lib/format/airDate';
 import { formatMonthYear, formatMonthYearSpoken } from '@/lib/format/date';
 import { seasonPremiereFact, seasonPremieresText } from '@/lib/format/premiere';
+import { lowerFirst } from '@/lib/format/text';
 import {
   airedRegularEpisodes,
   episodeTotalOf,
@@ -175,10 +176,6 @@ function bingePart(binge: AiringBinge, waiting: boolean): LinePart | null {
       }
     : null;
 }
-
-/** "All 10 out" in the middle of a line: "all 10 out" */
-const lowerFirst = (text: string) =>
-  text.charAt(0).toLowerCase() + text.slice(1);
 
 const linePart = (
   kind: LinePart['kind'],

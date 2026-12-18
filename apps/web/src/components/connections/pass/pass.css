@@ -30,8 +30,12 @@
   );
 }
 
+/* The gradient lies on the pass's own box, never on less than a live pass's
+   height: a head alone has the same corner light. One shadow for every pass:
+   in the stack the one in front covers its lower part */
 @utility pass-ground {
   background:
+    var(--pass-glow),
     radial-gradient(
       130% 75% at 0% 0%,
       color-mix(in srgb, var(--pass-brand) var(--pass-lit), transparent) 0%,
@@ -47,60 +51,53 @@
       color-mix(in srgb, var(--pass-ground), white 7%) 0%,
       var(--pass-ground) 100%
     );
+  background-color: var(--pass-ground);
+  /* A low one (a head in the stack, signed out) shows the top of a full light */
+  background-size: 100% max(100%, 268px);
 }
 
-/* Depth: the front pass, one behind it (only its head shows), one lifted */
-@utility pass-front {
+@utility pass-shade {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 2px 4px rgb(0 0 0 / 0.35),
-    0 22px 44px -18px rgb(0 0 0 / 0.85),
-    0 -10px 24px -14px rgb(0 0 0 / 0.55);
+    0 -8px 20px -12px rgb(0 0 0 / 0.6),
+    0 22px 44px -18px rgb(0 0 0 / 0.85);
 }
 
-@utility pass-behind {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    0 1px 2px rgb(0 0 0 / 0.35),
-    0 -10px 24px -14px rgb(0 0 0 / 0.55);
+/* Behind an opened pass: its ground darkened by half, a breath of its brand
+   over it; the halo, centred on the pass, is its own part */
+@utility pass-opened {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--pass-brand) var(--pass-wash), transparent),
+      color-mix(in srgb, var(--pass-brand) var(--pass-wash-end), transparent)
+    ),
+    var(--pass-opened);
 }
 
-@utility pass-lifted {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.18),
-    0 30px 60px -18px rgb(0 0 0 / 0.95),
-    0 18px 48px -20px color-mix(in srgb, var(--pass-brand) 55%, transparent);
+@utility pass-halo {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--pass-brand) var(--pass-halo), transparent) 0%,
+    color-mix(in srgb, var(--pass-brand) var(--pass-halo-edge), transparent) 45%,
+    transparent 100%
+  );
 }
 
-/* Only a run under way moves at rest: a ring breathes out of its dot */
-@utility pass-pulse {
+/* A block under an opened pass: a light see-through layer of its colour */
+@utility pass-block {
+  background: var(--pass-block);
+  box-shadow: inset 0 1px 0 var(--pass-block-rim);
+}
+
+/* The face under the head: a press on it is the pass's own (the head's link
+   covers the pass), only what can be pressed in it is its own */
+@utility pass-face {
+  pointer-events: none;
   position: relative;
 
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: currentColor;
-    animation: pass-pulse 1.4s var(--ease-out) infinite;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    &::after {
-      animation: none;
-      opacity: 0;
-    }
-  }
-}
-
-@keyframes pass-pulse {
-  from {
-    transform: scale(1);
-    opacity: 0.55;
-  }
-  to {
-    transform: scale(2.6);
-    opacity: 0;
+  & :is(a, button:not(:disabled), input, label) {
+    pointer-events: auto;
   }
 }
 
@@ -197,26 +194,322 @@
 }
 
 /*
- * While a pass's page is open (`passes-spec` §1.3, s11), the page's other
- * groups (the rows, the media server) step aside: the page is what's read
+ * The stack (`Wallet`, `PassPlace`) and an opened pass (`OpenedPass`) at
+ * rest. `data-wallet` says which of the two the page is, or `moving` while
+ * `passFlight` is between them; `data-on` marks the pass's own parts. Every
+ * pass is whole: the one in front covers all but its head.
  */
-[data-connected-apps]:has([data-open-pass]) [data-wallet-hides] {
+[data-wallet] {
+  display: grid;
+  /* Never less than its heads, however many passes came */
+  grid-template-rows: minmax(calc(var(--wallet-n) * 72px + 22px), auto);
+  grid-template-columns: minmax(0, 1fr);
+  overflow-anchor: none;
+
+  /* A pass streams in on its own: its hole adds no box */
+  & > :is([data-placeholder], [data-slot]) {
+    display: contents;
+  }
+}
+
+/* Its place: 72 below the one before, down to the stack's end. `size`: the
+   last pass alone makes the stack's height, and what's taller than it stays
+   hidden, short of the last one's round corners */
+[data-wallet-pass] {
+  z-index: 1;
+  grid-area: 1 / 1;
+  margin-top: calc(var(--wallet-at) * 72px);
+
+  &:not([data-last]) {
+    contain: size;
+    clip-path: inset(-40px -40px 22px);
+  }
+}
+
+[data-wallet='moving'] [data-wallet-pass] {
+  will-change: transform;
+}
+
+[data-pass-page],
+[data-pass-ground] {
   display: none;
 }
 
-/*
- * Connected apps on a phone (`page.tsx`): the services' ghost holds the
- * wallet's place; with no wallet (nothing connected), How it works in full
- * goes last, after Plex
- */
-[data-connected-apps] {
-  @variant max-lg {
-    & [data-placeholder='services'] {
-      order: 2;
+/* A press is likely: its page is laid out where it will be, unseen, so the
+   press itself has only to move it. Cut away, not hidden: `visibility` would
+   cost the style of all that's in it, in the press */
+[data-wallet='stack'] [data-pass-page][data-near]:not([data-on]) {
+  @variant max-xl {
+    overflow: clip;
+    display: grid;
+    position: relative;
+    grid-area: 1 / 1;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 44px 20px var(--pass-h, auto) 12px auto;
+    align-self: start;
+    height: 0;
+  }
+
+  @variant xl {
+    overflow: clip;
+    clip-path: inset(50%);
+    display: block;
+    position: absolute;
+    inset-block: 0;
+    left: calc(100% + 32px);
+    width: 532px;
+  }
+}
+
+[data-status='calm']:not(:only-child) {
+  opacity: 0;
+}
+
+/* Once open, the head's button is gone (its block is right below) and its
+   status says the last sync */
+[data-wallet='open'] [data-wallet-pass][data-on] {
+  & [data-head-action] {
+    display: none;
+  }
+
+  & [data-status='cue']:not(:only-child) {
+    opacity: 0;
+  }
+
+  & [data-status='calm']:not(:only-child) {
+    opacity: 1;
+  }
+}
+
+@variant max-xl {
+  [data-pass-ground][data-on] {
+    display: block;
+  }
+
+  /* Laid over the stack while it moves, where the viewer will have it */
+  [data-pass-page][data-on] {
+    display: grid;
+    z-index: 0;
+    position: relative;
+    grid-area: 1 / 1;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 44px 20px var(--pass-h) 12px auto;
+    align-self: start;
+    height: 0;
+  }
+
+  [data-wallet='open'] {
+    grid-template-rows: 44px 20px auto 12px auto;
+
+    & [data-wallet-pass]:not([data-on], [data-kept]) {
+      display: none;
     }
 
-    &:not(:has([data-wallet])) [data-rail-brought-in] {
-      order: 7;
+    /* Laid out as in the stack, unseen: going back only has to show it */
+    & [data-wallet-pass][data-kept]:not([data-on]) {
+      align-self: start;
+      height: 0;
+      overflow: clip;
+    }
+
+    & [data-wallet-pass][data-on] {
+      grid-row: 3;
+      margin-top: 0;
+      contain: none;
+      clip-path: none;
+    }
+
+    & [data-pass-page][data-on] {
+      z-index: auto;
+      grid-row: 1 / -1;
+      grid-template-rows: subgrid;
+      height: auto;
     }
   }
+
+  /* Open, the page is the pass's: nothing else of it is there. At least the
+     window's height, so its ground ends under the edge */
+  [data-connected-apps]:has([data-wallet='open']) {
+    /* A grid as before: another `display` would build all in it anew */
+    row-gap: 0;
+    align-content: start;
+    min-height: 100svh;
+
+    @variant max-lg {
+      min-height: calc(100svh + 20px);
+      margin-top: -20px;
+    }
+
+    & [data-wallet-fades]:not([data-kept]) {
+      display: none;
+    }
+
+    & [data-wallet-fades][data-kept] {
+      height: 0;
+      margin: 0;
+      overflow: clip;
+    }
+  }
+
+  /* The passes drop off the edge, and the ground's light is wider than a
+     phone: neither makes the page scroll */
+  main:has([data-wallet='moving']) {
+    overflow: clip;
+  }
+
+  main:has([data-wallet='open']) {
+    overflow-x: clip;
+  }
+
+  /* Before the passes are read, their ghost's parts take the same places in
+     the column */
+  [data-placeholder='services'] {
+    display: contents;
+  }
+
+  /* Its error card is in their place too */
+  [data-wallet-column] > :first-child {
+    order: 2;
+  }
+
+  /* A link to an open pass: only that pass */
+  [data-app] [data-connected-apps]:has([data-placeholder='services']) {
+    display: block;
+
+    & :is([data-wallet-fades], [data-services-ghost='stack'], [data-services-ghost='rows']) {
+      display: none;
+    }
+  }
+}
+
+@variant max-lg {
+  [data-services-ghost='page'] {
+    margin-top: -20px;
+  }
+}
+
+/* Beside the list: the panel is laid over Brought in's column, stays in view
+   and scrolls by itself. The list never moves; the open one sticks out and
+   closes to its head, as its face is in the panel */
+@variant xl {
+  [data-pass-page][data-on] {
+    display: block;
+    z-index: 2;
+    position: absolute;
+    inset-block: 0;
+    left: calc(100% + 32px);
+    width: 532px;
+  }
+
+  [data-wallet-column]:has([data-wallet]:not([data-wallet='stack'])) {
+    min-height: calc(100svh - 64px);
+  }
+
+  [data-connected-apps]:has([data-wallet='open'])
+    [data-wallet-beside]:not([data-kept]),
+  [data-app]
+    [data-connected-apps]:has([data-placeholder='services'])
+    [data-wallet-beside] {
+    visibility: hidden;
+  }
+
+  /* Cut away rather than hidden, which costs the style of all that's in it */
+  [data-connected-apps]:has([data-wallet='open']) [data-wallet-beside][data-kept] {
+    clip-path: inset(50%);
+  }
+
+  [data-app] [data-wallet-column]:has([data-placeholder='services']) {
+    min-height: calc(100svh - 64px);
+  }
+
+  [data-services-ghost='page'] {
+    position: absolute;
+    inset-block: 0;
+    left: calc(100% + 32px);
+    width: 532px;
+  }
+
+  [data-services-ghost='rows'] {
+    margin-top: 40px;
+
+    :root:not([data-passes]) &,
+    [data-passes='0'] & {
+      margin-top: 0;
+    }
+  }
+
+  /* The open one sticks out, sliding there too: a tile it covered, or its
+     own, would show beside the next pass */
+  [data-wallet-pass]:not([data-last]) [data-pass-face] {
+    visibility: hidden;
+  }
+
+  [data-wallet='open'] [data-wallet-pass][data-on] {
+    transform: translateX(12px);
+
+    /* Its face is in the panel */
+    & [data-pass-face] {
+      visibility: hidden;
+    }
+
+    /* Or its side would show all the way down, beside the ones under it */
+    contain: none;
+    clip-path: none;
+    height: 72px;
+    overflow: clip;
+    border-radius: 22px;
+  }
+}
+
+/*
+ * The passes' ghost: as many as this browser last saw connected
+ * (`data-passes`), 3 when it isn't known, none when that was none
+ */
+[data-passes='1'] {
+  --passes: 1;
+}
+[data-passes='2'] {
+  --passes: 2;
+}
+[data-passes='3'] {
+  --passes: 3;
+}
+[data-passes='4'] {
+  --passes: 4;
+}
+[data-passes='5'] {
+  --passes: 5;
+}
+[data-passes='6'] {
+  --passes: 6;
+}
+[data-passes='7'] {
+  --passes: 7;
+}
+[data-passes='8'] {
+  --passes: 8;
+}
+[data-plex] {
+  --plex: 1;
+}
+
+[data-services-ghost='heads'] {
+  --more: calc(var(--passes) - 1);
+  /* Each reaches 22 under the next; alone, the last has none above it */
+  height: calc(var(--more) * 72px + min(1, var(--more)) * 22px);
+  margin-bottom: calc(min(1, var(--more)) * -22px);
+  overflow: clip;
+}
+
+/* A row for each service not among them: 64, as a row is */
+[data-services-ghost='list'] {
+  max-height: calc((7 - var(--passes, 0) + var(--plex, 0)) * 64px);
+}
+
+:root:not([data-passes]) [data-services-ghost='stack'],
+[data-passes='0'] [data-services-ghost='stack'],
+:root:not([data-app]) [data-services-ghost='page'],
+[data-passes='7']:not([data-plex]) [data-services-ghost='rows'],
+[data-passes='8'] [data-services-ghost='rows'] {
+  display: none;
 }

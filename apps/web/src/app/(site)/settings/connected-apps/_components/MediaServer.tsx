@@ -9,16 +9,13 @@ import { getSettingsViewer } from '../../_data/session';
 /**
  * Media server while Plex isn't linked: the heading and Plex's row, whose
  * press issues its pass (`passes-spec` §1.7). Nothing while linked: Plex
- * is a pass in the wallet. A failed status read throws to the boundary
- * rather than claim "Not connected".
+ * is a pass in the wallet. Nor when its status couldn't be read: the stack
+ * says that (`FailedApps`).
  */
 export default async function MediaServer() {
   const { accessToken } = await getSettingsViewer();
   const status = await loadPlexStatus(accessToken);
-  if (!status) {
-    throw new Error('Plex status unavailable');
-  }
-  if (status.connected) {
+  if (!status || status.connected) {
     return null;
   }
   const card = plexCardAnswer(status);

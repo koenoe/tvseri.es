@@ -28,8 +28,6 @@ export const FIELD_RING_CLASS =
   'shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]';
 
 export const OPTION_TITLE_CLASS = 'text-body-sm font-semibold';
-export const OPTION_LINE_CLASS =
-  'text-meta text-pretty text-white/60 tabular-nums';
 export const SWITCH_BOX_CLASS = 'relative h-6.5 w-11 shrink-0 rounded-full';
 export const SEGMENTED_CLASS =
   'gap-0.5 rounded-10 bg-black/28 p-0.75 md:self-start';

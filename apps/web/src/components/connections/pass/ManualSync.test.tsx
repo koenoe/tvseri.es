@@ -7,6 +7,7 @@ import Wallet from '@/components/connections/pass/Wallet';
 import { webCardOf } from '@/lib/connections/passCard';
 import { serviceCardPlan } from '@/lib/connections/serviceCard';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
+import { atAddress, phoneWallet } from '@/test/phoneWallet';
 
 /**
  * Disney+, a manual-sync service: no nightly sync, so its pass says when it
@@ -19,7 +20,10 @@ const { refresh, showToast } = vi.hoisted(() => ({
   showToast: vi.fn(),
 }));
 vi.mock('@/lib/connections/actions', () => ({ disconnectConnection: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
+vi.mock('next/navigation', async () => ({
+  ...(await import('@/test/phoneWallet')).navigation(),
+  useRouter: () => ({ refresh }),
+}));
 vi.mock('@/components/ui/toast/showToast', () => ({ showToast }));
 
 const SYNCED_AT = 1_763_100_000_000;
@@ -115,8 +119,9 @@ const show = async (
     userAgent: CHROME,
   });
   const card = webCardOf('disney', status, undefined, null);
+  atAddress('disney');
   render(
-    <Wallet front="disney" ids={['disney']} opened="disney">
+    <Wallet ids={['disney']} opened="disney">
       <ServicePass
         browser={browser}
         card={card}
@@ -164,6 +169,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+phoneWallet();
 
 describe('a manual-sync pass', () => {
   it('says when it last synced, never that it syncs each night', async () => {

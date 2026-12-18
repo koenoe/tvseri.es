@@ -53,7 +53,7 @@ afterEach(() => {
 });
 
 describe('the pre-paint script (inlined in every document)', () => {
-  it('stays small: 4,913 bytes minified (SWC, as a production build)', async () => {
+  it('stays small: 5,090 bytes minified (SWC, as a production build)', async () => {
     const swc = await import('next/dist/build/swc');
     await swc.loadBindings();
     const { code } = await swc.minify(viewerHintsScript, {
@@ -85,10 +85,13 @@ describe('the pre-paint script (inlined in every document)', () => {
     // up-next hint (`data-up-next`: its key in both lists, the read, the
     // attribute and its clearing) 195, Connected apps' extension hint
     // (`data-extension`: the runtime check, the attribute and its
-    // clearing) 141. The welcome's step
+    // clearing) 141, its open pass (`data-app`: the query's check, the
+    // attribute and its clearing) 85, how many are connected (`data-passes`,
+    // `data-plex`, and no open pass where none is; 3 while it isn't known)
+    // 195. The welcome's step
     // (`data-welcome-step`) is its own page's script (`welcomeStep.ts`), not
     // every document's.
-    expect(code.length).toBeLessThanOrEqual(4917);
+    expect(code.length).toBeLessThanOrEqual(5090);
     // self-contained: no import of a module the embedded source would need
     // (`!important` in its CSS is fine)
     expect(viewerHintsScript).not.toMatch(/\bimport\b|__vite_ssr_import/);

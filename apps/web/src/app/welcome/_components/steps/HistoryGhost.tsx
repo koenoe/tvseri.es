@@ -1,6 +1,6 @@
 import ExtensionStatusSkeleton from '@/components/connections/ExtensionStatusSkeleton';
 import PlexSkeleton from '@/components/connections/PlexSkeleton';
-import { ServiceRowGhost } from '@/components/connections/pass/PassGhosts';
+import { ServiceRowGhost } from '@/components/connections/pass/RowGhost';
 import RowsGroup from '@/components/connections/RowsGroup';
 import { SERVICE_ROWS } from '@/components/connections/serviceRows';
 import { PULSE } from '@/components/ui/ghost/ghosts';

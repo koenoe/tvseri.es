@@ -1,245 +1,58 @@
-import type {
-  ConnectionStatus,
-  WebhookStatus,
-} from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import {
   regionShowsRow,
-  rowSyncFacts,
   rowSyncKeyOf,
   rowSyncLine,
   showsSyncedNote,
 } from './rowSync';
 
-type Sync = NonNullable<ConnectionStatus['sync']>;
-
-const RUN: Sync = {
-  error: null,
-  films: 0,
-  finishedAt: 2,
-  notThisShow: 0,
-  requestedAt: 1,
-  skipped: 0,
-  stalled: false,
-  state: 'ok',
-  unresolved: 0,
-  unresolvedOverflow: 0,
-  written: 0,
-};
-
-const status = (facts: Partial<ConnectionStatus>): ConnectionStatus => ({
-  connected: true,
-  lastSyncedAt: 1,
-  latest: null,
-  profileName: null,
-  recent: [],
-  resumeFrom: null,
-  status: 'ok',
-  sync: RUN,
-  total: null,
-  unresolvedCount: 0,
-  week: [],
-  ...facts,
-});
-
-describe('rowSyncFacts: each service’s line in Your services, from the cards’ statuses', () => {
-  it('says a problem with its key words first, as a phone’s one line keeps them', () => {
-    const facts = rowSyncFacts({
-      appletv: status({ sync: { ...RUN, error: 'changed', state: 'failed' } }),
-      netflix: status({ status: 'signed-out' }),
-      prime: status({
-        sync: { ...RUN, error: 'profile-changed', state: 'failed' },
-      }),
-    });
-    expect(facts.netflix).toEqual({
-      linked: true,
-      tone: 'problem',
-      words: 'Signed out · reconnect',
-    });
-    expect(facts.appletv).toEqual({
-      linked: true,
-      tone: 'problem',
-      words: 'Sync stopped',
-    });
-    expect(facts.prime).toEqual({
-      linked: true,
-      tone: 'problem',
-      words: 'Sync stopped',
-    });
-  });
-
-  it('says Syncing with the profile as the card names it, and the first sync still to come', () => {
-    const facts = rowSyncFacts({
-      bbc: status({}),
-      paramount: status({
-        lastSyncedAt: null,
-        profileName: 'Robin',
-        sync: null,
-      }),
-      prime: status({ profileName: 'Robin' }),
-    });
-    expect(facts.bbc).toEqual({
-      linked: true,
-      tone: 'syncing',
-      words: 'Syncing',
-    });
-    expect(facts.prime).toEqual({
-      linked: true,
-      tone: 'syncing',
-      words: 'Syncing · Robin',
-    });
-    expect(facts.paramount).toEqual({
-      linked: true,
-      tone: 'waiting',
-      words: 'First sync to start',
-    });
-  });
-
-  it('says a service that isn’t linked can be, and leaves out one whose status didn’t load', () => {
-    const facts = rowSyncFacts({
-      disney: status({ connected: false, status: null, sync: null }),
-      hbomax: null,
-    });
-    expect(facts.disney).toEqual({ linked: false });
-    expect(facts.hbomax).toBeUndefined();
-  });
-});
-
-describe('a manual-sync service (Disney+)', () => {
-  it('says when it last synced first, then that it syncs by hand, never Syncing, in the quiet tone', () => {
-    expect(
-      rowSyncFacts({ disney: status({ lastSyncedAt: 5 }) }).disney,
-    ).toEqual({
-      after: ' · manual sync',
-      at: 5,
-      linked: true,
-      tone: 'quiet',
-      words: 'Synced ',
-    });
-  });
-
-  it('says it never synced, once linked', () => {
-    expect(
-      rowSyncFacts({ disney: status({ lastSyncedAt: null, sync: null }) })
-        .disney,
-    ).toEqual({
-      linked: true,
-      tone: 'quiet',
-      words: 'Never synced · manual sync',
-    });
-  });
-
-  it('still says a problem first', () => {
-    expect(
-      rowSyncFacts({ disney: status({ status: 'signed-out' }) }).disney,
-    ).toEqual({
-      linked: true,
-      tone: 'problem',
-      words: 'Signed out · reconnect',
-    });
-  });
-});
-
 describe('rowSyncLine: a linked service Where to watch can’t show in the region', () => {
-  it('says so after a manual sync’s date and words', () => {
-    expect(
-      rowSyncLine(
-        {
-          after: ' · manual sync',
-          at: 5,
-          linked: true,
-          tone: 'quiet',
-          words: 'Synced ',
-        },
-        false,
-        'the Netherlands',
-      ),
-    ).toEqual({
-      at: 5,
-      tail: ' · manual sync · not on Where to watch in the Netherlands',
-      tone: 'quiet',
-      words: 'Synced ',
-    });
-  });
+  const syncing = {
+    after: ' · Robin',
+    at: 5,
+    dot: 'receiving',
+    linked: true,
+    problem: false,
+    text: 'Syncing · last sync ',
+  } as const;
 
-  const syncing = { linked: true, tone: 'syncing', words: 'Syncing' } as const;
-
-  it('says so after its state, in the quiet tone', () => {
+  it('says so after its words, keeping the pass’s dot', () => {
     expect(rowSyncLine(syncing, false, 'the Netherlands')).toEqual({
-      tail: ' · not on Where to watch in the Netherlands',
-      tone: 'quiet',
-      words: 'Syncing',
+      at: 5,
+      dot: 'receiving',
+      problem: false,
+      tail: ' · Robin · not on Where to watch in the Netherlands',
+      text: 'Syncing · last sync ',
     });
   });
 
   it('leaves a service the region lists as it is', () => {
     expect(rowSyncLine(syncing, true, 'the Netherlands')).toEqual({
-      tail: '',
-      tone: 'syncing',
-      words: 'Syncing',
+      at: 5,
+      dot: 'receiving',
+      problem: false,
+      tail: ' · Robin',
+      text: 'Syncing · last sync ',
     });
   });
 
   it('keeps a problem in its own words: that’s what to act on', () => {
     const problem = {
+      after: '',
+      at: null,
+      dot: 'need',
       linked: true,
-      tone: 'problem',
-      words: 'Sync stopped',
+      problem: true,
+      text: 'Signed out · reconnect',
     } as const;
     expect(rowSyncLine(problem, false, 'the Netherlands')).toEqual({
+      at: null,
+      dot: 'need',
+      problem: true,
       tail: '',
-      tone: 'problem',
-      words: 'Sync stopped',
+      text: 'Signed out · reconnect',
     });
-  });
-});
-
-describe('Plex’s line in Your services: the media server card’s state, in its own words', () => {
-  const plex = (facts: Partial<WebhookStatus>): WebhookStatus =>
-    ({
-      connected: true,
-      lastAccount: null,
-      lastReceivedAt: 7,
-      onlyAccount: null,
-      paused: false,
-      recent: [],
-      urlWorks: true,
-      ...facts,
-    }) as WebhookStatus;
-
-  it('says Receiving with the last scrobble’s moment', () => {
-    expect(rowSyncFacts({}, plex({})).plex).toEqual({
-      at: 7,
-      linked: true,
-      tone: 'syncing',
-      words: 'Receiving · last scrobble ',
-    });
-  });
-
-  it('says waiting, paused and a broken URL as the card does', () => {
-    expect(rowSyncFacts({}, plex({ lastReceivedAt: null })).plex).toEqual({
-      linked: true,
-      tone: 'waiting',
-      words: 'Waiting for the first scrobble',
-    });
-    expect(rowSyncFacts({}, plex({ paused: true })).plex).toEqual({
-      linked: true,
-      tone: 'paused',
-      words: 'Paused · Plex plays aren’t marked',
-    });
-    expect(rowSyncFacts({}, plex({ urlWorks: false })).plex).toEqual({
-      linked: true,
-      tone: 'problem',
-      words: 'This URL isn’t working · create a new URL',
-    });
-  });
-
-  it('says it can be connected when it isn’t, and says nothing when the status didn’t load', () => {
-    expect(
-      rowSyncFacts({}, { connected: false } as WebhookStatus).plex,
-    ).toEqual({ linked: false });
-    expect(rowSyncFacts({}, null).plex).toBeUndefined();
   });
 });
 

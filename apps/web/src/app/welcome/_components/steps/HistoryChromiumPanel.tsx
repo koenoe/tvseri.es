@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import ExtensionStatusLine from '@/components/connections/ExtensionStatusLine';
 import PlexPass from '@/components/connections/pass/PlexPass';
 import ServicePass from '@/components/connections/pass/ServicePass';
-import Wallet from '@/components/connections/pass/Wallet';
+import StillWallet from '@/components/connections/pass/StillWallet';
 import RowsGroup from '@/components/connections/RowsGroup';
 import { SERVICE_ROWS } from '@/components/connections/serviceRows';
 import { HowItWorksDialog } from '@/components/extension/HowItWorks';
@@ -36,7 +36,7 @@ const MORE_LAYOUT: ExpandLayout = {
 /** Above the passes and the list (`passes-spec` w5), not on the heading's row */
 const EXTENSION_LINE = <ExtensionStatusLine browser="supported" />;
 
-/** A service as Connected apps draws it: its pass once linked, else its row (no wallet here: no lift) */
+/** A service as Connected apps draws it: its pass once linked, else its row. None opens here */
 function WelcomePass({ entry }: Readonly<{ entry: WelcomeConnection }>) {
   const status = entry.status?.connected ? entry.status : null;
   return <ServicePass browser="supported" card={entry.card} status={status} />;
@@ -54,9 +54,9 @@ type Props = Readonly<{
  * browsers never download the streaming-services extension bundle). Unwraps
  * the streamed connections promise via `use()` and draws the services as
  * Connected apps does (`ServicePass`): the linked ones as passes above the
- * list, laid across the 640 column, Plex's among them once linked, the rest
+ * list, laid across the column, Plex's among them once linked, the rest
  * as rows in it (the viewport's fit and More), then Media server (Plex's
- * row). A still wallet: a pass doesn't lift, and has no page.
+ * row). A still wallet: no pass opens, so none has a page.
  */
 export default function HistoryChromiumPanel({
   connections: source,
@@ -66,12 +66,9 @@ export default function HistoryChromiumPanel({
   const connections = useConnections(source);
   const [expanded, setExpanded] = useState(false);
 
-  // Settings' order without the services that sync only by hand; a link
-  // (a refresh) moves a service from the list to the passes above it
-  const all = useMemo(
-    () => serviceOrder({}, picked, { manual: false }).order,
-    [picked],
-  );
+  // Settings' order; a link (a refresh) moves a service from the list to the
+  // passes above it. One that syncs only by hand is there once linked
+  const all = useMemo(() => serviceOrder({}, picked).order, [picked]);
   const statuses = useMemo(
     () =>
       Object.fromEntries(
@@ -82,7 +79,7 @@ export default function HistoryChromiumPanel({
       ),
     [all, connections.services],
   );
-  // Settings' wallet: the newest activity in front (`walletOrder`), Plex's
+  // Settings' stack, in the order they were connected (`walletOrder`), Plex's
   // pass among them once linked
   const plex = linkedPlexOf(connections);
   const wallet = walletOrder(all, statuses, plex);
@@ -114,6 +111,10 @@ export default function HistoryChromiumPanel({
 
   const unconnectableNote = useMemo(() => unconnectableLine(picked), [picked]);
 
+  const note = unconnectableNote ? (
+    <p className="text-meta text-white/60">{unconnectableNote}</p>
+  ) : null;
+
   const moreLabel = fill(WELCOME_COPY.history.more, { n: more.length });
   const toggleMore = () => setExpanded((value) => !value);
   const broughtInHeading = fill(WELCOME_COPY.history.broughtIn, {
@@ -124,47 +125,47 @@ export default function HistoryChromiumPanel({
     <>
       <div className={HISTORY_GROUPS} data-slot="welcome-history">
         {EXTENSION_LINE}
-        {wallet.front !== null && passes.length > 0 ? (
-          <Wallet front={wallet.front} ids={wallet.ids} still>
-            {passes}
-          </Wallet>
+        {passes.length > 0 ? (
+          <StillWallet ids={wallet.ids}>{passes}</StillWallet>
         ) : null}
-        <RowsGroup title={CONNECTIONS_COPY.groups.streaming}>
-          <div className={HISTORY_ROWS}>
-            <div className={SERVICE_ROWS}>
-              {rows.map((entry, index) => {
-                // the fit's own CSS, so frame 0 is the ghost's count; kept
-                // mounted past it (a code out keeps its state)
-                const slotClass = expanded
-                  ? undefined
-                  : historySlotClass(index, shown);
-                return (
-                  <div
-                    className={slotClass}
-                    data-slot="welcome-service"
-                    key={entry.card.id}
-                  >
-                    <WelcomePass entry={entry} />
-                  </div>
-                );
-              })}
-            </div>
-            {unconnectableNote ? (
-              <p className="text-meta text-white/60">{unconnectableNote}</p>
-            ) : null}
-            {more.length > 0 ? (
-              <div className={HISTORY_MORE}>
-                <ExpandButton
-                  label={moreLabel}
-                  layout={MORE_LAYOUT}
-                  onClick={toggleMore}
-                  open={expanded}
-                  openLabel={WELCOME_COPY.history.fewer}
-                />
+        {rows.length === 0 ? (
+          note
+        ) : (
+          <RowsGroup title={CONNECTIONS_COPY.groups.streaming}>
+            <div className={HISTORY_ROWS}>
+              <div className={SERVICE_ROWS}>
+                {rows.map((entry, index) => {
+                  // the fit's own CSS, so frame 0 is the ghost's count; kept
+                  // mounted past it (a code out keeps its state)
+                  const slotClass = expanded
+                    ? undefined
+                    : historySlotClass(index, shown);
+                  return (
+                    <div
+                      className={slotClass}
+                      data-slot="welcome-service"
+                      key={entry.card.id}
+                    >
+                      <WelcomePass entry={entry} />
+                    </div>
+                  );
+                })}
               </div>
-            ) : null}
-          </div>
-        </RowsGroup>
+              {note}
+              {more.length > 0 ? (
+                <div className={HISTORY_MORE}>
+                  <ExpandButton
+                    label={moreLabel}
+                    layout={MORE_LAYOUT}
+                    onClick={toggleMore}
+                    open={expanded}
+                    openLabel={WELCOME_COPY.history.fewer}
+                  />
+                </div>
+              ) : null}
+            </div>
+          </RowsGroup>
+        )}
         <WelcomePlex connections={connections} />
       </div>
       <RailSection heading={broughtInHeading} tiles={connections.broughtIn} />

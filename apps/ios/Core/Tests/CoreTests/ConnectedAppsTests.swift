@@ -88,7 +88,7 @@ struct ConnectedAppsTests {
         let at = try #require(card.status.at)
         let london = try #require(TimeZone(identifier: "Europe/London"))
         let now = Date(timeIntervalSince1970: at / 1000 + 3600)
-        #expect(card.status.line(now: now, timeZone: london) == "Last sync today at 21:14 · Robin")
+        #expect(card.status.line(now: now, timeZone: london) == "Last sync today at 21:14")
         #expect(card.sync?.last?.line(now: now, timeZone: london) == "Last sync today at 21:14")
         #expect(page.groups.streaming.title == "Streaming services")
     }

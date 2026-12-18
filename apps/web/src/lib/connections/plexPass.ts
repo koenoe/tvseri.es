@@ -5,10 +5,10 @@ import type { AppPlexCard, WebhookStatus } from '@tvseri.es/schemas';
 import { APP_NAMES } from '@/components/brand/appNames';
 import { appSurface, plexLook } from '@/lib/connections/appState';
 import { plexCardPill } from '@/lib/connections/cardPill';
+import { plexHeadOf } from '@/lib/connections/passHead';
 import { loadPassReads, type PassReads } from '@/lib/connections/passReads';
 import { plexCardPlan } from '@/lib/connections/plexCard';
 import { plexSteps, whoChoiceOf, whoLine } from '@/lib/connections/plexCopy';
-import { plexStatusOf } from '@/lib/connections/plexPassView';
 import { plexStateOf } from '@/lib/connections/plexState';
 import { onlyLabel, PLEX_WORDS } from '@/lib/connections/plexWords';
 import { PLEX_PASS_COLOURS } from '@/lib/connections/services/lit';
@@ -70,7 +70,7 @@ export function plexCardAnswer(
     // Only Connected: a refused URL's status line says it
     pill: plexCardPill(look),
     state,
-    status: plexStatusOf(state, panel.lastReceivedAt),
+    status: plexHeadOf(state, panel.lastReceivedAt),
     // Setting up, or the waiting steps under the URL (`PlexPass`)
     steps: !connected
       ? [...plexSteps(false)]

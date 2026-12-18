@@ -119,7 +119,7 @@ const AppSinceScopeSchema = v.strictObject({
 
 /** A card's status line, under its name */
 const AppStatusLineSchema = v.strictObject({
-  /** Words after the moment (" · Robin"); null for none */
+  /** Words after the moment; none any more, the released app reads it */
   after: v.nullable(v.string()),
   /** The moment worded after `text` on the app's clock (`at` style); null for none */
   at: v.nullable(v.number()),

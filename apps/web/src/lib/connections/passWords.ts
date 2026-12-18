@@ -18,6 +18,16 @@ export const PASS_WORDS = {
   },
   /** An opened pass's marks, without the one on its face */
   earlier: 'Earlier',
+  /** The status under a pass's name; `lastSync` ends with its moment */
+  head: {
+    firstRunning: 'First sync running',
+    firstToStart: 'First sync to start',
+    lastSync: 'Last sync ',
+    signedOut: 'Signed out',
+    stopped: 'Sync stopped',
+    syncing: 'Syncing now',
+    waiting: 'Waiting for the first sync',
+  },
   /** A row whose service this extension's version can't link yet */
   needsUpdate: 'Needs the extension’s update',
   notConnected: 'Not connected',

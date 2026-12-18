@@ -16,6 +16,14 @@ export const PLEX_WORDS = {
     message: 'Plex stops marking episodes here. What’s already marked stays.',
     toast: 'Plex disconnected: the URL no longer works',
   },
+  /** The status under the pass's name; `on` ends with its moment */
+  head: {
+    broken: 'URL not working',
+    none: 'Not connected',
+    on: 'Last play ',
+    paused: 'Paused',
+    wait: 'Waiting for its first play',
+  },
   newUrl: {
     confirm: 'Create a new URL',
     label: 'New URL',

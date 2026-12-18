@@ -284,9 +284,9 @@ describe('GET /api/app/me/connections', () => {
         title: 'Netflix profile',
       },
       state: 'on',
-      // The app leads with the moment; the profile follows it
+      // A few words for a closed pass; whose profile is the account's
       status: {
-        after: ' · Robin',
+        after: null,
         at: LAST_SYNC,
         dot: 'receiving',
         strong: true,
@@ -308,7 +308,7 @@ describe('GET /api/app/me/connections', () => {
       // No name yet: the row says whose profile it reads all the same
       profile: { line: 'Robin', title: 'Netflix profile' },
       state: 'wait',
-      status: { dot: 'wait' },
+      status: { dot: 'wait', text: 'First sync to start' },
       surface: 'available',
       sync: {
         last: null,
@@ -426,7 +426,7 @@ describe('GET /api/app/me/connections', () => {
         after: null,
         at: null,
         dot: 'running',
-        text: 'Syncing your Netflix history now…',
+        text: 'First sync running',
       },
       sync: {
         since: {
@@ -615,7 +615,7 @@ describe('GET /api/app/me/connections', () => {
       pill: null,
       signIn: { words: { title: 'Connect Netflix' } },
       state: 'on',
-      status: { strong: false, text: 'Sync stopped · last full sync ' },
+      status: { at: null, strong: false, text: 'Sync stopped' },
     });
     expect(card.sync.lead).toBe(
       'Netflix is on a different profile than the one you connected, so the sync stopped rather than mix in someone else’s viewing. Press Connect again, sign in and switch to the profile you want, then press Done.',
@@ -675,7 +675,7 @@ describe('GET /api/app/me/connections', () => {
       connect: null,
       pill: null,
       signIn: null,
-      status: { dot: 'receiving', text: 'Sync stopped · last full sync ' },
+      status: { at: null, dot: 'dash', text: 'Sync stopped' },
       surface: 'connected',
     });
     await expectContract('connections', 'stopped', body);
@@ -771,7 +771,7 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
       create: null,
       pill: null,
       state: 'wait',
-      status: { dot: 'wait', text: 'Waiting for the first scrobble' },
+      status: { dot: 'wait', text: 'Waiting for its first play' },
       surface: 'available',
       url: {
         mask: '••••••••••••••••••••••••',
@@ -808,7 +808,7 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
         at: RECEIVED,
         dot: 'receiving',
         strong: true,
-        text: 'Receiving · last scrobble ',
+        text: 'Last play ',
       },
       steps: [],
       surface: 'connected',
@@ -869,7 +869,7 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
         at: null,
         dot: 'paused',
         strong: false,
-        text: 'Paused · Plex plays aren’t marked',
+        text: 'Paused',
       },
       steps: [],
       surface: 'connected',
@@ -895,7 +895,7 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
     expect(card).toMatchObject({
       pill: null,
       state: 'paused',
-      status: { dot: 'paused', text: 'Paused · Plex plays aren’t marked' },
+      status: { dot: 'paused', text: 'Paused' },
       surface: 'available',
     });
     expect(card.steps[0]).toMatch(/^Copy your URL/);
@@ -917,7 +917,7 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
       status: {
         at: null,
         dot: 'need',
-        text: 'This URL isn’t working · create a new URL',
+        text: 'URL not working',
       },
       surface: 'available',
     });

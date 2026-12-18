@@ -28,6 +28,7 @@ const MODULES = {
     import('@/lib/connections/connectOrder'),
   'lib/connections/copy': () => import('@/lib/connections/copy'),
   'lib/connections/notThisShow': () => import('@/lib/connections/notThisShow'),
+  'lib/connections/passHead': () => import('@/lib/connections/passHead'),
   'lib/connections/passVars': () => import('@/lib/connections/passVars'),
   'lib/connections/passWords': () => import('@/lib/connections/passWords'),
   'lib/connections/plexCopy': () => import('@/lib/connections/plexCopy'),

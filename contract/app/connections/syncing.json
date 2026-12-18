@@ -71,7 +71,7 @@
       "status": {
         "after": null,
         "at": null,
-        "text": "Syncing your Netflix history now…",
+        "text": "First sync running",
         "dot": "running",
         "strong": false
       },

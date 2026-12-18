@@ -77,7 +77,7 @@
       "signIn": null,
       "state": "on",
       "status": {
-        "after": " · Robin",
+        "after": null,
         "at": 1794431640000,
         "text": "Last sync ",
         "dot": "receiving",

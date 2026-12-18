@@ -33,7 +33,7 @@ extension WindowSuites {
             Measures.record("connected apps \(poseName): first pass \(elapsed.ms) ms, longest main-thread wait \(longest.ms) ms")
             #expect(longest < Self.budget, "\(poseName): the main thread stalled \(longest.ms) ms")
 
-            let status = await element(in: window) { $0.contains("Last sync ") && $0.contains(" · Robin") }
+            let status = await element(in: window) { $0.contains("Last sync ") }
             #expect(status != nil, "\(poseName): no status line with its moment")
             if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
                 _ = await SnapshotWindow.settle()

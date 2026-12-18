@@ -19,6 +19,7 @@ import {
   MANUAL_SYNC_PILL,
   profileLine,
 } from '@/lib/connections/cardWords';
+import { serviceHeadOf } from '@/lib/connections/passHead';
 import type { PassReads } from '@/lib/connections/passReads';
 import {
   broughtInTitle,
@@ -248,7 +249,10 @@ export const cardOf = (
     // While there's a Connect to press
     signIn: state === 'none' || relink ? signIn : null,
     state,
-    status: serviceStatusOf(service, facts, look),
+    // The web's own pass still has room for the longer words
+    status: web
+      ? serviceStatusOf(service, facts, look)
+      : serviceHeadOf(facts, look),
     steps: state === 'none' && signIn !== null ? [...app.steps] : [],
     surface: appSurface(look),
     sync: line && {

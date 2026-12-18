@@ -70,9 +70,9 @@
       "state": "on",
       "status": {
         "after": null,
-        "at": 1794431640000,
-        "text": "Sync stopped · last full sync ",
-        "dot": "receiving",
+        "at": null,
+        "text": "Sync stopped",
+        "dot": "dash",
         "strong": false
       },
       "steps": [],

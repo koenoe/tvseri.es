@@ -118,7 +118,7 @@
       "status": {
         "after": null,
         "at": null,
-        "text": "Waiting for the first sync · Robin",
+        "text": "First sync to start",
         "dot": "wait",
         "strong": false
       },

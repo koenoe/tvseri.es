@@ -1,3 +1,7 @@
+import type { AppBrandColours } from '@tvseri.es/schemas';
+
+import { PLEX_APP_COLOURS } from './plexColours';
+
 /**
  * A pass's lit corner (`passes-spec` §1.1): the strongest brand glow its
  * ground can take while every line on it keeps 4.5:1 (WCAG AA). Worked out
@@ -55,7 +59,7 @@ const cap = (base: Rgb, brand: Rgb, alpha: number, most: number) => {
   return Math.max(0, m) / 1000;
 };
 
-export type PassLit = Readonly<{ lit: number; lit2: number }>;
+type PassLit = Readonly<{ lit: number; lit2: number }>;
 
 const cache = new Map<string, PassLit>();
 
@@ -76,9 +80,58 @@ export function litOf(brand: string, ground: string): PassLit {
   return lit;
 }
 
-/** A brand's colours with its pass's glows, as a client draws the pass */
-export const passColours = <
-  T extends Readonly<{ brand: string; ground: string }>,
->(
-  colours: T,
-): T & PassLit => ({ ...colours, ...litOf(colours.brand, colours.ground) });
+const BLACK: Rgb = [0, 0, 0];
+
+const hexOf = (rgb: Rgb) =>
+  `#${rgb.map((channel) => Math.round(channel).toString(16).padStart(2, '0')).join('')}`;
+
+/** How far an opened pass's ground is darkened from the pass's own */
+const opened = (ground: string) => hexOf(mix(rgbOf(ground), BLACK, 0.52));
+
+/** A brand's colours as a client draws its pass, at rest and opened */
+export const passColours = (
+  colours: Readonly<Pick<AppBrandColours, 'brand' | 'ground' | 'pill'>>,
+): AppBrandColours => ({
+  ...colours,
+  ...litOf(colours.brand, colours.ground),
+  glow: null,
+  opened: {
+    block: {
+      colour: hexOf(mix(rgbOf(colours.brand), WHITE, 0.45)),
+      fill: 0.1,
+      rim: 0.1,
+    },
+    ground: opened(colours.ground),
+    halo: [0.17, 0.11],
+    wash: [0.06, 0.03],
+  },
+});
+
+const PLEX_GROUND = '#1d1a15';
+
+/**
+ * Plex's pass, by hand: gold mixed evenly into a dark ground turns brown or
+ * olive, so it has less of it everywhere and one bright light behind its
+ * logo, clear of the text
+ */
+export const PLEX_PASS_COLOURS: AppBrandColours = {
+  ...PLEX_APP_COLOURS,
+  glow: {
+    height: 165,
+    stops: [
+      { at: 0, colour: '#ffba28', opacity: 0.8 },
+      { at: 0.38, colour: '#f0a814', opacity: 0.3 },
+      { at: 1, colour: '#e5a00d', opacity: 0 },
+    ],
+    width: 290,
+  },
+  ground: PLEX_GROUND,
+  lit: 0.1,
+  lit2: 0.08,
+  opened: {
+    block: { colour: '#fff3dc', fill: 0.07, rim: 0.07 },
+    ground: opened(PLEX_GROUND),
+    halo: [0.07, 0.04],
+    wash: [0.02, 0.01],
+  },
+};

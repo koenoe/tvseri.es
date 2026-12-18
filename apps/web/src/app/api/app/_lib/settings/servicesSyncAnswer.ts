@@ -20,7 +20,8 @@ import {
   rowSyncLine,
   SYNCED_NOTE,
 } from '@/lib/connections/rowSync';
-import { appService, PLEX_APP_COLOURS } from '@/lib/connections/services/app';
+import { appService } from '@/lib/connections/services/app';
+import { PLEX_APP_COLOURS } from '@/lib/connections/services/plexColours';
 import { resolveRegionFromParam } from '@/lib/geo';
 import { currentService } from '@/lib/watchProviders/appService';
 import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';

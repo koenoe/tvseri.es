@@ -11,8 +11,7 @@ import { plexSteps, whoChoiceOf, whoLine } from '@/lib/connections/plexCopy';
 import { plexStatusOf } from '@/lib/connections/plexPassView';
 import { plexStateOf } from '@/lib/connections/plexState';
 import { onlyLabel, PLEX_WORDS } from '@/lib/connections/plexWords';
-import { PLEX_APP_COLOURS } from '@/lib/connections/services/app';
-import { passColours } from '@/lib/connections/services/lit';
+import { PLEX_PASS_COLOURS } from '@/lib/connections/services/lit';
 import { TOKEN_MASK, webhookUrlPrefix } from '@/lib/connections/webhookUrl';
 import getBaseUrl from '@/lib/getBaseUrl';
 
@@ -44,7 +43,7 @@ export function plexCardAnswer(
   const { create, disconnect, newUrl, pause, url, who } = PLEX_WORDS;
   return {
     actions: connected ? { disconnect, newUrl } : null,
-    colours: passColours(PLEX_APP_COLOURS),
+    colours: PLEX_PASS_COLOURS,
     create: connected ? null : create,
     // Once a play arrived: Plex's live pass
     lastWatched:

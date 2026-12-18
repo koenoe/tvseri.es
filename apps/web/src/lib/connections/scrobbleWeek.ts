@@ -83,6 +83,9 @@ export function barHeight(
 export const dayName = (day: WeekDay): string =>
   `${day.label}: ${day.count === 0 ? 'no episodes' : plural(day.count, 'episode')}`;
 
+/** Beside the days on a pass, whose head already names the service */
+export const WEEK_LABEL = 'Your week';
+
 /** The week's bars as one group, for assistive tech */
 export const weekLabel = (name: string): string => `Your week on ${name}`;
 

@@ -24,6 +24,7 @@ import {
   broughtInTitle,
   firstSyncSince,
   PASS_WORDS,
+  reviewLine,
   syncLead,
 } from '@/lib/connections/passWords';
 import {
@@ -183,12 +184,13 @@ export const cardOf = (
         ? summary.firstSince
         : sync?.since;
   const series = sync?.series ?? null;
+  const toReview = summary?.unresolvedCount ?? 0;
   const line = facts
     ? syncLine(
         service,
         sync,
         state === 'signed-out',
-        (summary?.unresolvedCount ?? 0) + (sync?.unresolvedOverflow ?? 0),
+        toReview + (sync?.unresolvedOverflow ?? 0),
       )
     : null;
   const { profileTitle } = service.copy;
@@ -245,7 +247,11 @@ export const cardOf = (
             ? service.copy.syncFailed['signed-out']
             : app.reconnect,
     // The open entries, as the web's "N to review": overflow is told, never listed
-    review: summary?.unresolvedCount ?? 0,
+    review: toReview,
+    reviewCue:
+      state === 'on' && toReview > 0
+        ? { button: PASS_WORDS.review, line: reviewLine(toReview) }
+        : null,
     scope: asks
       ? scopeOf(service.name, summary, service.copy.everything)
       : null,

@@ -196,7 +196,7 @@ const NETFLIX_LINKED: WelcomeConnections = {
       card: webCardOf('netflix', NETFLIX_STATUS, undefined, {
         lastWatched: null,
         posters: [],
-        week: { marks: [], title: 'This week' },
+        week: { label: 'Your week', marks: [], title: 'This week' },
       }),
       status: toCardStatus(NETFLIX_STATUS),
     },

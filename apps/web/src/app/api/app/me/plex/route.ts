@@ -7,6 +7,7 @@ import * as v from 'valibot';
 
 import type { ViewerContext } from '@/auth/viewerContext';
 import { isLive, plexLook } from '@/lib/connections/appState';
+import { loadActivity } from '@/lib/connections/loadActivity';
 import { loadPlexStatus, readPlexStatus } from '@/lib/connections/loadPlex';
 import { loadPlexReads, plexCardAnswer } from '@/lib/connections/plexPass';
 import { plexStateOf } from '@/lib/connections/plexState';
@@ -16,7 +17,6 @@ import {
   updatePlexFor,
 } from '@/lib/connections/writes';
 import { appError, appRoute } from '../../_lib/appRoute';
-import { activityAnswer } from '../../_lib/settings/connectionDetail';
 
 /**
  * Plex in the app: its open card's activity, and its writes, the web's
@@ -44,7 +44,8 @@ export const GET = appRoute(async (viewer): Promise<AppPlexDetail> => {
     status.connected &&
     isLive(plexLook(plexStateOf(status), status.lastReceivedAt !== null));
   return {
-    activity: status.connected && live ? activityAnswer('Plex', status) : null,
+    activity:
+      status.connected && live ? await loadActivity('Plex', status) : null,
   };
 });
 

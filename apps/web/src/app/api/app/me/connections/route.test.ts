@@ -467,6 +467,7 @@ describe('GET /api/app/me/connections', () => {
     const [card] = (await (await read()).json()).cards;
     expect(card.broughtIn).toBeNull();
     expect(card.review).toBe(2);
+    expect(card.reviewCue).toEqual({ button: 'Review', line: '2 to review' });
     expect(card.sync.since).toBeNull();
     expect(card.lastWatched).toMatchObject({
       at: { at: newest.watchedAt, prefix: '', style: 'day-first' },
@@ -478,6 +479,7 @@ describe('GET /api/app/me/connections', () => {
     });
     expect(card.lastWatched.poster).toEqual(expect.any(String));
     expect(card.week).toEqual({
+      label: 'Your week',
       marks: [newest.watchedAt, LAST_SYNC - 2000],
       title: expect.stringMatching(/Netflix/),
     });
@@ -831,10 +833,16 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
     });
     expect(card.lastWatched.poster).toEqual(expect.any(String));
     expect(card.week).toEqual({
+      label: 'Your week',
       marks: [RECEIVED],
       title: expect.stringMatching(/Plex/),
     });
-    expect(card.colours).toMatchObject({ lit: 0.31, lit2: 0.16 });
+    expect(card.colours).toMatchObject({
+      glow: { height: 165, width: 290 },
+      ground: '#1d1a15',
+      lit: 0.1,
+      lit2: 0.08,
+    });
   });
 
   it('is paused: its own line, still in the brand’s colours, with one account only', async () => {

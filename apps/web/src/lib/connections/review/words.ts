@@ -15,6 +15,8 @@ export const REVIEW_WORDS = {
   /** After the count: "3 entries the sync couldn’t settle · …" */
   settleTail: 'the sync couldn’t settle · fix them here, or skip',
   showMore: 'Show more',
+  /** The rows held but not drawn yet */
+  showNext: 'Show {n} more',
   title: 'To review',
 } as const;
 

@@ -3,8 +3,9 @@ import { CONNECTION_SERVICES } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { PLEX_BRAND } from '../plexBrand';
-import { appService, PLEX_APP_COLOURS } from './app';
+import { appService } from './app';
 import { connectedService } from './index';
+import { PLEX_APP_COLOURS } from './plexColours';
 
 const THEME = readFileSync(
   new URL('../../../app/globals.css', import.meta.url),

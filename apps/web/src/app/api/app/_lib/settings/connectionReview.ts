@@ -228,6 +228,7 @@ const REVIEW_ANSWER_WORDS: AppConnectionReview['words'] = {
   },
   searchManually: PROBLEM_ITEM_WORDS.search,
   showMore: REVIEW_WORDS.showMore,
+  showNext: REVIEW_WORDS.showNext,
   skip: PROBLEM_ITEM_WORDS.skip,
   skipAll: PROBLEM_ITEM_WORDS.skipAll,
 };

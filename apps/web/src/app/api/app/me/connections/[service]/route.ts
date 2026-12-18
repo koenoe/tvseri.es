@@ -44,12 +44,12 @@ export const GET = appRoute(
     const unresolved = loadConnectionUnresolved(accessToken, service);
     const status = await loadConnectionStatus(accessToken, service);
     const plan = reviewPlanOf(status);
-    const [notThisShow, page] = await Promise.all([
-      remembered,
+    const [detail, page] = await Promise.all([
+      remembered.then((rows) => connectionDetailAnswer(service, status, rows)),
       plan?.readPage ? unresolved : null,
     ]);
     return {
-      ...connectionDetailAnswer(service, status, notThisShow),
+      ...detail,
       review: connectionReviewAnswer(plan, page),
     };
   },

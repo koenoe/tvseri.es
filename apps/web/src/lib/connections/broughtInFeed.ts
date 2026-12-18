@@ -9,7 +9,8 @@ import {
 } from '@tvseri.es/schemas';
 
 import { APP_NAMES } from '@/components/brand/appNames';
-import { appService, PLEX_APP_COLOURS } from '@/lib/connections/services/app';
+import { appService } from '@/lib/connections/services/app';
+import { PLEX_APP_COLOURS } from '@/lib/connections/services/plexColours';
 import { loadHistoryPage } from '@/lib/profile/pages';
 
 /** A page's rows: the panel shows a screen or two of them */

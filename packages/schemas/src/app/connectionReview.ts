@@ -192,6 +192,8 @@ export const AppConnectionReviewSchema = v.strictObject({
     /** "Search manually" */
     searchManually: v.string(),
     showMore: v.string(),
+    /** "Show {n} more": the rows held but not drawn yet, ten at a time */
+    showNext: v.string(),
     skip: v.string(),
     skipAll: v.string(),
   }),

@@ -203,6 +203,7 @@
       },
       "searchManually": "Search manually",
       "showMore": "Show more",
+      "showNext": "Show {n} more",
       "skip": "Skip",
       "skipAll": "Skip all"
     }

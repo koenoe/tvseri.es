@@ -10,7 +10,24 @@
           "ink": "#ffffff"
         },
         "lit": 0.46,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#f1787e",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#110b0c",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": null,
       "disconnect": {
@@ -39,6 +56,7 @@
       },
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": null,
       "state": "on",
@@ -81,7 +99,24 @@
           "ink": "#ffffff"
         },
         "lit": 0.43,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#79cfd7",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#090b10",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": null,
       "disconnect": null,
@@ -102,6 +137,7 @@
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": null,
       "state": "none",
@@ -128,7 +164,24 @@
           "ink": "#000000"
         },
         "lit": 0.345,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#d4d4d8",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#0c0c0c",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect Apple TV+",
       "disconnect": null,
@@ -143,6 +196,7 @@
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "tv.apple.com",
@@ -184,7 +238,24 @@
           "ink": "#ffffff"
         },
         "lit": 0.46,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#8ab4ff",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#090c12",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect Paramount+",
       "disconnect": null,
@@ -199,6 +270,7 @@
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "www.paramountplus.com",
@@ -240,7 +312,24 @@
           "ink": "#00141c"
         },
         "lit": 0.39,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#73cfef",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#0a0e10",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect Prime Video",
       "disconnect": null,
@@ -255,6 +344,7 @@
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "primevideo.com",
@@ -296,7 +386,24 @@
           "ink": "#000000"
         },
         "lit": 0.215,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#ffffff",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#0c0c0c",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect HBO Max",
       "disconnect": null,
@@ -311,6 +418,7 @@
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "api.hbomax.com",
@@ -352,7 +460,24 @@
           "ink": "#1f0612"
         },
         "lit": 0.44,
-        "lit2": 0.16
+        "lit2": 0.16,
+        "glow": null,
+        "opened": {
+          "block": {
+            "colour": "#ff9dc6",
+            "fill": 0.1,
+            "rim": 0.1
+          },
+          "ground": "#110b0e",
+          "halo": [
+            0.17,
+            0.11
+          ],
+          "wash": [
+            0.06,
+            0.03
+          ]
+        }
       },
       "connect": "Connect BBC iPlayer",
       "disconnect": null,
@@ -367,6 +492,7 @@
       "profile": null,
       "reconnect": null,
       "review": 0,
+      "reviewCue": null,
       "scope": null,
       "signIn": {
         "cookieDomain": "bbc.co.uk",
@@ -718,13 +844,50 @@
     "actions": null,
     "colours": {
       "brand": "#e5a00d",
-      "ground": "#1f2425",
+      "ground": "#1d1a15",
       "pill": {
         "fill": "#e5a00d",
         "ink": "#1d1400"
       },
-      "lit": 0.31,
-      "lit2": 0.16
+      "glow": {
+        "height": 165,
+        "stops": [
+          {
+            "at": 0,
+            "colour": "#ffba28",
+            "opacity": 0.8
+          },
+          {
+            "at": 0.38,
+            "colour": "#f0a814",
+            "opacity": 0.3
+          },
+          {
+            "at": 1,
+            "colour": "#e5a00d",
+            "opacity": 0
+          }
+        ],
+        "width": 290
+      },
+      "lit": 0.1,
+      "lit2": 0.08,
+      "opened": {
+        "block": {
+          "colour": "#fff3dc",
+          "fill": 0.07,
+          "rim": 0.07
+        },
+        "ground": "#0e0c0a",
+        "halo": [
+          0.07,
+          0.04
+        ],
+        "wash": [
+          0.02,
+          0.01
+        ]
+      }
     },
     "create": {
       "label": "Create my Plex URL",

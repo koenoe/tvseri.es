@@ -1,3 +1,5 @@
+import { formatGrouped } from '@tvseri.es/utils';
+
 import {
   formatSinceDay,
   HOW_FAR_BACK,
@@ -14,16 +16,24 @@ export const PASS_WORDS = {
     empty: 'Series it finds land here.',
     title: 'Brought in',
   },
-  /** The first sync's scope: its row before it, the page's row after */
+  /** An opened pass's marks, without the one on its face */
+  earlier: 'Earlier',
   /** A row whose service this extension's version can't link yet */
   needsUpdate: 'Needs the extension’s update',
   notConnected: 'Not connected',
+  /** The head's button while its sync left entries */
+  review: 'Review',
+  showMore: 'Show more',
   /** A code is with the extension: the member confirms in its popup */
   waiting: 'Waiting for you in the extension',
 } as const;
 
 /** The pass while its link lands, before the server shows it */
 export const issuingLine = (name: string) => `Connecting ${name}…`;
+
+/** "30 to review" */
+export const reviewLine = (count: number) =>
+  `${formatGrouped(count)} to review`;
 
 /** "Brought in · 3"; no number on a run from before series were counted */
 export const broughtInTitle = (count: number | null) =>

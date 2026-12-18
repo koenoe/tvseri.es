@@ -10,11 +10,15 @@
         },
         "code": "S01E03",
         "key": "136315-1-3-1794740400000",
+        "poster": "https://assets.test/img/ep_bear_bd.jpg",
+        "seriesId": 136315,
         "title": "The Bear"
       }
     ],
     "words": {
-      "latest": "Latest Netflix marks"
+      "earlier": "Earlier",
+      "latest": "Latest Netflix marks",
+      "showMore": "Show more"
     }
   },
   "latest": null,

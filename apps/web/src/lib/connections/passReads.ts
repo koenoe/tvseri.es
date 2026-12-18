@@ -10,7 +10,11 @@ import {
 } from '@tvseri.es/schemas';
 
 import { loadConnectionStatusOrNull } from '@/lib/connections/loadStatuses';
-import { scrobbleMarks, weekLabel } from '@/lib/connections/scrobbleWeek';
+import {
+  scrobbleMarks,
+  WEEK_LABEL,
+  weekLabel,
+} from '@/lib/connections/scrobbleWeek';
 import { connectedService } from '@/lib/connections/services';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 import { type BroughtInTile, loadSeriesTiles } from '@/lib/welcome/broughtIn';
@@ -90,6 +94,7 @@ export async function loadPassReads(
     lastWatched,
     posters,
     week: {
+      label: WEEK_LABEL,
       marks: scrobbleMarks(marks.recent, marks.week).map(
         ({ watchedAt }) => watchedAt,
       ),

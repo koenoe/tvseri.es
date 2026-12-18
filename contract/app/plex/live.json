@@ -10,6 +10,8 @@
         },
         "code": "S01E03",
         "key": "136315-1-3-1794514440000",
+        "poster": "https://assets.test/img/ep_bear_bd.jpg",
+        "seriesId": 136315,
         "title": "The Bear"
       },
       {
@@ -20,11 +22,15 @@
         },
         "code": "S01E02",
         "key": "136315-1-2-1794424440000",
+        "poster": "https://assets.test/img/ep_bear_bd.jpg",
+        "seriesId": 136315,
         "title": "The Bear"
       }
     ],
     "words": {
-      "latest": "Latest Plex marks"
+      "earlier": "Earlier",
+      "latest": "Latest Plex marks",
+      "showMore": "Show more"
     }
   }
 }

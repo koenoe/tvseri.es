@@ -1,4 +1,4 @@
-import type { PassLit } from './services/lit';
+import type { AppBrandColours } from '@tvseri.es/schemas';
 
 /** A pass's ground for CSS: its brand, its ground and the two glows (`litOf`) */
 export type PassVars = Readonly<
@@ -21,7 +21,9 @@ export const passVars = ({
   ground,
   lit,
   lit2,
-}: Readonly<{ brand: string; ground: string }> & PassLit): PassVars => ({
+}: Readonly<
+  Pick<AppBrandColours, 'brand' | 'ground' | 'lit' | 'lit2'>
+>): PassVars => ({
   '--pass-brand': brand,
   '--pass-ground': ground,
   '--pass-lit': percent(lit),

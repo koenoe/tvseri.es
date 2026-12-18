@@ -170,6 +170,8 @@ const AppPassLastWatchedSchema = v.strictObject({
  * calendar (`contract/rules/week-bars/`)
  */
 const AppPassWeekSchema = v.strictObject({
+  /** "Your week", beside the days: the pass's head already names the service */
+  label: v.string(),
   marks: v.array(v.number()),
   /** "Your week on Netflix" */
   title: v.string(),
@@ -336,6 +338,14 @@ export const AppConnectionCardSchema = v.strictObject({
   reconnect: v.nullable(v.string()),
   /** Entries the sync couldn't settle, left to review: the page's count capsule */
   review: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  /**
+   * The same as the pass's head says it, while that is all it needs: its
+   * button ("Review") and its status line ("30 to review"); null with
+   * nothing to review, or signed out
+   */
+  reviewCue: v.nullable(
+    v.strictObject({ button: v.string(), line: v.string() }),
+  ),
   /** How far back, while the first sync is still to start; null otherwise */
   scope: v.nullable(AppSinceScopeSchema),
   /** Connect's sign-in in the app; null for a service the app can't sign in to */
@@ -581,6 +591,8 @@ const AppConnectionMarkSchema = v.strictObject({
   code: v.string(),
   /** Unique in the list */
   key: v.string(),
+  poster: v.nullable(v.string()),
+  seriesId: v.number(),
   title: v.string(),
 });
 
@@ -595,8 +607,12 @@ const AppConnectionActivitySchema = v.strictObject({
   /** Newest first, each once: the latest, then the rest of the last 8 days */
   marks: v.pipe(v.array(AppConnectionMarkSchema), v.minLength(1)),
   words: v.strictObject({
+    /** The marks under a pass, without the one it shows: "Earlier" */
+    earlier: v.string(),
     /** The list's label: "Latest Netflix marks" */
     latest: v.string(),
+    /** "Show more" */
+    showMore: v.string(),
   }),
 });
 

@@ -2175,7 +2175,24 @@
         "ink": "#ffffff"
       },
       "lit": 0.46,
-      "lit2": 0.16
+      "lit2": 0.16,
+      "glow": null,
+      "opened": {
+        "block": {
+          "colour": "#f1787e",
+          "fill": 0.1,
+          "rim": 0.1
+        },
+        "ground": "#110b0c",
+        "halo": [
+          0.17,
+          0.11
+        ],
+        "wash": [
+          0.06,
+          0.03
+        ]
+      }
     },
     "count": 9,
     "kind": "running",

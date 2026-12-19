@@ -34,6 +34,7 @@ struct LandingIndexScreen: View {
                     .snapshotFramePrefix(loading ? "placeholder-" : "")
             }
         }
+        .offlinePage(failure == .offline && loading, needing: .offlinePage) { await load() }
         .background(ground(answer).ignoresSafeArea())
         .navigationTitle(Text(verbatim: answer?.title ?? ""))
         .toolbarTitleDisplayMode(.inline)
@@ -103,8 +104,8 @@ struct LandingIndexScreen: View {
     }
 
     private func load() async {
-        failure = nil
-        failure = await model.loadPage(.landingIndex(kind), showing: index) { index = $0 }
+        // The last failure stands until the answer, as Home's.
+        failure = await model.loadPage(.landingIndex(kind), showing: index, failed: failure) { index = $0 }
         if failure == .notFound { index = nil }
     }
 }

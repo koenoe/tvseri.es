@@ -8,7 +8,7 @@ import { expect, test } from './helpers/test';
 
 test.use({ viewport: { height: 900, width: 1440 } });
 
-test('a page that throws shows the 500, then Off air while offline', async ({
+test('a page that throws shows the 500, then the offline page while offline', async ({
   context,
   page,
 }) => {
@@ -25,7 +25,7 @@ test('a page that throws shows the 500, then Off air while offline', async ({
 
   await context.setOffline(true);
   await expect(
-    page.getByRole('heading', { level: 1, name: 'You’re off air.' }),
+    page.getByRole('heading', { level: 1, name: 'Waiting for a signal.' }),
   ).toBeVisible();
   await context.setOffline(false);
 });

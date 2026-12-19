@@ -166,6 +166,7 @@ private struct DemoTransport: HTTPTransport {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         guard let url = request.url else { throw URLError(.badURL) }
         log?.record(url.path())
+        if outages.isOffline { throw URLError(.notConnectedToInternet) }
         if hangs || hanging.contains(url.path()) {
             try await Task.sleep(for: .seconds(3600))
         }

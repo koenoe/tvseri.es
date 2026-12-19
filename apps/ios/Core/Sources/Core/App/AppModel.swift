@@ -37,6 +37,8 @@ public final class AppModel {
     /// so nothing a previous member loaded ever shows (sign-out, then
     /// another account without a relaunch).
     public private(set) var ownerProfile = ProfileSession(username: "")
+    /// Why the member is still unknown: their `/me` failed with none kept.
+    public private(set) var memberFailure: PageFailure?
     public private(set) var notice: Notice?
     public internal(set) var isSigningIn = false
     /// The sign-in that made the account hasn't opened the welcome yet
@@ -120,6 +122,7 @@ public final class AppModel {
     /// Loads the member again (on launch and on returning to the app), then
     /// sends any sign-out's revoke that hasn't landed yet.
     public func refresh() async {
+        Connection.watch()
         settleUnreadSession()
         // Signed out too: public reads carry the app token as well.
         services.prepareIntegrity()
@@ -133,7 +136,10 @@ public final class AppModel {
             let fresh = try await services.screens.load(.me)
             guard phase == .signedIn else { return }
             me = fresh
+            memberFailure = nil
         } catch .api(let error) {
+            let failure = LoadError.api(error)
+            if me == nil, !failure.isCancellation { memberFailure = PageFailure(failure) }
             await handle(error)
         } catch {
             // An answer this build can't read: keep the last one.
@@ -335,6 +341,7 @@ public final class AppModel {
 
     private func signedOut() {
         me = nil
+        memberFailure = nil
         welcomePending = false
         setupClosed = false
         seriesStore.reset()

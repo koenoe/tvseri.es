@@ -47,6 +47,7 @@ struct LandingScreen: View {
                 .environment(presentation)
             }
         }
+        .offlinePage(failure == .offline && loading, needing: .offlinePage) { await load() }
         .navigationTitle(Text(verbatim: answer?.hero.title ?? ""))
         .toolbarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
@@ -82,8 +83,8 @@ struct LandingScreen: View {
     }
 
     private func load() async {
-        failure = nil
-        failure = await model.loadPage(.landing(kind, slug: slug), showing: landing) { landing = $0 }
+        // The last failure stands until the answer, as Home's.
+        failure = await model.loadPage(.landing(kind, slug: slug), showing: landing, failed: failure) { landing = $0 }
         if failure == .notFound { landing = nil }
         await loadStates()
     }

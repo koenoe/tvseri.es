@@ -12,6 +12,7 @@ struct LibraryPageHost<Content: View>: View {
 
     @Environment(AppModel.self) private var model
     @Environment(ProfilePresenter.self) private var presenter
+    @Environment(\.libraryIsOwner) private var isOwner
     /// The app's UTC day (`DayClock`).
     @Environment(\.today) private var today
 
@@ -28,6 +29,7 @@ struct LibraryPageHost<Content: View>: View {
         .background(Color(.ground))
         .scrollIndicators(.hidden)
         .scrollDisabled(presenter.presentation.inPageTarget != nil)
+        .offlinePage(isOffline, needing: isOwner ? .offlineLibrary : .offlineProfile) { await retry() }
         .task(id: session.username) {
             session.hydrateSection(section, model: model)
             await load(force: false)
@@ -42,6 +44,20 @@ struct LibraryPageHost<Content: View>: View {
         .onChange(of: today) { _, _ in
             Task { await load(force: false) }
         }
+    }
+
+    /// Yours has no name to read by until the member is known.
+    private var waitsForMember: Bool { isOwner && session.isUnnamed }
+
+    private var isOffline: Bool {
+        waitsForMember ? model.memberFailure == .offline : session.isOffline(section)
+    }
+
+    private func retry() async {
+        guard !waitsForMember else { return await model.refresh() }
+        await session.retry(section, model: model)
+        // And the identity, which failed beside it.
+        if !session.isOffline(section) { await load(force: false) }
     }
 
     /// Every page reads the identity beside its own answer: the menu's

@@ -217,7 +217,7 @@ struct SeriesPageTests {
 
         await page.load()
 
-        #expect(page.failure == .unavailable)
+        #expect(page.failure == .offline)
     }
 
     // MARK: Marking

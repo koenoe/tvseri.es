@@ -40,11 +40,13 @@ const SCENES: AppScenes = {
     stills: NOT_FOUND_SCENE.stills.map((still) => ({ ...still })),
   },
   offline: {
+    appBody: OFFLINE_SCENE.appBody,
     body: OFFLINE_SCENE.body,
     code: OFFLINE_SCENE.code,
     ground: OFFLINE_SCENE.ground,
     id: OFFLINE_SCENE.id,
     kicker: OFFLINE_SCENE.kicker,
+    stills: OFFLINE_SCENE.stills.map((still) => ({ ...still })),
     title: OFFLINE_SCENE.title,
   },
   serverError: {

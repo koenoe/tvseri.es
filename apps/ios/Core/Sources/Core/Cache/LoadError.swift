@@ -22,4 +22,14 @@ public enum LoadError: Error, Sendable, Equatable {
             || code == .dataNotAllowed
             || code == .internationalRoamingOff
     }
+
+    /// The request went out and nothing came back: a server that's away, or
+    /// a connection that carries nothing (`PageFailure`).
+    var gotNoAnswer: Bool {
+        guard case let .api(.transport(code)) = self else { return false }
+        return code == .timedOut
+            || code == .cannotFindHost
+            || code == .cannotConnectToHost
+            || code == .dnsLookupFailed
+    }
 }

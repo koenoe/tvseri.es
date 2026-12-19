@@ -14,7 +14,7 @@ struct ShellView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab: AppTab
     @State private var library: LibraryNavigation
-    @State private var signInSceneIndex = SignInSceneDeck.next(count: AppScenes.bundledFallback.signIn.scenes.count)
+    @State private var signInSceneIndex = SceneDeck.next(.signIn, count: AppScenes.bundledFallback.signIn.scenes.count)
     @State private var shellToast = ToastCenter()
     /// Settings, and a series' watch history asked for from Search.
     @State private var overlays: OverlayPresenter<ShellSheet>
@@ -223,7 +223,7 @@ struct ShellView: View {
                 welcomePresentation = nil
                 library.popToRoot()
                 leaveSettings()
-                signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
+                signInSceneIndex = SceneDeck.next(.signIn, count: model.scenes.signIn.scenes.count)
             }
         }
         // The sign-in that made the account: the full-screen Welcome once
@@ -328,7 +328,7 @@ struct ShellView: View {
     private func selectTab(_ next: AppTab) {
         ShellOverlays.tabTapped(search: search, overlays: overlays)
         if next != tab && next == .library && model.phase != .signedIn {
-            signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
+            signInSceneIndex = SceneDeck.next(.signIn, count: model.scenes.signIn.scenes.count)
         }
         if next == tab { popToRoot(next) }
         tab = next

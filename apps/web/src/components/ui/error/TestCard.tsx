@@ -18,7 +18,7 @@ const BOTTOM: CSSProperties = {
   flex: '25 0 0',
 };
 
-/** The off-air test card, dimmed (brightness .42, saturate .8). Decorative. */
+/** The test card, dimmed (brightness .42, saturate .8). Decorative. */
 export default function TestCard() {
   return (
     <div

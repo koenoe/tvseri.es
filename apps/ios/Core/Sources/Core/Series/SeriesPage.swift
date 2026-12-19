@@ -143,7 +143,7 @@ public final class SeriesPage {
             if error.isCancellation { return }
             if series == nil || error == .api(.notFound) {
                 series = nil
-                failure = error == .api(.notFound) ? .notFound : .unavailable
+                failure = PageFailure(error)
                 return
             }
         }

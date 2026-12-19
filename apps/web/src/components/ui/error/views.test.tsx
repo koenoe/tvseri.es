@@ -121,12 +121,12 @@ describe('AppErrorView', () => {
     expect(retry).toHaveBeenCalledOnce();
   });
 
-  it('is off air while offline, and retries once the browser is back', () => {
+  it('is the offline page while offline, and retries once the browser is back', () => {
     setOnline(false);
     const retry = vi.fn();
     render(<AppErrorView error={crash} retry={retry} />);
     expect(
-      screen.getByRole('heading', { level: 1, name: 'You’re off air.' }),
+      screen.getByRole('heading', { level: 1, name: 'Waiting for a signal.' }),
     ).toBeTruthy();
     expect(document.querySelector('img')).toBeNull();
 

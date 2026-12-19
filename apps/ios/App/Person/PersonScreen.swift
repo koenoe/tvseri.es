@@ -25,7 +25,7 @@ struct PersonScreen: View {
             // The web's `PersonRoute`: its not-found view for an unknown
             // id, the data-down page while nothing came.
             if let failure, failure == .notFound || loading {
-                PageFailureView(failure: failure) { Task { await load() } }
+                PageFailureView(failure: failure) { await load() }
             } else {
                 PersonPageView(
                     page: shown,
@@ -39,6 +39,7 @@ struct PersonScreen: View {
                 .snapshotFramePrefix(loading ? "placeholder-" : "")
             }
         }
+        .offlinePage(failure == .offline && loading, needing: .offlinePerson) { await load() }
         .background(Color(.ground).ignoresSafeArea())
         .navigationTitle(Text(verbatim: answer?.name ?? route.name))
         .toolbarTitleDisplayMode(.inline)
@@ -98,10 +99,10 @@ struct PersonScreen: View {
     }
 
     private func load(fresh: Bool = false) async {
-        failure = nil
         async let viewer: Void = loadViewerPart()
         let id = route.id
-        failure = await model.loadPage(.person(id), showing: fresh ? nil : page) { page = $0 }
+        // The last failure stands until the answer, as Home's.
+        failure = await model.loadPage(.person(id), showing: fresh ? nil : page, failed: failure) { page = $0 }
         if failure == .notFound { page = nil }
         await viewer
     }

@@ -15,37 +15,8 @@ struct SignedOutWords: View {
     @Environment(\.pose) private var pose
 
     var body: some View {
-        let headlineSize: CGFloat = pose == .closed ? 28 : 32
-
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: Spacing.s12) {
-                HStack(spacing: 10) {
-                    Text(verbatim: signIn.code)
-                        .kitFont(.caption, weight: .semibold)
-                        .monospacedDigit()
-                        .tracking(0.24)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, Spacing.s8)
-                        .frame(minWidth: 54, minHeight: 22)
-                        .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 6))
-                    Text(signIn.kicker)
-                        .kitFont(.overline)
-                        .textCase(.uppercase)
-                        .foregroundStyle(.white.opacity(0.8))
-                }
-                // The board's 28 / 32 bold over the web's `text-title-1`
-                // (24, 32 from md). Through the kit: a size scaled once with
-                // Dynamic Type (a scaled metric under `relativeTo` scaled it
-                // twice) and the weight Inter really draws.
-                Text(scene.title)
-                    .kitFont(.title1, weight: .bold, size: headlineSize, lineHeight: headlineSize + 4, tracking: -0.02)
-                    .foregroundStyle(.white)
-                    .accessibilityAddTraits(.isHeader)
-                // The web's `ErrorState` body: `text-body text-white/80`.
-                Text(scene.body)
-                    .kitFont(.body)
-                    .foregroundStyle(.white.opacity(0.8))
-            }
+            SceneHeading(code: signIn.code, kicker: signIn.kicker, title: scene.title, line: scene.body)
 
             VStack(alignment: .leading, spacing: 0) {
                 Group {

@@ -22,7 +22,7 @@ const AppErrorStillSchema = v.strictObject({
   quote: v.nullable(v.string()),
 });
 
-const AppNotFoundStillSchema = v.strictObject({
+const AppHeadlineStillSchema = v.strictObject({
   ...AppErrorStillSchema.entries,
   headline: v.string(),
 });
@@ -52,14 +52,16 @@ export const AppScenesSchema = v.strictObject({
     bodyWithPick: v.string(),
     code: v.string(),
     kicker: v.string(),
-    stills: v.array(AppNotFoundStillSchema),
+    stills: v.array(AppHeadlineStillSchema),
   }),
   offline: v.strictObject({
+    appBody: v.string(),
     body: v.string(),
     code: v.string(),
     ground: v.string(),
     id: v.string(),
     kicker: v.string(),
+    stills: v.array(AppHeadlineStillSchema),
     title: v.string(),
   }),
   serverError: v.strictObject({

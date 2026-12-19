@@ -9,7 +9,7 @@ import SwiftUI
 /// - `.notFound`: `notFound` (`S04E04 · PAGE NOT FOUND`, Lost still)
 struct PageFailureView: View {
     let failure: PageFailure
-    let retry: () -> Void
+    let retry: () async -> Void
     /// Where Go back goes when the page isn't one `dismiss` closes (a
     /// member's Library over its tab); nil: `dismiss`.
     var onGoBack: (() -> Void)?
@@ -38,7 +38,8 @@ struct PageFailureView: View {
                 quote: still.quote ?? "",
                 credit: still.credit
             )
-        case .unavailable:
+        // Offline has its own page, in place of this one (`offlinePage`).
+        case .offline, .unavailable:
             let dataDown = scenes.dataDown
             let still = dataDown.still
             return ErrorSpec(

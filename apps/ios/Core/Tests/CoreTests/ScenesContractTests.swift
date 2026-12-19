@@ -46,12 +46,12 @@ struct ScenesContractTests {
         }
 
         var rng = FixedRNG()
-        var tiny = SignInSceneDeck()
+        var tiny = SceneDeck()
         #expect(tiny.advance(count: 0, using: &rng) == 0)
         #expect(tiny.advance(count: 1, using: &rng) == 0)
 
         // Every scene once per deck, and no repeat across a deck boundary.
-        var deck = SignInSceneDeck()
+        var deck = SceneDeck()
         var shown: [Int] = []
         for _ in 0..<(12 * 20) {
             shown.append(deck.advance(count: 12, using: &rng))
@@ -73,7 +73,7 @@ struct ScenesContractTests {
         defaults.removePersistentDomain(forName: "SignInSceneDeckTests")
         var shown: [Int] = []
         for _ in 0..<12 {
-            shown.append(SignInSceneDeck.next(count: 12, defaults: defaults))
+            shown.append(SceneDeck.next(.signIn, count: 12, defaults: defaults))
         }
         #expect(Set(shown) == Set(0..<12))
         defaults.removePersistentDomain(forName: "SignInSceneDeckTests")

@@ -50,7 +50,7 @@ public struct AppScenes: Decodable, Sendable, Equatable {
         }
     }
 
-    public struct NotFoundStill: Decodable, Sendable, Equatable, Identifiable {
+    public struct HeadlineStill: Decodable, Sendable, Equatable, Identifiable {
         public var credit: String
         public var ground: String
         public var headline: String
@@ -83,14 +83,14 @@ public struct AppScenes: Decodable, Sendable, Equatable {
         public var bodyWithPick: String
         public var code: String
         public var kicker: String
-        public var stills: [NotFoundStill]
+        public var stills: [HeadlineStill]
 
         public init(
             body: String,
             bodyWithPick: String,
             code: String,
             kicker: String,
-            stills: [NotFoundStill]
+            stills: [HeadlineStill]
         ) {
             self.body = body
             self.bodyWithPick = bodyWithPick
@@ -101,27 +101,38 @@ public struct AppScenes: Decodable, Sendable, Equatable {
     }
 
     public struct OfflineScene: Decodable, Sendable, Equatable {
+        /// The app's body, `{page}` for what needs the connection.
+        public var appBody: String
         public var body: String
         public var code: String
         public var ground: String
         public var id: String
         public var kicker: String
+        public var stills: [HeadlineStill]
         public var title: String
 
         public init(
+            appBody: String,
             body: String,
             code: String,
             ground: String,
             id: String,
             kicker: String,
+            stills: [HeadlineStill],
             title: String
         ) {
+            self.appBody = appBody
             self.body = body
             self.code = code
             self.ground = ground
             self.id = id
             self.kicker = kicker
+            self.stills = stills
             self.title = title
+        }
+
+        public func body(for page: String) -> String {
+            appBody.replacing("{page}", with: page)
         }
     }
 
@@ -288,11 +299,11 @@ public struct CSSObjectPosition: Sendable, Equatable {
     }
 }
 
-/// Sign-in stills as a shuffled deck: every scene once before any repeats,
-/// kept across launches, and a fresh deck never opens on the scene just shown.
+/// Stills that take turns (sign-in's, offline's), as a shuffled deck: every
+/// scene once before any repeats, kept across launches, and a fresh deck never opens on the scene just shown.
 /// A plain random pick only avoided back-to-back repeats, so with 12 scenes the
 /// same few kept coming round.
-public struct SignInSceneDeck: Codable, Equatable, Sendable {
+public struct SceneDeck: Codable, Equatable, Sendable {
     public private(set) var order: [Int] = []
     /// Where in `order` the scene on screen sits.
     public private(set) var position = -1
@@ -325,9 +336,15 @@ public struct SignInSceneDeck: Codable, Equatable, Sendable {
         return order[position]
     }
 
+    /// Which scenes the deck holds, as it's kept.
+    public enum Name: String, Sendable {
+        case offline = "offlineSceneDeck.v1"
+        case signIn = "signInSceneDeck.v1"
+    }
+
     /// The next scene from the deck kept in `defaults`, which it saves back.
-    public static func next(count: Int, defaults: UserDefaults = .standard) -> Int {
-        let key = "signInSceneDeck.v1"
+    public static func next(_ name: Name, count: Int, defaults: UserDefaults = .standard) -> Int {
+        let key = name.rawValue
         var deck = defaults.data(forKey: key)
             .flatMap { try? JSONDecoder().decode(Self.self, from: $0) } ?? Self()
         var generator = SystemRandomNumberGenerator()

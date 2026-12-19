@@ -24,7 +24,7 @@ type Props = Readonly<{
   body: ReactNode;
   /**
    * The episode-code kicker: 404 → S04E04, 401 → S04E01, 403 → S04E03,
-   * 500 → S05E00, data down → S05E03, offline → Off air.
+   * 500 → S05E00, data down → S05E03, offline → S05E04.
    */
   code: string;
   /** Under the actions, 48px down: “Or start something new” + posters. */

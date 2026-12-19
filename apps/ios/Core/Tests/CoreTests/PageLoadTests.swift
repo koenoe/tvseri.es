@@ -24,12 +24,17 @@ struct PageLoadTests {
 
         var shown: [Discover] = []
         let load = Task { await model.loadPage(.discover(), showing: nil) { shown.append($0) } }
+        // A page that says it's offline goes on saying so: nothing answered.
+        let offline = Task { await model.loadPage(.discover(), showing: nil, failed: .offline) { shown.append($0) } }
         await gate.waitUntilEntered()
         load.cancel()
+        offline.cancel()
         let failed = await load.value
+        let stillOffline = await offline.value
         await gate.release()
 
         #expect(failed == nil)
+        #expect(stillOffline == .offline)
         #expect(shown.isEmpty)
     }
 
@@ -41,6 +46,16 @@ struct PageLoadTests {
         let failed = await model.loadPage(.discover(), showing: nil) { _ in }
 
         #expect(failed == .unavailable)
+    }
+
+    @Test func noConnectionWithNothingDrawnIsOffline() async throws {
+        let h = Harness()
+        let model = h.model()
+        await h.server.failAPI(with: URLError(.notConnectedToInternet))
+
+        let failed = await model.loadPage(.discover(), showing: nil) { _ in }
+
+        #expect(failed == .offline)
     }
 
     @Test func aMissingPageIsNotFound() async throws {

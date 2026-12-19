@@ -392,9 +392,23 @@ public final class ProfileSession {
         await load(section, model: model, force: true)
     }
 
-    /// A read's start clears the page's last failure, except under `retry`.
+    /// A page with nothing kept to draw, and no connection to read it with.
+    public func isOffline(_ section: ProfileSection) -> Bool {
+        let failure = switch section {
+        case .overview: overview == nil ? overviewError : nil
+        case .calendar: calendar == nil ? calendarError : nil
+        case .library: library == nil ? libraryError : nil
+        case .history: history == nil ? historyError : nil
+        case .circle: circle == nil ? circleError : nil
+        case .stats: stats == nil ? statsError : nil
+        }
+        return failure.map { PageFailure($0) == .offline } ?? false
+    }
+
+    /// A read's start clears the page's last failure, except under `retry`
+    /// and offline: that page stays up until an answer lands.
     func clearFailure(_ section: ProfileSection, _ clear: () -> Void) {
-        if !retrying.contains(section) { clear() }
+        if !retrying.contains(section), !isOffline(section) { clear() }
     }
 
     /// A page with the profile header: its identity rides on Overview's

@@ -88,6 +88,9 @@ private struct SeriesContent: View {
 
     var body: some View {
         content
+            .offlinePage(page?.failure == .offline && page?.series == nil && cachedSeries == nil, needing: .offlineSeries) {
+                await page?.load()
+            }
             .onChange(of: remoteTrigger) { _, _ in
                 if page?.series != nil {
                     open(.remote)
@@ -212,9 +215,7 @@ private struct SeriesContent: View {
 
     @ViewBuilder private var content: some View {
         if let failure = page?.failure, page?.series == nil, cachedSeries == nil {
-            PageFailureView(failure: failure) {
-                if let page { Task { await page.load() } }
-            }
+            PageFailureView(failure: failure) { await page?.load() }
         } else {
             let liveSeries = page?.series ?? cachedSeries
             let loading = liveSeries == nil

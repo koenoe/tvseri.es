@@ -9,11 +9,12 @@ struct DiscoverScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     @State private var discover: Discover?
-    @State private var failed = false
+    @State private var failure: PageFailure?
     @State private var wasBackgrounded = false
 
     var body: some View {
         content
+            .offlinePage(failure == .offline && answer == nil, needing: .tabDiscover) { await load() }
             .background(Color(.ground))
             .task { await load() }
             .onChange(of: scenePhase) { _, phase in
@@ -29,10 +30,12 @@ struct DiscoverScreen: View {
             }
     }
 
+    private var answer: Discover? { discover ?? model.cached(.discover()) }
+
     @ViewBuilder private var content: some View {
-        let answer = discover ?? model.cached(.discover())
+        let answer = answer
         let loading = answer == nil
-        if loading && failed {
+        if loading && failure != nil {
             FullScreenMessage {
                 Text(.discoverUnavailable)
                     .kitFont(.title1)
@@ -52,7 +55,7 @@ struct DiscoverScreen: View {
     }
 
     private func load() async {
-        failed = false
-        failed = await model.loadPage(.discover(), showing: discover) { discover = $0 } != nil
+        // The last failure stands until the answer, as Home's.
+        failure = await model.loadPage(.discover(), showing: discover, failed: failure) { discover = $0 }
     }
 }

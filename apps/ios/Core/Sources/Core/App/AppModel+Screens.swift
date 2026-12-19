@@ -36,11 +36,12 @@ extension AppModel {
     /// from what's drawn. Its failure when the page has nothing to draw and
     /// the read failed, or `.notFound` whatever is drawn (gone on the
     /// server: the kept copy is dropped with it); a read called off (the
-    /// page left: a tab switch, a push) is no failure, the page asks again
-    /// when it's back.
+    /// page left: a tab switch, a push) is no failure, so the page keeps the
+    /// `last` one it says, and asks again when it's back.
     public func loadPage<Value: Equatable>(
         _ screen: Screen<Value>,
         showing drawn: Value?,
+        failed last: PageFailure? = nil,
         show: (Value) -> Void
     ) async -> PageFailure? {
         var drawn = drawn
@@ -55,8 +56,9 @@ extension AppModel {
             }
             return nil
         } catch {
-            if error == .api(.notFound) { return .notFound }
-            return drawn == nil && !error.isCancellation ? .unavailable : nil
+            if error.isCancellation { return last }
+            let failure = PageFailure(error)
+            return drawn == nil || failure == .notFound ? failure : nil
         }
     }
 

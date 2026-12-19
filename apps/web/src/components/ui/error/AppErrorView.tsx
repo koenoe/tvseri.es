@@ -34,7 +34,7 @@ export default function AppErrorView({ error, retry }: Props) {
   const header = <Header />;
   const online = useOnline();
   const [retrying, startRetry] = useTransition();
-  // Once off air, stay off air while the retry it started is still running.
+  // Once offline, stay on that page while the retry it started is still running.
   const [wasOffline, setWasOffline] = useState(false);
   if (!online && !wasOffline) {
     setWasOffline(true);

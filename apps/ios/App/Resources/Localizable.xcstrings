@@ -2616,6 +2616,78 @@
           }
         }
       }
+    },
+    "backOnline": {
+      "comment": "VoiceOver, as a page that waited for the connection loads.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back online"
+          }
+        }
+      }
+    },
+    "offlineLibrary": {
+      "comment": "What needs the connection, before “needs a connection.”: the member’s own Library.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your library"
+          }
+        }
+      }
+    },
+    "offlinePage": {
+      "comment": "What needs the connection: a Discover landing.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page"
+          }
+        }
+      }
+    },
+    "offlinePerson": {
+      "comment": "What needs the connection: a person’s page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This person’s page"
+          }
+        }
+      }
+    },
+    "offlineProfile": {
+      "comment": "What needs the connection: another member’s Library.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This profile"
+          }
+        }
+      }
+    },
+    "offlineSeries": {
+      "comment": "What needs the connection: a series’ page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This series"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

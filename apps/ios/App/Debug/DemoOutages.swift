@@ -25,6 +25,8 @@ nonisolated final class DemoOutages: Sendable {
         /// The welcome's own answer (`GET /api/app/welcome`): 503 until
         /// `heal()`, so its failed screen and Try again can be reached.
         case welcome
+        /// No connection: every read fails at once, until `heal()`.
+        case connection
     }
 
     private let outages: Set<Outage>
@@ -42,7 +44,10 @@ nonisolated final class DemoOutages: Sendable {
     /// The handle with no member behind it.
     static let ghost = "ghost"
 
-    /// From now on the next pages, and the welcome, answer.
+    /// No connection now: the transport throws, it has no answer to give.
+    var isOffline: Bool { outages.contains(.connection) && !state.withLock { $0.healed } }
+
+    /// From now on the next pages, the welcome and the connection answer.
     func heal() {
         state.withLock { $0.healed = true }
     }

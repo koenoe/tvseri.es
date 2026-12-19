@@ -14,7 +14,7 @@ struct HomeScreen: View {
 
     @Environment(AppModel.self) var model
     @State private var home: Home?
-    @State private var failed = false
+    @State private var failure: PageFailure?
     /// Fractional Spotlight slide state isolated from `HomeScreen.body`
     /// so 120 Hz Spotlight drags never re-evaluate the Home scroll view.
     @State private var ground = SpotlightGround()
@@ -41,6 +41,7 @@ struct HomeScreen: View {
     var body: some View {
         let forms = overlayForms
         content
+            .offlinePage(failure == .offline && answer == nil, needing: .tabHome, wordmark: true) { await load() }
             .environment(\.toastCenter, toast)
             .environment(\.openSeriesRemote) { tile in
                 openRemote(tile)
@@ -89,12 +90,14 @@ struct HomeScreen: View {
         )
     }
 
+    /// Memory only: the splash restored the device's Home off the main
+    /// thread under its cover (`LaunchSplashOverlay.prewarm`).
+    private var answer: Home? { home ?? model.cached(.home) }
+
     @ViewBuilder private var content: some View {
-        // Memory only: the splash restored the device's Home off the main
-        // thread under its cover (`LaunchSplashOverlay.prewarm`).
-        let activeHome = home ?? model.cached(.home)
+        let activeHome = answer
         let loading = activeHome == nil
-        if loading && failed {
+        if loading && failure != nil {
             FullScreenMessage {
                 Text(.homeUnavailable)
                     .kitFont(.title1)
@@ -158,9 +161,10 @@ struct HomeScreen: View {
     }
 
     func load() async {
-        failed = false
         async let viewerTask: Void = model.homeViewer.load(model: model)
-        failed = await model.loadPage(.home, showing: home) { home = $0 } != nil
+        // The last failure stands until the answer: the page that said so
+        // stays up, its Try again busy.
+        failure = await model.loadPage(.home, showing: home, failed: failure) { home = $0 }
         await viewerTask
     }
 }

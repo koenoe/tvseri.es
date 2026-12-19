@@ -51,12 +51,15 @@ enum DemoServices {
         answers: [String: String] = [:],
         book: DemoBook? = nil,
         failures: [String: Int] = [:],
-        outages: DemoOutages = DemoOutages()
+        outages: DemoOutages = DemoOutages(),
+        kept: URL = URL.temporaryDirectory.appending(path: "demo-snapshots-\(UUID().uuidString)")
     ) -> AppModel {
-        AppModel(services: services(mode, latency: latency, hanging: hanging, gates: gates, answers: answers, book: book, failures: failures, outages: outages))
+        AppModel(services: services(mode, latency: latency, hanging: hanging, gates: gates, answers: answers, book: book, failures: failures, outages: outages, kept: kept))
     }
 
-    /// - Parameter log: records every request the app sends (AppTests).
+    /// - Parameters:
+    ///   - log: records every request the app sends (AppTests).
+    ///   - kept: the answers on the device: the same folder twice is a relaunch.
     static func services(
         _ mode: Mode,
         log: RequestLog? = nil,
@@ -66,7 +69,8 @@ enum DemoServices {
         answers: [String: String] = [:],
         book: DemoBook? = nil,
         failures: [String: Int] = [:],
-        outages: DemoOutages = DemoOutages()
+        outages: DemoOutages = DemoOutages(),
+        kept: URL = URL.temporaryDirectory.appending(path: "demo-snapshots-\(UUID().uuidString)")
     ) -> AppServices {
         let tokens = InMemoryTokenStore(
             mode == .signedOut || mode == .loading ? nil : Tokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture)
@@ -80,7 +84,7 @@ enum DemoServices {
         return AppServices(
             configuration: configuration,
             tokens: tokens,
-            snapshots: FileSnapshotStore(directory: URL.temporaryDirectory.appending(path: "demo-snapshots-\(UUID().uuidString)")),
+            snapshots: FileSnapshotStore(directory: kept),
             traces: SessionTraces(urlCache: URLCache(memoryCapacity: 0, diskCapacity: 0), notifications: NoNotifications(), consoleLog: nil),
             transport: DemoTransport(
                 update: mode == .update,

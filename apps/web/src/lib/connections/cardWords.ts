@@ -21,6 +21,10 @@ export const MANUAL_SYNC_PILL = {
   word: 'Manual sync only',
 } as const;
 
+/** On a linked service the app can't sync itself (Disney+): where it does */
+export const extensionSyncLine = (name: string): string =>
+  `${name} syncs through the tvseri.es extension for Chrome on a computer.`;
+
 /** The profile row's line: "Robin · 1,203 episodes in its history" */
 export const profileLine = ({
   profileName,

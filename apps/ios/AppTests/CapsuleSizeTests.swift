@@ -38,7 +38,7 @@ struct CapsuleSizeTests {
     func pickResultButtonsShareExactWidthAndHeight(onWatchlist: Bool) {
         let model = DemoServices.model(.signedIn)
         let seriesID = onWatchlist ? (model.homeViewer.watchlistIds.first ?? 136_315) : -999_999
-        let pair = EqualSizeButtons(axis: .horizontal, spacing: Spacing.s12) {
+        let pair = EqualSizeButtons(axis: .horizontal, spacing: Spacing.s8) {
             WatchlistCapsule(seriesID: seriesID, title: "Test", fullWidth: true)
             Button {} label: {
                 CapsuleLabel(title: .rollAgain, glyph: .variantDice16)
@@ -53,9 +53,11 @@ struct CapsuleSizeTests {
         host.view.layoutIfNeeded()
 
         let pairSize = host.sizeThatFits(in: CGSize(width: 400, height: 100))
-        // Two equal cells of at least `WatchlistCapsule.smMinWidth` (138) + 12 pt gap.
-        let expectedCellWidth = (pairSize.width - Spacing.s12) / 2
+        // Two equal cells of at least `WatchlistCapsule.smMinWidth` (138), 8 apart.
+        let expectedCellWidth = (pairSize.width - Spacing.s8) / 2
         #expect(expectedCellWidth >= WatchlistCapsule.smMinWidth - 0.5, "expected width >= 138, got \(expectedCellWidth)")
+        // Beside each other in the card closed on the Duo (owner, 19 Dec)
+        #expect(pairSize.width <= 318 - 2 * Spacing.s16, "too wide: \(pairSize.width)")
         #expect(abs(pairSize.height - CapsuleSize.sm.height) < 0.5, "expected height \(CapsuleSize.sm.height), got \(pairSize.height)")
 
         // Find the UIButton subviews rendered by SwiftUI inside the host and confirm

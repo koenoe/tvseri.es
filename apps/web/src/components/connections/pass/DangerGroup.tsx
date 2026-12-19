@@ -3,7 +3,7 @@ import { type ReactNode, type Ref, useId } from 'react';
 import ConfirmRow from '../ConfirmRow';
 
 const TRIGGER =
-  'flex min-h-16 w-full cursor-pointer flex-col items-start justify-center py-2.5 text-left';
+  'flex min-h-16 w-full cursor-pointer flex-col items-start justify-center gap-1 py-3 text-left';
 
 /** The confirm's own parts; its question is the group's line */
 type Confirm = Readonly<{

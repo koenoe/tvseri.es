@@ -11,6 +11,7 @@ import {
 
 import { loadConnectionStatusOrNull } from '@/lib/connections/loadStatuses';
 import {
+  NO_EPISODES,
   scrobbleMarks,
   WEEK_LABEL,
   weekLabel,
@@ -98,14 +99,16 @@ export async function loadPassReads(
     lastWatchedOf(heading, marks.recent[0], latest),
     loadSeriesTiles(marks.recent),
   ]);
+  const weekMarks = scrobbleMarks(marks.recent, marks.week).map(
+    ({ watchedAt }) => watchedAt,
+  );
+  const isEmpty = lastWatched === null && weekMarks.length === 0;
   return {
     lastWatched,
     posters,
     week: {
-      label: WEEK_LABEL,
-      marks: scrobbleMarks(marks.recent, marks.week).map(
-        ({ watchedAt }) => watchedAt,
-      ),
+      label: isEmpty ? NO_EPISODES : WEEK_LABEL,
+      marks: weekMarks,
       title: weekLabel(name),
     },
   };

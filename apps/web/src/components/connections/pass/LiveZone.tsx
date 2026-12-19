@@ -235,7 +235,7 @@ function usePictures(): boolean {
 /**
  * A live pass: the last watched series' picture as a tile, its logo, the
  * episode and when at the foot, the week beside them. Before anything was
- * watched there is only the week.
+ * watched there is only the week, or one line while nothing has come at all.
  */
 export default function LiveZone({
   last,
@@ -250,6 +250,13 @@ export default function LiveZone({
   week: Week | null;
 }>) {
   const pictures = usePictures();
+  if (last === null && !week?.marks.length) {
+    return (
+      <PassZone>
+        <p className="text-meta text-white/80">{week?.label}</p>
+      </PassZone>
+    );
+  }
   if (last === null) {
     return (
       <PassZone className="flex items-end justify-between gap-3">

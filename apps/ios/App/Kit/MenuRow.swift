@@ -13,6 +13,9 @@ enum MenuRow {
     static let lineGap: CGFloat = 3
     /// The row's inset on every side (`menuRowFrame`).
     static let inset = Spacing.s12
+    /// Above and below a row where the whole menu should show (the
+    /// Library's, held tall): rows of 48 in place of 56
+    static let snugInset = Spacing.s8
     /// A card's (`MenuRowLabel.isCard`): its inset and the gap between two.
     static let cardInset = Spacing.s16
     static let cardSpacing = Spacing.s8
@@ -61,6 +64,8 @@ struct MenuRowLabel<Trailing: View>: View {
     /// without the square. For a list that is a page (Settings closed and
     /// held tall); a menu's rows lie on the menu's surface.
     var isCard = false
+    /// Above and below the row: `MenuRow.snugInset` in a long menu
+    var verticalInset = MenuRow.inset
     /// What VoiceOver reads after the name; the line under it by default.
     var accessibilityValue: String?
     var accessibilityHint: Text?
@@ -105,7 +110,7 @@ struct MenuRowLabel<Trailing: View>: View {
             trailing
         }
         .padding(isCard ? MenuRow.cardInset - MenuRow.inset : 0)
-        .menuRowFrame(selected: selected, minHeight: hasLine ? 64 : MenuRow.minHeight)
+        .menuRowFrame(selected: selected, minHeight: hasLine ? 64 : min(MenuRow.minHeight, MenuRow.iconBox + 2 * verticalInset), vertical: verticalInset)
         .background(.white.opacity(isCard && tone == .normal ? 0.04 : 0), in: .rect(cornerRadius: 14))
         // The name is the row's label, so "Sign out" finds it; its line
         // follows as the value.
@@ -200,8 +205,9 @@ extension View {
     /// shown row on a white/10 rounded-14 fill. The menus and every side
     /// panel (History's months) draw their rows in it, so they read as one
     /// list (owner, 9 Dec: airy rows, one style).
-    func menuRowFrame(selected: Bool, minHeight: CGFloat = MenuRow.minHeight) -> some View {
-        padding(MenuRow.inset)
+    func menuRowFrame(selected: Bool, minHeight: CGFloat = MenuRow.minHeight, vertical: CGFloat = MenuRow.inset) -> some View {
+        padding(.horizontal, MenuRow.inset)
+            .padding(.vertical, vertical)
             .frame(minHeight: minHeight)
             .background(Color.white.opacity(selected ? 0.1 : 0), in: .rect(cornerRadius: 14))
             .contentShape(.rect(cornerRadius: 14))

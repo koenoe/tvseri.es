@@ -46,12 +46,12 @@ struct PassStage: ViewModifier {
         if let now {
             next.bleed = now.safe
             next.height = now.size.height + now.safe.top + now.safe.bottom
-            // Closed, the board's 24 beside the Duo's bar; held tall a
-            // column of 560 at most, centred
-            next.side = max(Spacing.s24, (now.size.width - 560) / 2)
+            // The profile's own margin (owner, 19 Dec); held tall a column
+            // of 560 at most, centred
+            next.side = max(Spacing.page, (now.size.width - 560) / 2)
         }
         next.isBeside = split
-        if split { next.side = Spacing.s24 }
+        if split { next.side = Spacing.page }
         if next != room { room = next }
         flight.room = next
     }

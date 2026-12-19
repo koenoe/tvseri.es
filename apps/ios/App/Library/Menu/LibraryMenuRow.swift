@@ -11,6 +11,7 @@ struct LibraryMenuRow: View {
     let action: () -> Void
 
     @Environment(\.libraryIsOwner) private var isOwner
+    @Environment(\.pose) private var pose
 
     var body: some View {
         Button(action: action) {
@@ -20,6 +21,9 @@ struct LibraryMenuRow: View {
                 title: destination.title(isOwner: isOwner),
                 subtitle: nil,
                 selected: selected,
+                // Held tall the whole menu shows, its last line above the
+                // tab bar (owner, 19 Dec)
+                verticalInset: pose == .tall ? MenuRow.snugInset : MenuRow.inset,
                 accessibilityValue: count.map { $0.formatted() } ?? ""
             ) {
                 if let count {

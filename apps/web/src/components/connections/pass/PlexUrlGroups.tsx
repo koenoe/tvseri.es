@@ -7,7 +7,7 @@ import type { LinkedPlexCard } from '@/lib/connections/plexPassView';
 import ConfirmRow from '../ConfirmRow';
 import type usePlexUrl from '../usePlexUrl';
 import { PlexUrlField } from './PlexZone';
-import { GROUP, LINE, ROW, TITLE } from './pageGroups';
+import { GROUP, LINE, ROW, ROW_WORDS, TITLE } from './pageGroups';
 import type { PlexActions } from './usePlexActions';
 
 /** Your URL once Plex is live, and New URL behind a confirm */
@@ -43,7 +43,7 @@ export default function PlexUrlGroups({
         </ConfirmRow>
       ) : (
         <div className={ROW}>
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className={ROW_WORDS}>
             <h3 className={TITLE}>{newUrl.label}</h3>
             <p className={LINE}>{newUrl.message}</p>
           </div>

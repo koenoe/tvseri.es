@@ -34,7 +34,7 @@ struct PickResult: View {
             .id(tile.id)
             .transition(.opacity)
             ViewThatFits(in: .horizontal) {
-                EqualSizeButtons(axis: .horizontal, spacing: Spacing.s12) {
+                EqualSizeButtons(axis: .horizontal, spacing: Spacing.s8) {
                     buttons
                 }
                 EqualSizeButtons(axis: .vertical, spacing: Spacing.s8) {

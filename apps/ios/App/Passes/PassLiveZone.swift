@@ -88,7 +88,10 @@ struct PassLiveZone: View {
 
     @ViewBuilder
     private var words: some View {
-        if isStacked {
+        if lastWatched == nil, week?.marks.isEmpty ?? true {
+            // Nothing has come yet: its label says so, no row of empty days
+            when
+        } else if isStacked {
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 VStack(alignment: .leading, spacing: 0) {
                     title

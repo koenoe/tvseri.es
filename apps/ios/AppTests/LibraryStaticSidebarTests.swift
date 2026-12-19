@@ -386,6 +386,35 @@ extension WindowSuites {
             #expect(!AccessibilityTree.elements(in: window) { $0 == "Settings" }.isEmpty, "the sidebar's Settings didn't come back")
         }
 
+        /// Held tall the menu shows whole above the tab bar, its details
+        /// too: nothing to scroll at the standard text size (owner, 19 Dec)
+        @Test func heldTallTheWholeMenuFits() async throws {
+            let model = DemoServices.model(.signedIn)
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            SnapshotFrames.clearMounted()
+            let navigation = LibraryNavigation(selection: .watching)
+            let window = try SnapshotWindow.show(ShellView(initialTab: .library, library: navigation).environment(model), in: SnapshotWindow.tall)
+            defer { window.isHidden = true }
+            #expect(await SnapshotWindow.frames(until: { navigation.layout == LibraryNavigation.layout(for: SnapshotWindow.tall.duoPose) }, limit: 400))
+            navigation.toggleMenu()
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["identity-watches-on"] != nil }, limit: 400), "no details")
+            _ = await SnapshotWindow.settle()
+            try save(window, "library-menu-tall")
+            let row = try #require(SnapshotFrames.frames["library-menu-row-calendar"])
+            let hit = window.hitTest(CGPoint(x: row.midX, y: row.midY), with: nil)
+            let above = sequence(first: hit, next: { $0?.superview }).compactMap(\.self)
+            let menu = try #require(above.compactMap { $0 as? UIScrollView }.first)
+            let over = menu.contentSize.height + menu.adjustedContentInset.top + menu.adjustedContentInset.bottom - menu.bounds.height
+            let rows = SnapshotFrames.frames.keys.filter { $0.hasPrefix("library-menu-row-") }.count
+            #expect(rows == 10 && over <= 0, "\(rows) rows, \(over) too tall (\(menu.contentSize.height) and \(menu.adjustedContentInset) in \(menu.bounds.height))")
+            #expect(row.height >= 44)
+            // On the Duo the tab bar is at the foot, its top at 868, and the
+            // menu starts 14 lower than in a test window
+            let details = try #require(SnapshotFrames.frames["library-identity-details"])
+            #expect(details.maxY + 14 <= 868 - Spacing.s12, "the details end at \(details.maxY)")
+        }
+
         /// Open wide the grid follows the sidebar (owner, 10 Dec): three
         /// across beside it, four with it closed.
         @Test func openWideTheGridFollowsTheSidebar() async throws {

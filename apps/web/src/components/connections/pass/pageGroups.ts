@@ -4,7 +4,9 @@
  */
 export const BLOCK = 'pass-block rounded-20 px-4';
 export const GROUP = `${BLOCK} py-1 [&>*+*]:shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]`;
-export const ROW = 'flex min-h-16 items-center gap-4 py-2.5';
+export const ROW = 'flex min-h-16 items-center gap-4 py-3';
+/** A row's name over its line, spaced as the Sync block's */
+export const ROW_WORDS = 'flex min-w-0 flex-1 flex-col gap-1';
 export const TITLE = 'text-[15px]/5.5 font-semibold';
 /**
  * The list under a pass, its ghost's too: one title, then a row an episode,

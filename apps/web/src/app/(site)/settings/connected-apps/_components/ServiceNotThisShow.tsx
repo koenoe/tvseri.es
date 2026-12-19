@@ -4,7 +4,12 @@ import { AnimatePresence } from 'motion/react';
 import { useCallback, useRef, useState } from 'react';
 import LocalMoment from '@/components/connections/LocalMoment';
 import { changeBlock } from '@/components/connections/pass/changeBlock';
-import { LINE, ROW, TITLE } from '@/components/connections/pass/pageGroups';
+import {
+  LINE,
+  ROW,
+  ROW_WORDS,
+  TITLE,
+} from '@/components/connections/pass/pageGroups';
 import { useConnectedService } from '@/components/connections/ServiceContext';
 import FoldPresence from '@/components/motion/FoldPresence';
 import Button from '@/components/ui/button/Button';
@@ -71,7 +76,7 @@ export default function ServiceNotThisShow({
         onClick={toggle}
         type="button"
       >
-        <span className="flex min-w-0 flex-col">
+        <span className={ROW_WORDS}>
           <span className={TITLE}>{NOT_THIS_SHOW_WORDS.title}</span>
           <span className={LINE}>{notThisShowLede(name)}</span>
         </span>

@@ -408,6 +408,29 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         #expect(data.failedDetails == [live.ids[1]])
     }
 
+    /// After a relaunch the first frame has the last answers: no grey
+    /// passes to guess, nothing moves (owner, 19 Dec)
+    @Test func aRelaunchOpensOnTheLastAnswers() async throws {
+        let live = try Live(review: 1)
+        let id = live.ids[0]
+        let kept = URL.temporaryDirectory.appending(path: "relaunch-\(UUID().uuidString)")
+        let before = DemoServices.model(.signedIn, answers: [Self.list: try live.body, "\(Self.list)/\(id)": live.detail], kept: kept)
+        await before.refresh()
+        let read = SettingsData()
+        await read.loadConnectedApps(before)
+        await read.loadConnectionDetail(before, service: id)
+        try #require(read.connectedApps != nil && read.connectionDetails[id] != nil)
+
+        // Nothing answers: what shows is what was kept
+        let model = DemoServices.model(.loading, kept: kept)
+        await SettingsData.keepAtHand(model, logos: nil)
+        let data = SettingsData()
+        data.paint(model)
+        data.paintDetail(model, service: id)
+        #expect(data.connectedApps == read.connectedApps)
+        #expect(data.connectionDetails[id] == read.connectionDetails[id])
+    }
+
     /// Settled to the last, To review ends in words and the pass asks
     /// nothing more; refused, the entry and the count come back
     @Test(arguments: [false, true])

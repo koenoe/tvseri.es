@@ -258,6 +258,23 @@ describe('GET /api/app/me/connections', () => {
     await expectContract('connections', 'disney-extension', body);
   });
 
+  it('says where a Disney+ link syncs, and in words that nothing has come from it yet', async () => {
+    const sync = { ...RUNNING, finishedAt: LAST_SYNC, state: 'ok' as const };
+    answerLinks([netflix({ service: 'disney', sync })], NO_PLEX, {
+      disney: linkedStatus([]),
+    });
+    const body = await (await read()).json();
+    const card = body.cards.find(({ id }: { id: string }) => id === 'disney');
+    expect(card).toMatchObject({
+      lastWatched: null,
+      note: 'Disney+ syncs through the tvseri.es extension for Chrome on a computer.',
+      state: 'on',
+      syncNow: null,
+      week: { label: 'No episodes yet', marks: [] },
+    });
+    await expectContract('connections', 'disney-linked', body);
+  });
+
   it('shows a live link with its profile, the last sync’s moment and the brand’s pill', async () => {
     answerLinks([netflix({ total: 1203 })], NO_PLEX, {
       netflix: linkedStatus([mark(LAST_SYNC - 1000, 2)]),

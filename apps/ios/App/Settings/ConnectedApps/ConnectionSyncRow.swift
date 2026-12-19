@@ -7,6 +7,8 @@ import SwiftUI
 /// as one sentence, and a run's result once it lands.
 struct ConnectionSyncRow: View {
     let row: ConnectionCard.SyncRow
+    /// Where it syncs instead, for a service this app can't sync (Disney+)
+    var note: String?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// A run has been under way: its counts roll. Text that could roll is
@@ -28,7 +30,7 @@ struct ConnectionSyncRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: title))
-        .accessibilityValue(Text(verbatim: [row.spoken, row.since?.written].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")))
+        .accessibilityValue(Text(verbatim: [row.spoken, row.since?.written, note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")))
         .onChange(of: row.running == nil, initial: true) { was, ended in
             if !ended { rolls = true }
             guard was != ended else { return }
@@ -66,6 +68,9 @@ struct ConnectionSyncRow: View {
             }
             if let since = row.since {
                 Text(verbatim: since.written)
+            }
+            if let note {
+                Text(verbatim: note).padding(.top, Spacing.s4)
             }
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: row.counts)

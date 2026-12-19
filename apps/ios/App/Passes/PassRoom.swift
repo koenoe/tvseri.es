@@ -7,7 +7,7 @@ struct PassRoom: Equatable {
     /// home indicator
     var bleed = EdgeInsets()
     /// The passes' side margin within it
-    var side = 24.0
+    var side = 32.0
     /// The window's height
     var height = 678.0
     /// Open wide: the opened pass at the left, its blocks beside it

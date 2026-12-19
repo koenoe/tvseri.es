@@ -86,6 +86,9 @@ export const dayName = (day: WeekDay): string =>
 /** Beside the days on a pass, whose head already names the service */
 export const WEEK_LABEL = 'Your week';
 
+/** In the days' place on a pass nothing has come from yet: no row of empty days */
+export const NO_EPISODES = 'No episodes yet';
+
 /** The week's bars as one group, for assistive tech */
 export const weekLabel = (name: string): string => `Your week on ${name}`;
 

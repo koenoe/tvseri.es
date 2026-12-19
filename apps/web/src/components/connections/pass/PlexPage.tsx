@@ -15,7 +15,7 @@ import HoldsPlace from './HoldsPlace';
 import PlexPauseRow, { PLEX_PAUSE_ID } from './PlexPauseRow';
 import PlexUrlGroups from './PlexUrlGroups';
 import PlexWhoRow from './PlexWhoRow';
-import { GROUP, LINE, ROW, TITLE } from './pageGroups';
+import { GROUP, LINE, ROW, ROW_WORDS, TITLE } from './pageGroups';
 import type { PlexActions } from './usePlexActions';
 
 type Settings = Readonly<{
@@ -62,7 +62,7 @@ export default function PlexPage({
       {settings.paused ? (
         <section className={GROUP}>
           <div className={ROW}>
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className={ROW_WORDS}>
               <h3 className={TITLE}>{PLEX_WORDS.pause.paused}</h3>
               <p className={LINE}>{PLEX_WORDS.resume.line}</p>
             </div>
@@ -85,7 +85,7 @@ export default function PlexPage({
           <HoldsPlace className={GROUP} when={settings.paused}>
             {settings.paused ? null : (
               <PlexPauseRow
-                className="min-h-16 py-2.5"
+                className="min-h-16 py-3"
                 onToggle={togglePause}
                 paused={settings.paused}
                 words={options.pause}

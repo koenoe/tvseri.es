@@ -16,6 +16,7 @@ import {
   CONNECT_AGAIN,
   connectLabel,
   disconnectWords,
+  extensionSyncLine,
   MANUAL_SYNC_PILL,
   profileLine,
 } from '@/lib/connections/cardWords';
@@ -221,7 +222,11 @@ export const cardOf = (
         : null,
     logo: generateTmdbImageUrl(CONNECTION_PROVIDERS[id].logoPath, 'w154'),
     name: service.name,
-    note: unavailable ? service.copy.unavailable : null,
+    note: unavailable
+      ? service.copy.unavailable
+      : extensionOnly && state !== 'signed-out'
+        ? extensionSyncLine(service.name)
+        : null,
     notThisShow,
     pill: pill?.tone === 'warning' ? null : pill,
     profile:

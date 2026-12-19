@@ -76,8 +76,8 @@ struct PassPage: View {
             PassScopeRow(scope: scope, pick: $pick, now: now)
                 .padding(.vertical, Spacing.s4 - Spacing.s16)
                 .passBlock(card.id, index)
-        } else if let row = card.sync, row.since != nil || !row.counts.isEmpty || !(row.lead ?? "").isEmpty {
-            ConnectionSyncRow(row: row)
+        } else if let row = card.sync, card.note != nil || row.since != nil || !row.counts.isEmpty || !(row.lead ?? "").isEmpty {
+            ConnectionSyncRow(row: row, note: card.note)
                 .passBlock(card.id, index)
         }
     }

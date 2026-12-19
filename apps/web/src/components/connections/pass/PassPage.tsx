@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode } from 'react';
 
 import ServiceAccountActions from '../ServiceAccountActions';
 import PageSyncGroup from './PageSyncGroup';
-import { GROUP, LINE, ROW, TITLE } from './pageGroups';
+import { GROUP, LINE, ROW, ROW_WORDS, TITLE } from './pageGroups';
 
 /**
  * The blocks under an opened service's pass, in order: To review where
@@ -57,7 +57,7 @@ export default function PassPage({
       <section className={GROUP}>
         {card.profile ? (
           <div className={ROW}>
-            <div className="flex min-w-0 flex-col">
+            <div className={ROW_WORDS}>
               <h3 className={TITLE}>{card.profile.title}</h3>
               <p className={LINE}>{card.profile.line}</p>
             </div>

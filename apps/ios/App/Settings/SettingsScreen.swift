@@ -17,7 +17,12 @@ struct SettingsScreen: View {
             .navigationTitle(Text(.settings))
             .toolbarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
-            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            // The Library's own bar (owner, 19 Dec: the system's hard band
+            // stood over the passes)
+            .libraryTopBar()
+            // Minimised by a scroll it takes the safe area with it, and the
+            // list beside the page moved along (owner, 19 Dec)
+            .toolbarMinimizationBehavior(.never, for: .navigationBar)
             .environment(\.toastCenter, place.toast)
     }
 }
@@ -123,14 +128,19 @@ struct SettingsColumns: View {
         let passes = page == .section(.connectedApps)
         return ScrollView {
             pageView(page)
-                // Open wide the passes' column is as wide as a pass opened
+                // Open wide the passes' column is as wide as a pass opened,
+                // and stands where one does
                 .frame(maxWidth: split && passes ? PassRoom.besideWidth : .infinity, alignment: .leading)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, split ? Spacing.s24 : passes ? room.side : Spacing.page)
-                .padding(.top, Spacing.s16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, passes ? room.side : Spacing.page)
+                .libraryPageTop(.title)
                 .padding(.bottom, Spacing.s32)
         }
         .scrollClipDisabled(passes)
+        // As a Library page beside its sidebar: its title level with the bar,
+        // nothing over it
+        .environment(\.libraryPageLevelWithBar, split && !navigation.sidebarHidden)
+        .scrollEdgeEffectHidden(split, for: .top)
     }
 
     private func list(shown: SettingsSection?) -> some View {

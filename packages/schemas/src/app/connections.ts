@@ -313,7 +313,10 @@ export const AppConnectionCardSchema = v.strictObject({
   /** TMDB's logo, as Settings' services carry it */
   logo: v.string(),
   name: v.string(),
-  /** In place of the steps: why the app can't connect it (the extension does) */
+  /**
+   * Why the app can't connect it, in place of the steps, or once linked why
+   * there's no Sync now (Disney+: the extension does both)
+   */
   note: v.nullable(v.string()),
   /**
    * The titles its syncs won't match again (Not this series), linked or

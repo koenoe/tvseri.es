@@ -10,7 +10,7 @@ import Switch from '../Switch';
 export const PLEX_PAUSE_ID = 'plex-pause';
 
 /** An option's words beside its control: Plex's pause and whose plays count */
-export const OPTION_TEXT = 'flex min-w-0 flex-1 flex-col gap-0.5';
+export const OPTION_TEXT = 'flex min-w-0 flex-1 flex-col gap-1';
 export const OPTION_LINE = 'text-meta text-pretty text-white/80';
 
 /** Pause scrobbling, among the options. Saved the moment it changes (`usePlexSettings`) */

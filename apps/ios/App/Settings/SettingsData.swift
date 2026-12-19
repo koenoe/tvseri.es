@@ -67,6 +67,21 @@ final class SettingsData {
         if connectedApps == nil { connectedApps = model.cached(ConnectedApps.connectedApps) }
     }
 
+    /// Settings' last answers off the disk into memory, for `paint` to find:
+    /// its lists, then Connected apps with each linked pass's own page. The
+    /// network isn't asked
+    static func keepAtHand(_ model: AppModel, logos: ServiceLogoWarm?) async {
+        _ = await model.restore(.settingsServices())
+        _ = await model.restore(.servicesSync())
+        _ = await model.restore(.settingsCounts)
+        _ = await model.restore(.passkeys)
+        guard let apps = await model.restore(ConnectedApps.connectedApps) else { return }
+        let linked = apps.cards.filter { $0.state != .none }
+        for card in linked { _ = await model.restore(ConnectionDetail.screen(card.id)) }
+        _ = await model.restore(PlexDetail.screen)
+        await logos?(logos: linked.map(\.logo))
+    }
+
     /// A card's kept detail, for the frame it opens in
     func paintDetail(_ model: AppModel, service: String) {
         if connectionDetails[service] == nil, let kept = model.cached(ConnectionDetail.screen(service)) {

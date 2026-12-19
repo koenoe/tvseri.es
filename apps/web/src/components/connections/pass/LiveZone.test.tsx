@@ -69,6 +69,13 @@ describe('LiveZone', () => {
     expect(screen.getByRole('link', { name: 'Black Mirror' })).toBeTruthy();
   });
 
+  it('says nothing has come yet without a row of empty days', () => {
+    const none = { label: 'No episodes yet', marks: [], title: week.title };
+    render(<LiveZone last={null} week={none} />);
+    expect(screen.getByText('No episodes yet')).toBeTruthy();
+    expect(screen.queryByRole('group')).toBeNull();
+  });
+
   it('shows the code alone when the episode has no name, and neither without both', () => {
     const { rerender } = render(
       <LiveZone last={{ ...last, episodeTitle: null }} week={null} />,

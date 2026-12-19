@@ -14,7 +14,7 @@ extension WindowSuites {
         private struct Stage {
             let window: UIWindow
             let ids: [String]
-            let presenter: OverlayPresenter<ShellSheet>
+            let stack: SettingsStack
             let book: DemoBook
             let log: RequestLog
             /// The Settings on screen's own
@@ -41,8 +41,8 @@ extension WindowSuites {
             var navigation = SettingsNavigation()
             navigation.open(.connectedApps)
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let presenter = OverlayPresenter<ShellSheet>()
-            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: pose.bar, presenter: presenter)
+            let stack = SettingsStack(SettingsPlace(navigation: navigation))
+            let window = try SnapshotWindow.show(SettingsHost(stack: stack)
                 // A window of a test's own tells SwiftUI no phase
                 .environment(\.scenePhase, .active)
                 .environment(model), in: pose)
@@ -55,7 +55,7 @@ extension WindowSuites {
             let linked = cards.filter { $0["state"] as? String != "none" }.compactMap { $0["id"] as? String }
             let made = await SnapshotWindow.frames(until: { linked.allSatisfy { (SnapshotFrames.frames["pass-\($0)"]?.height ?? 0) > 100 } }, limit: 300)
             #expect(made, "a pass without its face")
-            return Stage(window: window, ids: ids, presenter: presenter, book: book, log: log)
+            return Stage(window: window, ids: ids, stack: stack, book: book, log: log)
         }
 
         private static func page(_ cards: [[String: Any]], plex: String? = nil) throws -> String {
@@ -86,17 +86,17 @@ extension WindowSuites {
                 found = AccessibilityTree.first(in: window) { $0 == label }
                 return found != nil
             }, limit: 200)
-            _ = try #require(found, "no \(label)").accessibilityActivate()
+            #expect(ToolbarItems.press(try #require(found, "no \(label)"), in: window), "\(label) can't be pressed")
         }
 
-        /// The window becomes `pose`, and Settings its form for it
+        /// The window becomes `pose`, and Settings with it: the same one
         private static func fold(_ window: UIWindow, to poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            weak let before = PassFlightDriver.latest
+            let before = try #require(PassFlightDriver.latest)
             window.frame = CGRect(origin: .zero, size: pose.size)
             window.layoutIfNeeded()
-            await SnapshotWindow.frames(until: { PassFlightDriver.latest != nil && PassFlightDriver.latest !== before }, limit: 360)
             _ = await SnapshotWindow.settle()
+            #expect(PassFlightDriver.latest === before, "\(poseName): Settings was made anew")
         }
 
         /// The opened page's scroll: what can be scrolled nearest the window's
@@ -114,13 +114,12 @@ extension WindowSuites {
 
         // MARK: Let go
 
-        /// Closed or folded, Settings' driver goes with it, and all it holds
-        /// (18 Dec: Settings' turn and the bar's Sync now each kept it)
-        @Test(arguments: ["closed", "fold"])
-        func settingsLeavesNothingBehind(_ how: String) async throws {
+        /// Left, Settings' driver goes with it, and all it holds (18 Dec:
+        /// Settings' turn and the bar's Sync now each kept it)
+        @Test func settingsLeavesNothingBehind() async throws {
             var card = try Self.card("linked", as: 0)
             card["syncNow"] = "Sync now"
-            let stage = try await Self.show([card, try Self.card("linked", as: 1)], pose: how == "fold" ? "closed" : "tall")
+            let stage = try await Self.show([card, try Self.card("linked", as: 1)], pose: "tall")
             defer { stage.window.isHidden = true }
             weak var gone: PassFlightDriver?
             do {
@@ -130,13 +129,9 @@ extension WindowSuites {
                 await Self.rest(flight, on: stage.ids[0])
                 #expect(flight.bar.sync != nil, "no Sync now in the bar: this checks half")
             }
-            if how == "fold" {
-                try await Self.fold(stage.window, to: "tall")
-            } else {
-                stage.presenter.close()
-            }
+            stage.stack.path = NavigationPath()
             await SnapshotWindow.frames(until: { gone == nil }, limit: 300)
-            #expect(gone == nil, "\(how): Settings is still in memory")
+            #expect(gone == nil, "Settings is still in memory")
         }
 
         // MARK: A fold
@@ -233,9 +228,9 @@ extension WindowSuites {
             }
         }
 
-        /// Reduce Motion: a pass open since a fold fades out as any other,
+        /// Reduce Motion: a pass Settings opened on fades out as any other,
         /// nothing travelling (18 Dec: it was gone at once)
-        @Test func aFoldedPassFadesOutUnderReduceMotion() async throws {
+        @Test func aPassOpenFromTheStartFadesOutUnderReduceMotion() async throws {
             let cards = try (0..<3).map { try Self.card("linked", as: $0) }
             let stage = try await Self.show(cards)
             defer { stage.window.isHidden = true }
@@ -288,7 +283,7 @@ extension WindowSuites {
             flight.turn(to: id)
             await SnapshotWindow.frames(until: { flight.progress(id) > 0.4 }, limit: 60)
             let old = flight.path.openTop
-            room.barTop += 30
+            room.bleed.top += 30
             flight.room = room
             #expect(flight.path.openTop == old + 30, "it still goes to \(old)")
             let held = flight.path
@@ -435,7 +430,8 @@ extension WindowSuites {
             await SnapshotWindow.frames(6)
             #expect(heights == [(rest.height * 100).rounded() / 100], "laid out on the way: \(heights.sorted())")
             let opened = try #require(SnapshotFrames.frames["opened-\(id)"]), flown = try #require(SnapshotFrames.frames["pass-\(id)"])
-            #expect(abs(opened.minY - flown.minY) < 0.5 && abs(opened.height - flight.height(of: id)) < 0.5, "\(poseName): the page's \(opened), the stack's \(flown) and \(flight.height(of: id))")
+            // The stack's as last recorded, a frame before it landed
+            #expect(abs(opened.minY - flown.minY) < 1 && abs(opened.height - flight.height(of: id)) < 0.5, "\(poseName): the page's \(opened), the stack's \(flown) and \(flight.height(of: id))")
             #expect(opened.height > rest.height + 40, "\(opened.height) from \(rest.height)")
             if poseName == "wide" { #expect(abs(opened.midY - stage.window.bounds.midY) < 1) }
             #expect(buttons() == 1, "open: \(AccessibilityTree.swipeOrder(in: stage.window))")

@@ -2,55 +2,43 @@ import Core
 import SwiftUI
 @testable import tvseries
 
-/// Settings as the shell hosts it (`ShellView`): `SettingsForms` in
-/// `DuoOverlayHost` with the shell's toast, opened at `navigation` once the
-/// host has read the window's pose. `toast` and `presenter` are the
-/// test's to read.
+/// Settings as a tab has it: its page pushed on a stack, at `navigation`,
+/// under the shell's toasts. `stack` is a test's to pop it from.
 struct SettingsHost: View {
-    @State var navigation: SettingsNavigation
-    @State private var place = SettingsPlace()
-    let bar: CGFloat
-    let presenter: OverlayPresenter<ShellSheet>
+    @Bindable var stack: SettingsStack
     let toast: ToastCenter
-    /// A bright stand-in for Home's art behind Settings, in place of the
-    /// plain ground: what the card's surface must not let through.
-    let overArt: Bool
 
-    init(navigation: SettingsNavigation, bar: CGFloat, presenter: OverlayPresenter<ShellSheet> = OverlayPresenter(), toast: ToastCenter = ToastCenter(), overArt: Bool = false) {
-        _navigation = State(initialValue: navigation)
-        self.bar = bar
-        self.presenter = presenter
+    init(navigation: SettingsNavigation, toast: ToastCenter = ToastCenter()) {
+        self.init(stack: SettingsStack(SettingsPlace(navigation: navigation, toast: toast)), toast: toast)
+    }
+
+    init(stack: SettingsStack, toast: ToastCenter = ToastCenter()) {
+        self.stack = stack
         self.toast = toast
-        self.overArt = overArt
     }
-
-    private var behind: AnyShapeStyle {
-        overArt ? AnyShapeStyle(Self.art) : AnyShapeStyle(Color(.ground))
-    }
-
-    /// Bright art, yellow to cyan, as Home's brightest hero
-    static let art = LinearGradient(colors: [Color.yellow, Color.orange, Color(red: 0.2, green: 0.8, blue: 0.9)], startPoint: .topLeading, endPoint: .bottomTrailing)
 
     var body: some View {
-        let forms = SettingsForms(navigation: $navigation, place: place, trailingBarInset: bar, toast: toast, onClose: { presenter.close() })
-        Rectangle()
-            .fill(behind)
-            .ignoresSafeArea()
-            .duoOverlays(presenter, toast: toast, trailingBarInset: bar) { _ in
-                forms.sheet()
-            } cardHeader: { _ in
-                EmptyView()
-            } cardBody: { _, _ in
-                forms.cardBody()
-            } cardFill: { _, _ in
-                forms.cardFill()
-            } panels: { target in
-                forms.panel(isOpen: target == .settings)
-            }
-            .task {
-                // After the host has read the window's pose.
-                await Task.yield()
-                presenter.open(.settings)
-            }
+        NavigationStack(path: $stack.path) {
+            Color(.ground).ignoresSafeArea().settingsNavigation()
+        }
+        .overlay { ToastOverlay(center: toast) }
+    }
+}
+
+@Observable @MainActor
+final class SettingsStack {
+    var path: NavigationPath
+
+    init(_ place: SettingsPlace) {
+        path = NavigationPath([SettingsRoute(place: place)])
+    }
+}
+
+extension LibraryNavigation {
+    /// Your Library with Settings open on it, for a test in the whole shell
+    static func withSettings(_ place: SettingsPlace) -> LibraryNavigation {
+        let navigation = LibraryNavigation()
+        navigation.path.append(SettingsRoute(place: place))
+        return navigation
     }
 }

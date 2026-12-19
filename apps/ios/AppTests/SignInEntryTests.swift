@@ -160,13 +160,11 @@ extension WindowSuites {
             try save(window, "no-scene-from-favourite-\(pose.name)")
         }
 
-        /// Settings' Sign in row opens the card, Settings going first.
+        /// Settings' Sign in row opens the card over it.
         @Test func settingsSignInOpensTheCard() async throws {
             for pose in SnapshotWindow.all {
-                let (window, overlays) = try await show(pose, tab: .home)
+                let (window, overlays) = try await show(pose, library: .withSettings(SettingsPlace()))
                 defer { window.isHidden = true }
-                await SnapshotWindow.frames(20)
-                overlays.open(.settings)
                 let found = await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Sign in", in: window) != nil }, limit: 240)
                 #expect(found, "\(pose.name): Settings drew no Sign in row")
                 AccessibilityTree.element(labelled: "Sign in", in: window)?.accessibilityActivate()
@@ -268,12 +266,12 @@ extension WindowSuites {
             return top
         }
 
-        private func show(_ pose: SnapshotWindow.Pose, tab: AppTab = .library, openSeries: Int? = nil) async throws -> (UIWindow, OverlayPresenter<ShellSheet>) {
+        private func show(_ pose: SnapshotWindow.Pose, tab: AppTab = .library, library: LibraryNavigation = LibraryNavigation(), openSeries: Int? = nil) async throws -> (UIWindow, OverlayPresenter<ShellSheet>) {
             SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             AccessibilityTree.enable()
             let overlays = OverlayPresenter<ShellSheet>()
-            let root = ShellView(initialTab: tab, library: LibraryNavigation(), overlays: overlays)
+            let root = ShellView(initialTab: tab, library: library, overlays: overlays)
                 .environment(DemoServices.model(.signedOut))
                 .environment(\.launchOptions, LaunchOptions(openSeries: openSeries))
             let insets = UIEdgeInsets(top: Self.tops[pose.name] ?? 0, left: 0, bottom: 0, right: 0)

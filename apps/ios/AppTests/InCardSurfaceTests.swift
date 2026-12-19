@@ -15,7 +15,7 @@ extension WindowSuites {
     @MainActor
     struct InCardSurfaceTests {
         enum Card: String, CaseIterable, CustomTestStringConvertible {
-            case settings, episode, libraryFilter, historyFilter, years
+            case episode, libraryFilter, historyFilter, years
 
             var testDescription: String { rawValue }
         }
@@ -36,7 +36,7 @@ extension WindowSuites {
             #expect(Self.hasNavigationController(try #require(window.rootViewController)))
         }
 
-        @Test(arguments: [Card.settings, .libraryFilter, .historyFilter, .years])
+        @Test(arguments: [Card.libraryFilter, .historyFilter, .years])
         func aCardLetsTheCardsGlassShowThrough(_ card: Card) async throws {
             let red = try await Self.redShare(try await Self.view(card, asSheet: false))
             #expect(red > 0.3, "\(card) painted its own ground: \(red) of it shows the red under it")
@@ -71,8 +71,6 @@ extension WindowSuites {
             let model = DemoServices.model(.signedIn)
             let view: AnyView
             switch card {
-            case .settings:
-                view = AnyView(SettingsModal(navigation: .constant(SettingsNavigation()), split: false, place: SettingsPlace(), onClose: {}))
             case .episode:
                 view = AnyView(EpisodeSheet(
                     series: .placeholder,

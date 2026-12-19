@@ -98,7 +98,7 @@
       }
     },
     "back": {
-      "comment": "Settings' header: back to the page under this one.",
+      "comment": "Settings' bar: back to the page under this one.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {

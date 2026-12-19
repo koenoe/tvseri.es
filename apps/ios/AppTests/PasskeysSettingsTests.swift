@@ -50,7 +50,7 @@ extension WindowSuites {
             let pose = try #require(SnapshotWindow.all.first { $0.name == "tall" })
             let model = DemoServices.model(.signedIn)
             await model.refresh()
-            let window = try SnapshotWindow.show(SettingsHost(navigation: SettingsNavigation(), bar: pose.bar).environment(model), in: pose)
+            let window = try SnapshotWindow.show(SettingsHost(navigation: SettingsNavigation()).environment(model), in: pose)
             defer { window.isHidden = true }
             AccessibilityTree.enable()
 
@@ -69,7 +69,7 @@ extension WindowSuites {
             var navigation = SettingsNavigation()
             navigation.open(.passkeys)
             SnapshotFrames.frames = [:]
-            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: pose.bar).environment(model), in: pose)
+            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation).environment(model), in: pose)
             AccessibilityTree.enable()
             return window
         }

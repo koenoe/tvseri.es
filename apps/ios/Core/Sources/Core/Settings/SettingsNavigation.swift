@@ -5,7 +5,7 @@ import Foundation
 /// the list stays and the picked section shows beside it. A section picked
 /// open wide is the one pushed after folding.
 public struct SettingsNavigation: Equatable, Sendable {
-    /// What fills the stacked modal, or the pane open wide.
+    /// What covers the list, or stands beside it open wide.
     public enum Page: Hashable, Sendable {
         case section(SettingsSection)
         /// An acknowledgement's licence, over Acknowledgements.
@@ -14,13 +14,6 @@ public struct SettingsNavigation: Equatable, Sendable {
         case howItWorks
         /// An opened pass's own page, over Connected apps in every pose
         case pass(String)
-    }
-
-    /// The header's leading circle.
-    public enum Leading: Equatable, Sendable {
-        /// Closes Settings, back to where it was opened.
-        case close
-        case back
     }
 
     public private(set) var pushed: SettingsSection?
@@ -101,10 +94,14 @@ public struct SettingsNavigation: Equatable, Sendable {
         return sections.first
     }
 
-    /// Open wide the list never leaves, so × stays unless a licence or How
-    /// it works covers the pane.
-    public func leading(split: Bool) -> Leading {
-        if licence != nil || howItWorks || pass != nil { return .back }
-        return !split && pushed != nil ? .back : .close
+    /// Whether Back goes to a place within Settings, an opened pass aside
+    /// (its movement says when): open wide the list never leaves, so only
+    /// from a licence or How it works.
+    public func goesBack(split: Bool) -> Bool {
+        if licence != nil || howItWorks { return true }
+        return !split && pushed != nil
     }
+
+    /// A section over the list, with nothing over it.
+    public var isOneDeep: Bool { pushed != nil && licence == nil && !howItWorks && pass == nil }
 }

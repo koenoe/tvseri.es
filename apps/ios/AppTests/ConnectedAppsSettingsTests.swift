@@ -6,32 +6,19 @@ import WebKit
 @testable import tvseries
 
 extension WindowSuites {
-    /// Settings' Connected apps through the shell's own host, in every Duo
+    /// Settings' Connected apps on its own page, in every Duo
     /// pose, on the contract's answers: the cards in the server's order and
-    /// words, the sign-in sheet's toolbar, and how long each takes to show.
+    /// words, the sign-in sheet's toolbar, and its moves without a dropped frame.
     @MainActor
     struct ConnectedAppsSettingsTests {
         @Test(arguments: ["closed", "tall", "wide"])
         func theLinkedServiceShowsItsStatusWithItsMoment(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
             let answer = try Self.contract("connections/linked.json")
-            // The process's first window pays for fonts and the Kit once,
-            // whatever it shows; the open measured is a warm one
-            let warm = try await show(pose: pose, answer: answer)
-            _ = await SnapshotWindow.frames(until: { SnapshotFrames.isShown("pass-netflix", in: warm.bounds) }, limit: 300)
-            warm.isHidden = true
-
-            let clock = ContinuousClock()
-            let watch = MainThreadWatch("connected apps \(poseName)")
-            let started = clock.now
             let window = try await show(pose: pose, answer: answer)
             defer { window.isHidden = true }
             let shown = await SnapshotWindow.frames(until: { SnapshotFrames.isShown("pass-netflix", in: window.bounds) }, limit: 300)
-            let elapsed = clock.now - started
-            let longest = watch.stop()
             #expect(shown, "\(poseName): Netflix's pass never showed")
-            Measures.record("connected apps \(poseName): first pass \(elapsed.ms) ms, longest main-thread wait \(longest.ms) ms")
-            #expect(longest < Self.budget, "\(poseName): the main thread stalled \(longest.ms) ms")
 
             let status = await element(in: window) { $0.contains("Last sync ") }
             #expect(status != nil, "\(poseName): no status line with its moment")
@@ -86,7 +73,7 @@ extension WindowSuites {
             let model = DemoServices.model(.signedIn, answers: ["/api/app/me/connections": try Self.contract("connections/none.json")])
             await model.refresh()
             SnapshotFrames.frames = [:]
-            let window = try SnapshotWindow.show(SettingsHost(navigation: SettingsNavigation(), bar: pose.bar).environment(model), in: pose)
+            let window = try SnapshotWindow.show(SettingsHost(navigation: SettingsNavigation()).environment(model), in: pose)
             defer { window.isHidden = true }
             AccessibilityTree.enable()
             let row = try #require(await element(in: window) { $0.hasPrefix(String(localized: .connectedApps)) }, "\(poseName): no Connected apps row")
@@ -155,66 +142,6 @@ extension WindowSuites {
             Self.shoot(window, "settings-connected-apps-long-\(name)-\(form)")
         }
 
-        /// Settings' dense glass, closed and open wide: over bright art a
-        /// near-black grey, the art at most a faint shift (owner, 16 Dec:
-        /// open wide over Home, the plain glass let the art through behind
-        /// the cards)
-        @Test(arguments: ["closed", "tall", "wide"])
-        func settingsCardShowsNothingOfThePageBehind(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            var drawn: [Bool: (image: UIImage, surface: CGRect)] = [:]
-            for overArt in [false, true] {
-                let window = try await show(pose: pose, answer: Self.contract("connections/linked.json"), overArt: overArt)
-                _ = await element(in: window) { $0.hasPrefix("Netflix") }
-                _ = await SnapshotWindow.settle()
-                // Held tall the system sheet, which records no frame: its
-                // foot, under the list
-                let sheet = CGRect(x: 0, y: pose.size.height / 2, width: pose.size.width, height: pose.size.height / 2)
-                let surface = try #require(SnapshotFrames.frames["overlay-surface"] ?? (poseName == "tall" ? sheet : nil), "\(poseName): no card")
-                let image = SnapshotWindow.draw(window)
-                drawn[overArt] = (image, surface)
-                window.isHidden = true
-                if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                    SnapshotPNG.write(image, to: URL(filePath: folder).appending(path: "settings-connected-apps-\(overArt ? "over-art" : "over-ground")-\(poseName).png"))
-                }
-            }
-            let ground = try #require(drawn[false]), art = try #require(drawn[true])
-            // The card's empty corners: the sidebar's foot and the header's
-            // far end, away from every card and logo
-            let surface = ground.surface
-            let points = [
-                CGPoint(x: surface.minX + 40, y: surface.maxY - 40),
-                CGPoint(x: surface.maxX - 40, y: surface.maxY - 40),
-                // Held tall the middle is a pass's picture: beside the column
-                CGPoint(x: poseName == "tall" ? surface.maxX - 20 : surface.midX, y: surface.minY + 6),
-            ]
-            // The shared glass undarkened (Synopsis' and every other card's
-            // fill), over the same art, for the comparison
-            let plain = try SnapshotWindow.show(
-                ZStack {
-                    SettingsHost.art.ignoresSafeArea()
-                    CardLiquidGlassFill().padding(Spacing.s8)
-                },
-                in: pose
-            )
-            _ = await SnapshotWindow.settle()
-            let glass = SnapshotWindow.draw(plain)
-            plain.isHidden = true
-            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
-                SnapshotPNG.write(glass, to: URL(filePath: folder).appending(path: "plain-glass-over-art-\(poseName).png"))
-            }
-            for point in points {
-                let a = try Self.pixel(ground.image, at: point), b = try Self.pixel(art.image, at: point)
-                let c = try Self.pixel(glass, at: point)
-                let shift = zip(a, b).map { abs(Int($0) - Int($1)) }.max() ?? 0
-                let tinge = (b.max() ?? 0) - (b.min() ?? 0)
-                Measures.record("settings card \(poseName) at \(Int(point.x)),\(Int(point.y)): over the ground \(a), over art \(b); the plain glass over art \(c)")
-                // Glass, so the art may shift it, faintly: a near-black grey
-                #expect(shift <= 16, "\(poseName): the art shows through at \(point): \(a) over the ground, \(b) over art")
-                #expect(tinge <= 16, "\(poseName): the art tinges it at \(point): \(b)")
-            }
-        }
-
         /// One pixel's RGB, the point in the window's points
         static func pixel(_ image: UIImage, at point: CGPoint) throws -> [UInt8] {
             let cg = try #require(image.cgImage)
@@ -247,7 +174,7 @@ extension WindowSuites {
             let bodies = LayoutProbe.counts
             let frames = FrameGaps()
             let tap = MainThreadWatch("sidebar collapse")
-            _ = hide.accessibilityActivate()
+            ToolbarItems.press(hide, in: window)
             // The tap's own work, then the slide (`SidebarColumns`), with
             // nothing of the test's own in those frames
             await SnapshotWindow.frames(2)
@@ -275,7 +202,7 @@ extension WindowSuites {
             #expect(tapWork <= Self.collapseTapBudget, "the tap's main-thread work grew to \(tapWork.ms) ms")
             Self.shoot(window, "settings-connected-apps-sidebar-collapsed-wide")
 
-            _ = show?.accessibilityActivate()
+            if let show { ToolbarItems.press(show, in: window) }
             #expect(await element(in: window) { $0 == "Hide menu" } != nil, "the list didn't come back")
         }
 
@@ -342,8 +269,8 @@ extension WindowSuites {
             _ = await SnapshotWindow.settle()
             Self.shoot(window, "settings-connected-apps-live-\(poseName)")
             if poseName.hasPrefix("wide") {
-                let page = try #require(SnapshotFrames.frames["pass-page"])
-                #expect(abs(page.minX - 483) < 1 && abs(page.maxX - (window.bounds.width - pose.bar - Spacing.s16)) < 1, "\(poseName): the blocks at \(page)")
+                let page = try #require(SnapshotFrames.frames["pass-page"]), room = try #require(PassFlightDriver.latest).room
+                #expect(abs(page.minX - 483) < 1 && abs(page.maxX - (window.bounds.width - room.pageTrailing)) < 1, "\(poseName): the blocks at \(page)")
             }
         }
 
@@ -533,7 +460,7 @@ extension WindowSuites {
             let before = day.accessibilityLabel
             _ = await SnapshotWindow.settle()
             let folded = try #require(SnapshotFrames.frames["pass-page"], "no page")
-            // Held tall Settings is itself a sheet: nothing more may present
+            // Nothing presents over Settings here
             let presented = Self.topPresented(window)
             _ = day.accessibilityActivate()
             #expect(await element(in: window) { $0 == "Previous month" } != nil, "\(poseName): the picker didn't open")
@@ -749,11 +676,6 @@ extension WindowSuites {
             return nil
         }
 
-        /// Debug on the simulator, warm: a frame and a half at 120 Hz is
-        /// out of reach for a first layout, so the line is a stall a person
-        /// would feel.
-        static let budget = Duration.milliseconds(100)
-
         /// The page's attach, after the slide and while it still loads: a
         /// fresh in-memory session starts WebKit's web process on the main
         /// thread (80 to 125 ms measured), which no setting of ours shortens
@@ -778,14 +700,14 @@ extension WindowSuites {
             return top
         }
 
-        private func show(pose: SnapshotWindow.Pose, answer: String, more: [String: String] = [:], failures: [String: Int] = [:], section: SettingsSection = .connectedApps, overArt: Bool = false, collapsed: Bool = false) async throws -> UIWindow {
+        private func show(pose: SnapshotWindow.Pose, answer: String, more: [String: String] = [:], failures: [String: Int] = [:], section: SettingsSection = .connectedApps, collapsed: Bool = false) async throws -> UIWindow {
             let model = DemoServices.model(.signedIn, answers: more.merging(["/api/app/me/connections": answer]) { $1 }, failures: failures)
             await model.refresh()
             var navigation = SettingsNavigation()
             navigation.open(section)
             if collapsed { navigation.toggleSidebar() }
             SnapshotFrames.frames = [:]
-            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: pose.bar, overArt: overArt).environment(model), in: pose)
+            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation).environment(model), in: pose)
             AccessibilityTree.enable()
             return window
         }

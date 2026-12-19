@@ -13,12 +13,12 @@ final class ServicesReorderTests: XCTestCase {
     }
 
     @MainActor
-    func testTheGripDragsAtOnceInTheClosedCard() throws {
+    func testTheGripDragsAtOnceOnThePage() throws {
         try dragThreeAboveOne(wide: false, from: .grip)
     }
 
     @MainActor
-    func testALongPressLiftsTheRowInTheClosedCard() throws {
+    func testALongPressLiftsTheRowOnThePage() throws {
         try dragThreeAboveOne(wide: false, from: .row)
     }
 
@@ -117,7 +117,7 @@ final class ServicesReorderTests: XCTestCase {
         expectOrder(["Netflix", "Apple TV", "BBC iPlayer"], in: app, "after the swipe")
     }
 
-    /// A list longer than the card scrolls while a row is held at its top
+    /// A list longer than the page scrolls while a row is held at its top
     /// edge: the last of ten services reaches the first place.
     @MainActor
     func testAHeldRowScrollsTheListAtItsEdge() throws {
@@ -137,12 +137,10 @@ final class ServicesReorderTests: XCTestCase {
         let last = row(10, "Paramount Plus", in: app)
         XCTAssertTrue(last.scrollOnScreen(in: app), "the tenth row never came into view: \(last.placement(in: app))")
         clear(last, in: app)
-        // The pushed page's header: ‹ Back where the list has ×.
-        let back = app.buttons["Back"].firstMatch
-        XCTAssertLessThan(row(1, "Netflix", in: app).frame.minY, back.frame.maxY, "the list fits the card: nothing to scroll")
+        XCTAssertLessThan(row(1, "Netflix", in: app).frame.minY, 0, "the list fits the page: nothing to scroll")
 
-        // Rest the finger just under the header: the list scrolls up to it.
-        let edge = back.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 160, dy: 44))
+        // Rest the finger at the page's top: the list scrolls up to it.
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0)).withOffset(CGVector(dx: 0, dy: 44))
         grip(of: last).press(forDuration: 0.1, thenDragTo: edge, withVelocity: .slow, thenHoldForDuration: 4)
         expectOrder(["Paramount Plus", "Netflix", "Apple TV"], in: app, "after holding at the edge")
     }

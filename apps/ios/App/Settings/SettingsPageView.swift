@@ -4,7 +4,7 @@ import SwiftUI
 /// What a Settings page draws: pushed over the list (closed, held tall) or
 /// beside it (open wide).
 ///
-/// Equal while its answers are: the modal's body runs again for every
+/// Equal while its answers are: Settings' body runs again for every
 /// change to the navigation (putting the sidebar away open wide), and a
 /// page that compared unequal re-evaluated every card under it in the
 /// sidebar's first frame, a dropped frame on the Duo. Its actions are left

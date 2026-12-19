@@ -2,11 +2,10 @@ import Observation
 import SwiftUI
 import UIKit
 
-/// A Settings form's Save and Cancel, drawn in Settings' header rather
-/// than at the form's foot (ACTION-AUDIT ST4, rule 5: sheet actions in the
-/// sheet's bar): Save as the header's trailing confirm, Cancel in place of
-/// the leading ‹ or × while the form has changes. The form says what it
-/// has; Settings' header draws it. One per Settings, held by the modal.
+/// A Settings form's Save and Cancel, drawn in Settings' bar rather
+/// than at the form's foot (ACTION-AUDIT ST4, rule 5): Save as its trailing
+/// confirm, Cancel in place of Back while the form has changes. The form says what it
+/// has; the bar draws it (`SettingsBar`). One per Settings, held by its page.
 ///
 /// Every form saves through `runSave()` (owner, 12 Dec: a saved profile
 /// gave no sign at all): the keyboard goes down first, so the form's toast
@@ -21,7 +20,7 @@ final class SettingsFormActions {
         let action: @MainActor () async -> Bool
     }
 
-    /// What the header's trailing slot shows.
+    /// What the bar's trailing item shows.
     enum Confirm: Equatable {
         case save(enabled: Bool)
         case saved
@@ -86,6 +85,6 @@ final class SettingsFormActions {
 }
 
 extension EnvironmentValues {
-    /// Settings' header actions; nil outside Settings.
+    /// Settings' bar actions; nil outside Settings.
     @Entry var settingsFormActions: SettingsFormActions?
 }

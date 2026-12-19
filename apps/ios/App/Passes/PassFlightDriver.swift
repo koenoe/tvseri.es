@@ -3,12 +3,12 @@ import QuartzCore
 import SwiftUI
 
 /// Runs `PassFlight` on the display's clock for Settings' stack and its
-/// opened pass, and reads where they sit. One per Settings, held by the
-/// modal. What moves reads its numbers in leaf modifiers (`PassMotionViews`),
+/// opened pass, and reads where they sit. One per Settings, held by its
+/// page. What moves reads its numbers in leaf modifiers (`PassMotionViews`),
 /// so a frame runs those and no pass's body.
 @Observable @MainActor
 final class PassFlightDriver {
-    /// Settings' card or sheet, the room every measure is taken in
+    /// Settings' page, the room every measure is taken in
     static let space = "settings-passes"
 
     private(set) var flight = PassFlight()
@@ -20,7 +20,7 @@ final class PassFlightDriver {
     @ObservationIgnored private var schedule = PassSchedule()
     /// The pass open and at rest: its page draws it, the stack doesn't
     private(set) var settled: String?
-    /// Settings' header is the opened page's bar
+    /// Settings' bar is the opened page's
     private(set) var hasBar = false
     /// Reduce Motion, or a page with no pass in the stack: nothing travels,
     /// the page fades over the list (`fade`)
@@ -37,11 +37,11 @@ final class PassFlightDriver {
     @ObservationIgnored private var nextBar: PassBarContent?
     /// The day pressed on the opened pass's week (`WeekBars.Day.key`), drawn
     /// on the stack's own pass too as it goes back
-    private var pressedDay: String? { didSet { keep.day = pressedDay } }
+    private var pressedDay: String?
     @ObservationIgnored private var asksReview: String?
 
-    /// What a fold keeps of the opened pass, the shell's own
-    @ObservationIgnored var keep = PassKeep()
+    /// How far the opened page is scrolled, for the form a fold gives it
+    @ObservationIgnored private var kept: PassScroll?
     /// A fold's page stands at its kept place, or as near as this form can:
     /// the place holds until the member scrolls, so the next fold has it
     @ObservationIgnored private var holdsKept = false
@@ -49,7 +49,11 @@ final class PassFlightDriver {
         didSet { if reduceMotion != oldValue { stand() } }
     }
     @ObservationIgnored var room = PassRoom() {
-        didSet { if room != oldValue { refresh() } }
+        didSet {
+            guard room != oldValue else { return }
+            if room.isBeside != oldValue.isBeside, kept != nil { holdsKept = true }
+            refresh()
+        }
     }
     @ObservationIgnored private var stackLeft = 0.0
     @ObservationIgnored let heights = PassHeights()
@@ -69,6 +73,8 @@ final class PassFlightDriver {
     static weak var latest: PassFlightDriver?
     /// Something moves, or a page is being made or taken away
     var isBusy: Bool { link != nil }
+    /// Nothing is seen moving any more: the system's bar may change
+    var isLanding: Bool { link == nil || flight.isLanding }
     #endif
 
     init() {
@@ -156,8 +162,7 @@ final class PassFlightDriver {
         return true
     }
 
-    /// What the bar says: in a frame of its own while a pass is on its way,
-    /// its button being glass
+    /// What the bar says: as the movement ends, while a pass is on its way
     func say(_ content: PassBarContent) {
         if link == nil { bar = content } else { nextBar = content }
     }
@@ -199,9 +204,9 @@ final class PassFlightDriver {
     /// kept is the one before (18 Dec)
     func scrolled(_ id: String, to offset: Double, passHeight: Double?, isResized: Bool = false) {
         guard settled == id || still else { return }
-        if isResized, keep.scroll != nil { holdsKept = true }
+        if isResized, kept != nil { holdsKept = true }
         scrolls[id] = max(0, offset)
-        if !holdsKept, keep.id == id { keep.scroll = PassScroll(offset: max(0, offset), passHeight: passHeight) }
+        if !holdsKept, target == id { kept = PassScroll(offset: max(0, offset), passHeight: passHeight) }
         let away = passHeight.map { offset > $0 } ?? false
         if away != isPassAway { isPassAway = away }
         let scrolled = offset > 0.5
@@ -210,7 +215,7 @@ final class PassFlightDriver {
 
     /// Where a fold's page starts: where the form before it had it
     func keptOffset(passHeight: Double?) -> Double? {
-        holdsKept ? keep.scroll?.offset(under: passHeight) : nil
+        holdsKept ? kept?.offset(under: passHeight) : nil
     }
 
     /// The member scrolls: from here the page's place is theirs again
@@ -234,18 +239,12 @@ final class PassFlightDriver {
         if link == nil { onTurn(target) } else { tells = true }
     }
 
-    /// `id` open, or none. `cut`: there at once (Settings opened on it, a
-    /// fold, which goes on where the form before it was)
+    /// `id` open, or none. `cut`: there at once (Settings opened on it)
     func show(_ id: String?, cut: Bool = false) {
         guard id != target else { return }
-        let goesOn = cut && id != nil && keep.id == id
-        if goesOn {
-            if pressedDay != keep.day { pressedDay = keep.day }
-        } else {
-            if pressedDay != nil { pressedDay = nil }
-            keep.open(id)
-        }
-        holdsKept = goesOn && keep.scroll != nil
+        if pressedDay != nil { pressedDay = nil }
+        kept = nil
+        holdsKept = false
         startsAtItsPlace(id)
         guard !cut else {
             fading = nil
@@ -283,7 +282,7 @@ final class PassFlightDriver {
             count: ids?.count ?? 0,
             openTop: room.openTop,
             foot: room.foot,
-            head: room.bleed.top + room.header,
+            head: room.bleed.top,
             // Open wide the pass stands still beside what scrolls
             scrolled: room.isBeside ? [:] : scrolls,
             openTops: room.isBeside ? Dictionary(uniqueKeysWithValues: (ids ?? []).map { ($0, (room.height - heights[$0].opened) / 2) }) : [:],
@@ -335,14 +334,15 @@ final class PassFlightDriver {
 
     /// The frame's one thing beside the movement
     private func make() {
-        switch schedule.next(pages, says: nextBar != nil, tells: tells, isClosing: flight.target == nil) {
-        case .say:
+        switch schedule.next(pages, says: nextBar != nil, tells: tells, isClosing: flight.target == nil, lands: flight.isLanding) {
+        case .bar, .say:
+            // Both in one: the system lays its bar out once
             if let next = nextBar, bar != next { bar = next }
             nextBar = nil
         case .tell:
             tells = false
             onTurn(target)
-        case .bar, .parts: break
+        case .parts: break
         }
         scheduled()
     }
@@ -371,7 +371,7 @@ final class PassFlightDriver {
         }
     }
 
-    /// Settings is gone, or its form with it: nothing here moves or tells
+    /// Settings is gone or covered: nothing here moves or tells
     func leaves() {
         stop()
         onTurn = { _ in }

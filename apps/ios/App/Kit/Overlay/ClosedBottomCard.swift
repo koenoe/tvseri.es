@@ -6,7 +6,7 @@ nonisolated enum ClosedBottomCardSizing: Equatable, Sendable {
     case fit
     /// Starts at ~52% height and drags between medium and full height (Cast & crew).
     case expandable
-    /// Opens at full available height (Episode, Settings).
+    /// Opens at full available height (Episode).
     case large
 }
 
@@ -21,10 +21,6 @@ nonisolated struct ClosedCardStyle: Equatable, Sendable {
     var overlayGrabber = false
     /// The grabber and swipe-down-to-dismiss.
     var allowsDragDismiss = true
-    /// What covers the whole screen from inside the card may run past its
-    /// edges (Settings' opened pass): the content cuts itself at them
-    /// (`cardBleed`).
-    var bleeds = false
 }
 
 /// Resolution of a release gesture on a `ClosedBottomCard`.
@@ -165,19 +161,14 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
                                 }
                             } : nil
                         ) : nil)
-                        .environment(\.cardBleed, itemStyle.bleeds ? EdgeInsets(
-                            top: windowSafeTop + Spacing.s12 + Self.grabberHeight,
-                            leading: Spacing.s8,
-                            bottom: Spacing.s8,
-                            trailing: trailingPadding
-                        ) : nil)
-                        .modifier(ClosedCardEdge(shape: shape, line: isLight ? Color.rkLine : .white.opacity(0.12), bleeds: itemStyle.bleeds))
+                        .overlay { shape.strokeBorder(isLight ? Color.rkLine : .white.opacity(0.12), lineWidth: 0.5).allowsHitTesting(false) }
+                        .clipShape(shape)
                         // The card's own frame, for the window tests.
                         .recordsSnapshotFrame("overlay-surface")
                         .background {
                             background(item, expanded)
                                 .clipShape(shape)
-                                .modifier(PassCardShadow())
+                                .shadow(color: .black.opacity(0.36), radius: 24, y: 10)
                         }
                     }
                     .padding(.leading, Spacing.s8)
@@ -386,36 +377,12 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
     }
 }
 
-/// The card cut at its shape under a hairline; one that bleeds cuts itself,
-/// and the hairline stays under what covers the screen.
-private struct ClosedCardEdge: ViewModifier {
-    let shape: RoundedRectangle
-    let line: Color
-    let bleeds: Bool
-
-    func body(content: Content) -> some View {
-        if bleeds {
-            content.background { hairline }
-        } else {
-            content.overlay { hairline }.clipShape(shape)
-        }
-    }
-
-    private var hairline: some View {
-        shape.strokeBorder(line, lineWidth: 0.5).allowsHitTesting(false)
-    }
-}
-
 private struct ClosedCardScrim: View {
     let motion: ClosedCardMotion
     let onClose: () -> Void
 
-    @Environment(PassBackdrop.self) private var backdrop: PassBackdrop?
-
     var body: some View {
-        // An opened pass's ground beside the card isn't dimmed either
-        let given = 1 - (backdrop?.openness ?? 0)
-        let scrimOpacity = 0.28 * max(0, 1 - Double(max(0, motion.dragOffset) / 260)) * given
+        let scrimOpacity = 0.28 * max(0, 1 - Double(max(0, motion.dragOffset) / 260))
         DismissScrim(opacity: scrimOpacity, onClose: onClose)
     }
 }
@@ -511,50 +478,20 @@ struct HorizontalSafeAreaBypass: ViewModifier {
     }
 }
 
-/// How dark a glass fill reads: the system's own, or `dense`, one layer of
-/// the ground over it, for Settings alone (owner, 16 Dec: "very dark liquid
-/// glass for settings only"; its dense rows of cards sat over Home's art,
-/// which the plain glass let through). The art behind still shifts it a
-/// little, as glass does. Reduce Transparency: the system's glass goes
-/// solid on its own and the layer stays.
-enum GlassTint {
-    case clear
-    case dense
-
-    /// The ground's layer over the glass; none at all for the system's
-    /// own, so every other glass card draws as it did before
-    fileprivate var ground: Double? {
-        switch self {
-        case .clear: nil
-        case .dense: 0.9
-        }
-    }
-}
-
 /// Genuine iOS 27 Liquid Glass panel fill for Open Wide `SeriesWidePanels`.
 struct PanelMaterialFill: View {
-    var tint: GlassTint = .clear
-
     var body: some View {
         Color.clear
             .glassEffect(.regular, in: .rect)
-            .overlay {
-                if let ground = tint.ground { Color(.ground).opacity(ground) }
-            }
     }
 }
 
 /// Native iOS 27 Liquid Glass card fill for Closed Duo `ClosedBottomCard` modals.
 struct CardLiquidGlassFill: View {
     var cornerRadius: CGFloat = 34
-    var tint: GlassTint = .clear
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
         Color.clear
-            .glassEffect(.regular, in: shape)
-            .overlay {
-                if let ground = tint.ground { shape.fill(Color(.ground).opacity(ground)) }
-            }
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius))
     }
 }

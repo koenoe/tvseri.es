@@ -75,7 +75,7 @@ struct HomeScreen: View {
                 }
             }
             #if DEBUG
-            .modifier(OpenSeriesAtLaunch())
+            .modifier(OpenAtLaunch())
             #endif
     }
 

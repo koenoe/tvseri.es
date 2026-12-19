@@ -1,13 +1,19 @@
 /// What an opened page is made of, a part a frame, in the order they're
 /// needed: its own copy of the pass shows last
 public enum PassPart: Int, Sendable {
-    case ground, scroll
+    case ground
+    /// Four frames on: a scroll view in a navigation stack is the dearest
+    /// part, and the first frames have the movement's own start (19 Dec)
+    case scroll = 4
+    /// The page's blocks, empty still: with their scroll view they were a
+    /// frame missed at every opening (19 Dec)
+    case page
     /// The first block, then its pictures: together they were a frame
     /// missed at nearly every opening (18 Dec)
     case block, pictures
     /// The blocks after it, a part each
     case blocks
-    case head = 8, zone, week
+    case head = 12, zone, week
 
     public static let blockCount = head.rawValue - blocks.rawValue + 1
     public static let count = week.rawValue + 1
@@ -57,12 +63,13 @@ public struct PassParts: Equatable, Sendable {
 /// part, while nothing of it shows yet, and takes one away once it's closed.
 public struct PassSchedule: Equatable, Sendable {
     public private(set) var parts = PassParts()
-    /// Settings' header is the opened page's bar
+    /// Settings' bar is the opened page's
     public private(set) var hasBar = false
 
     public enum Step: Equatable, Sendable {
-        /// The header changes: glass, so never right after the tap. On the
-        /// way up the page's ground with it, next to nothing
+        /// The bar changes, with the new page's words and button: the
+        /// system lays all of it out again (20 to 50 ms, 19 Dec), so only
+        /// as the movement ends
         case bar
         /// The bar has the new page's words and button
         case say
@@ -76,16 +83,18 @@ public struct PassSchedule: Equatable, Sendable {
 
     /// What the next frame does with `pages` on their way. `says`: the bar
     /// has something new; `tells`: Settings' place waits, which on the way
-    /// back (`isClosing`) follows at once
-    public mutating func next(_ pages: [String], says: Bool, tells: Bool, isClosing: Bool) -> Step {
-        if hasBar == pages.isEmpty {
-            hasBar.toggle()
-            if hasBar { parts.step(pages) }
-            return .bar
+    /// back (`isClosing`) follows at once; `lands`: the movement is as good
+    /// as over
+    public mutating func next(_ pages: [String], says: Bool, tells: Bool, isClosing: Bool, lands: Bool) -> Step {
+        if tells, isClosing { return .tell }
+        if lands, isClosing || parts.areWhole(pages) {
+            if hasBar == isClosing {
+                hasBar.toggle()
+                return .bar
+            }
+            if says { return .say }
+            if tells { return .tell }
         }
-        let whole = parts.areWhole(pages)
-        if says, whole { return .say }
-        if tells, whole || isClosing { return .tell }
         parts.step(pages)
         return .parts
     }

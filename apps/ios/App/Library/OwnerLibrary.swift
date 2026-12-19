@@ -50,6 +50,7 @@ struct OwnerLibrary: View {
             )
             .seriesNavigation()
             .memberNavigation()
+            .settingsNavigation()
             .landingNavigation(path: $navigation.path)
         }
         // The pose's size class, on the stack so a page pushed closed is

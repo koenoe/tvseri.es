@@ -106,7 +106,7 @@ extension WindowSuites {
             var navigation = SettingsNavigation()
             navigation.open(.services)
             SnapshotFrames.frames = [:]
-            let host = SettingsHost(navigation: navigation, bar: pose.bar)
+            let host = SettingsHost(navigation: navigation)
                 .environment(model)
                 .environment(\.dynamicTypeSize, typeSize)
             let window = try SnapshotWindow.show(host, in: pose)

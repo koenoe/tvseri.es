@@ -5,11 +5,16 @@ import UIKit
 /// the enclosing `UINavigationController` while an in-page overlay (`Cast &
 /// crew`, `Synopsis`, `Remote`, `Episode`) is open, so scrolling or dragging
 /// inside the overlay can never accidentally dismiss the underlying screen.
+/// Settings locks it while Back goes to a place within its one page.
 struct NavigationPopLock: UIViewControllerRepresentable {
     let locked: Bool
+    /// The page was zoomed in, so its dismiss pan is locked too: told from
+    /// the page's own pans by nothing, so it takes them all. False where the
+    /// page has pans to keep (Settings' pull and edge swipe).
+    var zooms = true
 
     func makeUIViewController(context: Context) -> LockController {
-        LockController()
+        LockController(zooms: zooms)
     }
 
     func updateUIViewController(_ controller: LockController, context: Context) {
@@ -22,8 +27,17 @@ struct NavigationPopLock: UIViewControllerRepresentable {
 }
 
 final class LockController: UIViewController {
+    private let zooms: Bool
     private var locked = false
     private var disabledGestures: [UIGestureRecognizer] = []
+
+    init(zooms: Bool) {
+        self.zooms = zooms
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) isn't used") }
 
     override func loadView() {
         let view = UIView()
@@ -97,7 +111,7 @@ final class LockController: UIViewController {
         // interactive zoom-dismiss on the navigation controller / pushed VC's
         // root view (distinct from SwiftUI's own gesture recognizer and any
         // `UIScrollView`'s pan gesture).
-        let hostViews = [nav.view, nav.topViewController?.view].compactMap { $0 }
+        let hostViews = zooms ? [nav.view, nav.topViewController?.view].compactMap { $0 } : []
         for hostView in hostViews {
             for gesture in hostView.gestureRecognizers ?? []
             where gesture is UIPanGestureRecognizer && !(gesture.view is UIScrollView) {

@@ -24,6 +24,10 @@ enum DemoServices {
         if arguments.contains("-TVSDemoRowsFailed") {
             answers["/api/app/home/me"] = DemoOutage.homeMeRowsFailed
         }
+        // `-TVSDemoAnswer <path> <file>`: a contract fixture as that answer
+        for (index, argument) in arguments.enumerated() where argument == "-TVSDemoAnswer" && arguments.indices.contains(index + 2) {
+            answers[arguments[index + 1]] = try? String(contentsOfFile: arguments[index + 2], encoding: .utf8)
+        }
         return services(mode, answers: answers, failures: DemoOutage.failures(arguments))
     }
 

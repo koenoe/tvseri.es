@@ -22,16 +22,14 @@ extension WindowSuites {
             let id = order[1]
             let model = DemoServices.model(.signedIn, latency: .milliseconds(latency), answers: answers)
             await model.refresh()
-            let overlays = OverlayPresenter<ShellSheet>()
             let place = SettingsPlace()
             place.navigation.open(.connectedApps)
             let window = try SnapshotWindow.show(
-                ShellView(initialTab: .library, overlays: overlays, settings: place).environment(model),
+                ShellView(initialTab: .library, library: .withSettings(place)).environment(model),
                 in: SnapshotWindow.Pose(name: "closed", size: SnapshotWindow.closed.size, bar: 0),
                 systemInsets: .zero
             )
             defer { window.isHidden = true }
-            overlays.open(.settings)
             await SnapshotWindow.frames(until: { SnapshotFrames.frames["pass-\(id)"] != nil }, limit: 400)
             _ = await SnapshotWindow.settle()
             try #require(PassFlightDriver.latest).turn(to: id)

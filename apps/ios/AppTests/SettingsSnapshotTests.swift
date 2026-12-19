@@ -5,9 +5,8 @@ import UIKit
 @testable import tvseries
 
 extension WindowSuites {
-    /// Settings through the shell's own host (`SettingsForms` in
-    /// `DuoOverlayHost`), in a window of each Duo pose: closed the card,
-    /// held tall the sheet, open wide the full-width card with its sidebar.
+    /// Settings as a tab has it (`SettingsHost`), in a window of each Duo
+    /// pose: closed and held tall one column, open wide with its sidebar.
     /// Writes `settings-<state>-<pose>.png` to `SNAPSHOT_DIR`; the skeleton's
     /// parity with the loaded list gates every run.
     @MainActor
@@ -94,7 +93,7 @@ extension WindowSuites {
             }
             var navigation = SettingsNavigation()
             if let section = state.section { navigation.open(section) }
-            return SettingsHost(navigation: navigation, bar: pose.bar).environment(model)
+            return SettingsHost(navigation: navigation).environment(model)
         }
     }
 }

@@ -18,9 +18,8 @@ struct ShellView: View {
     @State private var shellToast = ToastCenter()
     /// Settings, and a series' watch history asked for from Search.
     @State private var overlays: OverlayPresenter<ShellSheet>
-    /// Where the viewer is in Settings, shared by its three forms so a fold
-    /// keeps it; each opening starts at the list.
-    @State private var settingsPlace: SettingsPlace
+    /// Which tabs have Settings on their stack (`SettingsRoute`).
+    @State private var settings = SettingsLevels()
     @State private var search: SearchState
     @State private var homePath = NavigationPath()
     @State private var discoverPath = NavigationPath()
@@ -29,8 +28,6 @@ struct ShellView: View {
     @State private var discoverMembers = MemberLibraries()
     @State private var libraryMembers = MemberLibraries()
     @State private var tabInsets = ShellTabInsets()
-    /// An opened pass's ground beside Settings' closed card, under the bar
-    @State private var passBackdrop = PassBackdrop()
     /// Bumped after each tap on the Search circle. The tap moves the
     /// system's tab controller onto Search's empty tab while `tab` stays
     /// put, and only a `TabView` update after the tap has ended sends the
@@ -46,14 +43,12 @@ struct ShellView: View {
         initialLibrary: LibraryDestination? = nil,
         library: LibraryNavigation? = nil,
         search: SearchState? = nil,
-        overlays: OverlayPresenter<ShellSheet>? = nil,
-        settings: SettingsPlace? = nil
+        overlays: OverlayPresenter<ShellSheet>? = nil
     ) {
         _tab = State(initialValue: initialTab)
         _library = State(initialValue: library ?? LibraryNavigation(selection: initialLibrary))
         _search = State(initialValue: search ?? SearchState())
         _overlays = State(initialValue: overlays ?? OverlayPresenter())
-        _settingsPlace = State(initialValue: settings ?? SettingsPlace())
     }
 
     var body: some View {
@@ -75,7 +70,6 @@ struct ShellView: View {
                     )
                     .memberLibraries(homeMembers, path: $homePath)
                     .environment(\.tabOnShow, tab == .home)
-                    .modifier(PassGroundUnderBar(backdrop: passBackdrop, overlays: overlays, onShow: tab == .home))
                     .ignoresSafeArea(.keyboard)
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                         guard tab == .home else { return }
@@ -88,7 +82,6 @@ struct ShellView: View {
                     DiscoverRoot(path: $discoverPath)
                         .memberLibraries(discoverMembers, path: $discoverPath)
                         .environment(\.tabOnShow, tab == .discover)
-                        .modifier(PassGroundUnderBar(backdrop: passBackdrop, overlays: overlays, onShow: tab == .discover))
                         .ignoresSafeArea(.keyboard)
                         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                             guard tab == .discover else { return }
@@ -109,7 +102,6 @@ struct ShellView: View {
                     // A tab's toolbar items exist only while it's on show
                     // (`tabToolbar`): Search keeps the tab under it on show.
                     .environment(\.tabOnShow, tab == .library)
-                    .modifier(PassGroundUnderBar(backdrop: passBackdrop, overlays: overlays, onShow: tab == .library))
                     .ignoresSafeArea(.keyboard)
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
                         guard tab == .library else { return }
@@ -163,25 +155,21 @@ struct ShellView: View {
         }
         .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabInsets.trailing) { overlay in
             switch overlay {
-            case .settings: settingsForms.sheet()
             case let .series(series): seriesForms.sheet(series)
             case let .signIn(signIn): signInForms.sheet(signIn)
             }
         } cardHeader: { overlay in
             switch overlay {
-            case .settings: EmptyView()
             case let .series(series): seriesForms.cardHeader(series)
             case let .signIn(signIn): signInForms.cardHeader(signIn)
             }
         } cardBody: { overlay, maxContentHeight in
             switch overlay {
-            case .settings: settingsForms.cardBody()
             case let .series(series): seriesForms.cardBody(series, maxContentHeight: maxContentHeight)
             case let .signIn(signIn): signInForms.cardBody(signIn, maxContentHeight: maxContentHeight)
             }
         } cardFill: { overlay, expanded in
             switch overlay {
-            case .settings: settingsForms.cardFill()
             case let .series(series): seriesForms.cardFill(series, expanded: expanded)
             case .signIn: signInForms.cardFill()
             }
@@ -189,11 +177,9 @@ struct ShellView: View {
             let series: SeriesOverlay? = if case let .series(series) = overlay { series } else { nil }
             ZStack {
                 seriesForms.panels(series, leadingBarInset: tabInsets.leading, trailingBarInset: tabInsets.trailing)
-                settingsForms.panel(isOpen: overlay == .settings)
                 signInForms.panel(isOpen: overlay == .signIn(.signIn))
             }
         }
-        .environment(passBackdrop)
         // Outside the host, so its own overlays (Settings' Sign in) hand off
         // to the card the same way every screen's do (`DuoOverlayHost`).
         .environment(\.signInActions, signInActions)
@@ -236,6 +222,7 @@ struct ShellView: View {
                 overlays.close()
                 welcomePresentation = nil
                 library.popToRoot()
+                leaveSettings()
                 signInSceneIndex = SignInSceneDeck.next(count: model.scenes.signIn.scenes.count)
             }
         }
@@ -246,12 +233,15 @@ struct ShellView: View {
             openWelcome(at: nil)
         }
         .onChange(of: homePath.count) { _, depth in
+            settings.pathChanged(on: .home, count: depth)
             search.handleStackChange(tab: .home, depth: depth, model: model)
         }
         .onChange(of: discoverPath.count) { _, depth in
+            settings.pathChanged(on: .discover, count: depth)
             search.handleStackChange(tab: .discover, depth: depth, model: model)
         }
         .onChange(of: library.path.count) { _, depth in
+            settings.pathChanged(on: .library, count: depth)
             search.handleStackChange(tab: .library, depth: depth, model: model)
         }
         // As the web's sign-in error page: Try again starts over.
@@ -290,17 +280,6 @@ struct ShellView: View {
             openFromSearch(id: id, title: title, poster: poster, year: year, hasAired: hasAired)
         }
         .environment(\.toastCenter, shellToast)
-    }
-
-    private var settingsForms: SettingsForms {
-        SettingsForms(
-            navigation: Bindable(settingsPlace).navigation,
-            place: settingsPlace,
-            leadingBarInset: tabInsets.leading,
-            trailingBarInset: tabInsets.trailing,
-            toast: shellToast,
-            onClose: { overlays.close() }
-        )
     }
 
     private var signInForms: SignInForms {
@@ -372,12 +351,12 @@ struct ShellView: View {
     }
 
     /// A reselected tab: Home's and Discover's stacks go back to their root,
-    /// as the system's do; your Library's page column loses what came with
-    /// a member's Library, and keeps your own place below it.
+    /// as the system's do; your Library's page column loses Settings and what
+    /// came with a member's Library, and keeps your own place below it.
     private func popToRoot(_ tab: AppTab) {
         let path = path(for: tab)
         if tab == .library {
-            guard let depth = libraryMembers.firstDepth, path.wrappedValue.count > depth else { return }
+            guard let depth = [libraryMembers.firstDepth, settings.depth(on: tab)].compactMap(\.self).min(), path.wrappedValue.count > depth else { return }
             path.wrappedValue.removeLast(path.wrappedValue.count - depth)
         } else {
             path.wrappedValue = NavigationPath()
@@ -392,6 +371,15 @@ struct ShellView: View {
         members(for: tab).open(username, signedIn: model.phase == .signedIn, on: path)
     }
 
+    /// Signed out, Settings goes with the session, on every tab.
+    private func leaveSettings() {
+        for tab in [AppTab.home, .discover] {
+            let path = path(for: tab)
+            guard let depth = settings.depth(on: tab), path.wrappedValue.count > depth else { continue }
+            path.wrappedValue.removeLast(path.wrappedValue.count - depth)
+        }
+    }
+
     private func openLibrary(_ destination: LibraryDestination) {
         library.select(destination)
         search.close()
@@ -404,9 +392,20 @@ struct ShellView: View {
         path(for: tab).wrappedValue.append(route)
     }
 
-    /// Settings from its list, or at `section` (Edit profile's Profile).
+    /// Settings on the stack of the tab on show, from its list or at
+    /// `section` (the passkey offer's Passkeys), or Connected apps with one
+    /// of them open.
     private func openSettings(at section: SettingsSection?, connectedApp: String? = nil) {
-        ShellOverlays.openSettings(at: section, connectedApp: connectedApp, place: settingsPlace, search: search, overlays: overlays, reduceMotion: reduceMotion)
+        if search.isOpen {
+            withAnimation(SearchState.motion(reduceMotion: reduceMotion)) { search.close() }
+        }
+        var navigation = SettingsNavigation()
+        if let connectedApp {
+            navigation.openConnectedApp(connectedApp)
+        } else if let section {
+            navigation.open(section)
+        }
+        settings.open(navigation, on: tab, path: path(for: tab), toast: shellToast)
     }
 
     /// The Welcome cover, from its opening or at one of Finish setting up's steps.

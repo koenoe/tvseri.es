@@ -7,20 +7,20 @@ struct PassScheduleTests {
         var (says, tells) = (says, tells)
         var steps: [PassSchedule.Step] = []
         while says || tells || !schedule.isDone(pages), steps.count < 60 {
-            let step = schedule.next(pages, says: says, tells: tells, isClosing: isClosing)
-            if step == .say { says = false }
+            let step = schedule.next(pages, says: says, tells: tells, isClosing: isClosing, lands: true)
+            if step == .say || step == .bar { says = false }
             if step == .tell { tells = false }
             steps.append(step)
         }
         return steps
     }
 
-    /// The bar's glass comes with the page's ground, then a part a frame,
-    /// the bar's words and Settings' place once the page is whole
+    /// A part a frame; once the page is whole and the pass lands the bar,
+    /// its words with it, and Settings' place
     @Test func anOpeningDoesOneThingAFrame() {
         var schedule = PassSchedule()
         let steps = run(&schedule, ["a"], says: true, tells: true)
-        #expect(steps == [.bar] + Array(repeating: .parts, count: PassPart.count - 1) + [.say, .tell])
+        #expect(steps == Array(repeating: .parts, count: PassPart.count) + [.bar, .tell])
         #expect(schedule.hasBar && schedule.parts.areWhole(["a"]))
     }
 
@@ -28,8 +28,8 @@ struct PassScheduleTests {
     @Test func aClosingTellsFirst() {
         var schedule = PassSchedule()
         schedule.cut(to: ["a"])
-        #expect(schedule.next(["a"], says: false, tells: true, isClosing: true) == .tell)
-        #expect(run(&schedule, []) == [.bar] + Array(repeating: .parts, count: PassPart.count))
+        #expect(schedule.next(["a"], says: false, tells: true, isClosing: true, lands: false) == .tell)
+        #expect(run(&schedule, [], isClosing: true) == [.bar] + Array(repeating: .parts, count: PassPart.count))
         #expect(schedule == PassSchedule())
     }
 
@@ -47,10 +47,13 @@ struct PassScheduleTests {
             var says = Bool.random(using: &random), tells = Bool.random(using: &random)
             for _ in 0..<Int.random(in: 1...14, using: &random) {
                 let before = schedule
-                let step = schedule.next(pages, says: says, tells: tells, isClosing: pages.isEmpty)
+                let lands = Bool.random(using: &random)
+                let step = schedule.next(pages, says: says, tells: tells, isClosing: pages.isEmpty, lands: lands)
+                // The system's bar never changes while something moves
+                #expect(lands || (step != .bar && step != .say))
                 for id in ["a", "b"] {
                     let change = Self.count(schedule.parts, id) - Self.count(before.parts, id)
-                    #expect(abs(change) <= (step == .parts || (step == .bar && schedule.hasBar) ? 1 : 0), "\(id) changed by \(change) in \(step)")
+                    #expect(abs(change) <= (step == .parts ? 1 : 0), "\(id) changed by \(change) in \(step)")
                     #expect(pages.contains(id) ? change >= 0 : change <= 0)
                 }
                 #expect(step == .bar || schedule.hasBar == before.hasBar)
@@ -61,12 +64,15 @@ struct PassScheduleTests {
                 case .tell:
                     #expect(tells && (pages.isEmpty || schedule.parts.areWhole(pages)))
                     tells = false
-                case .bar, .parts: break
+                case .bar:
+                    #expect(pages.isEmpty || schedule.parts.areWhole(pages))
+                    says = false
+                case .parts: break
                 }
             }
         }
-        let steps = run(&schedule, pages, says: true, tells: true)
-        #expect(steps.count { $0 == .say } == 1 && steps.count { $0 == .tell } == 1)
+        let steps = run(&schedule, pages, says: true, tells: true, isClosing: pages.isEmpty)
+        #expect(steps.count { $0 == .say || $0 == .bar } == 1 && steps.count { $0 == .tell } == 1)
         #expect(schedule.isDone(pages) && schedule.hasBar == !pages.isEmpty)
         #expect(Set(schedule.parts.onStage(.week, of: pages)) == Set(pages))
     }

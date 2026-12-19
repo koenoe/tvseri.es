@@ -62,7 +62,7 @@ extension WindowSuites {
         private func show(_ model: AppModel) throws -> UIWindow {
             let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
             SnapshotFrames.frames = [:]
-            let window = try SnapshotWindow.show(SettingsHost(navigation: SettingsNavigation(), bar: pose.bar).environment(model), in: pose)
+            let window = try SnapshotWindow.show(SettingsHost(navigation: SettingsNavigation()).environment(model), in: pose)
             AccessibilityTree.enable()
             return window
         }

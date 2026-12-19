@@ -9,7 +9,7 @@ import UIKit
 /// The press that drags one of the member's services: from the grip at
 /// once (`hold` 0, as iOS's own reorder control), from anywhere on the row
 /// after a touch and hold (the system's lift). A UIKit long press, so a
-/// swipe that moves first still scrolls the page or closes the card, and
+/// swipe that moves first still scrolls the page, and
 /// one that held first wins over both; while it drags, the page's own pan is
 /// off. Reports how far the row has come down its list, measured in the
 /// page's content so scrolling counts once, and scrolls the page while the

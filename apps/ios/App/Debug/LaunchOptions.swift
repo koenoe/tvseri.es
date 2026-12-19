@@ -6,11 +6,14 @@ import SwiftUI
 /// Where the app starts, for screenshots and snapshots: Debug's launch
 /// arguments (`-TVSOpenSeries <id>`, and with it `-TVSOpenEpisode
 /// <season>:<episode>` or `-TVSOpenSheet credits|synopsis|remote` for one
-/// of its sheets), or a test's.
+/// of its sheets; `-TVSOpenSettings list|<section>|<connected app>`), or a
+/// test's.
 struct LaunchOptions: Equatable {
     var openSeries: Int?
     /// The series page's sheet to open once the series is in.
     var openSheet: SeriesSheet?
+    /// Settings at its list, a section, or a connected app's pass.
+    var openSettings: String?
 
     static var fromArguments: LaunchOptions {
         let arguments = ProcessInfo.processInfo.arguments
@@ -25,7 +28,7 @@ struct LaunchOptions: Equatable {
         case "remote": .remote
         default: episode.flatMap { $0.count == 2 ? .episode(Episode.Ref(seasonNumber: $0[0], episodeNumber: $0[1])) : nil }
         }
-        return LaunchOptions(openSeries: value("-TVSOpenSeries").flatMap(Int.init), openSheet: sheet)
+        return LaunchOptions(openSeries: value("-TVSOpenSeries").flatMap(Int.init), openSheet: sheet, openSettings: value("-TVSOpenSettings"))
     }
 }
 

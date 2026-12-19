@@ -22,7 +22,7 @@ struct PassOpened<Face: View, Blocks: View>: View {
             if room.isBeside {
                 ZStack(alignment: .topLeading) {
                     ScrollView {
-                        blocks()
+                        PassPageBlocks(id: id, blocks: blocks())
                             .recordsSnapshotFrame("pass-page")
                             .padding(.leading, PassRoom.blocksLeft)
                             .padding(.trailing, room.pageTrailing)
@@ -31,7 +31,7 @@ struct PassOpened<Face: View, Blocks: View>: View {
                     }
                     .scrollIndicators(.hidden)
                     .scrollPosition($position)
-                .onScrollPhaseChange { _, phase in if phase != .idle { flight?.takesScroll() } }
+                    .onScrollPhaseChange { _, phase in if phase != .idle { flight?.takesScroll() } }
                     .onAppear { takeItsPlace(under: nil) }
                     .onScrollGeometryChange(for: Scrolled.self, of: Scrolled.init) { old, now in
                         flight?.scrolled(id, to: now.offset, passHeight: nil, isResized: old.room != now.room)
@@ -52,7 +52,7 @@ struct PassOpened<Face: View, Blocks: View>: View {
                                 passHeight = height
                                 takeItsPlace(under: height)
                             }
-                        blocks()
+                        PassPageBlocks(id: id, blocks: blocks())
                     }
                     .recordsSnapshotFrame("pass-page")
                     .padding(.leading, room.bleed.leading + room.side)
@@ -63,8 +63,6 @@ struct PassOpened<Face: View, Blocks: View>: View {
                 .scrollIndicators(.hidden)
                 .scrollPosition($position)
                 .onScrollPhaseChange { _, phase in if phase != .idle { flight?.takesScroll() } }
-                // The pass's shadow runs on beside the side bar
-                .scrollClipDisabled(room.keepsBar)
                 .onScrollGeometryChange(for: Scrolled.self, of: Scrolled.init) { old, now in
                     flight?.scrolled(id, to: now.offset, passHeight: passHeight, isResized: old.room != now.room)
                 }
@@ -109,6 +107,18 @@ struct PassPageFace<Face: View>: View {
         } else {
             Color.clear.frame(height: flight?.height(of: id))
         }
+    }
+}
+
+/// The page's blocks, once they're made
+private struct PassPageBlocks<Blocks: View>: View {
+    let id: String
+    let blocks: Blocks
+
+    @Environment(\.passFlight) private var flight
+
+    var body: some View {
+        if flight?.parts.isMade(.page, of: id) ?? true { blocks }
     }
 }
 

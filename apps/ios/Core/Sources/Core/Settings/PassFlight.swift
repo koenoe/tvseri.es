@@ -18,6 +18,9 @@ public struct PassSpring: Equatable, Sendable {
 
     public var atRest: Bool { value == target && velocity == 0 }
 
+    /// What's left of the way is a point or three, and slow
+    var isLanding: Bool { abs(value - target) < 0.005 && abs(velocity) < 0.1 }
+
     public mutating func step(_ seconds: Double) {
         let off = value - target
         let push = velocity + Self.omega * off
@@ -62,6 +65,10 @@ public struct PassFlight: Equatable, Sendable {
     public var top: String? { flyers.last?.id }
 
     public var isMoving: Bool { held || flyers.contains { !$0.spring.atRest } }
+
+    /// Every pass as good as where it goes: from here a frame held up isn't
+    /// seen
+    public var isLanding: Bool { !held && flyers.allSatisfy(\.spring.isLanding) }
 
     /// The pass open and at rest, every other home
     public var settled: String? {

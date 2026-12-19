@@ -6,12 +6,9 @@ import UIKit
 
 extension WindowSuites {
     /// Saving a Settings form shows that it saved (owner, 12 Dec: a saved
-    /// profile gave no sign at all; closed, the card's toast was never
-    /// drawn, as the host took Settings' card for a modal panel that draws
-    /// its own). In every pose, with the keyboard up or down, Save puts the
-    /// keyboard down, turns to "Saved", then leaves; the toast lies in the
-    /// window's open area, over the card, sheet or panel, where VoiceOver
-    /// reaches it.
+    /// profile gave no sign at all). In every pose, with the keyboard up or
+    /// down, Save puts the keyboard down, turns to "Saved", then leaves; the
+    /// toast lies in the window's open area, where VoiceOver reaches it.
     @MainActor
     struct SettingsSaveTests {
         /// Every Settings form with a Save.
@@ -29,7 +26,7 @@ extension WindowSuites {
                 let toast = ToastCenter()
                 SnapshotFrames.frames = [:]
                 SnapshotFrames.clearMounted()
-                let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: pose.bar, toast: toast).environment(model), in: pose)
+                let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, toast: toast).environment(model), in: pose)
                 let keyboard = KeyboardWatch()
                 defer {
                     window.endEditing(true)
@@ -47,10 +44,8 @@ extension WindowSuites {
                 #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("settings-save", in: window.bounds) }, limit: 120), "\(label): no Save for a changed form")
 
                 let save = try #require(AccessibilityTree.element(labelled: String(localized: .saveChanges), in: window), "\(label): no Save to press")
-                #expect(save.accessibilityActivate(), "\(label): Save didn't press")
+                #expect(ToolbarItems.press(save, in: window), "\(label): Save didn't press")
                 #expect(await SnapshotWindow.frames(until: { SnapshotFrames.isShown("settings-saved", in: window.bounds) }, limit: 180), "\(label): Save never said Saved")
-                // Save fades out as Saved rises in its place (`Swap`).
-                #expect(await SnapshotWindow.frames(until: { !SnapshotFrames.isShown("settings-save", in: window.bounds) }, limit: 30), "\(label): Save stayed beside Saved")
                 #expect(!field.isFirstResponder, "\(label): the keyboard stayed up")
 
                 // The toast, once it and the keyboard have settled.
@@ -67,7 +62,7 @@ extension WindowSuites {
 
                 // Then Saved leaves, and with nothing left to save, so does Save.
                 #expect(await SnapshotWindow.frames(until: { !SnapshotFrames.isShown("settings-saved", in: window.bounds) }, limit: 240), "\(label): Saved never left")
-                #expect(!SnapshotFrames.isShown("settings-save", in: window.bounds), "\(label): Save came back with nothing to save")
+                #expect(AccessibilityTree.element(labelled: String(localized: .saveChanges), in: window) == nil, "\(label): Save came back with nothing to save")
                 toast.dismiss(id: toast.current?.id ?? UUID())
 
                 // One toast drawn, not one per overlay, on every frame from

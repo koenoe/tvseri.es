@@ -55,7 +55,7 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         var navigation = SettingsNavigation()
         navigation.open(.connectedApps)
         SnapshotFrames.frames = [:]
-        let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: pose.bar).environment(model), in: pose)
+        let window = try SnapshotWindow.show(SettingsHost(navigation: navigation).environment(model), in: pose)
         AccessibilityTree.enable()
         return window
     }
@@ -96,7 +96,7 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         #expect(AccessibilityTree.first(in: window) { $0.contains("Service name") } == nil, "\(poseName): a ghost is read out")
         let lede = ConnectedApps.placeholder(passes: 3).lede
         #expect(AccessibilityTree.first(in: window) { $0 == lede } != nil, "\(poseName): the lede waits")
-        #expect((ghosts["pass-ghost-1"]?.minY ?? 0) - (ghosts["pass-ghost-0"]?.minY ?? 0) == PassHead.height)
+        #expect(abs((ghosts["pass-ghost-1"]?.minY ?? 0) - (ghosts["pass-ghost-0"]?.minY ?? 0) - PassHead.height) < 0.01)
         shot(window, "cold-\(poseName)")
         await gate.open()
         _ = await SnapshotWindow.frames(until: { SnapshotFrames.frames["pass-\(live.ids[2])"] != nil }, limit: 300)

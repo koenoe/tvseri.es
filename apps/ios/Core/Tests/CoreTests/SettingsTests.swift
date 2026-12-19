@@ -146,11 +146,11 @@ struct SettingsTests {
 
     // MARK: Navigation
 
-    @Test func atTheRootTheLeadingButtonCloses() {
+    @Test func atTheListBackLeavesSettings() {
         let navigation = SettingsNavigation()
 
-        #expect(navigation.leading(split: false) == .close)
-        #expect(navigation.leading(split: true) == .close)
+        #expect(!navigation.goesBack(split: false))
+        #expect(!navigation.goesBack(split: true))
         #expect(navigation.page(split: false) == nil)
     }
 
@@ -162,7 +162,8 @@ struct SettingsTests {
         #expect(navigation.page(split: false) == .section(.connectedApps))
         #expect(navigation.pass == "netflix")
         #expect(navigation.page(split: true) == .section(.connectedApps))
-        #expect(navigation.leading(split: true) == .back)
+        // Open wide only its movement says when the bar is its own
+        #expect(navigation.goesBack(split: false) && !navigation.goesBack(split: true))
         navigation.back()
         #expect(navigation.pass == nil)
         #expect(navigation.page(split: false) == .section(.connectedApps))
@@ -177,15 +178,15 @@ struct SettingsTests {
         navigation.open(.yourData)
 
         #expect(navigation.page(split: false) == .section(.yourData))
-        #expect(navigation.leading(split: false) == .back)
+        #expect(navigation.goesBack(split: false))
 
         navigation.back()
 
         #expect(navigation.page(split: false) == nil)
-        #expect(navigation.leading(split: false) == .close)
+        #expect(!navigation.goesBack(split: false))
     }
 
-    @Test func openWideCloseStaysAndTheListKeepsItsPick() {
+    @Test func openWideASectionIsNoStepAndTheListKeepsItsPick() {
         var navigation = SettingsNavigation()
         let sections = SettingsRows(signedIn: true, config: .bundled).sections
 
@@ -193,7 +194,7 @@ struct SettingsTests {
 
         navigation.open(.acknowledgements)
 
-        #expect(navigation.leading(split: true) == .close)
+        #expect(!navigation.goesBack(split: true))
         #expect(navigation.shown(in: sections) == .acknowledgements)
     }
 
@@ -211,12 +212,12 @@ struct SettingsTests {
 
         #expect(navigation.page(split: false) == .licence("Inter"))
         #expect(navigation.licence == "Inter")
-        #expect(navigation.leading(split: true) == .back)
+        #expect(navigation.goesBack(split: true))
 
         navigation.back()
 
         #expect(navigation.page(split: false) == .section(.acknowledgements))
-        #expect(navigation.leading(split: true) == .close)
+        #expect(!navigation.goesBack(split: true))
     }
 
     /// Home's sync note asks for a card; the list's own row asks for none
@@ -236,12 +237,12 @@ struct SettingsTests {
 
         #expect(navigation.page(split: false) == .howItWorks)
         #expect(navigation.page(split: true) == .howItWorks)
-        #expect(navigation.leading(split: true) == .back)
+        #expect(navigation.goesBack(split: true))
 
         navigation.back()
 
         #expect(navigation.page(split: false) == .section(.connectedApps))
-        #expect(navigation.leading(split: true) == .close)
+        #expect(!navigation.goesBack(split: true))
 
         // Another section leaves it
         navigation.openHowItWorks()

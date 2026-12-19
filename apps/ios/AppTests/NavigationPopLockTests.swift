@@ -50,7 +50,7 @@ extension WindowSuites {
             window.frame = CGRect(x: 0, y: 0, width: 466, height: 678)
             window.rootViewController = nav
             window.makeKeyAndVisible()
-            return (window, nav, LockController())
+            return (window, nav, LockController(zooms: true))
         }
 
         /// A page holding the lock as SwiftUI hosts it: a child controller.

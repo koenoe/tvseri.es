@@ -21,6 +21,7 @@ struct DiscoverRoot: View {
                 .toolbar(removing: .title)
                 .seriesNavigation()
                 .memberNavigation()
+                .settingsNavigation()
                 .landingNavigation(path: binding, onDiscover: true)
         }
         .ignoresSafeArea(.keyboard)

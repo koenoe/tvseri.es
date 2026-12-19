@@ -32,6 +32,7 @@ struct HomeRoot: View {
                 .toolbar(removing: .title)
                 .seriesNavigation()
                 .memberNavigation()
+                .settingsNavigation()
                 .landingNavigation(path: binding)
         }
         .ignoresSafeArea(.keyboard)

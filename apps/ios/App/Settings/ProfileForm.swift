@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Profile's fields (the board's `st-f` stack): Name, Username under its
 /// link and the server's hint, and the email it signs in with. Save and
-/// Cancel are Settings' header's (ACTION-AUDIT ST4); the keyboard's Done on
+/// Cancel are Settings' bar's (ACTION-AUDIT ST4); the keyboard's Done on
 /// Username still saves.
 struct ProfileForm: View {
     @Binding var draft: ProfileDraft

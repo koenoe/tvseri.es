@@ -16,6 +16,18 @@ enum ToolbarItems {
         shown(in: window).map { "\($0.label)(\($0.enabled))" }.joined(separator: " ")
     }
 
+    /// Presses `element`: a toolbar button, which is the system's and takes no
+    /// activation from a test, by the control under it, SwiftUI's by its own
+    @discardableResult
+    static func press(_ element: NSObject, in window: UIWindow) -> Bool {
+        let frame = AccessibilityTree.frame(of: element, in: window)
+        var hit = window.hitTest(CGPoint(x: frame.midX, y: frame.midY), with: nil)
+        while let view = hit, !(view is UIControl) { hit = view.superview }
+        guard let control = hit as? UIControl else { return element.accessibilityActivate() }
+        control.performPrimaryAction()
+        return true
+    }
+
     static func shown(in window: UIWindow) -> [(label: String, enabled: Bool)] {
         window.rootViewController.map { shown(under: $0) } ?? []
     }

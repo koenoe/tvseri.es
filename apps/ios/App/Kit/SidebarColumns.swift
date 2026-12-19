@@ -10,8 +10,7 @@ import SwiftUI
 /// The column stays made while put away (its teardown at the spring's end
 /// cost a frame), out of reach and unread. Only the button slides it: a
 /// change of `present` (a fold, a covered page) swaps it at once. Unclipped,
-/// so the page's ground and its bar run under the safe area as before; a
-/// container with an edge inside the window clips it (Settings' card).
+/// so the page's ground and its bar run under the safe area as before.
 struct SidebarColumns<Sidebar: View, Page: View>: View {
     /// This form has the column (open wide, with room for it)
     let present: Bool

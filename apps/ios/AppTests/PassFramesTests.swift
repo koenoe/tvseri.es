@@ -36,7 +36,7 @@ extension WindowSuites {
                 await model.refresh()
                 var navigation = navigation
                 if collapsed { navigation.toggleSidebar() }
-                window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: scene.pose.bar).environment(model), in: scene.pose)
+                window = try SnapshotWindow.show(SettingsHost(navigation: navigation).environment(model), in: scene.pose)
             }
             defer { window.isHidden = true }
             AccessibilityTree.enable()
@@ -99,7 +99,7 @@ extension WindowSuites {
             await model.refresh()
             var navigation = SettingsNavigation()
             navigation.open(.connectedApps)
-            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: SnapshotWindow.closed.bar).environment(model), in: SnapshotWindow.closed)
+            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation).environment(model), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             AccessibilityTree.enable()
             _ = await SnapshotWindow.frames(until: { AccessibilityTree.first(in: window) { $0.hasPrefix("Netflix") } != nil }, limit: 300)
@@ -128,7 +128,7 @@ extension WindowSuites {
             var navigation = SettingsNavigation()
             navigation.open(.connectedApps)
             // The poll reads only in an active scene; the test host's isn't
-            let host = SettingsHost(navigation: navigation, bar: SnapshotWindow.closed.bar).environment(model).environment(\.scenePhase, .active)
+            let host = SettingsHost(navigation: navigation).environment(model).environment(\.scenePhase, .active)
             let window = try SnapshotWindow.show(host, in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             AccessibilityTree.enable()
@@ -253,7 +253,7 @@ extension WindowSuites {
             await model.refresh()
             var navigation = SettingsNavigation()
             navigation.open(.connectedApps)
-            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: SnapshotWindow.closed.bar).environment(model), in: SnapshotWindow.closed)
+            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation).environment(model), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             AccessibilityTree.enable()
             await press(window, "Netflix")
@@ -278,7 +278,7 @@ extension WindowSuites {
             var navigation = SettingsNavigation()
             navigation.open(.connectedApps)
             navigation.openPass("netflix")
-            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: SnapshotWindow.closed.bar).environment(model), in: SnapshotWindow.closed)
+            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation).environment(model), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
             AccessibilityTree.enable()
             let shown = await SnapshotWindow.frames(until: { AccessibilityTree.first(in: window) { $0 == title } != nil }, limit: 300)
@@ -300,7 +300,7 @@ extension WindowSuites {
             SnapshotFrames.frames = [:]
             var navigation = SettingsNavigation()
             navigation.open(.connectedApps)
-            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation, bar: SnapshotWindow.closed.bar).environment(model), in: SnapshotWindow.closed)
+            let window = try SnapshotWindow.show(SettingsHost(navigation: navigation).environment(model), in: SnapshotWindow.closed)
             AccessibilityTree.enable()
             return window
         }

@@ -8,7 +8,7 @@ import SwiftUI
 /// is marked.
 ///
 /// Equal while its rows, form, mark and data are, as `SettingsPageView`:
-/// putting the sidebar away runs the modal's body again, which re-evaluated
+/// putting the sidebar away runs Settings' body again, which re-evaluated
 /// every row in the column's first frame. Its actions write the shell's
 /// navigation or ask for sign-in, and the motion is read here when they run.
 struct SettingsList: View, Equatable {

@@ -46,8 +46,9 @@ final class SettingsPageTests: XCTestCase {
         try shoot("apps")
         works.tap()
         XCTAssertTrue(works.waitForNonHittable())
-        app.buttons["Back"].firstMatch.tap()
-        XCTAssertTrue(works.waitForHittable(), "Back from How it works isn't Connected apps")
+        try shoot("how-it-works")
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(works.waitForHittable(), "Close leaves How it works' sheet up")
 
         // A pass opens on its page, and goes back by the bar, by a pull and
         // by the edge

@@ -14,8 +14,6 @@ struct ConnectedAppsList: View {
     let data: SettingsData
     /// The place's own answer read again
     let reload: () async -> Void
-    /// The idle card's How it works
-    let onHowItWorks: () -> Void
     /// The card another place asked for, opened as the list shows
     private let asked: String?
     /// A pass pressed in the stack: its page
@@ -32,12 +30,11 @@ struct ConnectedAppsList: View {
     @State private var expanded = false
 
     /// `asked`: the card another place asked for (Home's sync note)
-    init(content: ConnectionsContent, data: SettingsData, asked: String? = nil, reload: @escaping () async -> Void, onHowItWorks: @escaping () -> Void = {}, onOpenPass: @escaping (String) -> Void = { _ in }) {
+    init(content: ConnectionsContent, data: SettingsData, asked: String? = nil, reload: @escaping () async -> Void, onOpenPass: @escaping (String) -> Void = { _ in }) {
         self.content = content
         self.onOpenPass = onOpenPass
         self.data = data
         self.reload = reload
-        self.onHowItWorks = onHowItWorks
         self.asked = asked
     }
 
@@ -128,7 +125,7 @@ struct ConnectedAppsList: View {
         VStack(alignment: .leading, spacing: Spacing.s32) {
             // Known before the answer: never a ghost
             if let howItWorks = content.howItWorks, !passCards.isEmpty || plexIsPass {
-                HowItWorksRow(label: howItWorks.open, action: onHowItWorks)
+                HowItWorksRow(words: howItWorks, cards: content.cards)
                     .unredacted()
                     .recordsSnapshotFrame("how-it-works-row")
                     // The stack's own, 16 under it

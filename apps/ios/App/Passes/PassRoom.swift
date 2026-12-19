@@ -23,7 +23,8 @@ struct PassRoom: Equatable {
     /// Duo's bar, whose own room is most of it, 8
     var pageTrailing: Double { bleed.trailing + (isBeside && bleed.trailing > 0 ? Spacing.s8 : side) }
 
-    /// Where a pass stands once opened, right under the bar
+    /// Where an opened pass's page starts: right under the bar, open wide
+    /// too, where it's empty but takes the touches
     var openTop: Double { bleed.top + Spacing.s8 }
     var foot: Double { height }
 }

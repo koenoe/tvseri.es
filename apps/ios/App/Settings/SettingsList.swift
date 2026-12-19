@@ -3,9 +3,10 @@ import SwiftUI
 
 /// Settings' list: the sections (Profile first, as the account row: no
 /// identity header above it; owner, 11 Dec), On tvseri.es, About and
-/// Sign out, then the version. Stacked (closed, held tall) a section row
-/// pushes and carries a chevron; open wide it is a sidebar whose picked row
-/// is marked.
+/// Sign out, then the version. Stacked (closed, held tall) each row is a
+/// card, as on the web's phone page (owner, 19 Dec), and a section's pushes
+/// and carries a chevron; open wide it is a sidebar whose picked row is
+/// marked.
 ///
 /// Equal while its rows, form, mark and data are, as `SettingsPageView`:
 /// putting the sidebar away runs Settings' body again, which re-evaluated
@@ -37,7 +38,7 @@ struct SettingsList: View, Equatable {
                 group {
                     if rows.showsSignIn {
                         Button(action: onSignIn) {
-                            MenuRowLabel(glyph: .userRound18, title: String(localized: .signIn), accessory: split ? .none : .chevron)
+                            MenuRowLabel(glyph: .userRound18, title: String(localized: .signIn), accessory: split ? .none : .chevron, isCard: !split)
                         }
                         .buttonStyle(.menuRow)
                     }
@@ -45,19 +46,19 @@ struct SettingsList: View, Equatable {
                 }
 
                 if !rows.webLinks.isEmpty {
-                    divider
+                    groupGap
                     groupTitle(String(localized: .onTvseries))
                     group {
                         ForEach(rows.webLinks, content: webRow)
                     }
                 }
 
-                divider
+                groupGap
                 groupTitle(String(localized: .about))
                 group {
                     if let privacy = model.webURL("/privacy") {
                         Link(destination: privacy) {
-                            MenuRowLabel(glyph: .shield18, title: String(localized: .privacy), accessory: .external)
+                            MenuRowLabel(glyph: .shield18, title: String(localized: .privacy), accessory: .external, isCard: !split)
                         }
                         .buttonStyle(.menuRow)
                     }
@@ -72,9 +73,6 @@ struct SettingsList: View, Equatable {
                 }
             }
             .recordsSnapshotFrame("settings-rows")
-            // The rows' fill runs 12 past the column, so their glyphs line
-            // up with the hero.
-            .padding(.horizontal, split ? 0 : -Spacing.s12)
 
             Text(.version(AppVersion.marketing, AppVersion.build))
                 .kitFont(.caption)
@@ -85,9 +83,8 @@ struct SettingsList: View, Equatable {
         }
     }
 
-    /// Rows in one group sit `MenuRow.spacing` apart.
     private func group(@ViewBuilder _ rows: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: MenuRow.spacing, content: rows)
+        VStack(alignment: .leading, spacing: split ? MenuRow.spacing : MenuRow.cardSpacing, content: rows)
     }
 
     @ViewBuilder
@@ -99,7 +96,8 @@ struct SettingsList: View, Equatable {
                     title: link.title,
                     subtitle: link.subtitle,
                     subtitleLineLimit: nil,
-                    accessory: .external
+                    accessory: .external,
+                    isCard: !split
                 )
             }
             .buttonStyle(.menuRow)
@@ -113,7 +111,8 @@ struct SettingsList: View, Equatable {
                 title: String(localized: .signOut),
                 subtitle: model.me?.email,
                 subtitlePending: model.me == nil,
-                tone: .quiet
+                tone: .quiet,
+                isCard: !split
             )
         }
         .buttonStyle(.menuRow)
@@ -135,7 +134,8 @@ struct SettingsList: View, Equatable {
                 subtitle: subtitle.text,
                 subtitlePending: subtitle.pending,
                 accessory: split ? .none : .chevron,
-                selected: split && shown == section
+                selected: split && shown == section,
+                isCard: !split
             )
         }
         .buttonStyle(.menuRow)
@@ -164,12 +164,18 @@ struct SettingsList: View, Equatable {
         }
     }
 
+    /// Between two groups: a line in the sidebar, room between the cards
+    @ViewBuilder
+    private var groupGap: some View {
+        if split { divider } else { Color.clear.frame(height: Spacing.s24) }
+    }
+
     private var divider: some View {
         Rectangle()
             .fill(.white.opacity(0.07))
             .frame(height: 1)
-            .padding(.vertical, 10)
-            .padding(.horizontal, Spacing.s12)
+            .padding(.vertical, split ? 10 : Spacing.s16)
+            .padding(.horizontal, split ? Spacing.s12 : 0)
             .accessibilityHidden(true)
     }
 
@@ -177,8 +183,9 @@ struct SettingsList: View, Equatable {
         Text(title)
             .kitFont(.overline)
             .foregroundStyle(.white.opacity(0.6))
-            .padding(.horizontal, Spacing.s12)
-            .padding(.vertical, Spacing.s4)
+            .padding(.horizontal, split ? Spacing.s12 : 0)
+            .padding(.top, Spacing.s4)
+            .padding(.bottom, split ? Spacing.s4 : Spacing.s12)
             .accessibilityAddTraits(.isHeader)
     }
 }

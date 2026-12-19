@@ -10,7 +10,7 @@ struct SettingsBack: ViewModifier {
     let flight: PassFlightDriver
     let form: SettingsFormActions
     let split: Bool
-    /// A section, How it works or a licence has a page to go back to
+    /// A section or a licence has a page to go back to
     let isWithin: Bool
     let sidebarShown: Bool
     /// How far a finger from the edge has taken a section off the list
@@ -95,9 +95,18 @@ struct SettingsBar: ToolbarContent {
         .tabHidden(!goesBack && form.cancel == nil)
         ToolbarItem(placement: .topBarLeading) {
             SidebarToggleButton(shown: sidebarShown) { place.navigation.toggleSidebar() }
+                .labelStyle(.iconOnly)
+                // As wide as the system's own beside it
+                .buttonStyle(.glassCircle(48))
+                .modifier(PassMenuButtonLeaves(flight: flight))
         }
+        // Its own glass, to go with the list as a pass opens. The item
+        // stays: it alone holds the bar open wide, and the page's safe area
+        // with it, so a pass landed 58 points too low and jumped up (owner,
+        // 19 Dec)
+        .sharedBackgroundVisibility(.hidden)
         .axisBehavior(.horizontalOnly)
-        .tabHidden(!split || overPass)
+        .tabHidden(!split)
         ToolbarItem(placement: .principal) {
             Text(verbatim: flight.bar.name ?? "")
                 .kitFont(.body, weight: .semibold, size: 17)
@@ -107,7 +116,8 @@ struct SettingsBar: ToolbarContent {
                 .modifier(PassBarNameShows(flight: flight))
                 .recordsSnapshotFrame("pass-bar-name")
         }
-        .tabHidden(!overPass)
+        // Open wide a pass never scrolls away
+        .tabHidden(!overPass || split)
         ToolbarItem(placement: .topBarTrailing) {
             if let sync = flight.bar.sync {
                 // One pass taking over from another: still the first one's
@@ -135,6 +145,21 @@ struct SettingsBar: ToolbarContent {
         case nil:
             EmptyView()
         }
+    }
+}
+
+/// The list's button, gone as the list slides out (`PassMenuLeaves`): one
+/// fade, never glass drawn anew each frame
+private struct PassMenuButtonLeaves: ViewModifier {
+    let flight: PassFlightDriver
+
+    func body(content: Content) -> some View {
+        let isOpen = flight.target != nil
+        content
+            .opacity(isOpen ? 0 : 1)
+            .animation(.easeOut(duration: 0.16), value: isOpen)
+            .allowsHitTesting(!isOpen)
+            .accessibilityHidden(isOpen)
     }
 }
 

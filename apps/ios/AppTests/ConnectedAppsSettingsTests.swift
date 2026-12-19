@@ -224,7 +224,7 @@ extension WindowSuites {
         /// fits the pose's width
         /// How it works (spec §1.8): in full under the services while
         /// nothing is connected; once a pass is issued, a row at the
-        /// stack's end that pushes its page
+        /// stack's end that opens it in a sheet
         @Test(arguments: ["closed", "tall", "wide"])
         func howItWorksShowsInFullThenAsARow(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })

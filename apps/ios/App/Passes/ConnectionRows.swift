@@ -149,23 +149,23 @@ struct PassRowLabel: View {
     }
 }
 
-/// The stack's end (spec §1.8): a 56 row, white/5, r16, a lock, the
-/// server's "How it works" and a chevron (closed: it pushes its page).
+/// The stack's end: a 56 row, white/5, r16, that opens How it works in a
+/// sheet over the page, as the web's dialog (owner, 19 Dec).
 struct HowItWorksRow: View {
-    let label: String
-    let action: () -> Void
+    let words: HowItWorks
+    let cards: [ConnectionCard]
+
+    @State private var isOpen = false
 
     var body: some View {
-        Button(action: action) {
+        Button { isOpen = true } label: {
             HStack(spacing: Spacing.s16) {
-                GlyphIcon(glyph: .lock16, size: 16)
+                GlyphIcon(glyph: .info18, size: 18)
                     .foregroundStyle(.white.opacity(0.8))
-                Text(verbatim: label)
+                Text(verbatim: words.open)
                     .kitFont(.body)
                     .foregroundStyle(.white)
                 Spacer(minLength: 0)
-                GlyphIcon(glyph: .chevronRight16, size: 14)
-                    .foregroundStyle(.white.opacity(0.4))
             }
             .padding(.horizontal, Spacing.s20)
             .frame(height: 56)
@@ -173,5 +173,6 @@ struct HowItWorksRow: View {
             .contentShape(.rect(cornerRadius: 16))
         }
         .buttonStyle(PassPress(scale: 0.98))
+        .sheet(isPresented: $isOpen) { HowItWorksSheet(words: words, cards: cards) }
     }
 }

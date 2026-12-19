@@ -1,27 +1,53 @@
 import Core
 import SwiftUI
 
-/// How it works, a page over Connected apps (the web's `HowItWorksDialog`):
-/// the drawing, its caption and the link to the code, every word the
-/// server's. Pushed inside Settings, as a licence is over Acknowledgements.
-/// The welcome's connect step shows it in a sheet.
+/// How it works in its sheet, the web's `HowItWorksDialog`. The system's own
+/// in every pose: it goes through a fold as it is.
+struct HowItWorksSheet: View {
+    let words: HowItWorks
+    let cards: [ConnectionCard]
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                HowItWorksView(words: words, cards: cards, isTitled: false)
+                    .padding(.horizontal, Spacing.page)
+                    .padding(.top, Spacing.s8)
+                    .padding(.bottom, Spacing.s32)
+            }
+            .navigationTitle(Text(verbatim: words.title))
+            .toolbarTitleDisplayMode(.inline)
+            .sheetChrome()
+            .toolbar { SheetClose { dismiss() } }
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(Color(.ground))
+        .duoSheetPlacement()
+    }
+}
+
+/// How it works: the drawing, its caption and the link to the code, every
+/// word the server's. In full under the services while nothing is
+/// connected, in a sheet after (`HowItWorksSheet`).
 struct HowItWorksView: View {
     let words: HowItWorks
+    /// Its own heading; a sheet's bar has it
+    let isTitled: Bool
     /// The services' logos the drawing names, by service
     let logos: [String: String]
 
-    init(words: HowItWorks, cards: [ConnectionCard]) {
+    init(words: HowItWorks, cards: [ConnectionCard], isTitled: Bool = true) {
         self.words = words
+        self.isTitled = isTitled
         logos = Dictionary(cards.map { ($0.id, $0.logo) }, uniquingKeysWith: { first, _ in first })
     }
 
     var body: some View {
-        content(words, logos: logos)
-    }
-
-    private func content(_ words: HowItWorks, logos: [String: String]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s24) {
-            SettingsPageHeader(title: words.title)
+            if isTitled { SettingsPageHeader(title: words.title) }
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 HowItWorksDrawing(words: words, logos: logos)
                 Text(verbatim: words.caption)

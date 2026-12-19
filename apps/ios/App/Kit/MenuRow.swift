@@ -13,6 +13,9 @@ enum MenuRow {
     static let lineGap: CGFloat = 3
     /// The row's inset on every side (`menuRowFrame`).
     static let inset = Spacing.s12
+    /// A card's (`MenuRowLabel.isCard`): its inset and the gap between two.
+    static let cardInset = Spacing.s16
+    static let cardSpacing = Spacing.s8
 
     /// A row's height as `MenuRowLabel` lays it out at `typeSize` on a
     /// screen of `displayScale`, its name on one line: its inset around the
@@ -54,6 +57,10 @@ struct MenuRowLabel<Trailing: View>: View {
     var subtitleLineLimit: Int? = 1
     var tone: Tone = .normal
     var selected = false
+    /// The web's row on a phone: on a card of its own, its glyph quiet and
+    /// without the square. For a list that is a page (Settings closed and
+    /// held tall); a menu's rows lie on the menu's surface.
+    var isCard = false
     /// What VoiceOver reads after the name; the line under it by default.
     var accessibilityValue: String?
     var accessibilityHint: Text?
@@ -64,9 +71,9 @@ struct MenuRowLabel<Trailing: View>: View {
     var body: some View {
         HStack(spacing: 14) {
             icon
-                .foregroundStyle(tone == .quiet ? .white.opacity(0.6) : .white)
-                .frame(width: MenuRow.iconBox, height: MenuRow.iconBox)
-                .background(.white.opacity(tone == .quiet ? 0 : 0.08), in: .rect(cornerRadius: 9))
+                .foregroundStyle(isQuiet ? .white.opacity(0.6) : .white)
+                .frame(width: isCard ? 20 : MenuRow.iconBox, height: isCard ? 20 : MenuRow.iconBox)
+                .background(.white.opacity(isQuiet ? 0 : 0.08), in: .rect(cornerRadius: 9))
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: MenuRow.lineGap) {
@@ -97,7 +104,9 @@ struct MenuRowLabel<Trailing: View>: View {
 
             trailing
         }
+        .padding(isCard ? MenuRow.cardInset - MenuRow.inset : 0)
         .menuRowFrame(selected: selected, minHeight: hasLine ? 64 : MenuRow.minHeight)
+        .background(.white.opacity(isCard && tone == .normal ? 0.04 : 0), in: .rect(cornerRadius: 14))
         // The name is the row's label, so "Sign out" finds it; its line
         // follows as the value.
         .accessibilityElement(children: .ignore)
@@ -120,6 +129,8 @@ struct MenuRowLabel<Trailing: View>: View {
             GlyphIcon(glyph: glyph)
         }
     }
+
+    private var isQuiet: Bool { isCard || tone == .quiet }
 
     private var hasLine: Bool {
         subtitlePending || !(subtitle ?? "").isEmpty
@@ -145,7 +156,8 @@ extension MenuRowLabel where Trailing == MenuRowAccessoryMark {
         subtitleLineLimit: Int? = 1,
         accessory: MenuRowAccessory = .none,
         tone: Tone = .normal,
-        selected: Bool = false
+        selected: Bool = false,
+        isCard: Bool = false
     ) {
         self.init(
             glyph: glyph,
@@ -155,15 +167,17 @@ extension MenuRowLabel where Trailing == MenuRowAccessoryMark {
             subtitleLineLimit: subtitleLineLimit,
             tone: tone,
             selected: selected,
+            isCard: isCard,
             accessibilityHint: accessory == .external ? Text(.opensOnTheWebsite) : nil
         ) {
-            MenuRowAccessoryMark(accessory: accessory)
+            MenuRowAccessoryMark(accessory: accessory, opacity: isCard ? 0.6 : 0.4)
         }
     }
 }
 
 struct MenuRowAccessoryMark: View {
     let accessory: MenuRowAccessory
+    var opacity = 0.4
 
     var body: some View {
         switch accessory {
@@ -171,11 +185,11 @@ struct MenuRowAccessoryMark: View {
             EmptyView()
         case .chevron:
             GlyphIcon(glyph: .chevronRight13, size: 14)
-                .foregroundStyle(.white.opacity(0.4))
+                .foregroundStyle(.white.opacity(opacity))
                 .accessibilityHidden(true)
         case .external:
             GlyphIcon(glyph: .external16)
-                .foregroundStyle(.white.opacity(0.4))
+                .foregroundStyle(.white.opacity(opacity))
                 .accessibilityHidden(true)
         }
     }

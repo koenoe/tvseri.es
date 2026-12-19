@@ -9,8 +9,6 @@ struct ConnectedAppsView: View {
     let data: SettingsData
     /// The card another place asked for (Home's sync note)
     var asked: String?
-    /// The idle card's How it works: a page over this one
-    let onHowItWorks: () -> Void
     let onOpenPass: (String) -> Void
 
     @Environment(AppModel.self) private var model
@@ -49,7 +47,6 @@ struct ConnectedAppsView: View {
                 asked: asked,
                 // Only what it reads: the bar's Sync now holds it
                 reload: { [data, model] in await data.loadConnectedApps(model, joining: false) },
-                onHowItWorks: onHowItWorks,
                 onOpenPass: onOpenPass
             )
         } else if data.connectedAppsFailed {

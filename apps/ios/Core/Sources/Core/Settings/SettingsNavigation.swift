@@ -10,8 +10,6 @@ public struct SettingsNavigation: Equatable, Sendable {
         case section(SettingsSection)
         /// An acknowledgement's licence, over Acknowledgements.
         case licence(String)
-        /// How it works, over Connected apps.
-        case howItWorks
         /// An opened pass's own page, over Connected apps in every pose
         case pass(String)
     }
@@ -19,7 +17,6 @@ public struct SettingsNavigation: Equatable, Sendable {
     public private(set) var pushed: SettingsSection?
     public private(set) var selected: SettingsSection?
     public private(set) var licence: String?
-    public private(set) var howItWorks = false
     public private(set) var pass: String?
     /// The card Connected apps opens on, asked from elsewhere (Home's sync
     /// note: the web's `?app=`); the answer's own pick otherwise
@@ -38,7 +35,6 @@ public struct SettingsNavigation: Equatable, Sendable {
         pushed = section
         selected = section
         licence = nil
-        howItWorks = false
         pass = nil
         askedApp = nil
     }
@@ -54,11 +50,6 @@ public struct SettingsNavigation: Equatable, Sendable {
         licence = name
     }
 
-    public mutating func openHowItWorks() {
-        open(.connectedApps)
-        howItWorks = true
-    }
-
     /// `service`'s pass page over Connected apps
     public mutating func openPass(_ service: String) {
         open(.connectedApps)
@@ -70,8 +61,6 @@ public struct SettingsNavigation: Equatable, Sendable {
             licence = nil
         } else if pass != nil {
             pass = nil
-        } else if howItWorks {
-            howItWorks = false
         } else {
             pushed = nil
         }
@@ -82,7 +71,6 @@ public struct SettingsNavigation: Equatable, Sendable {
     /// (`pass`).
     public func page(split: Bool) -> Page? {
         if let licence { return .licence(licence) }
-        if howItWorks { return .howItWorks }
         if split { return selected.map(Page.section) }
         return pushed.map(Page.section)
     }
@@ -96,12 +84,12 @@ public struct SettingsNavigation: Equatable, Sendable {
 
     /// Whether Back goes to a place within Settings, an opened pass aside
     /// (its movement says when): open wide the list never leaves, so only
-    /// from a licence or How it works.
+    /// from a licence.
     public func goesBack(split: Bool) -> Bool {
-        if licence != nil || howItWorks { return true }
+        if licence != nil { return true }
         return !split && pushed != nil
     }
 
     /// A section over the list, with nothing over it.
-    public var isOneDeep: Bool { pushed != nil && licence == nil && !howItWorks && pass == nil }
+    public var isOneDeep: Bool { pushed != nil && licence == nil && pass == nil }
 }

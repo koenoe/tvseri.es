@@ -155,7 +155,6 @@ struct SettingsColumns: View {
             askedApp: navigation.askedApp,
             onOpen: { section in place.navigation.open(section) },
             onOpenConnectedApp: { card in place.navigation.openConnectedApp(card) },
-            onHowItWorks: { place.navigation.openHowItWorks() },
             // Pressed again on its way: back
             onOpenPass: { service in flight.turn(to: flight.target == service ? nil : service) },
             onClosePass: { flight.turn(to: nil) }

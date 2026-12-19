@@ -30,6 +30,9 @@ struct PassOpened<Face: View, Blocks: View>: View {
                             .padding(.bottom, Spacing.s32)
                     }
                     .scrollIndicators(.hidden)
+                    // The bar is empty here: no band across the window, what
+                    // scrolls off fades out itself (`PassUnderBar`)
+                    .scrollEdgeEffectHidden(true, for: .top)
                     .scrollPosition($position)
                     .onScrollPhaseChange { _, phase in if phase != .idle { flight?.takesScroll() } }
                     .onAppear { takeItsPlace(under: nil) }

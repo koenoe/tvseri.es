@@ -21,7 +21,6 @@ struct SettingsPageView: View, Equatable {
     let onOpen: (SettingsSection) -> Void
     /// Connected apps with a card open: a Your services row's ↗
     let onOpenConnectedApp: (String) -> Void
-    let onHowItWorks: () -> Void
     /// A pass's page over Connected apps
     let onOpenPass: (String) -> Void
     let onClosePass: () -> Void
@@ -49,7 +48,6 @@ struct SettingsPageView: View, Equatable {
             ConnectedAppsView(
                 data: data,
                 asked: askedApp,
-                onHowItWorks: { move(onHowItWorks) },
                 // The pass moves itself (`PassFlightDriver`)
                 onOpenPass: onOpenPass
             )
@@ -59,10 +57,6 @@ struct SettingsPageView: View, Equatable {
             YourDataView(episodes: identity?.episodesCount, data: data)
         case .section(.acknowledgements):
             AcknowledgementsView(onOpen: { item in move { onOpenLicence(item) } })
-        case .howItWorks:
-            if let page = data.connectedApps {
-                HowItWorksView(words: page.howItWorks, cards: page.cards)
-            }
         case let .licence(id):
             if let item = Acknowledgement.all.first(where: { $0.id == id }) {
                 LicenceView(item: item)

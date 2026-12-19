@@ -14,10 +14,13 @@ public enum InternalConsole {
 
     /// The network logger the transport records through. The auth server is
     /// never logged (token requests and answers carry the refresh token);
-    /// `Authorization` and token fields are redacted everywhere else.
+    /// nor are a service's link (its body is the streaming session) and the
+    /// Plex URL's answer (a secret). `Authorization` and token fields are
+    /// redacted everywhere else.
     public static func networkLogger(store: LoggerStore = .shared, authHost: String) -> NetworkLogger {
         var configuration = NetworkLogger.Configuration()
         configuration.excludedHosts = [authHost]
+        configuration.excludedURLs = ["*/me/connections/*/link", "*/me/plex/url"]
         configuration.sensitiveHeaders = ["Authorization"]
         configuration.sensitiveDataFields = ["access_token", "refresh_token", "accessToken", "refreshToken"]
         return NetworkLogger(store: store, configuration: configuration)

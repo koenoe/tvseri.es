@@ -5,7 +5,7 @@ import WebKit
 /// Connect, in the app: the service's own sign-in in a web view, under the
 /// server's words. Done is the toolbar's confirmation and the only moment
 /// the session is read and linked, so the member can pick their profile
-/// first; Close sends nothing. Back and Forward sit in the bottom bar, or
+/// first; Close before it sends nothing. Back and Forward sit in the bottom bar, or
 /// closed in the outer display's vertical bar (`sheetChrome(fullScreen:)`),
 /// nothing over the page. The page's store is in memory only and goes with the page.
 struct ConnectionSignInSheet: View {
@@ -112,6 +112,9 @@ struct ConnectionSignInSheet: View {
 
     private func finish() {
         guard let web else { return }
-        Task { await signIn.finish(model: model) { await web.jar() } }
+        Task {
+            let late = await signIn.finish(model: model) { await web.jar() }
+            if let late { onEnd(late) }
+        }
     }
 }

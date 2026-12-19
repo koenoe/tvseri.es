@@ -25,6 +25,9 @@ struct ConnectedAppsList: View {
     @Environment(\.passFlight) private var flight
     @Environment(\.redactionReasons) private var redaction
     @State private var hasGhostRows = false
+    /// The row already brought into view: not again as another tab or page
+    /// uncovers the list
+    @State private var brought: String?
     @State private var linking = ConnectionLinking()
     /// The welcome's cards past `shown`, unfolded
     @State private var expanded = false
@@ -64,6 +67,8 @@ struct ConnectedAppsList: View {
                 .task(id: askedIsPass) {
                     guard let asked else { return }
                     if askedIsPass { return onOpenPass(asked) }
+                    guard brought != asked else { return }
+                    brought = asked
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) {
                         proxy.scrollTo(asked, anchor: .top)
                     }

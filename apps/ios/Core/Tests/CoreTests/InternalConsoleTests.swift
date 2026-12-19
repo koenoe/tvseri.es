@@ -42,6 +42,22 @@ struct InternalConsoleTests {
         }
     }
 
+    @Test func itsLogHoldsNoStreamingSessionOrPlexURL() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let store = try LoggerStore(storeURL: URL(filePath: "/dev/null"), options: [.inMemory, .synchronous])
+        let logger = InternalConsole.networkLogger(store: store, authHost: FakeServer.authHost)
+        let transport = URLSessionTransport(configuration: StubURLProtocol.configuration(for: h.server), logger: logger)
+        let session = AuthSession(store: h.store, refresher: AuthServer(host: FakeServer.authHost, transport: transport))
+        let client = APIClient(host: FakeServer.apiHost, info: ClientInfo(version: "42"), session: session, transport: transport)
+
+        _ = try await client.post("/api/app/me/connections/netflix/link", json: ["value": "session-secret"])
+        _ = try await client.post("/api/app/me/plex/url")
+        _ = try await client.get("/api/app/me/connections/netflix")
+
+        #expect(try store.tasks().compactMap(\.url).map { URL(string: $0)?.path() } == ["/api/app/me/connections/netflix"])
+    }
+
     /// Every text the console could show for a task: URLs, headers, bodies.
     private static func everything(_ task: NetworkTaskEntity) -> String {
         [

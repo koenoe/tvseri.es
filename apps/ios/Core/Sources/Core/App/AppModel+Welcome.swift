@@ -35,12 +35,26 @@ extension AppModel {
 
     /// Finish setting up closed for good, or (Undo) opened again, as
     /// `setupClosed` already shows it on every screen: back as it was when
-    /// the write is refused
+    /// the write is refused. A quick Undo is sent once the close has landed,
+    /// never ahead of it, and the kept answers go: a launch before the next
+    /// read would open on the card as it was
     @discardableResult
     public func stampSetupClosed(_ closed: Bool) async -> Bool {
-        let stamped = await stampWelcome(["dismissed": closed])
-        if !stamped, setupClosed == closed { setupClosed = !closed }
-        return stamped
+        let before = setupStamp
+        let stamp = Task {
+            _ = await before?.value
+            return await stampWelcome(["dismissed": closed])
+        }
+        setupStamp = stamp
+        let stamped = await stamp.value
+        guard stamped else {
+            if setupClosed == closed { setupClosed = !closed }
+            return false
+        }
+        services.screens.remove(.homeMe(region: Locale.appRegion))
+        if let me { services.screens.remove(.profileOverview(username: me.username)) }
+        homeViewer.setupStamped(closed: closed)
+        return true
     }
 
     @discardableResult

@@ -447,7 +447,7 @@ describe('writes on behalf of a run (property)', () => {
 describe('the first sync’s How far back', () => {
   const linked = async () => getConnection(USER, 'netflix', true);
 
-  it('is kept from the first claim that asked: a day, or null for Everything', async () => {
+  it('is kept from the claim that asked: a day, or null for Everything', async () => {
     await fc.assert(
       fc.asyncProperty(fc.option(timeArb, { nil: null }), async (since) => {
         db.reset();
@@ -465,7 +465,7 @@ describe('the first sync’s How far back', () => {
     );
   });
 
-  it('never moves once kept, whatever a later claim asks', async () => {
+  it('is the day of the claim that runs, after one the queue refused', async () => {
     await fc.assert(
       fc.asyncProperty(
         timeArb,
@@ -480,7 +480,7 @@ describe('the first sync’s How far back', () => {
             { since: later },
             NOW,
           );
-          expect((await linked())?.firstSince).toBe(first);
+          expect((await linked())?.firstSince).toBe(later);
         },
       ),
       { numRuns: 20 },

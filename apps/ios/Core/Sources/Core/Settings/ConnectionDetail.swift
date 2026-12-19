@@ -5,8 +5,8 @@ import Foundation
 /// it, the newest entry the link read; the titles a sync won't match again
 /// and To review.
 public struct ConnectionDetail: Decodable, Sendable, Equatable {
-    /// A live pass's latest marks (spec §1.3): the page lists the first
-    /// `latestCount`. Last watched and the week ride on the pass's card.
+    /// A live pass's latest marks (spec §1.3). Last watched and the week
+    /// ride on the pass's card.
     public struct Activity: Decodable, Sendable, Equatable {
         public struct Mark: Decodable, Sendable, Equatable, Identifiable {
             /// `day-first`; its instant is what the week counts
@@ -30,8 +30,6 @@ public struct ConnectionDetail: Decodable, Sendable, Equatable {
             public let showMore: String
         }
 
-        /// How many of `marks` the page lists
-        public let latestCount: Int
         /// Newest first, each once
         public let marks: [Mark]
         public let words: Words
@@ -84,6 +82,25 @@ public struct ConnectionDetail: Decodable, Sendable, Equatable {
             let items = list.items.filter { $0.seriesId != seriesId || $0.title != title }
             next.notThisShow = items.isEmpty ? nil : NotThisShow(items: items, lede: list.lede, title: list.title, words: list.words)
         }
+        return next
+    }
+
+    /// Forget was refused: its row back where it stood in `before`, and only
+    /// that one; what the member changed since stays
+    public func restoring(_ item: NotThisShow.Item, from before: ConnectionDetail) -> ConnectionDetail {
+        guard let list = before.notThisShow else { return self }
+        let held = notThisShow?.items ?? []
+        var next = self
+        next.notThisShow = NotThisShow(items: list.items.filter { $0 == item || held.contains($0) }, lede: list.lede, title: list.title, words: list.words)
+        return next
+    }
+
+    /// A read that a write overtook: its news, with the lists as the member
+    /// has them now
+    public func keepingLists(of held: ConnectionDetail) -> ConnectionDetail {
+        var next = self
+        next.notThisShow = held.notThisShow
+        next.review = held.review
         return next
     }
 

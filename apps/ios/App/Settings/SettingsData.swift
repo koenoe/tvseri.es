@@ -55,6 +55,12 @@ final class SettingsData {
     /// with Try again (the web's `ProfilePage`), not a ghost for good.
     private(set) var meFailed = false
     @ObservationIgnored private var isRead = false
+    /// Writes on their way to an opened card's lists, and those done: a read
+    /// one of them overtook may not undo it
+    @ObservationIgnored private var writes: [String: (under: Int, done: Int)] = [:]
+    /// Connected apps' reads, by when they left: an older answer never
+    /// replaces a newer one's
+    @ObservationIgnored private var appsReads = (left: 0, shown: 0)
     /// Set by Settings as it opens: a read's logos come into memory first.
     @ObservationIgnored var logos: ServiceLogoWarm?
 
@@ -188,9 +194,7 @@ final class SettingsData {
 
 extension SettingsData {
     /// Connected apps as it opens and after each of its writes (`joining:
-    /// false`, never a read that left before the write landed). A service
-    /// the answer says isn't linked keeps no sign-in on the device: one
-    /// disconnected on the web is forgotten here too.
+    /// false`, never a read that left before the write landed).
     func loadConnectedApps(_ model: AppModel, joining: Bool = true) async {
         guard model.phase == .signedIn else { return }
         if connectedApps == nil, let kept = await model.restore(ConnectedApps.connectedApps) {
@@ -199,8 +203,12 @@ extension SettingsData {
         }
         // A write's read (`joining: false`): the services' rows follow it
         if !joining { servicesSyncStale = true }
+        appsReads.left += 1
+        let read = appsReads.left
         do {
             let page = try await model.loadConnectedApps(joining: joining)
+            guard read > appsReads.shown else { return }
+            appsReads.shown = read
             // An unchanged answer (a poll's 304) draws nothing
             if page != connectedApps {
                 await logos?(logos: page.cards.map(\.logo))
@@ -224,10 +232,14 @@ extension SettingsData {
             await landing()
             connectionDetails[service] = kept
         }
+        let before = writes[service]?.done ?? 0
         var read = try? await model.loadConnectionDetail(service, joining: joining)
         guard !Task.isCancelled else { return }
         await landing()
         let held = connectionDetails[service]
+        if let held, let written = writes[service], written.under > 0 || written.done != before {
+            read = read?.keepingLists(of: held)
+        }
         failed(service, read == nil && held == nil)
         // Emptied while Settings is up, To review keeps its end
         if let done = held?.review, done.isEmpty, read?.review == nil { read?.review = done }
@@ -304,8 +316,15 @@ extension SettingsData {
     }
 
     /// Forget was refused: the row comes back
-    func restore(_ detail: ConnectionDetail, service: String) {
-        connectionDetails[service] = detail
+    func restore(_ item: ConnectionDetail.NotThisShow.Item, from before: ConnectionDetail, service: String) {
+        connectionDetails[service] = connectionDetails[service]?.restoring(item, from: before)
+    }
+
+    func startsWrite(_ service: String) { writes[service, default: (0, 0)].under += 1 }
+
+    func endsWrite(_ service: String) {
+        writes[service]?.under -= 1
+        writes[service]?.done += 1
     }
 }
 

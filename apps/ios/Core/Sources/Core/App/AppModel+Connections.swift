@@ -165,14 +165,14 @@ extension AppModel {
         homeViewer.scheduleReloadAfterWrite(model: self)
     }
 
-    /// A link or a disconnect: the kept page is stale, and Home's Get
-    /// started and sync note read the links too.
     /// Your services changed on the server: the kept Streaming services
     /// page is stale
     private func servicesChanged() {
         services.screens.remove(Screen<SettingsServices>.settingsServices())
     }
 
+    /// A link or a disconnect: the kept page is stale, and Home's Get
+    /// started and sync note read the links too.
     private func connectionsChanged(_ service: String) {
         services.screens.remove(ConnectedApps.connectedApps)
         services.screens.remove(WelcomeHistory.screen)

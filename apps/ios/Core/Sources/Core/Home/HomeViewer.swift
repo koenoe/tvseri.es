@@ -341,6 +341,16 @@ public final class HomeViewer {
         HomeSlotHint.clear(from: defaults)
     }
 
+    /// Finish setting up closed, or open again: Home reads again when it
+    /// next shows, and a launch before that has no ghost of a closed one
+    func setupStamped(closed: Bool) {
+        answered = nil
+        guard closed, slotHint.hasSetup || slotHint.setupNext != nil else { return }
+        slotHint.hasSetup = false
+        slotHint.setupNext = nil
+        slotHint.save(to: defaults)
+    }
+
     /// Takes an answer, read when the store's clock said `since` (the
     /// device's copy: before any write of this launch). Every launch, return
     /// to the app and reload runs it, mostly with what Home already has, so

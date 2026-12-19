@@ -36,7 +36,9 @@ struct ConnectionReviewWriter {
     ) {
         guard data.connectionDetails[service]?.review != nil else { return }
         data.updateReview(service) { $0.closing(item) }
+        data.startsWrite(service)
         Task {
+            defer { data.endsWrite(service) }
             do throws(LoadError) {
                 let reply = try await send()
                 data.updateReview(service) { $0.settling(closed: reply.closed, open: reply.open, reopening: item.entries) }
@@ -52,7 +54,9 @@ struct ConnectionReviewWriter {
     /// answer counts off those not loaded too
     func skipAll(_ group: ConnectionReview.Group) {
         data.updateReview(service) { group.items.reduce($0) { $0.closing($1) } }
+        data.startsWrite(service)
         Task {
+            defer { data.endsWrite(service) }
             do throws(LoadError) {
                 let reply = try await model.dismissAllReview(service, group: group.id)
                 data.updateReview(service) { $0.skippingAll(group.id, closed: reply.closed) }

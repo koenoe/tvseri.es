@@ -52,7 +52,7 @@ public struct ConnectedApps: Decodable, Sendable, Equatable {
     /// The passes' stack (the server's `walletOf`): `cards` keep the order
     /// Streaming services shares, so the stack's own order rides apart
     public struct Wallet: Decodable, Sendable, Equatable {
-        /// The linked passes, Plex's `plex` included, as they were connected
+        /// The linked passes, Plex's `plex` included, in the member's order
         public let order: [String]
 
         public init(order: [String]) {

@@ -1,4 +1,4 @@
-import { appAsked } from '@/lib/connections/appNeedingYou';
+import { appAsked } from '@/lib/connections/appAsked';
 import type { AppBrand } from '@/lib/connections/services';
 
 /** The app the address names (`?app=`), as the browser has it now */

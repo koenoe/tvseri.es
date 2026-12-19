@@ -123,7 +123,7 @@ export function serviceStatusText(
 }
 
 /**
- * A pass's status line (`passes-spec` §4.1), the web's and the app's: a
+ * A row's status line in Your services, the web's and the app's: a
  * first sync under way says so, and a steady link leads with its last sync,
  * the profile after the moment (`at`, worded by the client). Otherwise the
  * card's words (`serviceStatusText`), the moment only while on.
@@ -181,15 +181,13 @@ export const passStateOf = (
 };
 
 /**
- * A service's status (`passes-spec` §4.1), its pass's and its row's in Your
- * services alike: the words, the moment, and the dot by `passDot`'s one
- * rule. `look`: the pass's own where it differs (the app's dimmed card for
- * a service it can't connect)
+ * A service's status on its row in Your services: the words, the moment,
+ * and the dot by `passDot`'s one rule. Its pass's own head words it in
+ * fewer (`serviceHeadOf`)
  */
 export function serviceStatusOf(
   service: ConnectedService,
   facts: StatusFacts | null,
-  look?: AppState,
 ): AppConnectionCard['status'] {
   const state = passStateOf(facts);
   const sync = facts?.sync ?? null;
@@ -201,7 +199,7 @@ export function serviceStatusOf(
       profile: facts?.profileName ?? null,
       stopped,
     }),
-    dot: passDot(look ?? serviceLook(state), {
+    dot: passDot(serviceLook(state), {
       need: state === 'signed-out',
       running: isSyncing(sync),
     }),

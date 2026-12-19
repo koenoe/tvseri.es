@@ -4,7 +4,7 @@ import PlexSkeleton from '@/components/connections/PlexSkeleton';
 import { RailPairingProvider } from '@/components/connections/rail/RailPairing';
 import { HowItWorksDialog } from '@/components/extension/HowItWorks';
 import StreamedSlot from '@/components/ui/StreamedSlot';
-import { appAsked } from '@/lib/connections/appNeedingYou';
+import { appAsked } from '@/lib/connections/appAsked';
 import { CONNECTIONS_LEDE } from '@/lib/connections/copy';
 import SectionErrorBoundary from '../_components/SectionErrorBoundary';
 import SectionHeader from '../_components/SectionHeader';

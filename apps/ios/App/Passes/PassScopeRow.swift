@@ -23,7 +23,7 @@ struct PassScopeRow: View {
     }
 
     private var shown: SyncScopeChoice {
-        pick ?? .since(since)
+        SyncScope.shown(pick, scope: scope, now: now)
     }
 
     private var since: Date {

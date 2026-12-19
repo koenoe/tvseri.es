@@ -213,9 +213,12 @@ export const claimSync = async (
             }),
             Key: key(userId, service),
             TableName: Resource.Connections.name,
-            // The first sync's How far back stays for the live pass's page
+            // The first sync's How far back stays for the live pass's page.
+            // Asked only while no run and no sync came before (`scopeOf`), so a
+            // claim the queue refused leaves nothing behind: the next one's day
+            // is the day read
             UpdateExpression: scope
-              ? 'SET syncRunId = :runId, firstSince = if_not_exists(firstSince, :since)'
+              ? 'SET syncRunId = :runId, firstSince = :since'
               : 'SET syncRunId = :runId',
           },
         },

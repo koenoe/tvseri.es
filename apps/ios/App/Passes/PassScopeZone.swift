@@ -110,9 +110,8 @@ struct PassScopeZone: View {
         .disabled(off)
     }
 
-    /// The choice as it reads: the member's, else the day first shown
     private var shown: SyncScopeChoice {
-        pick ?? .since(since)
+        SyncScope.shown(pick, scope: scope, now: now)
     }
 
     private var since: Date {

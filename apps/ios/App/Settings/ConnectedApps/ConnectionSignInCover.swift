@@ -44,7 +44,8 @@ struct ConnectionSignInCover: ViewModifier {
     /// The sign-in closed (its page's data went with it): a link reads the
     /// answer again; a session that ended under the link asks to sign in.
     private func ended(_ service: String, _ outcome: ConnectionSignIn.Outcome) {
-        linking.connecting = nil
+        // Not another service's, opened since a closed one's link landed
+        if linking.connecting?.id == service { linking.connecting = nil }
         switch outcome {
         case .linked:
             // The card stays open on its first sync's How far back and

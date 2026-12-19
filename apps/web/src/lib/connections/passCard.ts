@@ -61,7 +61,7 @@ const SYNC_NOW = 'Sync now';
 const REMOVE_TOO = 'Disconnect and remove from Your services';
 
 /**
- * How far back (`ServiceScopeRow`, `SinceDialog`), for a first sync still
+ * How far back (`ScopeZone`), for a first sync still
  * to start: the page's own table, with the words around it
  */
 const scopeOf = (

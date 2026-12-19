@@ -1,10 +1,7 @@
 import * as v from 'valibot';
 
 import { ConnectionServiceSchema } from '../connection-service';
-import {
-  ConnectionCookieSchema,
-  ConnectionStorageSchema,
-} from '../connections';
+import { ConnectionCookieSchema } from '../connections';
 import { AppConnectionReviewSchema } from './connectionReview';
 import {
   AppBrandColoursSchema,
@@ -519,7 +516,6 @@ export type AppConnectionCard = v.InferOutput<typeof AppConnectionCardSchema>;
  */
 export const AppConnectionLinkInputSchema = v.strictObject({
   cookies: v.array(ConnectionCookieSchema),
-  storage: v.optional(ConnectionStorageSchema),
 });
 
 /** The link's verdict. A refusal is an answer, not a failed request: `notice` says why */
@@ -718,8 +714,7 @@ export const AppWelcomeHistorySchema = v.strictObject({
   }),
   /**
    * The card that opens on its own: one just linked, waiting for its first
-   * sync. Settings' card that opens (`appNeedingYou`) differs on purpose:
-   * this step connects, it doesn't repair
+   * sync. Settings opens none on its own
    */
   opens: v.nullable(ConnectionServiceSchema),
   plex: v.nullable(AppPlexCardSchema),

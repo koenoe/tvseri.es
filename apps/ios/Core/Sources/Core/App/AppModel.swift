@@ -47,6 +47,8 @@ public final class AppModel {
     /// Set by the close itself, inside its animation; `stampSetupClosed`
     /// sends it
     public var setupClosed = false
+    /// The last close or Undo on its way: the next waits for it
+    @ObservationIgnored var setupStamp: Task<Bool, Never>?
     public internal(set) var signInError: SignInError?
     /// The viewer's series: every screen draws them from here, and every
     /// mark goes through it (`SeriesStore.press`).

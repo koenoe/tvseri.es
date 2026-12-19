@@ -32,6 +32,12 @@ public enum SyncScope {
         day(scope.first, now: now, scope: scope, calendar: calendar)
     }
 
+    /// The choice as it reads, and as Sync now sends it: the member's, else
+    /// the day first shown
+    public static func shown(_ pick: SyncScopeChoice?, scope: SinceScope, now: Date, calendar: Calendar = .current) -> SyncScopeChoice {
+        pick ?? .since(defaultSince(scope, now: now, calendar: calendar))
+    }
+
     /// The picker's quick days, each with its day
     public static func choices(_ scope: SinceScope, now: Date, calendar: Calendar = .current) -> [(choice: SinceScope.Choice, day: Date)] {
         scope.choices.map { ($0, day($0.back, now: now, scope: scope, calendar: calendar)) }

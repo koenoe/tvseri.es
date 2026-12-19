@@ -17,8 +17,7 @@ const MODULES = {
     import('@/components/extension/howItWorksWords'),
   'components/remote/keys': () => import('@/components/remote/keys'),
   'lib/account/usernameHint': () => import('@/lib/account/usernameHint'),
-  'lib/connections/appNeedingYou': () =>
-    import('@/lib/connections/appNeedingYou'),
+  'lib/connections/appAsked': () => import('@/lib/connections/appAsked'),
   'lib/connections/broughtInDays': () =>
     import('@/lib/connections/broughtInDays'),
   'lib/connections/cardWords': () => import('@/lib/connections/cardWords'),

@@ -62,7 +62,7 @@ export type ServiceStatuses = Readonly<
   Partial<Record<ConnectionService, LinkFacts | null>>
 >;
 
-/** In the page's order: the services, then Plex */
+/** The services in their own fixed order, then Plex */
 function appLines(
   plex: WebhookStatus | null,
   services: ServiceStatuses,

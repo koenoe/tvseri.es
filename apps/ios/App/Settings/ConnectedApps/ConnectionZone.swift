@@ -23,7 +23,9 @@ struct ConnectionZone: View {
                 now: now,
                 pick: data.scopePick(card.id),
                 isStarting: data.syncing.contains(card.id),
-                onSyncNow: { writer.syncNow(card, scope: data.scopePicks[card.id]) },
+                // A first sync always says from when: without a day the
+                // server reads the whole history
+                onSyncNow: { writer.syncNow(card, scope: card.scope.map { SyncScope.shown(data.scopePicks[card.id], scope: $0, now: now) }) },
                 onConnect: { onConnect(card) }
             )
         }

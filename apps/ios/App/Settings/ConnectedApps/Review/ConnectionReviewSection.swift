@@ -100,8 +100,10 @@ struct ConnectionReviewSection: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(groups) { group in
-                ReviewGroupView(group: group, review: review, writer: writer, picked: $picked, canSkipAll: (review.groups.first { $0.id == group.id }?.items.count ?? 0) > 1) {
-                    skippingAll = group
+                // The whole group, past the entries on show
+                let whole = review.groups.first { $0.id == group.id } ?? group
+                ReviewGroupView(group: group, review: review, writer: writer, picked: $picked, canSkipAll: whole.items.count > 1) {
+                    skippingAll = whole
                 }
                 .transition(.opacity)
             }

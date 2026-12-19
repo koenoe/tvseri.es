@@ -76,11 +76,13 @@ struct ConnectionWriter {
     func forget(_ item: ConnectionDetail.NotThisShow.Item, card: ConnectionCard) {
         guard let before = data.connectionDetails[card.id] else { return }
         data.forgot(item.seriesId, title: item.title, service: card.id)
+        data.startsWrite(card.id)
         Task {
+            defer { data.endsWrite(card.id) }
             do throws(LoadError) {
                 try await model.forgetNotThisShow(card.id, seriesId: item.seriesId, title: item.title)
             } catch {
-                data.restore(before, service: card.id)
+                data.restore(item, from: before, service: card.id)
                 failed(error)
             }
         }

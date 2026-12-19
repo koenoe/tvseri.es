@@ -237,6 +237,23 @@ struct ConnectedAppsTests {
         #expect(signIn.canFinish)
     }
 
+    /// Closed under the link, which lands all the same: the place hears it
+    @Test func aLinkThatLandsAfterCloseIsToldToThePlace() async throws {
+        let (h, model) = try await signedIn()
+        await answer(h)
+        let signIn = try netflix()
+
+        let late = await signIn.finish(model: model) {
+            // The jar is read before the request leaves; Close comes after
+            Task { signIn.cancel() }
+            return [Self.session]
+        }
+
+        #expect(signIn.outcome == .cancelled)
+        #expect(await links(h).count == 1)
+        #expect(late == .linked(profile: "Robin"))
+    }
+
     @Test func closingBeforeTheLinkSendsNothingThenOrLater() async throws {
         let (h, model) = try await signedIn()
         await answer(h)
@@ -281,7 +298,6 @@ struct ConnectedAppsTests {
     @Test func aLiveCardsActivityReadsWithItsMarks() throws {
         let detail = try Self.decoder.decode(ConnectionDetail.self, from: Contract.data("app/connection-detail/live.json"))
         let activity = try #require(detail.activity)
-        #expect(activity.marks.count >= activity.latestCount)
         #expect(activity.words.latest == "Latest Netflix marks")
         let first = try #require(activity.marks.first)
         #expect(first.at.style == .dayFirst)
@@ -304,7 +320,14 @@ struct ConnectedAppsTests {
         let detail = try Self.decoder.decode(ConnectionDetail.self, from: Contract.data("app/connection-detail/not-this-show.json"))
         let item = try #require(detail.notThisShow?.items.first)
         #expect(detail.forgetting(seriesId: item.seriesId, title: "other").notThisShow == detail.notThisShow)
-        #expect(detail.forgetting(seriesId: item.seriesId, title: item.title).notThisShow == nil)
+        let without = detail.forgetting(seriesId: item.seriesId, title: item.title)
+        #expect(without.notThisShow == nil)
+        // Refused, it's back, and what changed meanwhile stays
+        var since = without
+        since.review = nil
+        let back = since.restoring(item, from: detail)
+        #expect(back.notThisShow == detail.notThisShow)
+        #expect(back.review == nil)
     }
 
     /// The open card's detail is read again when a run lands or the link

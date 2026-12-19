@@ -371,9 +371,20 @@ final class PassFlightDriver {
         }
     }
 
-    /// Settings is gone or covered: nothing here moves or tells
+    /// Settings is gone or covered: nothing here moves or tells. What was on
+    /// its way is there at once, and said: stopped halfway, it stood there
+    /// when Settings came back
     func leaves() {
-        stop()
+        if link != nil {
+            stop()
+            flight.aim(at: flight.target, cut: true)
+            if let next = nextBar { bar = next }
+            nextBar = nil
+            publish(whole: true)
+            stand()
+            if tells { onTurn(target) }
+            tells = false
+        }
         onTurn = { _ in }
     }
 

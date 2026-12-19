@@ -50,13 +50,12 @@ export const POST = appRoute(
     if (!input.success || !signIn) {
       return appError('InvalidRequest', 400);
     }
-    const { cookies, storage } = input.output;
+    const { cookies } = input.output;
     try {
       const reply = await apiFetch('/me/connections/:service/link', {
         accessToken: viewer.accessToken,
         body: {
           cookies: cookies.filter((cookie) => isSignInCookie(service, cookie)),
-          ...(storage && { storage }),
           userAgent: signIn.userAgent,
         },
         method: 'POST',

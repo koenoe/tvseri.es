@@ -43,6 +43,15 @@ struct SyncScopeTests {
         #expect(SyncScope.defaultSince(try Self.scope(), now: Self.now, calendar: Self.london) == Self.day(2026, 8, 19))
     }
 
+    /// Nothing picked, Sync now still sends the day on the pass: without one
+    /// the server reads the whole history
+    @Test func theDayShownIsTheDaySent() throws {
+        let scope = try Self.scope()
+        #expect(SyncScope.shown(nil, scope: scope, now: Self.now, calendar: Self.london) == .since(Self.day(2026, 8, 19)))
+        #expect(SyncScope.shown(.everything, scope: scope, now: Self.now, calendar: Self.london) == .everything)
+        #expect(SyncScope.shown(.since(Self.day(2026, 2, 1)), scope: scope, now: Self.now, calendar: Self.london) == .since(Self.day(2026, 2, 1)))
+    }
+
     @Test func theQuickDaysAreAWeekAMonthThreeMonthsAndTheYearsStart() throws {
         let choices = SyncScope.choices(try Self.scope(), now: Self.now, calendar: Self.london)
 

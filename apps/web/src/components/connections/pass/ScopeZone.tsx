@@ -113,8 +113,9 @@ export default function ScopeZone({
   );
   const chosen = useCallback(
     (): SyncScopeChoice =>
-      choice ?? { kind: 'since', since: defaultSince(Date.now(), resumeFrom) },
-    [choice, resumeFrom],
+      // The day on the screen, also on a page left open past midnight
+      shown ?? { kind: 'since', since: defaultSince(Date.now(), resumeFrom) },
+    [resumeFrom, shown],
   );
   const chips = cn(
     'mt-3 grid grid-cols-2 gap-2 transition-opacity duration-180 @max-[280px]/pass:grid-cols-1 @min-[500px]/pass:grid-cols-[repeat(4,max-content)]',

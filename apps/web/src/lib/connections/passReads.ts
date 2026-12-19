@@ -114,11 +114,6 @@ export async function loadPassReads(
   };
 }
 
-/**
- * The linked services' statuses, read one per linked pass beside the page's
- * one list (a pass shows what the list doesn't carry), and each pass's
- * reads from it. A status that didn't answer is a pass without them.
- */
 /** A linked service's pass reads, from its status */
 export function loadServiceReads(
   service: ConnectionService,
@@ -128,6 +123,11 @@ export function loadServiceReads(
   return loadPassReads(name, copy.activityHeading, status, status.latest);
 }
 
+/**
+ * The linked services' statuses, read one per linked pass beside the page's
+ * one list (a pass shows what the list doesn't carry), and each pass's
+ * reads from it. A status that didn't answer is a pass without them.
+ */
 export async function loadLinkedReads(
   accessToken: string,
   linked: ReadonlyArray<ConnectionService>,

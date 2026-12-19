@@ -58,7 +58,15 @@ struct PlexPassBody: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onChange(of: plex.state) { isFresh = true }
+        .onChange(of: plex.state) { _, state in
+            isFresh = true
+            // Waiting again, there's a new URL: the pass and its page each
+            // hold one, and the other's made it
+            if state != .on, state != .paused {
+                url = nil
+                revealed = false
+            }
+        }
         .animation(.snappy(duration: 0.24), value: plex.create == nil)
         .animation(.snappy(duration: 0.24), value: detail?.activity == nil)
         .animation(.snappy(duration: 0.24), value: plex.steps.isEmpty)
@@ -126,7 +134,7 @@ struct PlexPassBody: View {
                 .passBlock(PassFace.plex, 0, rows: true)
                 .transition(.opacity)
         }
-        let expected = plex.lastWatched.map { _ in ConnectionDetail.Activity.placeholder(week: plex.week) }
+        let expected = detail != nil ? nil : plex.lastWatched.map { _ in ConnectionDetail.Activity.placeholder(week: plex.week) }
         if failed, expected != nil {
             PassPageFailed(id: PassFace.plex, part: PassEarlier.title, onRetry: onRetry)
         } else if let activity = detail == nil ? expected : detail?.activity, activity.marks.count > (plex.lastWatched == nil ? 0 : 1) {

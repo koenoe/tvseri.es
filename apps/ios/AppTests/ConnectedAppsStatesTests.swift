@@ -408,6 +408,34 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         #expect(data.failedDetails == [live.ids[1]])
     }
 
+    /// A read that left before a write answers after it: what the member
+    /// settled stays settled, under the write and once it's done
+    @Test(arguments: [false, true])
+    func aReadAWriteOvertookNeverUndoesIt(_ done: Bool) async throws {
+        let live = try Live(review: 60)
+        let id = live.ids[0]
+        let data = SettingsData()
+        let model = DemoServices.model(.signedIn, answers: [Self.list: try live.body, "\(Self.list)/\(id)": live.detail])
+        await model.refresh()
+        await data.loadConnectionDetail(model, service: id)
+        let review = try #require(data.connectionDetails[id]?.review)
+        let item = try #require(review.groups.lazy.compactMap(\.items.first).first)
+
+        await data.loadConnectionDetail(model, service: id, joining: false) {
+            // The read is in, not yet drawn: Skip goes first
+            data.updateReview(id) { $0.closing(item) }
+            data.startsWrite(id)
+            if done { data.endsWrite(id) }
+        }
+
+        #expect(data.connectionDetails[id]?.review == review.closing(item))
+        // The next read is the server's again
+        if done {
+            await data.loadConnectionDetail(model, service: id, joining: false)
+            #expect(data.connectionDetails[id]?.review == review)
+        }
+    }
+
     /// After a relaunch the first frame has the last answers: no grey
     /// passes to guess, nothing moves (owner, 19 Dec)
     @Test func aRelaunchOpensOnTheLastAnswers() async throws {

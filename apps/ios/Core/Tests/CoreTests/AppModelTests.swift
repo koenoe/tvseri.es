@@ -200,6 +200,32 @@ struct AppModelTests {
         #expect(try JSONDecoder().decode([String: Bool].self, from: stamp.httpBody ?? Data()) == ["usernameChosen": true])
     }
 
+    /// Undo straight after Close reaches the server after it, and leaves the
+    /// card open
+    @Test func aQuickUndoFollowsTheClose() async throws {
+        let h = Harness()
+        try await h.signIn()
+        let stamped = try Contract.data("app/welcome-stamped/seen.json")
+        let me = try Contract.data("app/me/member.json")
+        await h.server.answerAPI { request in
+            request.url?.path() == "/api/app/me/welcome" ? (200, [:], stamped) : (200, [:], me)
+        }
+        let model = h.model()
+        await model.refresh()
+
+        model.setupClosed = true
+        let close = Task { await model.stampSetupClosed(true) }
+        await Task.yield()
+        model.setupClosed = false
+        _ = await model.stampSetupClosed(false)
+        _ = await close.value
+
+        let stamps = try await h.server.requests.filter { $0.httpMethod == "PUT" }
+            .map { try JSONDecoder().decode([String: Bool].self, from: $0.httpBody ?? Data()) }
+        #expect(stamps == [["dismissed": true], ["dismissed": false]])
+        #expect(!model.setupClosed)
+    }
+
     @Test func theSignInOpensTheAuthServerForTheAppsClientAndHttpsCallback() async throws {
         let h = Harness()
         let model = h.model()

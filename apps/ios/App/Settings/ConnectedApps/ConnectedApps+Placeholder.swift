@@ -55,7 +55,7 @@ extension ConnectionDetail.Activity {
         let marks = times.enumerated().map { index, at in
             #"{"at":{"at":\#(at),"prefix":"","style":"day-first"},"code":"S01E01","episodeTitle":"Episode title","key":"\#(index)","poster":null,"seriesId":1,"title":"Series title"}"#
         }.joined(separator: ",")
-        return try! JSONDecoder().decode(Self.self, from: Data(#"{"latestCount":\#(times.count),"marks":[\#(marks)],"words":{"earlier":"Earlier","latest":"Latest","showMore":"Show more"}}"#.utf8))
+        return try! JSONDecoder().decode(Self.self, from: Data(#"{"marks":[\#(marks)],"words":{"earlier":"Earlier","latest":"Latest","showMore":"Show more"}}"#.utf8))
     }
 }
 

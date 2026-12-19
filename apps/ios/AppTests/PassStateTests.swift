@@ -568,6 +568,25 @@ extension WindowSuites {
             return card
         }
 
+        // MARK: Left on its way
+
+        /// Another tab over a pass on its way: it's there when Settings
+        /// comes back, and Settings' place knows
+        @Test func aPassLeftOnItsWayIsWhereItWent() {
+            let flight = PassFlightDriver()
+            flight.knows(["netflix", "prime"])
+            flight.show("netflix")
+            flight.leaves()
+            #expect(flight.settled == "netflix" && !flight.isBusy)
+
+            var told: [String?] = []
+            flight.onTurn = { told.append($0) }
+            flight.turn(to: nil)
+            flight.leaves()
+            #expect(flight.pages.isEmpty && flight.target == nil && !flight.isBusy)
+            #expect(told == [nil])
+        }
+
         // MARK: The poll
 
         /// One poll while a sync runs, under an opened pass too

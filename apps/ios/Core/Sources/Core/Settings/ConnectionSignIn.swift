@@ -52,35 +52,39 @@ public final class ConnectionSignIn {
 
     /// Done: the jar is read now and only now, and the service's session in
     /// it is linked. No session yet says so and leaves the page open.
-    public func finish(model: AppModel, jar: Jar) async {
-        guard canFinish else { return }
+    /// Returns a link the server made though the member closed the page
+    /// meanwhile: the place under it has to show it.
+    @discardableResult
+    public func finish(model: AppModel, jar: Jar) async -> Outcome? {
+        guard canFinish else { return nil }
         stage = .linking
         let session = ConnectionCookie.session(of: await jar(), domain: signIn.cookieDomain, sessionCookie: signIn.sessionCookie)
-        guard outcome == nil else { return }
+        guard outcome == nil else { return nil }
         guard let session else {
             stage = .refused(signIn.words.notSignedIn)
-            return
+            return nil
         }
         do {
             let reply = try await model.linkConnection(service, cookies: session)
-            guard outcome == nil else { return }
+            guard outcome == nil else { return reply.ok ? .linked(profile: reply.profile) : nil }
             if reply.ok {
                 outcome = .linked(profile: reply.profile)
             } else {
                 stage = .refused(reply.notice ?? unreachable)
             }
         } catch {
-            guard outcome == nil else { return }
+            guard outcome == nil else { return nil }
             if error.endedSession {
                 outcome = .failed(error)
             } else {
                 stage = .refused(unreachable)
             }
         }
+        return nil
     }
 
-    /// The member closed the sign-in before a link. Nothing was sent, and
-    /// the page's data goes with the page.
+    /// The member closed the sign-in, its page's data with it. A link
+    /// already on its way still lands (`finish` says so).
     public func cancel() {
         guard outcome == nil else { return }
         outcome = .cancelled

@@ -58,7 +58,8 @@ const keepHint = (setup: AppSetup | null) =>
  * Finish setting up with its close (`passes-spec` §1.9): the × closes setup
  * for good at once (`dismissWelcome`), the card leaving as what's under it
  * slides up on `move`, and a toast offers Undo, which brings the card back
- * as the gap opens. A close that didn't save puts the card back and says so.
+ * as the gap opens. A close or an Undo that didn't save puts the card back as
+ * it was and says so.
  * The next visit's first paint follows (`persistSetupHint`).
  */
 export default function SetupClosable({
@@ -98,7 +99,7 @@ export default function SetupClosable({
     setOpen(true);
     keepHint(setup);
   }, [setup]);
-  const close = useCallback(() => {
+  const leave = useCallback(() => {
     const node = card.current;
     if (node) {
       const rect = node.getBoundingClientRect();
@@ -110,11 +111,20 @@ export default function SetupClosable({
     }
     setOpen(false);
     keepHint(null);
+  }, []);
+  const close = useCallback(() => {
+    leave();
     const saved = dismissWelcome(true).catch(() => null);
     // After the close is in, so an early Undo never lands first
-    const undo = () => {
+    const undo = async () => {
       reopen();
-      void saved.then(() => dismissWelcome(false));
+      // A close that never saved leaves nothing to undo
+      if (!(await saved)?.ok) return;
+      const undone = await dismissWelcome(false).catch(() => null);
+      if (!undone?.ok) {
+        leave();
+        showToast({ title: SAVE_FAILED, tone: 'error' });
+      }
     };
     const toast = showToast({
       action: { label: setup.close.undo, onClick: undo },
@@ -126,7 +136,7 @@ export default function SetupClosable({
         showToast({ id: toast, title: SAVE_FAILED, tone: 'error' });
       }
     });
-  }, [reopen, setup]);
+  }, [leave, reopen, setup]);
   const exit = reduced ? FADE_OUT : LEAVE;
   const transition = open
     ? reduced

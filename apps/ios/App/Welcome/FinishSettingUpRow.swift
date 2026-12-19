@@ -146,11 +146,13 @@ struct FinishSettingUpRow: View {
     /// moves up, the toast offers Undo, the stamp is sent at once
     private func closeSetup(_ close: AppSetup.Close) {
         withAnimation(reduceMotion ? nil : PassMotion.move) { model.setupClosed = true }
-        toast?.show(close.toast, isError: false, undoLabel: close.undo) { [model, reduceMotion] in
+        toast?.show(close.toast, isError: false, undoLabel: close.undo) { [model, reduceMotion, toast] in
             withAnimation(reduceMotion ? nil : PassMotion.move) { model.setupClosed = false }
-            await model.stampSetupClosed(false)
+            if await !model.stampSetupClosed(false) { toast?.show(String(localized: .saveFailed), isError: true) }
         }
-        Task { await model.stampSetupClosed(true) }
+        Task {
+            if await !model.stampSetupClosed(true) { toast?.show(String(localized: .saveFailed), isError: true) }
+        }
     }
 }
 

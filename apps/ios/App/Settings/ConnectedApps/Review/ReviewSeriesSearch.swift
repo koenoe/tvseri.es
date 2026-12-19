@@ -13,6 +13,8 @@ struct ReviewSeriesSearch: View {
     @Environment(AppModel.self) private var model
 
     private enum Answer: Equatable {
+        /// The field is empty: nothing to say
+        case idle
         case searching
         case found([SearchResults.SeriesResult])
         case failed
@@ -36,6 +38,8 @@ struct ReviewSeriesSearch: View {
     @ViewBuilder
     private var results: some View {
         switch answer {
+        case .idle:
+            EmptyView()
         case .searching:
             line(words.searching)
         case .failed:
@@ -80,7 +84,10 @@ struct ReviewSeriesSearch: View {
 
     private func search() async {
         let text = query.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else { return }
+        guard !text.isEmpty else {
+            answer = .idle
+            return
+        }
         try? await Task.sleep(for: .milliseconds(250))
         guard !Task.isCancelled else { return }
         answer = .searching

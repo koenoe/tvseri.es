@@ -47,10 +47,11 @@ const link = (profile: string) =>
 
 /**
  * What linking again keeps: where the sync got to for the same profile (live
- * or left by Disconnect), the last sync only on a live one, the re-check's
+ * or left by Disconnect), the last sync and the first one's day only on a live one, the re-check's
  * matcher always
  */
 type Model = Readonly<{
+  firstSince?: number;
   live: boolean;
   profile: string | null;
   recheckedWith?: number;
@@ -74,6 +75,7 @@ describe('linking again (property)', () => {
             await link(step.profile);
             const same = model.profile === step.profile;
             model = {
+              firstSince: model.live && same ? model.firstSince : undefined,
               lastSyncedAt: model.live && same ? model.lastSyncedAt : null,
               live: true,
               profile: step.profile,
@@ -90,6 +92,7 @@ describe('linking again (property)', () => {
             db.seed('Connections', [
               {
                 ...item,
+                firstSince: NOW - 2 * step.at,
                 lastSyncedAt: NOW + step.at,
                 recheckedWith: step.matcher,
                 syncedThrough: NOW - step.at,
@@ -97,6 +100,7 @@ describe('linking again (property)', () => {
             ]);
             model = {
               ...model,
+              firstSince: NOW - 2 * step.at,
               lastSyncedAt: NOW + step.at,
               recheckedWith: step.matcher,
               syncedThrough: NOW - step.at,
@@ -116,6 +120,7 @@ describe('linking again (property)', () => {
           expect(connection?.profileId).toBe(model.profile);
           expect(connection?.syncedThrough ?? null).toBe(model.syncedThrough);
           expect(connection?.lastSyncedAt).toBe(model.lastSyncedAt);
+          expect(connection?.firstSince).toBe(model.firstSince);
           expect(connection?.recheckedWith).toBe(model.recheckedWith);
         }
       }),

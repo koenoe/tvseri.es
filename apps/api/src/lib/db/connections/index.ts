@@ -273,8 +273,9 @@ const latestPlayOf = (
 /**
  * Linking the same profile again keeps the sync position, so the next sync
  * doesn't re-read the whole history; after a Disconnect too, from its resume
- * point. Only a live connection keeps `lastSyncedAt`, so a fresh link gets
- * its one Sync now. A running sync loses its claim.
+ * point. Only a live connection keeps `lastSyncedAt` (and with it the first
+ * sync's How far back, the line on its pass), so a fresh link gets its one
+ * Sync now. A running sync loses its claim.
  */
 export const saveConnection = async (
   connection: NewConnection,
@@ -294,7 +295,10 @@ export const saveConnection = async (
             syncedThrough: previous.syncedThrough ?? null,
           }),
           ...(existing &&
-            sameProfile && { lastSyncedAt: existing.lastSyncedAt }),
+            sameProfile && {
+              firstSince: existing.firstSince,
+              lastSyncedAt: existing.lastSyncedAt,
+            }),
           // The plays already synced stay on the card, whatever the profile
           latestPlay: latestPlayOf(previous),
           // The review list outlives a relink and a Disconnect, and so does

@@ -168,7 +168,7 @@ extension AppServices {
         return AppServices(
             configuration: configuration,
             tokens: tokens,
-            snapshots: FileSnapshotStore.caches(),
+            snapshots: FileSnapshotStore.app(),
             traces: SessionTraces(urlCache: .shared, notifications: notifications, consoleLog: console),
             transport: URLSessionTransport(logger: logger),
             background: background,

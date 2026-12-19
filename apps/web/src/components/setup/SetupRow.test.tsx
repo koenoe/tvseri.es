@@ -6,6 +6,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react';
 import { SETUP_PARTS, type SetupStatus } from '@tvseri.es/schemas';
@@ -217,5 +218,26 @@ describe('SetupRow’s close', () => {
     expect(vi.mocked(showToast)).toHaveBeenLastCalledWith(
       expect.objectContaining({ title: SAVE_FAILED, tone: 'error' }),
     );
+  });
+
+  it('goes again, saying so, when the Undo didn’t save', async () => {
+    vi.mocked(dismissWelcome)
+      .mockResolvedValueOnce({ data: undefined, ok: true })
+      .mockRejectedValueOnce(new Error('offline'));
+    vi.mocked(showToast).mockClear();
+    draw(['services']);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Close Finish setting up' }),
+      );
+    });
+    const [[toast]] = vi.mocked(showToast).mock.calls as unknown as [
+      [{ action: { onClick: () => void } }],
+    ];
+    await act(async () => toast.action.onClick());
+    expect(vi.mocked(showToast)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: SAVE_FAILED, tone: 'error' }),
+    );
+    await waitFor(() => expect(card()).toBeNull());
   });
 });

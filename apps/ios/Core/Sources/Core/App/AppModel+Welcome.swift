@@ -42,7 +42,8 @@ extension AppModel {
     public func stampSetupClosed(_ closed: Bool) async -> Bool {
         let before = setupStamp
         let stamp = Task {
-            _ = await before?.value
+            // A close that never saved leaves nothing to undo
+            if await before?.value == false, !closed { return true }
             return await stampWelcome(["dismissed": closed])
         }
         setupStamp = stamp

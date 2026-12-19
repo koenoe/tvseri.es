@@ -32,6 +32,8 @@ struct LibraryIdentityDetails: View {
                     watchesOnExtra: identity == nil ? shown.watchesOnExtra : session.watchesOnExtra
                 )
                 .recordsSnapshotFrame("identity-watches-on")
+                // Its logos are taller than the lines above (owner, 19 Dec)
+                .padding(.top, Spacing.s8)
             }
             .placeholderPage(identity == nil)
             .ghostPulse(identity == nil && session.overviewError == nil)

@@ -75,8 +75,8 @@ struct SettingsSectionsTests {
         let synced = Date(timeIntervalSince1970: (disney.moment?.at ?? 0) / 1000)
         #expect(disney.words(now: synced, timeZone: .gmt) == "Last synced today")
 
-        // Plex keeps ×; a service that can't sync has no row
-        #expect(sync.rows.first { $0.card == "plex" }?.removable == true)
+        // Plex's too; a service that can't sync has no row
+        #expect(sync.rows.first { $0.card == "plex" }?.removable == false)
         let itvx = try #require(services.selected.first { $0.id == 41 })
         #expect(sync.row(for: itvx) == nil)
         #expect(sync.note.link == "connected apps")
@@ -91,9 +91,14 @@ struct SettingsSectionsTests {
 
     @Test func theNoteShowsOnlyWhileAServiceThatCanSyncIsListed() throws {
         var services = try decode(SettingsServices.self, "app/settings-services/member.json")
-        #expect(services.showsSyncNote)
+        #expect(services.showsSyncNote(nil))
         services.selected = services.selected.filter { $0.connection == nil }
-        #expect(!services.showsSyncNote)
+        #expect(!services.showsSyncNote(nil))
+        // Plex alone: its row says so
+        let sync = try decode(ServicesSync.self, "app/settings-services-sync/synced.json")
+        let plex = try #require(sync.rows.first { $0.card == "plex" })
+        services.selected = [service(plex.id, "Plex")]
+        #expect(services.showsSyncNote(sync))
     }
 
     @Test func aWorkedUsernameHintReadsAsTheServerWordsIt() throws {

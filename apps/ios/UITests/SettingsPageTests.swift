@@ -9,6 +9,24 @@ final class SettingsPageTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// Beside the sidebar the gear is drawn on its card and its button lies
+    /// in the page's bar over it: a finger on the one reaches the other
+    @MainActor
+    func testTheSidebarsGearOpensSettings() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-TVSDemo", "signedIn"]
+        app.launch()
+        try turnWide(app)
+        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 30))
+        app.buttons["Library"].tap()
+        let gear = app.buttons["library-settings"].firstMatch
+        XCTAssertTrue(gear.waitForExistence(timeout: 10), "no gear")
+        sleep(1)
+        try shoot("gear-wide")
+        gear.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(row("Your data", in: app).waitForExistence(timeout: 10), "the gear opened no Settings")
+    }
+
     @MainActor
     func testBackGoesOneStepAtATimeAndTheTabLeaves() throws {
         XCUIDevice.shared.orientation = .portrait

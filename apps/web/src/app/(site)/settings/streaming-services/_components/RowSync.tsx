@@ -249,7 +249,7 @@ function SyncAction({
   if (fact?.linked) {
     // Connected: it stays while it syncs; its card is where that changes
     const label = ROW_SYNC_WORDS.manage(name);
-    const manage = (
+    return (
       <Link
         aria-label={label}
         className={MANAGE_CLASS}
@@ -259,16 +259,6 @@ function SyncAction({
       >
         <Icon glyph={externalGlyph} size={16} />
       </Link>
-    );
-    // Plex's row is its free catalogue, not the media server: ↗ to the
-    // card, and × stays
-    return service === 'plex' ? (
-      <>
-        {manage}
-        <RemoveButton name={name} onRemove={onRemove} />
-      </>
-    ) : (
-      manage
     );
   }
   // Not linked (or its status didn't load): removable, as any service

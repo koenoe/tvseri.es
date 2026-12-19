@@ -130,13 +130,29 @@ extension WindowSuites {
                     #expect(abs(frame.minX - today) < 0.5, "\(name): Settings at x \(frame.minX), today \(today)")
                     let bar = ToolbarItems.shown(in: window).map(\.label)
                     #expect(bar.contains("Settings"), "\(name): Settings not a bar item: \(bar)")
+                    // Its circle, on the menu's card but closed, where the
+                    // menu's own bar slides with it (owner, 19 Dec)
+                    if pose.name != SnapshotWindow.closed.name {
+                        let circle = try #require(SnapshotFrames.frames["library-settings-gear"])
+                        print("SETTINGS-CIRCLE \(name): \(circle)")
+                        #expect(abs(circle.midX - frame.midX) < 1 && abs(circle.midY - button.midY) < 1, "\(name): the circle at \(circle), its button at \(frame)")
+                    }
+                    try save(window, "library-settings-\(pose.name)")
                     // A tap at its centre: the control there is Settings'.
                     let centre = CGPoint(x: frame.midX, y: frame.midY)
                     var hit = window.hitTest(centre, with: nil)
-                    while let view = hit, !(view is UIControl) { hit = view.superview }
-                    let control = try #require(hit as? UIControl, "\(name): nothing to tap at Settings' centre")
-                    control.sendActions(for: .touchUpInside)
-                    control.sendActions(for: .primaryActionTriggered)
+                    if pose.name == SnapshotWindow.closed.name {
+                        while let view = hit, !(view is UIControl) { hit = view.superview }
+                        let control = try #require(hit as? UIControl, "\(name): nothing to tap at Settings' centre")
+                        control.sendActions(for: .touchUpInside)
+                        control.sendActions(for: .primaryActionTriggered)
+                    } else {
+                        // The clear button is SwiftUI's own, no `UIControl`:
+                        // a finger's tap is `SettingsPageTests`'
+                        while let view = hit, !(view is UINavigationBar) { hit = view.superview }
+                        #expect(hit != nil, "\(name): Settings' centre isn't the bar's")
+                        #expect(gear.accessibilityActivate(), "\(name): Settings takes no press")
+                    }
                     #expect(await SnapshotWindow.frames(until: { opened.value >= 1 }, limit: 60), "\(name): Settings didn't open")
                 }
             }
@@ -415,6 +431,30 @@ extension WindowSuites {
             #expect(details.maxY + 14 <= 868 - Spacing.s12, "the details end at \(details.maxY)")
         }
 
+        /// The rule between the pages and the details has the same room above
+        /// and below it in every pose (owner, 19 Dec)
+        @Test func theMenusRuleSitsMidway() async throws {
+            for pose in SnapshotWindow.all {
+                let model = DemoServices.model(.signedIn)
+                await model.refresh()
+                SnapshotFrames.frames = [:]
+                SnapshotFrames.clearMounted()
+                let navigation = LibraryNavigation(selection: .watching)
+                let window = try SnapshotWindow.show(LibraryRoot(navigation: navigation).environment(model), in: pose)
+                defer { window.isHidden = true }
+                #expect(await SnapshotWindow.frames(until: { navigation.layout == LibraryNavigation.layout(for: pose.duoPose) }, limit: 400))
+                if pose.name != SnapshotWindow.wide.name { navigation.toggleMenu() }
+                #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["identity-since"] != nil }, limit: 400), "\(pose.name): no details")
+                _ = await SnapshotWindow.settle()
+                let last = try #require(SnapshotFrames.frames.filter { $0.key.hasPrefix("library-menu-row-") }.values.max { $0.maxY < $1.maxY })
+                let rule = try #require(SnapshotFrames.frames["library-identity-rule"])
+                let words = try #require(SnapshotFrames.frames["identity-since"])
+                let above = rule.minY - (last.maxY - LibraryMenuRow.verticalInset(pose.duoPose))
+                let below = words.minY + 4 - rule.maxY
+                #expect(abs(above - Spacing.s24) < 0.5 && abs(above - below) <= 1, "\(pose.name): \(above) above, \(below) below")
+            }
+        }
+
         /// Open wide the grid follows the sidebar (owner, 10 Dec): three
         /// across beside it, four with it closed.
         @Test func openWideTheGridFollowsTheSidebar() async throws {
@@ -591,11 +631,6 @@ extension WindowSuites {
                 for frame in 0..<40 {
                     await SnapshotWindow.frames(1)
                     if let gap = band() { drawn.append(("\(pass) \(frame)", gap)) }
-                    // Settings, while on screen, never leaves its corner.
-                    if let gear = AccessibilityTree.element(labelled: "Settings", in: window).map({ AccessibilityTree.frame(of: $0, in: window) }),
-                       gear.width > 1, window.bounds.intersects(gear), abs(gear.minX - 256) > 0.5 {
-                        misses.append("\(pass) \(frame): Settings at \(gear.minX)")
-                    }
                 }
                 await SnapshotWindow.frames(untilStill: { SnapshotFrames.frames["library-page-top"] })
                 await SnapshotWindow.frames(10)
@@ -603,6 +638,13 @@ extension WindowSuites {
                 let start = pass == "close" ? 0 : LibrarySidebarSurface.systemSidebarWidth
                 #expect(abs(page.minX - start) < 1, "\(pass): the page at rest from \(page.minX), not \(start)")
                 rest.append(try #require(band(), "\(pass): no page drawn at rest"))
+                // Settings comes with the card (owner, 19 Dec): its circle and
+                // its button meet in the corner
+                if pass == "open" {
+                    let gear = try #require(AccessibilityTree.element(labelled: "Settings", in: window).map { AccessibilityTree.frame(of: $0, in: window) })
+                    let circle = try #require(SnapshotFrames.frames["library-settings-gear"])
+                    #expect(abs(gear.minX - 256) < 0.5 && abs(circle.midX - gear.midX) < 1, "Settings at \(gear), its circle at \(circle)")
+                }
                 try save(window, "toggle-\(destination)-\(pass)")
             }
             let widest = rest.max() ?? 0

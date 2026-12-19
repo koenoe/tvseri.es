@@ -51,7 +51,7 @@ struct StreamingServicesView: View {
                 regionInSentence: page.region.inSentence,
                 sync: data.servicesSync,
                 syncPending: data.servicesSync == nil && !data.servicesSyncFailed,
-                note: page.showsSyncNote ? data.servicesSync?.note : nil,
+                note: page.showsSyncNote(data.servicesSync) ? data.servicesSync?.note : nil,
                 onChange: { save($0, toast: nil) },
                 onRemove: remove,
                 onOpenCard: onOpenCard,

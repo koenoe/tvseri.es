@@ -19,11 +19,13 @@ struct LibraryIdentityDetails: View {
             username: session.username,
             owner: session.isOwnProfile(model: model)
         )
-        VStack(alignment: .leading, spacing: Spacing.s16) {
+        // 24 to the words themselves: their line box has 4 above them
+        VStack(alignment: .leading, spacing: Spacing.s20) {
             Rectangle()
                 .fill(.white.opacity(0.08))
                 .frame(height: 1)
                 .accessibilityHidden(true)
+                .recordsSnapshotFrame("library-identity-rule")
             VStack(alignment: .leading, spacing: Spacing.s12) {
                 ProfileIdentityMetaLines(identity: shown)
                 ProfileWatchesOnRow(
@@ -40,7 +42,6 @@ struct LibraryIdentityDetails: View {
             .snapshotFramePrefix(identity == nil ? "placeholder-" : "")
         }
         .padding(.horizontal, Spacing.s12)
-        .padding(.top, Spacing.s8)
         .recordsSnapshotFrame("library-identity-details")
     }
 }

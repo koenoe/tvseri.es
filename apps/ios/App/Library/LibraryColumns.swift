@@ -51,7 +51,7 @@ struct LibraryColumns: View {
         // Only the menu button's toggle slides the column; a fold swaps
         // the form at once.
         SidebarColumns(present: present, hidden: navigation.panelHiddenWide) {
-            LibraryMenu(session: session, facts: facts)
+            menuWithSettings
                 .librarySidebar()
         } page: {
             LibraryShownPage(destination: navigation.shown, session: session, sidebarBeside: beside)
@@ -64,7 +64,7 @@ struct LibraryColumns: View {
         .onDisappear { onScreen = false }
         // Held tall: the menu over the page at about 60% of it, as Mail's.
         .librarySidePanel(isOpen: $navigation.isMenuOverPage, width: LibrarySidebarSurface.slideOverColumn) {
-            LibraryMenu(session: session, facts: facts)
+            menuWithSettings
         }
         // Closed, a member's: their menu sliding in over the page.
         .librarySidePanel(isOpen: closedPanel, width: LibrarySidebarSurface.systemSidebarWidth) {
@@ -82,9 +82,9 @@ struct LibraryColumns: View {
             // Before the pill: its item stays a moment after the sidebar
             // comes (`LibraryPillStep`), and after it Settings would start
             // mid-bar.
-            LibrarySettingsCorner.items(
+            LibrarySettingsCorner.item(
                 column: beside ? LibrarySidebarSurface.systemSidebarWidth : LibrarySidebarSurface.slideOverColumn,
-                isHidden: !(isOwner && signedIn && (beside || navigation.isMenuOverPage))
+                isHidden: !(hasSettings && (beside || navigation.isMenuOverPage))
             )
             LibraryIdentityPill.item(
                 session: session,
@@ -93,5 +93,15 @@ struct LibraryColumns: View {
             )
         }
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+    }
+
+    private var hasSettings: Bool { isOwner && signedIn }
+
+    /// The menu under the page's bar, Settings' circle on its card.
+    private var menuWithSettings: some View {
+        LibraryMenu(session: session, facts: facts)
+            .overlay(alignment: .topTrailing) {
+                if hasSettings { LibrarySettingsGear() }
+            }
     }
 }

@@ -66,8 +66,9 @@ extension Screen where Value == ServicesSync {
 
 extension SettingsServices {
     /// The note shows while one of the member's services can sync
-    /// (`connection`: the server's `pickedServiceOf`), Plex alone not.
-    public var showsSyncNote: Bool {
-        selected.contains { $0.connection != nil }
+    /// (`connection`: the server's `pickedServiceOf`), or Plex, known by
+    /// its row.
+    public func showsSyncNote(_ sync: ServicesSync?) -> Bool {
+        selected.contains { $0.connection != nil || sync?.row(for: $0) != nil }
     }
 }

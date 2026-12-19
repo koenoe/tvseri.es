@@ -46,6 +46,10 @@ final class LibraryNavigation {
     /// closed the menu is an overlay, so it starts hidden in every pose
     /// change and a pick puts it away (`menuOverPage`).
     private(set) var panelHiddenWide = false
+
+    /// Settings held down in the bar: its circle on the menu's card answers
+    /// (`LibrarySettingsGear`).
+    var settingsPressed = false
     /// Open wide, the identity pill's step in or out of the page's bar as
     /// the sidebar goes or comes (`LibraryPillStep`), set with the toggle so
     /// no frame shows the bar without it.

@@ -115,7 +115,7 @@ describe('GET /api/app/me/watch-providers/sync', () => {
     await expectContract('settings-services-sync', 'member', body);
   });
 
-  it('words a linked service’s line as its pass’s status, ↗ to its card in place of ×; Plex keeps ×', async () => {
+  it('words a linked service’s line as its pass’s status, ↗ to its card in place of ×, Plex’s too', async () => {
     const res = await readLinked([
       link({ profileName: 'Robin', service: 'netflix' }),
       link({ service: 'bbc', status: 'signed-out' }),
@@ -193,7 +193,7 @@ describe('GET /api/app/me/watch-providers/sync', () => {
         text: 'Receiving · last scrobble ',
       },
       manage: 'Manage Plex in Connected apps',
-      removable: true,
+      removable: false,
     });
     // Apple TV+ isn't in the list: not linked
     expect(row(350)).toMatchObject({ connect: 'Connect to sync', line: null });

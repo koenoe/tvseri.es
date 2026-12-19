@@ -97,7 +97,7 @@
         "text": "Receiving · last scrobble "
       },
       "manage": "Manage Plex in Connected apps",
-      "removable": true
+      "removable": false
     },
     {
       "card": "paramount",

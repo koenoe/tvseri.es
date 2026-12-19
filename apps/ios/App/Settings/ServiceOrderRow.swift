@@ -9,8 +9,7 @@ import SwiftUI
 ///
 /// A service that can sync (and TMDB's Plex) says where it stands under its
 /// name, as the server words it (the web's `RowSync`). Linked, it can't be
-/// removed here: ↗ opens its card in Connected apps (Plex keeps ×: the
-/// server sending scrobbles isn't Plex's catalogue). Not linked, Connect to
+/// removed here: ↗ opens its card in Connected apps. Not linked, Connect to
 /// sync sits beside ×.
 struct ServiceOrderRow: View {
     let service: StreamingService
@@ -39,8 +38,7 @@ struct ServiceOrderRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            // The glyph keeps the board's place (12 in) in a 30 pt target,
-            // so the place beside it gets a 28 pt one.
+            // The glyph keeps the board's place (12 in) in a 30 pt target
             GlyphIcon(glyph: .grip16)
                 .foregroundStyle(.white.opacity(lifted ? 0.8 : 0.5))
                 .padding(.trailing, 2)
@@ -160,10 +158,16 @@ struct ServiceOrderRow: View {
                 .kitFont(.meta, weight: .semibold)
                 .monospacedDigit()
                 .foregroundStyle(.white.opacity(0.6))
-                .frame(width: 18, alignment: .trailing)
-                .frame(width: 28, height: 44, alignment: .trailing)
+                // Two digits' room
+                .frame(width: 18, height: 44)
+                .padding(.leading, 4)
+                .padding(.trailing, 8)
                 .contentShape(.rect)
         }
+        // Midway between the dots and the logo, as the web's (owner, 19
+        // Dec): its target takes the row's gaps on both sides
+        .padding(.leading, -10)
+        .padding(.trailing, -8)
         .disabled(moves.isEmpty)
         .accessibilityLabel(Text(.moveService(service.name)))
     }

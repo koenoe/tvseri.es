@@ -78,8 +78,7 @@ type Props = Readonly<{
 /**
  * A service that can sync says where it stands under its name, and once
  * connected it can't be removed here: ↗ goes to its card (`RowSync`; TMDB's
- * Plex row links to the Plex card and stays removable). Focused, Space picks
- * the row up, the arrow keys move it, Space drops it, Escape puts it back.
+ * Plex row to the media server's). Focused, Space picks the row up, the arrow keys move it, Space drops it, Escape puts it back.
  */
 function ServiceRow({
   count,

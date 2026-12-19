@@ -34,9 +34,8 @@ const brandOf = (key: RowSyncKey): string =>
 
 /**
  * A row's line and actions, as the web's (`RowSync`): linked, its state and
- * ↗ to its card (Plex's row keeps ×: the server sending scrobbles doesn't
- * mean the member uses Plex's catalogue); not linked, Connect to sync
- * beside ×; a status that didn't load, nothing (a plain row)
+ * ↗ to its card in place of ×; not linked, Connect to sync beside ×; a
+ * status that didn't load, nothing (a plain row)
  */
 function syncRow(
   provider: WatchProvider,
@@ -76,7 +75,7 @@ function syncRow(
       text,
     },
     manage: ROW_SYNC_WORDS.manage(serviceName(provider)),
-    removable: key === 'plex',
+    removable: false,
   };
 }
 

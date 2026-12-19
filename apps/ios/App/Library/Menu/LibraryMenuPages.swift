@@ -12,6 +12,7 @@ struct LibraryMenuPages: View {
     let onSelect: (LibraryDestination) -> Void
 
     @Environment(LibraryNavigation.self) private var navigation
+    @Environment(\.pose) private var pose
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,7 +29,9 @@ struct LibraryMenuPages: View {
             }
             if signedIn {
                 LibraryIdentityDetails(session: session)
-                    .padding(.top, Spacing.s16)
+                    // The details' rule 24 under the last glyph's square,
+                    // as far as their words are under the rule (owner, 19 Dec)
+                    .padding(.top, Spacing.s24 - LibraryMenuRow.verticalInset(pose))
             }
         }
     }

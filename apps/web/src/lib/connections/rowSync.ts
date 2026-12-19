@@ -8,8 +8,8 @@ import type { PassDot } from '@/lib/connections/appState';
 
 /**
  * What a row can link to in Connected apps: a service that can sync, or the
- * media server (TMDB's Plex row). Plex stays removable: the server sending
- * scrobbles doesn't mean the member uses Plex's own catalogue.
+ * media server (TMDB's Plex row). Linked, neither can be removed from Your
+ * services: × beside ↗ on Plex's row alone read as a mistake (owner, 19 Dec).
  */
 export type RowSyncKey = ConnectionService | 'plex';
 
@@ -57,10 +57,10 @@ export const SYNCED_NOTE = {
   link: 'connected apps',
 } as const;
 
-/** A list shows the note while any of its services can sync */
+/** A list shows the note while any of its services can sync, Plex too */
 export const showsSyncedNote = (
   providers: ReadonlyArray<Readonly<{ id: number; name: string }>>,
-): boolean => providers.some((provider) => pickedServiceOf(provider) !== null);
+): boolean => providers.some((provider) => rowSyncKeyOf(provider) !== null);
 
 /**
  * A connectable service's line in Your services, read on the server from the

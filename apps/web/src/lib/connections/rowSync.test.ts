@@ -75,13 +75,9 @@ describe('a row’s key, region and note', () => {
     expect(shows('plex')).toBe(true);
   });
 
-  it('shows the note while any of the list’s services can sync, not for Plex alone', () => {
+  it('shows the note while any of the list’s services can sync, Plex too', () => {
     expect(showsSyncedNote([{ id: 8, name: 'Netflix' }])).toBe(true);
-    expect(
-      showsSyncedNote([
-        { id: 538, name: 'Plex' },
-        { id: 41, name: 'ITVX' },
-      ]),
-    ).toBe(false);
+    expect(showsSyncedNote([{ id: 538, name: 'Plex' }])).toBe(true);
+    expect(showsSyncedNote([{ id: 41, name: 'ITVX' }])).toBe(false);
   });
 });

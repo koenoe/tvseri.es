@@ -128,6 +128,7 @@ describe('ServicesEditor', () => {
     const PRIME = tmdb(9, 'Amazon Prime Video');
     const DISNEY = tmdb(337, 'Disney Plus');
     const CHANNEL_4 = tmdb(103, 'Channel 4');
+    const PLEX = tmdb(538, 'Plex');
     const BBC = tmdb(38, 'BBC iPlayer');
     const HBO = tmdb(1899, 'HBO Max');
 
@@ -154,7 +155,15 @@ describe('ServicesEditor', () => {
             browser="supported"
             detected={null}
             initialRegion={region}
-            initialSelected={[NETFLIX, PRIME, DISNEY, CHANNEL_4, BBC, HBO]}
+            initialSelected={[
+              NETFLIX,
+              PRIME,
+              DISNEY,
+              CHANNEL_4,
+              BBC,
+              HBO,
+              PLEX,
+            ]}
             providers={providers}
             syncFacts={Promise.resolve({
               bbc: linked({ text: 'Syncing' }),
@@ -168,6 +177,7 @@ describe('ServicesEditor', () => {
                 problem: true,
                 text: 'Signed out · reconnect',
               }),
+              plex: linked({ text: 'Receiving' }),
               prime: linked({ dot: 'running', text: 'Syncing · Robin' }),
             })}
           />,
@@ -249,6 +259,14 @@ describe('ServicesEditor', () => {
       expect(
         screen.getByRole('link', { name: 'Manage Disney+ in Connected apps' }),
       ).toBeDefined();
+    });
+
+    it('gives a connected media server’s Plex ↗ alone, as any connected service', async () => {
+      await show();
+      expect(
+        screen.getByRole('link', { name: 'Manage Plex in Connected apps' }),
+      ).toBeDefined();
+      expect(screen.queryByRole('button', { name: 'Remove Plex' })).toBeNull();
     });
 
     it('offers to connect one that isn’t, which can still be removed', async () => {

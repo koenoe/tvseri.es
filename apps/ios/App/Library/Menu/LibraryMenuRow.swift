@@ -13,6 +13,12 @@ struct LibraryMenuRow: View {
     @Environment(\.libraryIsOwner) private var isOwner
     @Environment(\.pose) private var pose
 
+    /// Above and below a row: held tall the whole menu shows, its last line
+    /// above the tab bar (owner, 19 Dec)
+    static func verticalInset(_ pose: Pose) -> CGFloat {
+        pose == .tall ? MenuRow.snugInset : MenuRow.inset
+    }
+
     var body: some View {
         Button(action: action) {
             MenuRowLabel(
@@ -21,9 +27,7 @@ struct LibraryMenuRow: View {
                 title: destination.title(isOwner: isOwner),
                 subtitle: nil,
                 selected: selected,
-                // Held tall the whole menu shows, its last line above the
-                // tab bar (owner, 19 Dec)
-                verticalInset: pose == .tall ? MenuRow.snugInset : MenuRow.inset,
+                verticalInset: Self.verticalInset(pose),
                 accessibilityValue: count.map { $0.formatted() } ?? ""
             ) {
                 if let count {

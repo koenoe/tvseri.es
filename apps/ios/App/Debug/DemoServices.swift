@@ -211,6 +211,8 @@ private struct DemoTransport: HTTPTransport {
             return (DemoSettingsData.region(request.httpBody), Self.response(url, 200))
         case ("GET", "/api/app/me/series-states"):
             return (DemoSeriesStates.answer(url), Self.response(url, 200))
+        case ("POST", "/passkey/options"):
+            return (DemoPasskeysData.signInOptions, Self.response(url, 200))
         case ("GET", "/api/app/me/passkeys"):
             return (DemoPasskeysData.list(), Self.response(url, 200))
         case ("POST", "/api/app/me/passkeys/options"):

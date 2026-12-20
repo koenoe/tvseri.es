@@ -6,6 +6,33 @@ extension AppModel {
     /// holds Apple back for long, and the passkey row still has its own.
     static let passkeyChallengeWait: TimeInterval = 1.5
 
+    /// How old a prepared challenge may be when a sheet opens with it: the
+    /// auth server takes it for five minutes, so the member has two left.
+    static let preparedChallengeLife: TimeInterval = 180
+
+    /// Asks for the passkey challenge as Apple's button comes on screen, so
+    /// the tap opens the sheet at once instead of waiting for the auth
+    /// server. The server keeps nothing for one, so an unused one is free.
+    public func prepareSignIn() async {
+        guard freshChallenge == nil else { return }
+        let askedAt = services.now()
+        guard let challenge = try? await services.authServer.passkeyOptions() else { return }
+        preparedChallenge = (challenge, askedAt)
+    }
+
+    private var freshChallenge: PasskeyChallenge? {
+        guard let preparedChallenge,
+              services.now().timeIntervalSince(preparedChallenge.askedAt) < Self.preparedChallengeLife
+        else { return nil }
+        return preparedChallenge.challenge
+    }
+
+    /// The prepared challenge, or a new one within `timeout`.
+    private func signInChallenge(timeout: TimeInterval = 10) async throws(RefreshFailure) -> PasskeyChallenge {
+        if let freshChallenge { return freshChallenge }
+        return try await services.authServer.passkeyOptions(timeout: timeout)
+    }
+
     /// Signs in with a saved passkey ("Use a passkey"): a challenge from the
     /// auth server, signed by the platform in `assert`, which hands back
     /// `nil` when the member closed its sheet (no error, as with Apple's) and
@@ -17,7 +44,7 @@ extension AppModel {
         let startedAt = services.now()
         let challenge: PasskeyChallenge
         do {
-            challenge = try await services.authServer.passkeyOptions()
+            challenge = try await signInChallenge()
         } catch {
             signInError = .unavailable
             return
@@ -42,7 +69,7 @@ extension AppModel {
         defer { isSigningIn = false }
         let startedAt = services.now()
         let nonce = AppleNonce()
-        let challenge = try? await services.authServer.passkeyOptions(timeout: Self.passkeyChallengeWait)
+        let challenge = try? await signInChallenge(timeout: Self.passkeyChallengeWait)
         let answer: NativeSignInAnswer?
         do {
             answer = try await present(NativeSignInRequest(appleNonce: nonce.hashed, passkey: challenge))
@@ -61,6 +88,8 @@ extension AppModel {
     }
 
     private func exchangePasskey(_ assertion: PasskeyAssertion, startedAt: Date) async {
+        // Single use: the next sheet needs its own.
+        preparedChallenge = nil
         do {
             try await beginSession(startedAt: startedAt) { server throws(RefreshFailure) in
                 try await server.exchangePasskey(assertion)

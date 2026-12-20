@@ -12,6 +12,9 @@ nonisolated enum DemoPasskeysData {
         Passkey(id: "c3R1Yi1wYXNza2V5LWFsZXgtaXBob25l", name: "iPhone", createdAt: "2026-10-03T18:20:00.000Z", lastUsedAt: "2026-11-11T08:15:00.000Z"),
     ]
 
+    /// The auth server's `POST /passkey/options`, a sign-in's challenge.
+    static let signInOptions = Data(#"{"challenge":"ZGVtb19jaGFsbGVuZ2VfZm9yX3NpZ25fX2lu","rpId":"tvseri.es"}"#.utf8)
+
     /// `GET /api/app/me/passkeys`.
     static func list(_ passkeys: [Passkey] = passkeys) -> Data {
         encode(Passkeys(canAdd: passkeys.count < 10, offer: false, passkeys: passkeys, words: .local))

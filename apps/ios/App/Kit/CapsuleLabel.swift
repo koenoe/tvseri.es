@@ -18,12 +18,17 @@ struct CapsuleLabel: View {
         self.size = size
     }
 
-    init(title: LocalizedStringResource, symbol: String, size: CapsuleSize = .sm) {
+    init(title: LocalizedStringResource, symbol: String, size: CapsuleSize = .sm, isLoading: Bool = false) {
         self.text = Text(title)
         self.glyph = nil
         self.symbol = symbol
         self.size = size
+        self.isLoading = isLoading
     }
+
+    /// Busy: a spinner in the icon's place, at its size, so nothing moves
+    /// (DESIGN.md, Loading).
+    private var isLoading = false
 
     /// A fact after the label in meta white/60 at 400 (the web's
     /// `MarkSingle` `FACT`: Finished's "4 seasons").
@@ -46,6 +51,10 @@ struct CapsuleLabel: View {
     var body: some View {
         HStack(spacing: gap ?? size.iconGap) {
             icon
+                .opacity(isLoading ? 0 : 1)
+                .overlay {
+                    if isLoading { ProgressView().controlSize(.mini) }
+                }
                 .accessibilityHidden(true)
             text
             if let fact, !fact.isEmpty {

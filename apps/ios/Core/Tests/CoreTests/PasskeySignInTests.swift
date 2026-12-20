@@ -198,6 +198,37 @@ struct PasskeySignInTests {
         #expect(form(of: sent)["provider"] == "passkey_native")
     }
 
+    /// Asked for as the button shows, the challenge is there at the tap: the
+    /// sheet opens on it with no wait, again after a closed sheet, and a new
+    /// one is asked for once it's used or too old.
+    @Test func aPreparedChallengeOpensTheSheetWithoutAskingAgain() async throws {
+        let h = Harness()
+        try await h.answerMe()
+        let model = h.model()
+        func asked() async -> Int {
+            await h.server.requests.count { $0.url?.path() == "/passkey/options" }
+        }
+
+        await model.prepareSignIn()
+        await model.prepareSignIn()
+        var shown: [PasskeyChallenge?] = []
+        await model.signInNatively { shown.append($0.passkey); return nil }
+        #expect(await asked() == 1)
+
+        h.clock.advance(by: 181)
+        await model.signInNatively { shown.append($0.passkey); return nil }
+        #expect(await asked() == 2)
+        #expect(shown.count == 2 && shown.allSatisfy { $0 != nil } && shown[0] != shown[1])
+
+        await model.prepareSignIn()
+        await model.signInWithPasskey { Self.assertion(for: $0) }
+        #expect(model.phase == .signedIn)
+        #expect(await asked() == 3)
+        await model.endSession()
+        await model.signInWithPasskey { _ in nil }
+        #expect(await asked() == 4)
+    }
+
     /// No challenge: the sheet still opens, with Apple alone, and signs in.
     @Test func withoutAChallengeTheApplePillOffersAppleAlone() async throws {
         let h = Harness()

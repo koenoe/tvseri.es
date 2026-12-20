@@ -41,6 +41,8 @@ public final class AppModel {
     public private(set) var memberFailure: PageFailure?
     public private(set) var notice: Notice?
     public internal(set) var isSigningIn = false
+    /// The passkey challenge asked for before the tap (`prepareSignIn()`).
+    @ObservationIgnored var preparedChallenge: (challenge: PasskeyChallenge, askedAt: Date)?
     /// The sign-in that made the account hasn't opened the welcome yet
     /// (`welcomeDue`, `welcomeOpened()`).
     public internal(set) var welcomePending = false

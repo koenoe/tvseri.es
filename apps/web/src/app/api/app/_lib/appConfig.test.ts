@@ -29,6 +29,7 @@ describe('readAppConfig', () => {
 
     expect(await readAppConfig()).toEqual({
       ...edited,
+      connections: { closed: [] },
       integrity: { mode: 'report' },
       settings: APP_CONFIG_DEFAULTS.settings,
       signIn: APP_CONFIG_DEFAULTS.signIn,

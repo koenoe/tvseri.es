@@ -36,6 +36,7 @@ export { FORBIDDEN_SCENE } from './errorScenes/forbidden';
 export { NOT_FOUND_SCENE } from './errorScenes/notFound';
 export { OFFLINE_SCENE } from './errorScenes/offline';
 export { SERVER_ERROR_SCENE } from './errorScenes/serverError';
+export { UPDATE_SCENE } from './errorScenes/update';
 export { genreLine } from './genres';
 export { HOME_MOMENTS_VERSION } from './homeMoments';
 export { WHATS_ON_NETWORKS, WHERE_SET_PLACES } from './homeToys';

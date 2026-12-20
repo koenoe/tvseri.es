@@ -78,6 +78,18 @@ export const AppScenesSchema = v.strictObject({
     scenes: v.array(AppSignInSceneSchema),
     secondaryAction: v.string(),
   }),
+  update: v.strictObject({
+    action: v.string(),
+    body: v.string(),
+    code: v.string(),
+    kicker: v.string(),
+    stills: v.array(
+      v.strictObject({
+        ...AppHeadlineStillSchema.entries,
+        backdrop: v.string(),
+      }),
+    ),
+  }),
 });
 
 export type AppScenes = v.InferOutput<typeof AppScenesSchema>;

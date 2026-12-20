@@ -58,6 +58,8 @@ public struct AppScenes: Decodable, Sendable, Equatable {
         public var phonePosition: String
         public var position: String
         public var quote: String?
+        /// The picture itself, for a still the app may not have (Update's).
+        public var backdrop: String?
 
         public init(
             credit: String,
@@ -66,8 +68,10 @@ public struct AppScenes: Decodable, Sendable, Equatable {
             id: String,
             phonePosition: String,
             position: String,
-            quote: String?
+            quote: String?,
+            backdrop: String? = nil
         ) {
+            self.backdrop = backdrop
             self.credit = credit
             self.ground = ground
             self.headline = headline
@@ -195,12 +199,30 @@ public struct AppScenes: Decodable, Sendable, Equatable {
         }
     }
 
+    /// The server no longer takes this build.
+    public struct UpdateScene: Decodable, Sendable, Equatable {
+        public var action: String
+        public var body: String
+        public var code: String
+        public var kicker: String
+        public var stills: [HeadlineStill]
+
+        public init(action: String, body: String, code: String, kicker: String, stills: [HeadlineStill]) {
+            self.action = action
+            self.body = body
+            self.code = code
+            self.kicker = kicker
+            self.stills = stills
+        }
+    }
+
     public var dataDown: StillScene
     public var forbidden: StillScene
     public var notFound: NotFoundScene
     public var offline: OfflineScene
     public var serverError: StillScene
     public var signIn: SignIn
+    public var update: UpdateScene
 
     public init(
         dataDown: StillScene,
@@ -208,7 +230,8 @@ public struct AppScenes: Decodable, Sendable, Equatable {
         notFound: NotFoundScene,
         offline: OfflineScene,
         serverError: StillScene,
-        signIn: SignIn
+        signIn: SignIn,
+        update: UpdateScene
     ) {
         self.dataDown = dataDown
         self.forbidden = forbidden
@@ -216,6 +239,7 @@ public struct AppScenes: Decodable, Sendable, Equatable {
         self.offline = offline
         self.serverError = serverError
         self.signIn = signIn
+        self.update = update
     }
 
     /// Raw bundled JSON bytes for offline snapshot fallback and Debug demo stubbing.

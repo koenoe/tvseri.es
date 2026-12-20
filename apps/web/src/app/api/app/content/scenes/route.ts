@@ -7,6 +7,7 @@ import {
   OFFLINE_SCENE,
   SERVER_ERROR_SCENE,
   SIGN_IN_SCENE,
+  UPDATE_SCENE,
 } from '@tvseri.es/constants';
 import type { AppScenes } from '@tvseri.es/schemas';
 
@@ -62,6 +63,13 @@ const SCENES: AppScenes = {
     primaryAction: SIGN_IN_SCENE.primaryAction,
     scenes: SIGN_IN_SCENE.scenes.map((scene) => ({ ...scene })),
     secondaryAction: SIGN_IN_SCENE.secondaryAction,
+  },
+  update: {
+    action: UPDATE_SCENE.action,
+    body: UPDATE_SCENE.body,
+    code: UPDATE_SCENE.code,
+    kicker: UPDATE_SCENE.kicker,
+    stills: UPDATE_SCENE.stills.map((still) => ({ ...still })),
   },
 };
 

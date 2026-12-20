@@ -82,12 +82,16 @@ struct ProfileOutNowLane: View {
                             .lineLimit(1)
 
                         if item.kind == .seasonComplete {
-                            HStack(spacing: Spacing.s8) {
+                            // The web's `fit="drop"`: the fact shows whole or not at all.
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: Spacing.s8) {
+                                    BadgePill(text: item.code, variant: .code(minWidth: 54, height: 22))
+                                    Text(item.cancelled ? "\(item.subtitle) · cancelled" : item.subtitle)
+                                        .kitFont(.caption, weight: .medium)
+                                        .foregroundStyle(.ghostless(.cyan))
+                                        .fixedSize(horizontal: true, vertical: false)
+                                }
                                 BadgePill(text: item.code, variant: .code(minWidth: 54, height: 22))
-                                Text(item.cancelled ? "\(item.subtitle) · cancelled" : item.subtitle)
-                                    .kitFont(.caption, weight: .medium)
-                                    .foregroundStyle(.ghostless(.cyan))
-                                    .lineLimit(1)
                             }
 
                             HStack(spacing: Spacing.s16) {
@@ -101,7 +105,8 @@ struct ProfileOutNowLane: View {
                                         .kitFont(.caption)
                                         .monospacedDigit()
                                         .foregroundStyle(.white.opacity(0.8))
-                                        .lineLimit(1)
+                                        // The track gives way, never the count (web `SeasonCompleteLine`).
+                                        .fixedSize(horizontal: true, vertical: false)
                                 }
                             }
                         } else {
@@ -131,7 +136,9 @@ struct ProfileOutNowLane: View {
             .buttonStyle(TileButton())
             .seriesZoomSource(route)
 
-            HStack(spacing: Spacing.s6) {
+            // Eye and ⋯ one size, as the web's pair; 12 apart so their 44 pt
+            // hit areas don't overlap.
+            HStack(spacing: Spacing.s12) {
                 CircleActionButton(
                     glyph: .eye16,
                     activeGlyph: .eyeFilled16,
@@ -142,7 +149,7 @@ struct ProfileOutNowLane: View {
                     toggleOutNowWatched(item, currentlyWatched: isWatched)
                 }
 
-                MoreCircleButton(accessibilityLabel: "More actions for \(item.title)") { frame in
+                MoreCircleButton(diameter: MoreCircleButton.compactDiameter, accessibilityLabel: "More actions for \(item.title)") { frame in
                     onOpenRemote(item.seriesId, item.title, item.poster, "", item.backdropColor, frame)
                 }
             }

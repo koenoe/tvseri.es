@@ -78,6 +78,11 @@ struct OverlayTransitions {
 /// leaving waits for it (the latest wins); a pose change re-forms the open
 /// overlay. The three slots are stored, never derived from the pose: a
 /// sheet binding computed from the pose wedged UIKit's dismissal on a fold.
+///
+/// A dismissal always ends. Closed under a system sheet that is leaving too
+/// (the web sign-in), SwiftUI dropped both signals, the card's completion and
+/// the sheet's `onDismiss`, and every later request waited for good (owner,
+/// 20 Dec). So each is given `leavingLimit`, well past its own animation.
 @MainActor
 @Observable
 final class OverlayPresenter<Target: DuoOverlay> {
@@ -92,6 +97,7 @@ final class OverlayPresenter<Target: DuoOverlay> {
     @ObservationIgnored var reduceMotion = false
 
     @ObservationIgnored private let transitions: OverlayTransitions
+    @ObservationIgnored private let leavingLimit: Duration
     /// The dismissal under way; its token keeps a late completion from
     /// ending a later one.
     @ObservationIgnored private var leaving: (surface: DuoPresentationSurface, token: Int)?
@@ -101,8 +107,9 @@ final class OverlayPresenter<Target: DuoOverlay> {
     @ObservationIgnored private var sheetOnScreen = false
     @ObservationIgnored private var hasLayout = false
 
-    init(transitions: OverlayTransitions = .swiftUI) {
+    init(transitions: OverlayTransitions = .swiftUI, leavingLimit: Duration = .seconds(1)) {
         self.transitions = transitions
+        self.leavingLimit = leavingLimit
     }
 
     /// The card or panel in the page, if one is up.
@@ -125,8 +132,7 @@ final class OverlayPresenter<Target: DuoOverlay> {
         get { sheetTarget }
         set {
             guard newValue == nil, sheetTarget != nil else { return }
-            token &+= 1
-            leaving = (.sheet, token)
+            startLeaving(.sheet)
             sheetTarget = nil
         }
     }
@@ -236,9 +242,7 @@ final class OverlayPresenter<Target: DuoOverlay> {
     }
 
     private func dismiss(_ shown: (target: Target, surface: DuoPresentationSurface), animation: Animation?) {
-        token &+= 1
-        let mine = token
-        leaving = (shown.surface, mine)
+        let mine = startLeaving(shown.surface)
         switch shown.surface {
         case .sheet:
             // A sheet UIKit never showed gets no `onDismiss`: once the
@@ -261,6 +265,18 @@ final class OverlayPresenter<Target: DuoOverlay> {
                 self?.finishLeaving(mine)
             })
         }
+    }
+
+    @discardableResult
+    private func startLeaving(_ surface: DuoPresentationSurface) -> Int {
+        token &+= 1
+        let mine = token
+        leaving = (surface, mine)
+        Task { [weak self, leavingLimit] in
+            try? await Task.sleep(for: leavingLimit)
+            self?.finishLeaving(mine)
+        }
+        return mine
     }
 
     private func finishLeaving(_ mine: Int) {

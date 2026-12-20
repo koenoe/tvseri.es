@@ -1,4 +1,3 @@
-import AuthenticationServices
 import SwiftUI
 import Testing
 import UIKit
@@ -53,37 +52,6 @@ extension WindowSuites {
             await SnapshotWindow.frames(until: { presenter.cardTarget == .second }, limit: 360)
             #expect(presenter.cardTarget == .second)
             #expect(!presenter.isDismissing)
-        }
-
-        /// The web sign-in over the other ways' sheet, closed: the platform
-        /// answers as it starts to leave, and the sheet under it is closed
-        /// on that answer. Closed at once, its dismissal never ended and
-        /// nothing opened again (owner on an iPhone, 20 Dec).
-        @Test func aSheetUnderTheWebSignInClosesAndOpensAgain() async throws {
-            let presenter = OverlayPresenter<Target>()
-            let window = try SnapshotWindow.show(host(presenter), in: SnapshotWindow.tall)
-            defer { window.isHidden = true }
-            let root = try #require(window.rootViewController)
-            for round in 1...2 {
-                presenter.open(.first)
-                #expect(await SnapshotWindow.frames(until: { root.presentedViewController?.isBeingPresented == false }, limit: 360), "round \(round): the sheet never came")
-                let web = UIViewController()
-                var answer: BrowserSheet.Completion?
-                let call = Task {
-                    try await BrowserSheet.open(URL(filePath: "/"), callback: .customScheme("tvseries")) { _, _, completion in
-                        answer = completion
-                        root.presentedViewController?.present(web, animated: true)
-                        return true
-                    }
-                }
-                #expect(await SnapshotWindow.frames(until: { web.viewIfLoaded?.window != nil && !web.isBeingPresented }, limit: 360))
-                web.dismiss(animated: true)
-                answer?(nil, ASWebAuthenticationSessionError(.canceledLogin))
-                #expect(try await call.value == nil)
-                #expect(web.presentingViewController == nil, "round \(round): answered with the web sheet still up")
-                presenter.close()
-                #expect(await SnapshotWindow.frames(until: { !presenter.isDismissing }, limit: 360), "round \(round): the sheet's close never ended")
-            }
         }
 
         /// Open wide a modal card, fitted (the no-scene Sign in's, 400 pt)

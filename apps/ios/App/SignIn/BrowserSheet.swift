@@ -9,11 +9,6 @@ import UIKit
 /// for the emailed code) the sheet closed and the call never answered, so
 /// every sign-in button stayed disabled (16 Dec). One sheet at a time, as
 /// `AuthorizationSheet`.
-///
-/// A call answers once its sheet has left the screen. The platform answers
-/// as the sheet starts to leave, and what asked then closes its own sheet
-/// under it: UIKit dropped that dismissal's end, and the shell's overlays
-/// waited for it for good, so nothing opened again (an iPhone, 20 Dec).
 @MainActor
 enum BrowserSheet {
     /// The platform's answer, as its completion handler gives it.
@@ -35,13 +30,11 @@ enum BrowserSheet {
         guard !waiting else { return nil }
         waiting = true
         defer { waiting = false }
-        let host = UIApplication.shared.activeKeyWindow?.topController
         return try await withCheckedThrowingContinuation { continuation in
             let answer = Answer(continuation)
             let started = start(url, callback) { url, error in
                 Task { @MainActor in
                     inFlight = nil
-                    await leaves(host)
                     answer.resume(url: url, error: error)
                 }
             }
@@ -49,15 +42,6 @@ enum BrowserSheet {
                 inFlight = nil
                 answer.resume(url: nil, error: nil)
             }
-        }
-    }
-
-    /// Waits for the sheet over `host` to go. The end of a dismissal that
-    /// isn't ours can't be observed, so it's looked for every frame, for 2 s
-    /// at most.
-    private static func leaves(_ host: UIViewController?) async {
-        for _ in 0..<120 where host?.presentedViewController != nil {
-            try? await Task.sleep(for: .milliseconds(16))
         }
     }
 

@@ -211,6 +211,26 @@ struct OverlayPresenterTests {
         #expect(closed.cardTarget == .history)
     }
 
+    /// Closed under a system sheet that's leaving too, SwiftUI drops the
+    /// card's completion and the sheet's `onDismiss` (the web sign-in, owner,
+    /// 20 Dec): the overlay still ends, and the next one opens.
+    @Test(arguments: [(Pose.tall, false), (.closed, false), (.wide, true)])
+    func aDismissalWhoseEndNeverComesStillEnds(pose: Pose, wide: Bool) async throws {
+        let presenter = OverlayPresenter<Target>(transitions: Animations().transitions, leavingLimit: .milliseconds(20))
+        presenter.syncLayout(pose: pose, wide: wide)
+        presenter.open(.remote)
+        presenter.sheetDidAppear()
+        presenter.close()
+        presenter.open(.history)
+        #expect(presenter.queued == .history, "it waits its turn first")
+
+        for _ in 0..<200 where presenter.isDismissing {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect((presenter.sheetTarget ?? presenter.inPageTarget) == .history)
+        #expect(presenter.queued == nil && !presenter.isDismissing)
+    }
+
     @Test func theLatestRequestMidDismissWins() {
         let animations = Animations()
         let closed = presenter(.closed, animations)

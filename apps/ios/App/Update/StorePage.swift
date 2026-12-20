@@ -1,8 +1,7 @@
 import Foundation
 
-/// Where "Update" goes. Until the App Store record exists, builds come from
-/// TestFlight, so its app is the way to update; with `TVSAppStoreID` set
-/// (Config/*.xcconfig) it is the App Store page.
+/// Where "Update" goes: the App Store page (`TVSAppStoreID`, from
+/// Config/*.xcconfig), or TestFlight for a build without one.
 enum StorePage {
     static var url: URL {
         if let id = Bundle.main.object(forInfoDictionaryKey: "TVSAppStoreID") as? String,

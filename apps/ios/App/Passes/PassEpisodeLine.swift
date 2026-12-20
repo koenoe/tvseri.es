@@ -35,6 +35,8 @@ struct PassCodeChip: View {
             .kitFont(.caption, weight: .semibold)
             .monospacedDigit()
             .foregroundStyle(.white)
+            // Whole, always: beside a name the row took a digit off it ("S02E…")
+            .fixedSize()
             .padding(.horizontal, 7)
             .frame(minHeight: 22)
             .background(.white.opacity(0.1), in: .rect(cornerRadius: 6))

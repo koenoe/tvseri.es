@@ -7,6 +7,7 @@ import { apiFetch } from '@/lib/api/client';
 import { loadPlexStatus } from '@/lib/connections/loadPlex';
 import { loadLinkedReads } from '@/lib/connections/passReads';
 import { loadPlexReads } from '@/lib/connections/plexPass';
+import { readAppConfig } from '../../_lib/appConfig';
 import { appRoute } from '../../_lib/appRoute';
 import { connectionsAnswer } from '../../_lib/settings/connectionsAnswer';
 
@@ -19,7 +20,8 @@ import { connectionsAnswer } from '../../_lib/settings/connectionsAnswer';
  * writes, and while a run is under way.
  */
 export const GET = appRoute(async (viewer): Promise<AppConnectedApps> => {
-  const [user, { connections, notThisShow }, plex] = await Promise.all([
+  const [config, user, { connections, notThisShow }, plex] = await Promise.all([
+    readAppConfig(),
     viewer.user(),
     apiFetch('/me/connections', {
       accessToken: viewer.accessToken,
@@ -45,5 +47,6 @@ export const GET = appRoute(async (viewer): Promise<AppConnectedApps> => {
     user?.role,
     { passes, plex: plexReads },
     notThisShow,
+    config.connections.closed,
   );
 });

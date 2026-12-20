@@ -44,6 +44,8 @@ struct BuildTests {
             "Name": "linked AppFunctionality",
             "UserID": "linked AppFunctionality",
             "OtherUserContent": "linked AppFunctionality",
+            // A connected streaming service's session, encrypted
+            "OtherDataTypes": "linked AppFunctionality",
             "CoarseLocation": "linked AppFunctionality",
             // App Attest's per-install key, kept without the account
             "DeviceID": "unlinked AppFunctionality",

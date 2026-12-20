@@ -76,6 +76,16 @@ export const walletAnswer = (
   return { front: wallet.front, order: [...wallet.order] };
 };
 
+/**
+ * The services the app offers, in their order: one closed for now
+ * (`connections.closed` in the app's config) only to who already has it
+ */
+export const openServices = (
+  order: ReadonlyArray<ConnectionService>,
+  closed: ReadonlyArray<string>,
+  linked: Readonly<{ has: (service: ConnectionService) => boolean }>,
+) => order.filter((id) => linked.has(id) || !closed.includes(id));
+
 /** The page's answer, from the member's services and their links */
 export function connectionsAnswer(
   /** The member's services (Your services), in their order */
@@ -92,12 +102,18 @@ export function connectionsAnswer(
   }> = { passes: {}, plex: null },
   /** Each service's remembered Not this series titles (the link list's) */
   notThisShow: Readonly<Partial<Record<ConnectionService, number>>> = {},
+  /** Services nobody can connect for now (the app's config) */
+  closed: ReadonlyArray<string> = [],
 ): AppConnectedApps {
   const linked = new Map(summaries.map((one) => [one.service, one]));
   const statuses: ServiceStatuses = Object.fromEntries(
     CONNECTION_SERVICES.map((id) => [id, factsOf(linked.get(id))]),
   );
-  const { order } = serviceOrder(statuses, providers);
+  const order = openServices(
+    serviceOrder(statuses, providers).order,
+    closed,
+    linked,
+  );
   const summary = connectedAppsSummary(plex, statuses);
   const moment = connectedAppsMoment(summary, plex);
   return {

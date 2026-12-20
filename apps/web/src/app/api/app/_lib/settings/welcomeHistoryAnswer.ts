@@ -22,6 +22,7 @@ import { unconnectableLine } from '@/lib/welcome/unconnectable';
 import {
   CARD_WORDS,
   MEDIA_SERVER_GROUP,
+  openServices,
   walletAnswer,
 } from './connectionsAnswer';
 
@@ -42,6 +43,7 @@ export const welcomeOrder = (
  * web folds at what fits the window.
  */
 export function welcomeHistoryAnswer({
+  closed = [],
   notThisShow = {},
   picked,
   plex,
@@ -49,6 +51,8 @@ export function welcomeHistoryAnswer({
   role,
   summaries,
 }: Readonly<{
+  /** Services nobody can connect for now (the app's config) */
+  closed?: ReadonlyArray<string>;
   /** Each service's remembered Not this series titles (the link list's) */
   notThisShow?: Readonly<Partial<Record<ConnectionService, number>>>;
   /** The member's services as saved, in their order */
@@ -65,7 +69,7 @@ export function welcomeHistoryAnswer({
 }>): AppWelcomeHistory {
   const copy = WELCOME_COPY.history;
   const linked = new Map(summaries.map((one) => [one.service, one]));
-  const order = welcomeOrder(picked);
+  const order = openServices(welcomeOrder(picked), closed, linked);
   const past = order.length - copy.shown;
   const opens = welcomeNeedingYou(order, (id) => factsOf(linked.get(id)));
   const cards = order.map((id) =>

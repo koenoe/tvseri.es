@@ -137,14 +137,32 @@ const INTEGRITY_DEFAULTS: v.InferOutput<typeof IntegritySchema> = {
 };
 
 /**
+ * The streaming services nobody can connect in the app for now, by their id
+ * (`netflix`, `prime`, …), for every member alike: their cards and the
+ * welcome's go, and the app's link is refused. A service someone already
+ * connected stays with them, to read and to disconnect; the website is not
+ * touched. Plain strings, not the services' own list: an id an older server
+ * doesn't know must not fail the record, which would reset its build gate.
+ */
+const ConnectionsSchema = v.object({
+  closed: v.array(v.pipe(v.string(), v.nonEmpty())),
+});
+
+/** Every service open */
+const CONNECTIONS_DEFAULTS: v.InferOutput<typeof ConnectionsSchema> = {
+  closed: [],
+};
+
+/**
  * The config record the server reads for the native apps. Not strict: it is
  * stored, so a field a newer writer saves must not break an older server
- * reading it. `settings`, `integrity` and `signIn` are optional with their defaults because a record
- * that fails the schema is read as the code defaults: a required field
+ * reading it. Everything but `builds` is optional with its defaults because a
+ * record that fails the schema is read as the code defaults: a required field
  * would reset a stored build gate saved before it existed.
  */
 export const AppConfigSchema = v.object({
   builds: v.object({ ios: BuildRangeSchema }),
+  connections: v.optional(ConnectionsSchema, CONNECTIONS_DEFAULTS),
   integrity: v.optional(IntegritySchema, INTEGRITY_DEFAULTS),
   settings: v.optional(SettingsSchema, SETTINGS_DEFAULTS),
   signIn: v.optional(SignInSchema, SIGN_IN_DEFAULTS),
@@ -155,6 +173,7 @@ export type AppConfig = v.InferOutput<typeof AppConfigSchema>;
 /** What `GET /config` answers until the record is edited, or when it fails the schema */
 export const APP_CONFIG_DEFAULTS: AppConfig = {
   builds: { ios: { minimum: 1, recommended: 1 } },
+  connections: CONNECTIONS_DEFAULTS,
   integrity: INTEGRITY_DEFAULTS,
   settings: SETTINGS_DEFAULTS,
   signIn: SIGN_IN_DEFAULTS,

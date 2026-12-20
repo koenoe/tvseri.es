@@ -172,6 +172,9 @@ struct PassLiveZone: View {
                 .monospacedDigit()
                 .foregroundStyle(.white.opacity(0.8))
                 .lineLimit(1)
+                // Beside the week on the closed Duo "Yesterday, 22:17" is a
+                // few points too long: smaller, never cut
+                .minimumScaleFactor(0.8)
                 .recordsSnapshotFrame("pass-face-when")
                 .accessibilityLabel(Text(verbatim: [last.heading, last.title, last.code, last.episodeTitle, line].compactMap(\.self).joined(separator: ", ")))
                 // Before the week beside it, whose days reach higher

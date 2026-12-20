@@ -7,6 +7,7 @@ import { apiFetch } from '@/lib/api/client';
 import { loadPlexStatus } from '@/lib/connections/loadPlex';
 import { loadLinkedReads } from '@/lib/connections/passReads';
 import { loadPlexReads } from '@/lib/connections/plexPass';
+import { readAppConfig } from '../../_lib/appConfig';
 import { appRoute } from '../../_lib/appRoute';
 import {
   welcomeHistoryAnswer,
@@ -21,7 +22,8 @@ import {
  */
 export const GET = appRoute(async (viewer): Promise<AppWelcomeHistory> => {
   const { accessToken } = viewer;
-  const [user, { connections, notThisShow }, plex] = await Promise.all([
+  const [config, user, { connections, notThisShow }, plex] = await Promise.all([
+    readAppConfig(),
     viewer.user(),
     apiFetch('/me/connections', {
       accessToken,
@@ -39,6 +41,7 @@ export const GET = appRoute(async (viewer): Promise<AppWelcomeHistory> => {
     loadPlexReads(plex),
   ]);
   return welcomeHistoryAnswer({
+    closed: config.connections.closed,
     notThisShow,
     picked,
     plex,

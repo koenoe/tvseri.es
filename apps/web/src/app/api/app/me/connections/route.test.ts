@@ -966,3 +966,36 @@ describe('GET /api/app/me/connections: Plex’s card', () => {
     expect(res.status).toBe(502);
   });
 });
+
+/** The app's config with these services closed */
+const closeServices = (...closed: string[]) =>
+  answerApiReads([/^\/config$/], () =>
+    Response.json({
+      builds: { ios: { minimum: 1, recommended: 1 } },
+      connections: { closed },
+    }),
+  );
+
+describe('a service closed for now (the app’s config)', () => {
+  const idsOf = async () => {
+    const body = (await (await read()).json()) as Readonly<{
+      cards: ReadonlyArray<Readonly<{ id: string }>>;
+    }>;
+    return body.cards.map(({ id }) => id);
+  };
+
+  it('has no card, for every member alike', async () => {
+    answerLinks([]);
+    const before = await idsOf();
+    closeServices('netflix');
+    expect(await idsOf()).toEqual(before.filter((id) => id !== 'netflix'));
+  });
+
+  it('keeps the card of a member who connected it, to disconnect', async () => {
+    answerLinks([netflix()]);
+    closeServices('netflix', 'prime');
+    const ids = await idsOf();
+    expect(ids).toContain('netflix');
+    expect(ids).not.toContain('prime');
+  });
+});

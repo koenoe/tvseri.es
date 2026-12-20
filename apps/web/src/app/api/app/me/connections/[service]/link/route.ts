@@ -9,6 +9,7 @@ import * as v from 'valibot';
 
 import { ApiError, apiFetch } from '@/lib/api/client';
 import { appSignIn } from '@/lib/connections/passCard';
+import { readAppConfig } from '../../../../_lib/appConfig';
 import { appError, appRoute } from '../../../../_lib/appRoute';
 
 import { linkRefusal } from '../../../../_lib/settings/connectionsAnswer';
@@ -29,7 +30,8 @@ type Context = Readonly<{ params: Promise<{ service: string }> }>;
  * signed in. The same proving read as the extension's link decides before
  * anything is stored. Only the service's own cookies go on; the sync reads
  * as the web view the session came from. A refusal is the link's verdict,
- * worded for the app.
+ * worded for the app. A service closed for now (the app's config) isn't
+ * there to link.
  */
 export const POST = appRoute(
   async (
@@ -39,6 +41,10 @@ export const POST = appRoute(
   ): Promise<AppConnectionLinkReply | Response> => {
     const { service } = await params;
     if (!v.is(ConnectionServiceSchema, service)) {
+      return appError('NotFound', 404);
+    }
+    const { connections } = await readAppConfig();
+    if (connections.closed.includes(service)) {
       return appError('NotFound', 404);
     }
     const input = v.safeParse(

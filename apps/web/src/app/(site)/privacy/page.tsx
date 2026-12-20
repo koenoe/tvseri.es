@@ -105,6 +105,14 @@ export default function PrivacyPage() {
             your account, and drop it after 400 days unused.
           </li>
           <li>
+            To connect a streaming service, you sign in on its own page in the
+            app. When you press Done, the app sends us that service’s session
+            once, over HTTPS: its cookies. Never your password, and nothing of
+            the sign-in stays on your iPhone. The sync reads your watch history
+            there and marks the episodes you finished; Disconnect deletes the
+            session at once.
+          </li>
+          <li>
             Crash and speed reports stay on your iPhone. The app has no
             analytics of its own.
           </li>

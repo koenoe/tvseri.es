@@ -50,6 +50,7 @@ describe('AppConfigSchema', () => {
   it('keeps a builds-only record’s builds and gives it the default settings and ways in', () => {
     expect(v.parse(AppConfigSchema, { builds: BUILDS })).toEqual({
       builds: BUILDS,
+      connections: { closed: [] },
       integrity: { mode: 'report' },
       settings: APP_CONFIG_DEFAULTS.settings,
       signIn: APP_CONFIG_DEFAULTS.signIn,
@@ -59,6 +60,7 @@ describe('AppConfigSchema', () => {
   it('accepts edited copy on a path of our own', () => {
     expect(v.parse(AppConfigSchema, withLinkPath('/import'))).toEqual({
       ...withLinkPath('/import'),
+      connections: { closed: [] },
       integrity: { mode: 'report' },
       signIn: APP_CONFIG_DEFAULTS.signIn,
     });
@@ -192,5 +194,18 @@ describe('AppConfigSchema signIn', () => {
     ['an empty line', [{ detail: '', id: 'code', label: 'Email' }]],
   ])('refuses %s, so an edit can’t save it', (_, ways) => {
     expect(v.safeParse(AppConfigSchema, withWays(ways)).success).toBe(false);
+  });
+});
+
+describe('AppConfigSchema connections', () => {
+  it('has every service open until a record closes one', () => {
+    expect(
+      v.parse(AppConfigSchema, { builds: BUILDS }).connections.closed,
+    ).toEqual([]);
+  });
+
+  it('keeps the record, and its build gate, with a service this server doesn’t know', () => {
+    const record = { builds: BUILDS, connections: { closed: ['later'] } };
+    expect(v.parse(AppConfigSchema, record)).toMatchObject(record);
   });
 });

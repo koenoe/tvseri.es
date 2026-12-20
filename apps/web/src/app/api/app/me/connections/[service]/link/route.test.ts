@@ -139,3 +139,20 @@ describe('POST /api/app/me/connections/:service/link', () => {
     expect((await link('disney', { cookies: [] })).status).toBe(400);
   });
 });
+
+describe('a service closed for now (the app’s config)', () => {
+  it('is refused, and nothing of the session goes on', async () => {
+    const posted = answerLink(() =>
+      Response.json({ ok: true, profile: 'Robin' }, { status: 201 }),
+    );
+    answerApiReads([/^\/config$/], () =>
+      Response.json({
+        builds: { ios: { minimum: 1, recommended: 1 } },
+        connections: { closed: ['netflix'] },
+      }),
+    );
+    const res = await link('netflix', { cookies: [NETFLIX_ID] });
+    expect(res.status).toBe(404);
+    expect(posted).toEqual([]);
+  });
+});

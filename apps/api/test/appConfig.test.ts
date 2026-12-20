@@ -24,6 +24,7 @@ const store = createAppConfigStore({
 /** A record as read back: a builds-only one gets the default settings, integrity mode and ways in */
 const read = (builds: unknown) => ({
   builds,
+  connections: APP_CONFIG_DEFAULTS.connections,
   integrity: APP_CONFIG_DEFAULTS.integrity,
   settings: APP_CONFIG_DEFAULTS.settings,
   signIn: APP_CONFIG_DEFAULTS.signIn,
@@ -69,6 +70,7 @@ describe('GET /config', () => {
 
     expect(await (await request('/config')).json()).toEqual({
       ...edited,
+      connections: APP_CONFIG_DEFAULTS.connections,
       integrity: APP_CONFIG_DEFAULTS.integrity,
       signIn: APP_CONFIG_DEFAULTS.signIn,
     });

@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "thunderbirds.jpg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

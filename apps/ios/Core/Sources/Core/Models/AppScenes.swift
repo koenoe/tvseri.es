@@ -299,7 +299,7 @@ public struct CSSObjectPosition: Sendable, Equatable {
     }
 }
 
-/// Stills that take turns (sign-in's, offline's), as a shuffled deck: every
+/// Stills that take turns (sign-in's, offline's, the update screen's), as a shuffled deck: every
 /// scene once before any repeats, kept across launches, and a fresh deck never opens on the scene just shown.
 /// A plain random pick only avoided back-to-back repeats, so with 12 scenes the
 /// same few kept coming round.
@@ -340,6 +340,7 @@ public struct SceneDeck: Codable, Equatable, Sendable {
     public enum Name: String, Sendable {
         case offline = "offlineSceneDeck.v1"
         case signIn = "signInSceneDeck.v1"
+        case update = "updateSceneDeck.v1"
     }
 
     /// The next scene from the deck kept in `defaults`, which it saves back.

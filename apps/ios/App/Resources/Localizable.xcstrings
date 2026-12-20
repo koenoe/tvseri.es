@@ -1837,14 +1837,98 @@
         }
       }
     },
-    "updateTitle": {
-      "comment": "Full screen when the server no longer accepts this build.",
+    "updateColumbo": {
+      "comment": "Update screen: the line on its Columbo still.",
       "extractionState": "manual",
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Update tvseri.es"
+            "value": "Just one more thing."
+          }
+        }
+      }
+    },
+    "updateKicker": {
+      "comment": "Update screen: beside S04E26, set in capitals.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update needed"
+          }
+        }
+      }
+    },
+    "updateKnightRider": {
+      "comment": "Update screen: the line on its KnightRider still.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Even KITT needs updates."
+          }
+        }
+      }
+    },
+    "updateMontyPython": {
+      "comment": "Update screen: the line on its MontyPython still.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "And now for something completely different."
+          }
+        }
+      }
+    },
+    "updatePrisoner": {
+      "comment": "Update screen: the line on its Prisoner still.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version’s number is up."
+          }
+        }
+      }
+    },
+    "updateQuantumLeap": {
+      "comment": "Update screen: the line on its QuantumLeap still.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leap to the new version."
+          }
+        }
+      }
+    },
+    "updateThunderbirds": {
+      "comment": "Update screen: the line on its Thunderbirds still.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new version is go."
+          }
+        }
+      }
+    },
+    "updateTwilightZone": {
+      "comment": "Update screen: the line on its TwilightZone still.",
+      "extractionState": "manual",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version is in another dimension."
           }
         }
       }

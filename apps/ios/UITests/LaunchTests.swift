@@ -130,7 +130,7 @@ final class LaunchTests: XCTestCase {
     func testA426ShowsOnlyTheUpdateScreen() {
         let app = launch("update")
 
-        XCTAssertTrue(app.staticTexts["Update tvseri.es"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["S04E26"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Update"].exists)
         XCTAssertFalse(app.buttons["Home"].exists)
         shoot("update")

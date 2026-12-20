@@ -9,3 +9,12 @@ extension UIApplication {
             .first
     }
 }
+
+extension UIWindow {
+    /// The controller on top, where the system puts a sheet of its own.
+    var topController: UIViewController? {
+        var top = rootViewController
+        while let next = top?.presentedViewController { top = next }
+        return top
+    }
+}

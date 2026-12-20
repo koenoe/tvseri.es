@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The one host every screen presents its overlays through, in the pose's
-/// form: held tall the system `.sheet`, closed the in-page
-/// `ClosedBottomCard`, open wide the screen's panels (popover, modal or
+/// form: held tall and on an upright iPhone the system `.sheet`, the Duo
+/// closed the in-page `ClosedBottomCard`, open wide the screen's panels (popover, modal or
 /// inspector). It keeps the `OverlayPresenter` in step with the pose and
 /// feeds it the sheet's real dismissal, and draws the screen's toast above
 /// the page unless a sheet or a full modal carries its own.
@@ -24,6 +24,7 @@ struct DuoOverlayHost<Target: DuoOverlay, Sheet: View, CardHeader: View, CardBod
 
     @Environment(\.pose) private var pose
     @Environment(\.kitWide) private var kitWide
+    @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.signInActions) private var signInActions
     @State private var signIn = SignInHandoff()
@@ -65,6 +66,7 @@ struct DuoOverlayHost<Target: DuoOverlay, Sheet: View, CardHeader: View, CardBod
             }
             .onChange(of: pose) { syncLayout() }
             .onChange(of: kitWide) { syncLayout() }
+            .onChange(of: barAtFoot) { syncLayout() }
             .onChange(of: reduceMotion) { _, reduce in presenter.reduceMotion = reduce }
             .onDisappear { presenter.settle() }
             // Sign-in asked from inside this host's overlay (a mark in the
@@ -78,8 +80,10 @@ struct DuoOverlayHost<Target: DuoOverlay, Sheet: View, CardHeader: View, CardBod
         presenter.sheetTarget != nil || presenter.inPageTarget?.wideForm == .modal
     }
 
+    private var barAtFoot: Bool { pose.tabBarAtFoot(windowSafeTop: windowSafeTop) }
+
     private func syncLayout() {
-        presenter.syncLayout(pose: pose, wide: kitWide, carry: carry)
+        presenter.syncLayout(pose: pose, wide: kitWide, barAtFoot: barAtFoot, carry: carry)
     }
 }
 

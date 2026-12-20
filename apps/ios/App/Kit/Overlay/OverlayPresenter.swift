@@ -3,9 +3,10 @@ import SwiftUI
 
 /// Where an overlay shows in the window's pose.
 nonisolated enum DuoPresentationSurface: Equatable, Sendable {
-    /// Held tall: the system `.sheet`.
+    /// Where the tab bar is at the foot (held tall, an upright iPhone
+    /// other than the Duo): the system `.sheet`, which covers it.
     case sheet
-    /// Closed: the bar-clearing `ClosedBottomCard` in the page.
+    /// The Duo closed: the `ClosedBottomCard`, clear of its vertical bar.
     case card
     /// Open wide: a panel in the page (popover, modal or inspector).
     case panel
@@ -37,9 +38,12 @@ protocol DuoOverlay: Identifiable, Equatable {
 
 extension DuoOverlay {
     /// The one pose-to-form rule every host follows. Wide by shape but not
-    /// by width (the closed display on its side) is still a card.
-    func surface(pose: Pose, wide: Bool) -> DuoPresentationSurface? {
-        switch pose {
+    /// by width (the closed display on its side) is still a card. The card
+    /// is only for the Duo's vertical bar: over a bar at the foot it floated
+    /// above the tabs, the page showing between (owner's 16 Pro Max, 20 Dec).
+    func surface(pose: Pose, wide: Bool, barAtFoot: Bool) -> DuoPresentationSurface? {
+        if barAtFoot { return .sheet }
+        return switch pose {
         case .tall: .sheet
         case .closed: .card
         case .wide:
@@ -93,6 +97,8 @@ final class OverlayPresenter<Target: DuoOverlay> {
     private(set) var queued: Target?
     private(set) var pose = Pose.tall
     private(set) var wide = false
+    /// The tab bar floats at the window's foot (`Pose.tabBarAtFoot`).
+    private(set) var barAtFoot = false
     /// Reduce Motion: the same steps, without animation.
     @ObservationIgnored var reduceMotion = false
 
@@ -144,7 +150,7 @@ final class OverlayPresenter<Target: DuoOverlay> {
             close()
             return
         }
-        guard let surface = target.surface(pose: pose, wide: wide) else { return }
+        guard let surface = target.surface(pose: pose, wide: wide, barAtFoot: barAtFoot) else { return }
         if leaving != nil {
             queued = target
             return
@@ -168,11 +174,12 @@ final class OverlayPresenter<Target: DuoOverlay> {
     /// one move; a sheet and an in-page form hand over once the one leaving
     /// has gone. `carry` maps the overlay to its live state (the episode
     /// the viewer stepped to).
-    func syncLayout(pose: Pose, wide: Bool, carry: ((Target) -> Target)? = nil) {
-        if hasLayout, pose == self.pose, wide == self.wide { return }
+    func syncLayout(pose: Pose, wide: Bool, barAtFoot: Bool = false, carry: ((Target) -> Target)? = nil) {
+        if hasLayout, pose == self.pose, wide == self.wide, barAtFoot == self.barAtFoot { return }
         hasLayout = true
         self.pose = pose
         self.wide = wide
+        self.barAtFoot = barAtFoot
 
         if leaving != nil {
             queued = queued.map { carry?($0) ?? $0 }
@@ -180,7 +187,7 @@ final class OverlayPresenter<Target: DuoOverlay> {
         }
         guard let shown else { return }
         let next = carry?(shown.target) ?? shown.target
-        guard let surface = next.surface(pose: pose, wide: wide) else {
+        guard let surface = next.surface(pose: pose, wide: wide, barAtFoot: barAtFoot) else {
             queued = nil
             dismiss(shown, animation: layoutMotion)
             return
@@ -284,7 +291,7 @@ final class OverlayPresenter<Target: DuoOverlay> {
         leaving = nil
         guard let next = queued else { return }
         queued = nil
-        guard let surface = next.surface(pose: pose, wide: wide) else { return }
+        guard let surface = next.surface(pose: pose, wide: wide, barAtFoot: barAtFoot) else { return }
         present(next, on: surface)
     }
 

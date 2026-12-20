@@ -110,8 +110,6 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
     @ViewBuilder let background: (Item, _ expanded: Bool) -> Background
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.pose) private var pose
-    @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.drawsSideBar) private var drawsSideBar
     @State private var expanded = false
     @State private var motion = ClosedCardMotion()
@@ -187,9 +185,6 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
         }
         // Extend to the physical bottom edge (matching native sheets and the
         // right vertical glass tab bar pill, 8 pt above the display bezel).
-        // Inside a tab where the tab bar floats at the foot (an upright
-        // iPhone other than the Duo) the bar draws over the tab's content,
-        // so the card stays above it instead.
         .ignoresSafeArea(.container, edges: ignoredEdges)
         .allowsHitTesting(item != nil)
         .onChange(of: item) { _, next in
@@ -301,15 +296,11 @@ struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background
     /// card, its fitted height was measured a bar's width narrow, and the
     /// wider content left the welcome's card 22 short of its foot (16 Dec).
     private var ignoredEdges: Edge.Set {
-        var edges: Edge.Set = keepsClearOfFootBar ? [] : .bottom
+        var edges: Edge.Set = .bottom
         if trailingBarInset != nil || !drawsSideBar {
             edges.formUnion(.horizontal)
         }
         return edges
-    }
-
-    private var keepsClearOfFootBar: Bool {
-        trailingBarInset == nil && pose.tabBarAtFoot(windowSafeTop: windowSafeTop)
     }
 
     private var trailingPadding: CGFloat {

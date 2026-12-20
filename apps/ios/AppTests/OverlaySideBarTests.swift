@@ -14,9 +14,9 @@ extension WindowSuites {
         /// The window's width less the cards' 8 pt margins.
         static let margin = Spacing.s8
 
-        /// In the welcome, closed, open wide and on an upright iPhone, the
-        /// card spans the window less its margins.
-        @Test(arguments: ["closed", "wide", "promax"])
+        /// In the welcome, closed and open wide, the card spans
+        /// the window less its margins.
+        @Test(arguments: ["closed", "wide"])
         func theWelcomeCardSpansTheWindow(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
             let model = DemoServices.model(.signedIn)

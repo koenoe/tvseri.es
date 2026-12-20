@@ -19,7 +19,8 @@ extension View {
     }
 
     /// Places partial sheets on the leading edge when the Duo is closed so the
-    /// right vertical tab bar remains clear, matching `Overlays · Panels`.
+    /// right vertical tab bar remains clear, matching `Overlays · Panels`;
+    /// an iPhone with its bar at the foot keeps the system's place.
     func duoSheetPlacement() -> some View {
         modifier(DuoSheetPlacement())
     }
@@ -27,10 +28,15 @@ extension View {
 
 private struct DuoSheetPlacement: ViewModifier {
     @Environment(\.pose) private var pose
+    @Environment(\.windowSafeTop) private var windowSafeTop
+
+    private var besideBar: Bool {
+        pose == .closed && !pose.tabBarAtFoot(windowSafeTop: windowSafeTop)
+    }
 
     func body(content: Content) -> some View {
         if #available(iOS 27.0, *) {
-            content.presentationPlacement(pose == .closed ? .leading : .automatic)
+            content.presentationPlacement(besideBar ? .leading : .automatic)
         } else {
             content
         }

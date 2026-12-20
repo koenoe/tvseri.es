@@ -99,12 +99,13 @@ extension WindowSuites {
             }
         }
 
-        /// The held-tall sheet measures only held tall, so its detent never
-        /// changes while the window turns or unfolds.
-        @Test func theCardMeasuresOnlyAsAHeldTallSheet() {
-            for pose in [Pose.closed, .tall, .wide] {
+        /// The sheet measures only where it is the form (held tall, an
+        /// upright iPhone), so its detent never changes while the window
+        /// turns or unfolds.
+        @Test func theCardMeasuresOnlyWhereItIsASheet() {
+            for (pose, safeTop, atFoot) in [(Pose.closed, CGFloat(0), false), (.closed, 62, true), (.tall, 84, true), (.wide, 0, false)] {
                 for isSheet in [true, false] {
-                    #expect(WelcomeSeriesCard.measuresAsSheet(pose: pose, isSheet: isSheet) == (pose == .tall && isSheet))
+                    #expect(WelcomeSeriesCard.measuresAsSheet(pose: pose, windowSafeTop: safeTop, isSheet: isSheet) == (atFoot && isSheet))
                 }
             }
         }

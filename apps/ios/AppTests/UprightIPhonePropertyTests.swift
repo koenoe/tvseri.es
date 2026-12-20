@@ -47,6 +47,27 @@ struct UprightIPhonePropertyTests {
         }
     }
 
+    /// Every overlay is the system's sheet over a bar at the foot, and the
+    /// in-page card only beside the Duo's (the synopsis floated above the
+    /// tabs on a 16 Pro Max, 20 Dec).
+    @Test func overlaysAreSheetsOverAFootBarAndCardsBesideTheDuos() {
+        struct Overlay: @MainActor DuoOverlay {
+            let wideForm: DuoWideForm
+            let id = 0
+            var cardStyle: ClosedCardStyle { ClosedCardStyle(sizing: .fit) }
+        }
+        for form in [DuoWideForm.popover, .modal, .inspector, .sheet, .none] {
+            for phone in Self.uprightPhones {
+                let pose = Pose(phone.size)
+                let presenter = OverlayPresenter<Overlay>()
+                presenter.syncLayout(pose: pose, wide: false, barAtFoot: pose.tabBarAtFoot(windowSafeTop: phone.safeTop))
+                presenter.open(Overlay(wideForm: form))
+                #expect(presenter.sheetTarget != nil && presenter.inPageTarget == nil, "\(phone.size) \(form): not a sheet")
+            }
+            #expect(Overlay(wideForm: form).surface(pose: .closed, wide: false, barAtFoot: false) == .card, "\(form): the Duo closed lost its card")
+        }
+    }
+
     /// The series hero's last block hangs 24 above a tab bar at the foot
     /// and 32 above the screen's foot beside the Duo's bar (dfdc8e0af: on
     /// an upright iPhone the hero hung from the screen's foot, under the

@@ -80,6 +80,7 @@ private struct SeriesContent: View {
     @Namespace private var episodes
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.kitWide) private var kitWide
 
     #if DEBUG
@@ -157,7 +158,12 @@ private struct SeriesContent: View {
                 // narrows, re-formed for the new width first.
                 if wasWide, !isWide, seasonPopoverOpen {
                     seasonPopoverOpen = false
-                    presentation.syncLayout(pose: pose, wide: isWide, carry: { liveEpisode($0) })
+                    presentation.syncLayout(
+                        pose: pose,
+                        wide: isWide,
+                        barAtFoot: pose.tabBarAtFoot(windowSafeTop: windowSafeTop),
+                        carry: { liveEpisode($0) }
+                    )
                     open(.season)
                 }
             }

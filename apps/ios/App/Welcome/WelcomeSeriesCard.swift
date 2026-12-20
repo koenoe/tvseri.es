@@ -43,6 +43,7 @@ struct WelcomeSeriesCard: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.pose) private var pose
+    @Environment(\.windowSafeTop) private var windowSafeTop
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.kitWide) private var kitWide
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -119,16 +120,17 @@ struct WelcomeSeriesCard: View {
         .task(id: tile.seriesId) { await load() }
     }
 
-    /// The card's height, measured only held tall: a turn or an unfold
+    /// The card's height, measured only where the sheet is the form (held
+    /// tall, an upright iPhone): a turn or an unfold
     /// moves the card to another form (`DuoOverlayHost`), and a detent
     /// changed while the sheet rotates held UIKit's layout for good
     /// (`bb710872a`).
     private var measuring: Binding<CGFloat>? {
-        Self.measuresAsSheet(pose: pose, isSheet: onClose == nil) ? $measuredHeight : nil
+        Self.measuresAsSheet(pose: pose, windowSafeTop: windowSafeTop, isSheet: onClose == nil) ? $measuredHeight : nil
     }
 
-    static func measuresAsSheet(pose: Pose, isSheet: Bool) -> Bool {
-        isSheet && pose == .tall
+    static func measuresAsSheet(pose: Pose, windowSafeTop: CGFloat, isSheet: Bool) -> Bool {
+        isSheet && pose.tabBarAtFoot(windowSafeTop: windowSafeTop)
     }
 
     /// The sheet's first detent: the ghost page in the stage's padding,

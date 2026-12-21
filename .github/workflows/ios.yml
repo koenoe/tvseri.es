@@ -8,7 +8,8 @@ name: iOS
 #
 # A PR runs it through e2e.yml (its `checks`, the required status, waits for
 # it); a push to main runs it here, so main's own state is checked too.
-# Releases go through Xcode Cloud, not here.
+# Releases are built by Xcode Cloud, which listens for pushes itself; the
+# testflight job starts the build when it misses one.
 
 on:
   workflow_call:
@@ -70,6 +71,30 @@ jobs:
           else
             echo "ios=false" >> "$GITHUB_OUTPUT"
           fi
+
+  # Beside the Xcode job, not after it: Xcode Cloud's own start doesn't wait
+  # for it either, and a build that can't compile fails there too
+  testflight:
+    needs: changes
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.ios == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The starter's own tests
+        run: node --test apps/ios/scripts/start-build.test.mjs
+
+      - name: Make sure this push has its TestFlight build
+        env:
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: node apps/ios/scripts/start-build.mjs
 
   # GitHub's Xcode 27 image (Xcode 27.0–27.2 on macOS 27, arm64): the
   # `macos-26` image stops at Xcode 26.x, whose SDK can't build for iOS 27.1

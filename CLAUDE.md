@@ -127,7 +127,7 @@ Every watched write stores where it came from (`source`, `WatchSource` in `packa
 
 A push to `main` deploys production (`deploy.yml`) after the same checks and Playwright suites as a PR (`gate.yml`, `e2e-suite.yml`). One deploy runs at a time and is never cancelled once running. Hotfix: cancel the push's run while it's still in e2e, then run the workflow by hand on `main` with `skip-e2e`.
 
-`ios.yml` checks the iOS app (`apps/ios`): Core's Swift tests and a simulator build, on macOS only when `apps/ios/` or `contract/` changed. A PR's required `checks` waits for it; deploys skip a change only under `apps/ios/`. The app ships through Xcode Cloud.
+`ios.yml` checks the iOS app (`apps/ios`): Core's Swift tests and a simulator build, on macOS only when `apps/ios/` or `contract/` changed. A PR's required `checks` waits for it; deploys skip a change only under `apps/ios/`. The app ships through Xcode Cloud, which listens for pushes to `main` itself; when it misses one, `ios.yml`'s `testflight` job starts the build (`apps/ios/scripts/start-build.mjs`).
 
 Domains: `www.tvseri.es` (Vercel, primary); `tvseri.es` redirects to www via CloudFront; previews at `www.pr-{n}.dev.tvseri.es`. `api.`, `auth.` and `dashboard.tvseri.es` are on AWS.
 

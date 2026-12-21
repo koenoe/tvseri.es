@@ -178,7 +178,9 @@ export default function OpenedPass({
         inert={shut}
         style={style}
       >
-        <div className="max-xl:contents xl:sticky xl:top-8 xl:h-[calc(100svh-64px)] xl:overflow-clip xl:rounded-[22px] xl:transition-[translate] xl:duration-300 xl:ease-out xl:header-floating:translate-y-16">
+        {/* Cut at the list's edge, not at the panel's own: the card comes out
+            from under the stack, across the gap, round corners and all */}
+        <div className="max-xl:contents xl:sticky xl:top-8 xl:h-[calc(100svh-64px)] xl:[clip-path:inset(-40px_-40px_-40px_-32px)] xl:transition-[translate] xl:duration-300 xl:ease-out xl:header-floating:translate-y-16">
           <div
             className="max-xl:contents xl:pass-opened xl:h-full xl:overflow-clip xl:rounded-[22px]"
             data-pass-mover=""

@@ -170,6 +170,14 @@ describe('passFlight', () => {
     expect(beside?.style.opacity).toBe('');
   });
 
+  it('at 1440, it stays while the first pass comes over it', () => {
+    stack(1440);
+    root.insertAdjacentHTML('afterend', '<div data-wallet-beside></div>');
+    flight.go('netflix');
+    const beside = document.querySelector<HTMLElement>('[data-wallet-beside]');
+    expect(beside?.style.opacity).toBe('1');
+  });
+
   it('a phone’s toolbar coming or going leaves a pass moving; another width lands it', () => {
     stack(390);
     flight.go('netflix');

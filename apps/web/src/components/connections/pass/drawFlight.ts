@@ -6,6 +6,7 @@ import {
   dropAt,
   textAt,
   uncutAt,
+  underAt,
 } from './flight';
 import { HEAD, type Parts, type Sheet } from './sheet';
 
@@ -111,7 +112,7 @@ export const drawWide = ({
   places,
   sheets,
 }: Readonly<{
-  /** Under the panel: gone while one is open, or it shows past its round corners */
+  /** Under the panel (`underAt`) */
   beside: ReadonlyArray<HTMLElement>;
   follows: ReadonlyArray<HTMLElement>;
   places: ReadonlyArray<HTMLElement>;
@@ -127,7 +128,7 @@ export const drawWide = ({
   });
   const furthest = Math.max(0, ...sheets.map(({ o }) => o.x));
   for (const element of beside) {
-    fade(element, textAt(furthest));
+    fade(element, underAt(furthest));
   }
   const last = places.at(-1);
   let shut = 0;

@@ -45,6 +45,9 @@ const smooth = (value: number) => {
 export const dropAt = (o: number) => clamp(o * 1.18);
 /** The title, the words, what lies under the stack: gone by 0.42 */
 export const textAt = (o: number) => clamp(1 - o * 2.4);
+/** What the panel comes to lie over from 1280: there until it's covered, gone
+    before the panel's round corners could let it through */
+export const underAt = (o: number) => clamp((0.97 - o) * 10);
 /** The head's own button, as its block is right below once open: gone by 0.33 */
 export const actionAt = (o: number) => clamp(1 - o * 3);
 /** The bar: in from half way */

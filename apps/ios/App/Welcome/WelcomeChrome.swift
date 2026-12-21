@@ -8,6 +8,12 @@ enum WelcomeLayout {
     /// `WelcomeTopChrome`) and a step's first line.
     static let stepTopPadding: CGFloat = Spacing.s16
 
+    /// How far the history step fades out above its foot
+    /// (`welcomeFootClear`), and the room under its last button: scrolled to
+    /// the end, it stands clear of the fade.
+    static let footFade: CGFloat = Spacing.s32
+    static let footFadeRoom: CGFloat = footFade + Spacing.s8
+
     /// The foot's search field: open wide it stops at 400, so it and
     /// Continue centre as one group under the content about as wide as the
     /// web's search (560), never the window's width (owner, 16 Dec); closed
@@ -164,7 +170,7 @@ extension View {
     }
 
     /// A step whose foot holds plain words (the history step's line): its
-    /// scroll fades out over the 32 above the foot and is gone under it, as
+    /// scroll fades out over the `footFade` above the foot and is gone under it, as
     /// the web's welcome masks its steps (`--welcome-clear`), so the line
     /// only ever sits on the cover's ground. The system's soft edge alone
     /// left a heading readable under it (w4, 17 Dec). Glass controls need
@@ -187,38 +193,29 @@ private struct WelcomeFootFrame: ViewModifier {
     }
 }
 
-/// The scroll's own numbers: its height and its bottom inset, the foot's
-/// bar included (a GeometryReader in the mask read no inset there)
+/// Measured from the foot up, so it ends at the bar in every pose: placed by
+/// the scroll's height, which leaves the bars out, it sat up to 16 too high
+/// and covered the step's last button (owner, 21 Dec).
 private struct WelcomeFootClear: ViewModifier {
-    @State private var room = Room()
-
-    private struct Room: Equatable {
-        var height: CGFloat = 0
-        var inset: CGFloat = 0
-    }
+    /// The scroll's bottom inset, the foot's bar included (a GeometryReader
+    /// in the mask read no inset there)
+    @State private var foot: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
-            .onScrollGeometryChange(for: Room.self) { Room(height: $0.containerSize.height, inset: $0.contentInsets.bottom) } action: { _, new in
-                room = new
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.bottom } action: { _, new in
+                foot = new
             }
             .mask {
-                if room.height > 0, room.inset > 0 {
-                    let foot = max(0, room.height - room.inset) / room.height
-                    LinearGradient(
-                        stops: [
-                            .init(color: .black, location: 0),
-                            .init(color: .black, location: max(0, foot - 32 / room.height)),
-                            .init(color: .clear, location: foot),
-                            .init(color: .clear, location: 1),
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .ignoresSafeArea()
-                } else {
-                    Color.black.ignoresSafeArea()
+                VStack(spacing: 0) {
+                    Color.black
+                    if foot > 0 {
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: WelcomeLayout.footFade)
+                        Color.clear.frame(height: foot)
+                    }
                 }
+                .ignoresSafeArea()
             }
     }
 }

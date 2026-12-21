@@ -27,7 +27,7 @@ struct WelcomeHistoryStep: View {
             }
             .padding(.horizontal, WelcomeLayout.horizontalInset(for: pose, kitWide: kitWide))
             .padding(.top, WelcomeLayout.stepTopPadding)
-            .padding(.bottom, Spacing.s24)
+            .padding(.bottom, WelcomeLayout.footFadeRoom)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }

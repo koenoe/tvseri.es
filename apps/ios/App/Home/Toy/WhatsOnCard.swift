@@ -26,6 +26,7 @@ struct WhatsOnCard: View {
 
             FoldPanesLayout(split: wide ? leadingPane : nil, stackSpacing: Spacing.s16) {
                 WhatsOnScreen(channel: whatsOn.channels[active])
+                    .overlay { ChannelZap(channel: active).clipShape(.rect(cornerRadius: 16)) }
                     .frame(maxWidth: .infinity)
                     .frame(height: typeSize.isAccessibilitySize ? nil : screenHeight)
                     .frame(minHeight: screenHeight)

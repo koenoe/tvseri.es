@@ -17,6 +17,7 @@ struct WelcomeCoverStage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasNavigated = false
     @State private var firstStepPlaced = false
+    @State private var coverWidth: CGFloat = 0
 
     private var session: WelcomeSession { run.session }
 
@@ -28,7 +29,7 @@ struct WelcomeCoverStage: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .contentShape(.rect)
                         .welcomeStepSwipe(run: run, onBack: goBack, onForward: advanceOrClose)
-                        .transition(stepTransition)
+                        .transition(openingTransition)
                 }
             }
             .overlay(alignment: .top) { openingChrome }
@@ -37,8 +38,13 @@ struct WelcomeCoverStage: View {
                     backdrop: art.backdrop,
                     colorHex: art.color ?? "",
                     // A failed load stands on the steps' ground.
-                    showsIntro: run.onOpening && run.phase != .failed
+                    showsIntro: run.onOpening && run.phase != .failed,
+                    openingPage: run.openingPage
                 )
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                    coverWidth = width
+                    run.openingPage.width = width
+                }
             }
             // No implicit animation on the opening: Start and Back animate in
             // `move`, and an answer that lands on a step (the flow's steps
@@ -59,7 +65,7 @@ struct WelcomeCoverStage: View {
     private var opening: Bool { run.phase == .loaded && session.flow.isOpening }
 
     /// The flow the steps and their bars draw: the run's own, or on the
-    /// opening the first step, in place unseen behind it. Start then only
+    /// opening the first step, waiting off its right edge. Start then only
     /// moves what is already drawn: building the step, its glass and its
     /// foot held the press for four frames (owner's recording, 21 Dec).
     private var drawnFlow: WelcomeFlow? {
@@ -72,7 +78,8 @@ struct WelcomeCoverStage: View {
     /// The step on screen between its bars.
     private var steps: some View {
         let waits = opening && firstStepPlaced
-        let aside: CGFloat = waits && !reduceMotion ? WelcomeStepMotion.distance : 0
+        let aside = waits && !reduceMotion ? coverWidth : 0
+        let below: CGFloat = waits && !reduceMotion ? 120 : 0
         return ZStack {
             stepContent
         }
@@ -80,19 +87,24 @@ struct WelcomeCoverStage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(.rect)
         .welcomeStepSwipe(run: run, onBack: goBack, onForward: advanceOrClose)
-        .offset(x: aside)
+        // Moved as drawn, not laid out: a scroll view laid out off the edge
+        // jumped to its place instead of sliding in
+        .visualEffect { view, _ in view.offset(x: aside) }
         .safeAreaBar(edge: .top, spacing: 0) {
             // A step's row: on a step, or while one loads or failed; the
             // opening has none.
             if !run.onOpening || drawnFlow != nil {
                 WelcomeCoverTopBar(run: run, flow: drawnFlow, isOffline: isOffline, onBack: goBack, onLater: onClose)
+                    // In place, so Set up later never moves
+                    .opacity(waits ? 0.001 : 1)
             }
         }
         .safeAreaBar(edge: .bottom, spacing: 0) {
             if let drawnFlow, drawnFlow.index != nil, let welcome = session.welcome {
                 WelcomeBottomBar(welcome: welcome, run: run, flow: drawnFlow, onPrimary: primary)
-                    .offset(x: aside)
-                    .transition(stepTransition)
+                    // Rises from under the edge as the page comes in
+                    .visualEffect { view, _ in view.offset(y: below) }
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             } else if run.phase == .failed {
                 // Try again where Continue sits: the start step's skeleton
                 // foot, its primary live and its other ghosts unseen.
@@ -100,8 +112,9 @@ struct WelcomeCoverStage: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
-        // Not 0: drawn all the same, so its first real frame costs nothing
-        .opacity(waits ? 0.001 : 1)
+        // Reduce Motion's crossfade. Not 0: drawn all the same, so its first
+        // real frame costs nothing
+        .opacity(waits && reduceMotion ? 0.001 : 1)
         .allowsHitTesting(!waits)
         .accessibilityHidden(waits)
     }
@@ -157,6 +170,10 @@ struct WelcomeCoverStage: View {
         WelcomeStepMotion.transition(run.stepDirection, reduceMotion: reduceMotion)
     }
 
+    private var openingTransition: AnyTransition {
+        WelcomeStepMotion.opening(run.openingPage, reduceMotion: reduceMotion)
+    }
+
     /// Reads the welcome again: the first load's skeleton until it lands.
     private func retry() {
         Task { await session.load(model: model) }
@@ -188,6 +205,7 @@ struct WelcomeCoverStage: View {
     private func move(_ sign: CGFloat, _ change: () -> Void) {
         hasNavigated = true
         run.stepDirection.sign = sign
+        run.openingPage.slides = true
         withAnimation(stepAnimation, change)
     }
 }

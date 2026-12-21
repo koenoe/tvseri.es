@@ -34,7 +34,7 @@ struct WelcomeCover: View {
                     FloatingWordmark()
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .ignoresSafeArea(.container, edges: .top)
-                        .transition(WelcomeStepMotion.transition(run.stepDirection, reduceMotion: reduceMotion))
+                        .transition(WelcomeStepMotion.opening(run.openingPage, reduceMotion: reduceMotion))
                 }
             }
             .welcomeCardOverlays(run: run, onArt: setArt)

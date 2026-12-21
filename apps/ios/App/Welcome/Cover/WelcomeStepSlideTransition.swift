@@ -1,13 +1,11 @@
 import SwiftUI
 
-/// How the welcome moves between its steps, the opening included: every
-/// part that comes or goes with a step takes this one animation and
-/// transition, so Start looks like every Continue (owner, 21 Dec).
+/// How the welcome moves between its steps, on one spring. Two steps share
+/// their ground, so one gives way to the next in place; the opening has art
+/// of its own, so it leaves whole, as a page, with nothing fading through
+/// it (owner, 21 Dec).
 @MainActor
 enum WelcomeStepMotion {
-    /// How far aside a step starts.
-    static let distance: CGFloat = 28
-
     /// A critically damped spring, so a swipe that reverses mid-slide picks
     /// the steps up where they are; Reduce Motion crossfades.
     static func animation(reduceMotion: Bool) -> Animation {
@@ -15,7 +13,13 @@ enum WelcomeStepMotion {
     }
 
     static func transition(_ direction: WelcomeStepDirection, reduceMotion: Bool) -> AnyTransition {
-        reduceMotion ? .opacity : AnyTransition(WelcomeStepSlideTransition(direction: direction, distance: distance))
+        reduceMotion ? .opacity : AnyTransition(WelcomeStepSlideTransition(direction: direction, distance: 28))
+    }
+
+    /// The opening's words, wordmark and art: off to the left together, and
+    /// back from there.
+    static func opening(_ page: WelcomeOpeningPage, reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .opacity : AnyTransition(WelcomeOpeningTransition(page: page))
     }
 }
 
@@ -25,6 +29,28 @@ enum WelcomeStepMotion {
 @MainActor
 final class WelcomeStepDirection {
     var sign: CGFloat = 1
+}
+
+/// How the opening leaves, read by its parts' transitions as they run (as
+/// `WelcomeStepDirection`): a view keeps the transition it came in with.
+@MainActor
+final class WelcomeOpeningPage {
+    /// The cover's full width, one number for every part, so they leave as
+    /// one page whatever safe area each is laid out in.
+    var width: CGFloat = 0
+    /// Between the opening and the first step; an answer that lands or
+    /// fails under it fades instead.
+    var slides = false
+}
+
+struct WelcomeOpeningTransition: Transition {
+    let page: WelcomeOpeningPage
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content
+            .offset(x: phase.isIdentity || !page.slides ? 0 : -page.width)
+            .opacity(phase.isIdentity || page.slides ? 1 : 0)
+    }
 }
 
 /// The web's `PageSlide`: the arriving step slides in from the side it came

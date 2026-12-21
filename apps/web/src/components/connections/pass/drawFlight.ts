@@ -106,10 +106,13 @@ export const drawNarrow = ({
 
 /** From 1280: the page slides in beside a list that stays */
 export const drawWide = ({
+  beside,
   follows,
   places,
   sheets,
 }: Readonly<{
+  /** Under the panel: gone while one is open, or it shows past its round corners */
+  beside: ReadonlyArray<HTMLElement>;
   follows: ReadonlyArray<HTMLElement>;
   places: ReadonlyArray<HTMLElement>;
   sheets: ReadonlyArray<Sheet>;
@@ -122,6 +125,10 @@ export const drawWide = ({
       parts.page.style.zIndex = `${index + 2}`;
     }
   });
+  const furthest = Math.max(0, ...sheets.map(({ o }) => o.x));
+  for (const element of beside) {
+    fade(element, textAt(furthest));
+  }
   const last = places.at(-1);
   let shut = 0;
   const cuts = new Map<HTMLElement, number>();

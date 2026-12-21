@@ -153,6 +153,23 @@ describe('passFlight', () => {
     expect(root.dataset.wallet).toBe('moving');
   });
 
+  // The panel's round corners let it through: a white speck beside the pass
+  it('at 1440, what lies under the panel stays gone from one open pass to the next', () => {
+    stack(1440, { still: true });
+    root.insertAdjacentHTML('afterend', '<div data-wallet-beside></div>');
+    const beside = document.querySelector<HTMLElement>('[data-wallet-beside]');
+    flight.go('netflix');
+    expect(root.dataset.wallet).toBe('open');
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('width'),
+    }));
+    flight.go('bbc');
+    expect(root.dataset.wallet).toBe('moving');
+    expect(beside?.style.opacity).toBe('0');
+    flight.stop();
+    expect(beside?.style.opacity).toBe('');
+  });
+
   it('a phone’s toolbar coming or going leaves a pass moving; another width lands it', () => {
     stack(390);
     flight.go('netflix');

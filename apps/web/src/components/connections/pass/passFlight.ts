@@ -89,6 +89,7 @@ export function createPassFlight(
   let barY = 0;
   let edge = 0;
   let written = new Set<HTMLElement>();
+  let beside: ReadonlyArray<HTMLElement> = [];
   let fades: ReadonlyArray<HTMLElement> = [];
   let follows: ReadonlyArray<HTMLElement> = [];
   let places: ReadonlyArray<HTMLElement> = [];
@@ -156,6 +157,7 @@ export function createPassFlight(
   };
 
   const gather = () => {
+    beside = all(section, '[data-wallet-beside]');
     places = all(root, '[data-wallet-pass]');
     fades = all(section, '[data-wallet-fades]');
     follows = all(section, '[data-wallet-follows]');
@@ -234,7 +236,7 @@ export function createPassFlight(
       ? (sheet.parts.bar?.getBoundingClientRect().top ?? null)
       : null;
     gather();
-    for (const element of [...places, ...fades, ...follows]) {
+    for (const element of [...beside, ...places, ...fades, ...follows]) {
       written.add(element);
     }
     enter('moving');
@@ -316,7 +318,7 @@ export function createPassFlight(
 
   const draw = () =>
     wide
-      ? drawWide({ follows, places, sheets })
+      ? drawWide({ beside, follows, places, sheets })
       : drawNarrow({ barY, edge, fades, openY, places, sheets });
 
   const settled = () =>

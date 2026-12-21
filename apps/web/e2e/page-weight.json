@@ -51,7 +51,7 @@
     "/person/[id]/[[...slug]]": 349771,
     "/privacy": 329888,
     "/settings": 353304,
-    "/settings/connected-apps": 419640,
+    "/settings/connected-apps": 420667,
     "/settings/data": 348847,
     "/settings/import": 376597,
     "/settings/passkeys": 350554,

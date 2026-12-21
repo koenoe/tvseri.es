@@ -226,9 +226,7 @@ describe('passFlight', () => {
       'inset(0px 144px 196px 0px round 22px)',
     );
     // The light ends where the panel does: beside it, it was a strip in the gap
-    expect(halo?.style.clipPath).toBe(
-      'inset(116px 242px -192px round 22px)',
-    );
+    expect(halo?.style.clipPath).toBe('inset(116px 242px -192px round 22px)');
   });
 
   it('a phone’s toolbar coming or going leaves a pass moving; another width lands it', () => {

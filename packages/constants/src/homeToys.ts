@@ -83,7 +83,7 @@ export type WhatsOnNetwork = Readonly<{
  */
 export const WHATS_ON_NETWORKS: ReadonlyArray<WhatsOnNetwork> = [
   { id: 213, name: 'Netflix' },
-  { id: 3186, name: 'HBO Max' },
+  { id: 49, name: 'HBO' },
   { id: 2552, name: 'Apple TV' },
   { id: 4330, name: 'Paramount+' },
   { id: 1024, name: 'Prime Video' },

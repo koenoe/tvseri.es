@@ -866,6 +866,63 @@ describe('planHome (properties)', () => {
     );
   });
 
+  it('What’s on keeps a channel while one of its picks is free: it takes the first no row above and no channel before it shows, and steps aside only when they show every one (home-22)', async () => {
+    const whatsOnDay = dayArb.chain((day) =>
+      fc
+        .array(fc.tuple(anId, fc.array(anId, { maxLength: 3 })), {
+          maxLength: 6,
+          minLength: 1,
+        })
+        .map((list) => ({
+          ...day,
+          toy: {
+            channels: list.map(([id, others], index) => ({
+              network: {
+                id: index + 1,
+                logo: '',
+                logoKind: 'icon',
+                name: 'N',
+                wordmark: '',
+              },
+              others: others.map(show),
+              series: show(id),
+            })),
+            kind: 'whats-on',
+          } as Toy,
+        })),
+    );
+    await fc.assert(
+      fc.asyncProperty(whatsOnDay, async (day) => {
+        const { page, rows } = await plan(day);
+        const toyAt = page.findIndex((row) => row.name === 'toy');
+        const used = claimedAbove(page, toyAt < 0 ? page.length : toyAt);
+        const expected: Array<readonly [number, number]> = [];
+        if (day.toy?.kind === 'whats-on') {
+          for (const channel of day.toy.channels) {
+            const pick = [channel.series, ...(channel.others ?? [])].find(
+              (series) => !used.has(series.id),
+            );
+            if (pick) {
+              expected.push([channel.network.id, pick.id]);
+              used.add(pick.id);
+            }
+          }
+        }
+        const slot = await rows.toy;
+        const drawn =
+          !isUnavailable(slot) &&
+          slot?.kind === 'toy' &&
+          slot.toy.kind === 'whats-on'
+            ? slot.toy.channels.map(
+                (channel) => [channel.network.id, channel.series.id] as const,
+              )
+            : [];
+        expect(drawn).toEqual(expected);
+      }),
+      RUNS,
+    );
+  });
+
   it('Connected by’s start is claimed: no row below the toy draws it (home-20)', async () => {
     const connectedDay = dayArb.chain((day) =>
       pathsFrom(anId).map((paths) => ({

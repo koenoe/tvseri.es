@@ -7,8 +7,7 @@ import {
   themeBySlug,
 } from '@tvseri.es/constants';
 import type { GoDeeper, GoDeeperCard, TvSeries } from '@tvseri.es/schemas';
-import { getShow } from '@/lib/catalogue';
-import { fetchTrending } from '@/lib/mdblist';
+import { getShow, trendingIds } from '@/lib/catalogue';
 import { fetchDiscoverCount, fetchDiscoverTvSeries } from '@/lib/tmdb/discover';
 import { fetchPersonTvCredits } from '@/lib/tmdb/person';
 import { fetchTvSeriesKeywords } from '@/lib/tmdb/series';
@@ -202,7 +201,7 @@ export const buildGoDeeper = async (date: string): Promise<GoDeeper> => {
         'vote_count.gte': MIN_ESSENTIALS_VOTES,
       }),
       fetchDiscoverCount(essentialsFilter),
-      fetchTrending(),
+      trendingIds(),
     ]);
 
   const withPosters = essentialsItems

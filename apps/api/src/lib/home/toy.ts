@@ -13,9 +13,8 @@ import {
   todayUtc,
   toyKindOfDay,
 } from '@tvseri.es/utils';
-import { fetchNetwork, getShow } from '@/lib/catalogue';
+import { fetchNetwork, getShow, trendingIds } from '@/lib/catalogue';
 import { hasTimeForAnother } from '@/lib/deadline';
-import { fetchTrending } from '@/lib/mdblist';
 import { fetchDiscoverTvSeries } from '@/lib/tmdb/discover';
 import { fetchTvSeriesRecommendations } from '@/lib/tmdb/series';
 import { fetchWatchProviders } from '@/lib/tmdb/watchProviders';
@@ -29,7 +28,7 @@ import {
   type Report,
   readMomentOfDay,
 } from './momentOfDay';
-import { channelMarks, placeShowOrder } from './toyParts';
+import { channelMarks, dayPickFirst } from './toyParts';
 import { buildVersusDeck, VERSUS_MIN_VOTES, type VersusSource } from './versus';
 
 const AIRING_DAYS = 30;
@@ -42,6 +41,12 @@ const MAX_STARTS_TRIED = 3;
 
 export type ToyKind = (typeof KINDS)[number];
 type Kind = ToyKind;
+
+/**
+ * The picks a channel carries beyond its own: enough that a row above
+ * showing one rarely takes the channel off the remote
+ */
+const CHANNEL_OTHERS = 3;
 
 /** One show per channel: what's airing on the network now, rotating by day */
 const whatsOn = async (
@@ -91,10 +96,10 @@ const whatsOn = async (
       )
         .filter(hasArtwork)
         .slice(0, 5);
-      const pick =
-        candidates[
-          rotationIndex(date, candidates.length, `whats-on:${network.id}`)
-        ];
+      const [pick, ...others] = dayPickFirst(
+        candidates,
+        rotationIndex(date, candidates.length, `whats-on:${network.id}`),
+      );
       if (!pick) {
         return undefined;
       }
@@ -110,6 +115,9 @@ const whatsOn = async (
       ]);
       return {
         network: { ...network, ...logo },
+        // as discover gives them (no logo): they stand in only when a row
+        // above shows the pick
+        others: others.slice(0, CHANNEL_OTHERS),
         series: artwork?.backdropImage ? artwork : pick,
       };
     },
@@ -127,7 +135,7 @@ const whereSet = async (
     WHERE_SET_PLACES,
     async (place): Promise<WherePlace | undefined> => {
       // The day's pick first; "More set in" steps through the others
-      const ids = placeShowOrder(
+      const ids = dayPickFirst(
         place.showIds,
         rotationIndex(date, place.showIds.length, `where:${place.slug}`),
       );
@@ -169,7 +177,7 @@ const connectedBy = async (
   date: string,
   report: Report,
 ): Promise<Toy | undefined> => {
-  const starts = await fetchTrending();
+  const starts = await trendingIds();
   const first = rotationIndex(date, starts.length, 'connected');
   const tries = Math.min(MAX_STARTS_TRIED, starts.length);
   for (let i = 0; i < tries; i++) {

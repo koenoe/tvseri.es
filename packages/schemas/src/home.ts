@@ -276,6 +276,12 @@ const WhatsOnChannelSchema = readonlyObject({
     /** The network's wide logo, in the screen's caption in place of its name; '' when TMDB has none */
     wordmark: v.string(),
   }),
+  /**
+   * The network's next picks, in order: Home takes the first a row above
+   * doesn't show, so a channel stays on the remote (`rows.ts`). Absent in
+   * a toy stored before them, and never sent on to a page.
+   */
+  others: v.optional(readonlyArray(TvSeriesSchema)),
   series: TvSeriesSchema,
 });
 

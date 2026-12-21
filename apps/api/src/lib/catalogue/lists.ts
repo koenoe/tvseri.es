@@ -1,11 +1,11 @@
 import type { TvSeries } from '@tvseri.es/schemas';
 import { createLimiter } from '@tvseri.es/utils';
 import { getShows } from '@/lib/catalogue/show';
+import { trendingIds } from '@/lib/catalogue/trending';
 import { readThrough } from '@/lib/db/cache/readThrough';
 import {
   fetchImdbTopRatedTvSeries,
   fetchMostPopularThisMonth,
-  fetchTrending,
 } from '@/lib/mdblist';
 import {
   type CreatedShow,
@@ -74,7 +74,7 @@ async function withCreatorOf(
 
 export async function fetchTrendingTvSeries() {
   // The spotlight needs preferred backdrops and their dominant colour
-  const series = await getShows(await fetchTrending(), {
+  const series = await getShows(await trendingIds(), {
     artwork: true,
     cast: true,
     colour: true,

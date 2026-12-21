@@ -49,10 +49,10 @@ const WHATS_ON: Toy = {
     ),
     channel(
       {
-        id: 3186,
+        id: 49,
         logo: img('set_prov_hbomax.png'),
         logoKind: 'icon',
-        name: 'HBO Max',
+        name: 'HBO',
         wordmark: img('st_wm_hbomax.png'),
       },
       {

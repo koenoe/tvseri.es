@@ -10,6 +10,7 @@ import type {
   Premiere,
   Toy,
   TvSeries,
+  WhatsOnChannel,
 } from '@tvseri.es/schemas';
 import { factDeck, leadFirst } from '@tvseri.es/utils';
 
@@ -289,6 +290,31 @@ function pathsRow(
   return { claimed, shown: [] };
 }
 
+/**
+ * What's on: each channel shows the first of its picks no row above shows
+ * (nor a channel before it), so it stays on the remote; it steps aside
+ * only when a row above shows every one. Its spare picks stay behind.
+ */
+function channelsRow(
+  claimed: Claimed,
+  channels: ReadonlyArray<WhatsOnChannel>,
+): Claim<ReadonlyArray<WhatsOnChannel>> {
+  const shown: WhatsOnChannel[] = [];
+  let soFar = claimed;
+  for (const channel of channels) {
+    const pick = claimRow(soFar, [channel.series, ...(channel.others ?? [])], {
+      idsOf: ownId,
+      limit: 1,
+    });
+    const [series] = pick.shown;
+    if (series) {
+      shown.push({ network: channel.network, series });
+      soFar = pick.claimed;
+    }
+  }
+  return { claimed: soFar, shown };
+}
+
 function toyRow(
   toy: Toy,
   claimed: Claimed,
@@ -301,7 +327,7 @@ function toyRow(
   });
   switch (toy.kind) {
     case 'whats-on': {
-      const row = claimRow(claimed, toy.channels, { idsOf: seriesId });
+      const row = channelsRow(claimed, toy.channels);
       return unlessEmpty(row, () => ({ ...toy, channels: row.shown }));
     }
     case 'where-set': {

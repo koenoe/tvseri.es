@@ -134,7 +134,7 @@ describe('GET /home/toy', () => {
         channels.channels.map((c) => c.network.name),
     ).toEqual([
       'Netflix',
-      'HBO Max',
+      'HBO',
       'Apple TV',
       'Paramount+',
       'Prime Video',
@@ -307,9 +307,11 @@ describe('fall-through and ?kind=', () => {
       requestedUrls().some((url) => url.pathname.includes('/watch/providers')),
     ).toBe(false);
     // Nothing built is not stored: the next read tries again (the trending
-    // list MDBList gave is kept, as always)
+    // list MDBList gave, and its order, are kept as always)
     expect(
-      storedRows().filter((row) => !String(row.pk).includes('mdblist')),
+      storedRows().filter(
+        (row) => !/mdblist|trending-ids/.test(String(row.pk)),
+      ),
     ).toEqual([]);
   });
 

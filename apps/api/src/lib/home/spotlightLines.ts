@@ -4,9 +4,9 @@ import type {
   SpotlightLines,
 } from '@tvseri.es/schemas';
 import { analyzeShow } from '@tvseri.es/utils';
-import { readThrough, readThroughMany } from '@/lib/db/cache/readThrough';
+import { trendingIds } from '@/lib/catalogue';
+import { readThroughMany } from '@/lib/db/cache/readThrough';
 import { EMPTY_PREFS, getSeriesPrefsMany } from '@/lib/db/prefs';
-import { fetchTrending } from '@/lib/mdblist';
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts } from '@/lib/seriesFacts';
 import { fetchTvSeriesForPicks } from '@/lib/tmdb/series';
@@ -15,7 +15,6 @@ import { logWarn } from '@/utils/logWarn';
 const SHARED_TTL = 7 * 86400;
 /** A show TMDB doesn't know is not asked about again for a day */
 const MISSING_TTL = 86400;
-const TRENDING_TTL = 3600;
 const CONCURRENCY = 5;
 const MAX_UP_TO_DATE_CHECKS = 6;
 /** "Top rated": a show many people rate highly */
@@ -163,13 +162,6 @@ const upToDateOf = async (
     return new Set();
   }
 };
-
-/**
- * The spotlight's shows: the trending list, already cut to its head
- * (`LIST_SIZES.trending`; some lack a backdrop), cached an hour
- */
-const trendingIds = (): Promise<ReadonlyArray<number>> =>
-  readThrough('home:spotlight-ids:v1', TRENDING_TTL, fetchTrending);
 
 /**
  * Why each show of the spotlight is for this viewer. Only ever about the

@@ -14,7 +14,7 @@ const CHANNEL_ICON_PROVIDERS: ReadonlyMap<
   ReadonlyArray<number>
 > = new Map([
   [213, [8]], // Netflix
-  [3186, [1899]], // HBO Max
+  [49, [1899]], // HBO, watched on HBO Max
   [2552, [350]], // Apple TV
   [4330, [531, 2303, 2616]], // Paramount+ (Premium, Essential)
   [1024, [9]], // Prime Video
@@ -50,12 +50,13 @@ export const channelMarks = (
     : { logo: wordmark, logoKind: 'wordmark', wordmark };
 };
 
-export const placeShowOrder = (
-  showIds: ReadonlyArray<number>,
+/** The day's pick first, the rest in their order (Where they're set's "More set in", What's on's spare picks) */
+export const dayPickFirst = <T>(
+  items: ReadonlyArray<T>,
   pick: number,
-): ReadonlyArray<number> => {
-  const first = showIds[pick];
+): ReadonlyArray<T> => {
+  const first = items[pick];
   return first === undefined
-    ? showIds
-    : [first, ...showIds.filter((_, index) => index !== pick)];
+    ? items
+    : [first, ...items.filter((_, index) => index !== pick)];
 };

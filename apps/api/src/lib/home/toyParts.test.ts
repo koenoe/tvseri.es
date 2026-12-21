@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { channelIcon, channelMarks, placeShowOrder } from './toyParts';
+import { channelIcon, channelMarks, dayPickFirst } from './toyParts';
 
 const PROVIDERS = [
   { id: 8, logo: 'https://image.tmdb.org/t/p/w92/netflix.jpg' },
@@ -25,7 +25,7 @@ describe('channelIcon', () => {
 
   it('gives nothing when TMDB lists no icon for the provider', () => {
     expect(channelIcon(1024, PROVIDERS)).toBeUndefined();
-    expect(channelIcon(3186, PROVIDERS)).toBeUndefined();
+    expect(channelIcon(49, PROVIDERS)).toBeUndefined();
     expect(channelIcon(213, [])).toBeUndefined();
   });
 });
@@ -59,15 +59,15 @@ describe('channelMarks', () => {
   });
 });
 
-describe('placeShowOrder', () => {
+describe('dayPickFirst', () => {
   it('puts the day pick first and keeps the rest in order', () => {
-    expect(placeShowOrder([1, 2, 3], 1)).toEqual([2, 1, 3]);
-    expect(placeShowOrder([1, 2, 3], 0)).toEqual([1, 2, 3]);
-    expect(placeShowOrder([1, 2, 3], 2)).toEqual([3, 1, 2]);
+    expect(dayPickFirst([1, 2, 3], 1)).toEqual([2, 1, 3]);
+    expect(dayPickFirst([1, 2, 3], 0)).toEqual([1, 2, 3]);
+    expect(dayPickFirst([1, 2, 3], 2)).toEqual([3, 1, 2]);
   });
 
   it('keeps a single show and ignores an index out of range', () => {
-    expect(placeShowOrder([7], 0)).toEqual([7]);
-    expect(placeShowOrder([1, 2], 5)).toEqual([1, 2]);
+    expect(dayPickFirst([7], 0)).toEqual([7]);
+    expect(dayPickFirst([1, 2], 5)).toEqual([1, 2]);
   });
 });

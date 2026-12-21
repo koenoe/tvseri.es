@@ -8,6 +8,8 @@ import SwiftUI
 struct WelcomeBottomBar: View {
     let welcome: Welcome
     let run: WelcomeRun
+    /// The flow at the step it belongs to.
+    let flow: WelcomeFlow
     let onPrimary: () -> Void
 
     @Environment(\.kitWide) private var kitWide
@@ -22,7 +24,7 @@ struct WelcomeBottomBar: View {
     private var session: WelcomeSession { run.session }
 
     var body: some View {
-        let part = session.flow.part
+        let part = flow.part
         let withSearch = part == .watching || part == .watched
         let barHeight = CapsuleSize.lg.scaledHeight(at: typeSize)
         let snappy: Animation? = reduceMotion ? nil : .snappy(duration: 0.2)
@@ -91,11 +93,11 @@ struct WelcomeBottomBar: View {
     }
 
     private var primaryLabel: String {
-        session.flow.primaryLabel(picked: pickedCount, actions: welcome.actions)
+        flow.primaryLabel(picked: pickedCount, actions: welcome.actions)
     }
 
     private var pickedCount: Int {
-        switch session.flow.part {
+        switch flow.part {
         case .services: run.settings.services?.selected.count ?? 0
         case .watching: session.count(.watching)
         case .watched: session.count(.watched)

@@ -15,30 +15,84 @@ struct WelcomeCoverStage: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var stepDirection = WelcomeStepDirection()
     @State private var hasNavigated = false
+    @State private var firstStepPlaced = false
 
     private var session: WelcomeSession { run.session }
 
     var body: some View {
-        ZStack {
+        steps
+            .overlay {
+                if opening, let welcome = session.welcome {
+                    WelcomeIntroView(welcome: welcome, top: session.top, onStart: start)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(.rect)
+                        .welcomeStepSwipe(run: run, onBack: goBack, onForward: advanceOrClose)
+                        .transition(stepTransition)
+                }
+            }
+            .overlay(alignment: .top) { openingChrome }
+            .background {
+                WelcomeCoverBackground(
+                    backdrop: art.backdrop,
+                    colorHex: art.color ?? "",
+                    // A failed load stands on the steps' ground.
+                    showsIntro: run.onOpening && run.phase != .failed
+                )
+            }
+            // No implicit animation on the opening: Start and Back animate in
+            // `move`, and an answer that lands on a step (the flow's steps
+            // arriving) swaps its skeleton in place, never springing the foot
+            // and the row in over it.
+            .containerBackground(.clear, for: .navigation)
+            // The first step takes its place once the cover has risen
+            .onPresentationSettled { firstStepPlaced = true }
+            // The connect step's answer read a step ahead, so it is in memory
+            // when that step slides in: landing mid-push, its list was built
+            // inside the slide (up to 97 ms frames, 17 Dec)
+            .task(id: session.flow.index) {
+                guard nextPart == .history else { return }
+                await run.settings.loadWelcomeHistory(model)
+            }
+    }
+
+    private var opening: Bool { run.phase == .loaded && session.flow.isOpening }
+
+    /// The flow the steps and their bars draw: the run's own, or on the
+    /// opening the first step, in place unseen behind it. Start then only
+    /// moves what is already drawn: building the step, its glass and its
+    /// foot held the press for four frames (owner's recording, 21 Dec).
+    private var drawnFlow: WelcomeFlow? {
+        guard session.flow.isOpening else { return session.flow }
+        guard firstStepPlaced else { return nil }
+        var first = session.flow
+        return first.advance() ? first : nil
+    }
+
+    /// The step on screen between its bars.
+    private var steps: some View {
+        let waits = opening && firstStepPlaced
+        let aside: CGFloat = waits && !reduceMotion ? WelcomeStepMotion.distance : 0
+        return ZStack {
             stepContent
         }
         .animation(hasNavigated ? stepAnimation : nil, value: session.flow.index)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(.rect)
         .welcomeStepSwipe(run: run, onBack: goBack, onForward: advanceOrClose)
+        .offset(x: aside)
         .safeAreaBar(edge: .top, spacing: 0) {
             // A step's row: on a step, or while one loads or failed; the
             // opening has none.
-            if !run.onOpening {
-                WelcomeCoverTopBar(run: run, isOffline: isOffline, onBack: goBack, onLater: onClose)
+            if !run.onOpening || drawnFlow != nil {
+                WelcomeCoverTopBar(run: run, flow: drawnFlow, isOffline: isOffline, onBack: goBack, onLater: onClose)
             }
         }
         .safeAreaBar(edge: .bottom, spacing: 0) {
-            if !session.flow.isOpening, let welcome = session.welcome {
-                WelcomeBottomBar(welcome: welcome, run: run, onPrimary: primary)
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            if let drawnFlow, drawnFlow.index != nil, let welcome = session.welcome {
+                WelcomeBottomBar(welcome: welcome, run: run, flow: drawnFlow, onPrimary: primary)
+                    .offset(x: aside)
+                    .transition(stepTransition)
             } else if run.phase == .failed {
                 // Try again where Continue sits: the start step's skeleton
                 // foot, its primary live and its other ghosts unseen.
@@ -46,27 +100,10 @@ struct WelcomeCoverStage: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
-        .overlay(alignment: .top) { openingChrome }
-        .background {
-            WelcomeCoverBackground(
-                backdrop: art.backdrop,
-                colorHex: art.color ?? "",
-                // A failed load stands on the steps' ground.
-                showsIntro: run.onOpening && run.phase != .failed
-            )
-        }
-        // No implicit animation on the opening: Start and Back animate in
-        // `move`, and an answer that lands on a step (the flow's steps
-        // arriving) swaps its skeleton in place, never springing the foot
-        // and the row in over it.
-        .containerBackground(.clear, for: .navigation)
-        // The connect step's answer read a step ahead, so it is in memory
-        // when that step slides in: landing mid-push, its list was built
-        // inside the slide (up to 97 ms frames, 17 Dec)
-        .task(id: session.flow.index) {
-            guard nextPart == .history else { return }
-            await run.settings.loadWelcomeHistory(model)
-        }
+        // Not 0: drawn all the same, so its first real frame costs nothing
+        .opacity(waits ? 0.001 : 1)
+        .allowsHitTesting(!waits)
+        .accessibilityHidden(waits)
     }
 
     /// The step a Continue leads to; the opening's is the first
@@ -80,9 +117,9 @@ struct WelcomeCoverStage: View {
     private var stepContent: some View {
         switch run.phase {
         case .loaded:
-            if let welcome = session.welcome {
-                WelcomeStepContent(welcome: welcome, run: run, onStart: start, onAdvance: advanceOrClose, onFocusArt: onArt)
-                    .id(session.flow.index ?? -1)
+            if let welcome = session.welcome, let drawnFlow {
+                WelcomeStepContent(part: drawnFlow.part, welcome: welcome, run: run, onAdvance: advanceOrClose, onFocusArt: onArt)
+                    .id(drawnFlow.index)
                     .transition(hasNavigated ? stepTransition : .identity)
             }
         case .failed:
@@ -112,14 +149,12 @@ struct WelcomeCoverStage: View {
 
     // MARK: Moving between steps
 
-    /// A critically damped spring, so a swipe that reverses mid-slide picks
-    /// the steps up where they are; Reduce Motion crossfades.
     private var stepAnimation: Animation {
-        reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.32, bounce: 0)
+        WelcomeStepMotion.animation(reduceMotion: reduceMotion)
     }
 
     private var stepTransition: AnyTransition {
-        reduceMotion ? .opacity : AnyTransition(WelcomeStepSlideTransition(direction: stepDirection, distance: 28))
+        WelcomeStepMotion.transition(run.stepDirection, reduceMotion: reduceMotion)
     }
 
     /// Reads the welcome again: the first load's skeleton until it lands.
@@ -152,7 +187,7 @@ struct WelcomeCoverStage: View {
     /// A step change in `sign`'s direction, sliding from then on.
     private func move(_ sign: CGFloat, _ change: () -> Void) {
         hasNavigated = true
-        stepDirection.sign = sign
+        run.stepDirection.sign = sign
         withAnimation(stepAnimation, change)
     }
 }

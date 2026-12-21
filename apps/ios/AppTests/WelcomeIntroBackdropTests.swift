@@ -36,8 +36,8 @@ extension WindowSuites {
             #expect(!run.session.flow.isOpening, "\(poseName): Start didn't leave the opening")
             await SnapshotWindow.frames(1)
             // Fading, not cut: still there a frame in, unless that frame
-            // outlasted the 0.45 s fade on a busy machine.
-            if ContinuousClock.now - started < .milliseconds(300) {
+            // outlasted the step's 0.32 s slide on a busy machine.
+            if ContinuousClock.now - started < .milliseconds(150) {
                 #expect(mounted() == 1, "\(poseName): the hero was cut, not faded")
             }
             let gone = await SnapshotWindow.frames(until: { mounted() == 0 }, limit: 240)

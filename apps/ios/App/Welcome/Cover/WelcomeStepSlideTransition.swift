@@ -1,5 +1,24 @@
 import SwiftUI
 
+/// How the welcome moves between its steps, the opening included: every
+/// part that comes or goes with a step takes this one animation and
+/// transition, so Start looks like every Continue (owner, 21 Dec).
+@MainActor
+enum WelcomeStepMotion {
+    /// How far aside a step starts.
+    static let distance: CGFloat = 28
+
+    /// A critically damped spring, so a swipe that reverses mid-slide picks
+    /// the steps up where they are; Reduce Motion crossfades.
+    static func animation(reduceMotion: Bool) -> Animation {
+        reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.32, bounce: 0)
+    }
+
+    static func transition(_ direction: WelcomeStepDirection, reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .opacity : AnyTransition(WelcomeStepSlideTransition(direction: direction, distance: distance))
+    }
+}
+
 /// The direction of the last step change, read by the leaving and arriving
 /// steps' transitions as they run, so a reversal mid-slide sends the
 /// leaving step out the new way.

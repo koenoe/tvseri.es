@@ -7,6 +7,8 @@ import SwiftUI
 /// foot. The opening has none (`shows`): its `Later` floats over the art.
 struct WelcomeCoverTopBar: View {
     let run: WelcomeRun
+    /// The flow at the step it draws; nil while there is none.
+    let flow: WelcomeFlow?
     let isOffline: Bool
     let onBack: () -> Void
     let onLater: () -> Void
@@ -47,12 +49,12 @@ struct WelcomeCoverTopBar: View {
     /// (touching nothing); none once it failed (nothing to go back to) or
     /// for a part the server doesn't list.
     private var step: WelcomeTopChrome.Step? {
-        if let welcome = session.welcome, let index = session.flow.index {
+        if let welcome = session.welcome, let flow, let index = flow.index {
             return WelcomeTopChrome.Step(
                 index: index,
-                total: session.flow.steps.count,
-                label: session.flow.stepLabel(welcome.actions) ?? "",
-                canGoBack: session.flow.canGoBack,
+                total: flow.steps.count,
+                label: flow.stepLabel(welcome.actions) ?? "",
+                canGoBack: flow.canGoBack,
                 backLabel: welcome.actions.back
             )
         }

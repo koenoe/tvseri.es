@@ -21,6 +21,7 @@ final class WelcomeRun: Identifiable {
     let usernameAction = WelcomeUsernameAction()
     let search = WelcomeGridSearch()
     let cardPresenter = OverlayPresenter<WelcomeCardOverlay>()
+    let stepDirection = WelcomeStepDirection()
 
     init(at part: SetupPart?, model: AppModel?) {
         startPart = part

@@ -25,8 +25,8 @@ struct WelcomeCoverBackground: View {
             // Unmounted once it has faded out, so the full-bleed hero isn't
             // composited under the steps for the rest of the run; Back to the
             // opening fades it in again. Its own layer keeps it above the
-            // ground while it leaves, and keeps the fade's timing off the
-            // ground's.
+            // ground while it leaves, and gives it the steps' own animation:
+            // a slower fade ran on after the step had landed.
             ZStack {
                 if showsIntro {
                     WelcomeIntroBackdrop(backdrop: backdrop, ground: ink)
@@ -34,7 +34,7 @@ struct WelcomeCoverBackground: View {
                         .transition(.opacity)
                 }
             }
-            .animation(ease, value: showsIntro)
+            .animation(WelcomeStepMotion.animation(reduceMotion: reduceMotion), value: showsIntro)
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)

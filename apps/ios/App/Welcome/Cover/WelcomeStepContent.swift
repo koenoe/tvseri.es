@@ -1,11 +1,11 @@
 import Core
 import SwiftUI
 
-/// The step on screen: the opening, then the server's steps one at a time.
+/// One of the server's steps.
 struct WelcomeStepContent: View {
+    let part: SetupPart?
     let welcome: Welcome
     let run: WelcomeRun
-    let onStart: () -> Void
     let onAdvance: () -> Void
     let onFocusArt: (WelcomeArt) -> Void
 
@@ -14,23 +14,19 @@ struct WelcomeStepContent: View {
     private var session: WelcomeSession { run.session }
 
     var body: some View {
-        if session.flow.isOpening {
-            WelcomeIntroView(welcome: welcome, top: session.top, onStart: onStart)
-        } else {
-            switch session.flow.part {
-            case .services:
-                WelcomeServicesStep(welcome: welcome, session: session, settingsData: run.settings, editor: run.servicesEditor)
-            case .watching:
-                grid(.watching)
-            case .watched:
-                grid(.watched)
-            case .username:
-                WelcomeUsernameStep(welcome: welcome, session: session, action: run.usernameAction, onSaved: onAdvance)
-            case .history:
-                WelcomeHistoryStep(welcome: welcome, data: run.settings)
-            case .unknown, nil:
-                Color.clear
-            }
+        switch part {
+        case .services:
+            WelcomeServicesStep(welcome: welcome, session: session, settingsData: run.settings, editor: run.servicesEditor)
+        case .watching:
+            grid(.watching)
+        case .watched:
+            grid(.watched)
+        case .username:
+            WelcomeUsernameStep(welcome: welcome, session: session, action: run.usernameAction, onSaved: onAdvance)
+        case .history:
+            WelcomeHistoryStep(welcome: welcome, data: run.settings)
+        case .unknown, nil:
+            Color.clear
         }
     }
 

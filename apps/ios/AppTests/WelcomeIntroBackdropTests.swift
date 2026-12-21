@@ -7,8 +7,8 @@ import UIKit
 extension WindowSuites {
     /// The opening's full-bleed hero leaves the tree once the steps begin:
     /// it once stayed mounted at opacity 0 for the whole run, composited
-    /// under every step. It fades out first (no pop), and Back to the
-    /// opening brings it back.
+    /// under every step. It goes as the first step comes in, and Back
+    /// to the opening brings it back.
     @MainActor
     struct WelcomeIntroBackdropTests {
         @Test(arguments: ["closed", "wide"])
@@ -29,19 +29,13 @@ extension WindowSuites {
             await SnapshotWindow.settle()
 
             // Start, as the opening's button does.
-            let started = ContinuousClock.now
             withAnimation(.spring(duration: 0.32, bounce: 0)) {
                 _ = run.session.flow.advance()
             }
             #expect(!run.session.flow.isOpening, "\(poseName): Start didn't leave the opening")
-            await SnapshotWindow.frames(1)
-            // Fading, not cut: still there a frame in, unless that frame
-            // outlasted the step's 0.32 s slide on a busy machine.
-            if ContinuousClock.now - started < .milliseconds(150) {
-                #expect(mounted() == 1, "\(poseName): the hero was cut, not faded")
-            }
-            let gone = await SnapshotWindow.frames(until: { mounted() == 0 }, limit: 240)
-            #expect(gone, "\(poseName): the hero stayed mounted under the steps (\(mounted()))")
+            // At once, never fading through the first step (owner, 21 Dec)
+            let gone = await SnapshotWindow.frames(until: { mounted() == 0 }, limit: 3)
+            #expect(gone, "\(poseName): the hero lingered under the first step (\(mounted()))")
 
             withAnimation(.spring(duration: 0.32, bounce: 0)) {
                 run.session.flow.back()

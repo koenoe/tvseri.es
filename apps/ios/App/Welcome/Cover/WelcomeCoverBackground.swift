@@ -9,7 +9,6 @@ struct WelcomeCoverBackground: View {
     let colorHex: String
     /// The opening is on screen with its art: the intro's backdrop shows.
     let showsIntro: Bool
-    let openingPage: WelcomeOpeningPage
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -23,15 +22,15 @@ struct WelcomeCoverBackground: View {
             ink
                 .animation(ease, value: colorHex)
             WelcomeGround(backdrop: backdrop)
-            // Unmounted once it has left, so the full-bleed hero isn't
+            // Unmounted as it leaves, so the full-bleed hero isn't
             // composited under the steps for the rest of the run; Back to the
-            // opening brings it in again. Its own layer keeps it above the
-            // ground while it leaves, and gives it the steps' own spring.
+            // opening brings it in again. It goes at once, as
+            // the words over it do: fading, it showed through the first step.
             ZStack {
                 if showsIntro {
                     WelcomeIntroBackdrop(backdrop: backdrop, ground: ink)
                         .recordsSnapshotFrame(Self.introFrameName)
-                        .transition(WelcomeStepMotion.opening(openingPage, reduceMotion: reduceMotion))
+                        .transition(.asymmetric(insertion: .opacity, removal: .identity))
                 }
             }
             .animation(WelcomeStepMotion.animation(reduceMotion: reduceMotion), value: showsIntro)

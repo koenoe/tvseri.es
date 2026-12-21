@@ -120,7 +120,7 @@ const between = (from: number, to: number, o: number) => from + (to - from) * o;
  * scrolls in the panel is cut to it, so the list stays in reach.
  */
 const drawCopy = ({ o: { x: o }, parts, picked, way }: Sheet) => {
-  const { copy, inner } = parts;
+  const { copy, halo, inner } = parts;
   const card = copy?.firstElementChild;
   if (!way || !copy || !inner || !(card instanceof HTMLElement)) {
     return;
@@ -135,6 +135,11 @@ const drawCopy = ({ o: { x: o }, parts, picked, way }: Sheet) => {
   const side = (width - row.width) * (1 - o);
   const foot = Math.max(0, height - row.height) * footAt(o);
   card.style.clipPath = `inset(0 ${side}px ${foot}px 0 round ${TUCK}px)`;
+  // The page is cut wider than the panel for the pass: its light is not
+  if (halo) {
+    const cut = way.halo.map((side) => `${side}px`).join(' ');
+    halo.style.clipPath = `inset(${cut} round ${TUCK}px)`;
+  }
   const left = Math.min(ROOM, ROOM + x - SHADE);
   inner.style.clipPath =
     o < ALONE

@@ -177,11 +177,24 @@ describe('passFlight', () => {
       throw new Error('no page');
     }
     page.innerHTML =
-      '<i data-pass-panel></i><div data-pass-inner><div data-pass-copy><article></article></div></div>';
+      '<i data-pass-panel></i><div data-pass-inner><i data-pass-halo></i><div data-pass-copy><article></article></div></div>';
     const copy = page.querySelector<HTMLElement>('[data-pass-copy]');
+    const halo = page.querySelector<HTMLElement>('[data-pass-halo]');
     const boxes = new Map<Element | null, Partial<Record<string, number>>>([
       [root, { left: 100, top: -40 }],
-      [page.querySelector('[data-pass-panel]'), { left: 472, top: 32 }],
+      [
+        page.querySelector('[data-pass-panel]'),
+        { left: 472, offsetHeight: 736, offsetWidth: 532, top: 32 },
+      ],
+      [
+        halo,
+        {
+          offsetHeight: 660,
+          offsetLeft: 170,
+          offsetTop: -116,
+          offsetWidth: 1016,
+        },
+      ],
       [
         copy,
         { offsetHeight: 268, offsetLeft: 436, offsetTop: 80, offsetWidth: 484 },
@@ -211,6 +224,10 @@ describe('passFlight', () => {
     expect(copy?.style.transform).toBe('translate3d(-396px, -80px, 0px)');
     expect(copy?.querySelector('article')?.style.clipPath).toBe(
       'inset(0px 144px 196px 0px round 22px)',
+    );
+    // The light ends where the panel does: beside it, it was a strip in the gap
+    expect(halo?.style.clipPath).toBe(
+      'inset(116px 242px -192px round 22px)',
     );
   });
 

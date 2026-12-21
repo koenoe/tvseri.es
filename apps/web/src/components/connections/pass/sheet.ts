@@ -27,6 +27,8 @@ export type Parts = Readonly<{
 
 /** From 1280: where the panel's pass lies open, and its row in the list, both from the panel */
 export type Way = Readonly<{
+  /** The panel's cut on its halo, which is wider: top, right, bottom, left */
+  halo: readonly [number, number, number, number];
   height: number;
   left: number;
   row: Readonly<{ height: number; left: number; top: number; width: number }>;
@@ -104,15 +106,23 @@ export const partsOf = (root: HTMLElement, id: AppBrand): Parts | null => {
 /** Read each frame, as the list and the panel scroll apart; nothing the flight writes is in it */
 export const wayOf = (
   root: HTMLElement,
-  { copy, inner, panel, place }: Parts,
+  { copy, halo, inner, panel, place }: Parts,
 ): Way | null => {
-  if (!copy || !inner || !panel || copy.offsetWidth === 0) {
+  if (!copy || !halo || !inner || !panel || copy.offsetWidth === 0) {
     return null;
   }
   const from = panel.getBoundingClientRect();
   const list = root.getBoundingClientRect();
   const at = all(root, '[data-wallet-pass]').indexOf(place);
+  const above = inner.scrollTop - halo.offsetTop;
+  const before = ROOM - halo.offsetLeft;
   return {
+    halo: [
+      above,
+      halo.offsetWidth - before - panel.offsetWidth,
+      halo.offsetHeight - above - panel.offsetHeight,
+      before,
+    ],
     height: copy.offsetHeight,
     left: copy.offsetLeft - ROOM,
     row: {

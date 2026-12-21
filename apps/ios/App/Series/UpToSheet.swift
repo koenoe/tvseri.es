@@ -24,6 +24,7 @@ struct UpToSheet: View {
                     series: series,
                     initialTarget: initialTarget,
                     horizontalPadding: pose == .tall ? Spacing.s24 : Spacing.s20,
+                    holdsHeight: true,
                     toast: toast,
                     onClose: onClose
                 )
@@ -67,6 +68,9 @@ struct UpToPanelBody: View {
     var defaultWhen: UpToWhen = .unknown
     var horizontalPadding: CGFloat = Spacing.s20
     var showQuestionHeading: Bool = false
+    /// A sheet fitted to this body keeps its height, and the buttons their
+    /// place, when a shorter season is picked.
+    var holdsHeight = false
     let toast: ToastCenter
     let onClose: () -> Void
 
@@ -256,6 +260,7 @@ struct UpToPanelBody: View {
                     }
                 }
                 .padding(.vertical, Spacing.s4)
+                .heldHeight(holdsHeight, alignment: .topLeading)
             }
 
             Text(plan.hintLine(in: history))

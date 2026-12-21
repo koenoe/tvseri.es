@@ -150,9 +150,46 @@ extension WindowSuites {
             }
         }
 
+        /// The card never gets smaller while it's open (owner, 16 and 21
+        /// Dec): not on "I'm up to…", nor to another season, nor on Back.
+        @Test(arguments: ["closed", "tall", "promax"])
+        func theCardNeverShrinks(_ poseName: String) async throws {
+            let pose = try #require(SnapshotWindow.welcomePoses.first { $0.name == poseName })
+            let (window, run) = try await Self.show(in: pose, still: nil, answers: ["/api/app/series/\(Self.tile.seriesId)/history": Self.longSecondSeason()])
+            defer { Self.hide(window) }
+            let welcome = try #require(run.session.welcome)
+            #expect(await SnapshotWindow.frames(until: { SnapshotFrames.frames["welcome-card-logo"] != nil }, limit: 600), "\(poseName): the series never landed")
+            try await Task.sleep(for: .milliseconds(1500))
+            var tallest = try #require(Self.surface(in: window)).height
+
+            func press(_ page: String, _ what: String, _ matches: @escaping (String) -> Bool) async throws {
+                let control = try #require(await Self.control(in: window, on: page, where: matches), "\(poseName): no \(what)")
+                #expect(control.accessibilityActivate())
+                for _ in 0..<60 {
+                    await SnapshotWindow.frames(1)
+                    let height = try #require(Self.surface(in: window)).height
+                    #expect(height >= tallest - 0.5, "\(poseName), \(what): the card shrank from \(tallest) to \(height)")
+                    tallest = max(tallest, height)
+                }
+                Measures.record("welcome card \(poseName) \(what): \(tallest)")
+            }
+            let upTo = welcome.watching.answers.upTo
+            try await press("welcome-card-series", "up to") { $0.hasPrefix(upTo) }
+            if let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
+                SnapshotPNG.write(SnapshotWindow.draw(window), to: URL(filePath: folder).appending(path: "welcome-card-held-\(poseName).png"))
+            }
+            // The long season grows the card; the short one after it keeps that height
+            for number in ["2", "1"] {
+                let season = Welcome.fill(welcome.watched.season, ["n": number])
+                try await press("welcome-card-picker", "season \(number)") { $0.hasPrefix(season) }
+            }
+            let back = welcome.actions.back
+            try await press("welcome-card-picker", "back") { $0 == back }
+        }
+
         /// Held tall the fitted sheet's height never steps: it rises at its
         /// height, springs to the series as it lands, and across "I'm up
-        /// to…" and Back moves one way, animated. Its height on
+        /// to…" and Back never gets shorter. Its height on
         /// screen (the presentation layer, so a detent changed mid-rise
         /// shows as the eye sees it) every frame. A detent changed outside
         /// an animation jumped the sheet 18.5 pt in one frame on each swap,
@@ -189,13 +226,13 @@ extension WindowSuites {
             let upTo = welcome.watching.answers.upTo
             let open = try #require(await Self.control(in: window, on: "welcome-card-series") { $0 == upTo || $0.hasPrefix(upTo) })
             let opening = try await Self.sheetSamples(in: window, label: "open", stall: stall) { _ = open.accessibilityActivate() }
-            Self.expectGlides(opening, label: "open")
+            Self.expectKeepsHeight(opening, label: "open")
 
             try await Task.sleep(for: .milliseconds(500))
             let back = welcome.actions.back
             let close = try #require(await Self.control(in: window, on: "welcome-card-picker") { $0 == back })
             let closing = try await Self.sheetSamples(in: window, label: "back", stall: stall) { _ = close.accessibilityActivate() }
-            Self.expectGlides(closing, label: "back")
+            Self.expectKeepsHeight(closing, label: "back")
         }
 
         /// The series landing late in the sheet's rise, when the slide no
@@ -337,17 +374,11 @@ extension WindowSuites {
         /// frame: a glide moves far less in it.
         private static let oneFrame: CFTimeInterval = 0.025
 
-        /// The sheet moved from the first height to the last, one way and
-        /// animated: some frame catches it in flight, and no frame-long
-        /// gap covers half the move. Frames too far apart to tell (none in
-        /// flight and the move inside one long gap) aren't a step, but say so.
-        private static func expectGlides(_ samples: [SheetSample], label: String) {
-            guard let first = samples.first?.height, let last = samples.last?.height else { return }
-            #expect(abs(last - first) > 8, "\(label): the sheet kept its height (\(first)): the pages are the same height, so the test sees nothing")
-            let growing = last > first
+        /// The sheet never got shorter, and what it grew (a longer season)
+        /// was animated.
+        private static func expectKeepsHeight(_ samples: [SheetSample], label: String) {
             for (earlier, later) in zip(samples, samples.dropFirst()) {
-                let wrongWay = growing ? later.height < earlier.height - 0.5 : later.height > earlier.height + 0.5
-                #expect(!wrongWay, "\(label): the sheet went back from \(earlier.height) to \(later.height)")
+                #expect(later.height >= earlier.height - 0.5, "\(label): the sheet shrank from \(earlier.height) to \(later.height)")
             }
             expectNoSteps(samples, label: label)
         }
@@ -388,9 +419,22 @@ extension WindowSuites {
 
         // MARK: Helpers
 
-        private static func show(in pose: SnapshotWindow.Pose, still: Double?, gates: [DemoGate] = []) async throws -> (UIWindow, WelcomeRun) {
+        /// The contract's history with 24 episodes in its second season.
+        private static func longSecondSeason() throws -> String {
+            let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../contract/app/series-history/new.json")
+            var history = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+            var seasons = try #require(history["seasons"] as? [[String: Any]])
+            let episodes = try #require(seasons[1]["episodes"] as? [[String: Any]])
+            seasons[1]["episodes"] = (1...24).map { number in
+                episodes[0].merging(["episodeNumber": number]) { $1 }
+            }
+            history["seasons"] = seasons
+            return try String(decoding: JSONSerialization.data(withJSONObject: history), as: UTF8.self)
+        }
+
+        private static func show(in pose: SnapshotWindow.Pose, still: Double?, gates: [DemoGate] = [], answers: [String: String] = [:]) async throws -> (UIWindow, WelcomeRun) {
             AccessibilityTree.enable()
-            let model = DemoServices.model(.signedIn, gates: gates)
+            let model = DemoServices.model(.signedIn, gates: gates, answers: answers)
             await model.refresh()
             let run = WelcomeRun(at: .watching, model: model)
             let window = try SnapshotWindow.show(

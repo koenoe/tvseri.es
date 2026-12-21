@@ -54,6 +54,8 @@ struct WelcomeSeriesCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page: SeriesPage?
     @State private var pickingUpTo = false
+    /// The picker was opened: from then on the card never shrinks.
+    @State private var holdsHeight = false
     @State private var selectedSeason = 1
     @State private var historyFailed = false
     /// Held tall, the card and the sheet's bar over it (`measuresFittedSheet`).
@@ -191,8 +193,8 @@ struct WelcomeSeriesCard: View {
     /// The card's two pages: the series and, from "I'm up to…" (or
     /// Watched's season pick), Back over the glass picker. One is drawn at
     /// a time (`PageSwapStage`): the series leaves, then the picker rises
-    /// in as the card takes its height, so no two pages of text are ever
-    /// drawn over each other.
+    /// in, so no two pages of text are ever drawn over each other. The card
+    /// keeps its height (`heldHeight`): it never shrinks while it's open.
     private var cardStage: some View {
         let still = swapStill.map { PageSwap.Still(from: CardPage.series, progress: $0) }
         let shown: CardPage = still != nil || pickingUpTo ? .picker : .series
@@ -206,6 +208,7 @@ struct WelcomeSeriesCard: View {
                     .recordsSnapshotFrame("welcome-card-picker")
             }
         }
+        .heldHeight(holdsHeight)
     }
 
     private enum CardPage: Hashable {
@@ -223,7 +226,10 @@ struct WelcomeSeriesCard: View {
                 premiere: tile.premiere,
                 welcome: welcome,
                 seasons: offeredSeasons,
-                onPick: { pickingUpTo = true },
+                onPick: {
+                    holdsHeight = true
+                    pickingUpTo = true
+                },
                 onAnswer: submit
             )
         }

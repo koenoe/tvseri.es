@@ -307,11 +307,9 @@ describe('fall-through and ?kind=', () => {
       requestedUrls().some((url) => url.pathname.includes('/watch/providers')),
     ).toBe(false);
     // Nothing built is not stored: the next read tries again (the trending
-    // list MDBList gave, and its order, are kept as always)
+    // list MDBList gave is kept, as always)
     expect(
-      storedRows().filter(
-        (row) => !/mdblist|trending-ids/.test(String(row.pk)),
-      ),
+      storedRows().filter((row) => !String(row.pk).includes('mdblist')),
     ).toEqual([]);
   });
 

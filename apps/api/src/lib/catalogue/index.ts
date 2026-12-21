@@ -21,4 +21,3 @@ export {
 export { fetchNetwork } from './network';
 export { getShow } from './show';
 export { MARK_COPY, readShow } from './stored';
-export { trendingIds } from './trending';

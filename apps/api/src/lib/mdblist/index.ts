@@ -103,10 +103,11 @@ export const LIST_SIZES = {
    */
   topRated: 24,
   /**
-   * Twice the twelve the product draws: new seasons go first
-   * (lib/catalogue/trending), and further down a series is hardly trending
+   * Home's spotlight draws 10 and drops shows without a backdrop; the
+   * profile's start deck draws 12; the 404 and Up next (3) take from the
+   * same 12
    */
-  trending: 24,
+  trending: 12,
 } as const;
 
 /**

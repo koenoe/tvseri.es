@@ -13,8 +13,9 @@ import {
   todayUtc,
   toyKindOfDay,
 } from '@tvseri.es/utils';
-import { fetchNetwork, getShow, trendingIds } from '@/lib/catalogue';
+import { fetchNetwork, getShow } from '@/lib/catalogue';
 import { hasTimeForAnother } from '@/lib/deadline';
+import { fetchTrending } from '@/lib/mdblist';
 import { fetchDiscoverTvSeries } from '@/lib/tmdb/discover';
 import { fetchTvSeriesRecommendations } from '@/lib/tmdb/series';
 import { fetchWatchProviders } from '@/lib/tmdb/watchProviders';
@@ -177,7 +178,7 @@ const connectedBy = async (
   date: string,
   report: Report,
 ): Promise<Toy | undefined> => {
-  const starts = await trendingIds();
+  const starts = await fetchTrending();
   const first = rotationIndex(date, starts.length, 'connected');
   const tries = Math.min(MAX_STARTS_TRIED, starts.length);
   for (let i = 0; i < tries; i++) {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { fetchTrendingTvSeries } from '@/lib/catalogue';
-import { TRENDING_SIZE } from '@/lib/catalogue/trending';
 import {
   fetchImdbTopRatedTvSeries,
   fetchMostPopularThisMonth,
@@ -75,12 +74,9 @@ describe('MDBList lists, read only as far as the product draws them', () => {
 
     const shows = await fetchTrendingTvSeries();
 
-    // The list's season dates, then the twelve that are drawn
-    expect(detailLookups()).toBeLessThanOrEqual(
-      LIST_SIZES.trending + TRENDING_SIZE,
-    );
+    expect(detailLookups()).toBeLessThanOrEqual(LIST_SIZES.trending);
     expect(shows.map((show) => show.id)).toEqual(
-      Array.from({ length: TRENDING_SIZE }, (_, index) => index + 1),
+      Array.from({ length: LIST_SIZES.trending }, (_, index) => index + 1),
     );
   });
 

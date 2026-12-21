@@ -4,9 +4,10 @@ import type {
   ConnectedPath,
   TvSeries,
 } from '@tvseri.es/schemas';
-import { getShow, trendingIds } from '@/lib/catalogue';
+import { getShow } from '@/lib/catalogue';
 import { DAY_BUILD_TTL, readDayBuild } from '@/lib/db/cache/readThroughDay';
 import { hasTimeForAnother } from '@/lib/deadline';
+import { fetchTrending } from '@/lib/mdblist';
 import { fetchPersonTvCredits } from '@/lib/tmdb/person';
 import { fetchTvSeriesCredits } from '@/lib/tmdb/series';
 import { PARTIAL_TTL } from '@/utils/cacheHeader';
@@ -65,9 +66,9 @@ type Cached = Readonly<{
 }>;
 
 /** This week's trending shows: an end is never one of them */
-const trendingSet = async (): Promise<ReadonlySet<number> | undefined> => {
+const trendingIds = async (): Promise<ReadonlySet<number> | undefined> => {
   try {
-    return new Set(await trendingIds());
+    return new Set(await fetchTrending());
   } catch (error) {
     logWarn('Connected by: trending list failed', error);
     return undefined;
@@ -80,7 +81,7 @@ const build = async (from: number, date: string): Promise<Cached> => {
       logWarn(`Connected by: show ${from} failed`, error);
       return null;
     }),
-    trendingSet(),
+    trendingIds(),
   ]);
   if (start === null) {
     return { partial: true, result: undefined };

@@ -170,12 +170,48 @@ describe('passFlight', () => {
     expect(beside?.style.opacity).toBe('');
   });
 
-  it('at 1440, it stays while the first pass comes over it', () => {
+  it('at 1440, the pass starts right over its own row, cut to it', () => {
     stack(1440);
-    root.insertAdjacentHTML('afterend', '<div data-wallet-beside></div>');
-    flight.go('netflix');
-    const beside = document.querySelector<HTMLElement>('[data-wallet-beside]');
-    expect(beside?.style.opacity).toBe('1');
+    const page = root.querySelector('[data-pass-page="bbc"]');
+    if (!page) {
+      throw new Error('no page');
+    }
+    page.innerHTML =
+      '<i data-pass-panel></i><div data-pass-inner><div data-pass-copy><article></article></div></div>';
+    const copy = page.querySelector<HTMLElement>('[data-pass-copy]');
+    const boxes = new Map<Element | null, Partial<Record<string, number>>>([
+      [root, { left: 100, top: -40 }],
+      [page.querySelector('[data-pass-panel]'), { left: 472, top: 32 }],
+      [
+        copy,
+        { offsetHeight: 268, offsetLeft: 436, offsetTop: 80, offsetWidth: 484 },
+      ],
+      [root.querySelector('[data-wallet-pass="bbc"]'), { offsetWidth: 340 }],
+    ]);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: Element) {
+        const box = boxes.get(this);
+        return new DOMRect(box?.left, box?.top);
+      },
+    );
+    for (const side of [
+      'offsetHeight',
+      'offsetLeft',
+      'offsetTop',
+      'offsetWidth',
+    ] as const) {
+      vi.spyOn(HTMLElement.prototype, side, 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return boxes.get(this)?.[side] ?? 0;
+      });
+    }
+    flight.go('bbc');
+    // From (24, 80) in the panel to the second row: (100, -40 + 72) on screen
+    expect(copy?.style.transform).toBe('translate3d(-396px, -80px, 0px)');
+    expect(copy?.querySelector('article')?.style.clipPath).toBe(
+      'inset(0px 144px 196px 0px round 22px)',
+    );
   });
 
   it('a phone’s toolbar coming or going leaves a pass moving; another width lands it', () => {

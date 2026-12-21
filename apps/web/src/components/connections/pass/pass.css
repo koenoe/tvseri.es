@@ -226,8 +226,13 @@
   }
 }
 
-[data-wallet='moving'] [data-wallet-pass] {
+[data-wallet='moving'] :is([data-wallet-pass], [data-on] [data-pass-copy]) {
   will-change: transform;
+}
+
+/* Its own shadow is cut off with the rest of it on the way */
+[data-wallet='moving'] [data-pass-copy] {
+  filter: drop-shadow(0 14px 16px rgb(0 0 0 / 0.45));
 }
 
 [data-pass-page],

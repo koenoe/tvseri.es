@@ -21,6 +21,7 @@ import {
   sheetOf,
   show,
   surveyed,
+  wayOf,
 } from './sheet';
 
 /**
@@ -32,8 +33,8 @@ import {
  *
  * Under 1280 the page has one scroll: while a pass moves, the stack's layout
  * is there with the opened page laid over it, both where the viewer sees
- * them; landed, only the opened one is. From 1280 the list never moves and
- * the page slides in beside it.
+ * them; landed, only the opened one is. From 1280 the list never moves: the
+ * pass flies out of its row into a panel beside it, drawn there once more.
  */
 
 /** Above the section on a phone: the bar sits right under the site's header */
@@ -179,28 +180,44 @@ export function createPassFlight(
       bar,
       blocks,
       calm,
+      copy,
       cue,
       ground,
+      halo,
       inner,
-      mover,
       page,
+      panel,
       place,
     } = sheet.parts;
     for (const part of [
       action,
       bar,
       calm,
+      copy,
+      copy?.firstElementChild,
       cue,
       ground,
+      halo,
       inner,
-      mover,
       page,
+      panel,
       place,
       ...blocks,
     ]) {
-      if (part) {
+      if (part instanceof HTMLElement) {
         written.add(part);
       }
+    }
+  };
+
+  /** From 1280 the column stays as high as the stack made it: the last pass
+      closing to its head would take the panel, and the page's scroll, along */
+  const holdColumn = (height: number | null) => {
+    const column = find(section, '[data-wallet-column]');
+    if (column) {
+      // Never less than the panel's own height (`pass.css`)
+      column.style.minHeight =
+        height === null ? '' : `max(${height}px, calc(100svh - 64px))`;
     }
   };
 
@@ -241,6 +258,9 @@ export function createPassFlight(
     }
     enter('moving');
     if (wide) {
+      if (from) {
+        holdColumn(from.column);
+      }
       sheets.forEach(measure);
       return;
     }
@@ -288,6 +308,10 @@ export function createPassFlight(
     const open = target !== null;
     for (const sheet of sheets) {
       if (sheet !== target) {
+        // It opens at its top the next time
+        if (sheet.parts.inner) {
+          sheet.parts.inner.scrollTop = 0;
+        }
         show(sheet, false);
       }
     }
@@ -298,6 +322,9 @@ export function createPassFlight(
       kept.keep();
     }
     enter(open ? 'open' : 'stack');
+    if (!open) {
+      holdColumn(null);
+    }
     if (leaving) {
       kept.settle();
       return;
@@ -324,8 +351,18 @@ export function createPassFlight(
   const settled = () =>
     sheets.every(({ o, picked }) => atRest(o) && atRest(picked));
 
+  /** Both boxes scroll on their own while it flies */
+  const findWays = () => {
+    for (const sheet of sheets) {
+      sheet.way = wayOf(root, sheet.parts);
+    }
+  };
+
   const tick = (now: number) => {
     frame = 0;
+    if (wide) {
+      findWays();
+    }
     if (held) {
       before = 0;
       return;
@@ -396,6 +433,7 @@ export function createPassFlight(
       sheets = [];
       target = null;
       clean();
+      holdColumn(null);
       enter('stack');
       kept.settleSoon();
       // Beside the list the page scrolled nowhere: it stays
@@ -447,6 +485,10 @@ export function createPassFlight(
         );
       }
       return;
+    }
+    // The survey has it when its page was laid out for the press
+    if (wide && sheets.some(({ way }) => way === null)) {
+      findWays();
     }
     draw();
     run();
@@ -516,6 +558,9 @@ export function createPassFlight(
           edge += fitted.height - height;
           keepRoom();
         }
+      }
+      if (fitted.width !== width) {
+        holdColumn(null);
       }
       if (now !== wide) {
         wide = now;

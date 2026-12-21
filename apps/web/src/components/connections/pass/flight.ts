@@ -45,9 +45,6 @@ const smooth = (value: number) => {
 export const dropAt = (o: number) => clamp(o * 1.18);
 /** The title, the words, what lies under the stack: gone by 0.42 */
 export const textAt = (o: number) => clamp(1 - o * 2.4);
-/** What the panel comes to lie over from 1280: there until it's covered, gone
-    before the panel's round corners could let it through */
-export const underAt = (o: number) => clamp((0.97 - o) * 10);
 /** The head's own button, as its block is right below once open: gone by 0.33 */
 export const actionAt = (o: number) => clamp(1 - o * 3);
 /** The bar: in from half way */
@@ -59,6 +56,17 @@ export const blockAt = (o: number, index: number) =>
 /** What a pass taller than the stack's end kept hidden is out by 0.33; from
     1280 what hangs under the opened one's head is gone by then */
 export const uncutAt = (o: number) => clamp(o * 3);
+
+/** From 1280, the panel's ground: in where it stands */
+export const panelAt = (o: number) => clamp(o * 1.15);
+/** Its halo, once the pass is nearly over it */
+export const haloAt = (o: number) => clamp((o - 0.7) * 3.4);
+/** The pass that flies there: into its row only where the two lie as one */
+export const copyAt = (o: number) => clamp(o * 200);
+/** What a scrolled panel hides of it is out before it's over the list */
+export const hiddenAt = (o: number) => clamp((o - 0.55) / 0.45);
+/** How much of its height is still shut */
+export const footAt = (o: number) => clamp(1 - o * 1.25);
 
 /** Let go past this much of the way back, it closes */
 const BACK = 0.38;

@@ -178,35 +178,39 @@ export default function OpenedPass({
         inert={shut}
         style={style}
       >
-        {/* Cut at the list's edge, not at the panel's own: the card comes out
-            from under the stack, across the gap, round corners and all */}
-        <div className="max-xl:contents xl:sticky xl:top-8 xl:h-[calc(100svh-64px)] xl:[clip-path:inset(-40px_-40px_-40px_-32px)] xl:transition-[translate] xl:duration-300 xl:ease-out xl:header-floating:translate-y-16">
+        <div className="max-xl:contents xl:sticky xl:top-8 xl:h-[calc(100svh-64px)] xl:transition-[translate] xl:duration-300 xl:ease-out xl:header-floating:translate-y-16">
+          <i
+            aria-hidden="true"
+            className="pass-opened absolute inset-0 rounded-[22px] max-xl:hidden"
+            data-pass-panel=""
+          />
+          {/* It reaches 412 to the left (`ROOM`), over the list, and is cut
+              to the panel: the pass flies in from its row inside it */}
           <div
-            className="max-xl:contents xl:pass-opened xl:h-full xl:overflow-clip xl:rounded-[22px]"
-            data-pass-mover=""
+            className="max-xl:contents xl:relative xl:z-0 xl:-ml-[412px] xl:grid xl:h-full xl:scrollbar-none xl:grid-cols-[minmax(0,1fr)] xl:grid-rows-[44px_20px_auto_12px_auto] xl:content-start xl:overflow-x-clip xl:overflow-y-auto xl:overscroll-contain xl:pt-4 xl:pr-6 xl:pb-8 xl:pl-[436px] xl:[clip-path:inset(0_0_0_412px_round_22px)]"
+            data-pass-inner=""
           >
+            <PassBar action={action} name={name} onBack={back} />
+            {/* Its end lines are named: `auto` would be the page's foot, and
+                the light would stand behind the blocks */}
+            <i
+              aria-hidden="true"
+              className="pass-halo pointer-events-none absolute -z-1 col-start-1 col-end-2 row-start-3 row-end-4 h-165 w-[calc(144%+320px)] max-w-none self-center justify-self-center max-md:w-200"
+              data-pass-halo=""
+            />
             <div
-              className="max-xl:contents xl:relative xl:z-0 xl:grid xl:h-full xl:scrollbar-none xl:grid-cols-[minmax(0,1fr)] xl:grid-rows-[44px_20px_auto_12px_auto] xl:content-start xl:overflow-x-clip xl:overflow-y-auto xl:overscroll-contain xl:px-6 xl:pt-4 xl:pb-8"
-              data-pass-inner=""
+              className="relative z-1 col-start-1 row-start-3 max-xl:hidden"
+              data-pass-copy=""
             >
-              <PassBar action={action} name={name} onBack={back} />
-              {/* Its end lines are named: `auto` would be the page's foot, and
-                  the light would stand behind the blocks */}
-              <i
-                aria-hidden="true"
-                className="pass-halo pointer-events-none absolute -z-1 col-start-1 col-end-2 row-start-3 row-end-4 h-165 w-[calc(144%+320px)] max-w-none self-center justify-self-center max-md:w-200"
-              />
-              <div className="relative z-1 col-start-1 row-start-3 max-xl:hidden">
-                <Pass colours={colours} onPress={pressed}>
-                  {face}
-                </Pass>
-              </div>
-              <div
-                className="col-start-1 row-start-5 flex flex-col gap-3 max-xl:pb-12"
-                data-pass-blocks=""
-              >
-                {children}
-              </div>
+              <Pass colours={colours} onPress={pressed}>
+                {face}
+              </Pass>
+            </div>
+            <div
+              className="col-start-1 row-start-5 flex flex-col gap-3 max-xl:pb-12"
+              data-pass-blocks=""
+            >
+              {children}
             </div>
           </div>
         </div>

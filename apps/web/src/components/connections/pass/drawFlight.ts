@@ -3,25 +3,27 @@ import {
   BLOCK_RISE,
   barAt,
   blockAt,
+  copyAt,
   dropAt,
+  footAt,
+  haloAt,
+  hiddenAt,
+  panelAt,
   textAt,
   uncutAt,
-  underAt,
 } from './flight';
-import { HEAD, type Parts, type Sheet } from './sheet';
+import { HEAD, type Parts, ROOM, type Sheet } from './sheet';
 
 /** What a pass reaches under the one in front of it, and its stop short of the stack's end */
 const TUCK = 22;
 /** The bar (44) and the air under it (20) */
 export const BAR = 64;
-/** The panel and the gap before it, from 1280 */
-const PANEL = 532 + 32;
-/** How much of the panel's slide its content takes back, so it is uncovered */
-const COUNTER = 0.82;
 /** The open one sticks out of the list */
 const OUT = 12;
 /** The shadow's room around a clipped pass */
 const SHADE = 40;
+/** Nothing but the pass is in the panel's page yet, with `barAt` and `blockAt` */
+const ALONE = 0.35;
 
 const move = (element: HTMLElement | null, x: number, y: number) => {
   if (element) {
@@ -32,6 +34,15 @@ const fade = (element: HTMLElement | null, opacity: number) => {
   if (element) {
     element.style.opacity = `${opacity}`;
   }
+};
+
+/** The blocks come up one after another; `there`: how much of them there may be */
+const drawBlocks = ({ blocks }: Parts, o: number, there = 1) => {
+  blocks.forEach((block, index) => {
+    const shown = blockAt(o, index);
+    fade(block, shown * there);
+    move(block, 0, (1 - shown) * BLOCK_RISE);
+  });
 };
 
 /** The head's button leaves, and its status goes back to the last sync */
@@ -96,48 +107,82 @@ export const drawNarrow = ({
     fade(parts.ground, o.x);
     fade(parts.bar, barAt(o.x));
     move(parts.bar, 0, barY);
-    parts.blocks.forEach((block, index) => {
-      const shown = blockAt(o.x, index);
-      fade(block, shown);
-      move(block, 0, (1 - shown) * BLOCK_RISE);
-    });
+    drawBlocks(parts, o.x);
     drawHead(parts, o.x);
   }
 };
 
-/** From 1280: the page slides in beside a list that stays */
+const between = (from: number, to: number, o: number) => from + (to - from) * o;
+
+/**
+ * The pass leaves its row, travels to its place in the panel and opens on
+ * the way: it only translates, and its cut lets go of the rest of it. What
+ * scrolls in the panel is cut to it, so the list stays in reach.
+ */
+const drawCopy = ({ o: { x: o }, parts, picked, way }: Sheet) => {
+  const { copy, inner } = parts;
+  const card = copy?.firstElementChild;
+  if (!way || !copy || !inner || !(card instanceof HTMLElement)) {
+    return;
+  }
+  const { height, row, width } = way;
+  // Scrolled out of sight, it comes from just above
+  const hidden = Math.min(0, Math.max(way.top, -height));
+  const x = between(row.left + OUT * picked.x, way.left, o);
+  const y = between(row.top, Math.max(0, way.top), o) + hidden * hiddenAt(o);
+  move(copy, x - way.left, y - way.top);
+  fade(copy, copyAt(o));
+  const side = (width - row.width) * (1 - o);
+  const foot = Math.max(0, height - row.height) * footAt(o);
+  card.style.clipPath = `inset(0 ${side}px ${foot}px 0 round ${TUCK}px)`;
+  const left = Math.min(ROOM, ROOM + x - SHADE);
+  inner.style.clipPath =
+    o < ALONE
+      ? `inset(${y - SHADE}px ${way.left + way.width - x - width + side - SHADE}px calc(100% - ${y + height - foot + SHADE}px) ${left}px)`
+      : `inset(0 0 0 ${left}px round ${TUCK}px)`;
+};
+
+/** From 1280: the pass flies into a panel beside a list that stays */
 export const drawWide = ({
   beside,
   follows,
   places,
   sheets,
 }: Readonly<{
-  /** Under the panel (`underAt`) */
+  /** Under the panel */
   beside: ReadonlyArray<HTMLElement>;
   follows: ReadonlyArray<HTMLElement>;
   places: ReadonlyArray<HTMLElement>;
   sheets: ReadonlyArray<Sheet>;
 }>) => {
-  sheets.forEach(({ o, parts }, index) => {
-    const away = 1 - o.x;
-    move(parts.mover, -away * PANEL, 0);
-    move(parts.inner, away * PANEL * COUNTER, 0);
+  sheets.forEach((sheet, index) => {
+    const { o, parts } = sheet;
+    // The next one comes over it: its pass waits there, its words make room
+    const over = Math.max(0, ...sheets.slice(index + 1).map((s) => s.o.x));
+    drawCopy(sheet);
+    drawBlocks(parts, o.x, textAt(over));
+    fade(parts.bar, barAt(o.x) * textAt(over));
+    fade(parts.halo, haloAt(o.x));
+    fade(parts.panel, panelAt(o.x));
     if (parts.page) {
       parts.page.style.zIndex = `${index + 2}`;
     }
   });
   const furthest = Math.max(0, ...sheets.map(({ o }) => o.x));
   for (const element of beside) {
-    fade(element, underAt(furthest));
+    fade(element, textAt(furthest));
   }
   const last = places.at(-1);
   let shut = 0;
+  let up = 0;
   const cuts = new Map<HTMLElement, number>();
   for (const { cut, parts, picked } of sheets) {
     move(parts.place, OUT * picked.x, 0);
     drawHead(parts, picked.x);
     if (parts.place === last) {
       shut = picked.x * cut;
+      // The stack ends a tuck under its last head (`pass.css`)
+      up = picked.x * Math.max(0, cut - TUCK);
       cuts.set(parts.place, shut);
     } else if (picked.x > 0) {
       // Under the next ones already: gone before it sticks out much
@@ -157,6 +202,6 @@ export const drawWide = ({
     }
   }
   for (const element of follows) {
-    move(element, 0, -shut);
+    move(element, 0, -up);
   }
 };

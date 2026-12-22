@@ -39,6 +39,7 @@
         { "path": "tvseries.entitlements" },
       ],
     },
+    { "path": "../../contract", "type": "folder", "target-membership": [ "tvseries/resources" ] },
     { "path": "Core" },
     { "path": "Artwork" },
     { "path": "Snapshots" },

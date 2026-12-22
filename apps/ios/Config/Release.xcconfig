@@ -14,3 +14,7 @@ DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
 ENABLE_NS_ASSERTIONS = NO
 SWIFT_COMPILATION_MODE = wholemodule
 VALIDATE_PRODUCT = YES
+
+// The demo's answers (`DemoContract`), which the project copies into Debug
+// and Profile.
+EXCLUDED_SOURCE_FILE_NAMES = contract

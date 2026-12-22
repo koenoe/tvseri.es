@@ -1,6 +1,6 @@
 #!/bin/sh
 # Checks a built tvseries.app for what App Store Connect refuses without, and
-# that a Release build never starts the internal console.
+# that a Release build never starts the internal console or carries the demo.
 #
 #   scripts/check-built-app.sh <path/to/tvseries.app> [--release]
 set -eu
@@ -24,6 +24,7 @@ info="$app/Info.plist"
 if [ "$release" = --release ]; then
   [ "$(plutil -extract TVSInternalConsole raw "$info")" = NO ] \
     || fail "a Release build would start the internal console"
+  [ ! -e "$app/contract" ] || fail "a Release build carries the demo's answers"
 fi
 
 echo "ok: $app"

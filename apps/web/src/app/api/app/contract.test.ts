@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
@@ -111,4 +112,46 @@ describe('contract/app-future', () => {
       expect((issues ?? []).filter((issue) => !isAdditive(issue))).toEqual([]);
     },
   );
+});
+
+describe('the iOS demo (`apps/ios/App/Debug`)', () => {
+  const root = path.join(CONTRACT_DIR, '../apps/ios/App/Debug');
+  const swift = readdirSync(root)
+    .filter((name) => name.endsWith('.swift'))
+    .map((name) => ({
+      name,
+      text: readFileSync(path.join(root, name), 'utf8'),
+    }));
+
+  it('asks only for fixtures that exist (`DemoContract.answer`)', () => {
+    const asked = swift.flatMap(({ text }) =>
+      [...text.matchAll(/DemoContract\.answer\("([^"\\]+)"\)/g)].map(
+        ([, name]) => `app/${name}.json`,
+      ),
+    );
+    expect(asked.length).toBeGreaterThan(0);
+    const known = new Set(current.map(label));
+    expect(asked.filter((name) => !known.has(name))).toEqual([]);
+  });
+
+  it('pastes no fixture into Swift, where it would go stale unseen', () => {
+    const fixtures = current.map((c) => ({
+      json: read(c.file),
+      name: label(c),
+    }));
+    const pasted = swift.flatMap(({ name, text }) =>
+      [...text.matchAll(/#"""\n([\s\S]*?)\n\s*"""#/g)].flatMap(([, json]) => {
+        try {
+          const literal: unknown = JSON.parse(json ?? '');
+          const fixture = fixtures.find((f) =>
+            isDeepStrictEqual(f.json, literal),
+          );
+          return fixture ? [`${name} holds ${fixture.name}`] : [];
+        } catch {
+          return []; // built with interpolation, so no copy
+        }
+      }),
+    );
+    expect(pasted).toEqual([]);
+  });
 });

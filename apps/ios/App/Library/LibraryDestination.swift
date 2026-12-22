@@ -26,9 +26,8 @@ enum LibraryDestination: Hashable {
 
     /// The menu's rows, in the web's tab order (`tabs.ts`: Calendar,
     /// Library, History, Circle, Stats), the shelves standing in for
-    /// Library in the web's shelf order (`LIBRARY_SHELVES`,
-    /// `Shelf.displayCases`; LIBRARY-STRUCTURE-10DEC); the landing is the
-    /// identity above.
+    /// Library in the web's shelf order (`LIBRARY_SHELVES`); the landing is
+    /// the identity above.
     static let menu: [LibraryDestination] = [
         .calendar, .watching, .upToDate, .watchlist, .stopped, .finished, .favourites,
         .history, .circle, .year,

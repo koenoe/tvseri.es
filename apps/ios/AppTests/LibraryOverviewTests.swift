@@ -25,17 +25,15 @@ struct LibraryStructureTests {
     /// The shelf rows keep the web's shelf order (`LIBRARY_SHELVES` in
     /// `packages/schemas/src/library-page.ts`) for every shelf the menu has.
     @Test func theShelfRowsKeepTheWebsShelfOrder() {
-        let web = ["watching", "up-to-date", "watchlist", "stopped", "finished", "favourites", "all"]
-        #expect(ProfileLibrary.Shelf.displayCases.map(\.rawValue) == web)
-        let rows = LibraryDestination.menu.compactMap(\.shelf)
-        #expect(rows == ProfileLibrary.Shelf.displayCases.filter(rows.contains))
+        let web = ["watching", "up-to-date", "watchlist", "stopped", "finished", "favourites"]
+        #expect(LibraryDestination.menu.compactMap(\.shelf?.rawValue) == web)
         #expect(LibraryDestination.menu.firstIndex(of: .upToDate) == LibraryDestination.menu.firstIndex(of: .watching).map { $0 + 1 })
     }
 
     /// Every shelf has its own page: a link to one lands there, and the
     /// page reads that shelf.
     @Test func everyShelfMapsToItsOwnPage() {
-        for shelf in ProfileLibrary.Shelf.displayCases {
+        for shelf in ProfileLibrary.Shelf.allCases where shelf != .unknown {
             #expect(LibraryDestinationView.destination(for: shelf).shelf == shelf, "\(shelf)")
         }
         #expect(LibraryDestinationView.destination(for: .upToDate) == .upToDate)

@@ -29,12 +29,6 @@ public struct ProfileCalendar: Decodable, Sendable, Equatable {
             case unknown
         }
 
-        public enum Release: String, OpenEnum {
-            case fullSeason = "full-season"
-            case weekly
-            case unknown
-        }
-
         public var id: String { "\(seriesId)-\(season)-\(episode)" }
         public var code: String?
         public var dateText: String

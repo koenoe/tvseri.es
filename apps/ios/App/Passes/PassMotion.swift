@@ -10,8 +10,6 @@ enum PassMotion {
     static let hero = Animation.spring(response: 0.44, dampingFraction: 0.9)
     /// About how long `hero` takes to settle: the light starts at 42% of it
     static let heroSettles: Double = 0.39
-    /// A pill or a toast arriving
-    static let pop = Animation.spring(response: 0.24, dampingFraction: 0.82)
 
     /// cubic-bezier(0.23, 1, 0.32, 1)
     static func easeOut(_ duration: Double) -> Animation {

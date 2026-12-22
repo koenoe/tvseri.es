@@ -115,7 +115,7 @@ extension AnyTransition {
 
 /// A pass being issued rises from below (the sign-in sheet it leaves
 /// behind) into its place and grows from .96 (`hero`); under Reduce
-/// Motion it fades in. The caller inserts it with `PassMotion.issue`.
+/// Motion it fades in. The caller inserts it with `PassMotion.hero`.
 struct PassIssue: ViewModifier {
     let from: CGFloat
     let issued: Bool
@@ -139,12 +139,5 @@ extension AnyTransition {
             insertion: .modifier(active: PassIssue(from: from, issued: false), identity: PassIssue(from: from, issued: true)),
             removal: .opacity.animation(PassMotion.easeOut(0.14))
         )
-    }
-}
-
-extension PassMotion {
-    /// The insertion's animation: `hero`, or Reduce Motion's crossfade
-    static func issue(reduceMotion: Bool) -> Animation {
-        reduceMotion ? reducedIn : hero
     }
 }

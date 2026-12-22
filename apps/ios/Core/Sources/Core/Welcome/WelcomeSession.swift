@@ -364,13 +364,6 @@ public final class WelcomeSession {
         answered.compactMap { tilesByID[$0] }.filter { $0.state != nil }
     }
 
-    /// The watching step's picks, in the order answered.
-    public var watchingTiles: [WelcomeTile] {
-        answered.compactMap { id in
-            standing(id, on: .watching) == .ticked ? tilesByID[id] : nil
-        }
-    }
-
     /// The grid's tiles as `part` offers them: the watched step leaves out
     /// what was picked on Watching, so every suggested slot is one to answer
     /// (the web's `WelcomeGrid`); a season stop picked there stays. Watching

@@ -64,11 +64,6 @@ actor FakeServer: HTTPTransport {
         return pair
     }
 
-    /// The API stops accepting this access token (as if it were revoked).
-    func refuse(_ access: String) {
-        validAccess.remove(access)
-    }
-
     /// What the auth server's sign-in pages do once the member typed their
     /// code: remember the PKCE challenge and send the browser back to the
     /// redirect URI with a code and the request's state.

@@ -100,7 +100,7 @@ struct WelcomeSessionTests {
         #expect(session.grid(.topRated).tiles.first?.state == nil)
     }
 
-    @Test func theWatchingChipsFollowThePicksInOrder() throws {
+    @Test func thePicksKeepTheOrderTheyWereMadeIn() throws {
         let page = try JSONDecoder().decode(WelcomeSuggestions.self, from: Contract.data("app/welcome-suggestions/watching.json"))
         let session = WelcomeSession()
         session.receive(page, list: .watching, page: 1)
@@ -111,14 +111,14 @@ struct WelcomeSessionTests {
         session.apply(WelcomeState(kind: .watching, label: "Up to S02E05"), to: ids[1], in: .watching)
         session.apply(nil, to: ids[0], in: .watching)
 
-        #expect(session.watchingTiles.map(\.seriesId) == [ids[2], ids[1]])
+        #expect(session.pickedTiles.map(\.seriesId) == [ids[2], ids[1]])
         #expect(session.count(.watching) == 2)
         #expect(session.standing(ids[1], on: .watched) == .held)
         #expect(session.standing(ids[0], on: .watched) == .unpicked)
     }
 
     /// A series finished or caught up from the watching step ("I'm up to"
-    /// its last episode) is no Watching chip: by its shelf it counts on
+    /// its last episode) is no pick of Watching's: by its shelf it counts on
     /// Watched, ticked there, so no series counts on both.
     @Test func aFinishedSeriesFromTheWatchingStepCountsOnWatched() throws {
         let page = try JSONDecoder().decode(WelcomeSuggestions.self, from: Contract.data("app/welcome-suggestions/watching.json"))
@@ -129,7 +129,6 @@ struct WelcomeSessionTests {
         session.apply(WelcomeState(kind: .finished, label: "Seen it all"), to: ids[0], in: .watching)
         session.apply(WelcomeState(kind: .upToDate, label: "Up to date"), to: ids[1], in: .watching)
 
-        #expect(session.watchingTiles.isEmpty)
         #expect(session.count(.watching) == 0)
         #expect(session.count(.watched) == 2)
         #expect(session.standing(ids[0], on: .watched) == .ticked)

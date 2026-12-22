@@ -128,18 +128,6 @@ public struct SeriesMe: Decodable, Sendable, Equatable {
         case `super`
         case unknown
 
-        public var filledDots: Int {
-            switch self {
-            case .veryLow: 1
-            case .low: 2
-            case .medium: 3
-            case .high: 4
-            case .veryHigh: 5
-            case .super: 6
-            case .unknown: 0
-            }
-        }
-
         public var label: String {
             switch self {
             case .veryLow: "Very low match"

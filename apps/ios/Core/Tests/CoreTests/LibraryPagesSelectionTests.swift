@@ -112,19 +112,6 @@ struct LibraryPagesSelectionTests {
         #expect(session.calendarMonthStep == 1)
     }
 
-    @Test func theWeekStripIsTheSelectedDaysMondayToSunday() {
-        // 2026-11-12 is a Thursday.
-        #expect(ProfileSession.calendarWeek(containing: "2026-11-12") == [
-            "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12",
-            "2026-11-13", "2026-11-14", "2026-11-15",
-        ])
-        // A week across a month and a year.
-        #expect(ProfileSession.calendarWeek(containing: "2027-01-01") == [
-            "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31",
-            "2027-01-01", "2027-01-02", "2027-01-03",
-        ])
-    }
-
     // MARK: - History's Came from
 
     @Test func cameFromOffersEverythingThenEachSourceWithItsCountCSVIncluded() throws {

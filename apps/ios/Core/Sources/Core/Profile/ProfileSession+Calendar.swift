@@ -97,22 +97,6 @@ extension ProfileSession {
         showCalendarMonth(month)
     }
 
-    /// Monday to Sunday around `iso` (`yyyy-MM-dd`), as the closed week strip draws it.
-    public nonisolated static func calendarWeek(containing iso: String) -> [String] {
-        let parts = iso.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3,
-              let date = gregorian.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
-        else { return [] }
-        let weekday = gregorian.component(.weekday, from: date) // 1 = Sunday
-        let fromMonday = (weekday + 5) % 7
-        return (0..<7).compactMap { offset in
-            gregorian.date(byAdding: .day, value: offset - fromMonday, to: date).map { day in
-                let c = gregorian.dateComponents([.year, .month, .day], from: day)
-                return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
-            }
-        }
-    }
-
     private var calendarMonthIndex: Int? {
         guard let calendar else { return nil }
         let key = selectedCalendarMonth ?? calendar.months.first?.key
@@ -123,6 +107,4 @@ extension ProfileSession {
         if calendar.today.hasPrefix(month) { return calendar.today }
         return calendar.days.first { $0.date.hasPrefix(month) }?.date
     }
-
-    private nonisolated static let gregorian = Calendar.utcGregorian
 }

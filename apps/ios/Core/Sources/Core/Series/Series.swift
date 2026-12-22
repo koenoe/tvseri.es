@@ -226,17 +226,6 @@ public struct Series: Decodable, Sendable, Equatable, Identifiable {
 
         public var id: Int { number }
 
-        /// The season menu row's subtitle (Overlays · Menus): the state
-        /// first, as the web reads it, then the count without the year,
-        /// which the season header already shows ("E04 Fri · 9 episodes",
-        /// "10 episodes", "Announced", "No date yet"). A menu draws no
-        /// colour, so a pink state is plain words here.
-        public var menuSubtitle: String {
-            let count = sub.split(separator: " · ").last.map(String.init) ?? sub
-            guard !state.isEmpty else { return count }
-            return "\(state) · \(count)"
-        }
-
         /// The episode count the subtitle names ("2024 · 10 episodes" → 10),
         /// for a loading grid of the season's size; nil when it names none
         /// ("Announced").

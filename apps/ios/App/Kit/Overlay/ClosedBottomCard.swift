@@ -94,9 +94,6 @@ final class ClosedCardMotion {
 /// inside the same `ZStack` — the scrim fades smoothly in place and never
 /// slides with the card.
 struct ClosedBottomCard<Item: Equatable, Header: View, Content: View, Background: View>: View {
-    /// The strip the grabber takes over the content
-    static var grabberHeight: CGFloat { Spacing.s8 + 5 + Spacing.s4 }
-
     let item: Item?
     let style: (Item) -> ClosedCardStyle
     /// When hosted outside a `TabView` (e.g. `ShellView`), pass the measured

@@ -82,7 +82,7 @@ export async function getSpotlight(): Promise<
   'use cache';
   cacheTag(tags.home);
   const items = await loadTrendingShows();
-  cacheLifeFor('short', items);
+  cacheLifeFor('list', items);
   if (isUnavailable(items)) {
     return items;
   }

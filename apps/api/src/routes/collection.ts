@@ -11,7 +11,7 @@ const app = new Hono();
 app.get('/trending', async (c) => {
   const items = await fetchTrendingTvSeries();
 
-  c.header('Cache-Control', cacheHeader('short'));
+  c.header('Cache-Control', cacheHeader('list'));
 
   return c.json(items);
 });

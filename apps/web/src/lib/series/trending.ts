@@ -21,11 +21,12 @@ export const readTrendingShows = (): Promise<
 
 /**
  * Popular this week, cached for Home's spotlight and the profile's day-one
- * blocks: on `short` (as the API keeps it), tagged `home` so an admin refresh
+ * blocks: on `list` (as the API keeps it), tagged `home` so an admin refresh
  * updates them; an outage is kept only for the outage life (`unavailable`).
  * Each place wraps it with its own failure handling. The 404's posters have
  * their own untagged read (`app/_not-found/trending.ts`): every page carries
- * the 404 boundary, so a `home` tag there would expire the whole site.
+ * the 404 boundary, so a `home` tag there would expire the whole site, and
+ * this short a life would regenerate it.
  */
 export async function loadTrendingShows(): Promise<
   ReadonlyArray<TvSeries> | Unavailable
@@ -33,6 +34,6 @@ export async function loadTrendingShows(): Promise<
   'use cache';
   cacheTag(tags.home);
   const shows = await readTrendingShows();
-  cacheLifeFor('short', shows);
+  cacheLifeFor('list', shows);
   return shows;
 }

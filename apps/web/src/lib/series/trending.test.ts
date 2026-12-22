@@ -25,7 +25,7 @@ describe('loadTrendingShows', () => {
     await expect(loadTrendingShows()).resolves.toEqual([{ id: 95480 }]);
     expect(apiFetch).toHaveBeenCalledWith('/collection/trending');
     expect(cacheTag).toHaveBeenCalledWith('home');
-    expect(cacheLife).toHaveBeenLastCalledWith('short');
+    expect(cacheLife).toHaveBeenLastCalledWith('list');
   });
 
   it('keeps an outage only for the outage life', async () => {
@@ -34,6 +34,6 @@ describe('loadTrendingShows', () => {
     });
     await expect(loadTrendingShows()).resolves.toEqual({ unavailable: true });
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
-    expect(cacheLife).not.toHaveBeenCalledWith('short');
+    expect(cacheLife).not.toHaveBeenCalledWith('list');
   });
 });

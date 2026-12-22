@@ -74,9 +74,15 @@ describe('untilUtcMidnight', () => {
 });
 
 describe('untilUtcMidnightHeader', () => {
-  it('lets the CDN keep a day’s answer until midnight, then serve it stale only as late as the page may name the day before', () => {
+  it('is fresh as long as Trending, then stale only as late as the page may name the day before', () => {
     expect(untilUtcMidnightHeader(new Date('2026-11-11T18:00:00Z'))).toBe(
-      'public, s-maxage=21600, stale-while-revalidate=900',
+      'public, s-maxage=10800, stale-while-revalidate=11700',
+    );
+  });
+
+  it('is fresh no later than midnight', () => {
+    expect(untilUtcMidnightHeader(new Date('2026-11-11T23:00:00Z'))).toBe(
+      'public, s-maxage=3600, stale-while-revalidate=900',
     );
   });
 });

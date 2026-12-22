@@ -54,16 +54,20 @@ export function untilUtcMidnight(now: Date) {
 
 /**
  * The same life as a route handler's CDN header, for an answer that names
- * the UTC day (the app's Home): fresh until midnight, then served stale
- * while it is rebuilt for as long as the page may name the day before
- * (`MAX_DAY_LATENESS_SECONDS`). CDN only, like `CACHE_HEADERS`.
+ * the UTC day (the app's Home): fresh as long as its shortest list (`list`:
+ * Trending), then served stale while it is rebuilt, for as long as the page
+ * may name the day before (`MAX_DAY_LATENESS_SECONDS`). CDN only, like
+ * `CACHE_HEADERS`.
  */
-export const untilUtcMidnightHeader = (now: Date): string =>
-  cacheControlHeader(
+export const untilUtcMidnightHeader = (now: Date): string => {
+  const untilMidnight = secondsUntilNextUtcDay(now);
+  const fresh = Math.min(CACHE_LIFE.list.sMaxAge, untilMidnight);
+  return cacheControlHeader(
     {
       maxAge: 0,
-      sMaxAge: secondsUntilNextUtcDay(now),
-      staleWhileRevalidate: MAX_DAY_LATENESS_SECONDS,
+      sMaxAge: fresh,
+      staleWhileRevalidate: untilMidnight - fresh + MAX_DAY_LATENESS_SECONDS,
     },
     { scope: 'cdn' },
   );
+};

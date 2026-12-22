@@ -51,6 +51,18 @@ export const CACHE_LIFE = {
   },
 
   /**
+   * 3h, SWR 24h: Trending, whose order is the owner's MDBList list. The API's
+   * stored list, its CDN copy and the web's reads stack, so a day each showed
+   * an edit days late. Home regenerates about this often anyway
+   * (`untilUtcMidnight`).
+   */
+  list: {
+    maxAge: 10800,
+    sMaxAge: 10800,
+    staleWhileRevalidate: 86400,
+  },
+
+  /**
    * 1 month, SWR 24h: collections, genres, countries, languages (reference
    * data).
    */
@@ -99,7 +111,7 @@ export const CACHE_LIFE = {
     staleWhileRevalidate: 600,
   },
 
-  /** 24h, SWR 6h: series details, trending, ratings (daily updates). */
+  /** 24h, SWR 6h: series details, ratings (daily updates). */
   short: {
     maxAge: 86400,
     sMaxAge: 86400,

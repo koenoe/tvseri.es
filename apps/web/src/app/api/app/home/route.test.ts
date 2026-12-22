@@ -427,7 +427,7 @@ describe('GET /api/app/home', () => {
   it('is kept by the CDN until midnight, when the day turns over', async () => {
     const res = await home(null);
     expect(res.headers.get('cache-control')).toBe(
-      'public, s-maxage=43200, stale-while-revalidate=900',
+      'public, s-maxage=10800, stale-while-revalidate=33300',
     );
   });
 

@@ -266,6 +266,19 @@ describe('our MDBList lists', () => {
 });
 
 describe('CDN lives against the data behind them', () => {
+  it('Trending: an edit to its list is at the CDN within a day, the stored copy’s 12 h included', async () => {
+    onGet('https://api.mdblist.com/lists/koenoe/trending/items', {
+      movies: [],
+      shows: [],
+    });
+    const response = await request('/collection/trending');
+    const sMaxAge = Number(
+      /s-maxage=(\d+)/.exec(response.headers.get('cache-control') ?? '')?.[1],
+    );
+    // The web's two nested reads and Home's own page each add as much again
+    expect(12 * 3600 + 4 * sMaxAge).toBeLessThanOrEqual(86_400);
+  });
+
   it('the owner-edited top-rated list is kept at most a day at the CDN', async () => {
     onGet('https://api.mdblist.com/lists/koenoe/imdb-top-rated-by-koen/items', {
       movies: [],

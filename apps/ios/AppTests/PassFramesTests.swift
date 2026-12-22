@@ -91,7 +91,7 @@ extension WindowSuites {
         /// change (an answer let through, a tap) and records its numbers.
         @Test func aPassIssuesWithoutADroppedFrame() async throws {
             SnapshotFrames.frames = [:]
-            let none = try Self.json("connections/none.json")
+            let none = try Self.json("connections/none")
             let gate = DemoGate([Self.connections])
             let book = DemoBook()
             let model = DemoServices.model(.signedIn, gates: [gate], answers: [Self.connections: try Self.text(none)], book: book)
@@ -106,7 +106,7 @@ extension WindowSuites {
             _ = await SnapshotWindow.settle()
             try await signIn(window, service: "Netflix", issue: true, gate: gate)
             _ = await SnapshotWindow.settle()
-            book[Self.connections] = try Self.text(Self.with(none, try Self.card("connections/first-sync.json", "netflix")))
+            book[Self.connections] = try Self.text(Self.with(none, try Self.card("connections/first-sync", "netflix")))
             let frames = FrameGaps()
             await gate.open()
             _ = await SnapshotWindow.frames(until: { SnapshotFrames.frames["pass-netflix"] != nil }, limit: 300)
@@ -119,9 +119,9 @@ extension WindowSuites {
 
         @Test func theCountsRollWithoutADroppedFrame() async throws {
             SnapshotFrames.frames = [:]
-            let none = try Self.json("connections/none.json")
+            let none = try Self.json("connections/none")
             // A run asked for just now: the poll reads every 5 s in its first minute
-            let syncing = Self.runningNow(try Self.card("connections/syncing.json", "netflix"))
+            let syncing = Self.runningNow(try Self.card("connections/syncing", "netflix"))
             let book = DemoBook()
             let model = DemoServices.model(.signedIn, answers: [Self.connections: try Self.text(Self.with(none, syncing))], book: book)
             await model.refresh()
@@ -147,7 +147,7 @@ extension WindowSuites {
 
         @Test func theWelcomePushesToTheHistoryStepWithoutADroppedFrame() async throws {
             SnapshotFrames.frames = [:]
-            let answer = try Self.contract("welcome-history/just-linked.json")
+            let answer = TestPictures.answer("welcome-history/just-linked")
             let history = try JSONDecoder().decode(WelcomeHistory.self, from: Data(answer.utf8))
             let model = DemoServices.model(.signedIn, answers: [Self.welcomeHistory: answer])
             await model.refresh()
@@ -174,7 +174,7 @@ extension WindowSuites {
         /// arriving over it: the frames from the arrival on
         private func stripArrival() async throws -> FrameGaps.Report {
             SnapshotFrames.frames = [:]
-            let me = try JSONDecoder().decode(HomeMe.self, from: Data(Self.contract("home-me/member-first-sync.json").utf8))
+            let me = try JSONDecoder().decode(HomeMe.self, from: Data(TestPictures.answer("home-me/member-first-sync").utf8))
             let arrival = StripArrival()
             let model = DemoServices.model(.signedIn)
             let window = try SnapshotWindow.show(StripArrivalFrame(me: me, arrival: arrival).environment(model), in: SnapshotWindow.closed)
@@ -222,7 +222,7 @@ extension WindowSuites {
             let close = setup.close
             let model = DemoServices.model(.signedIn, failures: refused ? ["PUT /api/app/me/welcome": 500] : [:])
             await model.refresh()
-            let synced = try JSONDecoder().decode(HomeMe.self, from: Data(Self.contract("home-me/member-synced.json").utf8))
+            let synced = try JSONDecoder().decode(HomeMe.self, from: Data(TestPictures.answer("home-me/member-synced").utf8))
             let section = ContinueWatchingSection(continueWatching: synced.continueWatching, syncNote: synced.syncNote, onOpenSyncNote: { _ in })
             let window = try SnapshotWindow.show(HomeFrame(setup: setup, section: section).environment(model), in: SnapshotWindow.closed)
             defer { window.isHidden = true }
@@ -244,10 +244,10 @@ extension WindowSuites {
         /// A service not linked whose syncs remembered titles (`notThisShow`):
         /// its row opens to those titles and Connect, not the sign-in
         @Test func aServiceNotLinkedWithRememberedTitlesOpensToThem() async throws {
-            var netflix = try Self.card("connections/none.json", "netflix")
+            var netflix = try Self.card("connections/none", "netflix")
             netflix["notThisShow"] = 1
-            let page = Self.with(try Self.json("connections/none.json"), netflix)
-            let detail = try Self.json("connection-detail/not-this-show.json")
+            let page = Self.with(try Self.json("connections/none"), netflix)
+            let detail = try Self.json("connection-detail/not-this-show")
             let list = try #require(detail["notThisShow"] as? [String: Any])
             let model = DemoServices.model(.signedIn, answers: [Self.connections: try Self.text(page), "/api/app/me/connections/netflix": try Self.text(detail)])
             await model.refresh()
@@ -268,8 +268,8 @@ extension WindowSuites {
         /// only: a day written out, or Everything's line; never the picker
         @Test(arguments: ["linked-since", "linked-everything"])
         func aLivePassSaysHowFarBackReadOnly(_ file: String) async throws {
-            let page = try Self.json("connections/\(file).json")
-            let netflix = try Self.card("connections/\(file).json", "netflix")
+            let page = try Self.json("connections/\(file)")
+            let netflix = try Self.card("connections/\(file)", "netflix")
             let since = try #require((netflix["sync"] as? [String: Any])?["since"] as? [String: Any])
             let title = try #require(since["title"] as? String)
             let line = try #require(since["line"] as? String)
@@ -289,7 +289,7 @@ extension WindowSuites {
             } else {
                 #expect(!row.contains("{day}") && row.contains("to today"), "the day isn't written out: \(row)")
             }
-            let scope = try #require(try Self.card("connections/first-sync.json", "netflix")["scope"] as? [String: Any])
+            let scope = try #require(try Self.card("connections/first-sync", "netflix")["scope"] as? [String: Any])
             let words = try #require(scope["words"] as? [String: Any])
             #expect(AccessibilityTree.first(in: window) { $0.hasPrefix(words["everything"] as? String ?? "\u{0}") } == nil, "the picker shows on a live pass")
         }
@@ -371,28 +371,28 @@ extension WindowSuites {
                 navigation.open(.connectedApps)
                 if let open { navigation.openPass(open) }
                 var answers = [connections: try text(page)]
-                answers["/api/app/me/connections/netflix"] = try contract("connection-detail/live.json")
+                answers["/api/app/me/connections/netflix"] = TestPictures.answer("connection-detail/live")
                 answers.merge(more) { $1 }
                 let scene = Scene(place: .settings(navigation, collapsed: collapsed), pose: pose, answers: answers, scroll: scroll)
                 // Plex's page reads its latest marks; its writes answer the card
-                scene.book["GET /api/app/me/plex"] = try contract("plex/live.json")
+                scene.book["GET /api/app/me/plex"] = TestPictures.answer("plex/live")
                 return scene
             }
             func welcome(_ page: [String: Any], scroll: String? = nil) throws -> Scene {
                 Scene(place: .welcome, answers: [welcomeHistory: try text(page)], scroll: scroll)
             }
-            let none = try json("connections/none.json")
-            let nothing = try json("welcome-history/nothing-linked.json")
-            let scope = try card("connections/first-sync.json", "netflix")
-            let syncing = try card("connections/syncing.json", "netflix")
-            let live = try card("connections/linked.json", "netflix")
+            let none = try json("connections/none")
+            let nothing = try json("welcome-history/nothing-linked")
+            let scope = try card("connections/first-sync", "netflix")
+            let syncing = try card("connections/syncing", "netflix")
+            let live = try card("connections/linked", "netflix")
             let started = zeroed(syncing)
-            let justLinked = try json("welcome-history/just-linked.json")
+            let justLinked = try json("welcome-history/just-linked")
             func foot(_ page: [String: Any], _ line: String, primary: Bool) -> [String: Any] {
                 setting(page, "foot", ["label": "Go to Home", "line": line, "primary": primary])
             }
             let twoLive = wallet(with(with(none, live), retarget(live, to: none, "prime")), ["netflix", "prime"])
-            func plex(_ file: String) throws -> Any { try json("connections/\(file).json")["plex"] ?? NSNull() }
+            func plex(_ file: String) throws -> Any { try json("connections/\(file)")["plex"] ?? NSNull() }
             /// Plex's card from `file`, a pass in front once it has its URL
             func withPlex(_ page: [String: Any], _ file: String) throws -> [String: Any] {
                 let card = try plex(file)
@@ -430,7 +430,7 @@ extension WindowSuites {
             case "s10", "x1": return try settings(twoLive)
             case "s11", "x4": return try settings(twoLive, open: "netflix")
             // No board frame: s11 with How far back read only (linked-since)
-            case "s11-since": return try settings(json("connections/linked-since.json"), open: "netflix")
+            case "s11-since": return try settings(json("connections/linked-since"), open: "netflix")
             case "p1": return try welcome(nothing, scroll: "plex-group")
             case "p2": return try settings(with(none, live), scroll: "plex-group")
             case "p3":
@@ -439,7 +439,7 @@ extension WindowSuites {
                 s.act = .write("Plex", then: try text(try withPlex(with(none, live), "plex-wait")), confirm: nil)
                 return s
             case "p4":
-                var s = try settings(try withPlex(with(none, live), "plex-wait"), scroll: "pass-", more: [plexURL: try contract("plex-url/url.json")])
+                var s = try settings(try withPlex(with(none, live), "plex-wait"), scroll: "pass-", more: [plexURL: TestPictures.answer("plex-url/url")])
                 s.act = .write("Show", then: nil, confirm: nil)
                 s.alsoPress = ["Copy"]
                 return s
@@ -455,7 +455,7 @@ extension WindowSuites {
             case "p7": return try settings(try withPlex(with(none, live), "plex-broken"), scroll: "pass-")
             case "p8":
                 // Fixed: a new URL made from the broken pass, then shown
-                var s = try settings(try withPlex(with(none, live), "plex-broken"), scroll: "pass-", more: [plexURL: try contract("plex-url/url.json")])
+                var s = try settings(try withPlex(with(none, live), "plex-broken"), scroll: "pass-", more: [plexURL: TestPictures.answer("plex-url/url")])
                 s.act = .write("Create a new URL", then: try text(try withPlex(with(none, live), "plex-wait")), confirm: "Create a new URL")
                 s.alsoPress = ["Show"]
                 return s
@@ -473,14 +473,14 @@ extension WindowSuites {
         /// (w12) above it
         private static func home(_ id: String, pose: SnapshotWindow.Pose) throws -> UIWindow {
             let model = DemoServices.model(.signedIn)
-            let first = try JSONDecoder().decode(HomeMe.self, from: Data(contract("home-me/member-first-sync.json").utf8))
-            let synced = try JSONDecoder().decode(HomeMe.self, from: Data(contract("home-me/member-synced.json").utf8))
+            let first = try JSONDecoder().decode(HomeMe.self, from: Data(TestPictures.answer("home-me/member-first-sync").utf8))
+            let synced = try JSONDecoder().decode(HomeMe.self, from: Data(TestPictures.answer("home-me/member-synced").utf8))
             let section: ContinueWatchingSection
             switch id {
             case "w9":
                 section = ContinueWatchingSection(continueWatching: first.continueWatching, syncStrip: first.syncStrip, onOpenSyncNote: { _ in })
             case "w10":
-                var me = try json("home-me/member-first-sync.json")
+                var me = try json("home-me/member-first-sync")
                 if var strip = me["syncStrip"] as? [String: Any] {
                     strip["kind"] = "first-done"
                     strip["count"] = 12
@@ -513,7 +513,7 @@ extension WindowSuites {
                 if let array = value as? [Any] { for child in array { if let found = find(child) { return found } } }
                 return nil
             }
-            guard var setup = find(try json("profile-overview/day-zero.json")) else { return nil }
+            guard var setup = find(try json("profile-overview/day-zero")) else { return nil }
             setup["bars"] = ["services", "watching", "watched", "username", "history"].map { ["done": $0 != "history", "part": $0] }
             setup["doneCount"] = 4
             setup["count"] = "4 of 5 done"
@@ -578,15 +578,8 @@ extension WindowSuites {
 
         enum FrameError: Error { case unknown(String), missing(String) }
 
-        static func contract(_ path: String) throws -> String {
-            let file = URL(filePath: #filePath)
-                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-                .appending(path: "contract/app/\(path)")
-            return TestPictures.here(try String(contentsOf: file, encoding: .utf8))
-        }
-
         static func json(_ path: String) throws -> [String: Any] {
-            guard let object = try JSONSerialization.jsonObject(with: Data(contract(path).utf8)) as? [String: Any] else { throw FrameError.missing(path) }
+            guard let object = try JSONSerialization.jsonObject(with: Data(TestPictures.answer(path).utf8)) as? [String: Any] else { throw FrameError.missing(path) }
             return object
         }
 

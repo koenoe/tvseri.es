@@ -32,17 +32,6 @@ extension WindowSuites {
             SnapshotPNG.write(SnapshotWindow.draw(window), to: folder.appending(path: "state-gaps-\(name).png"))
         }
 
-        /// The App API's answer from the contract (`contract/app/`).
-        private static func contract(_ fixture: String) throws -> String {
-            let url = URL(filePath: #filePath)
-                .deletingLastPathComponent() // AppTests
-                .deletingLastPathComponent() // ios
-                .deletingLastPathComponent() // apps
-                .deletingLastPathComponent() // repo root
-                .appending(path: "contract/app/\(fixture).json")
-            return try String(contentsOf: url, encoding: .utf8)
-        }
-
         @Observable
         final class Stack {
             var path = NavigationPath()
@@ -432,7 +421,7 @@ extension WindowSuites {
             SnapshotFrames.clearMounted()
             SnapshotFrames.frames = [:]
             var library = try #require(
-                try JSONSerialization.jsonObject(with: Data(Self.contract("profile-library/empty").utf8)) as? [String: Any]
+                try JSONSerialization.jsonObject(with: Data(DemoContract.answer("profile-library/empty").utf8)) as? [String: Any]
             )
             var empty = try #require(library["empty"] as? [String: Any])
             empty["suggestionsKind"] = step.rawValue
@@ -442,7 +431,7 @@ extension WindowSuites {
             let body = String(decoding: try JSONSerialization.data(withJSONObject: library), as: UTF8.self)
             let model = DemoServices.model(.signedIn, answers: [
                 "/api/app/u/nina/library": body,
-                "/api/app/u/nina/overview": try Self.contract("profile-overview/day-zero"),
+                "/api/app/u/nina/overview": DemoContract.answer("profile-overview/day-zero"),
             ])
             await model.refresh()
             let (session, view) = Self.library("nina", at: step.shelf.destination, model: model)
@@ -469,7 +458,7 @@ extension WindowSuites {
 
         /// A member's overview as the App API answers it.
         private static func overview(_ fixture: String) throws -> String {
-            try contract("profile-overview/\(fixture)")
+            DemoContract.answer("profile-overview/\(fixture)")
         }
 
         @Test func aFollowStateTheAPICouldntReadIsUnavailableNotFollow() async throws {

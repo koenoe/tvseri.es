@@ -346,13 +346,7 @@ extension WindowSuites {
         }
 
         private static func contractMe(_ fixture: String) throws -> SeriesMe {
-            let url = URL(filePath: #filePath)
-                .deletingLastPathComponent() // AppTests
-                .deletingLastPathComponent() // ios
-                .deletingLastPathComponent() // apps
-                .deletingLastPathComponent() // repo root
-                .appending(path: "contract/app/series-me/\(fixture).json")
-            return try JSONDecoder().decode(SeriesMe.self, from: Data(contentsOf: url))
+            try JSONDecoder().decode(SeriesMe.self, from: Data(DemoContract.answer("series-me/\(fixture)").utf8))
         }
     }
 }

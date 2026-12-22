@@ -14,7 +14,7 @@ extension WindowSuites {
         @Test(arguments: ["closed", "tall", "wide"])
         func theLinkedServiceShowsItsStatusWithItsMoment(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let answer = try Self.contract("connections/linked.json")
+            let answer = TestPictures.answer("connections/linked")
             let window = try await show(pose: pose, answer: answer)
             defer { window.isHidden = true }
             let shown = await SnapshotWindow.frames(until: { SnapshotFrames.isShown("pass-netflix", in: window.bounds) }, limit: 300)
@@ -31,7 +31,7 @@ extension WindowSuites {
         @Test(arguments: ["closed", "tall", "wide"])
         func aServiceToConnectShowsItsStepsAndConnect(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let window = try await show(pose: pose, answer: Self.contract("connections/signed-out.json"))
+            let window = try await show(pose: pose, answer: TestPictures.answer("connections/signed-out"))
             defer { window.isHidden = true }
 
             let connect = await element(in: window) { $0 == "Connect again" }
@@ -47,13 +47,13 @@ extension WindowSuites {
         @Test(arguments: ["closed", "tall", "wide"])
         func aFirstSyncStillToStartAsksHowFarBack(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let window = try await show(pose: pose, answer: Self.contract("connections/first-sync.json"))
+            let window = try await show(pose: pose, answer: TestPictures.answer("connections/first-sync"))
             defer { window.isHidden = true }
 
             let syncNow = await element(in: window) { $0 == "Sync now" }
             #expect(syncNow != nil, "\(poseName): no Sync now")
             #expect(AccessibilityTree.first(in: window, where: { $0 == "How far back" }) != nil, "\(poseName): no How far back")
-            let scope = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(Self.contract("connections/first-sync.json").utf8)).cards.first?.scope)
+            let scope = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(TestPictures.answer("connections/first-sync").utf8)).cards.first?.scope)
             #expect(AccessibilityTree.first(in: window, where: { $0 == scope.words.everything }) != nil, "\(poseName): no Everything")
             for choice in scope.choices {
                 #expect(AccessibilityTree.first(in: window, where: { $0 == choice.label }) != nil, "\(poseName): no \(choice.label)")
@@ -70,7 +70,7 @@ extension WindowSuites {
         @Test(arguments: ["closed", "tall"])
         func connectedAppsPushesInAndPrewarmsWithoutADroppedFrame(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let model = DemoServices.model(.signedIn, answers: ["/api/app/me/connections": try Self.contract("connections/none.json")])
+            let model = DemoServices.model(.signedIn, answers: ["/api/app/me/connections": TestPictures.answer("connections/none")])
             await model.refresh()
             SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(SettingsHost(navigation: SettingsNavigation()).environment(model), in: pose)
@@ -109,7 +109,7 @@ extension WindowSuites {
         @Test(arguments: ["closed", "wide"])
         func aSignedOutPassSaysWhyAndConnectsAgain(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let answer = try Self.contract("connections/signed-out.json")
+            let answer = TestPictures.answer("connections/signed-out")
             let card = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8)).cards.first)
             let reconnect = try #require(card.reconnect)
             let window = try await show(pose: pose, answer: answer)
@@ -130,7 +130,7 @@ extension WindowSuites {
         @Test(arguments: ["linked", "first-sync", "signed-out"], ["closed", "wide", "wide-collapsed"])
         func aLongStatusStaysOnOneLine(_ name: String, _ form: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { form.hasPrefix($0.name) })
-            let answer = try Self.contract("connections/\(name).json")
+            let answer = TestPictures.answer("connections/\(name)")
                 .replacing("Robin", with: "Alexandra Montgomery-Whitfield")
                 .replacing("\"name\": \"Netflix\"", with: "\"name\": \"Netflix Standard with Adverts\"")
             let window = try await show(pose: pose, answer: answer, collapsed: form.hasSuffix("collapsed"))
@@ -160,7 +160,7 @@ extension WindowSuites {
         /// menu"), the column moving without a dropped frame
         @Test func openWideTheListGoesAwayAndComesBack() async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == "wide" })
-            let window = try await show(pose: pose, answer: Self.contract("connections/linked.json"))
+            let window = try await show(pose: pose, answer: TestPictures.answer("connections/linked"))
             defer { window.isHidden = true }
             _ = await element(in: window) { $0.hasPrefix("Netflix") }
             _ = await SnapshotWindow.settle()
@@ -211,7 +211,7 @@ extension WindowSuites {
         @Test(arguments: [SettingsSection.profile, .passkeys, .services, .yourData, .acknowledgements])
         func everySectionTakesTheRoomTheListLeaves(_ section: SettingsSection) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == "wide" })
-            let window = try await show(pose: pose, answer: Self.contract("connections/linked.json"), section: section, collapsed: true)
+            let window = try await show(pose: pose, answer: TestPictures.answer("connections/linked"), section: section, collapsed: true)
             defer { window.isHidden = true }
             #expect(await element(in: window) { $0 == "Show menu" } != nil, "\(section): the list isn't put away")
             _ = await SnapshotWindow.settle()
@@ -228,13 +228,13 @@ extension WindowSuites {
         @Test(arguments: ["closed", "tall", "wide"])
         func howItWorksShowsInFullThenAsARow(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let none = try Self.contract("connections/none.json")
+            let none = TestPictures.answer("connections/none")
             let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(none.utf8))
             let window = try await show(pose: pose, answer: none)
             #expect(await element(in: window) { $0 == page.howItWorks.label } != nil, "\(poseName): no drawing while nothing is connected")
             window.isHidden = true
 
-            let linked = try await show(pose: pose, answer: Self.contract("connections/linked.json"))
+            let linked = try await show(pose: pose, answer: TestPictures.answer("connections/linked"))
             defer { linked.isHidden = true }
             #expect(AccessibilityTree.first(in: linked) { $0 == page.howItWorks.label } == nil, "\(poseName): the drawing beside a pass")
             let row = try #require(await element(in: linked) { $0 == page.howItWorks.open }, "\(poseName): no How it works row")
@@ -251,10 +251,10 @@ extension WindowSuites {
         @Test(arguments: ["closed", "tall", "wide", "wide-collapsed"])
         func aLivePassShowsItsWeekAndItsPageTheLatestMarks(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { poseName.hasPrefix($0.name) })
-            let live = try Self.movedToNow(Self.contract("connection-detail/live.json"))
+            let live = try Self.movedToNow(TestPictures.answer("connection-detail/live"))
             let detail = try JSONDecoder().decode(ConnectionDetail.self, from: Data(live.utf8))
             let activity = try #require(detail.activity)
-            let answer = try Self.contract("connections/linked.json")
+            let answer = TestPictures.answer("connections/linked")
             let week = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8)).cards.first?.week)
             let window = try await show(pose: pose, answer: answer, more: ["/api/app/me/connections/netflix": live], collapsed: poseName.hasSuffix("collapsed"))
             defer { window.isHidden = true }
@@ -280,11 +280,11 @@ extension WindowSuites {
         @Test(arguments: ["closed", "wide"])
         func aLinkWithNoRecentMarksDrawsNoActivity(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let answer = try Self.contract("connections/linked.json")
+            let answer = TestPictures.answer("connections/linked")
             let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8))
             let card = try #require(page.cards.first)
             let profile = try #require(card.profile)
-            var detail = try JSONSerialization.jsonObject(with: Data(Self.contract("connection-detail/live.json").utf8)) as? [String: Any] ?? [:]
+            var detail = try JSONSerialization.jsonObject(with: Data(TestPictures.answer("connection-detail/live").utf8)) as? [String: Any] ?? [:]
             let heading = ((detail["activity"] as? [String: Any])?["words"] as? [String: Any])?["latest"] as? String ?? "-"
             detail["activity"] = NSNull()
             let quiet = try String(decoding: JSONSerialization.data(withJSONObject: detail), as: UTF8.self)
@@ -306,9 +306,9 @@ extension WindowSuites {
         @Test(arguments: ["none", "plex-wait", "plex-receiving"], ["closed", "wide"])
         func plexDrawsEachStateAndShowReadsTheURL(_ state: String, _ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let answer = try Self.contract("connections/\(state).json")
+            let answer = TestPictures.answer("connections/\(state)")
             let plex = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8)).plex)
-            let live = try Self.movedToNow(Self.contract("plex/live.json"))
+            let live = try Self.movedToNow(TestPictures.answer("plex/live"))
             let window = try await show(pose: pose, answer: answer, more: state == "plex-receiving" ? ["/api/app/me/plex": live] : [:])
             defer { window.isHidden = true }
             #expect(await element(in: window) { $0.hasPrefix("Plex") } != nil, "\(state) \(poseName): no Plex")
@@ -319,7 +319,7 @@ extension WindowSuites {
                 let field = try #require(plex.url)
                 let show = try #require(await element(in: window) { $0 == field.words.show }, "\(poseName): no Show")
                 _ = show.accessibilityActivate()
-                let url = try JSONDecoder().decode([String: String].self, from: Data(Self.contract("plex-url/url.json").utf8))["url"] ?? ""
+                let url = try JSONDecoder().decode([String: String].self, from: Data(TestPictures.answer("plex-url/url").utf8))["url"] ?? ""
                 #expect(await element(in: window) { $0 == url } != nil, "\(poseName): Show didn't show the URL")
                 #expect(await element(in: window) { $0 == field.words.hide } != nil, "no Hide")
             } else {
@@ -347,12 +347,12 @@ extension WindowSuites {
         @Test(arguments: ["closed", "wide"])
         func aCardShowsItsNewestEntryAndWhatItWontMatch(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let waiting = try JSONDecoder().decode(ConnectionDetail.self, from: Data(Self.contract("connection-detail/waiting.json").utf8))
-            let remembered = try JSONDecoder().decode(ConnectionDetail.self, from: Data(Self.contract("connection-detail/not-this-show.json").utf8))
-            var both = try JSONSerialization.jsonObject(with: Data(Self.contract("connection-detail/waiting.json").utf8)) as? [String: Any] ?? [:]
-            both["notThisShow"] = (try JSONSerialization.jsonObject(with: Data(Self.contract("connection-detail/not-this-show.json").utf8)) as? [String: Any])?["notThisShow"]
+            let waiting = try JSONDecoder().decode(ConnectionDetail.self, from: Data(TestPictures.answer("connection-detail/waiting").utf8))
+            let remembered = try JSONDecoder().decode(ConnectionDetail.self, from: Data(TestPictures.answer("connection-detail/not-this-show").utf8))
+            var both = try JSONSerialization.jsonObject(with: Data(TestPictures.answer("connection-detail/waiting").utf8)) as? [String: Any] ?? [:]
+            both["notThisShow"] = (try JSONSerialization.jsonObject(with: Data(TestPictures.answer("connection-detail/not-this-show").utf8)) as? [String: Any])?["notThisShow"]
             let answer = try String(decoding: JSONSerialization.data(withJSONObject: both), as: UTF8.self)
-            let window = try await show(pose: pose, answer: Self.contract("connections/first-sync.json"), more: ["/api/app/me/connections/netflix": answer])
+            let window = try await show(pose: pose, answer: TestPictures.answer("connections/first-sync"), more: ["/api/app/me/connections/netflix": answer])
             defer { window.isHidden = true }
             // The pass's page holds the link's detail
             try await openPass("Netflix", in: window)
@@ -371,10 +371,10 @@ extension WindowSuites {
         @Test(arguments: [false, true])
         func forgetTakesTheRowAwayAndARefusalBringsItBack(_ refused: Bool) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
-            let answer = try Self.contract("connection-detail/not-this-show.json")
+            let answer = TestPictures.answer("connection-detail/not-this-show")
             let item = try #require(try JSONDecoder().decode(ConnectionDetail.self, from: Data(answer.utf8)).notThisShow?.items.first)
             let failures = refused ? ["DELETE /api/app/me/connections/netflix/not-this-show": 500] : [:]
-            let window = try await show(pose: pose, answer: Self.contract("connections/first-sync.json"), more: ["/api/app/me/connections/netflix": answer], failures: failures)
+            let window = try await show(pose: pose, answer: TestPictures.answer("connections/first-sync"), more: ["/api/app/me/connections/netflix": answer], failures: failures)
             defer { window.isHidden = true }
             try await openPass("Netflix", in: window)
             try await unfold(JSONDecoder().decode(ConnectionDetail.self, from: Data(answer.utf8)).notThisShow?.title, in: window)
@@ -392,9 +392,9 @@ extension WindowSuites {
         @Test(arguments: ["closed", "tall", "wide"])
         func theReviewListsItsGroupsAndSkipTakesAnItemAway(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let answer = try Self.contract("connection-detail/review.json")
+            let answer = TestPictures.answer("connection-detail/review")
             let review = try #require(try JSONDecoder().decode(ConnectionDetail.self, from: Data(answer.utf8)).review)
-            let window = try await show(pose: pose, answer: Self.contract("connections/linked.json"), more: ["/api/app/me/connections/netflix": answer])
+            let window = try await show(pose: pose, answer: TestPictures.answer("connections/linked"), more: ["/api/app/me/connections/netflix": answer])
             defer { window.isHidden = true }
             try await openPass("Netflix", in: window)
             // One row; it opens in place
@@ -452,7 +452,7 @@ extension WindowSuites {
         @Test(arguments: ["closed", "tall", "wide"])
         func theDayFoldsItsPickerOpenInTheCard(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let window = try await show(pose: pose, answer: Self.contract("connections/first-sync.json"))
+            let window = try await show(pose: pose, answer: TestPictures.answer("connections/first-sync"))
             defer { window.isHidden = true }
             // How far back's day is on the pass's page
             try await openPass("Netflix", in: window)
@@ -485,7 +485,7 @@ extension WindowSuites {
         /// selected day must read against its tint)
         @Test func theDayPickerReadsWithTodayPicked() async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
-            let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(Self.contract("connections/first-sync.json").utf8))
+            let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(TestPictures.answer("connections/first-sync").utf8))
             let scope = try #require(page.cards.first?.scope)
             let today = Calendar.current.startOfDay(for: .now)
             let picker = ConnectionSincePicker(scope: scope, selected: today, now: .now) { _ in }
@@ -503,7 +503,7 @@ extension WindowSuites {
         /// no How far back
         @Test func aRunUnderWayShowsItsCountsAndAsksNoMore() async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
-            let answer = try Self.contract("connections/syncing.json")
+            let answer = TestPictures.answer("connections/syncing")
             let card = try #require(try JSONDecoder().decode(ConnectedApps.self, from: Data(answer.utf8)).cards.first { $0.sync?.running != nil })
             let window = try await show(pose: pose, answer: answer)
             defer { window.isHidden = true }
@@ -712,12 +712,10 @@ extension WindowSuites {
             return window
         }
 
-        private static func contract(_ path: String) throws -> String { try PassFramesTests.contract(path) }
-
         /// Netflix's sign-in from the contract, its page a blank one:
         /// nothing leaves the test.
         static func blankSignIn() throws -> ConnectionCard.SignIn {
-            let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(contract("connections/none.json").replacing("https://www.netflix.com/", with: "about:blank").utf8))
+            let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(TestPictures.answer("connections/none").replacing("https://www.netflix.com/", with: "about:blank").utf8))
             return try #require(page.cards.first { $0.id == "netflix" }?.signIn)
         }
 

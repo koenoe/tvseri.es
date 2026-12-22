@@ -19,7 +19,7 @@ extension WindowSuites.ConnectedAppsSettingsTests {
 
         init(review: Int = 0) throws {
             page = try JSONSerialization.jsonObject(with: Data(WindowSuites.PassOpenTests.ten(3).utf8)) as? [String: Any] ?? [:]
-            var live = try PassFramesTests.json("connection-detail/live.json")
+            var live = try PassFramesTests.json("connection-detail/live")
             var activity = live["activity"] as? [String: Any] ?? [:]
             let mark = (activity["marks"] as? [[String: Any]] ?? []).first ?? [:]
             // Two a day, the newest an hour ago
@@ -29,7 +29,7 @@ extension WindowSuites.ConnectedAppsSettingsTests {
                 mark.merging(["at": ["at": at, "prefix": "", "style": "day-first"], "key": "\(index)"]) { $1 }
             }
             live["activity"] = activity
-            if review > 0 { live["review"] = try PassFramesTests.json("connection-detail/review.json")["review"] }
+            if review > 0 { live["review"] = try PassFramesTests.json("connection-detail/review")["review"] }
             page["cards"] = (page["cards"] as? [[String: Any]] ?? []).map { card in
                 var card = card
                 var last = card["lastWatched"] as? [String: Any] ?? [:]
@@ -123,7 +123,7 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         var page = try #require(JSONSerialization.jsonObject(with: Data(WindowSuites.PassOpenTests.ten(count).utf8)) as? [String: Any])
         let ids = (page["cards"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
         // One to connect, so the group under the pile is there both ways
-        let row = try #require((PassFramesTests.json("connections/none.json")["cards"] as? [[String: Any]])?.last)
+        let row = try #require((PassFramesTests.json("connections/none")["cards"] as? [[String: Any]])?.last)
         page["cards"] = (page["cards"] as? [[String: Any]] ?? []) + [row.merging(["id": "other"]) { $1 }]
         let rows = (0..<count).map { #"{"card":"\#($0)","connect":null,"id":\#($0),"line":null,"manage":"Manage","removable":true}"# }
         let sync = #"{"note":{"lead":"","link":""},"rows":[\#(rows.joined(separator: ","))]}"#
@@ -170,7 +170,7 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         let book = DemoBook()
         book[Self.list] = try PassFramesTests.text(page)
         book["DELETE \(Self.list)/\(id)"] = #"{"removedAt":null,"toast":{"title":"Disconnected","undo":null}}"#
-        let window = try await open(DemoServices.model(.signedIn, answers: ["\(Self.list)/\(id)": PassFramesTests.contract("connection-detail/live.json")], book: book), poseName)
+        let window = try await open(DemoServices.model(.signedIn, answers: ["\(Self.list)/\(id)": TestPictures.answer("connection-detail/live")], book: book), poseName)
         defer { window.isHidden = true }
         // The covered passes are heads alone until the screen is at rest
         let made = await SnapshotWindow.frames(until: { ids.allSatisfy { (SnapshotFrames.frames["pass-\($0)"]?.height ?? 0) > 100 } }, limit: 400)
@@ -212,7 +212,7 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         var faces: [String: CGRect] = [:]
         var foot: CGFloat = 0
         for kind in ["whole", "no picture", "no logo", "long", "ghost", "square logo", "no week", "white", "white long"] {
-            var card = try PassFramesTests.card("connections/linked.json", "netflix")
+            var card = try PassFramesTests.card("connections/linked", "netflix")
             var last = try #require(card["lastWatched"] as? [String: Any])
             #expect(last["backdrop"] is String && last["logo"] is String, "the contract has no picture")
             if kind == "no picture" || kind == "ghost" { last["backdrop"] = NSNull() }
@@ -313,17 +313,17 @@ extension WindowSuites.ConnectedAppsSettingsTests {
     /// What the app says before an answer is what the answer will say
     @Test func theWordsBeforeAnAnswerAreItsOwn() throws {
         let ghost = ConnectedApps.placeholder(passes: 1)
-        let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(PassFramesTests.contract("connections/linked.json").utf8))
+        let page = try JSONDecoder().decode(ConnectedApps.self, from: Data(TestPictures.answer("connections/linked").utf8))
         #expect(ghost.lede == page.lede)
         #expect(ghost.howItWorks.open == page.howItWorks.open)
         #expect(ghost.cards.first?.lastWatched?.heading == page.cards.compactMap { $0.lastWatched }.first?.heading)
-        let review = try JSONDecoder().decode(ConnectionDetail.self, from: Data(PassFramesTests.contract("connection-detail/review.json").utf8)).review
-        var card = try PassFramesTests.card("connections/linked.json", "netflix")
+        let review = try JSONDecoder().decode(ConnectionDetail.self, from: Data(TestPictures.answer("connection-detail/review").utf8)).review
+        var card = try PassFramesTests.card("connections/linked", "netflix")
         card["review"] = 30
         let counted = try JSONDecoder().decode(ConnectionCard.self, from: Data(PassFramesTests.text(card).utf8))
         #expect(ConnectionDetail.placeholder(of: counted).review?.title == review?.title)
         #expect(ConnectionDetail.placeholder(of: counted).review?.shownCount == 30)
-        let running = try JSONDecoder().decode(ConnectedApps.self, from: Data(PassFramesTests.contract("connections/syncing.json").utf8)).cards.first { $0.sync?.running != nil }
+        let running = try JSONDecoder().decode(ConnectedApps.self, from: Data(TestPictures.answer("connections/syncing").utf8)).cards.first { $0.sync?.running != nil }
         #expect(running.map { PassFace(card: $0, now: .now, starting: true).status.line } == running?.status.text)
         // A live link's has no contract answer of its own (`runningWords`)
         #expect(try PassFace(card: #require(page.cards.first { $0.state == .on }), now: .now, starting: true).status.line == "Syncing now")
@@ -529,7 +529,7 @@ extension WindowSuites.ConnectedAppsSettingsTests {
     /// A pass's line and face by its state: a later run keeps the face, the
     /// cue counts down with what's settled, opened it says its status
     @Test func aHeadSaysWhatIsLeft() throws {
-        var json = try PassFramesTests.card("connections/linked.json", "netflix")
+        var json = try PassFramesTests.card("connections/linked", "netflix")
         json["review"] = 1203
         json["reviewCue"] = ["button": "Review", "line": "1,203 to review"]
         let card = try JSONDecoder().decode(ConnectionCard.self, from: Data(PassFramesTests.text(json).utf8))
@@ -540,7 +540,7 @@ extension WindowSuites.ConnectedAppsSettingsTests {
         let done = PassFace(card: card, now: .now, reviewLeft: 0)
         #expect(done.slot == .none && done.status == face.openedStatus && done.openedStatus == nil)
         #expect(PassFace(card: card, now: .now, opened: true).status == face.openedStatus)
-        json["sync"] = try PassFramesTests.card("connections/syncing.json", "netflix")["sync"]
+        json["sync"] = try PassFramesTests.card("connections/syncing", "netflix")["sync"]
         let again = try JSONDecoder().decode(ConnectionCard.self, from: Data(PassFramesTests.text(json).utf8))
         #expect(PassZoneKind(card: again, linking: false) == .live)
     }

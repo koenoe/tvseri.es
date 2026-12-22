@@ -1,4 +1,5 @@
 import UIKit
+@testable import tvseries
 
 /// Pictures of this phone's own for the contract's answers: the fixtures'
 /// host isn't there, and a failed download lays its fallback out in the
@@ -10,6 +11,9 @@ enum TestPictures {
     private static let poster = file("poster", CGSize(width: 500, height: 750))
     private static let backdrop = file("backdrop", CGSize(width: 1280, height: 720))
     private static let logo = file("logo", CGSize(width: 500, height: 120))
+
+    /// The contract's answer (`DemoContract`), its pictures this phone's own
+    static func answer(_ fixture: String) -> String { here(DemoContract.answer(fixture)) }
 
     static func here(_ json: String) -> String {
         json

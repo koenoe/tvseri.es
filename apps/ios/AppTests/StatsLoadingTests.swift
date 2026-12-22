@@ -54,7 +54,7 @@ extension WindowSuites {
         /// within 1 pt, the whole page laid out.
         @Test(arguments: Host.allCases)
         func everyBlockLandsWhereItsGhostWas(_ host: Host) async throws {
-            let fixture = try Self.contractAnswer()
+            let fixture = DemoContract.answer("profile-stats/current")
             var misses: [String] = []
             for pose in Self.poses {
                 let loading = try await Self.pageFrames(host, in: pose, prefix: "placeholder-") {
@@ -112,7 +112,7 @@ extension WindowSuites {
         /// they're `whitespace-nowrap` in a column that has the room.
         @Test(arguments: Host.allCases)
         func everyChartDrawsItsMarksOnEveryPath(_ host: Host) async throws {
-            let fixture = try Self.contractAnswer()
+            let fixture = DemoContract.answer("profile-stats/current")
             let labels = try Self.tileLabels()
             var misses: [String] = []
             for pose in Self.poses {
@@ -246,11 +246,7 @@ extension WindowSuites {
         /// The web's `EmptyYear`: one quiet line naming the member, and
         /// See {year} to the newest year with stats (STATE-GAPS row 40).
         @Test func anEmptyYearSaysSoAndLinksTheLatestYear() async throws {
-            let url = URL(filePath: #filePath)
-                .deletingLastPathComponent().deletingLastPathComponent()
-                .deletingLastPathComponent().deletingLastPathComponent()
-                .appending(path: "contract/app/profile-stats/current.json")
-            var answer = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+            var answer = try #require(try JSONSerialization.jsonObject(with: Data(DemoContract.answer("profile-stats/current").utf8)) as? [String: Any])
             answer["empty"] = true
             answer["latestNonEmptyYear"] = 2025
             let body = String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self)
@@ -401,14 +397,6 @@ extension WindowSuites {
             return frames
         }
 
-        /// The contract's answer for the current year.
-        private static func contractAnswer() throws -> String {
-            let file = URL(filePath: #filePath)
-                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-                .appending(path: "contract/app/profile-stats/current.json")
-            return try String(contentsOf: file, encoding: .utf8)
-        }
-
         /// `host`'s page hung from the window's top in a viewport taller than
         /// the page, so every lazy block lays out.
         private static func showTall(_ host: Host, session: ProfileSession, model: AppModel, in pose: SnapshotWindow.Pose) throws -> UIWindow {
@@ -426,7 +414,7 @@ extension WindowSuites {
         }
 
         private static func tileLabels() throws -> [String] {
-            let answer = try #require(try JSONSerialization.jsonObject(with: Data(contractAnswer().utf8)) as? [String: Any])
+            let answer = try #require(try JSONSerialization.jsonObject(with: Data(DemoContract.answer("profile-stats/current").utf8)) as? [String: Any])
             let glance = try #require(answer["glance"] as? [String: Any])
             let tiles = try #require(glance["tiles"] as? [[String: Any]])
             return tiles.compactMap { $0["label"] as? String }

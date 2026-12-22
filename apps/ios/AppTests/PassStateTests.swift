@@ -32,8 +32,8 @@ extension WindowSuites {
             let ids = cards.compactMap { $0["id"] as? String }
             let book = DemoBook()
             book[list] = try page(cards, plex: plex)
-            var whole = try PassFramesTests.json("connection-detail/live.json")
-            if review { whole["review"] = try PassFramesTests.json("connection-detail/review.json")["review"] }
+            var whole = try PassFramesTests.json("connection-detail/live")
+            if review { whole["review"] = try PassFramesTests.json("connection-detail/review")["review"] }
             let detail = try PassFramesTests.text(whole)
             let log = RequestLog()
             let model = AppModel(services: DemoServices.services(.signedIn, log: log, gates: gates, answers: Dictionary(uniqueKeysWithValues: ids.map { ("\(list)/\($0)", detail) }), book: book))
@@ -59,19 +59,19 @@ extension WindowSuites {
         }
 
         private static func page(_ cards: [[String: Any]], plex: String? = nil) throws -> String {
-            var page = try PassFramesTests.json("connections/none.json")
+            var page = try PassFramesTests.json("connections/none")
             let linked = cards.filter { $0["state"] as? String != "none" }.compactMap { $0["id"] as? String }
             page["cards"] = cards
-            if let plex { page["plex"] = try PassFramesTests.json("connections/\(plex).json")["plex"] }
+            if let plex { page["plex"] = try PassFramesTests.json("connections/\(plex)")["plex"] }
             page["wallet"] = ["order": linked] as [String: Any]
             return try PassFramesTests.text(page)
         }
 
         /// The contract's card in `file` as the `index`th service
         private static func card(_ file: String, as index: Int) throws -> [String: Any] {
-            let page = try PassFramesTests.json("connections/none.json")
+            let page = try PassFramesTests.json("connections/none")
             let ids = (page["cards"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
-            let source = try #require((PassFramesTests.json("connections/\(file).json")["cards"] as? [[String: Any]])?.first { $0["state"] as? String != "none" })
+            let source = try #require((PassFramesTests.json("connections/\(file)")["cards"] as? [[String: Any]])?.first { $0["state"] as? String != "none" })
             return PassFramesTests.retarget(source, to: page, ids[index])
         }
 
@@ -349,7 +349,7 @@ extension WindowSuites {
         /// linked there isn't even a stack to say so (18 Dec)
         @Test(arguments: [2, 0])
         func aPageWithoutAPassFadesBothWays(_ linked: Int) async throws {
-            var row = try #require((PassFramesTests.json("connections/none.json")["cards"] as? [[String: Any]])?.last)
+            var row = try #require((PassFramesTests.json("connections/none")["cards"] as? [[String: Any]])?.last)
             row["notThisShow"] = 2
             let stage = try await Self.show((0..<linked).map { try Self.card("linked", as: $0) } + [row])
             defer { stage.window.isHidden = true }
@@ -496,7 +496,7 @@ extension WindowSuites {
             let before = try #require(SnapshotFrames.frames["pass-\(id)"]).height
             flight.turn(to: id)
             await Self.rest(flight, on: id)
-            stage.book["POST \(Self.list)/\(id)/sync"] = try PassFramesTests.contract("connections-sync/queued.json")
+            stage.book["POST \(Self.list)/\(id)/sync"] = TestPictures.answer("connections-sync/queued")
             stage.book[Self.list] = try Self.page([cards[0], Self.running(Self.card("syncing", as: 1))])
             try await Self.press("Sync now", in: stage.window)
             await SnapshotWindow.frames(until: { abs((SnapshotFrames.frames["opened-\(id)"]?.height ?? before) - before) > 10 }, limit: 200)

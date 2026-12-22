@@ -46,7 +46,7 @@ extension WindowSuites {
 
         @Test func theLastButtonScrollsClearOfTheFade() async throws {
             for pose in SnapshotWindow.welcomePoses {
-                let model = DemoServices.model(.signedIn, answers: ["/api/app/welcome/history": try Self.contract("welcome-history/just-linked.json")])
+                let model = DemoServices.model(.signedIn, answers: ["/api/app/welcome/history": DemoContract.answer("welcome-history/just-linked")])
                 await model.refresh()
                 let run = WelcomeRun(at: .history, model: model)
                 let window = try SnapshotWindow.show(WelcomeCover(run: run, onClose: {}).environment(model), in: pose)
@@ -80,11 +80,5 @@ extension WindowSuites {
             scroll.convert(scroll.bounds, to: window).maxY - scroll.adjustedContentInset.bottom
         }
 
-        private static func contract(_ path: String) throws -> String {
-            let file = URL(filePath: #filePath)
-                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-                .appending(path: "contract/app/\(path)")
-            return try String(contentsOf: file, encoding: .utf8)
-        }
     }
 }

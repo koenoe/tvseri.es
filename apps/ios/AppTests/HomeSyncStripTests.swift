@@ -13,7 +13,7 @@ extension WindowSuites {
         @Test(arguments: ["closed", "tall", "wide"])
         func theStripSaysTheRunAndOpensItsPass(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let me = try JSONDecoder().decode(HomeMe.self, from: Self.contract("home-me/member-first-sync.json"))
+            let me = try JSONDecoder().decode(HomeMe.self, from: Data(DemoContract.answer("home-me/member-first-sync").utf8))
             let strip = try #require(me.syncStrip)
             var opened: [HomeMe.SyncNote.Destination] = []
             let model = DemoServices.model(.signedIn)
@@ -47,7 +47,7 @@ extension WindowSuites {
         @Test(arguments: ["Netflix", "BBC iPlayer", "Paramount+"], [DynamicTypeSize.large, .xxxLarge, .accessibility3])
         func theTitleWrapsAndIsNeverCut(_ name: String, _ typeSize: DynamicTypeSize) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
-            var answer = try #require(try JSONSerialization.jsonObject(with: Self.contract("home-me/member-first-sync.json")) as? [String: Any])
+            var answer = try #require(try JSONSerialization.jsonObject(with: Data(DemoContract.answer("home-me/member-first-sync").utf8)) as? [String: Any])
             var made = try #require(answer["syncStrip"] as? [String: Any])
             var words = try #require(made["title"] as? [[String: Any]])
             words[0]["text"] = name
@@ -87,11 +87,5 @@ extension WindowSuites {
             }
         }
 
-        private static func contract(_ path: String) throws -> Data {
-            let file = URL(filePath: #filePath)
-                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-                .appending(path: "contract/app/\(path)")
-            return try Data(contentsOf: file)
-        }
     }
 }

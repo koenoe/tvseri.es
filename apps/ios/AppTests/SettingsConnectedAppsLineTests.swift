@@ -14,7 +14,7 @@ extension WindowSuites {
 
         @Test func aColdOpenShowsTheLinesGhostThenItsWords() async throws {
             let gate = DemoGate([Self.path])
-            let model = AppModel(services: DemoServices.services(.signedIn, gates: [gate], answers: [Self.path: try Self.linked()]))
+            let model = AppModel(services: DemoServices.services(.signedIn, gates: [gate], answers: [Self.path: DemoContract.answer("connections/linked")]))
             await model.refresh()
             let window = try show(model)
             defer { window.isHidden = true }
@@ -28,7 +28,7 @@ extension WindowSuites {
 
         @Test func aKeptAnswerDrawsAtOnce() async throws {
             let gate = DemoGate([Self.path])
-            let model = AppModel(services: DemoServices.services(.signedIn, gates: [gate], answers: [Self.path: try Self.linked()]))
+            let model = AppModel(services: DemoServices.services(.signedIn, gates: [gate], answers: [Self.path: DemoContract.answer("connections/linked")]))
             await model.refresh()
             await gate.open()
             _ = try await model.load(ConnectedApps.connectedApps)
@@ -43,7 +43,7 @@ extension WindowSuites {
 
         @Test func settingsThenTheirPageReadsTheAnswerOnce() async throws {
             let log = RequestLog()
-            let model = AppModel(services: DemoServices.services(.signedIn, log: log, answers: [Self.path: try Self.linked()]))
+            let model = AppModel(services: DemoServices.services(.signedIn, log: log, answers: [Self.path: DemoContract.answer("connections/linked")]))
             await model.refresh()
             let window = try show(model)
             defer { window.isHidden = true }
@@ -92,13 +92,6 @@ extension WindowSuites {
                 return found != nil
             }, limit: 300)
             return found
-        }
-
-        private static func linked() throws -> String {
-            let file = URL(filePath: #filePath)
-                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-                .appending(path: "contract/app/connections/linked.json")
-            return try String(contentsOf: file, encoding: .utf8)
         }
 
         private static func shoot(_ window: UIWindow, _ name: String) {

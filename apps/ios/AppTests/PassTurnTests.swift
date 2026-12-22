@@ -70,10 +70,10 @@ extension WindowSuites {
             let now = (Date.now.timeIntervalSince1970 - 3600) * 1000
             let times = [now - 3 * day, now - 4 * day, now - 5 * day, now - 12 * day]
             func at(_ time: Double) -> [String: Any] { ["at": Int64(time), "prefix": "", "style": "day-first"] }
-            var page = try PassFramesTests.json("connections/syncing.json")
+            var page = try PassFramesTests.json("connections/syncing")
             var whole = try #require(JSONSerialization.jsonObject(with: Data(PassOpenTests.ten(6).utf8)) as? [String: Any])
             let run = try #require((page["cards"] as? [[String: Any]])?.compactMap { $0["sync"] as? [String: Any] }.first)
-            whole["plex"] = try PassFramesTests.json("connections/plex-receiving.json")["plex"]
+            whole["plex"] = try PassFramesTests.json("connections/plex-receiving")["plex"]
             let linked = (whole["cards"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
             whole["wallet"] = ["order": linked + ["plex"]]
             page = [:]
@@ -94,7 +94,7 @@ extension WindowSuites {
                 }
                 return card
             }
-            var detail = try PassFramesTests.json("connection-detail/live.json")
+            var detail = try PassFramesTests.json("connection-detail/live")
             var activity = try #require(detail["activity"] as? [String: Any])
             let mark = try #require((activity["marks"] as? [[String: Any]])?.first)
             activity["marks"] = times.enumerated().map { index, time in

@@ -15,7 +15,7 @@ extension WindowSuites {
         @Test(arguments: ["closed", "wide"])
         func theStepFoldsItsCardsAndUnfoldsOnMore(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let answer = try Self.contract("welcome-history/just-linked.json")
+            let answer = DemoContract.answer("welcome-history/just-linked")
             let history = try JSONDecoder().decode(WelcomeHistory.self, from: Data(answer.utf8))
             let expand = try #require(history.expand)
             let model = DemoServices.model(.signedIn, answers: ["/api/app/welcome/history": answer])
@@ -46,7 +46,7 @@ extension WindowSuites {
         @Test(arguments: [DynamicTypeSize.large, .xxxLarge, .accessibility3], ["Since", "Everything"])
         func syncNowStandsClearOfTheFoot(_ typeSize: DynamicTypeSize, _ choice: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == "closed" })
-            let model = DemoServices.model(.signedIn, answers: ["/api/app/welcome/history": try Self.contract("welcome-history/just-linked.json")])
+            let model = DemoServices.model(.signedIn, answers: ["/api/app/welcome/history": DemoContract.answer("welcome-history/just-linked")])
             await model.refresh()
             SnapshotFrames.frames = [:]
             let window = try SnapshotWindow.show(WelcomeCover(run: WelcomeRun(at: .history, model: model), onClose: {}).environment(\.dynamicTypeSize, typeSize).environment(model), in: pose)
@@ -82,7 +82,7 @@ extension WindowSuites {
         @Test(arguments: ["closed", "tall"])
         func theStepPrewarmsItsPassesWithoutADroppedFrame(_ poseName: String) async throws {
             let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let answer = try Self.contract("welcome-history/just-linked.json")
+            let answer = DemoContract.answer("welcome-history/just-linked")
             let history = try JSONDecoder().decode(WelcomeHistory.self, from: Data(answer.utf8))
             let model = DemoServices.model(.signedIn, answers: ["/api/app/welcome/history": answer])
             await model.refresh()
@@ -106,13 +106,6 @@ extension WindowSuites {
                 return !left
             }, limit: 600)
             return !left
-        }
-
-        private static func contract(_ path: String) throws -> String {
-            let file = URL(filePath: #filePath)
-                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-                .appending(path: "contract/app/\(path)")
-            return try String(contentsOf: file, encoding: .utf8)
         }
 
         private static func shoot(_ window: UIWindow, _ name: String) {

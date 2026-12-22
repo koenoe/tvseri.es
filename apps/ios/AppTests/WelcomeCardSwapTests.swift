@@ -421,8 +421,7 @@ extension WindowSuites {
 
         /// The contract's history with 24 episodes in its second season.
         private static func longSecondSeason() throws -> String {
-            let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../contract/app/series-history/new.json")
-            var history = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+            var history = try #require(try JSONSerialization.jsonObject(with: Data(DemoContract.answer("series-history/new").utf8)) as? [String: Any])
             var seasons = try #require(history["seasons"] as? [[String: Any]])
             let episodes = try #require(seasons[1]["episodes"] as? [[String: Any]])
             seasons[1]["episodes"] = (1...24).map { number in

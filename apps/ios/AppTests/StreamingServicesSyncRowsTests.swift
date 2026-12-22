@@ -99,7 +99,7 @@ extension WindowSuites {
         private func show(pose: SnapshotWindow.Pose, typeSize: DynamicTypeSize = .large, hanging: Set<String> = []) async throws -> UIWindow {
             let answers = [
                 "/api/app/me/watch-providers": try Self.servicesWithPlex(),
-                "/api/app/me/watch-providers/sync": try Self.contract("settings-services-sync/synced.json"),
+                "/api/app/me/watch-providers/sync": DemoContract.answer("settings-services-sync/synced"),
             ]
             let model = DemoServices.model(.signedIn, hanging: hanging, answers: answers)
             await model.refresh()
@@ -116,18 +116,11 @@ extension WindowSuites {
 
         /// rae's services with Plex among them, as the rows' answer has it
         private static func servicesWithPlex() throws -> String {
-            let page = try #require(try JSONSerialization.jsonObject(with: Data(contract("settings-services/member.json").utf8)) as? [String: Any])
+            let page = try #require(try JSONSerialization.jsonObject(with: Data(DemoContract.answer("settings-services/member").utf8)) as? [String: Any])
             var next = page
             let selected = page["selected"] as? [[String: Any]] ?? []
             next["selected"] = selected + [["connection": NSNull(), "id": 538, "logo": "", "name": "Plex"]]
             return String(decoding: try JSONSerialization.data(withJSONObject: next), as: UTF8.self)
-        }
-
-        private static func contract(_ path: String) throws -> String {
-            let file = URL(filePath: #filePath)
-                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-                .appending(path: "contract/app/\(path)")
-            return try String(contentsOf: file, encoding: .utf8)
         }
 
         private func element(in window: UIWindow, where matches: @escaping (String) -> Bool) async -> NSObject? {

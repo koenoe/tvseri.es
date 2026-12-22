@@ -14,6 +14,8 @@ import {
   seasonCountAt,
 } from '@tvseri.es/utils';
 
+import { GLOBAL_GENRES_TO_IGNORE } from '@/lib/tmdb/helpers';
+
 const HOUR = 60;
 
 const seasonCount = (facts: SeriesFacts) => seasonCountAt(facts, Date.now());
@@ -31,6 +33,14 @@ type Bucket = Readonly<{
 
 const total = (facts: SeriesFacts) => facts.totalRuntime;
 
+/**
+ * In every tile's query: a length means nothing for a daily bulletin or a talk
+ * show, and `with_type` alone lets some through
+ */
+export const STORIES_ONLY = {
+  without_genres: GLOBAL_GENRES_TO_IGNORE.join(','),
+} as const;
+
 // 2 Miniseries, 4 Scripted
 const SCRIPTED = '2|4';
 
@@ -38,6 +48,7 @@ export const BUCKETS: Readonly<Record<DurationBucket, Bucket>> = {
   'complete-stories': {
     includes: isOver,
     query: {
+      ...STORIES_ONLY,
       sort_by: 'popularity.desc',
       'vote_count.gte': 100,
       with_status: '3',
@@ -46,6 +57,7 @@ export const BUCKETS: Readonly<Record<DurationBucket, Bucket>> = {
   'long-haul': {
     includes: (facts) => seasonCount(facts) >= 5,
     query: {
+      ...STORIES_ONLY,
       sort_by: 'popularity.desc',
       'vote_count.gte': 500,
       with_type: '4',
@@ -57,6 +69,7 @@ export const BUCKETS: Readonly<Record<DurationBucket, Bucket>> = {
       facts.numberOfEpisodes >= 6 &&
       facts.numberOfEpisodes <= 13,
     query: {
+      ...STORIES_ONLY,
       sort_by: 'popularity.desc',
       'vote_count.gte': 100,
       with_type: SCRIPTED,
@@ -78,6 +91,7 @@ export const BUCKETS: Readonly<Record<DurationBucket, Bucket>> = {
       );
     },
     query: {
+      ...STORIES_ONLY,
       sort_by: 'popularity.desc',
       'vote_count.gte': 50,
       with_type: '2',
@@ -87,6 +101,7 @@ export const BUCKETS: Readonly<Record<DurationBucket, Bucket>> = {
     includes: (facts) =>
       isOver(facts) && total(facts) !== null && total(facts)! <= 6 * HOUR,
     query: {
+      ...STORIES_ONLY,
       sort_by: 'popularity.desc',
       'vote_count.gte': 20,
       with_type: '2',

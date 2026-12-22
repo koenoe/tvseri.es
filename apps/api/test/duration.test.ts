@@ -109,7 +109,7 @@ describe('consumers: GET /duration', () => {
     expect(cacheControl).toContain('s-maxage=604800');
     expect(body.tiles[0]?.preview.map((s) => s.id)).toEqual([1]);
     expect(db.dump('Cache').map((item) => String(item.pk))).toContainEqual(
-      expect.stringMatching(/^CACHE#duration:v4:tiles:v7:\d{4}-\d{2}-\d{2}$/),
+      expect.stringMatching(/^CACHE#duration:v4:tiles:v8:\d{4}-\d{2}-\d{2}$/),
     );
     // The sample's first page gives the number of such shows: asked once
     const samplePageOne = requestedUrls().filter(

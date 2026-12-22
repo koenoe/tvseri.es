@@ -21,6 +21,8 @@ vi.mock('@/lib/seriesFacts', () => ({
   getSeriesFactsReport: mocks.getSeriesFactsReport,
 }));
 
+import { GLOBAL_GENRES_TO_IGNORE } from '@/lib/tmdb/helpers';
+
 import { fetchDurationTiles } from './index';
 
 const facts = (id: number, overrides: Partial<SeriesFacts>): SeriesFacts => ({
@@ -94,6 +96,20 @@ describe('fetchDurationTiles', () => {
     expect(tile?.exact).toBe(true);
     // most watched first (the query's order), though 2 is the better liked
     expect(tile?.preview.map((show) => show.id)).toEqual([1, 2]);
+  });
+
+  // Tagesschau (News) once fronted The long haul
+  it('asks TMDB for no news, talk, soap or kids shows, for any tile', async () => {
+    mocks.fetchDiscoverTvSeries.mockClear();
+    await fetchDurationTiles();
+
+    expect(mocks.fetchDiscoverTvSeries).toHaveBeenCalled();
+    for (const [query] of mocks.fetchDiscoverTvSeries.mock.calls) {
+      expect(query).toHaveProperty(
+        'without_genres',
+        GLOBAL_GENRES_TO_IGNORE.join(','),
+      );
+    }
   });
 
   // The web prints a landing's count only for these: they must stay the exact ones

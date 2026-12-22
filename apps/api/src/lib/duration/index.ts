@@ -24,6 +24,7 @@ import { fetchDiscoverTvSeries } from '@/lib/tmdb/discover';
 import {
   BUCKETS,
   bucketQuery,
+  STORIES_ONLY,
   type StartScope,
   toDurationShow,
   whyLine,
@@ -140,7 +141,11 @@ export const fetchDurationTiles = (): Promise<Reported<DurationTiles>> =>
       fetchDiscoverTvSeries(BUCKETS['under-6-hours'].query),
       fetchDiscoverTvSeries(BUCKETS['complete-stories'].query),
       candidatesOf(
-        { sort_by: 'popularity.desc', 'vote_count.gte': 200 },
+        {
+          ...STORIES_ONLY,
+          sort_by: 'popularity.desc',
+          'vote_count.gte': 200,
+        },
         Array.from({ length: SAMPLE_PAGES }, (_, i) => i + 1),
       ),
       fetchTopMiniseries(),
@@ -197,7 +202,7 @@ export const fetchDurationTiles = (): Promise<Reported<DurationTiles>> =>
 export const fetchDurationList = (
   bucket: DurationBucket,
 ): Promise<Reported<ReadonlyArray<DurationShow>>> =>
-  dailyReported(`list:v2:${bucket}`, async () => {
+  dailyReported(`list:v3:${bucket}`, async () => {
     const { includes } = BUCKETS[bucket];
     const query = bucketQuery(bucket, todayUtc());
     const seen = new Set<number>();
@@ -258,7 +263,7 @@ export const fetchDurationPage = async (
  * popularity order): Under 6 hours' preview
  */
 const fetchTopMiniseries = (): Promise<Reported<ReadonlyArray<DurationShow>>> =>
-  dailyReported('miniseries', async () => {
+  dailyReported('miniseries:v2', async () => {
     const { facts, failed } = await candidatesOf(
       BUCKETS['under-6-hours'].query,
       [1],

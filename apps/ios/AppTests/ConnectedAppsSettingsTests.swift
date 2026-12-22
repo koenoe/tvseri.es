@@ -65,42 +65,65 @@ extension WindowSuites {
         }
 
         /// Connected apps pushes in without a dropped frame, and its
-        /// passes' prewarm, at rest after the push, drops none either: the
-        /// first issue's cost is paid unseen, never moved into the push
+        /// passes' prewarm waits for the push to rest and stays inside its
+        /// own line there: the first issue's cost is paid unseen, never
+        /// moved into the push
         @Test(arguments: ["closed", "tall"])
         func connectedAppsPushesInAndPrewarmsWithoutADroppedFrame(_ poseName: String) async throws {
-            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
-            let model = DemoServices.model(.signedIn, answers: ["/api/app/me/connections": TestPictures.answer("connections/none")])
-            await model.refresh()
-            SnapshotFrames.frames = [:]
-            let window = try SnapshotWindow.show(SettingsHost(navigation: SettingsNavigation()).environment(model), in: pose)
+            let window = try await showSettings(poseName)
             defer { window.isHidden = true }
-            AccessibilityTree.enable()
             let row = try #require(await element(in: window) { $0.hasPrefix(String(localized: .connectedApps)) }, "\(poseName): no Connected apps row")
+            let awake = KeepAwake()
+            defer { awake.stop() }
             _ = await SnapshotWindow.settle()
-            let runs = PassPrewarmRuns.count
-            let frames = FrameGaps()
+            let (runs, finished) = (PassPrewarmRuns.count, PassPrewarmRuns.finished)
+            let tap = ContinuousClock.now
             _ = row.accessibilityActivate()
-            // The push, then the prewarm's stages at rest: its unseen
-            // Netflix pass never reaches VoiceOver beside the real row
-            // (the tree's walk can reach one element twice, by its view and
-            // by its parent's elements: counted once per place on screen)
-            // Read from the frame the push has rested (half a second in)
+            // The tap's own frame makes the page (40 to 50 ms, 22 Dec) before
+            // anything moves. A display link that frame held back is a beat
+            // late on its next tick too, with nothing to do in it (4 million
+            // instructions of the frame's 243): counted from after both
+            await SnapshotWindow.frames(2)
+            let made = tap.duration(to: .now)
+            let slide = FrameGaps()
+            await SnapshotWindow.frames(until: { PassPrewarmRuns.count > runs }, limit: 120)
+            let push = slide.stop()
+            let unseen = FrameGaps()
+            await SnapshotWindow.frames(until: { PassPrewarmRuns.finished > finished }, limit: 120)
+            let prewarm = unseen.stop()
+            Measures.record("connected apps push \(poseName): made in \(made.ms) ms, \(push.frames) frames at \(Int(push.rate)) Hz, drops [\(push.dropsLine)]; the prewarm at rest: \(prewarm.frames) frames, longest \(prewarm.longest.ms) ms at \(prewarm.longestAt)")
+            #expect(push.frames > 15, "\(poseName): the prewarm started \(push.frames) frames into the push")
+            #expect(push.dropped == 0, "\(poseName): \(push.dropped) dropped pushing in: \(push.dropsLine)")
+            #expect(PassPrewarmRuns.count == runs + 1 && PassPrewarmRuns.finished == finished + 1, "\(poseName): the prewarm ran \(PassPrewarmRuns.count - runs)×")
+            let budget = finished == 0 ? Self.firstPrewarmBudget : Self.prewarmBudget
+            #expect(prewarm.longest <= budget, "\(poseName): the prewarm held a frame for \(prewarm.longest.ms) ms, its line is \(budget.ms)")
+        }
+
+        /// The prewarm's unseen Netflix pass never reaches VoiceOver beside
+        /// the real row. Apart from the push's timing: walking the tree every
+        /// frame costs frames of its own
+        @Test(arguments: ["closed", "tall"])
+        func thePrewarmStaysOutOfVoiceOver(_ poseName: String) async throws {
+            let window = try await showSettings(poseName)
+            defer { window.isHidden = true }
+            let row = try #require(await element(in: window) { $0.hasPrefix(String(localized: .connectedApps)) }, "\(poseName): no Connected apps row")
+            let (runs, finished) = (PassPrewarmRuns.count, PassPrewarmRuns.finished)
+            _ = row.accessibilityActivate()
+            await SnapshotWindow.frames(until: { PassPrewarmRuns.count > runs }, limit: 120)
+            // The most heard in one walk: it can reach an element twice, by
+            // its view and by its parent's elements, so one counts per place
             var heard: [String: String] = [:]
-            var frame = 0
+            var walks = 0
             await SnapshotWindow.frames(until: {
-                frame += 1
-                guard frame > 30 else { return false }
-                for element in AccessibilityTree.elements(in: window, where: { $0.hasPrefix("Netflix") }) {
-                    heard[NSCoder.string(for: element.accessibilityFrame.integral)] = element.accessibilityLabel ?? ""
-                }
-                return false
-            }, limit: 90)
-            let report = frames.stop()
-            #expect(heard.count <= 1, "\(poseName): the prewarm's pass reached VoiceOver: \(heard)")
-            Measures.record("connected apps push \(poseName): \(report.frames) frames at \(Int(report.rate)) Hz, \(report.droppedAfterFirst) dropped, longest \(report.longest.ms) ms at \(report.longestAt)")
-            #expect(PassPrewarmRuns.count == runs + 1, "\(poseName): the prewarm ran \(PassPrewarmRuns.count - runs)×")
-            #expect(report.droppedAfterFirst == 0, "\(poseName): \(report.droppedAfterFirst) dropped pushing in and prewarming (longest \(report.longest.ms) ms at \(report.longestAt))")
+                walks += 1
+                let names = AccessibilityTree.elements(in: window, where: { $0.hasPrefix("Netflix") })
+                    .map { (NSCoder.string(for: $0.accessibilityFrame.integral), $0.accessibilityLabel ?? "") }
+                let now = Dictionary(names) { first, _ in first }
+                if now.count > heard.count { heard = now }
+                return PassPrewarmRuns.finished > finished
+            }, limit: 120)
+            #expect(walks > 5, "\(poseName): the prewarm was over before it was looked at")
+            #expect(heard.count == 1, "\(poseName): the prewarm's pass reached VoiceOver: \(heard)")
         }
 
         /// A signed-out pass says why first, with Connect again in its head
@@ -170,6 +193,8 @@ extension WindowSuites {
             #expect(AccessibilityTree.first(in: window, where: { $0.hasPrefix("Profile") }) != nil)
             // The shot and the walks above leave work behind: still again
             // before counting, so the first frame counted is the toggle's
+            let awake = KeepAwake()
+            defer { awake.stop() }
             _ = await SnapshotWindow.settle()
             let bodies = LayoutProbe.counts
             let frames = FrameGaps()
@@ -196,9 +221,9 @@ extension WindowSuites {
             // The slide itself, from the frame after the tap's: none missed
             #expect(collapse.droppedAfterFirst == 0, "\(collapse.droppedAfterFirst) frames dropped in the slide (longest \(collapse.longest.ms) ms at frame \(collapse.longestAt))")
             // The tap's own frame: the page's one relayout at its new width
-            // and the bar's button swapping its words, 5 to 13 ms measured
-            // (Debug, simulator, 17 Dec; the 13 the process's first); a rise
-            // past this line fails
+            // and the bar's button swapping its words, 3 to 9 ms on a core
+            // kept awake (Debug, simulator, 22 Dec); a rise past this line
+            // fails
             #expect(tapWork <= Self.collapseTapBudget, "the tap's main-thread work grew to \(tapWork.ms) ms")
             Self.shoot(window, "settings-connected-apps-sidebar-collapsed-wide")
 
@@ -692,7 +717,25 @@ extension WindowSuites {
         /// Settings' sidebar toggle: the tap's own main-thread work
         static let collapseTapBudget = Duration.milliseconds(15)
 
+        /// The passes' prewarm at rest, where nothing moves (`passPrewarm`):
+        /// the process's first holds one frame for 57 to 73 ms (Debug,
+        /// simulator, five cold runs, 22 Dec), what it is there to pay; any
+        /// after it stays inside a frame. A rise past either line fails
+        static let firstPrewarmBudget = Duration.milliseconds(100)
+        static let prewarmBudget = Duration.milliseconds(25)
+
         // MARK: Helpers
+
+        /// Settings' list, nothing connected yet
+        private func showSettings(_ poseName: String) async throws -> UIWindow {
+            let pose = try #require(SnapshotWindow.all.first { $0.name == poseName })
+            let model = DemoServices.model(.signedIn, answers: ["/api/app/me/connections": TestPictures.answer("connections/none")])
+            await model.refresh()
+            SnapshotFrames.frames = [:]
+            let window = try SnapshotWindow.show(SettingsHost(navigation: SettingsNavigation()).environment(model), in: pose)
+            AccessibilityTree.enable()
+            return window
+        }
 
         private static func topPresented(_ window: UIWindow) -> UIViewController? {
             var top = window.rootViewController

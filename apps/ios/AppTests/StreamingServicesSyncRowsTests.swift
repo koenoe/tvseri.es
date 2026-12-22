@@ -10,7 +10,7 @@ extension WindowSuites {
     /// says where it stands and leads to its card, as the web's `RowSync`.
     @MainActor
     struct StreamingServicesSyncRowsTests {
-        /// Linked: its line under the name and ↗, never ×; Plex keeps ×;
+        /// Linked, Plex included: its line under the name and ↗, never ×;
         /// not linked: Connect to sync beside ×; the note under the list
         @Test(arguments: ["closed", "tall", "wide"])
         func eachRowSaysWhereItStandsAndLeadsToItsCard(_ poseName: String) async throws {
@@ -22,7 +22,7 @@ extension WindowSuites {
             #expect(await element(in: window) { $0.contains("Last sync ") && $0.contains(MiddleDot.keptWithPartBefore(" · Robin").trimmingCharacters(in: .whitespaces)) } != nil, "\(poseName): no line under Netflix")
             #expect(AccessibilityTree.first(in: window) { $0 == "Remove Netflix" } == nil, "\(poseName): a linked service can't be removed here")
             #expect(AccessibilityTree.first(in: window) { $0 == "Manage Plex in Connected apps" } != nil)
-            #expect(AccessibilityTree.first(in: window) { $0 == "Remove Plex" } != nil, "\(poseName): Plex keeps ×")
+            #expect(AccessibilityTree.first(in: window) { $0 == "Remove Plex" } == nil, "\(poseName): a linked Plex can't be removed here")
             #expect(AccessibilityTree.first(in: window) { $0 == "Connect to sync, Apple TV+" } != nil)
             #expect(AccessibilityTree.first(in: window) { $0 == "Remove Apple TV+" } != nil)
             #expect(AccessibilityTree.first(in: window) { $0 == "Remove ITVX" } != nil, "\(poseName): a service that can't sync is a plain row")

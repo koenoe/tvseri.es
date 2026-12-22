@@ -36,7 +36,6 @@ export type ServerEntry = Readonly<{
   ports: readonly number[];
   procs: readonly ServerProc[];
   startedAt: string;
-  stream: string;
   url: string;
   worktree: string;
   worktreeName: string;

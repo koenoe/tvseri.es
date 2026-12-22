@@ -1,5 +1,5 @@
 import type { Context } from './context.ts';
-import { STUB_API_OFFSET, STUB_AUTH_OFFSET } from './context.ts';
+import { STUB_API_OFFSET, STUB_AUTH_OFFSET, WEB_PORTS } from './context.ts';
 import { playwrightArgs } from './e2eArgs.ts';
 import {
   FAILURES_NAME_ENV,
@@ -16,7 +16,7 @@ import { liveness } from './serve.ts';
 
 /**
  * `agents:e2e [-- <playwright args>]`: the web's Playwright run in a heavy
- * slot, on a port block claimed from the stream's range (E2E_PORT, stub API
+ * slot, on a port block claimed from the shared range (E2E_PORT, stub API
  * +1000, auth stub +1100), so parallel runs never share or reuse each
  * other's servers. The claim lasts as long as this process. A run with
  * failures leaves a copy of its test-results in the shared state dir
@@ -41,7 +41,7 @@ export const e2e = async (ctx: Context, argv: readonly string[]) => {
       const listening = new Set(tcpListeners().map((l) => l.port));
       const entry = claimPortBlock(
         ctx.shared,
-        ctx.range,
+        WEB_PORTS,
         listening,
         liveness(),
         (port) => ({
@@ -54,7 +54,6 @@ export const e2e = async (ctx: Context, argv: readonly string[]) => {
           ports: portBlock(port),
           procs: [],
           startedAt: new Date().toISOString(),
-          stream: ctx.stream,
           url: `http://localhost:${port}`,
           worktree: ctx.worktree,
           worktreeName: ctx.worktreeName,
@@ -62,7 +61,7 @@ export const e2e = async (ctx: Context, argv: readonly string[]) => {
       );
       if (!entry) {
         console.error(
-          `No free port block in ${ctx.range.first}–${ctx.range.last}; see \`pnpm agents:ps\`.`,
+          `No free port block in ${WEB_PORTS.first}–${WEB_PORTS.last}; see \`pnpm agents:ps\`.`,
         );
         return 1;
       }

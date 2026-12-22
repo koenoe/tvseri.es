@@ -1,6 +1,6 @@
 import { basename, join } from 'node:path';
 import { BASE } from './base.ts';
-import { type Context, streamOf } from './context.ts';
+import type { Context } from './context.ts';
 import { exec, git } from './exec.ts';
 import { table, truncate } from './format.ts';
 import { writeJsonAtomic } from './fsx.ts';
@@ -28,7 +28,6 @@ export type WorktreeStatus = Readonly<{
   path: string;
   servers: readonly string[];
   stashGuard: string;
-  stream: string;
 }>;
 
 export const status = (ctx: Context, argv: readonly string[]) => {
@@ -37,7 +36,6 @@ export const status = (ctx: Context, argv: readonly string[]) => {
     ({ entry }) => !isStale(entry, live),
   );
   const heavy = readState(heavyDir(ctx.shared), live);
-  const repoFolder = basename(ctx.mainCheckout);
   const rows: WorktreeStatus[] = listWorktrees(ctx).map((tree) => {
     const branch = tree.branch ?? '(detached)';
     const counts = parseAheadBehind(
@@ -73,7 +71,6 @@ export const status = (ctx: Context, argv: readonly string[]) => {
         .map(({ entry }) => `${entry.name}:${entry.port}`),
       stashGuard:
         tree.path === ctx.mainCheckout ? 'n/a' : guardState(tree.path),
-      stream: streamOf(folder, repoFolder),
     };
   });
   const out = join(ctx.shared, 'status.json');

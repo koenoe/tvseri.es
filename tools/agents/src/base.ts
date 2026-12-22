@@ -1,5 +1,5 @@
 /**
- * The branch every stream starts from and merges back into: what `checks
+ * The branch every worktree starts from and merges back into: what `checks
  * --quick` compares against, what `status` counts ahead/behind and what
  * `sync` merges. `AGENTS_BASE` overrides it.
  */

@@ -37,7 +37,6 @@ describe('when ps fails', () => {
       command: 'next build',
       id: 'job',
       queuedAt: '2026-11-12T10:00:00.000Z',
-      stream: 'show',
       worktreeName: 'w',
     };
     writeJsonAtomic(lock, record);
@@ -58,7 +57,6 @@ describe('when ps fails', () => {
         { ...owner, command: 'next dev', log: '/l', port: 3110, role: 'web' },
       ],
       startedAt: '2026-11-12T10:00:00.000Z',
-      stream: 'show',
       url: 'http://localhost:3110',
       worktree: '/w',
       worktreeName: 'w',

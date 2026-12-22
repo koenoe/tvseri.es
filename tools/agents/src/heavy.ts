@@ -30,7 +30,6 @@ export type HeavyRecord = Readonly<{
   lstart: string;
   pid: number;
   queuedAt: string;
-  stream: string;
   worktreeName: string;
 }>;
 
@@ -250,7 +249,6 @@ export const withHeavySlot = async (
     lstart: procInfo(process.pid)?.lstart ?? '',
     pid: process.pid,
     queuedAt: now.toISOString(),
-    stream: ctx.stream,
     worktreeName: ctx.worktreeName,
   };
   let ticket: string | undefined = enqueue(dir, record);

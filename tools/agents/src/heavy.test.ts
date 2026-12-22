@@ -30,7 +30,6 @@ const record = (pid: number, at: number): HeavyRecord => ({
   lstart: `start ${pid}`,
   pid,
   queuedAt: new Date(at).toISOString(),
-  stream: 'show',
   worktreeName: `w${pid}`,
 });
 

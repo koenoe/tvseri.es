@@ -8,6 +8,7 @@ import {
   type Context,
   STUB_API_OFFSET,
   STUB_AUTH_OFFSET,
+  WEB_PORTS,
 } from './context.ts';
 import { duration, since, table, truncate } from './format.ts';
 import { ensureDir, removeIfUnchanged, writeJsonAtomic } from './fsx.ts';
@@ -325,7 +326,7 @@ export const serve = async (ctx: Context, argv: readonly string[]) => {
   };
   const entry = claimPortBlock(
     ctx.shared,
-    ctx.range,
+    WEB_PORTS,
     listening,
     live,
     (port) => ({
@@ -338,7 +339,6 @@ export const serve = async (ctx: Context, argv: readonly string[]) => {
       ports: options.mode === 'stub' ? portBlock(port) : [port],
       procs: [],
       startedAt,
-      stream: ctx.stream,
       url: `http://localhost:${port}`,
       worktree: ctx.worktree,
       worktreeName: ctx.worktreeName,
@@ -346,7 +346,7 @@ export const serve = async (ctx: Context, argv: readonly string[]) => {
   );
   if (!entry) {
     console.error(
-      `No free port block in ${ctx.stream}'s range ${ctx.range.first}–${ctx.range.last}. Run \`pnpm agents:ps\` and stop a server you own.`,
+      `No free port block in ${WEB_PORTS.first}–${WEB_PORTS.last}. Run \`pnpm agents:ps\` and stop a server you own.`,
     );
     return 1;
   }

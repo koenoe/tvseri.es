@@ -27,7 +27,6 @@ const entryFor =
     ports: [port],
     procs: [],
     startedAt: '2026-11-12T10:00:00.000Z',
-    stream: 'show',
     url: `http://localhost:${port}`,
     worktree: '/w',
     worktreeName: 'w',

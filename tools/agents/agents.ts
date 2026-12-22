@@ -14,7 +14,7 @@ import { status } from './src/status.ts';
 const HELP = `Usage: pnpm agents:<command> (or node tools/agents/agents.ts <command>)
 
   serve <name> [--stub|--real] [--replace] [--ready /path] [--timeout s] [--no-wait] -- <command>
-                     start a server on a free port of this worktree's stream ({port} and $PORT)
+                     start a server on a free port ({port} and $PORT)
   stop <name>        stop that server (only the processes it recorded)
   ps [--json]        every registered server, stale entries, unknown listeners
   gc                 drop stale registry entries and heavy locks (never kills anything)

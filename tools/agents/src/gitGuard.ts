@@ -88,7 +88,7 @@ export const gitGuard = (ctx: Context, argv: readonly string[]) => {
 };
 
 /**
- * Brings the integration branch into the current stream branch without
+ * Brings the integration branch into the current branch without
  * stashing: merges when the tree is clean, or when it is dirty but neither
  * the dirty files overlap the incoming ones nor the merge would conflict.
  * Fetches nothing.
@@ -97,11 +97,9 @@ export const sync = (ctx: Context, argv: readonly string[]) => {
   const base = argv[0] ?? BASE;
   const run = (args: readonly string[]) => git(ctx.worktree, args);
   if (ctx.worktree === ctx.mainCheckout)
-    throw new Error(
-      'Not in the main checkout: run it from your stream worktree.',
-    );
+    throw new Error('Not in the main checkout: run it from your own worktree.');
   if (ctx.branch === base || ctx.branch === '(detached)')
-    throw new Error(`Run it on a stream branch, not on ${ctx.branch}.`);
+    throw new Error(`Run it on a branch of your own, not on ${ctx.branch}.`);
   const gitDir =
     run(['rev-parse', '--path-format=absolute', '--git-dir']) ?? '';
   for (const marker of [

@@ -1,6 +1,6 @@
 # Agent tooling
 
-Small, dependency-free Node scripts (Node 24 runs the `.ts` files directly) that let many coding agents share one laptop: servers on their own ports, heavy jobs in a queue, no stray kills. Run them from any worktree of this repo; they work out the worktree, its stream and its port range themselves.
+Small, dependency-free Node scripts (Node 24 runs the `.ts` files directly) that let many coding agents share one laptop: servers on their own ports, heavy jobs in a queue, no stray kills. Run them from any worktree of this repo; they work out the worktree themselves.
 
 Shared state lives outside every worktree, in `.tvseries-agents/` next to the main checkout (set `TVSERIES_AGENTS_DIR` to move it):
 
@@ -20,11 +20,11 @@ pnpm agents:serve web -- pnpm --filter @tvseri.es/web exec next dev --port {port
 pnpm agents:serve web --stub          # stub API + auth stub + next dev, wired together
 pnpm agents:serve web --stub --auth home   # same, with Home's issuer (viewers nina = member, sam = new user)
 pnpm agents:stop web
-pnpm agents:ps                        # every stream's servers, STALE entries, unknown listeners
+pnpm agents:ps                        # every worktree's servers, STALE entries, unknown listeners
 pnpm agents:gc                        # drop stale entries and heavy locks; never kills anything
 ```
 
-- The port comes from the stream's range (folder `tvseri.es-<stream>[-…]`): show 3110–3119, global 3120–3129, home 3130–3139, discover 3140–3149, profile 3150–3159, stats 3160–3169, person 3170–3179, settings 3180–3189, anything else 3190–3199. A claim reserves the port and its stub ports (+1000 stub API, +1100 auth stub, the e2e rig's convention); a block with a port that fetch refuses (4190, so 3190) is skipped. Port 3000 is never used.
+- The port is the first free one in 3110–3199, for every worktree. A claim reserves the port and its stub ports (+1000 stub API, +1100 auth stub, the e2e rig's convention); a block with a port that fetch refuses (4190, so 3190) is skipped. Port 3000 is never used.
 - The command gets the port as `{port}` (also `{stubApiPort}`, `{stubAuthPort}`) and as `$PORT`. One quoted argument with spaces runs through `sh -c`.
 - `serve` waits until the server answers HTTP on `--ready <path>` (default `/`, any status counts; `--timeout` seconds, default 300; `--no-wait` to skip), then prints the URL. A server that exits early prints its last log lines and is cleaned up. A name already running in this worktree is reported, not restarted; `--replace` restarts it.
 - Each server runs detached in its own process group. `stop` signals that group only (SIGTERM, then SIGKILL after 10 s), and only after checking that the recorded PID still has the recorded start time; a reused PID is left alone. Nothing here kills by name, pattern or port.
@@ -88,7 +88,7 @@ pnpm agents:sync                # merge `main` into this branch, no stash
 - lint-staged's own backup (`git stash store` from the pre-commit hook) is let through: the hook allows a stash update when git's parent process is the lint-staged Node process. lint-staged 17 finds its backup by hash, so concurrent commits in two worktrees don't mix them up.
 - Also not covered: `git stash apply` changes no ref. `git -c core.hooksPath=…` bypasses every hook; never do it.
 - `src/gitGuardHook.test.ts` runs the hook in a throwaway repo (its own stash list).
-- `sync` merges `main` (or `AGENTS_BASE`, or the branch you name) into the current stream branch. It never fetches or stashes. It merges when the tree is clean. With a dirty tree it merges only if no dirty file also changes in the base branch and `git merge-tree` predicts no conflict; otherwise it refuses and tells you to commit first. It refuses during a merge/rebase, on the base branch itself and in the main checkout.
+- `sync` merges `main` (or `AGENTS_BASE`, or the branch you name) into the current branch. It never fetches or stashes. It merges when the tree is clean. With a dirty tree it merges only if no dirty file also changes in the base branch and `git merge-tree` predicts no conflict; otherwise it refuses and tells you to commit first. It refuses during a merge/rebase, on the base branch itself and in the main checkout.
 
 ## Overview and laptop health
 

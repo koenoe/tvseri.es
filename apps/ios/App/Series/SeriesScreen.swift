@@ -74,8 +74,6 @@ private struct SeriesContent: View {
     #endif
     @State private var synopsisColumn: SynopsisColumn?
     @State private var moreButtonFrame = CGRect.zero
-    @State private var upToInitialTarget: Episode.Ref?
-    @State private var episodeStartWithDate = false
     @State private var seasonPopoverOpen = false
     @Namespace private var episodes
     @Environment(AppModel.self) private var model
@@ -131,8 +129,6 @@ private struct SeriesContent: View {
                         toast: toast,
                         panel: panel,
                         remoteAnchor: moreButtonFrame,
-                        upToInitialTarget: upToInitialTarget,
-                        episodeStartWithDate: episodeStartWithDate,
                         onEpisodeStep: { activeEpisodeRef = $0 },
                         onOpenHistory: { open(.history(season: $0)) },
                         onClose: { presentation.close() }
@@ -143,12 +139,6 @@ private struct SeriesContent: View {
             // A cast row or a face's "Open person": the overlay closes, then
             // the person is pushed on this page's stack.
             .opensPeople(closed: presentation.activeTarget == nil) { presentation.close() }
-            .onChange(of: presentation.activeTarget == nil) { _, closed in
-                if closed {
-                    upToInitialTarget = nil
-                    episodeStartWithDate = false
-                }
-            }
             .onChange(of: model.phase) { _, _ in
                 guard let page else { return }
                 Task { await page.reloadForPhaseChange() }
@@ -202,8 +192,6 @@ private struct SeriesContent: View {
             series: series,
             toast: toast,
             synopsisColumn: synopsisColumn,
-            upToInitialTarget: upToInitialTarget,
-            episodeStartWithDate: episodeStartWithDate,
             episodes: episodes,
             onEpisodeStep: { activeEpisodeRef = $0 },
             onOpenHistory: { open(.history(season: $0)) },
@@ -213,8 +201,8 @@ private struct SeriesContent: View {
 
     /// An open episode carries the one the viewer stepped to across a pose change.
     private func liveEpisode(_ target: SeriesSheet) -> SeriesSheet {
-        if case .episode = target, let live = activeEpisodeRef {
-            return .episode(live)
+        if case let .episode(_, picksDate) = target, let live = activeEpisodeRef {
+            return .episode(live, picksDate: picksDate)
         }
         return target
     }
@@ -233,17 +221,7 @@ private struct SeriesContent: View {
                     page: activePage,
                     toast: toast,
                     locked: locked,
-                    onOpenEpisode: { ref, pickDate in
-                        episodeStartWithDate = pickDate
-                        open(.episode(ref))
-                    },
-                    onOpenUpTo: { ref in
-                        upToInitialTarget = ref
-                        open(.upTo)
-                    },
-                    onOpenHistory: { season in
-                        open(.history(season: season))
-                    }
+                    onOpenSheet: { open($0) }
                 )
             }
             SeriesBody(
@@ -252,8 +230,6 @@ private struct SeriesContent: View {
                 episodes: episodes,
                 onOpenSheet: { sheet in
                     guard page?.series != nil else { return }
-                    if case .upTo = sheet { upToInitialTarget = nil }
-                    if case .episode = sheet { episodeStartWithDate = false }
                     open(sheet)
                 },
                 presses: page.map { SeriesPresses(page: $0, toast: toast) },
@@ -284,7 +260,7 @@ private struct SeriesContent: View {
 
     private func open(_ target: SeriesSheet) {
         seasonPopoverOpen = false
-        if case let .episode(ref) = target {
+        if case let .episode(ref, _) = target {
             activeEpisodeRef = ref
         }
         if case .remote = target, pose == .wide, kitWide, let series = page?.series {

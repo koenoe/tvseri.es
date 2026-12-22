@@ -128,7 +128,7 @@ struct CompactRow: View {
                 .contentShape(.rect)
             }
             .buttonStyle(TileButton())
-            .matchedTransitionSource(id: SeriesSheet.episode(episode.ref), in: episodes)
+            .matchedTransitionSource(id: episode.ref, in: episodes)
             .episodeContextMenu(episode)
 
             if !actionUnder {

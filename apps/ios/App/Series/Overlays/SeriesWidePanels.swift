@@ -13,8 +13,6 @@ struct SeriesWidePanels: View {
     let panel: SeriesSheet?
     /// The bar's ⋯ on screen, so the Remote morphs out of it and back.
     var remoteAnchor = CGRect.zero
-    var upToInitialTarget: Episode.Ref?
-    var episodeStartWithDate = false
     let onEpisodeStep: (Episode.Ref) -> Void
     let onOpenHistory: (Int?) -> Void
     let onClose: () -> Void
@@ -22,7 +20,7 @@ struct SeriesWidePanels: View {
     @State private var creditsCount: String?
 
     var body: some View {
-        let episodeRef: Episode.Ref? = if case let .episode(ref) = panel { ref } else { nil }
+        let (episodeRef, picksDate): (Episode.Ref?, Bool) = if case let .episode(ref, picksDate) = panel { (ref, picksDate) } else { (nil, false) }
         let history: WatchHistoryItem? = if case let .history(season) = panel {
             WatchHistoryItem(page: page, series: series, season: season)
         } else {
@@ -46,7 +44,7 @@ struct SeriesWidePanels: View {
                 EpisodeSheet(
                     series: series,
                     start: ref,
-                    startWithDatePicker: episodeStartWithDate,
+                    startWithDatePicker: picksDate,
                     page: page,
                     toast: toast,
                     onStep: onEpisodeStep,
@@ -88,12 +86,12 @@ struct SeriesWidePanels: View {
             if let me = page.me {
                 CirclePanelBody(me: me, inInspector: true, onDismissSheet: nil)
             }
-        case .upTo:
+        case let .upTo(target):
             ScrollView {
                 UpToPanelBody(
                     page: page,
                     series: series,
-                    initialTarget: upToInitialTarget,
+                    initialTarget: target,
                     horizontalPadding: Spacing.s24,
                     showQuestionHeading: true,
                     toast: toast,

@@ -8,9 +8,7 @@ struct EpisodeMenuActions: @unchecked Sendable {
     let page: SeriesPage
     let toast: ToastCenter
     let locked: Bool
-    let onOpenEpisode: @MainActor (Episode.Ref, _ startWithDatePicker: Bool) -> Void
-    let onOpenUpTo: @MainActor (Episode.Ref) -> Void
-    let onOpenHistory: @MainActor (Int) -> Void
+    let onOpenSheet: @MainActor (SeriesSheet) -> Void
 }
 
 extension EnvironmentValues {
@@ -43,12 +41,12 @@ private struct EpisodeTileContextMenu: ViewModifier {
                     case .open, .next, .unknown:
                         markKey(actions: actions)
                         Button {
-                            actions.onOpenUpTo(episode.ref)
+                            actions.onOpenSheet(.upTo(episode.ref))
                         } label: {
                             coded("Mark up to here", systemImage: "text.line.first.and.arrowtriangle.forward")
                         }
                         Button("Add a date…", systemImage: "calendar") {
-                            actions.onOpenEpisode(episode.ref, true)
+                            actions.onOpenSheet(.episode(episode.ref, picksDate: true))
                         }
                         Button("Skip episode", systemImage: "forward.end") {
                             toggleSkip(actions: actions)
@@ -60,13 +58,13 @@ private struct EpisodeTileContextMenu: ViewModifier {
                             coded("Unmark", systemImage: "eye.slash")
                         }
                         Button("Change date…", systemImage: "calendar") {
-                            actions.onOpenEpisode(episode.ref, true)
+                            actions.onOpenSheet(.episode(episode.ref, picksDate: true))
                         }
                         Button("Skip episode", systemImage: "forward.end") {
                             toggleSkip(actions: actions)
                         }
                         Button("See full history", systemImage: "clock.arrow.circlepath") {
-                            actions.onOpenHistory(episode.seasonNumber)
+                            actions.onOpenSheet(.history(season: episode.seasonNumber))
                         }
                     case .skipped:
                         markKey(actions: actions)

@@ -24,7 +24,7 @@ extension WindowSuites {
 
         @Test func upToHasNoCancelBesideClose() async throws {
             AccessibilityTree.enable()
-            let window = try SnapshotWindow.show(Self.page(sheet: .upTo, mode: .signedIn), in: SnapshotWindow.tall)
+            let window = try SnapshotWindow.show(Self.page(sheet: .upTo(), mode: .signedIn), in: SnapshotWindow.tall)
             defer { window.isHidden = true }
             #expect(await SnapshotWindow.frames(until: { AccessibilityTree.element(labelled: "Close", in: window) != nil }, limit: 300), "the sheet never opened")
             await SnapshotWindow.frames(10)

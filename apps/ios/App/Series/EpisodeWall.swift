@@ -119,7 +119,7 @@ private struct WallTile<Content: View>: View {
             content
         }
         .buttonStyle(TileButton())
-        .matchedTransitionSource(id: SeriesSheet.episode(episode.ref), in: episodes)
+        .matchedTransitionSource(id: episode.ref, in: episodes)
         .episodeContextMenu(episode)
         .overlayPreferenceValue(StillBoundsKey.self) { anchor in
             if let pill, let anchor {

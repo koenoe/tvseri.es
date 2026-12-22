@@ -235,7 +235,7 @@ private struct HeroBlock: View {
                         topPadding: blockTop,
                         forceVisible: !promptShown,
                         onStarting: { collapsePrompt { presses?.answerFirstTracking() } },
-                        onUpTo: opens(.upTo),
+                        onUpTo: opens(.upTo()),
                         onFinished: { collapsePrompt { presses?.finishWholeSeriesUnknown() } },
                         onNotNow: {
                             if model.phase == .signedIn {

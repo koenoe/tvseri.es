@@ -2,8 +2,9 @@ import Core
 
 /// The one sheet a series page shows at a time (HIG Sheets).
 enum SeriesSheet: Hashable, @MainActor DuoOverlay {
-    /// The episode modal, zoomed from its tile.
-    case episode(Episode.Ref)
+    /// The episode modal, zoomed from its tile; `picksDate` from a tile's
+    /// "Add a date…", on the date picker.
+    case episode(Episode.Ref, picksDate: Bool = false)
     /// Cast and crew, from the faces.
     case credits
     /// The whole description, from Read more.
@@ -14,8 +15,9 @@ enum SeriesSheet: Hashable, @MainActor DuoOverlay {
     case circle
     /// The watch history editor: a `ClosedBottomCard` closed, a `.sheet` held tall, a full modal in the page open wide.
     case history(season: Int?)
-    /// "I'm up to…" bulk-up-to sheet from the Seen-before card.
-    case upTo
+    /// "I'm up to…" bulk-up-to sheet from the Seen-before card, or at the
+    /// tile it was asked from.
+    case upTo(Episode.Ref? = nil)
     /// Liquid Glass season picker panel.
     case season
 

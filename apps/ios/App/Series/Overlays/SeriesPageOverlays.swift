@@ -9,8 +9,6 @@ struct SeriesPageOverlays {
     let series: Series
     let toast: ToastCenter
     var synopsisColumn: SynopsisColumn?
-    var upToInitialTarget: Episode.Ref?
-    var episodeStartWithDate = false
     /// The episode tiles' zoom namespace: held tall the episode sheet zooms
     /// out of its tile.
     let episodes: Namespace.ID
@@ -23,17 +21,17 @@ struct SeriesPageOverlays {
     @ViewBuilder
     func sheet(_ sheet: SeriesSheet) -> some View {
         switch sheet {
-        case let .episode(ref):
+        case let .episode(ref, picksDate):
             EpisodeSheet(
                 series: series,
                 start: ref,
-                startWithDatePicker: episodeStartWithDate,
+                startWithDatePicker: picksDate,
                 page: page,
                 toast: toast,
                 onStep: onEpisodeStep,
                 onOpenHistory: { onOpenHistory($0) }
             )
-            .navigationTransition(.zoom(sourceID: SeriesSheet.episode(ref), in: episodes))
+            .navigationTransition(.zoom(sourceID: ref, in: episodes))
         case .credits:
             CreditsSheet(series: series, onClose: onClose)
         case .storyline:
@@ -44,8 +42,8 @@ struct SeriesPageOverlays {
             }
         case .remote:
             RemoteSheet(series: series, page: page, toast: toast, onOpenHistory: { onOpenHistory(nil) })
-        case .upTo:
-            UpToSheet(page: page, series: series, initialTarget: upToInitialTarget, toast: toast, onClose: onClose)
+        case let .upTo(target):
+            UpToSheet(page: page, series: series, initialTarget: target, toast: toast, onClose: onClose)
         case .season:
             SeasonSheet(page: page, series: series, selected: page.selectedSeason ?? 1, onSelect: { selectSeason($0) }, onClose: onClose)
         case let .history(season):
@@ -90,13 +88,13 @@ struct SeriesPageOverlays {
                 CirclePanelBody(me: me, inInspector: false, onDismissSheet: onClose)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-        case .upTo:
+        case let .upTo(target):
             // A pure body with no `NavigationStack` of its own, sized like
             // the synopsis.
             let body = UpToPanelBody(
                 page: page,
                 series: series,
-                initialTarget: upToInitialTarget,
+                initialTarget: target,
                 horizontalPadding: Spacing.s20,
                 showQuestionHeading: true,
                 toast: toast,
@@ -125,11 +123,11 @@ struct SeriesPageOverlays {
                 onClose: onClose,
                 maxHeight: maxContentHeight
             )
-        case let .episode(ref):
+        case let .episode(ref, picksDate):
             EpisodeSheet(
                 series: series,
                 start: ref,
-                startWithDatePicker: episodeStartWithDate,
+                startWithDatePicker: picksDate,
                 page: page,
                 toast: toast,
                 onStep: onEpisodeStep,

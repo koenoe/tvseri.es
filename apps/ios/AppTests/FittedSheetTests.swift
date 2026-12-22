@@ -55,7 +55,7 @@ extension WindowSuites {
             let series: SeriesSheet? = switch sheet {
             case "storyline": .storyline
             case "season": .season
-            case "upTo": .upTo
+            case "upTo": .upTo()
             default: nil
             }
             if let series {

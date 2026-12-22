@@ -13,5 +13,17 @@ nonisolated enum DemoContract {
         else { fatalError("no contract/app/\(fixture).json in this build") }
         return answer
     }
+
+    /// The case, but for what `change` does to it.
+    static func answer(_ fixture: String, _ change: (inout [String: Any]) -> Void) -> String {
+        edited(answer(fixture), change)
+    }
+
+    static func edited(_ json: String, _ change: (inout [String: Any]) -> Void) -> String {
+        guard var object = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] else { return json }
+        change(&object)
+        guard let data = try? JSONSerialization.data(withJSONObject: object, options: .withoutEscapingSlashes) else { return json }
+        return String(decoding: data, as: UTF8.self)
+    }
 }
 #endif

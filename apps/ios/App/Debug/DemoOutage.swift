@@ -39,7 +39,7 @@ nonisolated enum DemoOutage {
     /// recommendations, each named failed, the answer degraded (the
     /// contract's `series/sections-outage`).
     static var sectionsSeries: String {
-        edited(DemoSeriesData.series) { object in
+        DemoContract.edited(DemoSeriesData.series) { object in
             object["id"] = sections
             object["cast"] = NSNull()
             object["recommendations"] = [Any]()
@@ -53,7 +53,7 @@ nonisolated enum DemoOutage {
     /// week's reads failed (the contract's `home-me/continue-failed`), for
     /// `-TVSDemoRowsFailed`.
     static var homeMeRowsFailed: String {
-        edited(DemoHomeMeData.member) { object in
+        DemoContract.edited(DemoHomeMeData.member) { object in
             object["continueWatching"] = NSNull()
             object["continueWatchingFailed"] = true
             object["thisWeek"] = [Any]()
@@ -64,20 +64,13 @@ nonisolated enum DemoOutage {
     /// The kind's demo landing with its Spotlight failed.
     static func landingSpotlightFailed(_ kind: String) -> String? {
         DemoDiscoverData.landing(kind).map { json in
-            edited(json) { object in
+            DemoContract.edited(json) { object in
                 guard var hero = object["hero"] as? [String: Any] else { return }
                 hero["spotlight"] = NSNull()
                 hero["spotlightFailed"] = true
                 object["hero"] = hero
             }
         }
-    }
-
-    private static func edited(_ json: String, _ change: (inout [String: Any]) -> Void) -> String {
-        guard var object = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] else { return json }
-        change(&object)
-        guard let data = try? JSONSerialization.data(withJSONObject: object) else { return json }
-        return String(decoding: data, as: UTF8.self)
     }
 
     /// The status this request meets in an outage, nil to answer as usual.

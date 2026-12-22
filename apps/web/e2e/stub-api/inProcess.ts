@@ -1,4 +1,4 @@
-import { answer, loadRoutes } from '../../../../../../e2e/stub-api/dispatch.ts';
+import { answer, loadRoutes } from './dispatch.ts';
 
 /**
  * The stub API (`e2e/stub-api`) in-process, as `fetch`: an app handler's

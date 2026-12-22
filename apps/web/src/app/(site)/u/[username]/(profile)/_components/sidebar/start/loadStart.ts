@@ -3,10 +3,17 @@ import 'server-only';
 import type { ListItemWithFacts } from '@tvseri.es/schemas';
 
 import { apiFetch } from '@/lib/api/client';
-import { statusLabel } from '@/lib/format/status';
-import { borrowable } from '@/lib/profile/borrowable';
 import { cardOfSeries } from '@/lib/profile/cardOfSeries';
-import { type StartCard, seasonsLabel } from '@/lib/profile/startCards';
+import type { StartCard } from '@/lib/profile/startCards';
+import {
+  borrowedDeck,
+  finishedPickIds,
+  isOwnDeck,
+  SAVED_LIMIT,
+  savedSeries,
+  savedWithPoster,
+  savedWords,
+} from '@/lib/profile/startDeck';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 import { loadCircle } from '../../../_data/circle';
 import { loadViewerLibrary } from '../../../_data/library';
@@ -23,15 +30,6 @@ export type StartDeck = Readonly<{
   source: StartSource;
 }>;
 
-/** The most cards one deal can reach */
-const MAX = 20;
-/** A borrowed deck's cards (a short fan) */
-const BORROWED = 8;
-/** Saved shows before the deck is your watchlist: with fewer, Pick again would pick from one or two */
-const OWN_DECK = 3;
-/** Cards that get their network logo (one cached show read each) */
-const WITH_LOGO = 8;
-
 /** The owner's saved shows that have a poster, newest first */
 async function watchlistItems(
   profile: Profile,
@@ -41,53 +39,36 @@ async function watchlistItems(
   >('/user/:id/list/:list', {
     ...withToken(profile),
     params: { id: profile.user.id, list: 'watchlist' },
-    query: { include: 'facts', limit: MAX },
+    query: { include: 'facts', limit: SAVED_LIMIT },
   });
-  return page.items.filter((item) => item.posterImage);
+  return savedWithPoster(page.items);
 }
 
 async function watchlistCards(
   items: ReadonlyArray<ListItemWithFacts>,
 ): Promise<ReadonlyArray<StartCard>> {
-  const series = await Promise.all(
-    items.map((item, index) =>
-      index < WITH_LOGO ? loadSeriesOrNull(item.id) : Promise.resolve(null),
-    ),
-  );
+  const series = await savedSeries(items, loadSeriesOrNull);
   return items.map((item, index) => {
     const network = series[index]?.network;
     return {
+      ...savedWords(item),
       id: item.id,
       poster: item.posterImage,
       provider: network?.logo
         ? { logo: network.logo, name: network.name }
         : null,
-      seasons: seasonsLabel(item.facts?.seasonCount ?? 1, true),
       slug: item.slug,
-      status: statusLabel({
-        renewedSeason: item.facts?.renewedSeason,
-        status: item.facts?.status ?? item.status,
-      }),
       title: item.title,
     };
   });
 }
 
-/**
- * Shows the people you follow finished. The circle's picks also hold
- * favourites; those stay out, so the badge "Finished by people you follow"
- * is always true.
- */
+/** Series the people you follow finished */
 async function circleCards(
   profile: Profile,
 ): Promise<ReadonlyArray<StartCard>> {
-  const circle = await orNull(loadCircle(profile));
-  const finished = (circle?.picks ?? []).filter(
-    (pick) => pick.kind === 'finished',
-  );
-  const series = await Promise.all(
-    finished.map((pick) => loadSeriesOrNull(pick.show.id)),
-  );
+  const finished = finishedPickIds(await orNull(loadCircle(profile)));
+  const series = await Promise.all(finished.map((id) => loadSeriesOrNull(id)));
   return series.flatMap((show) =>
     show?.posterImage ? [cardOfSeries(show)] : [],
   );
@@ -101,7 +82,7 @@ async function circleCards(
  */
 export async function loadStartDeck(profile: Profile): Promise<StartDeck> {
   const watchlist = await watchlistItems(profile);
-  if (watchlist.length >= OWN_DECK) {
+  if (isOwnDeck(watchlist)) {
     return { cards: await watchlistCards(watchlist), source: 'watchlist' };
   }
   // A borrowed deck only leaves the saved shows out: no logo reads for them
@@ -112,7 +93,7 @@ export async function loadStartDeck(profile: Profile): Promise<StartDeck> {
   ]);
   const taken = new Set([...upNext, ...watchlist.map((item) => item.id)]);
   const borrowed = (cards: ReadonlyArray<StartCard>) =>
-    borrowable(cards, taken, library).slice(0, BORROWED);
+    borrowedDeck(cards, taken, library);
   if (circle.length > 0) {
     return { cards: borrowed(circle), source: 'circle' };
   }

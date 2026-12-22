@@ -3,8 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { settingsOf } from '../../../../../e2e/stub-api/fixtures/settings/store.ts';
 import { VIEWERS } from '../../../../../e2e/stub-api/fixtures/show/store.ts';
+import {
+  stubApiFetch,
+  stubToken,
+} from '../../../../../e2e/stub-api/inProcess.ts';
 import { expectContract } from '../_lib/testing/contract';
-import { stubApiFetch, stubToken } from '../_lib/testing/stubApi';
 
 const authClient = vi.hoisted(() => ({ verify: vi.fn() }));
 vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));

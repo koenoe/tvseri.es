@@ -1,10 +1,12 @@
 import 'server-only';
 
-import type { TvSeries } from '@tvseri.es/schemas';
-import { formatDuration } from '@tvseri.es/utils';
-
 import type { UpNextFact } from '@/components/up-next/upNextCopy';
-import { circleLine, seasonsLabel } from '@/lib/profile/heroCopy';
+import {
+  circleCandidates,
+  type PickCandidate,
+  pickWords,
+  popularCandidates,
+} from '@/lib/profile/borrowedPicks';
 import { loadSeasonForWrite } from '@/lib/series/forWrite';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 import { loadCircle } from '../../../_data/circle';
@@ -27,42 +29,19 @@ export type HeroPick = Readonly<{
   episodes: number;
 }>;
 
-const PICKS = 3;
-
-type Candidate = Readonly<{
-  id: number;
-  line: string;
-  circle: boolean;
-  /** Popular this week: the list's own copy of the show, used when `/series/:id` has none */
-  listed?: TvSeries;
-}>;
-
 /** `null`: the pick's source is down (draw the failed hero, never the small empty card) */
-type Candidates = ReadonlyArray<Candidate> | null;
+type Candidates = ReadonlyArray<PickCandidate> | null;
 
 async function loadCandidates(profile: Profile): Promise<Candidates> {
-  const circle = await orNull(loadCircle(profile));
-  const fromCircle = (circle?.picks ?? []).map((pick) => ({
-    circle: true,
-    id: pick.show.id,
-    line: circleLine(pick.kind, pick.people.length),
-  }));
+  const fromCircle = circleCandidates(await orNull(loadCircle(profile)));
   if (fromCircle.length > 0) {
-    return fromCircle.slice(0, PICKS);
+    return fromCircle;
   }
   const trending = await loadTrending();
-  if (!trending) {
-    return null;
-  }
-  return trending.slice(0, PICKS).map((show) => ({
-    circle: false,
-    id: show.id,
-    line: 'Popular this week',
-    listed: show,
-  }));
+  return trending && popularCandidates(trending);
 }
 
-async function toPick(candidate: Candidate): Promise<HeroPick | null> {
+async function toPick(candidate: PickCandidate): Promise<HeroPick | null> {
   const [loaded, season] = await Promise.all([
     loadSeriesOrNull(candidate.id),
     loadSeasonForWrite(candidate.id, 1),
@@ -71,26 +50,10 @@ async function toPick(candidate: Candidate): Promise<HeroPick | null> {
   if (!series) {
     return null;
   }
-  const first = season?.episodes[0];
-  const facts: UpNextFact[] = [];
-  if (first?.runtime) {
-    facts.push({ kind: 'runtime', text: formatDuration(first.runtime) });
-  }
-  facts.push({
-    kind: 'seasons',
-    text: seasonsLabel(series),
-  });
-  facts.push({
-    highlight: true,
-    kind: candidate.circle ? 'people' : 'trending',
-    text: candidate.line,
-  });
   return {
+    ...pickWords(candidate, series, season),
     backdrop: series.backdropImage,
-    code: 'S01E01',
     episodes: series.numberOfEpisodes,
-    episodeTitle: first?.title ?? series.title,
-    facts,
     logo: series.titleTreatmentImage,
     seriesId: series.id,
     slug: series.slug,

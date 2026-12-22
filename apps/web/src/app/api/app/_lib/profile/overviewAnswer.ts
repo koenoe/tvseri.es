@@ -29,7 +29,6 @@ import { apiFetch } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { LEVELS } from '@/lib/circle/levels';
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
-import { statusLabel } from '@/lib/format/status';
 import { resolveRegionFromParam } from '@/lib/geo';
 
 import { showYears } from '@/lib/home/showFacts';
@@ -41,7 +40,11 @@ import {
   finishLabel,
   seasonSegments,
 } from '@/lib/profile/almostDoneCopy';
-import { borrowable } from '@/lib/profile/borrowable';
+import {
+  circleCandidates,
+  pickWords,
+  popularCandidates,
+} from '@/lib/profile/borrowedPicks';
 import {
   factsLine as bothFactsLine,
   nextLabel as bothNextLabel,
@@ -51,11 +54,7 @@ import { cardOfSeries } from '@/lib/profile/cardOfSeries';
 import { pickReason, seasonsAndEpisodes } from '@/lib/profile/circleCopy';
 import { readCount } from '@/lib/profile/counts';
 import { favouriteFacts, suggestionFacts } from '@/lib/profile/favouriteFacts';
-import {
-  circleLine,
-  seasonsLabel as heroSeasonsLabel,
-  visitorFacts,
-} from '@/lib/profile/heroCopy';
+import { visitorFacts } from '@/lib/profile/heroCopy';
 import { laterRows } from '@/lib/profile/later';
 import {
   compatibilityLead,
@@ -68,10 +67,17 @@ import { RELATION_LABEL, relationOf } from '@/lib/profile/relation';
 import { runChips, runPlan, runwayView } from '@/lib/profile/runway';
 import { type SplitRow, theirRow, yourRow } from '@/lib/profile/splitCopy';
 import { stackWatched } from '@/lib/profile/stackWatched';
+import type { StartCard } from '@/lib/profile/startCards';
 import {
-  seasonsLabel as deckSeasonsLabel,
-  type StartCard,
-} from '@/lib/profile/startCards';
+  borrowedDeck,
+  finishedPickIds,
+  isOwnDeck,
+  popularDeck,
+  SAVED_LIMIT,
+  savedSeries,
+  savedWithPoster,
+  savedWords,
+} from '@/lib/profile/startDeck';
 import { nothingAhead } from '@/lib/profile/tickets';
 import { loadSeasonForWrite } from '@/lib/series/forWrite';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
@@ -426,7 +432,7 @@ async function buildOwnerOverview(
         apiFetch<ListPage>('/user/:id/list/:list', {
           accessToken: token,
           params: { id: viewer.id, list: 'watchlist' },
-          query: { include: 'facts', limit: 20 },
+          query: { include: 'facts', limit: SAVED_LIMIT },
         }),
       ),
       optionalProfileRead(fetchLibraryIds(token)),
@@ -457,21 +463,9 @@ async function buildOwnerOverview(
     );
   } else if (overview !== null) {
     // borrowed picks fill an empty Up next, never a failed one
-    const circleCandidates = (circleRaw?.picks ?? [])
-      .slice(0, 3)
-      .map((pick) => ({
-        id: pick.show.id,
-        listed: undefined as TvSeries | undefined,
-        sourceLabel: circleLine(pick.kind, pick.people.length),
-      }));
+    const fromCircle = circleCandidates(circleRaw);
     const candidates =
-      circleCandidates.length > 0
-        ? circleCandidates
-        : (trendingRaw ?? []).slice(0, 3).map((show) => ({
-            id: show.id,
-            listed: show,
-            sourceLabel: 'Popular this week',
-          }));
+      fromCircle.length > 0 ? fromCircle : popularCandidates(trendingRaw ?? []);
     for (const c of candidates) {
       borrowedIds.add(c.id);
     }
@@ -485,26 +479,20 @@ async function buildOwnerOverview(
         if (!series) {
           return null;
         }
-        const first = season?.episodes[0];
-        const facts: string[] = [];
-        if (first?.runtime) {
-          facts.push(formatRuntime(first.runtime) ?? '');
-        }
-        facts.push(heroSeasonsLabel(series));
-        facts.push(c.sourceLabel);
+        const words = pickWords(c, series, season);
         return {
           backdrop: series.backdropImage ?? '',
           backdropColor: knownColorOrEmpty(series.backdropColor),
-          code: 'S01E01',
+          code: words.code,
           episodeCount: series.numberOfEpisodes,
-          episodeTitle: first?.title ?? series.title,
-          facts: facts.filter(Boolean),
+          episodeTitle: words.episodeTitle,
+          facts: words.facts.map((fact) => fact.text),
           logo: series.titleTreatmentImage ?? '',
           logoRatio: logoRatioOf(series),
           poster: series.posterImage ?? '',
           seriesId: series.id,
           slug: series.slug,
-          sourceLabel: c.sourceLabel,
+          sourceLabel: c.line,
           title: series.title,
         };
       }),
@@ -697,32 +685,20 @@ async function buildOwnerOverview(
   });
 
   // Pick one deck (watchlist >= 3 -> circle finished -> trending)
-  const watchlistWithPoster = (watchlistRaw?.items ?? []).filter(
-    (i) => i.posterImage,
-  );
+  const saved = savedWithPoster(watchlistRaw?.items ?? []);
   let pickOne: OwnerOverview['pickOne'];
-  if (watchlistWithPoster.length >= 3) {
-    const series = await Promise.all(
-      watchlistWithPoster.map((item, idx) =>
-        idx < 8
-          ? optionalProfileRead(loadSeriesOrNull(item.id))
-          : Promise.resolve(null),
-      ),
+  if (isOwnDeck(saved)) {
+    const series = await savedSeries(saved, (id) =>
+      optionalProfileRead(loadSeriesOrNull(id)),
     );
     pickOne = {
       badge: null,
-      cards: watchlistWithPoster.map((item, idx) => {
+      cards: saved.map((item, idx) => {
         const show = series[idx];
-        const metaParts = [
-          deckSeasonsLabel(item.facts?.seasonCount ?? 1, true),
-          statusLabel({
-            renewedSeason: item.facts?.renewedSeason,
-            status: item.facts?.status ?? item.status,
-          }),
-        ].filter(Boolean);
+        const { seasons, status } = savedWords(item);
         return {
           backdropColor: knownColorOrEmpty(show?.backdropColor),
-          metaLine: metaParts.join(' · '),
+          metaLine: [seasons, status].filter(Boolean).join(' · '),
           networkLogo: show?.network?.logo ?? null,
           networkName: show?.network?.name ?? null,
           onWatchlist: true,
@@ -733,29 +709,23 @@ async function buildOwnerOverview(
         };
       }),
       source: 'watchlist',
-      watchlistCount: watchlistWithPoster.length,
+      watchlistCount: saved.length,
     };
   } else {
-    const taken = new Set<number>([
-      ...borrowedIds,
-      ...watchlistWithPoster.map((i) => i.id),
-    ]);
-    const circleFinished = (circleRaw?.picks ?? []).filter(
-      (p) => p.kind === 'finished',
-    );
+    const taken = new Set<number>([...borrowedIds, ...saved.map((i) => i.id)]);
     const circleLoaded = await Promise.all(
-      circleFinished.map((p) =>
-        optionalProfileRead(loadSeriesOrNull(p.show.id)),
+      finishedPickIds(circleRaw).map((id) =>
+        optionalProfileRead(loadSeriesOrNull(id)),
       ),
     );
     const circleDeckRaw = circleLoaded
       .filter((s): s is TvSeries => Boolean(s?.posterImage))
       .map((s) => ({ card: cardOfSeries(s), series: s }));
-    const borrowedCircle = borrowable(
+    const borrowedCircle = borrowedDeck(
       circleDeckRaw.map((entry) => entry.card),
       taken,
       ownerLibrary,
-    ).slice(0, 8);
+    );
 
     if (borrowedCircle.length > 0) {
       const byId = new Map(circleDeckRaw.map((e) => [e.card.id, e.series]));
@@ -765,24 +735,21 @@ async function buildOwnerOverview(
           borrowedCardOf(card, byId.get(card.id)?.backdropColor),
         ),
         source: 'circle',
-        watchlistCount: watchlistWithPoster.length,
+        watchlistCount: saved.length,
       };
     } else {
-      const trendingCards = (trendingRaw ?? [])
-        .filter((s) => s.posterImage)
-        .slice(0, 12);
-      const borrowedTrending = borrowable(
-        trendingCards,
+      const borrowedTrending = borrowedDeck(
+        popularDeck(trendingRaw ?? []),
         taken,
         ownerLibrary,
-      ).slice(0, 8);
+      );
       pickOne = {
         badge: borrowedTrending.length > 0 ? 'Popular this week' : null,
         cards: borrowedTrending.map((show) =>
           borrowedCardOf(cardOfSeries(show), show.backdropColor),
         ),
         source: borrowedTrending.length > 0 ? 'trending' : 'empty',
-        watchlistCount: watchlistWithPoster.length,
+        watchlistCount: saved.length,
       };
     }
   }

@@ -5,7 +5,10 @@ import { NextRequest } from 'next/server';
 import { vi } from 'vitest';
 
 import { VIEWERS } from '../../../../../../e2e/stub-api/fixtures/show/store.ts';
-import { stubApiFetch, stubToken } from './stubApi';
+import {
+  stubApiFetch,
+  stubToken,
+} from '../../../../../../e2e/stub-api/inProcess.ts';
 
 /** The stub API's "today" (`e2e/stub-api/README.md`): its airing dates are around it */
 const STUB_TODAY = Date.UTC(2026, 10, 12, 12);

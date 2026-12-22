@@ -1,8 +1,8 @@
 import Core
 import SwiftUI
 
-/// A series opened in an overlay away from its own page (Home, a profile,
-/// Search): its page loads behind the overlay, its stub draws until then.
+/// A series opened in an overlay away from its own page (Home, a
+/// profile): its page loads behind the overlay, its stub draws until then.
 struct SeriesOverlayTarget: Identifiable, Equatable {
     let id = UUID()
     let page: SeriesPage
@@ -104,7 +104,7 @@ struct SeriesOverlayForms {
 
     /// Open wide: the Remote's popover and the history modal.
     @ViewBuilder
-    func panels(_ overlay: SeriesOverlay?, leadingBarInset: CGFloat = 0, trailingBarInset: CGFloat = 0) -> some View {
+    func panels(_ overlay: SeriesOverlay?) -> some View {
         let remote: SeriesOverlayTarget? = if case let .remote(target) = overlay { target } else { nil }
         let history: WatchHistoryItem? = if case let .history(target) = overlay {
             WatchHistoryItem(page: target.page, series: target.series)
@@ -121,13 +121,7 @@ struct SeriesOverlayForms {
                 onOpenHistory: onOpenHistory,
                 onClose: onClose
             )
-            WatchHistoryModal(
-                history: history,
-                toast: toast,
-                leadingBarInset: leadingBarInset,
-                trailingBarInset: trailingBarInset,
-                onClose: onClose
-            )
+            WatchHistoryModal(history: history, toast: toast, onClose: onClose)
         }
     }
 }

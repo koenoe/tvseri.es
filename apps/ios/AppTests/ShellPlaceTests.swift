@@ -137,10 +137,10 @@ extension WindowSuites {
             let shell = try await ShellWindow(.signedOut, held: way.path[0], launch: LaunchOptions(openSeries: Self.theBear))
             defer { shell.hide() }
             let place = try await scrolled(shell, "Home", to: 300)
-            shell.overlays.open(.signIn(.signIn))
+            shell.overlays.open(.signIn)
             for held in way.path.dropFirst() {
                 await shell.hold(held)
-                #expect(shell.overlays.activeTarget == .signIn(.signIn), "\(way.rawValue): \(held.name) closed Sign in")
+                #expect(shell.overlays.activeTarget == .signIn, "\(way.rawValue): \(held.name) closed Sign in")
             }
             shell.overlays.close()
             await SnapshotWindow.frames(until: { shell.overlays.activeTarget == nil && !shell.overlays.isDismissing }, limit: 240)
@@ -266,7 +266,7 @@ final class ShellWindow {
     let window: UIWindow
     let model: AppModel
     let search: SearchState
-    let overlays = OverlayPresenter<ShellSheet>()
+    let overlays = OverlayPresenter<SignInOverlay>()
 
     init(
         _ mode: DemoServices.Mode = .signedIn,

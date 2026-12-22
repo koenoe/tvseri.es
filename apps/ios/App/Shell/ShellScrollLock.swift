@@ -11,7 +11,7 @@ import SwiftUI
 /// of an 80 ms card open (optimised build, 12 Dec). The Spotlight reads
 /// Search's state itself (`SpotlightPageControl`).
 struct ShellScrollLock: ViewModifier {
-    let overlays: OverlayPresenter<ShellSheet>
+    let overlays: OverlayPresenter<SignInOverlay>
 
     func body(content: Content) -> some View {
         content.scrollDisabled(overlays.inPageTarget != nil)

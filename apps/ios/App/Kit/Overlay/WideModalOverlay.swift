@@ -10,8 +10,6 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
     /// its content, centred on the window, instead of the full-width card.
     var fittedWidth: CGFloat?
     var cornerRadius: CGFloat = 34
-    var leadingBarInset: CGFloat = 0
-    var trailingBarInset: CGFloat = 0
     let onClose: () -> Void
     @ViewBuilder let content: (Item) -> Content
     @ViewBuilder let background: (Item) -> Background
@@ -22,9 +20,7 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius)
         // With no bar beside it the card spans the window, less its margins.
-        let leading = max(Spacing.s8, leadingBarInset + Spacing.s8)
-        let trailing = max(Spacing.s8, trailingBarInset + Spacing.s8)
-        let bypassesBars = fittedWidth != nil || leadingBarInset > 0 || trailingBarInset > 0 || !drawsSideBar
+        let bypassesBars = fittedWidth != nil || !drawsSideBar
 
         ZStack {
             if item != nil {
@@ -49,9 +45,7 @@ struct WideModalOverlay<Item: Equatable, Content: View, Background: View>: View 
                         .shadow(color: .black.opacity(0.42), radius: 28, y: 12)
                         // The card's own frame, for the window tests.
                         .recordsSnapshotFrame("overlay-surface")
-                        .padding(.vertical, Spacing.s8)
-                        .padding(.leading, leading)
-                        .padding(.trailing, trailing)
+                        .padding(Spacing.s8)
                         .accessibilityAddTraits(.isModal)
                         .accessibilityAction(.escape) { onClose() }
                         .transition(

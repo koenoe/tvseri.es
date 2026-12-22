@@ -17,8 +17,7 @@ struct ShellView: View {
     @State private var places: ShellPlaces
     @State private var signInSceneIndex = SceneDeck.next(.signIn, count: AppScenes.bundledFallback.signIn.scenes.count)
     @State private var shellToast = ToastCenter()
-    /// Settings, and a series' watch history asked for from Search.
-    @State private var overlays: OverlayPresenter<ShellSheet>
+    @State private var overlays: OverlayPresenter<SignInOverlay>
     @State private var search: SearchState
     @State private var tabInsets = ShellTabInsets()
     /// Bumped after each tap on the Search circle. The tap moves the
@@ -36,7 +35,7 @@ struct ShellView: View {
         initialLibrary: LibraryDestination? = nil,
         library: LibraryNavigation? = nil,
         search: SearchState? = nil,
-        overlays: OverlayPresenter<ShellSheet>? = nil
+        overlays: OverlayPresenter<SignInOverlay>? = nil
     ) {
         _tab = State(initialValue: initialTab)
         _places = State(initialValue: ShellPlaces(navigation: library ?? LibraryNavigation(selection: initialLibrary)))
@@ -118,32 +117,16 @@ struct ShellView: View {
         .fullScreenCover(item: $welcomePresentation) { run in
             WelcomeCover(run: run, onClose: closeWelcome)
         }
-        .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabInsets.trailing) { overlay in
-            switch overlay {
-            case let .series(series): seriesForms.sheet(series)
-            case let .signIn(signIn): signInForms.sheet(signIn)
-            }
-        } cardHeader: { overlay in
-            switch overlay {
-            case let .series(series): seriesForms.cardHeader(series)
-            case let .signIn(signIn): signInForms.cardHeader(signIn)
-            }
-        } cardBody: { overlay, maxContentHeight in
-            switch overlay {
-            case let .series(series): seriesForms.cardBody(series, maxContentHeight: maxContentHeight)
-            case let .signIn(signIn): signInForms.cardBody(signIn, maxContentHeight: maxContentHeight)
-            }
-        } cardFill: { overlay, expanded in
-            switch overlay {
-            case let .series(series): seriesForms.cardFill(series, expanded: expanded)
-            case .signIn: signInForms.cardFill()
-            }
+        .duoOverlays(overlays, toast: shellToast, trailingBarInset: tabInsets.trailing) {
+            signInForms.sheet($0)
+        } cardHeader: {
+            signInForms.cardHeader($0)
+        } cardBody: {
+            signInForms.cardBody($0, maxContentHeight: $1)
+        } cardFill: { _, _ in
+            signInForms.cardFill()
         } panels: { overlay in
-            let series: SeriesOverlay? = if case let .series(series) = overlay { series } else { nil }
-            ZStack {
-                seriesForms.panels(series, leadingBarInset: tabInsets.leading, trailingBarInset: tabInsets.trailing)
-                signInForms.panel(isOpen: overlay == .signIn(.signIn))
-            }
+            signInForms.panel(isOpen: overlay == .signIn)
         }
         // Outside the host, so its own overlays (Settings' Sign in) hand off
         // to the card the same way every screen's do (`DuoOverlayHost`).
@@ -178,13 +161,10 @@ struct ShellView: View {
         .onChange(of: model.phase) { _, phase in
             search.syncAuthScope(signedIn: phase == .signedIn)
             search.close()
-            // Signed in from the card or the other ways: they've done their job.
-            if phase == .signedIn, case .signIn = overlays.activeTarget {
-                overlays.close()
-            }
+            // Signed in from it, it has done its job; signed out, it starts over.
+            overlays.close()
             if phase != .signedIn {
                 shellToast.dropNext()
-                overlays.close()
                 welcomePresentation = nil
                 library.popToRoot()
                 places.home.leaveSettings()
@@ -249,7 +229,7 @@ struct ShellView: View {
     }
 
     /// Sign-in with no scene (a mark, the Watchlist, Settings' Sign in) and
-    /// the other ways: each in the shell's one overlay, Search going first.
+    /// the other ways, Search going first.
     private var signInActions: SignInActions {
         SignInActions(
             owner: ObjectIdentifier(overlays),
@@ -260,11 +240,13 @@ struct ShellView: View {
 
     private func openSignIn(_ overlay: SignInOverlay) {
         guard model.phase == .signedOut else { return }
-        ShellOverlays.openSignIn(overlay, search: search, overlays: overlays, reduceMotion: reduceMotion)
+        closeSearch()
+        overlays.open(overlay)
     }
 
-    private var seriesForms: SeriesOverlayForms {
-        SeriesOverlayForms(toast: shellToast, onOpenHistory: { _ in }, onClose: { overlays.close() })
+    private func closeSearch() {
+        guard search.isOpen else { return }
+        withAnimation(SearchState.motion(reduceMotion: reduceMotion)) { search.close() }
     }
 
     /// Selecting `.search` toggles the Search overlay while keeping the active
@@ -283,12 +265,13 @@ struct ShellView: View {
         }
     }
 
-    /// Every tab selection closes Search and forgets its Back return, and
-    /// closes Settings or a series' history (`ShellOverlays.tabTapped`),
-    /// reselecting the current tab too: the system pops that tab's stack to
-    /// root, which would otherwise read as Back and bring Search back over it.
+    /// Every tab selection closes Sign in and Search, and forgets Search's
+    /// Back return, reselecting the current tab too: the system pops that
+    /// tab's stack to root, which would otherwise read as Back and bring
+    /// Search back over it.
     private func selectTab(_ next: AppTab) {
-        ShellOverlays.tabTapped(search: search, overlays: overlays)
+        search.close()
+        overlays.close()
         if next != tab && next == .library && model.phase != .signedIn {
             signInSceneIndex = SceneDeck.next(.signIn, count: model.scenes.signIn.scenes.count)
         }
@@ -306,9 +289,7 @@ struct ShellView: View {
     /// `section` (the passkey offer's Passkeys), or Connected apps with one
     /// of them open.
     private func openSettings(at section: SettingsSection?, connectedApp: String? = nil) {
-        if search.isOpen {
-            withAnimation(SearchState.motion(reduceMotion: reduceMotion)) { search.close() }
-        }
+        closeSearch()
         var navigation = SettingsNavigation()
         if let connectedApp {
             navigation.openConnectedApp(connectedApp)
@@ -398,7 +379,7 @@ struct ShellView: View {
         Binding { model.signInError != nil } set: { if !$0 { model.dismissSignInError() } }
     }
 
-    /// Held until Settings has closed: one overlay at a time.
+    /// Held until Sign in has closed: one overlay at a time.
     private var showsNotice: Binding<Bool> {
         Binding { model.notice != nil && overlays.activeTarget == nil } set: { if !$0 { model.dismissNotice() } }
     }

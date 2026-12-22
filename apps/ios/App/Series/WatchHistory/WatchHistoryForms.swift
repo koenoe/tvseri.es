@@ -30,17 +30,10 @@ struct WatchHistoryItem: Equatable {
 struct WatchHistoryModal: View {
     let history: WatchHistoryItem?
     let toast: ToastCenter
-    var leadingBarInset: CGFloat = 0
-    var trailingBarInset: CGFloat = 0
     let onClose: () -> Void
 
     var body: some View {
-        WideModalOverlay(
-            item: history,
-            leadingBarInset: leadingBarInset,
-            trailingBarInset: trailingBarInset,
-            onClose: onClose
-        ) { history in
+        WideModalOverlay(item: history, onClose: onClose) { history in
             WatchHistorySheet(
                 page: history.page,
                 series: history.series,

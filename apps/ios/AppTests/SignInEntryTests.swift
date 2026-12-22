@@ -56,7 +56,7 @@ extension WindowSuites {
                 #expect(line.accessibilityActivate(), "\(pose.name): the line didn't take the press")
 
                 if pose.name != "wide" {
-                    #expect(await SnapshotWindow.frames(until: { overlays.activeTarget == .signIn(.otherWays) }, limit: 120), "\(pose.name): no sheet")
+                    #expect(await SnapshotWindow.frames(until: { overlays.activeTarget == .otherWays }, limit: 120), "\(pose.name): no sheet")
                 }
                 let rows = try await settled(["sign-in-way-passkey", "sign-in-way-google", "sign-in-way-code"], in: window, pose: pose)
                 #expect(rows[0].maxY <= rows[1].minY, "\(pose.name): the passkey \(rows[0]) not above Google \(rows[1])")
@@ -82,7 +82,7 @@ extension WindowSuites {
             defer { window.isHidden = true }
             await SnapshotWindow.frames(20)
             SnapshotFrames.frames = [:]
-            overlays.open(.signIn(.signIn))
+            overlays.open(.signIn)
             try await expectFittedPrompt(in: window, pose: pose)
             try save(window, "no-scene-\(pose.name)")
         }
@@ -106,7 +106,7 @@ extension WindowSuites {
                 let (shell, overlays) = try await show(pose, tab: .home)
                 window = shell
                 await SnapshotWindow.frames(20)
-                overlays.open(.signIn(.signIn))
+                overlays.open(.signIn)
             } else {
                 let root = Color.black
                     .sheet(isPresented: .constant(true)) { SignInSheet(overlay: .signIn) {} }
@@ -139,6 +139,23 @@ extension WindowSuites {
             return (view.layer.presentation() ?? view.layer).bounds.height
         }
 
+        /// A tab tap, the tab on show's too, closes the prompt and Search
+        /// (owner, 12 Dec: with a card open, a tap on Home left it open over
+        /// Home).
+        @Test(arguments: ["wide", "tall", "closed"], ["Home", "Discover"])
+        func aTabTapClosesThePrompt(_ poseName: String, _ tab: String) async throws {
+            let pose = try #require(Self.poses.first { $0.name == poseName })
+            let (window, overlays) = try await show(pose, tab: .home)
+            defer { window.isHidden = true }
+            await SnapshotWindow.frames(until: { ShellTabs.controller(in: window) != nil }, limit: 300)
+            await SnapshotWindow.settle()
+            overlays.open(.signIn)
+            await SnapshotWindow.frames(30)
+            try #require(overlays.activeTarget == .signIn, "\(pose.name): didn't open")
+            ShellTabs.select(tab, in: window)
+            #expect(await SnapshotWindow.frames(until: { overlays.activeTarget == nil }, limit: 120), "\(pose.name): still up after a tap on \(tab)")
+        }
+
         /// A mark asked for while signed out (a series page's Favourite)
         /// opens that same fitted prompt, open wide (Bug 1's pose) and closed.
         @Test(arguments: ["wide", "closed"])
@@ -153,7 +170,7 @@ extension WindowSuites {
             SnapshotFrames.frames = [:]
             #expect(AccessibilityTree.element(labelled: favourite, in: window)?.accessibilityActivate() == true, "\(pose.name): Favourite didn't take the press")
             #expect(
-                await SnapshotWindow.frames(until: { overlays.activeTarget == .signIn(.signIn) }, limit: 240),
+                await SnapshotWindow.frames(until: { overlays.activeTarget == .signIn }, limit: 240),
                 "\(pose.name): Favourite opened \(String(describing: overlays.activeTarget))"
             )
             try await expectFittedPrompt(in: window, pose: pose)
@@ -169,7 +186,7 @@ extension WindowSuites {
                 #expect(found, "\(pose.name): Settings drew no Sign in row")
                 AccessibilityTree.element(labelled: "Sign in", in: window)?.accessibilityActivate()
                 #expect(
-                    await SnapshotWindow.frames(until: { overlays.activeTarget == .signIn(.signIn) }, limit: 240),
+                    await SnapshotWindow.frames(until: { overlays.activeTarget == .signIn }, limit: 240),
                     "\(pose.name): the card never opened: \(String(describing: overlays.activeTarget))"
                 )
             }
@@ -266,11 +283,11 @@ extension WindowSuites {
             return top
         }
 
-        private func show(_ pose: SnapshotWindow.Pose, tab: AppTab = .library, library: LibraryNavigation = LibraryNavigation(), openSeries: Int? = nil) async throws -> (UIWindow, OverlayPresenter<ShellSheet>) {
+        private func show(_ pose: SnapshotWindow.Pose, tab: AppTab = .library, library: LibraryNavigation = LibraryNavigation(), openSeries: Int? = nil) async throws -> (UIWindow, OverlayPresenter<SignInOverlay>) {
             SnapshotFrames.frames = [:]
             SnapshotFrames.clearMounted()
             AccessibilityTree.enable()
-            let overlays = OverlayPresenter<ShellSheet>()
+            let overlays = OverlayPresenter<SignInOverlay>()
             let root = ShellView(initialTab: tab, library: library, overlays: overlays)
                 .environment(DemoServices.model(.signedOut))
                 .environment(\.launchOptions, LaunchOptions(openSeries: openSeries))
